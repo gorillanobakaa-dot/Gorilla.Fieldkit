@@ -25,3 +25,25 @@
   - '"--apply", "--verify", "--undo"'
   - '"--verify", "--undo"'
   why: --apply must select apply mode
+
+# Antigravity 300k auto-rotation: each mutation must make tests/test_antigravity_rotate_300k.py fail
+- file: fieldkit/antigravity/session_start.py
+  swap:
+  - '    if not addr.is_loopback:'
+  - '    if False:'
+  why: ConversationService must stay strictly loopback-only
+- file: fieldkit/antigravity/session_start.py
+  swap:
+  - '    if not full.startswith("/goal"):'
+  - '    if False:'
+  why: successor prompt must always start with /goal
+- file: fieldkit/antigravity/hooks.py
+  swap:
+  - '    return "deny", w["reason"]'
+  - '    return "force_ask", w["reason"]'
+  why: 300k gate must deterministically deny, never force_ask
+- file: fieldkit/antigravity/hooks.py
+  swap:
+  - '    if conv and _is_rotated(conv):'
+  - '    if False:'
+  why: rotated sessions must terminate in PostInvocation

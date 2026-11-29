@@ -112,6 +112,9 @@ def main(args):
         root = pos[0] if pos and pos[0] != "--json" else "."
         tail = ["--json"] if "--json" in pos else []
         return run_tool(["workflow-migrate", root, "--mode", mode, *tail])
+    if cmd == "start-session":
+        from . import session_start
+        return session_start.main(rest)
     if cmd in BRIDGE_VERBS:
         return run_bridge(cmd, rest)
     print(f"unknown antigravity command: {cmd}", file=sys.stderr)

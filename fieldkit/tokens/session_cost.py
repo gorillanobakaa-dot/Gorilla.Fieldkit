@@ -54,6 +54,7 @@ PRICES_FILE = HERE / "prices.json"
 # Claude Code honors CLAUDE_CONFIG_DIR (default ~/.claude) on Windows, Linux and macOS alike
 CLAUDE_PROJECTS = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
 ANTIGRAVITY_CONVERSATIONS = Path.home() / ".gemini" / "antigravity" / "conversations"
+ANTIGRAVITY_CLI_CONVERSATIONS = Path.home() / ".gemini" / "antigravity-cli" / "conversations"
 # exa.codeium_common_pb.APIProvider values seen in Antigravity's descriptor (2026-10-21)
 AG_PROVIDERS = {24: "gemini-api", 26: "google-cloud-claude"}
 
@@ -273,23 +274,198 @@ def _ints(values):
     return out
 
 
+_AG_USER_REQ = re.compile(r"<USER_REQUEST>(.*?)</USER_REQUEST>", re.S)
+_AG_CWD_RE = re.compile(r"Command Working Directory:\s*([^\r\n]+)")
+_AG_WS_RE = re.compile(r"Active Workspaces:\s*(?:\r?\n)-\s*([^\r\n]+)")
+_AG_MD_RE = re.compile(r'''(?:[A-Za-z]:\\[^\s`"'<>|]+?\.md|/[^\s`"'<>|]+?\.md)''')
+_AG_PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
+_AG_PUSHED_PR = re.compile(
+    r'''\bpushed [0-9a-f]{7,40}\b[^"\\]{0,200}?\bto origin/[^"\\]{0,300}?'''
+    r"(https://github\.com/[\w.-]+/[\w.-]+/pull/\d+)"
+)
+
+
 class Antigravity:
     name = "antigravity"
 
-    def __init__(self, root=ANTIGRAVITY_CONVERSATIONS):
+    def __init__(self, root=ANTIGRAVITY_CONVERSATIONS, cli_root=None):
         self.root = Path(root)
+        self.roots = [self.root]
+        extra = Path(cli_root) if cli_root else (
+            ANTIGRAVITY_CLI_CONVERSATIONS if self.root == ANTIGRAVITY_CONVERSATIONS else None
+        )
+        if extra and extra not in self.roots:
+            self.roots.append(extra)
 
     def sessions(self):
-        return sorted(self.root.glob("*.db"), key=lambda p: p.stat().st_mtime, reverse=True) \
-            if self.root.is_dir() else []
+        found = []
+        seen = set()
+        for r in self.roots:
+            if not r.is_dir():
+                continue
+            for p in r.glob("*.db"):
+                if p.stem not in seen:
+                    seen.add(p.stem)
+                    found.append(p)
+        return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
 
     def owns(self, path):
-        return path.suffix == ".db"
+        p = Path(path)
+        if p.suffix == ".db":
+            return True
+        return p.name == "transcript.jsonl" and "antigravity" in str(p).lower()
+
+    def _transcript_for(self, path):
+        p = Path(path)
+        if p.name == "transcript.jsonl" and p.is_file():
+            return p
+        conv = p.stem
+        if not conv:
+            return None
+        cands = [p.parent.parent / "brain" / conv / ".system_generated" / "logs" / "transcript.jsonl"]
+        if self.root == ANTIGRAVITY_CONVERSATIONS:
+            home = Path.home()
+            for prod in ("antigravity", "antigravity-cli", "antigravity-ide"):
+                cands.append(home / ".gemini" / prod / "brain" / conv / ".system_generated" / "logs" / "transcript.jsonl")
+        for c in cands:
+            if c.is_file():
+                return c
+        return None
+
+    def _git_branch(self, cwd):
+        if not cwd or not Path(cwd).is_dir():
+            return None
+        try:
+            import subprocess
+            from .. import proc as fkproc
+            r = fkproc.run(["git", "-C", str(cwd), "rev-parse", "--abbrev-ref", "HEAD"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=5)
+            b = (r.stdout or "").strip()
+            return b if r.returncode == 0 and b and b != "HEAD" else None
+        except Exception:  # noqa: BLE001
+            return None
+
+    def facts(self, path, state):
+        """Extract cwd, branch, model, task, plan_candidate, prs, pushed_prs, entrypoint from transcript.jsonl."""
+        p = Path(path)
+        acc = state.setdefault("ag_facts", {})
+        acc.setdefault("entrypoint", "antigravity-cli" if "antigravity-cli" in str(p).lower() else "antigravity-ide")
+        tx = self._transcript_for(p)
+        if tx is None:
+            return dict(acc)
+        off = int(state.get("ag_facts_off", 0))
+        try:
+            size = tx.stat().st_size
+            if size < off:
+                off = 0
+            with open(tx, "rb") as fh:
+                fh.seek(off)
+                chunk = fh.read()
+        except OSError:
+            return dict(acc)
+        end = chunk.rfind(b"\n") + 1
+        state["ag_facts_off"] = off + end
+        prs = set(acc.get("prs") or [])
+        pushed = set(acc.get("pushed_prs") or [])
+        for raw_line in chunk[:end].splitlines():
+            text = raw_line.decode("utf-8", "replace")
+            prs.update(_AG_PR_URL.findall(text))
+            pushed.update(_AG_PUSHED_PR.findall(text))
+            if not acc.get("cwd"):
+                mc = _AG_CWD_RE.search(text) or _AG_WS_RE.search(text)
+                if mc:
+                    acc["cwd"] = mc.group(1).strip().strip("`\"'")
+            if not acc.get("task") and "<USER_REQUEST>" in text:
+                mu = _AG_USER_REQ.search(text)
+                if mu:
+                    acc["task"] = mu.group(1).strip()[:16_000]
+            try:
+                d = json.loads(text)
+            except ValueError:
+                continue
+            if not isinstance(d, dict):
+                continue
+            if not acc.get("task"):
+                t_raw = d.get("text") or d.get("prompt") or d.get("content") or ""
+                if isinstance(t_raw, str) and "<USER_REQUEST>" in t_raw:
+                    mu = _AG_USER_REQ.search(t_raw)
+                    if mu:
+                        acc["task"] = mu.group(1).strip()[:16_000]
+                elif isinstance(t_raw, str) and str(d.get("type") or "").upper() in ("USER_INPUT", "USER") and t_raw.strip():
+                    acc["task"] = t_raw.strip()[:16_000]
+            if not acc.get("cwd"):
+                for k in ("cwd", "Cwd", "workingDirectory", "workspace"):
+                    v = d.get(k)
+                    if isinstance(v, str) and v.strip():
+                        acc["cwd"] = v.strip()
+                        break
+            if str(d.get("type") or "").upper() == "PLANNER_RESPONSE" or d.get("model"):
+                mdl = d.get("model") or (d.get("metadata") or {}).get("model")
+                if isinstance(mdl, str) and mdl.strip():
+                    acc["model"] = mdl.strip()
+        if acc.get("task") and not acc.get("plan_candidate"):
+            for m in _AG_MD_RE.finditer(acc["task"]):
+                cand = m.group(0).rstrip(".,);:`\"'")
+                if Path(cand).is_file():
+                    acc["plan_candidate"] = cand
+                    break
+        if acc.get("cwd") and acc.get("branch_cwd") != acc["cwd"]:
+            acc["branch"] = self._git_branch(acc["cwd"])
+            acc["branch_cwd"] = acc["cwd"]
+        acc["prs"] = sorted(prs)
+        acc["pushed_prs"] = sorted(pushed)
+        return {k: v for k, v in acc.items() if k != "branch_cwd" and v}
 
     def title(self, path):
-        return ""
+        f = self.facts(path, {})
+        task = (f.get("task") or "").strip()
+        if not task:
+            return ""
+        first = task.splitlines()[0].strip()
+        if first.startswith("/goal"):
+            first = first[len("/goal"):].strip()
+        return first[:80]
+
+    def _read_transcript_calls(self, tx, state):
+        off = int(state.get("tx_off", 0))
+        try:
+            size = tx.stat().st_size
+            if size < off:
+                off = 0
+            with open(tx, "rb") as fh:
+                fh.seek(off)
+                chunk = fh.read()
+        except OSError:
+            return []
+        end = chunk.rfind(b"\n") + 1
+        state["tx_off"] = off + end
+        calls = []
+        for raw_line in chunk[:end].splitlines():
+            if b"PLANNER_RESPONSE" not in raw_line and b"input_tokens" not in raw_line:
+                continue
+            try:
+                d = json.loads(raw_line.decode("utf-8", "replace"))
+            except ValueError:
+                continue
+            if not isinstance(d, dict):
+                continue
+            inp = int(d.get("input_tokens") or 0)
+            cached = int(d.get("cache_read_tokens") or 0)
+            out_t = int(d.get("output_tokens") or 0)
+            cwrite = int(d.get("cache_write_tokens") or 0)
+            if not (inp or cached or out_t or cwrite):
+                continue
+            model = str(d.get("model") or "?")
+            iso = d.get("timestamp") or d.get("ts")
+            provider = "google-cloud-claude" if model.startswith("claude") else "gemini-api"
+            calls.append(_call(self.name, tx.parent.parent.parent.name if tx.name == "transcript.jsonl" else tx.stem,
+                               iso, model, provider, inp, cwrite, 0, cached, out_t))
+        return calls
 
     def read(self, path, state):
+        p = Path(path)
+        if p.name == "transcript.jsonl":
+            return self._read_transcript_calls(p, state)
         import sqlite3                                  # lazy: the PreToolUse hook imports this module (hook speed)
         last = state.get("last_idx", -1)
         con = sqlite3.connect("file:%s?mode=ro" % path.as_posix(), uri=True, timeout=5)
@@ -338,6 +514,10 @@ class Antigravity:
             # Antigravity records one cache-write count and no 5-minute/1-hour split: priced as 5-minute
             calls.append(_call(self.name, path.stem, iso, model, provider, u.get(2, 0), u.get(4, 0), 0,
                                u.get(5, 0), u.get(3, 0)))
+        if not calls and state.get("last_idx", -1) < 0:
+            tx = self._transcript_for(p)
+            if tx is not None:
+                return self._read_transcript_calls(tx, state)
         return calls
 
 

@@ -13,7 +13,7 @@ checked: 2026-11-16          # the day the fallback lists below were last compar
 
 # Names that were offered once and are gone or were never real; any of them in this file or a remembered choice is a
 # finding. (Antigravity's 87093edb catalogue: bare hydrogen/argon/carbon are agy's gemini-4-* families, never models.)
-stale: [hydrogen, argon, carbon, claude-opus-4-6, claude-sonnet-4-5, o4-mini, o3, codex-mini, gpt-5-codex,
+stale: [hydrogen, argon, carbon, neon, claude-opus-4-6, claude-sonnet-4-5, o4-mini, o3, codex-mini, gpt-5-codex,
         gemini-2.5-pro, gemini-2.5-flash, local/qwen3]
 
 providers:
@@ -31,7 +31,9 @@ providers:
     title: Google (Gemini, Antigravity)
     who_can_act: "Google, and whoever can compel it, sees every prompt and file the agent sends and the answers"
     who_learns: "Google: the Google account, the prompts, the code sent, usage and timing"
-    models: [gemini-4-hydrogen-high, gemini-4-carbon-medium, gemini-4-argon-medium, gemini-3.8-flash-medium,
+    models: [gemini-4-neon-medium, gemini-4-neon-high, gemini-4-neon-low,
+             gemini-4-carbon-medium, gemini-4-carbon-high, gemini-4-carbon-low,
+             gemini-4-hydrogen-high, gemini-4-argon-medium, gemini-3.8-flash-medium, gemini-3.8-flash-low,
              claude-opus-5-5-high, claude-sonnet-5-5-medium, gpt-oss-120b-medium]
   amazon:
     title: Amazon (Kiro)

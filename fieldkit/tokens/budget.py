@@ -256,8 +256,11 @@ def start_successor(brief, title, origin, send=None, headless=None, now=None):
     rec = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "brief": str(brief), "title": title,
            "origin": origin}
     if origin == "user":
-        line = (f"start it here: start_session initiation \"user_asked\", context \"fresh\", prompt = {brief}, "
-                f"title {title}")
+        if os.environ.get("ANTIGRAVITY_CONVERSATION_ID") or os.environ.get("ANTIGRAVITY_LS_ADDRESS"):
+            line = f'start it here: python -m fieldkit antigravity start-session --brief "{brief}" --title "{title}"'
+        else:
+            line = (f"start it here: start_session initiation \"user_asked\", context \"fresh\", prompt = {brief}, "
+                    f"title {title}")
         _log_successor({**rec, "step": "self"})
         return {"step": "self", "line": line}
     owner = (f"OWNER: the app refused a visible successor ({title}): this turn was started by a session message, "

@@ -342,6 +342,17 @@
    "antigravity-migrate-workflows"
   ]
  },
+ "antigravity start-session": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "antigravity.start-session"
+  ]
+ },
  "app": {
   "platforms": [
    "darwin",

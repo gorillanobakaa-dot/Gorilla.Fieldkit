@@ -12,7 +12,7 @@ from ..core.settings import state_root as _state_root
 
 # What still runs past ROTATE: committing, pushing, the handover itself, reading state, and writing the handover
 # note or the Board row.
-HANDOVER_CMD = re.compile(r"\bfieldkit\s+(rotate|ship|task|privacy|testcost|zero|inbox|sessions)\b"
+HANDOVER_CMD = re.compile(r"\bfieldkit\s+(rotate|ship|task|privacy|testcost|zero|inbox|sessions|sitrep|antigravity\s+start-session)\b"
                           r"|\bgit\s+(status|add|commit|log|diff|show|rev-parse|branch|worktree\s+list)\b"
                           r"|\bgh\s+pr\s+(create|view|checks)\b")
 HANDOVER_FILES = ("PLAN.md", "HANDOFF.md")
@@ -66,11 +66,15 @@ _BLOCK = ("SESSION ROTATION STOP (fieldkit rotate, R1): this session is over the
 
 def _handover_call(tool, ti):
     """True when the call is part of handing over (the allow list)."""
-    if tool in ("bash", "powershell"):
-        return bool(HANDOVER_CMD.search(ti.get("command") or ""))
-    if tool in ("edit", "write", "multiedit", "notebookedit", "read"):
-        return Path(ti.get("file_path") or ti.get("notebook_path") or "").name in HANDOVER_FILES
-    return tool.startswith("mcp__ccd_")                   # the app's own session tools: start the successor, archive
+    if tool in ("bash", "powershell", "run_command"):
+        cmd = ti.get("command") or ti.get("CommandLine") or ti.get("commandLine") or ""
+        return bool(HANDOVER_CMD.search(cmd))
+    if tool in ("edit", "write", "multiedit", "notebookedit", "read", "read_file", "write_file", "edit_file"):
+        fp = (ti.get("file_path") or ti.get("notebook_path") or ti.get("Path")
+              or ti.get("AbsolutePath") or ti.get("TargetFile") or "")
+        name = Path(fp).name if fp else ""
+        return name in HANDOVER_FILES or (name.startswith("rotate-") and name.endswith(".md"))
+    return tool.startswith("mcp__ccd_") or tool in ("antigravity_start_session", "mcp_fieldkit_antigravity_start_session")
 
 
 def stop_refusal(call):

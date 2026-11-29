@@ -24,3 +24,14 @@ Opencode already has stations: `fieldkit zero send --as opencode:NAME --to antig
 log and the cable; the Antigravity side reads it with `fieldkit net checkin` (pull). Direct push to an Antigravity
 session needs `agy` on the Opencode machine: Opencode runs `fieldkit antigravity send` as a tool call. No Opencode code
 change is needed for that; a native `/antigravity` command is the follow-up in the brief above.
+
+## 300k Automatic Session Rotation (`start-session` & hooks `v2.0.0`)
+- **Thresholds (`fieldkit/tokens/rotate.py`):** Antigravity sessions use `WARN = 250,000` tokens and `ROTATE = 300,000` tokens on the 1M Gemini 4 context window (overridable in `fieldkit.local.json` under `rotate.antigravity`).
+- **Deterministic Hooks (`fieldkit/antigravity/hooks.py` `v2.0.0`):** `fieldkit rules install` installs `PreToolUse`, `PreInvocation`, `PostInvocation`, and `Stop` into the global Antigravity `hooks.json` using `windowless(python)` on Windows.
+  - At `>= 250k`: injects a one-time `ROTATE WARN` notice while keeping tools allowed.
+  - At `>= 300k`: `PreToolUse` returns `decision: "deny"` (never `force_ask`) for non-handover tools while allowing `git status/diff/add/commit`, `fieldkit antigravity start-session`, and MCP `antigravity_start_session`.
+  - After successor verification: writes `state/rotate/rotated/<old_id>.json`, causing `PostInvocation` to return `{"terminationBehavior": "terminate"}` immediately at 0 extra tokens.
+- **Successor Spawn (`fieldkit antigravity start-session` / MCP `antigravity_start_session`):**
+  - IDE surface: strictly validates `ANTIGRAVITY_LS_ADDRESS` on loopback (`127.0.0.1` / `::1`), calls `ConversationService/CreateConversation` with `model` (`gemini-4-neon-medium` or `gemini-4-carbon-medium`) and `/goal` prompt, pins the new session at the top of the left sidebar via `UpdateConversation`, verifies `GetConversation`, and pre-writes Economy Mode (`cap = 0`) in `state/mode/<new_id>.json`.
+  - CLI fallback: launches a visible `agy` tab/window (`--mode auto --dangerously-skip-permissions --model <model> --effort medium -i "/goal ..."`).
+  - Multi-rotation chains automatically inherit `job_id` and the original SHA-256 plan snapshot across unlimited rotations.
