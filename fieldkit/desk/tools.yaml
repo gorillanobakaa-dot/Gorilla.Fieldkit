@@ -6969,6 +6969,26 @@ tools:
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "Moved from the local kit TokenAudit into shipped code 2026-10-26 (session rotation needs it; Queue 15: the skill had no source in the repo). Standard library only, no network, writes nothing. Prices: fieldkit/tokens/prices.json, one table per provider with source URL, fetch date and the page's sha256; unknown or internal model names are unpriced, never guessed. Claude Code transcripts under $CLAUDE_CONFIG_DIR or ~/.claude/projects (Windows, Linux, macOS). Mutations: tests/tokens_mutations.yaml."
 
+- id: trim
+  title: "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code"
+  harness: core
+  entry: [python, -m, fieldkit, trim]
+  path: ${FIELDKIT}/fieldkit/tokens/trim.py
+  e2e: {linux: e2e-trim-linux, windows: e2e-trim-windows}
+  inputs:
+    - {name: file, flag: --file, type: str, required: false, help: "trim this saved log instead of running a command"}
+    - {name: max_lines, flag: --max-lines, type: str, required: false, help: "default 120"}
+    - {name: max_bytes, flag: --max-bytes, type: str, required: false, help: "default 8000"}
+    - {name: command, flag: --, type: list, required: false, help: "the command and its arguments"}
+  effects: [processes, writes-files]
+  safety: irreversible
+  output: own
+  exits: {1: "--file cannot be read", 2: "bad usage", 127: "the command cannot be started"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tokens_trim.py"]
+  skill: skills/fieldkit-token-audit/SKILL.md
+  notes: "Row 41, the trimming core of the owner's tokenguard kit. No hooks, no settings changed, no network of its own. Full logs: $FIELDKIT_TRIM_DIR or ~/.fieldkit/trim, 200 files reused oldest first; local only, they may hold what the command printed."
+
 - id: token-audit
   title: "Where the tokens of Claude Code sessions went - API calls, context sent per call (average, peak, 100k bands), cache reads and writes, tools used most, text injected by the harness's own hooks, and the API-credit dollars"
   harness: core
