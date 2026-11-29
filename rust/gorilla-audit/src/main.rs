@@ -12,8 +12,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::time::UNIX_EPOCH;
 
+mod triage;
+
 const SCHEMA: &str = "gorilla-audit/1";
-const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
+pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
 
 const HELP: &str = "gorilla-audit - deterministic, read-only folder and Git audit (no LLM, no network)
 
@@ -21,6 +23,11 @@ USAGE
   gorilla-audit read PATH        (r, read-this)    inventory: files, sizes, kinds, repos, newest documents
   gorilla-audit explain PATH     (summary, what-is-going-on)   read + git, one overview
   gorilla-audit git PATH         (g, git-audit)    local Git evidence of every repository under PATH
+  gorilla-audit triage DIR --repo R [--repo R ...] [--repos-under D] [--plan FILE]
+                 (admin, cleanup)  KEEP / REVIEW / RECYCLE per file, from Git evidence only:
+                                   identical to a committed file, patch already applied (git apply --check
+                                   --reverse), references present in code, duplicates, build output.
+                                   --plan writes the RECYCLE list for `fieldkit size recycle` (never deletes)
   gorilla-audit profile show                       host facts used for scheduling
   gorilla-audit doctor           (check-install)   which external tools are present
   gorilla-audit schema           (schemas)         the machine contract version and keys
@@ -48,11 +55,14 @@ struct Opts {
     format_json: bool,
     since: String,
     max_depth: usize,
+    repos: Vec<PathBuf>,
+    repos_under: Vec<PathBuf>,
+    plan: Option<PathBuf>,
 }
 
 // ---------- JSON (hand-rolled: std only) ----------
 
-fn js(s: &str) -> String {
+pub(crate) fn js(s: &str) -> String {
     let mut o = String::with_capacity(s.len() + 2);
     o.push('"');
     for c in s.chars() {
@@ -70,7 +80,7 @@ fn js(s: &str) -> String {
     o
 }
 
-fn disp(p: &Path) -> String {
+pub(crate) fn disp(p: &Path) -> String {
     p.to_string_lossy().replace('\\', "/")
 }
 
@@ -210,7 +220,7 @@ fn inventory_human(inv: &Inventory) {
 
 // ---------- git (read-only, local) ----------
 
-fn git(repo: &Path, args: &[&str]) -> Option<String> {
+pub(crate) fn git(repo: &Path, args: &[&str]) -> Option<String> {
     let mut c = Command::new("git");
     // read-only observation: no optional index locks, no fsmonitor, no hooks
     c.arg("-C").arg(repo);
@@ -413,6 +423,7 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "read" | "r" | "read-this" => "read",
         "explain" | "summary" | "what-is-going-on" => "explain",
         "git" | "g" | "git-audit" => "git",
+        "triage" | "admin" | "cleanup" => "triage",
         "doctor" | "check-install" => "doctor",
         "schema" | "schemas" => "schema",
         "profile" => "profile",
@@ -450,6 +461,9 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
                 f => return Err((2, format!("--format {}: use human or json", f))),
             },
             "--since" => o.since = val("--since")?,
+            "--repo" => o.repos.push(PathBuf::from(val("--repo")?)),
+            "--repos-under" => o.repos_under.push(PathBuf::from(val("--repos-under")?)),
+            "--plan" => o.plan = Some(PathBuf::from(val("--plan")?)),
             "--max-depth" => {
                 o.max_depth = val("--max-depth")?.parse().map_err(|_| (2, "--max-depth needs a number".to_string()))?
             }
@@ -534,6 +548,57 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
                 println!("NEXT: {}", if cmd == "read" { "gorilla-audit explain PATH (adds the Git evidence)" } else { "gorilla-audit git PATH --format json" });
             }
             Ok(if findings > 0 { 3 } else { 0 })
+        }
+        "triage" => {
+            let dir = PathBuf::from(rest.first().ok_or((2, "triage needs DIR".to_string()))?);
+            if !dir.is_dir() {
+                return Err((1, format!("not a directory: {}", disp(&dir))));
+            }
+            let mut repos = o.repos.clone();
+            for u in &o.repos_under {
+                repos.extend(inventory(u, &o).repos);
+            }
+            repos.sort();
+            repos.dedup();
+            if repos.is_empty() {
+                return Err((2, "triage needs at least one --repo or --repos-under".into()));
+            }
+            let (items, notes) = triage::triage(&dir, &repos);
+            let count = |v: &str| items.iter().filter(|i| i.verdict == v).count();
+            let bytes = |v: &str| items.iter().filter(|i| i.verdict == v).map(|i| i.bytes).sum::<u64>();
+            if let Some(plan) = &o.plan {
+                let body: String = items.iter().filter(|i| i.verdict == "RECYCLE").map(|i| format!("{}
+", disp(&i.path))).collect();
+                fs::write(plan, body).map_err(|e| (1, format!("cannot write plan {}: {}", disp(plan), e)))?;
+            }
+            if o.format_json {
+                println!(
+                    "{{\"schema\":{},\"command\":\"triage\",\"path\":{},\"llm_calls\":0,\"network\":false,\"repos\":[{}],\"notes\":[{}],\"counts\":{{\"KEEP\":{},\"REVIEW\":{},\"RECYCLE\":{}}},\"items\":[{}]}}",
+                    js(SCHEMA), js(&disp(&dir)),
+                    repos.iter().map(|r| js(&disp(r))).collect::<Vec<_>>().join(","),
+                    notes.iter().map(|n| js(n)).collect::<Vec<_>>().join(","),
+                    count("KEEP"), count("REVIEW"), count("RECYCLE"),
+                    items.iter().map(|i| triage::item_json(i, &dir)).collect::<Vec<_>>().join(",")
+                );
+            } else {
+                for n in &notes {
+                    println!("NOTE  {}", n);
+                }
+                for v in ["RECYCLE", "REVIEW", "KEEP"] {
+                    println!("
+== {} ({} files, {} bytes)", v, count(v), bytes(v));
+                    for it in items.iter().filter(|i| i.verdict == v) {
+                        println!("  {}  -  {}", disp(it.path.strip_prefix(&dir).unwrap_or(&it.path)), it.reason);
+                    }
+                }
+                println!("
+REPOS  {}", repos.len());
+                match &o.plan {
+                    Some(p) => println!("NEXT: review, then: python -m fieldkit size recycle $(cat {})   (undo: fieldkit size undo JOURNAL)", disp(p)),
+                    None => println!("NEXT: add --plan FILE to write the RECYCLE list for fieldkit size recycle"),
+                }
+            }
+            Ok(if count("RECYCLE") + count("REVIEW") > 0 { 3 } else { 0 })
         }
         _ => Err((2, "unreachable".into())),
     }
