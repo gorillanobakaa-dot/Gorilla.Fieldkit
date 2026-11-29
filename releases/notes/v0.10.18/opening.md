@@ -1,0 +1,1 @@
+Fieldkit v0.10.18 introduces deterministic 300k-token automatic session rotation for Antigravity IDE and `agy` CLI, so long autonomous `/goal` runs hand over cleanly into a fresh Economy-mode successor without prompting the user or losing the original approved plan.
