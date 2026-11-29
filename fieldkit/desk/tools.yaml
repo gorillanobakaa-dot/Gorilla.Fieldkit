@@ -8180,6 +8180,30 @@ tools:
   e2e: {linux: e2e-agy-tools-linux, windows: e2e-agy-tools-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
+- id: antigravity.start-session
+  title: "Atomically hand over and spawn a visible Economy-mode Antigravity successor session (IDE ConversationService loopback or visible agy CLI)"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, antigravity, start-session]
+  path: ${FIELDKIT}/fieldkit/antigravity/session_start.py
+  inputs:
+    - {name: title, flag: --title, type: str, required: true, help: "Job title (auto-prefixed with machine tag and sequence number)"}
+    - {name: done, flag: --done, type: str, required: false, help: "Completed work with evidence/commits"}
+    - {name: next, flag: --next, type: str, required: false, help: "Remaining work to finish the plan"}
+    - {name: not_verified, flag: --not-verified, type: str, required: false, help: "What has not been verified yet"}
+    - {name: brief, flag: --brief, type: path, required: false, help: "Optional pre-written handover brief path"}
+    - {name: plan_file, flag: --plan-file, type: path, required: false, help: "Original approved Markdown plan (auto-inherited across rotations)"}
+    - {name: job_id, flag: --job-id, type: str, required: false, help: "Stable work ID (auto-inherited across rotations)"}
+    - {name: model, flag: --model, type: str, required: false, help: "gemini-4-neon-medium or gemini-4-carbon-medium (defaults to current family)"}
+    - {name: surface, flag: --surface, type: str, required: false, help: "auto | ide | cli"}
+  effects: [reads-files, writes-files, processes]
+  safety: reversible
+  trust: verified
+  output: own
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-antigravity-linux, windows: e2e-antigravity-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_rotate_300k.py"]
+  skill: skills/fieldkit-lifecycle/SKILL.md
+
 - id: antigravity-bridge
   title: "Talk to Antigravity coding sessions from Fieldkit: list them, send a message, follow a stream, check one in on Zero's net as antigravity:NAME; replies are fenced as untrusted data, and the bridge only ever binds loopback or the cable (Windows and Linux)"
   harness: lifecycle

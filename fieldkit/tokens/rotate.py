@@ -78,6 +78,9 @@ VERSION = "1.2.0"
 DEFAULTS = {"ctx_warn": 120_000, "ctx_rotate": 150_000, "usd_warn": 40.0, "usd_rotate": 75.0,
             "hours": 24, "idle_minutes": 60, "finished_hours": 72, "max_rotations": 5, "hook_every_s": 60,
             "window": 200_000, "windows": {}, "ctx_warn_frac": 0.6, "ctx_rotate_frac": 0.75}
+SOURCE_DEFAULTS = {
+    "antigravity": {"ctx_warn": 250_000, "ctx_rotate": 300_000, "window": 1_000_000},
+}
 #: the environment switches with which Claude Code stops compacting by itself
 NO_COMPACT_ENV = ("DISABLE_AUTO_COMPACT", "DISABLE_COMPACT")
 ONE_M = "[1m]"
@@ -101,10 +104,31 @@ def config():
     cfg = dict(DEFAULTS)
     try:
         from ..core import settings
-        cfg.update({k: v for k, v in (settings.local_settings().get("rotate") or {}).items() if k in DEFAULTS})
+        raw = settings.local_settings().get("rotate") or {}
+        cfg.update({k: v for k, v in raw.items() if k in DEFAULTS})
+        for src in SOURCE_DEFAULTS:
+            if isinstance(raw.get(src), dict):
+                cfg[src] = dict(raw[src])
     except Exception:  # noqa: BLE001 - a broken local file must not switch the rule off: the defaults hold
         pass
     return cfg
+
+
+def cfg_for_source(source, cfg=None):
+    """Apply per-source defaults (e.g. Antigravity 250k WARN / 300k ROTATE on 1M window) plus local overrides."""
+    base = dict(cfg if cfg is not None else config())
+    src_def = SOURCE_DEFAULTS.get(str(source or "").strip().lower())
+    if not src_def:
+        return base
+    for k, v in src_def.items():
+        if k not in base or base.get(k) == DEFAULTS.get(k):
+            base[k] = v
+    override = base.get(str(source or "").strip().lower())
+    if isinstance(override, dict):
+        for k, v in override.items():
+            if k in DEFAULTS:
+                base[k] = v
+    return base
 
 
 def state_dir():
@@ -326,7 +350,7 @@ def _title_from_transcript(path):
 def judged(facts, cfg=None, compact=None):
     """-> facts + level, why, window (the model's real context window) and compactable. `compact`: None reads it
     from the session's source and this process's environment (can_compact)."""
-    cfg = cfg or config()
+    cfg = cfg_for_source(facts.get("source"), cfg)
     compact = can_compact(facts) if compact is None else bool(compact)
     win = window_of(facts.get("model"), cfg)
     level, why = verdict(facts["context_last"], facts["usd"], cfg, window=win, compact=compact,
@@ -453,6 +477,10 @@ def start_text(row, owner=False):
     message started, and then the start goes to Zero (`rotate successor --origin session`, budget.start_successor),
     never a silent headless or Haiku fallback (owner 2026-11-03). CLI: a fresh `claude`."""
     where = row.get("cwd") or "the same folder"
+    if row.get("source") == "antigravity":
+        return ("call MCP `antigravity_start_session` (or `python -m fieldkit antigravity start-session "
+                "--title "<job>" --done "<done>" --next "<next>" --not-verified "<unverified>"`) "
+                "to spawn the visible Economy-mode successor in the left sidebar, then stop immediately")
     if not (row.get("entrypoint") or "").startswith("claude-desktop"):
         return f"start a fresh `claude` in {where} with that brief, then end this one"
     refused = ("`fieldkit rotate successor --brief <the brief file> --title \"<job>\" --origin session` (it writes "
@@ -593,6 +621,36 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     if job_id and (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", job_id)
                    or any(type(run) is not int or run <= 0 for run in ci_runs)):
         raise ValueError("expected a short work ID and positive CI run IDs")
+    now = now or time.time()
+    a, p = sc.resolve(str(transcript), sc.adapters_for("all"))
+    if a is None:
+        raise FileNotFoundError(str(transcript))
+    row = judged(measure(a, p), cfg)
+    coord = coordination_dir()
+    coord.mkdir(parents=True, exist_ok=True)
+    if not job_id and not plan_file:
+        inh = _inherit_work_for_session(row["session"])
+        if inh:
+            job_id, plan_file = inh["job_id"], inh["scope_plan"]
+        elif row.get("source") == "antigravity":
+            cand = None
+            task_txt = (row.get("task") or "").strip()
+            if task_txt:
+                for m in re.finditer(r'''(?:[A-Za-z]:\\[^\s`"'<>|]+?\.md|/[^\s`"'<>|]+?\.md)''', task_txt):
+                    cp = Path(m.group(0).rstrip(".,);:`\"'"))
+                    if cp.is_file():
+                        cand = cp
+                        break
+            slug = re.sub(r"[^A-Za-z0-9._-]+", "-", str(title or "work")).strip("-._")[:48] or f"job-{row['session'][:8]}"
+            if not re.match(r"^[A-Za-z0-9]", slug):
+                slug = "j-" + slug
+            if cand is not None:
+                job_id, plan_file = slug, str(cand)
+            elif task_txt:
+                orig = coord / f"origin-plan-{row['session'][:12]}.md"
+                if not orig.exists():
+                    orig.write_text(f"# Original Plan ({title})\n\n{task_txt}\n", encoding="utf-8")
+                job_id, plan_file = slug, str(orig)
     plan_bytes = None
     if plan_file:
         source = Path(plan_file)
@@ -601,17 +659,10 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         plan_bytes = source.read_bytes()
         if not plan_bytes.decode("utf-8-sig").strip():
             raise ValueError("the work plan is empty")
-    now = now or time.time()
-    a, p = sc.resolve(str(transcript), sc.adapters_for("all"))
-    if a is None:
-        raise FileNotFoundError(str(transcript))
-    row = judged(measure(a, p), cfg)
     from ..peers import machine                       # the successor runs here: its title starts with this tag
     title = machine.prefix(title)
     stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(now))
     sid = row["session"][:8]
-    coord = coordination_dir()
-    coord.mkdir(parents=True, exist_ok=True)
     key = f"{sid}-{uuid.uuid4().hex[:12]}" if job_id else sid
     note = coord / f"rotate-{time.strftime('%Y-%m-%d-%H%M', time.localtime(now))}-{key}.md"
     where = row.get("cwd") or "?"
@@ -633,6 +684,9 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
              f"Working folder: {where} (branch {branch}).\n"
              f"Done: {done or '-'}\nNext: {next_}\nNOT verified: {not_verified or '-'}\n"
              f"SESSION TITLE: {title} (title yourself exactly this; it starts with the machine's tag)\n")
+    prior_done = _cumulative_done(job_id) if job_id else []
+    if prior_done:
+        brief += "\nCumulative Done Across Previous Sessions:\n" + "\n".join(f"- {d}" for d in prior_done) + "\n"
     if work:
         brief += (f"\nWork ID: {job_id}\nHandoff note: {note}\n"
                   f"Before taking action read the complete approved plan at {snapshot}. "
@@ -652,7 +706,8 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
               f"{' per node' if mode.get('per_node') else ''}), inherited from the rotated session: your first step is "
               f"`python -m fieldkit route choose --session-mode {mode['mode']}`; no sub-agents past that cap.\n")
     record = {"at": stamp, "session": row["session"], "title": title, "level": row["level"],
-              "note": str(note), "plan_written": written, "session_mode": mode, **work}
+              "note": str(note), "plan_written": written, "session_mode": mode,
+              "done": done, "next": next_, "not_verified": not_verified or "-", **work}
     if work:
         _register_work(record)
     from ..lifecycle import protocol                  # start side jobs headless; clean up and archive when done
@@ -694,6 +749,68 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     report = zero_net.report_rotation(row["session"], title, started, done, next_, not_verified, branch, now)
     return {"note": str(note), "plan": str(plan), "plan_written": written, "brief": brief, "row": row,
             "honesty": honest, "report": report, "session_mode": mode, **work}
+
+
+def _inherit_work_for_session(session_id):
+    """If `session_id` was the successor of an earlier scoped handoff, inherit its job_id and scope_plan."""
+    sid = str(session_id or "").strip().casefold()
+    if not sid:
+        return None
+    journal = state_dir() / "handovers.jsonl"
+    by_note = {}
+    if journal.is_file():
+        for line in journal.read_text(encoding="utf-8").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("note") and r.get("job_id") and r.get("scope_plan"):
+                by_note[str(Path(r["note"]).resolve())] = r
+    # 1. Check takeovers.sqlite3 where this session claimed a note
+    dbp = state_dir() / "takeovers.sqlite3"
+    if dbp.is_file():
+        from contextlib import closing
+        try:
+            with closing(sqlite3.connect(dbp)) as db:
+                rows = db.execute("SELECT note FROM takeover WHERE lower(session) = ? ORDER BY at DESC", (sid,)).fetchall()
+                for (n,) in rows:
+                    rec = by_note.get(str(Path(n).resolve()))
+                    if rec and Path(rec["scope_plan"]).is_file():
+                        return {"job_id": rec["job_id"], "scope_plan": rec["scope_plan"]}
+        except Exception:  # noqa: BLE001
+            pass
+    # 2. Check state/rotate/rotated/*.json where successor == session_id
+    rdir = state_dir() / "rotated"
+    if rdir.is_dir():
+        for f in sorted(rdir.glob("*.json"), key=lambda x: x.stat().st_mtime, reverse=True):
+            try:
+                d = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if str(d.get("successor") or "").strip().casefold() == sid:
+                if d.get("job_id") and d.get("scope_plan") and Path(d["scope_plan"]).is_file():
+                    return {"job_id": d["job_id"], "scope_plan": d["scope_plan"]}
+                if d.get("note"):
+                    rec = by_note.get(str(Path(d["note"]).resolve()))
+                    if rec and Path(rec["scope_plan"]).is_file():
+                        return {"job_id": rec["job_id"], "scope_plan": rec["scope_plan"]}
+    return None
+
+
+def _cumulative_done(job_id):
+    """Collect prior Done summaries across earlier rotations of the same job_id."""
+    journal = state_dir() / "handovers.jsonl"
+    out = []
+    if journal.is_file():
+        for line in journal.read_text(encoding="utf-8").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("job_id") == job_id and r.get("done"):
+                s = str(r.get("session") or "?")[:8]
+                out.append(f"[{s}] {str(r['done']).strip()}")
+    return out[-10:]
 
 
 def _latest_work(job_id):
@@ -846,7 +963,7 @@ def endcheck(transcript, state_fn=None, alive=None):
     `fieldkit ship ci-wait` running for it, fails. -> (ok, [reasons]). Reads the transcript, asks gh (through
     state_fn) for each PR's state; never edits anything."""
     from ..method import ci_wake
-    a, p = sc.resolve(str(transcript), [sc.ClaudeCode()])
+    a, p = sc.resolve(str(transcript), [sc.ClaudeCode(), sc.Antigravity()])
     if a is None:
         raise FileNotFoundError(str(transcript))
     fails = ci_wake.check(measure(a, p)["pushed_prs"], state_fn or pr_state, session=p.stem,

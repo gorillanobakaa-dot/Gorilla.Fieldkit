@@ -1,0 +1,290 @@
+"""Tests for Antigravity 300k deterministic auto-rotation, loopback ConversationService spawn,
+visible agy CLI fallback, 3-rotation SHA-256 plan preservation, hooks v2.0.0, and MCP tool."""
+from __future__ import annotations
+
+import hashlib
+import http.server
+import json
+import threading
+from pathlib import Path
+
+import pytest
+
+from fieldkit import mcp
+from fieldkit.antigravity import hooks as agy_hooks
+from fieldkit.antigravity import session_start
+from fieldkit.lifecycle import session_choice, sessionmode
+from fieldkit.tokens import rotate, session_cost as sc
+
+
+@pytest.fixture(autouse=True)
+def _isolated(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_MODE_DIR", str(tmp_path / "mode"))
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rotate"))
+    monkeypatch.setenv("FIELDKIT_COORDINATION_DIR", str(tmp_path / "coord"))
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
+    monkeypatch.setenv("FIELDKIT_AGY_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("FIELDKIT_ROTATE", raising=False)
+    monkeypatch.delenv("FIELDKIT_WORK_ID", raising=False)
+    monkeypatch.delenv("FIELDKIT_WORK_PLAN", raising=False)
+
+
+class _MockLS:
+    """Ephemeral loopback HTTP server mocking Antigravity ConversationService."""
+
+    def __init__(self, new_id="conv-new-001", project_id="proj-abc", old_tags=()):
+        self.calls = []
+        self.new_id = new_id
+        self.project_id = project_id
+        self.old_tags = list(old_tags)
+        outer = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(n).decode("utf-8", "replace")
+                body = json.loads(raw) if raw else {}
+                outer.calls.append({
+                    "path": self.path,
+                    "csrf": self.headers.get("x-antigravity-csrf-token"),
+                    "body": body,
+                })
+                if self.path.endswith("/CreateConversation"):
+                    resp = {"conversation": {"id": outer.new_id}}
+                elif self.path.endswith("/UpdateConversation"):
+                    resp = {"ok": True}
+                elif self.path.endswith("/GetConversation"):
+                    cid = body.get("conversationId")
+                    if cid == outer.new_id:
+                        resp = {"conversation": {"id": cid, "state": {"runState": "RUN_STATE_RUNNING"}}}
+                    else:
+                        resp = {"conversation": {"id": cid, "metadata": {"projectId": outer.project_id}, "tags": outer.old_tags}}
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                out = json.dumps(resp).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(out)))
+                self.end_headers()
+                self.wfile.write(out)
+
+            def log_message(self, fmt, *args):
+                return
+
+        self.server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+        self.port = self.server.server_address[1]
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    @property
+    def address(self):
+        return f"127.0.0.1:{self.port}"
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+def _make_transcript(home: Path, conv_id: str, *, tokens: int, model: str = "gemini-4-neon-medium",
+                     task: str = "/goal Implement feature X", cwd: str = "") -> Path:
+    tp = home / ".gemini" / "antigravity" / "brain" / conv_id / ".system_generated" / "logs" / "transcript.jsonl"
+    tp.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        json.dumps({"type": "USER_INPUT", "text": f"<USER_REQUEST>{task}</USER_REQUEST>\nCommand Working Directory: {cwd}"}),
+        json.dumps({"type": "PLANNER_RESPONSE", "model": model, "input_tokens": 5_000, "cache_read_tokens": max(0, tokens - 5_000)}),
+    ]
+    tp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return tp
+
+
+def test_ide_loopback_create_pin_verify_idempotency_and_non_loopback_refusal(tmp_path):
+    ls = _MockLS(new_id="conv-succ-999", project_id="proj-42")
+    plan = tmp_path / "PLAN-ORIG.md"
+    plan.write_text("# Original Plan\n1. Build rotation\n2. Ship release\n", encoding="utf-8")
+    home = tmp_path / "home"
+    old_id = "conv-old-111"
+    tp = _make_transcript(home, old_id, tokens=305_000, model="gemini-4-neon-medium", cwd=str(tmp_path))
+
+    try:
+        env = {
+            "ANTIGRAVITY_LS_ADDRESS": ls.address,
+            "ANTIGRAVITY_CSRF_TOKEN": "secret-csrf-token",
+            "ANTIGRAVITY_CONVERSATION_ID": old_id,
+        }
+        res = session_start.start_session(
+            "Rotate 300k job",
+            session_id=old_id,
+            transcript_path=str(tp),
+            done="Implemented steps 1-4",
+            next_="Finish step 5 and ship",
+            not_verified="CI",
+            job_id="rotate300k",
+            plan_file=str(plan),
+            model="gemini-4-neon-medium",
+            env=env,
+        )
+        assert res["ok"] is True
+        assert res["surface"] == "ide"
+        assert res["successor"] == "conv-succ-999"
+        assert res["model"] == "gemini-4-neon-medium"
+
+        # Verify CreateConversation + UpdateConversation(pinned=True) + GetConversation
+        create_call = next(c for c in ls.calls if c["path"].endswith("/CreateConversation"))
+        assert create_call["body"]["projectId"] == "proj-42"
+        assert create_call["body"]["model"] == "gemini-4-neon-medium"
+        assert create_call["body"]["prompt"][0]["text"].startswith("/goal\n\n")
+        assert create_call["csrf"] == "secret-csrf-token"
+
+        upd_call = next(c for c in ls.calls if c["path"].endswith("/UpdateConversation"))
+        assert upd_call["body"]["conversationId"] == "conv-succ-999"
+        assert upd_call["body"]["annotations"]["pinned"] is True
+
+        # Verify Economy mode pre-written + agent choice + rotated mark
+        mrec = sessionmode.current("conv-succ-999")
+        assert mrec["mode"] == "1" and mrec["cap"] == 0 and mrec["speed"] == "economy"
+        arec = session_choice.current("conv-succ-999")
+        assert arec and arec["model"] == "gemini-4-neon-medium"
+        rot = session_start.is_rotated(old_id)
+        assert rot and rot["successor"] == "conv-succ-999"
+
+        # Idempotent second launch using same brief/note is refused without calling CreateConversation again
+        before_count = len(ls.calls)
+        brief_file = rotate.state_dir() / "briefs" / Path(res["note"]).name
+        res2 = session_start.start_session("Rotate 300k job", brief_path=str(brief_file), env=env)
+        assert res2["already_launched"] is True
+        assert len(ls.calls) == before_count
+
+        # Non-loopback LS address is strictly refused with ValueError
+        for bad in ("192.168.1.5:1234", "0.0.0.0:1234", "10.77.0.2:1234"):
+            with pytest.raises(ValueError):
+                session_start.validate_ls_address(bad)
+    finally:
+        ls.close()
+
+
+def test_cli_fallback_exact_agy_argv(tmp_path):
+    launched = {}
+
+    class FakeProc:
+        pid = 43210
+        returncode = None
+
+        def poll(self):
+            return None
+
+    def fake_popen(argv, **kw):
+        launched["argv"] = list(argv)
+        return FakeProc()
+
+    res = session_start.start_session(
+        "CLI Fallback Job",
+        session_id="conv-cli-1",
+        done="Step 1 complete",
+        next_="Step 2 next",
+        model="gemini-4-neon-medium",
+        surface="cli",
+        project_id=str(tmp_path),
+        env={},
+        popen=fake_popen,
+        grace=0.0,
+    )
+    assert res["ok"] is True
+    assert res["surface"] == "cli"
+    argv = launched["argv"]
+    assert "--mode" in argv and argv[argv.index("--mode") + 1] == "auto"
+    assert "--dangerously-skip-permissions" in argv
+    assert "--model" in argv and argv[argv.index("--model") + 1] == "gemini-4-neon-medium"
+    assert "--effort" in argv and argv[argv.index("--effort") + 1] == "medium"
+    assert "-i" in argv and argv[argv.index("-i") + 1].startswith("/goal\n\n")
+
+
+def test_three_rotation_chain_preserves_original_plan_sha256(tmp_path):
+    plan = tmp_path / "ORIGINAL-PLAN.md"
+    plan_text = "# Master Plan\n- Requirement A\n- Requirement B\n"
+    plan.write_text(plan_text, encoding="utf-8")
+    want_sha = hashlib.sha256(plan_text.encode("utf-8")).hexdigest()
+    home = tmp_path / "home"
+
+    # Session 1 -> Session 2 (explicit plan_file)
+    tp1 = _make_transcript(home, "sess-1", tokens=301_000, cwd=str(tmp_path))
+    ho1 = rotate.handover(str(tp1), "Master Job", "Do B", done="Did A", job_id="master-1", plan_file=str(plan))
+    assert ho1["plan_sha256"] == want_sha
+    rotate.takeover("master-1", note=ho1["note"], successor="sess-2")
+
+    # Session 2 -> Session 3 (NO --job-id and NO --plan-file passed! Must auto-inherit!)
+    tp2 = _make_transcript(home, "sess-2", tokens=302_000, cwd=str(tmp_path))
+    ho2 = rotate.handover(str(tp2), "Master Job", "Do C", done="Did B")
+    assert ho2["job_id"] == "master-1"
+    assert ho2["plan_sha256"] == want_sha
+    assert Path(ho2["scope_plan"]).read_text(encoding="utf-8") == plan_text
+    assert "Did A" in ho2["brief"]
+
+    # Session 3 -> Session 4 (still inherits!)
+    rotate.takeover("master-1", note=ho2["note"], successor="sess-3")
+    tp3 = _make_transcript(home, "sess-3", tokens=305_000, cwd=str(tmp_path))
+    ho3 = rotate.handover(str(tp3), "Master Job", "Release", done="Did C")
+    assert ho3["job_id"] == "master-1"
+    assert ho3["plan_sha256"] == want_sha
+    assert "Did B" in ho3["brief"]
+
+
+def test_hooks_v2_249k_255k_305k_deny_terminate_and_stop(tmp_path):
+    home = tmp_path / "home"
+    conv = "conv-hook-test"
+    sfile = tmp_path / "ctx-state.json"
+
+    # 249k -> OK (allow, no PreInvocation inject)
+    tp = _make_transcript(home, conv, tokens=249_000)
+    payload_read = {"conversationId": conv, "transcriptPath": str(tp), "toolCall": {"name": "read_file", "args": {"Path": "src/a.py"}}}
+    assert agy_hooks.pre_invocation(payload_read, state_file=sfile, home=home) == {}
+    assert agy_hooks.midturn_context_gate(payload_read, state_file=sfile, home=home) is None
+
+    # 255k -> WARN once in PreInvocation/PostInvocation, tools still allowed
+    _make_transcript(home, conv, tokens=255_000)
+    w1 = agy_hooks.pre_invocation(payload_read, state_file=sfile, home=home)
+    assert w1 and "ROTATE WARN" in w1["injectSteps"][0]["systemMessage"]["systemMessage"]
+    assert agy_hooks.pre_invocation(payload_read, state_file=sfile, home=home) == {}  # once only
+    assert agy_hooks.midturn_context_gate(payload_read, state_file=sfile, home=home) is None
+
+    # 305k -> PreToolUse DENY (never force_ask!) on read_file & edit_file; ALLOW on git commit & antigravity_start_session
+    _make_transcript(home, conv, tokens=305_000)
+    dec_read = agy_hooks.midturn_context_gate(payload_read, state_file=sfile, home=home)
+    assert dec_read and dec_read[0] == "deny"
+
+    payload_edit = {"conversationId": conv, "transcriptPath": str(tp), "toolCall": {"name": "edit_file", "args": {"Path": "src/a.py"}}}
+    dec_edit = agy_hooks.midturn_context_gate(payload_edit, state_file=sfile, home=home)
+    assert dec_edit and dec_edit[0] == "deny"
+
+    payload_git = {"conversationId": conv, "transcriptPath": str(tp), "toolCall": {"name": "run_command", "args": {"CommandLine": "git commit -m save"}}}
+    assert agy_hooks.midturn_context_gate(payload_git, state_file=sfile, home=home) is None
+
+    payload_start = {"conversationId": conv, "transcriptPath": str(tp), "toolCall": {"name": "antigravity_start_session", "args": {"title": "x"}}}
+    assert agy_hooks.midturn_context_gate(payload_start, state_file=sfile, home=home) is None
+
+    # Stop hook at 305k without successor returns continue
+    st = agy_hooks.stop_hook({"conversationId": conv, "transcriptPath": str(tp), "continuationActive": False}, home=home)
+    assert st.get("decision") == "continue"
+
+    # Once rotated marker is written, PostInvocation returns terminate and Stop returns {}
+    session_start._mark_rotated(conv, {"old_session": conv, "successor": "conv-next-2"})
+    assert agy_hooks.post_invocation({"conversationId": conv, "transcriptPath": str(tp)}, state_file=sfile, home=home) == {
+        "terminationBehavior": "terminate"
+    }
+    assert agy_hooks.stop_hook({"conversationId": conv, "transcriptPath": str(tp), "continuationActive": False}, home=home) == {}
+
+
+def test_mcp_tool_and_sessionmode_research_rule(tmp_path):
+    assert any(t["name"] == "antigravity_start_session" for t in mcp.TOOLS)
+    assert "antigravity_start_session" in mcp.OWN_ANSWERS
+    assert mcp.labels("antigravity_start_session", {}) == {"untrusted": False, "egress": False}
+
+    # Economy mode (1) denies all subagents; mode 2 enforces flash_lite/flash for research
+    sessionmode.write("s-ts", "2")
+    bad = sessionmode.spawn_refusal({"session_id": "s-ts", "tool_name": "invoke_subagent",
+                                     "tool_input": {"TypeName": "research", "Model": "inherit"}})
+    assert bad and "flash_lite" in bad
+    good = sessionmode.spawn_refusal({"session_id": "s-ts", "tool_name": "invoke_subagent",
+                                      "tool_input": {"TypeName": "research", "Model": "flash_lite"}})
+    assert good is None

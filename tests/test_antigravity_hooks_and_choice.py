@@ -57,7 +57,8 @@ def test_stranger_pc_rules_install_creates_antigravity_hooks_and_passes_selftest
 
     parsed = json.loads(hj.read_text(encoding="utf-8"))
     assert "my-linter" in parsed  # user hook preserved
-    assert "PreToolUse" in parsed["owner-guard"] and "PreInvocation" in parsed["owner-guard"]
+    for ev in ("PreToolUse", "PreInvocation", "PostInvocation", "Stop"):
+        assert ev in parsed["owner-guard"]
 
     after = rules.check(ROOT, home=home)
     assert all(r["ok"] for r in after), after
@@ -79,58 +80,40 @@ def test_agy_binary_on_path_counts_as_installed_for_new_machine(tmp_path, monkey
     assert all(r["ok"] for r in rules.check(ROOT, home=home))
 
 
-def test_150k_context_warning_surfaces_compact_and_new_session_and_resets_after_compact(tmp_path):
+def test_300k_context_gate_warns_at_250k_denies_at_300k_and_resets_after_compact(tmp_path):
     home = tmp_path / "h"
     conv = "11112222-3333-4444-5555-666677778888"
     tpath = home.joinpath(".gemini", "antigravity", "brain", conv, ".system_generated", "logs", "transcript.jsonl")
     tpath.parent.mkdir(parents=True)
-
-    # Below 150k -> no warning
     tpath.write_text(
-        json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 20_000, "cache_read_tokens": 120_000}) + "\n",
+        json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 12_000, "cache_read_tokens": 293_000}) + "\n",
         encoding="utf-8",
     )
-    payload = {"conversationId": conv, "transcriptPath": str(tpath), "toolCall": {"name": "view_file", "args": {}}}
-    assert agy_hooks.context_warning(payload, home=home) is None
-    assert agy_hooks.pre_invocation(payload, home=home) == {}
-
-    # Crosses 150k -> PreInvocation banner + PreToolUse force_ask both mention /compact and new session
-    tpath.write_text(
-        json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 15_000, "cache_read_tokens": 145_000}) + "\n",
-        encoding="utf-8",
-    )
-    pre = agy_hooks.pre_invocation(payload, home=home)
-    step = pre["injectSteps"][0]["systemMessage"]
-    assert "/compact" in step["metadata"]["user_markdown"] and "new session" in step["metadata"]["user_markdown"]
-    assert "/compact" in step["systemMessage"] and "rotate handover" in step["systemMessage"]
-
+    payload = {"conversationId": conv, "transcriptPath": str(tpath), "toolCall": {"name": "read_file", "args": {"Path": "a.py"}}}
     sfile = tmp_path / "ctx-state.json"
-    gate1 = agy_hooks.midturn_context_gate(payload, state_file=sfile, home=home)
-    assert gate1 and gate1[0] == "force_ask" and "/compact" in gate1[1] and "new session" in gate1[1]
-    # Immediate next tool call in the same turn is not spammed until 10 more calls
-    assert agy_hooks.midturn_context_gate(payload, state_file=sfile, home=home) is None
 
-    # Handover command itself is never blocked even on first crossing
-    handover_payload = {
-        "conversationId": "handover-conv",
+    inv = agy_hooks.pre_invocation(payload, state_file=sfile, home=home)
+    msg = inv["injectSteps"][0]["systemMessage"]
+    assert "300k" in msg["systemMessage"] and "antigravity_start_session" in msg["systemMessage"]
+
+    # At >=300k, non-handover tools are deterministically DENIED (never force_ask!)
+    gate = agy_hooks.midturn_context_gate(payload, state_file=sfile, home=home)
+    assert gate and gate[0] == "deny" and "antigravity_start_session" in gate[1]
+
+    # Handover commands remain allowed
+    ho_payload = {
+        "conversationId": conv,
         "transcriptPath": str(tpath),
-        "toolCall": {"name": "run_command", "args": {"CommandLine": "fieldkit rotate handover --session handover-conv"}},
+        "toolCall": {"name": "run_command", "args": {"CommandLine": "python -m fieldkit antigravity start-session --title x --done d --next n"}},
     }
-    assert agy_hooks.midturn_context_gate(handover_payload, state_file=sfile, home=home) is None
+    assert agy_hooks.midturn_context_gate(ho_payload, state_file=sfile, home=home) is None
 
-    # User runs /compact -> context drops back below 150k -> state resets cleanly
+    # After context drops below 250k, gate resets cleanly
     tpath.write_text(
         json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 18_000, "cache_read_tokens": 10_000}) + "\n",
         encoding="utf-8",
     )
     assert agy_hooks.midturn_context_gate(payload, state_file=sfile, home=home) is None
-    # Crossing 150k a second time warns again immediately
-    tpath.write_text(
-        json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 155_000, "cache_read_tokens": 0}) + "\n",
-        encoding="utf-8",
-    )
-    gate_again = agy_hooks.midturn_context_gate(payload, state_file=sfile, home=home)
-    assert gate_again and gate_again[0] == "force_ask"
 
 
 def test_multi_agent_menu_offers_claude_antigravity_agy_gemini_and_codex_while_gating_flagships(monkeypatch):

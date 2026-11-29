@@ -170,13 +170,17 @@ def spawn_refusal(call):
     """-> the refusal text for an Agent/Task spawn the session's mode does not allow, or None. Counts an allowed spawn.
     An Explore sub-agent must run on Haiku (F2.3): any other model is refused."""
     ti = call.get("tool_input") or {}
-    kind = str(ti.get("subagent_type") or "").strip().lower()
-    model = str(ti.get("model") or "").strip().lower()
+    kind = str(ti.get("subagent_type") or ti.get("TypeName") or "").strip().lower()
+    model = str(ti.get("model") or ti.get("Model") or "").strip().lower()
     if kind == "explore" and "haiku" not in model:
         return ("EXPLORE ON HAIKU ONLY (rules/CORE.md SUB-AGENTS): an Explore sub-agent is a search, and searches run "
                 "on the cheapest model. Pass model \"haiku\", or search with the harness: "
                 "`python -m fieldkit agent run pfind --input query=needle --input content=true` (text) or "
                 "`python -m fieldkit size find --name '*.py' --paths .` (files).")
+    if kind == "research" and model not in ("flash_lite", "flash"):
+        return ("RESEARCH ON FLASH_LITE/FLASH ONLY (rules/CORE.md SUB-AGENTS): an Antigravity research sub-agent is a "
+                "search and must run on `flash_lite` or `flash` (never `inherit` or `pro`). Pass Model `flash_lite` "
+                "or `flash`, or search directly with `fieldkit size find`.")
     want = requested_spawns(call)
     if want <= 0:
         return None

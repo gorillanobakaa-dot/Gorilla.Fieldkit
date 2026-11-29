@@ -87,6 +87,26 @@ TOOLS = [
      "brief (what is affected, verbatim; every option and its cost; the recommendation). Show the brief instead of "
      "asking a question. Optional id: one brief in full. You cannot record an answer: only the person can, at a terminal.",
      "inputSchema": {"type": "object", "properties": {"id": {"type": "string"}}}},
+    {"name": "antigravity_start_session",
+     "description": "Atomically write the rotation handover (preserving the original plan SHA-256) and spawn a fresh "
+                    "visible Economy-mode (cap=0) Antigravity successor session on gemini-4-neon-medium or "
+                    "gemini-4-carbon-medium via loopback ConversationService (pinned in left sidebar) or visible agy CLI.",
+     "inputSchema": {"type": "object", "properties": {
+         "title": {"type": "string"},
+         "done": {"type": "string"},
+         "next": {"type": "string"},
+         "not_verified": {"type": "string"},
+         "brief_path": {"type": "string"},
+         "job_id": {"type": "string"},
+         "plan_file": {"type": "string"},
+         "model": {"type": "string", "enum": ["gemini-4-neon-medium", "gemini-4-carbon-medium"]},
+         "session_id": {"type": "string"},
+         "transcript_path": {"type": "string"},
+         "session_mode": {"type": "string"},
+         "surface": {"type": "string", "enum": ["auto", "ide", "cli"]},
+         "project_id": {"type": "string"},
+         "pin": {"type": "boolean"},
+     }, "required": ["title"]}},
 ]
 
 
@@ -131,7 +151,7 @@ def offered():
 
 
 # Answers made only of Fieldkit's own registry, pipelines and verdicts. Everything else is untrusted.
-OWN_ANSWERS = {"discover", "describe", "undo", "next", "readiness", "build_harness_status", "build_harness_submit"}
+OWN_ANSWERS = {"discover", "describe", "undo", "next", "readiness", "build_harness_status", "build_harness_submit", "antigravity_start_session"}
 
 
 def labels(name, args, cards=None):
@@ -202,6 +222,25 @@ def call_tool(name, args):
             return _text(nxt.lines(d)), False
         if name == "readiness":
             return _text(readiness.lines(readiness.report())), False
+        if name == "antigravity_start_session":
+            from .antigravity import session_start
+            res = session_start.start_session(
+                args.get("title", ""),
+                brief_path=args.get("brief_path"),
+                session_id=args.get("session_id"),
+                transcript_path=args.get("transcript_path"),
+                done=args.get("done", ""),
+                next_=args.get("next", ""),
+                not_verified=args.get("not_verified", "-"),
+                job_id=args.get("job_id"),
+                plan_file=args.get("plan_file"),
+                model=args.get("model"),
+                session_mode=args.get("session_mode") or "1",
+                surface=args.get("surface") or "auto",
+                project_id=args.get("project_id"),
+                pin=True if args.get("pin") is None else bool(args.get("pin")),
+            )
+            return json.dumps(res, ensure_ascii=False), not res.get("ok", True)
         if name.startswith("build_harness_"):
             from .buildh import cli as bh
             return bh.mcp_call(name, args)
