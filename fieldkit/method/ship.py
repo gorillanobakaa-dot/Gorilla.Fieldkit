@@ -303,9 +303,20 @@ def unrequired(run, repo, base):
     if not ok:
         return None, err
     try:
-        return missing_contexts(json.loads(out or "[]")), ""
+        rules = json.loads(out or "[]")
     except ValueError:
         return None, f"not JSON: {out[:200]}"
+    missing = missing_contexts(rules)
+    if not missing:
+        return missing, ""
+    # 2026-11-29: classic branch protection counts too (Gorilla.Opencode requires both OS checks there, not by a ruleset)
+    okc, outc, _ = _gh(run, repo, "api", f"repos/{{owner}}/{{repo}}/branches/{base}/protection/required_status_checks")
+    try:
+        classic = json.loads(outc or "null") if okc else None
+    except ValueError:
+        classic = None
+    have = required_contexts(rules, classic if isinstance(classic, dict) else None)
+    return [c for c in REQUIRED_CONTEXTS if c not in have], ""
 
 
 def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=None, inbox=_inbox_add,

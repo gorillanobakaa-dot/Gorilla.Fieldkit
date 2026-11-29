@@ -9,7 +9,7 @@ The file is `{"schema": 1, "run": ID, "updated": ISO, "complete": bool, "tests":
 It is an artifact (`ci-durations`, 90 days), never committed: main moves only by pull request.
 `complete` means one run of the whole suite fed it (the weekly full run). Until then the split is degraded, loudly:
 balanced by file count. After that a file older than 7 days or covering under 90% of the selected test files fails
-the selection closed. A test with no record weighs the p90, so a new test never sits unnoticed in a light shard.
+the selection closed - except on a whole-suite run (base `full`), which is what refreshes the file: it runs degraded. A test with no record weighs the p90, so a new test never sits unnoticed in a light shard.
 """
 import argparse
 import datetime
@@ -114,9 +114,17 @@ def age_days(d, now=None):
     return ((now or datetime.datetime.now(datetime.timezone.utc)) - then).total_seconds() / 86400
 
 
-def block(d, selected, new_files=(), now=None):
+def block(d, selected, new_files=(), now=None, full=False):
     """-> (block, error). `selected` = the selected test files (None = the whole suite, passed as a list by the caller).
-    The block rides in the selection JSON so every shard splits the same way. error is a string: fail closed."""
+    The block rides in the selection JSON so every shard splits the same way. error is a string: fail closed.
+    `full` = a whole-suite run: it is the only thing that refreshes the artifact, so it degrades instead."""
+
+    def refuse(why):
+        if full:
+            return {"run": d.get("run"), "degraded": f"{why}; whole-suite run, balanced by file count to refresh them",
+                    "weights": {}}, None
+        return None, why
+
     if d is None:
         return {"run": None, "degraded": "no durations artifact yet: shards balanced by file count", "weights": {}}, None
     if not d.get("complete"):
@@ -124,7 +132,7 @@ def block(d, selected, new_files=(), now=None):
                 "weights": {}}, None
     age = age_days(d, now)
     if age is None or age > MAX_AGE_DAYS:
-        return None, (f"durations are {'undated' if age is None else f'{age:.1f} days old'} (limit {MAX_AGE_DAYS}): "
+        return refuse(f"durations are {'undated' if age is None else f'{age:.1f} days old'} (limit {MAX_AGE_DAYS}): "
                       "run tests.yml on main (Run workflow) to refresh them")
     rated = [f for f in selected if f not in set(new_files)]
     weights, coverage = {}, {}
@@ -135,7 +143,7 @@ def block(d, selected, new_files=(), now=None):
         coverage[o] = round(sum(1 for f in rated if f in files) / len(rated), 4) if rated else 1.0
         if coverage[o] < MIN_COVERAGE:
             missing = [f for f in rated if f not in files][:5]
-            return None, (f"durations for {o} cover {coverage[o]:.0%} of the selected test files (limit "
+            return refuse(f"durations for {o} cover {coverage[o]:.0%} of the selected test files (limit "
                           f"{MIN_COVERAGE:.0%}); no record: {', '.join(missing)}")
     return {"run": d.get("run"), "age_days": round(age, 2), "coverage": coverage, "weights": weights}, None
 
