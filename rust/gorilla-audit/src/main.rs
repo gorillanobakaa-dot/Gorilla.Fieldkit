@@ -1,0 +1,621 @@
+//! gorilla-audit: the first slice of the Gorilla.Audit proposal (v1.1, phases P1 and P3).
+//!
+//! Deterministic and read-only by construction: it never writes inside the audited tree, never calls a model and
+//! never touches the network (the Git audit reads local refs only; remote comparison is a later phase). Output is
+//! sorted, so the same tree gives the same bytes whatever the scheduling. Exit codes: 0 fine, 1 error, 2 bad usage,
+//! 3 findings (uncommitted, unpushed or diverged work).
+
+use std::collections::BTreeMap;
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
+use std::time::UNIX_EPOCH;
+
+const SCHEMA: &str = "gorilla-audit/1";
+const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
+
+const HELP: &str = "gorilla-audit - deterministic, read-only folder and Git audit (no LLM, no network)
+
+USAGE
+  gorilla-audit read PATH        (r, read-this)    inventory: files, sizes, kinds, repos, newest documents
+  gorilla-audit explain PATH     (summary, what-is-going-on)   read + git, one overview
+  gorilla-audit git PATH         (g, git-audit)    local Git evidence of every repository under PATH
+  gorilla-audit profile show                       host facts used for scheduling
+  gorilla-audit doctor           (check-install)   which external tools are present
+  gorilla-audit schema           (schemas)         the machine contract version and keys
+  gorilla-audit say \"PHRASE\" PATH                  \"read this\", \"tell me what's going on in this folder\",
+                                                   \"audit this folder\", \"audit this project\"
+
+OPTIONS
+  --format human|json   default human; json is one object on stdout for agents
+  --since WHEN          git log window passed to git (e.g. 7d, 2026-11-22); default 7 days
+  --max-depth N         directory depth limit for discovery (default 64)
+
+NOT YET BUILT (proposal phases P2, P4-P8): remote/PR/CI comparison, requirements reconciliation, review adapters,
+calibration, model gateway. Commands for them are refused, never faked.
+
+EXIT CODES  0 fine | 1 error | 2 bad usage | 3 findings (dirty, unpushed or diverged repositories)
+
+EXAMPLES
+  gorilla-audit read \"C:\\Users\\me\\Desktop\\Improvements\"
+  gorilla-audit git . --since 14d --format json
+  gorilla-audit say \"audit this folder\" \"$HOME/Projects\"
+";
+
+#[derive(Default, Clone)]
+struct Opts {
+    format_json: bool,
+    since: String,
+    max_depth: usize,
+}
+
+// ---------- JSON (hand-rolled: std only) ----------
+
+fn js(s: &str) -> String {
+    let mut o = String::with_capacity(s.len() + 2);
+    o.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => o.push_str("\\\""),
+            '\\' => o.push_str("\\\\"),
+            '\n' => o.push_str("\\n"),
+            '\r' => o.push_str("\\r"),
+            '\t' => o.push_str("\\t"),
+            c if (c as u32) < 0x20 => o.push_str(&format!("\\u{:04x}", c as u32)),
+            c => o.push(c),
+        }
+    }
+    o.push('"');
+    o
+}
+
+fn disp(p: &Path) -> String {
+    p.to_string_lossy().replace('\\', "/")
+}
+
+// ---------- inventory ----------
+
+#[derive(Default)]
+struct Inventory {
+    files: u64,
+    dirs: u64,
+    bytes: u64,
+    unreadable: Vec<String>,
+    by_ext: BTreeMap<String, (u64, u64)>,
+    repos: Vec<PathBuf>,
+    docs: Vec<(u64, String)>,
+}
+
+fn walk(root: &Path, depth: usize, max_depth: usize, inv: &mut Inventory) {
+    if depth > max_depth {
+        return;
+    }
+    if root.join(".git").exists() {
+        inv.repos.push(root.to_path_buf());
+    }
+    let rd = match fs::read_dir(root) {
+        Ok(r) => r,
+        Err(_) => {
+            inv.unreadable.push(disp(root));
+            return;
+        }
+    };
+    let mut entries: Vec<_> = rd.filter_map(|e| e.ok()).collect();
+    entries.sort_by_key(|e| e.file_name());
+    for e in entries {
+        let p = e.path();
+        let ft = match e.file_type() {
+            Ok(t) => t,
+            Err(_) => {
+                inv.unreadable.push(disp(&p));
+                continue;
+            }
+        };
+        if ft.is_symlink() {
+            continue; // never followed: no loops, no escaping the scope
+        }
+        let name = e.file_name().to_string_lossy().to_string();
+        if ft.is_dir() {
+            if SKIP_DIRS.contains(&name.as_str()) {
+                continue;
+            }
+            inv.dirs += 1;
+            walk(&p, depth + 1, max_depth, inv);
+        } else if ft.is_file() {
+            let md = match e.metadata() {
+                Ok(m) => m,
+                Err(_) => {
+                    inv.unreadable.push(disp(&p));
+                    continue;
+                }
+            };
+            inv.files += 1;
+            inv.bytes += md.len();
+            let ext = p
+                .extension()
+                .map(|x| x.to_string_lossy().to_lowercase())
+                .unwrap_or_else(|| "(none)".into());
+            let s = inv.by_ext.entry(ext.clone()).or_default();
+            s.0 += 1;
+            s.1 += md.len();
+            if ext == "md" || ext == "txt" {
+                let mt = md
+                    .modified()
+                    .ok()
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0);
+                inv.docs.push((mt, disp(&p)));
+            }
+        }
+    }
+}
+
+fn inventory(path: &Path, o: &Opts) -> Inventory {
+    let mut inv = Inventory::default();
+    walk(path, 0, o.max_depth, &mut inv);
+    inv.repos.sort();
+    // newest first, path as the tie-break so the order never depends on the file system
+    inv.docs.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    inv.docs.truncate(20);
+    inv
+}
+
+fn inventory_json(inv: &Inventory) -> String {
+    let exts: Vec<String> = inv
+        .by_ext
+        .iter()
+        .map(|(k, v)| format!("{}:{{\"files\":{},\"bytes\":{}}}", js(k), v.0, v.1))
+        .collect();
+    let docs: Vec<String> = inv
+        .docs
+        .iter()
+        .map(|(t, p)| format!("{{\"path\":{},\"mtime\":{}}}", js(p), t))
+        .collect();
+    let repos: Vec<String> = inv.repos.iter().map(|r| js(&disp(r))).collect();
+    let unr: Vec<String> = inv.unreadable.iter().map(|u| js(u)).collect();
+    format!(
+        "{{\"files\":{},\"dirs\":{},\"bytes\":{},\"by_ext\":{{{}}},\"repos\":[{}],\"newest_docs\":[{}],\"unreadable\":[{}],\"skipped_dirs\":{}}}",
+        inv.files,
+        inv.dirs,
+        inv.bytes,
+        exts.join(","),
+        repos.join(","),
+        docs.join(","),
+        unr.join(","),
+        format!("[{}]", SKIP_DIRS.iter().map(|s| js(s)).collect::<Vec<_>>().join(","))
+    )
+}
+
+fn inventory_human(inv: &Inventory) {
+    println!("INVENTORY  {} files, {} dirs, {} bytes", inv.files, inv.dirs, inv.bytes);
+    let mut top: Vec<_> = inv.by_ext.iter().collect();
+    top.sort_by(|a, b| b.1 .1.cmp(&a.1 .1).then(a.0.cmp(b.0)));
+    for (k, v) in top.iter().take(10) {
+        println!("  {:<10} {:>7} files {:>14} bytes", k, v.0, v.1);
+    }
+    println!("REPOSITORIES  {}", inv.repos.len());
+    for r in &inv.repos {
+        println!("  {}", disp(r));
+    }
+    println!("NEWEST DOCUMENTS");
+    for (_, p) in inv.docs.iter().take(10) {
+        println!("  {}", p);
+    }
+    if !inv.unreadable.is_empty() {
+        println!("UNREADABLE  {} (listed in --format json)", inv.unreadable.len());
+    }
+}
+
+// ---------- git (read-only, local) ----------
+
+fn git(repo: &Path, args: &[&str]) -> Option<String> {
+    let mut c = Command::new("git");
+    // read-only observation: no optional index locks, no fsmonitor, no hooks
+    c.arg("-C").arg(repo);
+    c.args(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "color.ui=never"]);
+    c.args(args);
+    c.env("GIT_OPTIONAL_LOCKS", "0").env("GIT_TERMINAL_PROMPT", "0");
+    let out = c.output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    Some(String::from_utf8_lossy(&out.stdout).to_string())
+}
+
+#[derive(Default, Debug, PartialEq)]
+struct RepoState {
+    path: String,
+    head: String,
+    branch: String,
+    upstream: String,
+    ahead: i64,
+    behind: i64,
+    staged: u64,
+    unstaged: u64,
+    untracked: u64,
+    conflicted: u64,
+    stashes: u64,
+    worktrees: u64,
+    local_branches: u64,
+    remotes: Vec<String>,
+    recent_commits: u64,
+    state: String,
+}
+
+/// Parse `git status --porcelain=v2 --branch` into the counters.
+fn parse_status(text: &str, r: &mut RepoState) {
+    for line in text.lines() {
+        if let Some(v) = line.strip_prefix("# branch.oid ") {
+            r.head = v.to_string();
+        } else if let Some(v) = line.strip_prefix("# branch.head ") {
+            r.branch = v.to_string();
+        } else if let Some(v) = line.strip_prefix("# branch.upstream ") {
+            r.upstream = v.to_string();
+        } else if let Some(v) = line.strip_prefix("# branch.ab ") {
+            let mut it = v.split_whitespace();
+            r.ahead = it.next().and_then(|x| x.trim_start_matches('+').parse().ok()).unwrap_or(0);
+            r.behind = it.next().and_then(|x| x.trim_start_matches('-').parse().ok()).unwrap_or(0);
+        } else if line.starts_with("? ") {
+            r.untracked += 1;
+        } else if line.starts_with("u ") {
+            r.conflicted += 1;
+        } else if line.starts_with("1 ") || line.starts_with("2 ") {
+            let xy: Vec<char> = line[2..4].chars().collect();
+            if xy[0] != '.' {
+                r.staged += 1;
+            }
+            if xy[1] != '.' {
+                r.unstaged += 1;
+            }
+        }
+    }
+}
+
+/// Publication state, the proposal's section 8 vocabulary (local evidence only).
+fn classify(r: &RepoState) -> String {
+    let dirty = r.staged + r.unstaged + r.untracked + r.conflicted > 0;
+    let s = if r.conflicted > 0 {
+        "conflicted"
+    } else if r.upstream.is_empty() {
+        if r.branch == "(detached)" { "detached" } else { "no-upstream" }
+    } else if r.ahead > 0 && r.behind > 0 {
+        "diverged"
+    } else if r.ahead > 0 {
+        "local-commits-unpushed"
+    } else if r.behind > 0 {
+        "behind-upstream"
+    } else {
+        "synced-with-tracking-ref"
+    };
+    if dirty && r.conflicted == 0 {
+        format!("{}+uncommitted", s)
+    } else {
+        s.to_string()
+    }
+}
+
+fn is_finding(r: &RepoState) -> bool {
+    r.state != "synced-with-tracking-ref" && r.state != "behind-upstream"
+}
+
+fn audit_repo(repo: &Path, o: &Opts) -> Option<RepoState> {
+    let st = git(repo, &["status", "--porcelain=v2", "--branch", "--untracked-files=normal"])?;
+    let mut r = RepoState { path: disp(repo), ..Default::default() };
+    parse_status(&st, &mut r);
+    let count = |args: &[&str]| git(repo, args).map(|s| s.lines().filter(|l| !l.is_empty()).count() as u64).unwrap_or(0);
+    r.stashes = count(&["stash", "list"]);
+    r.worktrees = git(repo, &["worktree", "list", "--porcelain"])
+        .map(|s| s.lines().filter(|l| l.starts_with("worktree ")).count() as u64)
+        .unwrap_or(0);
+    r.local_branches = count(&["for-each-ref", "--format=%(refname)", "refs/heads"]);
+    // remote names only: URLs can carry tokens or private hosts (redacted by design)
+    r.remotes = git(repo, &["remote"]).map(|s| s.lines().map(String::from).collect()).unwrap_or_default();
+    let since = format!("--since={}", git_since(&o.since));
+    r.recent_commits = count(&["log", "--all", "--format=%H", &since]);
+    r.state = classify(&r);
+    Some(r)
+}
+
+/// "7d" -> "7 days ago"; anything else is passed to git as written.
+fn git_since(s: &str) -> String {
+    if let Some(n) = s.strip_suffix('d') {
+        if n.chars().all(|c| c.is_ascii_digit()) && !n.is_empty() {
+            return format!("{} days ago", n);
+        }
+    }
+    s.to_string()
+}
+
+fn repo_json(r: &RepoState) -> String {
+    format!(
+        "{{\"path\":{},\"head\":{},\"branch\":{},\"upstream\":{},\"ahead\":{},\"behind\":{},\"staged\":{},\"unstaged\":{},\"untracked\":{},\"conflicted\":{},\"stashes\":{},\"worktrees\":{},\"local_branches\":{},\"remotes\":[{}],\"recent_commits\":{},\"state\":{}}}",
+        js(&r.path), js(&r.head), js(&r.branch), js(&r.upstream), r.ahead, r.behind, r.staged, r.unstaged,
+        r.untracked, r.conflicted, r.stashes, r.worktrees, r.local_branches,
+        r.remotes.iter().map(|x| js(x)).collect::<Vec<_>>().join(","), r.recent_commits, js(&r.state)
+    )
+}
+
+fn git_audit(repos: &[PathBuf], o: &Opts) -> (Vec<RepoState>, Vec<String>) {
+    let mut ok = Vec::new();
+    let mut failed = Vec::new();
+    for p in repos {
+        match audit_repo(p, o) {
+            Some(r) => ok.push(r),
+            None => failed.push(disp(p)),
+        }
+    }
+    (ok, failed)
+}
+
+fn git_human(rs: &[RepoState], failed: &[String], since: &str) {
+    println!("GIT  {} repositories (local refs only; remote not contacted), window {}", rs.len(), since);
+    for r in rs {
+        let mark = if is_finding(r) { "!!" } else { "ok" };
+        println!(
+            "  {} {:<34} {} [{}{}] +{} -{} staged {} unstaged {} untracked {} stash {} wt {} commits {}",
+            mark, r.state, r.path, r.branch,
+            if r.upstream.is_empty() { String::new() } else { format!(" -> {}", r.upstream) },
+            r.ahead, r.behind, r.staged, r.unstaged, r.untracked, r.stashes, r.worktrees, r.recent_commits
+        );
+    }
+    for f in failed {
+        println!("  ?? unreadable-by-git {}", f);
+    }
+}
+
+// ---------- host ----------
+
+fn profile_json() -> String {
+    let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
+    format!(
+        "{{\"os\":{},\"arch\":{},\"logical_cpus\":{},\"measured\":false,\"note\":\"discovery only; calibration is phase P2\"}}",
+        js(env::consts::OS), js(env::consts::ARCH), cpus
+    )
+}
+
+fn tool_version(cmd: &str) -> Option<String> {
+    let out = Command::new(cmd).arg("--version").output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    Some(String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("").trim().to_string())
+}
+
+fn doctor_json() -> (String, bool) {
+    let mut parts = Vec::new();
+    let mut git_ok = false;
+    for t in ["git", "gh", "cargo"] {
+        let v = tool_version(t);
+        if t == "git" {
+            git_ok = v.is_some();
+        }
+        parts.push(format!("{}:{}", js(t), v.map(|s| js(&s)).unwrap_or_else(|| "null".into())));
+    }
+    (format!("{{\"gorilla_audit\":{},\"tools\":{{{}}}}}", js(env!("CARGO_PKG_VERSION")), parts.join(",")), git_ok)
+}
+
+// ---------- phrases ----------
+
+fn phrase_to_cmd(p: &str) -> Option<&'static str> {
+    let p = p.trim().to_lowercase().replace('\u{2019}', "'");
+    match p.as_str() {
+        "read this" => Some("read"),
+        "tell me what's going on in this folder" | "what's going on" | "what is going on" => Some("explain"),
+        "audit this folder" | "audit this project" => Some("explain"),
+        _ => None,
+    }
+}
+
+fn canonical(cmd: &str) -> Option<&'static str> {
+    Some(match cmd {
+        "read" | "r" | "read-this" => "read",
+        "explain" | "summary" | "what-is-going-on" => "explain",
+        "git" | "g" | "git-audit" => "git",
+        "doctor" | "check-install" => "doctor",
+        "schema" | "schemas" => "schema",
+        "profile" => "profile",
+        "say" => "say",
+        "audit" | "a" | "audit-folder" | "audit-project" | "reconcile" | "review" | "rv" | "code-review"
+        | "status" | "st" | "resume" | "continue" | "report" | "rep" | "evidence" | "ev" => "not-built",
+        _ => return None,
+    })
+}
+
+// ---------- main ----------
+
+fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
+    let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
+    let mut pos: Vec<String> = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        let a = &args[i];
+        let mut val = |name: &str| -> Result<String, (u8, String)> {
+            i += 1;
+            args.get(i).cloned().ok_or((2, format!("{} needs a value", name)))
+        };
+        match a.as_str() {
+            "-h" | "--help" | "help" => {
+                print!("{}", HELP);
+                return Ok(0);
+            }
+            "--version" => {
+                println!("gorilla-audit {}", env!("CARGO_PKG_VERSION"));
+                return Ok(0);
+            }
+            "--format" => match val("--format")?.as_str() {
+                "json" => o.format_json = true,
+                "human" => o.format_json = false,
+                f => return Err((2, format!("--format {}: use human or json", f))),
+            },
+            "--since" => o.since = val("--since")?,
+            "--max-depth" => {
+                o.max_depth = val("--max-depth")?.parse().map_err(|_| (2, "--max-depth needs a number".to_string()))?
+            }
+            s if s.starts_with("--") => return Err((2, format!("unknown option {}", s))),
+            _ => pos.push(a.clone()),
+        }
+        i += 1;
+    }
+    let Some(first) = pos.first().cloned() else {
+        print!("{}", HELP);
+        return Err((2, "no command".into()));
+    };
+    let mut cmd = canonical(&first).ok_or((2, format!("unknown command {}; see --help", first)))?;
+    let mut rest: Vec<String> = pos[1..].to_vec();
+    if cmd == "say" {
+        let phrase = rest.first().ok_or((2, "say needs a quoted phrase".to_string()))?;
+        cmd = phrase_to_cmd(phrase).ok_or((2, format!("unknown phrase {:?}; see --help for the accepted phrases", phrase)))?;
+        rest.remove(0);
+    }
+    match cmd {
+        "not-built" => Err((
+            2,
+            format!("`{}` is a later phase of the Gorilla.Audit proposal and is not built yet; use read, explain or git", first),
+        )),
+        "schema" => {
+            println!(
+                "{{\"schema\":{},\"commands\":[\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
+                js(SCHEMA)
+            );
+            Ok(0)
+        }
+        "profile" => {
+            if rest.first().map(String::as_str) != Some("show") {
+                return Err((2, "profile show is the only profile verb built (calibrate is phase P2)".into()));
+            }
+            let p = profile_json();
+            println!("{}", p);
+            Ok(0)
+        }
+        "doctor" => {
+            let (j, git_ok) = doctor_json();
+            if o.format_json {
+                println!("{}", j);
+            } else {
+                println!("DOCTOR {}", j);
+                println!("NEXT: gorilla-audit read PATH");
+            }
+            Ok(if git_ok { 0 } else { 3 })
+        }
+        "read" | "explain" | "git" => {
+            let path = PathBuf::from(rest.first().map(String::as_str).unwrap_or("."));
+            if !path.is_dir() {
+                return Err((1, format!("not a directory: {}", disp(&path))));
+            }
+            let inv = inventory(&path, &o);
+            let (repos, failed) = if cmd == "read" { (Vec::new(), Vec::new()) } else { git_audit(&inv.repos, &o) };
+            let findings = repos.iter().filter(|r| is_finding(r)).count();
+            if o.format_json {
+                let mut s = format!("{{\"schema\":{},\"command\":{},\"path\":{},\"llm_calls\":0,\"network\":false", js(SCHEMA), js(cmd), js(&disp(&path)));
+                if cmd != "git" {
+                    s.push_str(&format!(",\"inventory\":{}", inventory_json(&inv)));
+                }
+                if cmd != "read" {
+                    s.push_str(&format!(
+                        ",\"git\":{{\"since\":{},\"repos\":[{}],\"failed\":[{}],\"findings\":{}}}",
+                        js(&o.since),
+                        repos.iter().map(repo_json).collect::<Vec<_>>().join(","),
+                        failed.iter().map(|f| js(f)).collect::<Vec<_>>().join(","),
+                        findings
+                    ));
+                }
+                s.push('}');
+                println!("{}", s);
+            } else {
+                if cmd != "git" {
+                    inventory_human(&inv);
+                }
+                if cmd != "read" {
+                    git_human(&repos, &failed, &o.since);
+                    println!("FINDINGS  {} repositories with uncommitted, unpushed, untracked-branch or diverged work", findings);
+                }
+                println!("NEXT: {}", if cmd == "read" { "gorilla-audit explain PATH (adds the Git evidence)" } else { "gorilla-audit git PATH --format json" });
+            }
+            Ok(if findings > 0 { 3 } else { 0 })
+        }
+        _ => Err((2, "unreachable".into())),
+    }
+}
+
+fn main() -> ExitCode {
+    match run(env::args().skip(1).collect()) {
+        Ok(c) => ExitCode::from(c),
+        Err((c, m)) => {
+            eprintln!("gorilla-audit: {}", m);
+            ExitCode::from(c)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_escapes_controls_and_quotes() {
+        assert_eq!(js("a\"b\\c\n\u{1}"), "\"a\\\"b\\\\c\\n\\u0001\"");
+    }
+
+    #[test]
+    fn status_parse_and_classify() {
+        let mut r = RepoState::default();
+        parse_status(
+            "# branch.oid abc\n# branch.head main\n# branch.upstream origin/main\n# branch.ab +2 -1\n1 M. N... 100644 100644 100644 a b f\n1 .M N... 100644 100644 100644 a b g\n? new.txt\n",
+            &mut r,
+        );
+        assert_eq!((r.ahead, r.behind, r.staged, r.unstaged, r.untracked), (2, 1, 1, 1, 1));
+        assert_eq!(classify(&r), "diverged+uncommitted");
+        let clean = RepoState { upstream: "o/m".into(), ..Default::default() };
+        assert_eq!(classify(&clean), "synced-with-tracking-ref");
+        let mut nou = RepoState { branch: "x".into(), ..Default::default() };
+        nou.state = classify(&nou);
+        assert_eq!(nou.state, "no-upstream");
+        assert!(is_finding(&nou));
+    }
+
+    #[test]
+    fn phrases_and_aliases() {
+        assert_eq!(phrase_to_cmd("Read this"), Some("read"));
+        assert_eq!(phrase_to_cmd("tell me what\u{2019}s going on in this folder"), Some("explain"));
+        assert_eq!(phrase_to_cmd("delete everything"), None);
+        assert_eq!(canonical("g"), Some("git"));
+        assert_eq!(canonical("audit"), Some("not-built"));
+        assert_eq!(canonical("rm"), None);
+    }
+
+    #[test]
+    fn since_translation() {
+        assert_eq!(git_since("7d"), "7 days ago");
+        assert_eq!(git_since("2026-11-22"), "2026-11-22");
+        assert_eq!(git_since("d"), "d");
+    }
+
+    #[test]
+    fn inventory_is_deterministic_and_read_only() {
+        let root = env::temp_dir().join(format!("ga-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("sub/.git")).unwrap();
+        fs::create_dir_all(root.join("node_modules")).unwrap();
+        fs::write(root.join("a.md"), "x").unwrap();
+        fs::write(root.join("sub/b.rs"), "yy").unwrap();
+        fs::write(root.join("node_modules/skip.js"), "zzz").unwrap();
+        let o = Opts { max_depth: 64, ..Default::default() };
+        let a = inventory_json(&inventory(&root, &o));
+        let b = inventory_json(&inventory(&root, &o));
+        assert_eq!(a, b);
+        let inv = inventory(&root, &o);
+        assert_eq!((inv.files, inv.bytes), (2, 3));
+        assert_eq!(inv.repos.len(), 1);
+        assert_eq!(fs::read_dir(&root).unwrap().count(), 3); // nothing written into the tree
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn later_phases_are_refused_not_faked() {
+        let e = run(vec!["audit".into(), ".".into()]).unwrap_err();
+        assert_eq!(e.0, 2);
+        assert!(e.1.contains("not built"));
+    }
+}
