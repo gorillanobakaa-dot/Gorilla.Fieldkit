@@ -8,7 +8,7 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 # Session cost, token audit and session rotation
 
 **Never estimate cost or token use by hand or re-write these tools.** Source: `fieldkit/tokens/` (moved from the
-local kit TokenAudit 2026-10-26), cards `session-cost`, `token-audit`, `rotate`, `agent-models`.
+local kit TokenAudit 2026-10-26), cards `session-cost`, `token-audit`, `trim`, `rotate`, `agent-models`.
 
 | The question | Run |
 |---|---|
@@ -17,6 +17,7 @@ local kit TokenAudit 2026-10-26), cards `session-cost`, `token-audit`, `rotate`,
 | the newest sessions of each product, with dollars | `fieldkit session-cost --list 5` |
 | one session, per call | `fieldkit session-cost <session-id-start> --calls` |
 | watch the cost live, warn past $5 | `fieldkit session-cost --live --warn-usd 5` (Ctrl+C stops) |
+| run a noisy command and read only what matters | `fieldkit trim -- CMD ...` (exit code is the command's; whole log kept locally) |
 | tokens, context per call, hook text, as a table | `fieldkit token-audit --all` |
 | is Explore on Haiku, general-purpose on Sonnet? did a subagent run on Opus? | `fieldkit agent-models check`, `fieldkit agent-models audit --days 7` |
 | which sessions are monsters now? | `fieldkit rotate check` (exit 0 OK, 1 WARN, 2 ROTATE) |

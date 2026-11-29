@@ -99,6 +99,7 @@
     fieldkit accept list|run|report              everyday-jobs acceptance suite for Gorilla OpenCode (any model, both OSes)
     fieldkit emerge plan|run|status|repro RECIPE  compile jobs like Portage: content-addressed stages, a model only on failure
     fieldkit session-cost [--list N] [--live]    what an AI coding session costs in dollars (Claude Code, Antigravity)
+    fieldkit trim -- CMD ARGS...                 run it, print the output trimmed; its exit code is kept
     fieldkit token-audit --all                   where the tokens went: context per call, cache reads, hook text
     fieldkit cost daily                          one line: yesterday's $, the most expensive session, both machines
     fieldkit cost report --since DATE [--bill $] both machines per day, by source, the real bill beside it
@@ -1895,6 +1896,7 @@ def build_parser():
     sc.add_argument("args", nargs=argparse.REMAINDER)
     for name, text in (("session-cost", "what an AI coding session costs in dollars, live or afterwards (Claude Code, "
                                         "Antigravity; fieldkit session-cost)"),
+                       ("trim", "run a command and print its output trimmed: head, tail, error lines (fieldkit trim -- CMD)"),
                        ("token-audit", "where the tokens of Claude Code sessions went: context per call, cache reads, "
                                        "hook text (fieldkit token-audit)"),
                        ("cost", "one daily cost line: yesterday's dollars here, the most expensive session and what it "
@@ -3362,7 +3364,7 @@ def main(argv=None):
     if args[:1] == ["lmstudio-log"]:                  # why a local model is slow: LM Studio's server log
         from . import lmstudio
         return lmstudio.main(args[1:])
-    if args[:1] in (["session-cost"], ["token-audit"], ["rotate"], ["agent-models"]):   # what sessions cost; rotate the monsters
+    if args[:1] in (["session-cost"], ["token-audit"], ["trim"], ["rotate"], ["agent-models"]):   # what sessions cost; rotate the monsters
         import importlib
         mod = importlib.import_module(".tokens." + args[0].replace("-", "_"), __package__)
         return mod.main(args[1:])
