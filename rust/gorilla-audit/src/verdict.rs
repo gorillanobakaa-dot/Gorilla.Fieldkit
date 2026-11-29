@@ -73,13 +73,53 @@ pub fn patch_files(text: &str) -> Vec<String> {
     out
 }
 
+/// Files a patch creates (`--- /dev/null` then `+++ b/PATH`).
+pub fn patch_new_files(text: &str) -> Vec<String> {
+    let lines: Vec<&str> = text.lines().collect();
+    lines.windows(2)
+        .filter(|w| w[0].trim_end() == "--- /dev/null")
+        .filter_map(|w| w[1].strip_prefix("+++ b/").map(|p| p.trim().to_string()))
+        .collect()
+}
+
+const MAIN_REVS: [&str; 4] = ["HEAD", "origin/HEAD", "origin/main", "origin/master"];
+
+/// Does PATH exist on the default branch of any repository (local HEAD or the last-fetched GitHub default)?
+fn on_main(repos: &[PathBuf], path: &str) -> bool {
+    repos.iter().any(|r| MAIN_REVS.iter().any(|rev| crate::git(r, &["cat-file", "-e", &format!("{rev}:{path}")]).is_some()))
+}
+
+/// Newest modification time of any file under DIR (depth 6).
+fn newest_mtime(dir: &Path, depth: usize) -> Option<u64> {
+    let mut best: Option<u64> = None;
+    let Ok(rd) = fs::read_dir(dir) else { return None };
+    for e in rd.flatten() {
+        let Ok(m) = e.metadata() else { continue };
+        let t = if m.is_dir() {
+            if depth == 0 { None } else { newest_mtime(&e.path(), depth - 1) }
+        } else {
+            m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs())
+        };
+        if let Some(t) = t {
+            best = Some(best.map_or(t, |b| b.max(t)));
+        }
+    }
+    best
+}
+
+/// Newest commit on a repository's default branch.
+fn main_time(repo: &Path) -> Option<u64> {
+    MAIN_REVS.iter().filter_map(|rev| crate::git(repo, &["log", "-1", "--format=%ct", rev]))
+        .filter_map(|o| o.trim().parse::<u64>().ok()).max()
+}
+
 /// Newest commit time (any repository, default branch) touching one of the files.
 fn newest_change(repos: &[PathBuf], files: &[String]) -> Option<u64> {
     let mut best: Option<u64> = None;
     for r in repos {
         for f in files {
             // the local checkout may be weeks behind GitHub: read the last-fetched default branch too
-            for rev in ["HEAD", "origin/HEAD", "origin/main", "origin/master"] {
+            for rev in MAIN_REVS {
                 if let Some(o) = crate::git(r, &["log", "-1", "--format=%ct", rev, "--", f]) {
                     if let Ok(t) = o.trim().parse::<u64>() {
                         best = Some(best.map_or(t, |b| b.max(t)));
@@ -366,7 +406,7 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
     list(dir, &mut files, 0);
     files.sort();
     let mut docs: Vec<(PathBuf, Vec<(usize, String, Vec<String>)>, Vec<String>)> = Vec::new();
-    let mut patches: Vec<(PathBuf, Vec<String>, Vec<String>, Vec<String>, Option<u64>)> = Vec::new();
+    let mut patches: Vec<(PathBuf, Vec<String>, Vec<String>, Vec<String>, Vec<String>, Option<u64>)> = Vec::new();
     let mut pats: BTreeSet<String> = BTreeSet::new();
     for f in &files {
         let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
@@ -382,7 +422,7 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
             pats.extend(removed.iter().cloned());
             let mtime = fs::metadata(f).ok().and_then(|m| m.modified().ok())
                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs());
-            patches.push((f.clone(), added, removed, patch_files(&text), mtime));
+            patches.push((f.clone(), added, removed, patch_files(&text), patch_new_files(&text), mtime));
         } else if DOC_EXT.contains(&ext.as_str()) {
             let reqs: Vec<(usize, String, Vec<String>)> = extract(&text).into_iter()
                 .map(|(n, t, _)| { let r: Vec<String> = doc_refs(&t).into_iter().collect(); (n, t, r) }).collect();
@@ -397,13 +437,33 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
     let tmp = std::env::temp_dir();
     let (at, places) = locate(repos, installed, &pats, &tmp, offline, do_fetch, &mut notes);
     let have_inst = !installed.is_empty();
+    // Deploy check: an installed copy older than the newest commit on main does not run what main says.
+    // Each installed directory is paired with the repository whose folder name it contains (Gorilla.FanControl ->
+    // "Gorilla TPFanControl"); without a pair there is nothing to compare.
+    let key = |p: &Path| p.file_name().map(|n| n.to_string_lossy().to_lowercase().replace("gorilla", "")
+        .chars().filter(|c| c.is_alphanumeric()).collect::<String>()).unwrap_or_default();
+    for d in installed {
+        let dk = key(d);
+        let newest_main = repos.iter().filter(|r| { let k = key(r); !k.is_empty() && dk.contains(&k) })
+            .filter_map(|r| main_time(r).map(|t| (t, r))).max();
+        match (newest_mtime(d, 6), newest_main) {
+            (Some(i), Some((m, r))) if i + 86_400 < m => notes.push(format!(
+                "installed {} is {} days older than the newest commit on main ({}): what runs may not be what main holds; rebuild and reinstall before trusting main",
+                d.display(), (m - i) / 86_400, r.display())),
+            (None, _) => notes.push(format!("installed {}: no files read", d.display())),
+            _ => {}
+        }
+    }
     let mut out = Vec::new();
-    for (path, added, removed, touched, mtime) in patches {
+    for (path, added, removed, touched, created, mtime) in patches {
         let t = tally(&added, &at, have_inst);
         let r = tally(&removed, &at, have_inst);
         // The old code the patch fixes is gone from main, and main changed those files after the patch was written:
         // the code was rewritten another way, so the patch is stale, not missing work.
         let old_gone = r.total > 0 && pct(r.main, r.total) <= 10;
+        // A patch that only creates files has no old code to look for: it is stale when every file it creates is
+        // already on main (written another way, since its lines are not there) and main changed them later.
+        let created_exist = !created.is_empty() && created.len() == touched.len() && created.iter().all(|f| on_main(repos, f));
         let changed_after = match (newest_change(repos, &touched), mtime) { (Some(c), Some(m)) => c > m, _ => false };
         let (verdict, action, reason) = if t.total == 0 {
             ("NO-CONTENT", "REVIEW", "patch adds no distinctive lines".to_string())
@@ -413,6 +473,8 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
             ("WAITING-MERGE", "KEEP", format!("{}% on main, {}% only on an unmerged branch or pull request", pct(t.main, t.total), pct(t.branch, t.total)))
         } else if pct(t.main + t.branch + t.installed, t.total) >= 90 && t.installed > 0 {
             ("INSTALLED-ONLY", "KEEP", format!("{}% exists only in the installed copy: the fix runs but is not committed", pct(t.installed, t.total)))
+        } else if r.total == 0 && created_exist && changed_after && t.branch == 0 && t.installed == 0 {
+            ("SUPERSEDED", "RECYCLE", format!("every file this patch creates is already on main ({}), written another way, and main changed it after the patch was written", touched.join(", ")))
         } else if old_gone && changed_after && t.branch == 0 && t.installed == 0 {
             ("SUPERSEDED", "RECYCLE", format!("the code this patch replaces is gone from main ({} of {} removed lines absent) and main changed {} after the patch was written: rewritten another way", r.total - r.main, r.total, touched.join(", ")))
         } else if pct(t.total - t.none, t.total) >= 30 {
@@ -535,6 +597,17 @@ mod tests {
 ";
         assert_eq!(patch_removed(p), vec!["old line that is long enough".to_string()]);
         assert_eq!(patch_files(p), vec!["x/f.cpp".to_string()]);
+    }
+
+    #[test]
+    fn patch_new_files_only_dev_null() {
+        let p = "--- /dev/null
++++ b/a/new.txt
++x
+--- a/b/old.txt
++++ b/b/old.txt
+";
+        assert_eq!(patch_new_files(p), vec!["a/new.txt".to_string()]);
     }
 
     #[test]

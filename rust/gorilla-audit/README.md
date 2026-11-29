@@ -69,3 +69,6 @@ SUPERSEDED -> RECYCLE: the code a patch removes is gone from main (90% or more) 
 patch was written (local HEAD and the last-fetched GitHub default branch), with no copy on a branch or installed: the
 code was rewritten another way. A patch that only adds new files has no old code to check and stays NOT-APPLIED.
 Exit 3 when any file is KEEP or REVIEW.
+
+
+Deploy check: each `--installed` directory is paired with the `--repo` whose folder name it contains. When its newest file is more than a day older than that repository's newest commit on main, the report notes that what runs may not be what main holds.
