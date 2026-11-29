@@ -466,7 +466,7 @@ def run(tool_id, inputs=None, mode="apply", approve=False, cards=None, timeout=6
             argv = _fill(modes["preview"], ins) if isinstance(modes["preview"], list) and modes["preview"] and \
                 modes["preview"][0] != "+" else build_argv(card, ins, modes["preview"][1:])
             r = runner.run(argv, name=f"preview-{tool_id}", timeout=timeout)
-            rec.update(ok=r.ok, output=(r.stdout + r.stderr)[-4000:], changed=False)
+            rec.update(ok=r.ok, output=(r.stdout + r.stderr)[-32000:], full_output=r.stdout + r.stderr, changed=False)
             needs_owner = safety != "reversible" or bool(set(card.get("effects") or []) & SYSTEM_EFFECTS)
             return _journal(rec, "PREVIEW (nothing changed)",
                             ["NEXT: show this preview to the owner; only the owner can approve applying it."
@@ -487,7 +487,7 @@ def run(tool_id, inputs=None, mode="apply", approve=False, cards=None, timeout=6
         if meaning:                                     # the tool answered (asked, or found things) and changed nothing
             for s in saved:
                 s["after"] = _state_hash(s["path"])
-            rec.update(ok=True, output=out[-4000:], verify=[], verified=None, exit_meaning=meaning,
+            rec.update(ok=True, output=out[-32000:], full_output=out, verify=[], verified=None, exit_meaning=meaning,
                        changed=[s["path"] for s in saved if s["after"] != s["before"]])
             return _journal(rec, EXIT_STATUS[meaning], [EXIT_NEXT[meaning]], card)
         vok, vmsgs = verify(card, ins, out, runner, timeout=timeout)
@@ -496,11 +496,14 @@ def run(tool_id, inputs=None, mode="apply", approve=False, cards=None, timeout=6
         for s in saved:                                    # the post-run state undo will compare against
             s["after"] = _state_hash(s["path"])
         changed = [s["path"] for s in saved if s["after"] != s["before"]]
-        rec.update(ok=r.ok, output=out[-4000:], verify=vmsgs, verified=vok, changed=changed)
+        rec.update(ok=r.ok, output=out[-32000:], full_output=out, verify=vmsgs, verified=vok, changed=changed)
         if not r.ok or vok is False:
             restored = _restore(saved) if saved else []
             rec["restored"] = restored
-            return _journal(rec, "FAILED - " + ("files restored from backup" if restored else "nothing to restore"),
+            # A rejected argument is not a restore problem: say what failed (argparse prints usage and error).
+            why = ("the command rejected its arguments, so it did not run" if "usage:" in out and ": error:" in out
+                   else "the command or its verification failed; no files needed restoring")
+            return _journal(rec, "FAILED - " + ("files restored from backup" if restored else why),
                             ["NEXT: report the failure and the verify lines above; do not retry blindly."], card)
         return _journal(rec, "DONE" + (" and verified" if vok else " (not verified)"),
                         [f"  changed: {x}" for x in changed] +
@@ -511,10 +514,10 @@ def run(tool_id, inputs=None, mode="apply", approve=False, cards=None, timeout=6
     out = r.stdout + r.stderr
     meaning = (card.get("exits") or {}).get(r.returncode)
     if meaning:                                         # an answer the tool gives by exit code, not a failure
-        rec.update(ok=True, output=out[-4000:], verify=[], verified=None, exit_meaning=meaning)
+        rec.update(ok=True, output=out[-32000:], full_output=out, verify=[], verified=None, exit_meaning=meaning)
         return _journal(rec, EXIT_STATUS[meaning], [EXIT_NEXT[meaning]], card)
     vok, vmsgs = verify(card, ins, out, runner, timeout=timeout)
-    rec.update(ok=r.ok, output=out[-4000:], verify=vmsgs, verified=vok if modes.get("verify") else None)
+    rec.update(ok=r.ok, output=out[-32000:], full_output=out, verify=vmsgs, verified=vok if modes.get("verify") else None)
     good = r.ok and rec["verified"] is not False
     return _journal(rec, "DONE" if good else f"FAILED (exit {r.returncode})" if not r.ok else "FAILED VERIFY",
                     ["NEXT: use the output above to answer."] if good else
@@ -529,16 +532,47 @@ EXIT_NEXT = {"question": "NEXT: ask the person the QUESTION lines above, one at 
                          "these changes."}
 
 
+MAX_ANSWER_LINE = 4000
+MAX_ANSWER_CHARS = 12000
+
+
 def _journal(rec, status, next_lines, card=None):
     rec["status"] = status
     rec["when"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    full_out = rec.pop("full_output", None)
+    if full_out is None:
+        full_out = rec.get("output") or ""
     RUNS.mkdir(parents=True, exist_ok=True)
+    spill_path = None
+    all_lines = full_out.strip().splitlines()
+    keep = (card or {}).get("answer_lines") or 40
+    tail = all_lines[-keep:]
+    body_lines = []
+    truncated = len(all_lines) > len(tail) or len(full_out) > MAX_ANSWER_CHARS
+    used_chars = 0
+    for l in tail:
+        stripped = l.lstrip()
+        is_json = stripped.startswith(("{", "[")) and stripped.endswith(("}", "]"))
+        lim = MAX_ANSWER_CHARS if is_json else MAX_ANSWER_LINE
+        if len(l) > lim:
+            truncated = True
+            piece = l[:lim] + "...[truncated]"
+        else:
+            piece = l
+        if used_chars + len(piece) > MAX_ANSWER_CHARS and body_lines:
+            truncated = True
+            break
+        body_lines.append(f"  {piece}")
+        used_chars += len(piece)
+    if truncated and full_out:
+        spill_path = RUNS / f"{rec['run_id']}.out"
+        spill_path.write_text(full_out, encoding="utf-8")
+        rec["output_file"] = str(spill_path)
     (RUNS / f"{rec['run_id']}.json").write_text(json.dumps(rec, indent=1, default=str), encoding="utf-8")
-    keep = (card or {}).get("answer_lines") or 15
-    tail = (rec.get("output") or "").strip().splitlines()[-keep:]
-    head = headline((card or {}).get("headline"), rec.get("output") or "")
+    head = headline((card or {}).get("headline"), full_out)
+    spill_note = [f"  [full output ({len(full_out)} chars) saved to {spill_path}]"] if spill_path else []
     rec["answer"] = ([f"ANSWER: {head}"] if head else []) + \
-        [f"{status}: {rec['tool']} (run {rec['run_id']})"] + [f"  {l[:200]}" for l in tail] + \
+        [f"{status}: {rec['tool']} (run {rec['run_id']})"] + body_lines + spill_note + \
         [f"  {v}" for v in rec.get("verify", [])] + next_lines
     return rec
 
