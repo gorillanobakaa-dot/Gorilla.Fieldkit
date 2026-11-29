@@ -8,7 +8,7 @@ Use the session ID for a precise match. To search with words, put the title or p
 
     fieldkit handoff ID --provider codex --model gpt-6.2-astra --thinking medium --dry-run
 
-Open the Markdown card named in the preview. Check the last recorded goal and compare it with the current files, branch, and CI before continuing. With the target CLI installed, add `--approve` and omit `--dry-run` to launch. The selected provider receives context when its client reads the card. For a desktop chat, use the preview's card as the brief in the new chat.
+`--list` and `--dry-run` are read-only: a dry run prints the redacted card (in `preview` with `--json`) and keeps no file, so a command it shows names a temporary path that no longer exists. Run the same command without `--dry-run` to write the card without launching. Open the card. Check the last recorded goal and compare it with the current files, branch, and CI before continuing. With the target CLI installed, add `--approve` to launch. The selected provider receives context when its client reads the card. For a desktop chat, use the preview's card as the brief in the new chat.
 
 ## For developers
 
@@ -16,4 +16,4 @@ The CLI dispatches to `fieldkit.handoff.main`. Local discovery and extraction ru
 
 The handoff hooks redact, select policy, validate, write local Markdown and JSON, check the Markdown with Fieldkit privacy, and obtain launch approval. The model guard checks a remote target before starting the CLI. Cards remain under `~/.agent-handoff/cards`. The CLI reports which settings it passes to the client and which it only requests in the prompt. With LM Studio the request goes to the local server. A ChatGPT share URL contacts the share site; a transcript file can be used offline.
 
-The tool card declares irreversible effects. The end-to-end CI jobs exercise lookup and preview in a synthetic home directory on Windows and Linux. Unit tests cover extraction, launch arguments, redaction, and blocked launches.
+The tool card declares irreversible effects, because an approved launch sends data, and a `--dry-run` preview mode. The end-to-end CI jobs exercise lookup and preview in a synthetic home directory on Windows and Linux. Unit tests cover extraction, launch arguments, redaction, and blocked launches.

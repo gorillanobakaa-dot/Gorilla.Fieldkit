@@ -103,6 +103,57 @@ def ag_db(tmp_path):
     return p
 
 
+# ---------------------------------------------------------------- Gorilla OpenCode adapter (session totals)
+
+def _go_db(root):
+    con = sqlite3.connect(root / "gorilla-opencode.db")
+    con.execute("create table sessions (id text, parent_session_id text, title text, prompt_tokens int, cost real, "
+                "calls_priced int, calls_unpriced int, created_at int, updated_at int, started_in text, "
+                "cost_reread real, last_call_cost real)")
+    con.execute("create table messages (session_id text, role text, model text, created_at int)")
+    con.execute("insert into sessions values ('s1', null, 't', 100, 2.0, 6, 3, 1795658662, 1795661755, '.', 0, 0)")
+    con.executemany("insert into messages values ('s1', 'assistant', ?, ?)",
+                    [("model-a", 1795658700), ("model-b", 1795661700), ("", 1795661750)])
+    con.commit()
+    con.close()
+    return sc.GorillaOpenCode(root)
+
+
+def test_gorilla_opencode_start_end_and_unpriced_models(tmp_path):
+    a = _go_db(tmp_path)
+    path = a.sessions()[0]
+    calls, s = sc.measure(a, path)
+    assert (s["first"], s["last"], s["hours"]) == ("2026-11-26T02:04:22Z", "2026-11-26T02:55:55Z", 0.86)
+    assert list(s["unpriced"]) == ["model-b / model-a"] and s["unpriced"]["model-b / model-a"]["calls"] == 3
+    out = io.StringIO()
+    sc.report(s, calls, out=out)
+    assert "lower bound" in out.getvalue() and "<public-name>" not in out.getvalue()
+
+
+def test_gorilla_opencode_child_session_moves_the_end(tmp_path):
+    a = _go_db(tmp_path)
+    con = sqlite3.connect(a.db)
+    con.execute("insert into sessions values ('kid', 's1', 'k', 1, 0.5, 1, 0, 1795661700, 1795665355, '.', 0, 0)")
+    con.commit()
+    con.close()
+    assert sc.measure(a, a.sessions()[0])[1]["last"] == "2026-11-26T03:55:55Z"
+
+
+def test_gorilla_opencode_live_does_not_add_a_total_twice(tmp_path, monkeypatch):
+    a = _go_db(tmp_path)
+
+    def grow(_):
+        con = sqlite3.connect(a.db)
+        con.execute("update sessions set cost = 3.0, calls_priced = 7, updated_at = updated_at + 60")
+        con.commit()
+        con.close()
+
+    monkeypatch.setattr(sc.time, "sleep", grow)
+    out = io.StringIO()
+    sc.live([a], (a, a.sessions()[0]), 0, None, {}, 2, out)
+    assert "10 calls  $3.00" in out.getvalue()
+
+
 # ---------------------------------------------------------------- Claude Code adapter
 
 def _cc_calls():

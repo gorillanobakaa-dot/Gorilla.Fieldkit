@@ -8248,7 +8248,6 @@ tools:
   harness: method
   entry: [python, -m, fieldkit, handoff]
   path: ${FIELDKIT}/fieldkit/handoff.py
-  draft: true
   inputs:
     - {name: query, flag: null, type: str, required: false, help: "Session ID or title text"}
     - {name: list, flag: --list, type: flag, required: false, help: "List saved sessions and last activity time"}
@@ -8256,15 +8255,21 @@ tools:
     - {name: provider, flag: --provider, type: str, required: false, choices: [antigravity, claude, opencode, codex, kiro, lmstudio], help: "Target provider"}
     - {name: model, flag: --model, type: str, required: false, help: "Target model"}
     - {name: thinking, flag: --thinking, type: str, required: false, choices: [low, medium, high], help: "Thinking effort"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "Preview only"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "Read-only preview: never launches, keeps no card"}
+    - {name: file, flag: --file, type: str, required: false, help: "Transcript text file ('-' = stdin)"}
+    - {name: use_card, flag: --use-card, type: str, required: false, help: "Relaunch an existing card"}
+    - {name: light_model, flag: --light-model, type: str, required: false, help: "Explore/write model"}
+    - {name: no_economy, flag: --no-economy, type: flag, required: false, help: "Standard mode (needs --model)"}
     - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable result"}
   effects: [reads-files, writes-files, processes, network]
   safety: irreversible
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-handoff-linux, windows: e2e-handoff-windows}
+  modes:
+    preview: ["+", --dry-run]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_handoff.py"]
   skill: skills/fieldkit-tools/SKILL.md
-  notes: "Writes redacted cards under ~/.agent-handoff/cards. An approved remote launch sends the card to the selected provider."
+  notes: "--list and --dry-run are read-only (a dry run keeps no card). Without --dry-run a redacted card is written under ~/.agent-handoff/cards. A remote launch needs --approve, typed by the owner and deliberately not a card input; it sends the card to the selected provider, which is why the card is irreversible."
 
 - id: network
   title: "Unified Wi-Fi, routing, router, LAN, and offline-watchdog toolkit with human aliases and examples (Windows, Linux, macOS)"

@@ -29,6 +29,8 @@ are asked for (or pass --provider / --thinking).
 from __future__ import annotations
 
 import argparse
+import tempfile
+import contextlib
 import collections
 import dataclasses
 import datetime as dt
@@ -808,13 +810,15 @@ def make_validate_hook(reg: Dict[str, Provider]):
     return hook
 
 
-def write_card_hook(card: HandoffCard) -> HandoffCard:
-    CARD_DIR.mkdir(parents=True, exist_ok=True)
-    jp, mp = CARD_DIR / f"{card.card_id}.json", CARD_DIR / f"{card.card_id}.md"
+def write_card_hook(card: HandoffCard, directory: Optional[Path] = None) -> HandoffCard:
+    keep = directory is None
+    directory = CARD_DIR if keep else directory
+    directory.mkdir(parents=True, exist_ok=True)
+    jp, mp = directory / f"{card.card_id}.json", directory / f"{card.card_id}.md"
     card.card_path = str(mp)
     jp.write_text(json.dumps({key: redact(value) if isinstance(value, str) else value for key, value in dataclasses.asdict(card).items()}, indent=2, ensure_ascii=False), encoding="utf-8")
     mp.write_text(card.to_markdown(), encoding="utf-8")
-    say(f"\n[CARD] {mp}\n       {jp}")
+    say(f"\n[CARD] {mp}\n       {jp}" if keep else "\n[DRY RUN] no card is kept")
     return card
 
 
@@ -1029,7 +1033,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--file", help="transcript text file ('-' = stdin), for web chats")
     ap.add_argument("--use-card", metavar="CARD.md", help="relaunch an existing (edited) card; skips extraction")
     ap.add_argument("--approve", action="store_true", help="launch for real (you, at the keyboard)")
-    ap.add_argument("--dry-run", action="store_true", help="preview only, never launch")
+    ap.add_argument("--dry-run", action="store_true", help="read-only preview: never launches, keeps no card")
     ap.add_argument("--json", action="store_true", help="machine-readable answer on stdout")
     ap.add_argument("--list", action="store_true", help="list recent sessions")
     return ap
@@ -1089,13 +1093,22 @@ def _run(args: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
     hooks.register("post_extract", redact_hook)
     hooks.register("policy_enforce", make_policy_hook(args, reg))
     hooks.register("validate", make_validate_hook(reg))
-    hooks.register("post_card_write", write_card_hook)
+    # A dry run is read-only: the card exists only long enough for the privacy scan to read it.
+    with (tempfile.TemporaryDirectory() if args.dry_run else contextlib.nullcontext()) as scratch:
+        hooks.register("post_card_write", lambda c: write_card_hook(c, Path(scratch) if scratch else None))
+        return _launch(args, reg, hooks, card, skip)
+
+
+def _launch(args: argparse.Namespace, reg: Dict[str, Provider], hooks: HookRegistry, card: HandoffCard,
+            skip: set) -> int:
     hooks.register("privacy_gate", privacy_gate_hook(args))
     hooks.register("pre_dispatch", approval_hook(args))
     for stage in STAGES:
         if stage not in skip:
             card = hooks.run(stage, card)
     res, code = dispatch(card, reg, args)
+    if args.dry_run and not args.use_card:
+        res.update(card=None, preview=card.to_markdown())
     return finish(res, code)
 
 
