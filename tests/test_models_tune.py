@@ -135,6 +135,13 @@ def test_only_flags_the_help_prints_are_passed():
     assert "--cpu-threads" not in argv and "threads" in skipped and "mtp" in skipped
 
 
+def test_mtp_uses_the_flag_current_lms_prints():
+    s = t.decide(host(), info(mtp_tensors=2))["settings"]
+    help_text = HELP + "  --speculative-draft-mtp\n  --no-speculative-draft-mtp\n  --speculative-draft-model <m>\n"
+    argv, skipped = t.build_load("m/k", s, help_text, R)
+    assert argv[argv.index("--speculative-draft-mtp"):] == ["--speculative-draft-mtp"] and "mtp" not in skipped
+
+
 def test_a_flag_name_inside_another_flag_is_not_a_match():
     assert t.supported_flag("--gpu-offload x", ["--gpu"]) is None
     assert t.supported_flag("  --gpu <v>", ["--gpu"]) == "--gpu"
