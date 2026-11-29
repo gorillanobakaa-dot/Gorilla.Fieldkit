@@ -204,7 +204,7 @@ def test_three_rotation_chain_preserves_original_plan_sha256(tmp_path):
     plan = tmp_path / "ORIGINAL-PLAN.md"
     plan_text = "# Master Plan\n- Requirement A\n- Requirement B\n"
     plan.write_text(plan_text, encoding="utf-8")
-    want_sha = hashlib.sha256(plan_text.encode("utf-8")).hexdigest()
+    want_sha = hashlib.sha256(plan.read_bytes()).hexdigest()
     home = tmp_path / "home"
 
     # Session 1 -> Session 2 (explicit plan_file)
