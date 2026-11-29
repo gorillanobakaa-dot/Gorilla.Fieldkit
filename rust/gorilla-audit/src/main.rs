@@ -16,6 +16,11 @@ mod recon;
 mod triage;
 mod verdict;
 mod sweep;
+mod json;
+mod inflate;
+mod sqlite;
+mod reader;
+mod sessions;
 
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
@@ -42,6 +47,12 @@ USAGE
                                    REMOTE-AHEAD / DIVERGED / REMOTE-UNFETCHED, remote-only branches, stashes,
                                    worktrees; quality grade per branch GOOD / RISKY / UNFINISHED / UNKNOWN / MERGED
                                    from CI, unfinished markers, TODO lines added, tests touched. Reads only.
+  gorilla-audit convert PATH|URL ... [--out FILE.md]   (md, to-md)  any file to Markdown, offline, std only:
+                                   txt/code, PDF, docx, xlsx, pptx, odt, epub, zip, html, csv/tsv, json/jsonl,
+                                   ipynb, xml, sqlite, images (EXIF, PNG text), audio tags; speech via whisper-cli
+                                   and YouTube subtitles via yt-dlp only when on PATH, else says NOT built here
+  gorilla-audit sessions find|export ID [--full] [--out FILE.md]   one AI session as Markdown from the real
+                                   stores: Claude Code, Codex, Kiro, Gorilla OpenCode, Antigravity, agy
   gorilla-audit matrix SOURCE ... --repo R ... [--out FILE.md]
                  (requirements)    requirements from plans and briefs (checkboxes, must/should lines, items under
                                    requirement/acceptance headings), each checked against code by the references
@@ -450,6 +461,8 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "matrix" | "requirements" | "reqs" => "matrix",
         "verdict" | "decide" => "verdict",
         "sweep" | "sort" => "sweep",
+        "convert" | "md" | "to-md" => "convert",
+        "sessions" | "session" => "sessions",
         "doctor" | "check-install" => "doctor",
         "schema" | "schemas" => "schema",
         "profile" => "profile",
@@ -465,6 +478,8 @@ fn canonical(cmd: &str) -> Option<&'static str> {
 fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
+    let full = args.iter().any(|a| a == "--full");
+    let args: Vec<String> = args.into_iter().filter(|a| a != "--full").collect();
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
@@ -520,7 +535,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
         )),
         "schema" => {
             println!(
-                "{{\"schema\":{},\"commands\":[\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
+                "{{\"schema\":{},\"commands\":[\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
                 js(SCHEMA)
             );
             Ok(0)
@@ -794,6 +809,38 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
             println!("NEXT: {}", if o.plan.is_some() { "recycle the plan's paths with fieldkit size recycle; read --out for KEEP" } else { "add --plan FILE for the recycle list and --out FILE.md for the report" });
             Ok(if count("KEEP") + count("REVIEW") > 0 { 3 } else { 0 })
         }
+        "convert" => {
+            if rest.is_empty() { return Err((2, "convert needs PATH or URL".into())); }
+            let mut all = String::new();
+            let mut bad = 0u8;
+            for f in &rest {
+                match reader::convert(f) {
+                    Ok(md) => { all.push_str(&md); all.push('\n'); }
+                    Err(e) => { eprintln!("{}: {}", f, e); bad = 1; }
+                }
+            }
+            emit_text(&o, &all)?;
+            Ok(bad)
+        }
+        "sessions" => {
+            let verb = rest.first().map(String::as_str).unwrap_or("");
+            let id = rest.get(1).ok_or((2, "sessions find|export ID".to_string()))?;
+            let hits = sessions::find(id);
+            if hits.is_empty() { return Err((1, format!("no session store holds {}", id))); }
+            match verb {
+                "find" => {
+                    for h in &hits { println!("{}	{}	{}", h.source, h.id, h.path.display()); }
+                    Ok(0)
+                }
+                "export" => {
+                    let mut all = String::new();
+                    for h in &hits { all.push_str(&sessions::markdown(&sessions::export(h, full))); all.push('\n'); }
+                    emit_text(&o, &all)?;
+                    Ok(0)
+                }
+                v => Err((2, format!("sessions {}: use find or export", v))),
+            }
+        }
         _ => Err((2, "unreachable".into())),
     }
 }
@@ -876,5 +923,12 @@ mod tests {
         let e = run(vec!["audit".into(), ".".into()]).unwrap_err();
         assert_eq!(e.0, 2);
         assert!(e.1.contains("not built"));
+    }
+}
+
+fn emit_text(o: &Opts, s: &str) -> Result<(), (u8, String)> {
+    match &o.out {
+        Some(p) => fs::write(p, s).map_err(|e| (1, format!("{}: {}", disp(p), e))),
+        None => { print!("{}", s); Ok(()) }
     }
 }
