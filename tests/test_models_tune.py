@@ -222,3 +222,8 @@ def test_command_end_to_end_on_a_synthetic_gguf(tmp_path, capsys, monkeypatch):
 def test_a_gpu_that_shares_system_ram_is_not_offloaded_to_whatever_it_reports():
     g = {"name": "APU", "vendor": "amd", "vram_gb": 8.0, "free_gb": None, "shared": True}
     assert t.pick_gpu(host(gpus=[g]), info(), 4.0, R)[0] == 0.0
+
+
+def test_battery_is_warned_about_and_mains_is_not():
+    assert any("battery" in w for w in t.decide(dict(host(), on_battery=True), info())["warnings"])
+    assert not any("battery" in w for w in t.decide(dict(host(), on_battery=False), info())["warnings"])
