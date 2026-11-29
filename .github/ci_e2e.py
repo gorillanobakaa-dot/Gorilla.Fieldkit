@@ -9,6 +9,7 @@ import sys
 
 TRIGGERS = {
     "e2e": (
+        "fieldkit/office/convert.py", "tests/test_office_convert.py", "tests/fixtures/office-convert.csv",
         "fieldkit/leakgate/**", "fieldkit/integration/**", "fieldkit/capture/**", "fieldkit/zero/**",
         "fieldkit/lifecycle/pool*", "fieldkit/lifecycle/choice*", "fieldkit/core/prepare*", "fieldkit/once.py",
     ),
@@ -34,6 +35,8 @@ def both(*names):
 SCOPES = (
     ("e2e", {"fieldkit/leakgate/gate.py", "fieldkit/leakgate/status.py", "fieldkit/leakgate/restart.py",
              "fieldkit/leakgate/linux.py"}, LEAK_GATE_JOBS),
+    ("e2e", {"fieldkit/office/convert.py", "tests/test_office_convert.py", "tests/fixtures/office-convert.csv"},
+     both("office-convert") + ["e2e-office-convert-darwin"]),
     ("e2e", {"fieldkit/once.py"}, both("once")),
     ("e2e", {"fieldkit/lifecycle/pool.py"}, both("pool")),
     ("e2e_l15", {"fieldkit/method/batch.py", "fieldkit/method/train.py"},

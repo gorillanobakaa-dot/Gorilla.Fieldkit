@@ -12,6 +12,7 @@ machine-readable output.
 
 | Task | Command |
 |---|---|
+| Convert any local file (TXT, JSON, Gorilla export, CSV, HTML, XML, EML, IPYNB, EPUB, ZIP, Office, PDF, image OCR, audio) to Markdown (0 API keys) | `fieldkit office convert FILE [--out OUT.md] [--lines 1:120] [--summary-only] [--json]` |
 | Read a file as Markdown text | `fieldkit office read FILE [--out text.md]` |
 | Create a file from data | `fieldkit office create spec.yaml OUT.docx` |
 | Check a file is sound | `fieldkit office check FILE...` (exit 3 = problems) |

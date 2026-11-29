@@ -619,6 +619,40 @@ def cmd_office(a):
                                            + "\n".join(d['rendered']) + (f"\nsheet: {d['sheet']}" if d.get('sheet') else "")
                                            + f"\nNEXT: {d['next']}"))
         return 0
+    if a.action == "convert":
+        from .office import convert
+        try:
+            if len(a.files) == 1:
+                rep = convert.convert_file(
+                    a.files[0],
+                    out_path=a.out,
+                    lines_spec=getattr(a, "lines", None),
+                    summary_only=bool(getattr(a, "summary_only", False)),
+                )
+                if a.json:
+                    _emit(rep, True)
+                elif getattr(a, "summary_only", False):
+                    print(f"CONVERTED {rep['source']} -> {rep['output_path']} ({rep['total_lines']} lines, {rep['bytes']} bytes, sha256={rep['output_sha256'][:12]})")
+                else:
+                    if hasattr(sys.stdout, "reconfigure"):
+                        sys.stdout.reconfigure(encoding="utf-8")
+                    print(f"[saved: {rep['output_path']} | lines {rep['line_range']} of {rep['total_lines']} | {rep['bytes']} bytes]")
+                    print(rep.get("text", ""))
+                return 0
+            reps = [
+                convert.convert_file(
+                    f,
+                    lines_spec=getattr(a, "lines", None),
+                    summary_only=bool(getattr(a, "summary_only", False)),
+                )
+                for f in a.files
+            ]
+            _emit({"count": len(reps), "results": reps}, a.json,
+                  lambda d: [print(f"CONVERTED {r['source']} -> {r['output_path']} ({r['total_lines']} lines, {r['bytes']} bytes)") for r in d["results"]])
+            return 0
+        except (OSError, ValueError, convert.ConvertError) as exc:
+            _emit({"ok": False, "error": str(exc)}, a.json, lambda d: print(f"FAIL: {d['error']}", file=sys.stderr))
+            return 1
     if a.action == "read":
         text = read.read(a.files[0], engine=a.engine)
         if a.out:
@@ -2087,12 +2121,14 @@ def build_parser():
     t.set_defaults(fn=cmd_tools)
 
     o = sub.add_parser("office", parents=[common])
-    o.add_argument("action", choices=["read", "create", "check", "scrub", "deliver", "render",
+    o.add_argument("action", choices=["read", "convert", "create", "check", "scrub", "deliver", "render",
                                       "form-bbox-check", "fillable-check", "pptx-chart-check",
                                       "pptx-master-check", "pptx-schema-verdict"])
     o.add_argument("files", nargs="+")
     o.add_argument("--engine", default="builtin", choices=["builtin", "markitdown", "docling"])
     o.add_argument("--out")
+    o.add_argument("--lines", help="convert: 1-based START:END line slice to print (full Markdown is still saved)")
+    o.add_argument("--summary-only", action="store_true", help="convert: save full Markdown and print metadata/preview only")
     o.add_argument("--check", action="store_true", help="scrub: report only")
     o.add_argument("--term", action="extend", nargs="+", metavar="WORD",
                    help="scrub: extra words to hunt; put them after the files, or repeat: --term A --term B")
