@@ -33,6 +33,11 @@ projects:
     seen: recipe
     path: rust/agy-tools (in this repository)
     builds: {lang: rust, outputs: [agy-tools, SHA256SUMS]}
+  gorilla-audit:
+    recipe: gorilla-audit
+    seen: recipe
+    path: rust/gorilla-audit (in this repository)
+    builds: {lang: rust, outputs: [gorilla-audit, SHA256SUMS]}
   gorilla-size:
     recipe: gorilla-size
     seen: recipe
