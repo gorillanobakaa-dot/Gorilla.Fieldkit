@@ -110,7 +110,7 @@ Safety comes from the harness, not from approval prompts (owner, 2026-10-18, aft
   no owner approvals, no credential files.
 - An autopilot run has no GitHub or git credential: publishing is impossible, not just forbidden.
 - Anything that needs the owner goes to `fieldkit inbox add TITLE WHY [COMMAND]`, and the run carries on with what
-  does not depend on it. The owner clears the inbox in one sitting and publishes with `fieldkit publish`.
+  does not depend on it. The owner clears the inbox in one sitting and pushes with `fieldkit publish` (a release is `fieldkit ship gh-release` or `ship release`).
 - `fieldkit autopilot stop` (the owner's STOP) leaves only reads; `resume` lifts it. A stop is never argued with.
 - Before a measuring run: `fieldkit autopilot quiet --apply --hold PID` stops the apps that call home, by PID,
   for the length of the run, never touching the agent's own app.
