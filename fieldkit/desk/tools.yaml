@@ -7114,7 +7114,7 @@ tools:
   inputs:
     - {name: action, flag: null, type: str, required: false, choices: [check, handover, takeover, finished, log, doctor, rule, endcheck, successor], help: "LEAVE EMPTY for check. handover saves the plan; takeover looks up a work ID or acknowledges the handoff; successor routes a visible session start; finished lists sessions for archive; rule prints the agent rule; endcheck checks open PRs."}
     - {name: hours, flag: --hours, type: float, required: false, help: "check/finished: sessions active in the last N hours (24 / 72)"}
-    - {name: source, flag: --source, type: str, required: false, help: "check: one agent only: all (default), claude-code, antigravity, codex, gorilla-opencode, generic, ibm-bob"}
+    - {name: source, flag: --source, type: str, required: false, help: "check and finished ONLY, other actions reject it. One agent: all (default for check; finished defaults to claude-code), claude-code, antigravity, codex, gorilla-opencode, generic, ibm-bob"}
     - {name: cwd, flag: --cwd, type: str, required: false, help: "check: only sessions working in this folder or under it"}
     - {name: newest, flag: --newest, type: flag, required: false, help: "check: only the most recently active session (an agent asking about itself)"}
     - {name: install, flag: --install, type: str, required: false, help: "rule: add the rule block to this instruction file (AGENTS.md, GEMINI.md); idempotent"}
