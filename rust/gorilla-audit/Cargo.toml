@@ -1,0 +1,10 @@
+[package]
+name = "gorilla-audit"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic, read-only folder and Git audit (Gorilla.Audit P1/P3 slice): zero LLM calls, std only"
+license = "MIT"
+
+[profile.release]
+opt-level = "s"
+strip = true

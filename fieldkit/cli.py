@@ -460,6 +460,11 @@ def cmd_profile(a):
     return mod.main(a.args, prog="fieldkit profile")
 
 
+def cmd_audit(a):
+    from .desk import audit
+    return audit.main(a.args)
+
+
 def cmd_size(a):
     from .desk import size
     return size.main(a.args)
@@ -1812,6 +1817,11 @@ def build_parser():
                         help="the deterministic project load (P41a): load ID|--cwd PATH, list, show ID, check")
     cb.add_argument("args", nargs=argparse.REMAINDER)
     cb.set_defaults(fn=cmd_cookbook)
+    au = sub.add_parser("audit", add_help=False,
+                        help="gorilla-audit: any file to Markdown (md), AI sessions (s), dependencies (deps), "
+                             "folder and Git audits; same as the short `ga` (fieldkit audit --help)")
+    au.add_argument("args", nargs=argparse.REMAINDER)
+    au.set_defaults(fn=cmd_audit)
     sz = sub.add_parser("size", add_help=False,
                         help="how big folders are, where the space went, what can go (gorilla-size: every core, "
                              "read-only; doctor --install builds it; fieldkit size --help)")
@@ -3258,6 +3268,9 @@ def main(argv=None):
     routed = crossos.handle(args, main)
     if routed is not None:
         return routed
+    if args[:1] == ["audit"]:                         # gorilla-audit has its own parser: every argument goes to it
+        from .desk import audit
+        return audit.main(args[1:])
     if args[:1] == ["icons"]:                         # IconKit has its own parser: every argument goes to it, --help too
         from .icons import iconkit
         return iconkit.main(args[1:], prog="fieldkit icons")

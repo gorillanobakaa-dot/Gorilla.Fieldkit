@@ -1,0 +1,167 @@
+//! Per-command help (proposal section 11.2): aliases, options, privilege and network effects, exit codes, a
+//! Windows, a POSIX and a JSON example, and the next step. Also `install`: puts this program on PATH as
+//! `gorilla-audit` and the short `ga` (only when no other `ga` exists), never touching PATH itself.
+
+use std::path::PathBuf;
+
+pub fn for_cmd(cmd: &str) -> Option<&'static str> {
+    Some(match cmd {
+        "convert" => "ga md PATH|URL ... [--out FILE.md]
+  aliases: convert, md, to-md          privilege: none   network: none (YouTube: yt-dlp, only if installed)
+  Any file to Markdown: txt, code, PDF, docx, xlsx, pptx, odt, epub, zip, html, csv, json, ipynb, xml, sqlite,
+  images, audio tags. Speech needs whisper, YouTube needs yt-dlp: `ga deps plan` installs them after a yes.
+  exit: 0 fine | 1 a file could not be read | 2 bad usage
+EXAMPLES
+  Windows:  ga md \"C:\\Users\\me\\Desktop\\report.pdf\" --out \"C:\\Users\\me\\Desktop\\report.md\"
+  POSIX:    ga md ~/Downloads/notes.docx ~/Downloads/sheet.xlsx --out ~/notes.md
+  YouTube:  ga md https://youtu.be/VIDEO_ID
+  JSON:     ga md report.pdf --format json
+NEXT: open the .md file, or ga deps check FOLDER to see what speech/video files still need
+",
+        "sessions" => "ga s find|export|scan ID [--full] [--raw] [--out FILE.md]
+  aliases: sessions, session, s;  find = f, search;  export = e, x, md     privilege: none   network: none
+  One AI session as Markdown from the real local stores: Claude Code, Codex, Kiro, Gorilla OpenCode,
+  Antigravity, agy. ID can be the full id or its first characters. --full keeps tool output in full.
+  export redacts secrets, e-mail addresses and home-folder user names; --raw keeps them.
+  scan reads the raw session and prints counts by kind only, never the text that matched.
+  Redaction knows fixed shapes only: run fieldkit privacy scan FILE before publishing.
+  exit: 0 fine | 1 no store holds that id | 2 bad usage | 3 scan found something
+EXAMPLES
+  Windows:  ga s f a0ec1e0d
+            ga s x a0ec1e0d --out \"C:\\Users\\me\\Desktop\\session.md\"
+            ga s scan a0ec1e0d
+  POSIX:    ga s export a0ec1e0d --full --out ~/session.md
+  JSON:     ga s find a0ec1e0d --format json
+NEXT: ga md the exported file is already Markdown; share or read it
+",
+        "deps" => "ga deps [scan|check PATH|plan [PATH] [--machine]|install PLAN_ID|list]
+  aliases: deps, d, dependencies, dep
+    scan    (discover)  which tools are installed: git, gh, yt-dlp, ffmpeg, whisper (default verb)
+    check   (verify)    what PATH needs (audio/video -> ffmpeg + whisper, .git -> git, YouTube URL -> yt-dlp)
+    plan    (missing)   an install plan with an ID, sizes and the exact commands; nothing runs
+    install (setup)     runs a saved plan after ONE typed `yes` at a real terminal, probes again, writes a receipt
+    list    (status)    saved plans and receipts
+  privilege: scan/check/plan/list none. install: Windows winget per user (no admin); with --machine one UAC
+             prompt for the whole plan. Linux: sudo apt-get|dnf|pacman (your password, in the terminal). macOS: brew.
+  network: install downloads from the package manager's own source only; nothing is piped into a shell.
+  Not interactive (an agent, a pipe): the plan is printed, nothing installed, exit 3. No versions are pinned.
+  exit: 0 nothing missing / installed | 1 error or declined | 2 bad usage | 3 something missing
+EXAMPLES
+  Windows:  ga deps
+            ga deps plan \"C:\\Users\\me\\Videos\"
+            ga deps install 1a2b3c4d5e6f
+            ga deps plan --machine          (install for all users: one UAC prompt)
+  POSIX:    ga deps check ~/Recordings
+            ga deps plan ~/Recordings && ga deps install 1a2b3c4d5e6f
+  JSON:     ga deps scan --format json
+NEXT: ga deps plan, then ga deps install PLAN_ID
+",
+        "install" => "gorilla-audit install [--dry-run]
+  Copies this program to the Fieldkit bin folder (Windows %LOCALAPPDATA%\\Fieldkit\\bin, POSIX ~/.local/bin)
+  as gorilla-audit, plus the short name ga when no other `ga` is on PATH. It never edits PATH: if the folder
+  is not on PATH it prints the one command that adds it. privilege: none   network: none
+  exit: 0 installed | 1 copy failed | 3 installed but the folder is not on PATH
+EXAMPLES
+  Windows:  .\\target\\release\\gorilla-audit.exe install
+  POSIX:    ./target/release/gorilla-audit install --dry-run
+  JSON:     (no JSON form; text only)
+NEXT: open a new terminal and type ga --help
+",
+        "read" => "ga r PATH      aliases: read, r, read-this     privilege: none   network: none
+  Inventory of a folder: files, sizes, kinds, repositories, newest documents.   exit: 0 | 1 | 2
+EXAMPLES
+  Windows:  ga r \"C:\\Users\\me\\Desktop\\Improvements\"
+  POSIX:    ga r ~/Projects
+  JSON:     ga r . --format json
+NEXT: ga explain PATH for read + git in one overview
+",
+        "explain" => "ga explain PATH      aliases: explain, summary, what-is-going-on     privilege: none   network: none
+  read + git in one overview.   exit: 0 | 1 | 2 | 3 (dirty or unpushed repositories)
+EXAMPLES
+  Windows:  ga summary \"C:\\Users\\me\\Documents\\Scripts\"
+  POSIX:    ga summary ~/src
+  JSON:     ga summary . --format json
+NEXT: ga g PATH for the Git detail
+",
+        "git" => "ga g PATH [--since 14d]      aliases: git, g, git-audit     privilege: none   network: none
+  Local Git evidence of every repository under PATH.   exit: 0 | 1 | 2 | 3 (dirty, unpushed, diverged)
+EXAMPLES
+  Windows:  ga g \"C:\\Users\\me\\Documents\\Scripts\" --since 14d
+  POSIX:    ga g ~/src
+  JSON:     ga g . --format json
+NEXT: ga remote --repos-under PATH to compare with GitHub
+",
+        "remote" => "ga remote --repo R ... [--repos-under D] [--offline]   aliases: remote, reconcile, github, prs, quality
+  privilege: none   network: git ls-remote and gh (read only; --offline: none)   exit: 0 | 1 | 2 | 3
+EXAMPLES
+  Windows:  ga prs --repos-under \"C:\\Users\\me\\Documents\\Scripts\"
+  POSIX:    ga prs --repo ~/src/app
+  JSON:     ga prs --repo . --format json
+NEXT: merge or push what is LOCAL-AHEAD
+",
+        "triage" => "ga cleanup DIR --repo R ... [--plan FILE]   aliases: triage, admin, cleanup   privilege: none   network: none
+  KEEP / REVIEW / RECYCLE per file from Git evidence; never deletes.   exit: 0 | 1 | 2 | 3
+EXAMPLES
+  Windows:  ga cleanup \"C:\\Users\\me\\Desktop\\old\" --repo \"C:\\Users\\me\\src\\app\" --plan recycle.txt
+  POSIX:    ga cleanup ~/Desktop/old --repo ~/src/app
+  JSON:     ga cleanup DIR --repo R --format json
+NEXT: fieldkit size recycle the paths in the plan
+",
+        "verdict" => "ga decide DIR --repo R ... [--out FILE.md] [--plan FILE]   aliases: verdict, decide
+  privilege: none   network: --fetch only   exit: 0 | 1 | 2 | 3
+EXAMPLES
+  Windows:  ga decide \"C:\\Users\\me\\Desktop\\Improvements\" --repos-under \"C:\\Users\\me\\Documents\\Scripts\" --out v.md
+  POSIX:    ga decide ~/plans --repo ~/src/app --offline
+  JSON:     ga decide DIR --repo R --format json
+NEXT: read --out; recycle DONE with fieldkit size recycle
+",
+        "matrix" => "ga reqs SOURCE ... --repo R ... [--out FILE.md]   aliases: matrix, requirements, reqs
+  privilege: none   network: none   exit: 0 | 1 | 2 | 3
+EXAMPLES
+  Windows:  ga reqs \"C:\\Users\\me\\Desktop\\spec.md\" --repo . --out matrix.md
+  POSIX:    ga reqs ~/spec.md --repo ~/src/app
+  JSON:     ga reqs spec.md --repo . --format json
+NEXT: work the Not started rows
+",
+        _ => return None,
+    })
+}
+
+fn bin_dir() -> Option<PathBuf> {
+    if cfg!(windows) {
+        std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("Fieldkit").join("bin"))
+    } else {
+        std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local").join("bin"))
+    }
+}
+
+pub fn install_self(dry: bool) -> Result<u8, (u8, String)> {
+    let me = std::env::current_exe().map_err(|e| (1, e.to_string()))?;
+    let dir = bin_dir().ok_or((1, "no LOCALAPPDATA / HOME".to_string()))?;
+    let ext = if cfg!(windows) { ".exe" } else { "" };
+    let main = dir.join(format!("gorilla-audit{ext}"));
+    let short = dir.join(format!("ga{ext}"));
+    let other_ga = crate::reader::which("ga").filter(|p| p.canonicalize().ok() != short.canonicalize().ok());
+    let on_path = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).any(|x| x == dir)).unwrap_or(false);
+    println!("copy  {} -> {}", me.display(), main.display());
+    match &other_ga {
+        Some(p) => println!("skip  ga: another `ga` already exists at {}; use gorilla-audit", p.display()),
+        None => println!("copy  {} -> {}", me.display(), short.display()),
+    }
+    if dry { println!("DRY RUN: nothing copied"); return Ok(0); }
+    std::fs::create_dir_all(&dir).map_err(|e| (1, e.to_string()))?;
+    if me != main { std::fs::copy(&me, &main).map_err(|e| (1, format!("{}: {e}", main.display())))?; }
+    if other_ga.is_none() && me != short { std::fs::copy(&me, &short).map_err(|e| (1, format!("{}: {e}", short.display())))?; }
+    if on_path {
+        println!("INSTALLED. NEXT: open a new terminal, then: {} --help", if other_ga.is_none() { "ga" } else { "gorilla-audit" });
+        Ok(0)
+    } else {
+        println!("INSTALLED, but {} is not on PATH. Add it yourself (nothing was changed):", dir.display());
+        if cfg!(windows) {
+            println!("  [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ';{}', 'User')", dir.display());
+        } else {
+            println!("  echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.profile");
+        }
+        Ok(3)
+    }
+}

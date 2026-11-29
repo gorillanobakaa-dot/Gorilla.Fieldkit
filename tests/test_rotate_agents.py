@@ -365,3 +365,14 @@ def test_openai_prices_have_their_source_and_date():
     assert p["source"] == "https://developers.openai.com/api/docs/pricing" and p["fetched"] == "2026-10-26"
     assert len(p["sha256"]) == 64 and "gpt-6-luna" in p["models"] and "gpt-5.3-codex" in p["models"]
     assert all("cache_read" in e[0] for e in p["models"].values())    # a model without one is left out
+
+
+def test_start_text_names_each_agents_own_successor():
+    """The handover hint was Claude-only for every agent, and the Antigravity branch raised NameError."""
+    from fieldkit.tokens import rotate as rt
+    ag = rt.start_text({"source": "antigravity"})
+    assert "antigravity_start_session" in ag and "start_session" not in ag.replace("antigravity_start_session", "")
+    assert "`codex`" in rt.start_text({"source": "codex", "cwd": "X"})
+    assert "`opencode`" in rt.start_text({"source": "opencode"})
+    assert "`claude`" in rt.start_text({"source": "claude"})
+    assert "archive_session" in rt.start_text({"source": "claude", "entrypoint": "claude-desktop"}, owner=True)

@@ -420,6 +420,15 @@
    "open": false,
    "v": {}
   },
+  "audit": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "autoaccept": {
    "c": [
     "list",

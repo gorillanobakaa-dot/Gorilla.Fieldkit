@@ -383,6 +383,16 @@
    "fieldkit-audio"
   ]
  },
+ "audit": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "gorilla-audit"
+  ]
+ },
  "autoaccept": {
   "platforms": [
    "linux",
