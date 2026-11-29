@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -59,9 +60,8 @@ def test_opencode_selected_session(tmp_path):
 def test_chatgpt_shards_and_existing_output(tmp_path):
     path = tmp_path / "export.zip"
     with zipfile.ZipFile(path, "w") as archive:
-        archive.writestr("history/conversations-001.json", json.dumps([{"id": "demo", "mapping": {
-            "n": {"message": {"author": {"role": "assistant"}, "content": {"parts": ["hello"]}}}}}]))
-    args = ["export", "demo", "--source", "chatgpt", "--chatgpt", str(path), "--out", str(tmp_path / "out.md")]
+        archive.write(Path(__file__).parent / "fixtures/session-review.json", "history/conversations-001.json")
+    args = ["export", "example", "--source", "chatgpt", "--chatgpt", str(path), "--out", str(tmp_path / "out.md")]
     assert review.main(args) == 0
-    assert "hello" in (tmp_path / "out.md").read_text()
+    assert "Sample reply" in (tmp_path / "out.md").read_text()
     assert review.main(args) == 1
