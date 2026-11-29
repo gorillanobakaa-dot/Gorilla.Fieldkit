@@ -84,13 +84,13 @@ fn blob_ids(files: &[PathBuf], crlf: bool) -> Vec<String> {
     }
 }
 
-struct RepoIndex {
-    path: PathBuf,
+pub(crate) struct RepoIndex {
+    pub(crate) path: PathBuf,
     head_blobs: BTreeMap<String, String>, // blob -> path at HEAD
     names: BTreeSet<String>,              // every path and basename at HEAD, lowercase
 }
 
-fn index_repo(repo: &Path) -> Option<RepoIndex> {
+pub(crate) fn index_repo(repo: &Path) -> Option<RepoIndex> {
     let tree = git(repo, &["ls-tree", "-r", "HEAD"])?;
     let mut head_blobs = BTreeMap::new();
     let mut names = BTreeSet::new();
@@ -171,7 +171,7 @@ pub fn doc_refs(text: &str) -> BTreeSet<String> {
 }
 
 /// Which of the references exist in the repositories: a path (or its basename) at HEAD, or the text in tracked files.
-fn refs_present(repos: &[RepoIndex], refs: &BTreeSet<String>, tmp: &Path) -> BTreeSet<String> {
+pub(crate) fn refs_present(repos: &[RepoIndex], refs: &BTreeSet<String>, tmp: &Path) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     let mut texts = Vec::new();
     for r in refs {

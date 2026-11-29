@@ -1,6 +1,6 @@
 # gorilla-audit
 
-Read-only, local, deterministic folder and git audit (slice P1/P3 of the Gorilla.Audit proposal). No network, no model calls.
+Read-only, deterministic folder and git audit (slices P1-P4 of the Gorilla.Audit proposal). No model calls; only `remote` reads the network (git ls-remote and the gh CLI), and `--offline` turns that off.
 
 Build only through emerge:
 
@@ -34,3 +34,25 @@ working folder (plans, patches, session exports, copies) into three verdicts, fr
 The binary never deletes. `--plan FILE` writes the RECYCLE paths, one per line; the owner recycles them with
 `fieldkit size recycle` (undoable). Exit 3 when anything is RECYCLE or REVIEW. All document references are looked
 up with one `git grep` per repository, so a folder of about 800 files takes seconds.
+
+## remote (local branches against GitHub, PRs, CI, quality)
+
+`gorilla-audit remote --repo R ... [--repos-under D] [--offline] [--json]` compares every local branch with the
+remote as it is now (`git ls-remote`, not stale tracking refs) and with the repository's pull requests (`gh pr list`):
+
+- state: SAME, LOCAL-ONLY, LOCAL-AHEAD, REMOTE-AHEAD, DIVERGED, REMOTE-UNFETCHED, plus remote-only branches,
+  stashes and worktrees.
+- quality, from evidence only: MERGED (already in the default branch), GOOD (CI green, tests touched, no markers),
+  RISKY (no tests touched, or no CI), UNFINISHED (wip/draft/not proven markers in commit subjects, or TODO lines
+  added), UNKNOWN. The facts behind each grade are printed on the row.
+
+The full pull request list is read without checks; the CI rollup is read for the newest 60 (or 20) only, because
+GitHub answers HTTP 504 to the rollup of hundreds at once. A note says when that happened.
+
+## matrix (requirements reconciliation)
+
+`gorilla-audit matrix SOURCE ... --repo R ... [--out FILE.md] [--json]` pulls requirement lines from plans and
+briefs (checkboxes, must/should lines, items under requirement or acceptance headings) and checks the code
+references in each against HEAD of the repositories. Status words are the brief's own: Implemented but unverified,
+Partially implemented, Not started, Unable to verify (no code reference to check). A checkbox ticked as done whose
+references are absent is flagged CLAIMED DONE, NO CODE FOUND. Nested git checkouts inside SOURCE are skipped.

@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 use std::time::UNIX_EPOCH;
 
+mod recon;
 mod triage;
 
 const SCHEMA: &str = "gorilla-audit/1";
@@ -28,6 +29,17 @@ USAGE
                                    identical to a committed file, patch already applied (git apply --check
                                    --reverse), references present in code, duplicates, build output.
                                    --plan writes the RECYCLE list for `fieldkit size recycle` (never deletes)
+  gorilla-audit remote --repo R ... [--repos-under D] [--offline]
+                 (reconcile, github, prs, quality)  every local branch against GitHub now (git ls-remote, not
+                                   tracking refs) and its pull request: SAME / LOCAL-ONLY / LOCAL-AHEAD /
+                                   REMOTE-AHEAD / DIVERGED / REMOTE-UNFETCHED, remote-only branches, stashes,
+                                   worktrees; quality grade per branch GOOD / RISKY / UNFINISHED / UNKNOWN / MERGED
+                                   from CI, unfinished markers, TODO lines added, tests touched. Reads only.
+  gorilla-audit matrix SOURCE ... --repo R ... [--out FILE.md]
+                 (requirements)    requirements from plans and briefs (checkboxes, must/should lines, items under
+                                   requirement/acceptance headings), each checked against code by the references
+                                   it names: Implemented but unverified / Partially implemented / Not started /
+                                   Unable to verify. --out writes the reconciliation table as Markdown
   gorilla-audit profile show                       host facts used for scheduling
   gorilla-audit doctor           (check-install)   which external tools are present
   gorilla-audit schema           (schemas)         the machine contract version and keys
@@ -39,8 +51,7 @@ OPTIONS
   --since WHEN          git log window passed to git (e.g. 7d, 2026-11-22); default 7 days
   --max-depth N         directory depth limit for discovery (default 64)
 
-NOT YET BUILT (proposal phases P2, P4-P8): remote/PR/CI comparison, requirements reconciliation, review adapters,
-calibration, model gateway. Commands for them are refused, never faked.
+NOT YET BUILT (proposal phases P5-P8): review adapters, calibration, model gateway. Commands for them are refused, never faked.
 
 EXIT CODES  0 fine | 1 error | 2 bad usage | 3 findings (dirty, unpushed or diverged repositories)
 
@@ -58,6 +69,8 @@ struct Opts {
     repos: Vec<PathBuf>,
     repos_under: Vec<PathBuf>,
     plan: Option<PathBuf>,
+    out: Option<PathBuf>,
+    offline: bool,
 }
 
 // ---------- JSON (hand-rolled: std only) ----------
@@ -424,11 +437,13 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "explain" | "summary" | "what-is-going-on" => "explain",
         "git" | "g" | "git-audit" => "git",
         "triage" | "admin" | "cleanup" => "triage",
+        "remote" | "reconcile" | "github" | "prs" | "quality" => "remote",
+        "matrix" | "requirements" | "reqs" => "matrix",
         "doctor" | "check-install" => "doctor",
         "schema" | "schemas" => "schema",
         "profile" => "profile",
         "say" => "say",
-        "audit" | "a" | "audit-folder" | "audit-project" | "reconcile" | "review" | "rv" | "code-review"
+        "audit" | "a" | "audit-folder" | "audit-project" | "review" | "rv" | "code-review"
         | "status" | "st" | "resume" | "continue" | "report" | "rep" | "evidence" | "ev" => "not-built",
         _ => return None,
     })
@@ -464,6 +479,8 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--repo" => o.repos.push(PathBuf::from(val("--repo")?)),
             "--repos-under" => o.repos_under.push(PathBuf::from(val("--repos-under")?)),
             "--plan" => o.plan = Some(PathBuf::from(val("--plan")?)),
+            "--out" => o.out = Some(PathBuf::from(val("--out")?)),
+            "--offline" => o.offline = true,
             "--max-depth" => {
                 o.max_depth = val("--max-depth")?.parse().map_err(|_| (2, "--max-depth needs a number".to_string()))?
             }
@@ -599,6 +616,85 @@ REPOS  {}", repos.len());
                 }
             }
             Ok(if count("RECYCLE") + count("REVIEW") > 0 { 3 } else { 0 })
+        }
+        "remote" => {
+            let mut repos = o.repos.clone();
+            for u in &o.repos_under {
+                repos.extend(inventory(u, &o).repos);
+            }
+            repos.sort();
+            repos.dedup();
+            if repos.is_empty() {
+                return Err((2, "remote needs at least one --repo or --repos-under".into()));
+            }
+            let rr: Vec<recon::RepoRemote> = repos.iter().map(|r| recon::remote(r, o.offline)).collect();
+            let attention = rr.iter().map(|r| r.remote_only.len() + r.stashes + r.branches.iter().filter(|b| b.state != "SAME" || b.grade == "UNFINISHED").count()).sum::<usize>();
+            if o.format_json {
+                println!("{{\"schema\":{},\"command\":\"remote\",\"llm_calls\":0,\"network\":{},\"repos\":[{}]}}", js(SCHEMA), !o.offline,
+                    rr.iter().map(recon::remote_json).collect::<Vec<_>>().join(","));
+            } else {
+                for r in &rr {
+                    println!("
+== {}  github={}  default={}  stashes={}  worktrees={}", disp(&r.repo), if r.slug.is_empty() { "-" } else { &r.slug }, r.default, r.stashes, r.worktrees.len());
+                    for n in &r.notes {
+                        println!("  NOTE  {}", n);
+                    }
+                    for b in &r.branches {
+                        println!("  {:<16} {:<10} {:<34} {} {}  {}  {}", b.state, b.grade, b.name, &b.sha[..b.sha.len().min(8)], b.date, if b.pr.is_empty() { "no PR" } else { &b.pr }, b.why);
+                    }
+                    for b in &r.remote_only {
+                        println!("  REMOTE-ONLY      {:<10} {}", "-", b);
+                    }
+                    for w in &r.worktrees {
+                        println!("  WORKTREE         {}", w);
+                    }
+                }
+                println!("
+ATTENTION  {} branches, stashes or remote-only branches need a look", attention);
+                println!("NEXT: gorilla-audit matrix PLAN_DIR --repo R --out matrix.md (requirements against the code)");
+            }
+            Ok(if attention > 0 { 3 } else { 0 })
+        }
+        "matrix" => {
+            if rest.is_empty() {
+                return Err((2, "matrix needs at least one SOURCE file or folder".into()));
+            }
+            let mut repos = o.repos.clone();
+            for u in &o.repos_under {
+                repos.extend(inventory(u, &o).repos);
+            }
+            repos.sort();
+            repos.dedup();
+            if repos.is_empty() {
+                return Err((2, "matrix needs at least one --repo or --repos-under".into()));
+            }
+            let srcs: Vec<PathBuf> = rest.iter().map(PathBuf::from).collect();
+            let (reqs, notes) = recon::matrix(&srcs, &repos);
+            let count = |v: &str| reqs.iter().filter(|r| r.status == v).count();
+            let st = ["Implemented but unverified", "Partially implemented", "Not started", "Unable to verify"];
+            if let Some(out) = &o.out {
+                fs::write(out, recon::req_markdown(&reqs)).map_err(|e| (1, format!("cannot write {}: {}", disp(out), e)))?;
+            }
+            if o.format_json {
+                println!("{{\"schema\":{},\"command\":\"matrix\",\"llm_calls\":0,\"network\":false,\"notes\":[{}],\"counts\":{{{}}},\"requirements\":[{}]}}", js(SCHEMA),
+                    notes.iter().map(|n| js(n)).collect::<Vec<_>>().join(","),
+                    st.iter().map(|s| format!("{}:{}", js(s), count(s))).collect::<Vec<_>>().join(","),
+                    reqs.iter().map(recon::req_json).collect::<Vec<_>>().join(","));
+            } else {
+                for n in &notes {
+                    println!("NOTE  {}", n);
+                }
+                for s in st {
+                    println!("{:<28} {}", s, count(s));
+                }
+                let claimed_missing = reqs.iter().filter(|r| r.claimed_done && r.status == "Not started").count();
+                println!("CLAIMED DONE, NO CODE FOUND  {}", claimed_missing);
+                match &o.out {
+                    Some(p) => println!("NEXT: read {} (one row per requirement)", disp(p)),
+                    None => println!("NEXT: add --out FILE.md for the table, or --format json"),
+                }
+            }
+            Ok(if count("Not started") + count("Partially implemented") > 0 { 3 } else { 0 })
         }
         _ => Err((2, "unreachable".into())),
     }
