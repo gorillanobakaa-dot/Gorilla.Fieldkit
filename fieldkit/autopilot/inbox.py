@@ -7,10 +7,10 @@ goes on with whatever does not depend on it. The owner reads and acts with:
 
     fieldkit review                                the owner answers inbox items AND parked ideas once
     fieldkit inbox list | show N | done N [note]   items in <autopilot state>/inbox/*.json
-    fieldkit publish [--repo DIR] [--release TAG --notes FILE --asset FILE ...] [--dry-run]
+    fieldkit publish [--repo DIR] [--dry-run]       pushes only; a release is `fieldkit ship gh-release`/`release`
 
 publish runs OUTSIDE autopilot (the credential is reachable only there): it shows what would leave this machine,
-runs the privacy checks, and pushes / creates the release only after the owner types yes at a real terminal.
+runs the privacy checks, and pushes only after the owner types yes at a real terminal.
 """
 import json
 import subprocess
@@ -247,9 +247,18 @@ def sums_blockers(assets):
     return out
 
 
+#: the one way a release is made (`fieldkit publish --release` was a second one with fewer checks)
+RELEASE_DOOR = ("releases go through `fieldkit ship gh-release TAG -- --title T --notes-file PAGE FILES` "
+                "(or `fieldkit ship release vX.Y.Z` for a notes-driven release)")
+
+
 def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=None, run=fkproc.run, say=print):
-    """Push (and optionally release) after the privacy checks and the owner's typed yes. -> exit code."""
+    """Push after the privacy checks and the owner's typed yes. -> exit code. It makes no release: releases have
+    one entry point (RELEASE_DOOR), which checks CI, the tag and the release window; two doors disagreed."""
     import os
+    if release:
+        say(f"REFUSED: publish makes no release; {RELEASE_DOOR}")
+        return 3
     if os.environ.get("FIELDKIT_AUTOPILOT") == "1":
         say("REFUSED: publish never runs inside an autopilot run (no credential there by design)")
         return 3
@@ -274,18 +283,6 @@ def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=No
     if dry_run:
         say("DRY RUN: nothing sent")
         return 0
-    if release:                                                   # one release per batch (owner order 2026-11-15)
-        from ..core import sync
-        from ..method import releasecandidate, releasegate
-        slug = sync._slug(repo)
-        blocker = releasecandidate.legacy_blocker(repo, slug, release)
-        if blocker:
-            say(f"REFUSED: {blocker}")
-            return 3
-        g = releasegate.guard(slug, release)
-        if not g["ok"]:
-            say(f"REFUSED: {g['error']}: {g['next']}")
-            return 3
     if confirm is None:
         if not sys.stdin.isatty():
             say("REFUSED: publish needs the owner typing yes at a real terminal")
@@ -298,12 +295,5 @@ def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=No
             capture_output=True, text=True)
     say((r.stdout + r.stderr).strip()[-600:])
     if r.returncode != 0:
-        return r.returncode
-    if release:
-        # the tag on the commit just pushed (2026-10-18: v158.0-win64 was created server-side on an older commit)
-        head = _git(repo, "rev-parse", "HEAD").stdout.strip()
-        args = ["gh", "release", "create", release, "--target", head, "--notes-file", str(notes), *map(str, assets)]
-        r = run(args, cwd=str(repo), capture_output=True, text=True)
-        say((r.stdout + r.stderr).strip()[-600:])
         return r.returncode
     return 0

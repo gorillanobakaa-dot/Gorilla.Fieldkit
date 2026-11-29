@@ -2256,7 +2256,8 @@ def build_parser():
     ib.add_argument("--if-leave", dest="if_leave", help="add: what happens if the owner leaves it")
     ib.set_defaults(fn=cmd_inbox)
 
-    pb = sub.add_parser("publish", parents=[common])
+    pb = sub.add_parser("publish", parents=[common],
+                        help="push after the privacy checks and a typed yes (releases: ship gh-release)")
     pb.add_argument("--repo", default=".")
     pb.add_argument("--release")
     pb.add_argument("--notes")
