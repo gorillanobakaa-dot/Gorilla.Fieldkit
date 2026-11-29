@@ -6950,8 +6950,22 @@ tools:
   path: ${FIELDKIT}/fieldkit/session_review.py
   e2e: {linux: e2e-session-review-linux, windows: e2e-session-review-windows, darwin: e2e-session-review-darwin}
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [find, export], help: "Find by title or ID, or export by exact ID"}
+    - {name: action, flag: null, type: str, required: true, choices: [find, export, select, guide], help: "select previews or exports a filtered set; guide interviews a person"}
     - {name: selector, flag: null, type: str, required: false, help: "Search text or exact session ID"}
+    - {name: request, flag: --request, type: str, required: false, help: "English selection, e.g. export sessions from Codex from the last week"}
+    - {name: last, flag: --last, type: str, required: false, help: "Rolling duration from minutes to years"}
+    - {name: since, flag: --since, type: str, required: false, help: "Inclusive ISO timestamp"}
+    - {name: until, flag: --until, type: str, required: false, help: "Exclusive ISO timestamp"}
+    - {name: as_of, flag: --as-of, type: str, required: false, help: "Freeze the reference clock"}
+    - {name: latest, flag: --latest, type: flag, required: false, help: "Most recent matching session"}
+    - {name: id, flag: --id, type: str, required: false, help: "Exact session ID"}
+    - {name: project, flag: --project, type: str, required: false, help: "Exact workspace, basename, or project ID"}
+    - {name: name, flag: --name, type: str, required: false, help: "Conversation title contains this string"}
+    - {name: depth, flag: --depth, type: str, required: false, choices: [index, dialogue, activity], help: "Manifest only, dialogue, or saved activity"}
+    - {name: clip, flag: --clip, type: flag, required: false, help: "Only timestamped messages in the window"}
+    - {name: into, flag: --into, type: str, required: false, help: "New export directory; omit to preview"}
+    - {name: limit, flag: --limit, type: str, required: false, help: "Preview row limit; does not cap exports"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable selection report"}
     - {name: text, flag: --text, type: flag, required: false, help: "Also search message bodies during find"}
     - {name: source, flag: --source, type: str, required: false, help: "antigravity, agy, codex, gorilla-opencode or chatgpt"}
     - {name: chatgpt, flag: --chatgpt, type: str, required: false, help: "Downloaded ChatGPT ZIP or conversations JSON"}

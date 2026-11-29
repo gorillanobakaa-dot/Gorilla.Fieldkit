@@ -5569,6 +5569,58 @@
      },
      "open": false,
      "v": {}
+    },
+    "guide": {
+     "c": [],
+     "f": {
+      "--as-of": 1,
+      "--chatgpt": 1,
+      "--clip": 0,
+      "--database": 1,
+      "--depth": 1,
+      "--help": 0,
+      "--id": 1,
+      "--into": 1,
+      "--json": 0,
+      "--last": 1,
+      "--latest": 0,
+      "--limit": 1,
+      "--name": 1,
+      "--project": 1,
+      "--request": 1,
+      "--since": 1,
+      "--source": 1,
+      "--until": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "select": {
+     "c": [],
+     "f": {
+      "--as-of": 1,
+      "--chatgpt": 1,
+      "--clip": 0,
+      "--database": 1,
+      "--depth": 1,
+      "--help": 0,
+      "--id": 1,
+      "--into": 1,
+      "--json": 0,
+      "--last": 1,
+      "--latest": 0,
+      "--limit": 1,
+      "--name": 1,
+      "--project": 1,
+      "--request": 1,
+      "--since": 1,
+      "--source": 1,
+      "--until": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
     }
    }
   },

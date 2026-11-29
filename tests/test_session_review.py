@@ -65,3 +65,35 @@ def test_chatgpt_shards_and_existing_output(tmp_path):
     assert review.main(args) == 0
     assert "Sample reply" in (tmp_path / "out.md").read_text()
     assert review.main(args) == 1
+
+
+def test_surgical_selection_and_clipping(tmp_path, capsys):
+    archive = tmp_path / "conversations.json"
+    messages = {str(i): {"parent": None, "message": {"author": {"role": "user"}, "create_time": ts,
+                        "content": {"parts": [body]}}} for i, (ts, body) in enumerate(
+                            [(59, "before"), (60, "inside"), (120, "after")])}
+    archive.write_text(json.dumps([{"id": sid, "title": "session " + sid, "project_name": project,
+                                    "mapping": messages} for sid, project in [("one", "Alpha"), ("two", "Beta")]]))
+    flags = ["select", "--request", "export all sessions from ChatGPT from the last minute",
+             "--chatgpt", str(archive), "--as-of", "1970-01-01T00:02:00Z", "--clip", "--json"]
+    assert review.main(flags + ["--name", "one", "--project", "Alpha"]) == 0
+    preview = json.loads(capsys.readouterr().out)
+    assert [r["id"] for r in preview["sessions"]] == ["one"]
+    out = tmp_path / "reports"
+    assert review.main(flags + ["--into", str(out), "--limit", "1"]) == 0
+    report = json.loads((out / "manifest.json").read_text())
+    assert len(report["sessions"]) == len(list(out.glob("*.md"))) == 2
+    for item in report["sessions"]:
+        body = (out / item["file"]).read_text()
+        assert "inside" in body and "before" not in body and "after" not in body
+    assert review.main(flags + ["--into", str(out)]) == 1
+
+
+def test_periods_and_rejected_requests():
+    from fieldkit.session_selection import cutoff, instant, interpret
+    now = instant("2024-02-29T12:00:00Z")
+    assert cutoff("1 year", now).isoformat() == "2023-02-28T12:00:00+00:00"
+    assert cutoff("10 years", now).year == 2014
+    assert interpret("export the last session from Gorilla.Opencode") == (["gorilla-opencode"], None, True)
+    with pytest.raises(ValueError):
+        interpret("export sessions from Codex except my private project from the last week")

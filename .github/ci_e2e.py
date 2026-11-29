@@ -9,7 +9,7 @@ import sys
 
 TRIGGERS = {
     "e2e": (
-        "fieldkit/session_review.py", "tests/test_session_review.py", "tests/fixtures/session-review.json",
+        "fieldkit/session_review.py", "fieldkit/session_selection.py", "tests/test_session_review.py", "tests/fixtures/session-review.json",
         "fieldkit/leakgate/**", "fieldkit/integration/**", "fieldkit/capture/**", "fieldkit/zero/**",
         "fieldkit/lifecycle/pool*", "fieldkit/lifecycle/choice*", "fieldkit/core/prepare*", "fieldkit/once.py",
     ),
@@ -33,7 +33,7 @@ def both(*names):
 # Keep this limited to inputs audited against the named E2E entry points. Shared CLI, configuration
 # and unreviewed changes in an active workflow retain its existing coverage.
 SCOPES = (
-    ("e2e", {"fieldkit/session_review.py", "tests/test_session_review.py", "tests/fixtures/session-review.json"},
+    ("e2e", {"fieldkit/session_review.py", "fieldkit/session_selection.py", "tests/test_session_review.py", "tests/fixtures/session-review.json"},
      both("session-review") + ["e2e-session-review-darwin"]),
     ("e2e", {"fieldkit/leakgate/gate.py", "fieldkit/leakgate/status.py", "fieldkit/leakgate/restart.py",
              "fieldkit/leakgate/linux.py"}, LEAK_GATE_JOBS),

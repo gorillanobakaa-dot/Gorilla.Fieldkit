@@ -27,6 +27,8 @@ jobs:
       - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
       - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
       - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
+      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
+      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
   e2e-session-review-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-windows')
     runs-on: windows-latest
@@ -40,6 +42,8 @@ jobs:
       - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
       - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
       - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
+      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
+      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
   e2e-session-review-darwin:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-darwin')
     runs-on: macos-latest
@@ -53,6 +57,8 @@ jobs:
       - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
       - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
       - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
+      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
+      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
   e2e-zero-hooks-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-zero-hooks-linux')
     runs-on: ubuntu-latest

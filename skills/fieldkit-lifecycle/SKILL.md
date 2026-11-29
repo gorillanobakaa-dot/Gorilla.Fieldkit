@@ -12,6 +12,40 @@ of the computer for those moments when an approval might be needed."
 
 ## Find and export a session for review
 
+For people, run `fieldkit session-review guide` in a terminal. For an agent, use
+`select --json`. Ask which providers to include, how far back, which project,
+title or ID to match, which detail to retain, and where to save the result.
+Use only filters the user requested. Omit `--into` to preview. Inspect
+`matched`, `providers`, `since`, `until` and `coverage` before writing.
+
+```text
+fieldkit session-review select --source codex --project Fieldkit --last "23 hours" --json
+fieldkit session-review select --source antigravity,agy --last "6 days" --name "release" --json
+fieldkit session-review select --source gorilla-opencode --latest --depth dialogue --into latest-review
+fieldkit session-review select --source chatgpt --chatgpt downloaded.zip --last "10 years" --into chat-history
+fieldkit session-review select --request "export all sessions from all providers from the last week" --chatgpt downloaded.zip --depth activity --into week-review
+fieldkit session-review select --source codex --since 2026-01-02T08:00:00Z --until 2026-01-02T08:01:00Z --clip --into minute-review
+fieldkit session-review select --source agy --id SESSION_ID --json
+```
+
+Replace example archive paths, IDs, dates and new destination names. Use
+`--last "1 minute"`, `"22 hours"`, `"5 days"`, `"1 week"`, `"3 months"` or
+`"2 years"`; numeric counts are accepted in each unit. Years and months use UTC
+calendar subtraction. Dates without an offset use UTC. Start is inclusive and
+end exclusive. A session matches when a recorded event or session timestamp is
+inside the window. By default its entire saved conversation is exported.
+`--clip` exports only timestamped records inside the window. `--latest` picks
+one match across the selected providers. Run once per provider for one each.
+For repeatable relative previews and exports pass the same `--as-of` ISO timestamp.
+
+`index` writes a manifest, `dialogue` includes user and assistant turns, and
+`activity` includes readable tool events. Each conversation has its own file.
+The manifest maps each provider and native ID to its file and SHA-256.
+The preview shows 20 rows by default. `--limit` affects display only. Review
+coverage errors, unavailable records and unknown dates/projects. A missing
+ChatGPT archive means that provider could not be searched. Read the manifest
+for per-session errors before treating a partial export as complete.
+
 Use `fieldkit session-review find [QUERY] --source antigravity` for the IDE or
 `--source agy` for the CLI. Other sources are `codex`, `gorilla-opencode`, and
 `chatgpt` (supply a downloaded archive with `--chatgpt FILE` on both commands).

@@ -27,6 +27,11 @@ class Session:
     title: str = ""
     chat: dict | None = None
     available: bool = True
+    project: str = ""
+    activity: object = None
+    snapshot_bytes: int | None = None
+    project: str = ""
+    activity: object = None
 
 
 def connect(path):
@@ -53,8 +58,6 @@ def antigravity(home):
                 inventory.setdefault((source, file.stem), file)
     for source, sid in sorted(inventory.keys() | transcripts.keys()):
         match = transcripts.get((source, sid))
-        if not match:
-            match = next((value for (_, other), value in transcripts.items() if other == sid), None)
         yield Session(source, sid, match[1] if match else inventory[source, sid], available=bool(match))
 
 
@@ -66,7 +69,9 @@ def chat_sessions(path):
             sid = row.get("conversation_id") or row.get("id")
             if not sid or not isinstance(row.get("mapping"), dict):
                 raise ValueError("unrecognized ChatGPT conversation")
-            yield Session("chatgpt", sid, path, row.get("title") or "", chat=row)
+            yield Session("chatgpt", sid, path, row.get("title") or "", chat=row,
+                          project=row.get("project_name") or row.get("project_id") or "",
+                          activity=row.get("update_time") or row.get("create_time"))
 
     if path.suffix.lower() == ".zip":
         with zipfile.ZipFile(path) as archive:
@@ -99,8 +104,12 @@ def discover(args):
         db = args.database or _opencode_data() / "gorilla-opencode.db"
         if db.is_file() or args.database:
             with connect(db) as con:
-                for sid, title in con.execute("SELECT id,title FROM sessions ORDER BY id"):
-                    yield Session("gorilla-opencode", sid, db, title or "")
+                columns = {row[1] for row in con.execute("PRAGMA table_info(sessions)")}
+                project = "started_in" if "started_in" in columns else "NULL"
+                changed = "updated_at" if "updated_at" in columns else "NULL"
+                query = f"SELECT id,title,{project},{changed} FROM sessions ORDER BY id"
+                for sid, title, cwd, updated in con.execute(query):
+                    yield Session("gorilla-opencode", sid, db, title or "", project=cwd or "", activity=updated)
     if args.source in (None, "chatgpt") and args.chatgpt:
         yield from chat_sessions(args.chatgpt)
 
@@ -115,7 +124,7 @@ def display(value):
     return json.dumps(value, ensure_ascii=False, indent=2)
 
 
-def messages(session):
+def messages(session, dialogue=False):
     if not session.available:
         raise ValueError("native conversation found, but no readable Antigravity transcript is present")
     if session.chat is not None:
@@ -137,6 +146,8 @@ def messages(session):
             pending.extend(reversed(children.get(node_id, [])))
             msg = node.get("message")
             if msg:
+                if dialogue and msg["author"]["role"] not in ("user", "assistant"):
+                    continue
                 content = msg.get("content") or {}
                 yield (msg["author"]["role"], msg.get("create_time"),
                        display(content.get("parts", content.get("text", content))) +
@@ -149,17 +160,22 @@ def messages(session):
                 "SELECT role,created_at,parts FROM messages WHERE session_id=? ORDER BY created_at,rowid",
                 (session.sid,),
             ):
+                if dialogue and role not in ("user", "assistant"):
+                    continue
                 body = []
                 for part in redact(json.loads(parts)):
+                    if dialogue and part.get("type") != "text":
+                        continue
                     data = part.get("data")
                     if isinstance(data, dict) and part.get("type") == "text":
                         data = data.get("text", data.get("Text", data))
                     body.append(display(data) if part.get("type") == "text" else
                                 f"{part.get('type')}\n{json.dumps(data, ensure_ascii=False, indent=2)}")
-                yield role, ts, "\n\n".join(body)
+                if body:
+                    yield role, ts, "\n\n".join(body)
     else:
         with session.path.open("rb") as stream:
-            remaining = os.fstat(stream.fileno()).st_size
+            remaining = session.snapshot_bytes if session.snapshot_bytes is not None else os.fstat(stream.fileno()).st_size
             while remaining:
                 raw = stream.readline(remaining)
                 if not raw:
@@ -173,21 +189,27 @@ def messages(session):
                     if kind != "response_item":
                         continue
                     item = row["payload"]
+                    if dialogue and (item.get("type") != "message" or item.get("role") not in ("user", "assistant")):
+                        continue
                     if item.get("type") == "message":
                         yield item["role"], row.get("timestamp"), display(item.get("content", []))
                     elif item.get("type") != "reasoning":
                         yield item.get("type", "item"), row.get("timestamp"), display(redact(item))
                 else:
                     fields = ("response", "content", "text", "message", "tool_calls", "tool_result", "output")
+                    if dialogue:
+                        if kind not in ("USER_INPUT", "PLANNER_RESPONSE"):
+                            continue
+                        fields = fields[:4]
                     body = "\n\n".join(display(redact(row[k])) for k in fields if row.get(k))
                     if body:
                         yield kind, row.get("created_at"), body
 
 
-def render(session):
+def render(session, records=None):
     lines = [f"# {redact_text(session.title) or session.source}", "", f"Session: {session.source} / {session.sid}", ""]
     count = 0
-    for role, timestamp, body in messages(session):
+    for role, timestamp, body in messages(session) if records is None else records:
         if isinstance(timestamp, (int, float)):
             timestamp = datetime.fromtimestamp(timestamp, timezone.utc).isoformat()
         # A transcript can contain remote images or active HTML. Render its body as literal text.
@@ -216,6 +238,8 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(prog="fieldkit session-review")
     subs = parser.add_subparsers(dest="action", required=True)
+    from . import session_selection
+    session_selection.register(subs)
     find = subs.add_parser("find", help="list sessions by ID or title")
     find.add_argument("query", nargs="?", default="")
     find.add_argument("--text", action="store_true", help="also search readable message bodies")
@@ -228,6 +252,8 @@ def main(argv=None):
         sub.add_argument("--database", type=Path, help="custom Gorilla OpenCode database")
     args = parser.parse_args(argv)
     try:
+        if args.action in ("select", "guide"):
+            return session_selection.run(args)
         sessions = sorted(discover(args), key=lambda s: (s.source, s.sid, str(s.path)))
         if args.action == "find":
             for s in sessions:

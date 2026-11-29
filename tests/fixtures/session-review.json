@@ -2,10 +2,12 @@
   {
     "id": "example",
     "title": "Example",
+    "project_name": "Demo",
     "mapping": {
       "a": {
         "parent": null,
         "message": {
+          "create_time": 60,
           "author": {
             "role": "assistant"
           },
