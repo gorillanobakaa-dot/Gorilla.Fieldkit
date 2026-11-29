@@ -8252,7 +8252,10 @@ tools:
     - {name: query, flag: null, type: str, required: false, help: "Session ID or title text"}
     - {name: list, flag: --list, type: flag, required: false, help: "List saved sessions and last activity time"}
     - {name: project, flag: --project, type: str, required: false, help: "Filter by project"}
-    - {name: provider, flag: --provider, type: str, required: false, choices: [antigravity, claude, opencode, codex, kiro, lmstudio], help: "Target provider"}
+    - {name: provider, flag: --provider, type: str, required: false, choices: [antigravity, claude, opencode, codex, kiro, lmstudio], help: "Target provider; with --list, only that agent's sessions"}
+    - {name: day, flag: --day, type: str, required: false, help: "list: only sessions of this local day, YYYY-MM-DD"}
+    - {name: limit, flag: --limit, type: int, required: false, help: "list: at most this many rows (0 = all)"}
+    - {name: offset, flag: --offset, type: int, required: false, help: "list: skip this many rows"}
     - {name: model, flag: --model, type: str, required: false, help: "Target model"}
     - {name: thinking, flag: --thinking, type: str, required: false, choices: [low, medium, high], help: "Thinking effort"}
     - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "Read-only preview: never launches, keeps no card"}
