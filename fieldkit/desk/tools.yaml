@@ -642,6 +642,22 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_leakgate_runs.py"]
 
+# --- Gorilla Audit (fieldkit audit / ga): files to Markdown, sessions, dependencies, read-only audits (2026-11-29) ---
+- id: gorilla-audit
+  title: Any file or YouTube link to Markdown, one AI session as Markdown, and which tools (yt-dlp, whisper, ffmpeg, git, gh) are missing with an approved install plan
+  notes: "Short forms: ga md FILE, ga s export ID, ga deps plan PATH then ga deps install PLAN_ID (one typed yes; UAC on Windows with --machine, sudo on Linux). ga CMD --help shows examples. gorilla-audit install puts ga on PATH."
+  harness: desk
+  entry: [python, -m, fieldkit, audit, --format, json]
+  path: ${FIELDKIT}/fieldkit/desk/audit.py
+  inputs:
+    - {name: command, flag: null, type: list, required: true, help: "md PATH | s find|export ID | deps scan|check|plan|install|list | read|explain|git PATH"}
+  effects: [reads-files, runs-processes]
+  safety: read-only
+  platforms: [windows, linux]
+  exits: {1: "error or not built", 2: "bad usage", 3: "findings or missing dependencies"}
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_desk_audit.py"]
+  e2e: {linux: e2e-gorilla-audit-linux, windows: e2e-gorilla-audit-windows}
+
 # --- Gorilla Size Calculation (fieldkit size): sizes, never an improvised du/robocopy line (2026-10-16) ---------
 - id: gorilla-size
   title: How big folders are and where the space went, biggest first (every core, read-only, links never followed)

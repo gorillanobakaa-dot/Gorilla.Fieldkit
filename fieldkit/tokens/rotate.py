@@ -486,10 +486,12 @@ def start_text(row, owner=False):
     where = row.get("cwd") or "the same folder"
     if row.get("source") == "antigravity":
         return ("call MCP `antigravity_start_session` (or `python -m fieldkit antigravity start-session "
-                "--title "<job>" --done "<done>" --next "<next>" --not-verified "<unverified>"`) "
+                "--title \"<job>\" --done \"<done>\" --next \"<next>\" --not-verified \"<unverified>\"`) "
                 "to spawn the visible Economy-mode successor in the left sidebar, then stop immediately")
     if not (row.get("entrypoint") or "").startswith("claude-desktop"):
-        return f"start a fresh `claude` in {where} with that brief, then end this one"
+        cli = {"codex": "codex", "opencode": "opencode", "gemini": "gemini", "kiro": "kiro-cli"}.get(
+            row.get("source") or "", "claude")                     # each agent's own CLI, never Claude for all
+        return f"start a fresh `{cli}` in {where} with that brief, then end this one"
     refused = ("`fieldkit rotate successor --brief <the brief file> --title \"<job>\" --origin session` (it writes "
                "the refusal where the owner sees it, asks Zero to start the session visibly, and starts headless on "
                "Sonnet only when Zero cannot be reached)")
@@ -1294,8 +1296,7 @@ def main(argv=None):
                       '--origin user (use session for a turn started by another session).')
                 print(f'Check fieldkit rotate takeover --job-id "{r["job_id"]}" for acknowledgement before archiving.\n')
             else:
-                print("NEXT: start a fresh session with the brief below, then archive this one "
-                      "(Claude desktop: start_session context fresh + archive_session \"self\").\n")
+                print(f"NEXT: {start_text(r.get('row') or {})} (the brief is below).\n")
             print(r["brief"])
         return 0 if r["plan_written"] else 1
     if a.cmd == "takeover":

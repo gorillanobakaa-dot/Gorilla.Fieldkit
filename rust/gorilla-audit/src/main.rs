@@ -21,6 +21,8 @@ mod inflate;
 mod sqlite;
 mod reader;
 mod sessions;
+mod deps;
+mod help;
 
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
@@ -50,7 +52,7 @@ USAGE
   gorilla-audit convert PATH|URL ... [--out FILE.md]   (md, to-md)  any file to Markdown, offline, std only:
                                    txt/code, PDF, docx, xlsx, pptx, odt, epub, zip, html, csv/tsv, json/jsonl,
                                    ipynb, xml, sqlite, images (EXIF, PNG text), audio tags; speech via whisper-cli
-                                   and YouTube subtitles via yt-dlp only when on PATH, else says NOT built here
+                                   and YouTube subtitles via yt-dlp only when on PATH, else points to `ga deps plan`
   gorilla-audit sessions find|export ID [--full] [--out FILE.md]   one AI session as Markdown from the real
                                    stores: Claude Code, Codex, Kiro, Gorilla OpenCode, Antigravity, agy
   gorilla-audit matrix SOURCE ... --repo R ... [--out FILE.md]
@@ -58,6 +60,10 @@ USAGE
                                    requirement/acceptance headings), each checked against code by the references
                                    it names: Implemented but unverified / Partially implemented / Not started /
                                    Unable to verify. --out writes the reconciliation table as Markdown
+  gorilla-audit deps scan|check PATH|plan [PATH] [--machine]|install PLAN_ID|list   (d, dependencies)
+                                   which tools are installed (git, gh, yt-dlp, ffmpeg, whisper), what a folder needs,
+                                   and an install plan run only after one typed yes (winget / UAC, sudo apt|dnf|pacman)
+  gorilla-audit install [--dry-run]   copy this program onto PATH as gorilla-audit and `ga` (if `ga` is free)
   gorilla-audit profile show                       host facts used for scheduling
   gorilla-audit doctor           (check-install)   which external tools are present
   gorilla-audit schema           (schemas)         the machine contract version and keys
@@ -72,6 +78,11 @@ OPTIONS
 NOT YET BUILT (proposal phases P5-P8): review adapters, calibration, model gateway. Commands for them are refused, never faked.
 
 EXIT CODES  0 fine | 1 error | 2 bad usage | 3 findings (dirty, unpushed or diverged repositories)
+
+SHORT FORMS  `ga` = gorilla-audit (after `gorilla-audit install`); `fieldkit audit ...` runs the same program
+  ga md FILE                 any file to Markdown         ga s export ID      one AI session as Markdown
+  ga deps plan .             what this folder still needs ga r .              inventory of this folder
+  ga CMD --help              help, options and examples for one command (also: ga help CMD)
 
 EXAMPLES
   gorilla-audit read \"C:\\Users\\me\\Desktop\\Improvements\"
@@ -418,7 +429,7 @@ fn profile_json() -> String {
     )
 }
 
-fn tool_version(cmd: &str) -> Option<String> {
+pub(crate) fn tool_version(cmd: &str) -> Option<String> {
     let out = Command::new(cmd).arg("--version").output().ok()?;
     if !out.status.success() {
         return None;
@@ -462,7 +473,9 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "verdict" | "decide" => "verdict",
         "sweep" | "sort" => "sweep",
         "convert" | "md" | "to-md" => "convert",
-        "sessions" | "session" => "sessions",
+        "sessions" | "session" | "s" => "sessions",
+        "deps" | "d" | "dependencies" | "dep" => "deps",
+        "install" | "install-self" => "install",
         "doctor" | "check-install" => "doctor",
         "schema" | "schemas" => "schema",
         "profile" => "profile",
@@ -480,6 +493,8 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");
     let args: Vec<String> = args.into_iter().filter(|a| a != "--full").collect();
+    let mut want_help = false;
+    let mut machine = false;
     let mut i = 0;
     while i < args.len() {
         let a = &args[i];
@@ -488,10 +503,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             args.get(i).cloned().ok_or((2, format!("{} needs a value", name)))
         };
         match a.as_str() {
-            "-h" | "--help" | "help" => {
-                print!("{}", HELP);
-                return Ok(0);
-            }
+            "-h" | "--help" | "help" => want_help = true,
             "--version" => {
                 println!("gorilla-audit {}", env!("CARGO_PKG_VERSION"));
                 return Ok(0);
@@ -507,6 +519,8 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--plan" => o.plan = Some(PathBuf::from(val("--plan")?)),
             "--out" => o.out = Some(PathBuf::from(val("--out")?)),
             "--offline" => o.offline = true,
+            "--machine" => machine = true,
+            "--dry-run" => pos.push("dry-run".into()),
             "--fetch" => o.fetch = true,
             "--installed" => o.installed.push(PathBuf::from(val("--installed")?)),
             "--max-depth" => {
@@ -516,6 +530,13 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             _ => pos.push(a.clone()),
         }
         i += 1;
+    }
+    if want_help {
+        match pos.first().and_then(|c| canonical(c)) {
+            Some(c) => print!("{}", help::for_cmd(c).unwrap_or(HELP)),
+            None => print!("{}", HELP),
+        }
+        return Ok(0);
     }
     let Some(first) = pos.first().cloned() else {
         print!("{}", HELP);
@@ -535,7 +556,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
         )),
         "schema" => {
             println!(
-                "{{\"schema\":{},\"commands\":[\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
+                "{{\"schema\":{},\"commands\":[\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
                 js(SCHEMA)
             );
             Ok(0)
@@ -823,8 +844,8 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
             Ok(bad)
         }
         "sessions" => {
-            let verb = rest.first().map(String::as_str).unwrap_or("");
-            let id = rest.get(1).ok_or((2, "sessions find|export ID".to_string()))?;
+            let verb = match rest.first().map(String::as_str).unwrap_or("") { "f" | "search" => "find", "e" | "x" | "md" => "export", v => v };
+            let id = rest.get(1).ok_or((2, "sessions find|export ID (ga s --help)".to_string()))?;
             let hits = sessions::find(id);
             if hits.is_empty() { return Err((1, format!("no session store holds {}", id))); }
             match verb {
@@ -841,6 +862,48 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
                 v => Err((2, format!("sessions {}: use find or export", v))),
             }
         }
+        "deps" => {
+            let verb = rest.first().map(String::as_str).unwrap_or("scan");
+            let arg = rest.get(1).cloned();
+            match verb {
+                "scan" | "discover" | "doctor" => {
+                    let (s, all) = deps::scan_text(o.format_json);
+                    print!("{s}");
+                    Ok(if all { 0 } else { 3 })
+                }
+                "check" | "verify" | "need" => {
+                    let p = arg.unwrap_or_else(|| ".".into());
+                    if !deps::exists(&p) { return Err((2, format!("{p}: no such path"))); }
+                    let n = deps::needs(&p);
+                    let mut missing = Vec::new();
+                    for name in &n {
+                        let d = deps::CATALOG.iter().find(|c| c.name == *name).unwrap();
+                        let st = deps::present(d);
+                        println!("{} {:<8} for {}", if st.is_some() { "OK     " } else { "MISSING" }, name, d.why);
+                        if st.is_none() { missing.push(*name); }
+                    }
+                    if n.is_empty() { println!("this path needs no external tool"); }
+                    println!("NEXT: {}", if missing.is_empty() { "nothing to install".to_string() } else { format!("ga deps plan {p}") });
+                    Ok(if missing.is_empty() { 0 } else { 3 })
+                }
+                "plan" | "missing" => {
+                    let only: Option<Vec<&str>> = arg.as_deref().map(deps::needs);
+                    let p = deps::make_plan(only.as_deref(), machine);
+                    let f = deps::save(&p).map_err(|e| (1, e))?;
+                    print!("{}", deps::describe(&p));
+                    println!("saved: {}", f.display());
+                    println!("NEXT: {}", if p.cmds.is_empty() { "nothing to install".to_string() } else { format!("ga deps install {}   (asks for one typed yes)", p.id) });
+                    Ok(if p.cmds.is_empty() && p.manual.is_empty() { 0 } else { 3 })
+                }
+                "install" | "setup" | "apply" => {
+                    let id = arg.ok_or((2, "deps install PLAN_ID (from ga deps plan)".to_string()))?;
+                    deps::install(&id, o.format_json).map_err(|e| (1, e))
+                }
+                "list" | "status" | "ls" => { print!("{}", deps::list_text()); Ok(0) }
+                v => Err((2, format!("deps {v}: use scan, check, plan, install or list (ga deps --help)"))),
+            }
+        }
+        "install" => help::install_self(rest.first().map(String::as_str) == Some("--dry-run") || rest.first().map(String::as_str) == Some("dry-run")),
         _ => Err((2, "unreachable".into())),
     }
 }

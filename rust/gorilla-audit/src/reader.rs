@@ -445,7 +445,7 @@ fn sqlite_md(p: &Path) -> String {
     o
 }
 
-fn which(tool: &str) -> Option<std::path::PathBuf> {
+pub(crate) fn which(tool: &str) -> Option<std::path::PathBuf> {
     let path = std::env::var_os("PATH")?;
     let exts: Vec<String> = if cfg!(windows) { vec![".exe".into(), ".cmd".into(), ".bat".into(), String::new()] } else { vec![String::new()] };
     std::env::split_paths(&path).flat_map(|d| exts.iter().map(move |e| d.join(format!("{tool}{e}")))).find(|p| p.is_file())
@@ -563,14 +563,14 @@ fn local_tool_note(p: &Path, what: &str, tools: &[&str]) -> String {
             return format!("\n- **Transcript:** {} is installed but failed on this file\n", t.display());
         }
     }
-    format!("\n- **{}:** NOT built here: needs a local model tool ({}) on PATH; none found, nothing was sent anywhere\n", what, tools.join(" or "))
+    format!("\n- **{}:** NOT built here: needs a local model tool ({}) on PATH; none found, nothing was sent anywhere; install it with `ga deps plan` then `ga deps install PLAN_ID`\n", what, tools.join(" or "))
 }
 
 fn youtube(url: &str) -> Result<String, String> {
     let yt = url.contains("youtube.com/") || url.contains("youtu.be/");
     if !yt { return Err("convert reads local files; the only URLs it takes are YouTube links (subtitles through a local yt-dlp)".into()); }
     let Some(tool) = which("yt-dlp") else {
-        return Ok(format!("# {url}\n\nNOT built here: YouTube subtitles need yt-dlp on PATH; none found.\n"));
+        return Ok(format!("# {url}\n\nNOT built here: YouTube subtitles need yt-dlp on PATH; none found. Install it: `ga deps plan` then `ga deps install PLAN_ID`.\n"));
     };
     let dir = std::env::temp_dir().join(format!("ga-yt-{}", std::process::id()));
     let _ = fs::create_dir_all(&dir);
