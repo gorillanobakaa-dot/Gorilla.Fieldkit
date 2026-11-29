@@ -31,6 +31,8 @@ from pathlib import Path
 
 from . import bridge
 
+from fieldkit import proc as fkproc
+
 ALLOWED_MODELS = ("gemini-4-neon-medium", "gemini-4-carbon-medium")
 MODEL_ALIASES = {
     "neon": "gemini-4-neon-medium",
@@ -455,7 +457,7 @@ def start_session(
                 kw["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x00000010)
         elif os.environ.get("TMUX") and shutil.which("tmux"):
             launch_argv = ["tmux", "new-window", "-n", numbered[:30], *argv]
-        proc = subprocess.Popen(launch_argv, **kw)
+        proc = fkproc.Popen(launch_argv, **kw)
     if grace > 0:
         time.sleep(grace)
     if proc.poll() is not None:

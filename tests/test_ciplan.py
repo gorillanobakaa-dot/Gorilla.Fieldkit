@@ -89,12 +89,34 @@ def test_a_corrupt_or_foreign_durations_file_is_an_error_not_silence(tmp_path):
         ciplan.read(p)
 
 
+def test_a_whole_suite_run_degrades_where_a_pull_request_is_refused():
+    low = _complete({"tests/a.py": 1.0})
+    stale = _complete({"tests/a.py": 1.0}, NOW - datetime.timedelta(days=8))
+    for d, selected, why in ((low, ["tests/a.py", "tests/b.py"], "cover 50%"), (stale, ["tests/a.py"], "days old")):
+        b, err = ciplan.block(d, selected, now=NOW)
+        assert b is None and why in err
+        b, err = ciplan.block(d, selected, now=NOW, full=True)
+        assert err is None and why in b["degraded"] and b["weights"] == {}
+        assert "DEGRADED" in ciplan.explain(b)
+
+
+def test_only_base_full_degrades_a_pull_request_base_still_refuses(tmp_path, monkeypatch):
+    path = tmp_path / "d.json"
+    path.write_text(json.dumps(_complete({"tests/other.py": 1.0}, datetime.datetime.now(datetime.timezone.utc))),
+                    encoding="utf-8")
+    monkeypatch.chdir(ROOT)
+    b, err = ci.durations_block(str(path), ["tests/test_ciplan.py"], "HEAD")
+    assert b is None and "cover 0%" in err
+    b, err = ci.durations_block(str(path), None, "full")
+    assert err is None and "cover" in b["degraded"]
+
+
 def test_the_selection_carries_the_block_and_refuses_when_stale(tmp_path, monkeypatch):
     old = _complete({"tests/test_ciplan.py": 1.0}, NOW - datetime.timedelta(days=30))
     path = tmp_path / "d.json"
     path.write_text(json.dumps(old), encoding="utf-8")
     monkeypatch.chdir(ROOT)
-    b, err = ci.durations_block(str(path), ["tests/test_ciplan.py"], "full")
+    b, err = ci.durations_block(str(path), ["tests/test_ciplan.py"], "HEAD")
     assert b is None and "days old" in err
     path.write_text(json.dumps(_complete({"tests/test_ciplan.py": 1.0}, datetime.datetime.now(datetime.timezone.utc))),
                     encoding="utf-8")
