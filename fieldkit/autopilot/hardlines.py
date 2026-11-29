@@ -507,7 +507,9 @@ def decide(tool, args, stop_file=None, cwd=None, door=None, transcript=None):
             tail = ((f"; the mandate did not open it: {shut}" if shut else "")
                     + ("; the mandate was not asked: it is asked only about ONE plain statement `fieldkit ship "
                        "push|merge|gh-release ...` (or `cd DIR && fieldkit ship push ...`), with no other "
-                       "; && | or $(...)" if unasked else ""))
+                       "; && | or $(...)" if unasked else "")
+                    + ("; a release has one door: fieldkit ship gh-release (or ship release)"
+                       if "release" in published.lower() else ""))
             return "deny", f"HARD LINE 1: {published} is the owner's job (fieldkit publish, after the owner's yes)" + tail
         if owner:
             return "deny", f"HARD LINE 4: {owner} is the owner's alone; put it in the owner inbox (fieldkit inbox add)"
