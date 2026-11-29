@@ -554,6 +554,12 @@ def release_is_empty(repo, extra, tag=""):
     if notes_path is not None and not re.search(r"(?m)^\|\s*File\s*\|\s*Bytes\s*\|\s*SHA-256\s*\|", notes_path.read_text(
             encoding="utf-8", errors="replace")):
         return "the page has no 'File | Bytes | SHA-256' table (v0.1.164 shipped without one): add the Files section"
+    sums = [f for f in real if f.name.upper().startswith("SHA256SUMS")]
+    if sums:           # a checksum file that is shipped matches what is shipped (it was `publish`'s check)
+        from ..autopilot import inbox
+        wrong = inbox.sums_blockers([f if f.is_absolute() else Path(repo) / f for f in real])
+        if wrong:
+            return wrong[0]
     from . import releasegate
     win_blocker = releasegate.windows_installer_blocker(tag, [f.name for f in real])
     if win_blocker:
