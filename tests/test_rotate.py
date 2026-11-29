@@ -719,3 +719,10 @@ def test_handover_carries_the_session_mode(tmp_path, monkeypatch):
     r = rotate.handover(p, "Rotation | job", "next", done="d", not_verified="n", now=1_800_000_000)
     assert r["session_mode"]["mode"] == "2" and r["session_mode"]["cap"] == 6
     assert "SESSION MODE" in r["brief"] and "--session-mode 2" in r["brief"]
+
+
+def test_finished_accepts_a_source(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(sc, "adapters_for", lambda source: asked.append(source) or [sc.ClaudeCode(tmp_path)])
+    assert rotate.finished(hours=24, cfg=CFG, source="antigravity") == ([], [])
+    assert asked == ["antigravity"]

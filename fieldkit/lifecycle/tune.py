@@ -254,11 +254,13 @@ def probe_host(bandwidth_gbps=None):
     except Exception as e:  # noqa: BLE001
         total = free = 0.0
         notes.append(f"ram unreadable ({type(e).__name__})")
+    from ..mandate.boss import _power
+    battery, mains = _power()
     if bandwidth_gbps is None:
         from . import gguf
         bandwidth_gbps = gguf.bandwidth()[0]
     return {"os": sys.platform, "cpu": cpu, "gpus": gpus, "ram_gb": round(total, 1), "ram_free_gb": round(free, 1),
-            "bandwidth_gbps": round(bandwidth_gbps, 1), "notes": notes}
+            "bandwidth_gbps": round(bandwidth_gbps, 1), "on_battery": bool(battery) and mains is False, "notes": notes}
 
 
 # ---- the rules (pure) ----------------------------------------------------------------------------------------------------
@@ -335,6 +337,8 @@ def decide(host, info, rules=None, wanted_ctx=None):
     warn = []
     if gpu == 0 and weights > host["ram_free_gb"]:
         warn.append(f"the weights ({weights:.1f} GB) are larger than the free RAM ({host['ram_free_gb']:.1f} GB): it will swap; close programs or pick a smaller quant")
+    if host.get("on_battery"):
+        warn.append("running on battery: the system may throttle the CPU and lower tokens per second; plug in the charger before measuring or running a long job")
     s = {"context": ctx, "threads": pick_threads(host, r), "gpu": gpu, "kv_cache": kv_type,
          "flash_attention": bool(r["flash_attention"]), "mtp": mtp, "ttl": int(r["ttl_seconds"]),
          "kv_gb": round(kvq, 2), "weights_gb": round(weights, 2), "expected_ram_gb": round(weights * (1 - gpu) + kvq, 1)}

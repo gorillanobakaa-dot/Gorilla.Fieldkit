@@ -1829,15 +1829,18 @@
    "c": [],
    "f": {
     "--approve": 0,
+    "--day": 1,
     "--dry-run": 0,
     "--economy": 0,
     "--file": 1,
     "--help": 0,
     "--json": 0,
     "--light-model": 1,
+    "--limit": 1,
     "--list": 0,
     "--model": 1,
     "--no-economy": 0,
+    "--offset": 1,
     "--project": 1,
     "--provider": 1,
     "--thinking": 1,
@@ -5321,6 +5324,7 @@
       "--help": 0,
       "--hours": 1,
       "--json": 0,
+      "--source": 1,
       "-h": 0
      },
      "open": false,
@@ -6218,6 +6222,18 @@
     "--pattern": 1,
     "--repair": 1,
     "--set": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "trim": {
+   "c": [],
+   "f": {
+    "--file": 1,
+    "--help": 0,
+    "--max-bytes": 1,
+    "--max-lines": 1,
     "-h": 0
    },
    "open": false,

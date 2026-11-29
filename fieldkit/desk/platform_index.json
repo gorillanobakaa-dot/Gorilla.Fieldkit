@@ -4195,6 +4195,17 @@
    "triage"
   ]
  },
+ "trim": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "trim"
+  ]
+ },
  "update": {
   "platforms": [
    "linux"

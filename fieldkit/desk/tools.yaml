@@ -6985,6 +6985,26 @@ tools:
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "Moved from the local kit TokenAudit into shipped code 2026-10-26 (session rotation needs it; Queue 15: the skill had no source in the repo). Standard library only, no network, writes nothing. Prices: fieldkit/tokens/prices.json, one table per provider with source URL, fetch date and the page's sha256; unknown or internal model names are unpriced, never guessed. Claude Code transcripts under $CLAUDE_CONFIG_DIR or ~/.claude/projects (Windows, Linux, macOS). Mutations: tests/tokens_mutations.yaml."
 
+- id: trim
+  title: "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code"
+  harness: core
+  entry: [python, -m, fieldkit, trim]
+  path: ${FIELDKIT}/fieldkit/tokens/trim.py
+  e2e: {linux: e2e-trim-linux, windows: e2e-trim-windows}
+  inputs:
+    - {name: file, flag: --file, type: str, required: false, help: "trim this saved log instead of running a command"}
+    - {name: max_lines, flag: --max-lines, type: str, required: false, help: "default 120"}
+    - {name: max_bytes, flag: --max-bytes, type: str, required: false, help: "default 8000"}
+    - {name: command, flag: --, type: list, required: false, help: "the command and its arguments"}
+  effects: [processes, writes-files]
+  safety: irreversible
+  output: own
+  exits: {1: "--file cannot be read", 2: "bad usage", 127: "the command cannot be started"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tokens_trim.py"]
+  skill: skills/fieldkit-token-audit/SKILL.md
+  notes: "Row 41, the trimming core of the owner's tokenguard kit. No hooks, no settings changed, no network of its own. Full logs: $FIELDKIT_TRIM_DIR or ~/.fieldkit/trim, 200 files reused oldest first; local only, they may hold what the command printed."
+
 - id: token-audit
   title: "Where the tokens of Claude Code sessions went - API calls, context sent per call (average, peak, 100k bands), cache reads and writes, tools used most, text injected by the harness's own hooks, and the API-credit dollars"
   harness: core
@@ -7110,7 +7130,7 @@ tools:
   inputs:
     - {name: action, flag: null, type: str, required: false, choices: [check, handover, takeover, finished, log, doctor, rule, endcheck, successor], help: "LEAVE EMPTY for check. handover saves the plan; takeover looks up a work ID or acknowledges the handoff; successor routes a visible session start; finished lists sessions for archive; rule prints the agent rule; endcheck checks open PRs."}
     - {name: hours, flag: --hours, type: float, required: false, help: "check/finished: sessions active in the last N hours (24 / 72)"}
-    - {name: source, flag: --source, type: str, required: false, help: "check: one agent only: all (default), claude-code, antigravity, codex, gorilla-opencode, generic, ibm-bob"}
+    - {name: source, flag: --source, type: str, required: false, help: "check and finished ONLY, other actions reject it. One agent: all (default for check; finished defaults to claude-code), claude-code, antigravity, codex, gorilla-opencode, generic, ibm-bob"}
     - {name: cwd, flag: --cwd, type: str, required: false, help: "check: only sessions working in this folder or under it"}
     - {name: newest, flag: --newest, type: flag, required: false, help: "check: only the most recently active session (an agent asking about itself)"}
     - {name: install, flag: --install, type: str, required: false, help: "rule: add the rule block to this instruction file (AGENTS.md, GEMINI.md); idempotent"}
@@ -8268,7 +8288,10 @@ tools:
     - {name: query, flag: null, type: str, required: false, help: "Session ID or title text"}
     - {name: list, flag: --list, type: flag, required: false, help: "List saved sessions and last activity time"}
     - {name: project, flag: --project, type: str, required: false, help: "Filter by project"}
-    - {name: provider, flag: --provider, type: str, required: false, choices: [antigravity, claude, opencode, codex, kiro, lmstudio], help: "Target provider"}
+    - {name: provider, flag: --provider, type: str, required: false, choices: [antigravity, claude, opencode, codex, kiro, lmstudio], help: "Target provider; with --list, only that agent's sessions"}
+    - {name: day, flag: --day, type: str, required: false, help: "list: only sessions of this local day, YYYY-MM-DD"}
+    - {name: limit, flag: --limit, type: int, required: false, help: "list: at most this many rows (0 = all)"}
+    - {name: offset, flag: --offset, type: int, required: false, help: "list: skip this many rows"}
     - {name: model, flag: --model, type: str, required: false, help: "Target model"}
     - {name: thinking, flag: --thinking, type: str, required: false, choices: [low, medium, high], help: "Thinking effort"}
     - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "Read-only preview: never launches, keeps no card"}

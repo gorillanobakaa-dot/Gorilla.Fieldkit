@@ -90,13 +90,30 @@ def _compare(a):
 
 def _ocr(a):
     bad = 0
+    results = []
     for p in a.paths:
         try:
             res = ocr.read(p, a.lang)
         except measure.ImageError as e:
-            res = {"file": p, "text": "", "words": [], "error": str(e)}
+            res = {"file": p, "sha256": "", "text": "", "words": [], "error": str(e)}
             bad = 1
-        emit(res, a.json, lambda r: [r.get("text") or f"  {r.get('error', '(no text found)')}"])
+        results.append(res)
+    if len(results) == 1:
+        emit(results[0], a.json, lambda r: [r.get("text") or f"  {r.get('error', '(no text found)')}"])
+    else:
+        combined_lines = []
+        for idx, r in enumerate(results, 1):
+            short_sha = (r.get("sha256") or "")[:12]
+            tag = f" sha256={short_sha}" if short_sha else ""
+            combined_lines.append(f"=== [{idx}/{len(results)}] {r['file']}{tag} ===")
+            combined_lines.append(r.get("text") or f"  {r.get('error', '(no text found)')}")
+        batch_payload = {
+            "count": len(results),
+            "results": results,
+            "files": [r["file"] for r in results],
+            "text": "\n\n".join(combined_lines),
+        }
+        emit(batch_payload, a.json, lambda d: combined_lines)
     return 3 if bad else 0
 
 
