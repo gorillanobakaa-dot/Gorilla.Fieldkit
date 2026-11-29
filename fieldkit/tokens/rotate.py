@@ -1030,13 +1030,15 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
     return 0
 
 
-def finished(hours=None, use_gh=False, cfg=None, now=None, adapters=None, exclude=(), gh=pr_state):
-    """Claude Code sessions whose last reply ended its turn, idle for idle_minutes, with no open PR. A session that
-    mentioned a PR whose state is unknown is never listed as finished (fail closed). -> (finished, held)."""
+def finished(hours=None, use_gh=False, cfg=None, now=None, adapters=None, exclude=(), gh=pr_state,
+             source=None):
+    """Sessions (Claude Code unless source names another agent or "all") whose last reply ended its turn, idle for
+    idle_minutes, with no open PR. A session that mentioned a PR whose state is unknown is never listed as finished (fail closed). -> (finished, held)."""
     cfg = cfg or config()
     now = now or time.time()
     done, held = [], []
-    for a, p in sessions(hours or cfg["finished_hours"], adapters or [sc.ClaudeCode()], now):
+    adapters = adapters or (sc.adapters_for(source) if source else [sc.ClaudeCode()])
+    for a, p in sessions(hours or cfg["finished_hours"], adapters, now):
         if p.stem in exclude:
             continue
         r = measure(a, p)
@@ -1243,6 +1245,7 @@ def main(argv=None):
     f.add_argument("--hours", type=float)
     f.add_argument("--gh", action="store_true", help="ask the local gh for each mentioned PR's state")
     f.add_argument("--exclude", action="append", default=[], help="a session id to leave out (your own)")
+    f.add_argument("--source", choices=["all"] + list(sc.ADAPTERS), help="one agent's sessions (default claude-code)")
     f.add_argument("--json", action="store_true")
     lg = sub.add_parser("log")
     lg.add_argument("n", nargs="?", type=int, default=20)
@@ -1313,7 +1316,7 @@ def main(argv=None):
                   "NEXT: retire the previous session" if r["successor"] else "NEXT: the successor acknowledges the handoff")
         return 0
     if a.cmd == "finished":
-        done, held = finished(a.hours, a.gh, exclude=a.exclude)
+        done, held = finished(a.hours, a.gh, exclude=a.exclude, source=a.source)
         if a.json:
             print(json.dumps({"finished": done, "held": held}, indent=1))
             return 0
