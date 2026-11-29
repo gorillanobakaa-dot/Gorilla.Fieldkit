@@ -15,6 +15,7 @@ use std::time::UNIX_EPOCH;
 mod recon;
 mod triage;
 mod verdict;
+mod sweep;
 
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
@@ -448,6 +449,7 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "remote" | "reconcile" | "github" | "prs" | "quality" => "remote",
         "matrix" | "requirements" | "reqs" => "matrix",
         "verdict" | "decide" => "verdict",
+        "sweep" | "sort" => "sweep",
         "doctor" | "check-install" => "doctor",
         "schema" | "schemas" => "schema",
         "profile" => "profile",
@@ -757,6 +759,39 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
                     None => println!("NEXT: add --out FILE.md for every requirement line and branch"),
                 }
             }
+            Ok(if count("KEEP") + count("REVIEW") > 0 { 3 } else { 0 })
+        }
+        "sweep" => {
+            let dir = PathBuf::from(rest.first().ok_or((2, "sweep needs DIR".to_string()))?);
+            if !dir.is_dir() {
+                return Err((1, format!("not a directory: {}", disp(&dir))));
+            }
+            let mut repos = o.repos.clone();
+            for u in &o.repos_under {
+                repos.extend(inventory(u, &o).repos);
+            }
+            repos.sort();
+            repos.dedup();
+            let (items, notes) = sweep::sweep(&dir, &repos, &o.installed, 512 * 1024 * 1024);
+            let count = |a: &str| items.iter().filter(|i| i.action == a).count();
+            if let Some(out) = &o.out {
+                fs::write(out, sweep::markdown(&items, &dir, &notes)).map_err(|e| (1, format!("cannot write {}: {}", disp(out), e)))?;
+            }
+            if let Some(plan) = &o.plan {
+                let body: String = items.iter().filter(|i| i.action == "RECYCLE").map(|i| format!("{}\n", disp(&i.path))).collect();
+                fs::write(plan, body).map_err(|e| (1, format!("cannot write plan {}: {}", disp(plan), e)))?;
+            }
+            for n in &notes {
+                println!("NOTE  {}", n);
+            }
+            let mut classes: Vec<&str> = items.iter().map(|i| i.class).collect();
+            classes.sort();
+            classes.dedup();
+            for c in classes {
+                println!("{:<14} {}", c, items.iter().filter(|i| i.class == c).count());
+            }
+            println!("RECYCLE {}  REVIEW {}  KEEP {}  (llm_calls 0)", count("RECYCLE"), count("REVIEW"), count("KEEP"));
+            println!("NEXT: {}", if o.plan.is_some() { "recycle the plan's paths with fieldkit size recycle; read --out for KEEP" } else { "add --plan FILE for the recycle list and --out FILE.md for the report" });
             Ok(if count("KEEP") + count("REVIEW") > 0 { 3 } else { 0 })
         }
         _ => Err((2, "unreachable".into())),

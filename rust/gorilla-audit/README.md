@@ -72,3 +72,12 @@ Exit 3 when any file is KEEP or REVIEW.
 
 
 Deploy check: each `--installed` directory is paired with the `--repo` whose folder name it contains. When its newest file is more than a day older than that repository's newest commit on main, the report notes that what runs may not be what main holds.
+
+## sweep (sort a folder by facts, no model)
+
+`gorilla-audit sweep DIR --repos-under ROOT [--installed DIR ...] --out report.md --plan recycle.txt`
+
+Every file is hashed as a git blob (raw bytes and CRLF-to-LF). A file whose bytes are a blob reachable from any
+ref of any repository found, or a file in an installed program, is IN-GIT or IN-INSTALLED; compiler output is
+BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those go to `--plan` for
+`fieldkit size recycle`. Only UNIQUE files are kept for a human or a model to read. Exit 3 when anything is kept.
