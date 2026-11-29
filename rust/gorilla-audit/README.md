@@ -56,3 +56,13 @@ briefs (checkboxes, must/should lines, items under requirement or acceptance hea
 references in each against HEAD of the repositories. Status words are the brief's own: Implemented but unverified,
 Partially implemented, Not started, Unable to verify (no code reference to check). A checkbox ticked as done whose
 references are absent is flagged CLAIMED DONE, NO CODE FOUND. Nested git checkouts inside SOURCE are skipped.
+
+## verdict (decide every file: recycle, keep or review)
+
+`gorilla-audit verdict DIR --repo R ... [--installed DIR ...] [--fetch] [--offline] [--out FILE.md] [--plan FILE] [--json]`
+searches each file in DIR against local main, GitHub main (with `--fetch` it fetches first), every unmerged local and
+GitHub branch (newest 60 per repository), open pull request heads, and installed program folders. A patch is judged by
+its added lines (verbatim, trimmed, 15 characters or more); a document by its requirement lines and the names they cite.
+Verdicts: APPLIED or DONE (on main) -> RECYCLE; WAITING-MERGE, INSTALLED-ONLY, NOT-APPLIED, OUTSTANDING -> KEEP;
+PARTIAL, LIKELY-DONE, NO-CONTENT, NO-REFS -> REVIEW. `--plan` writes the RECYCLE paths for `fieldkit size recycle`.
+Exit 3 when any file is KEEP or REVIEW. Code rewritten differently from a patch reads as NOT-APPLIED: review by hand.

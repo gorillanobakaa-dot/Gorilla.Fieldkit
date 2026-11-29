@@ -44,7 +44,7 @@ pub struct RepoRemote {
     pub notes: Vec<String>,
 }
 
-fn slug_of(url: &str) -> Option<String> {
+pub(crate) fn slug_of(url: &str) -> Option<String> {
     let u = url.trim().trim_end_matches(".git");
     let tail = u.split_once("github.com").map(|x| x.1)?;
     let s = tail.trim_start_matches([':', '/']).to_string();
@@ -62,17 +62,17 @@ fn gh(args: &[&str]) -> Result<String, String> {
     }
 }
 
-struct Pr {
-    number: String,
-    state: String,
-    head: String,
-    oid: String,
-    checks: String,
+pub(crate) struct Pr {
+    pub(crate) number: String,
+    pub(crate) state: String,
+    pub(crate) head: String,
+    pub(crate) oid: String,
+    pub(crate) checks: String,
 }
 
 /// All pull requests (cheap: no checks), then the check rollup for the newest ones only. Asking GitHub for
 /// the rollup of hundreds of pull requests in one GraphQL query ends in HTTP 504.
-fn prs(slug: &str, notes: &mut Vec<String>) -> Result<Vec<Pr>, String> {
+pub(crate) fn prs(slug: &str, notes: &mut Vec<String>) -> Result<Vec<Pr>, String> {
     let tpl = "{{range .}}{{.number}}\t{{.state}}\t{{.headRefName}}\t{{.headRefOid}}\n{{end}}";
     let out = gh(&["pr", "list", "-R", slug, "--state", "all", "--limit", "1000", "--json",
         "number,state,headRefName,headRefOid", "--template", tpl])?;

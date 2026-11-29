@@ -14,6 +14,7 @@ use std::time::UNIX_EPOCH;
 
 mod recon;
 mod triage;
+mod verdict;
 
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
@@ -29,6 +30,11 @@ USAGE
                                    identical to a committed file, patch already applied (git apply --check
                                    --reverse), references present in code, duplicates, build output.
                                    --plan writes the RECYCLE list for `fieldkit size recycle` (never deletes)
+  gorilla-audit verdict DIR --repo R ... [--repos-under D] [--installed PATH ...] [--fetch] [--offline]
+                 [--out FILE.md] [--plan FILE]   (decide)  one decision per plan, request and patch in DIR from
+                                   local main, GitHub main, every unmerged local/GitHub branch and open pull
+                                   request, and the installed running copy: DONE/APPLIED (recycle),
+                                   WAITING-MERGE, INSTALLED-ONLY, OUTSTANDING, PARTIAL, NOT-APPLIED (keep)
   gorilla-audit remote --repo R ... [--repos-under D] [--offline]
                  (reconcile, github, prs, quality)  every local branch against GitHub now (git ls-remote, not
                                    tracking refs) and its pull request: SAME / LOCAL-ONLY / LOCAL-AHEAD /
@@ -71,6 +77,8 @@ struct Opts {
     plan: Option<PathBuf>,
     out: Option<PathBuf>,
     offline: bool,
+    fetch: bool,
+    installed: Vec<PathBuf>,
 }
 
 // ---------- JSON (hand-rolled: std only) ----------
@@ -439,6 +447,7 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "triage" | "admin" | "cleanup" => "triage",
         "remote" | "reconcile" | "github" | "prs" | "quality" => "remote",
         "matrix" | "requirements" | "reqs" => "matrix",
+        "verdict" | "decide" => "verdict",
         "doctor" | "check-install" => "doctor",
         "schema" | "schemas" => "schema",
         "profile" => "profile",
@@ -481,6 +490,8 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--plan" => o.plan = Some(PathBuf::from(val("--plan")?)),
             "--out" => o.out = Some(PathBuf::from(val("--out")?)),
             "--offline" => o.offline = true,
+            "--fetch" => o.fetch = true,
+            "--installed" => o.installed.push(PathBuf::from(val("--installed")?)),
             "--max-depth" => {
                 o.max_depth = val("--max-depth")?.parse().map_err(|_| (2, "--max-depth needs a number".to_string()))?
             }
@@ -695,6 +706,58 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
                 }
             }
             Ok(if count("Not started") + count("Partially implemented") > 0 { 3 } else { 0 })
+        }
+        "verdict" => {
+            let dir = PathBuf::from(rest.first().ok_or((2, "verdict needs DIR".to_string()))?);
+            if !dir.is_dir() {
+                return Err((1, format!("not a directory: {}", disp(&dir))));
+            }
+            let mut repos = o.repos.clone();
+            for u in &o.repos_under {
+                repos.extend(inventory(u, &o).repos);
+            }
+            repos.sort();
+            repos.dedup();
+            if repos.is_empty() {
+                return Err((2, "verdict needs at least one --repo or --repos-under".into()));
+            }
+            let (ds, notes, places) = verdict::verdict(&dir, &repos, &o.installed, o.offline, o.fetch);
+            let count = |a: &str| ds.iter().filter(|d| d.action == a).count();
+            if let Some(out) = &o.out {
+                fs::write(out, verdict::markdown(&ds, &dir, &places, &notes)).map_err(|e| (1, format!("cannot write {}: {}", disp(out), e)))?;
+            }
+            if let Some(plan) = &o.plan {
+                let body: String = ds.iter().filter(|d| d.action == "RECYCLE").map(|d| format!("{}
+", disp(&d.path))).collect();
+                fs::write(plan, body).map_err(|e| (1, format!("cannot write plan {}: {}", disp(plan), e)))?;
+            }
+            if o.format_json {
+                println!("{{\"schema\":{},\"command\":\"verdict\",\"llm_calls\":0,\"places\":[{}],\"notes\":[{}],\"counts\":{{\"RECYCLE\":{},\"REVIEW\":{},\"KEEP\":{}}},\"items\":[{}]}}",
+                    js(SCHEMA), places.iter().map(|p| js(&p.label)).collect::<Vec<_>>().join(","),
+                    notes.iter().map(|n| js(n)).collect::<Vec<_>>().join(","),
+                    count("RECYCLE"), count("REVIEW"), count("KEEP"),
+                    ds.iter().map(|d| verdict::decision_json(d, &dir)).collect::<Vec<_>>().join(","));
+            } else {
+                println!("PLACES  {}", places.len());
+                for p in &places {
+                    println!("  {:?}  {}", p.kind, p.label);
+                }
+                for n in &notes {
+                    println!("NOTE  {}", n);
+                }
+                for a in ["RECYCLE", "REVIEW", "KEEP"] {
+                    println!("
+== {} ({})", a, count(a));
+                    for d in ds.iter().filter(|d| d.action == a) {
+                        println!("  {:<15} {}  -  {}", d.verdict, disp(d.path.strip_prefix(&dir).unwrap_or(&d.path)), d.reason);
+                    }
+                }
+                match &o.out {
+                    Some(p) => println!("NEXT: read {} (requirement lines and branches per file)", disp(p)),
+                    None => println!("NEXT: add --out FILE.md for every requirement line and branch"),
+                }
+            }
+            Ok(if count("KEEP") + count("REVIEW") > 0 { 3 } else { 0 })
         }
         _ => Err((2, "unreachable".into())),
     }
