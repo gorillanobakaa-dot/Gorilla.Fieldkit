@@ -51,6 +51,46 @@ pub fn patch_added(text: &str) -> Vec<String> {
     out
 }
 
+/// Lines a patch removes (the old code it fixes), trimmed, long enough to be distinctive.
+pub fn patch_removed(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = text.lines()
+        .filter(|l| l.starts_with('-') && !l.starts_with("---"))
+        .map(|l| l[1..].trim().to_string())
+        .filter(|l| l.len() >= 15)
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// Files a patch touches (`+++ b/PATH`).
+pub fn patch_files(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = text.lines()
+        .filter_map(|l| l.strip_prefix("+++ b/"))
+        .map(|l| l.trim().to_string())
+        .collect();
+    out.dedup();
+    out
+}
+
+/// Newest commit time (any repository, default branch) touching one of the files.
+fn newest_change(repos: &[PathBuf], files: &[String]) -> Option<u64> {
+    let mut best: Option<u64> = None;
+    for r in repos {
+        for f in files {
+            // the local checkout may be weeks behind GitHub: read the last-fetched default branch too
+            for rev in ["HEAD", "origin/HEAD", "origin/main", "origin/master"] {
+                if let Some(o) = crate::git(r, &["log", "-1", "--format=%ct", rev, "--", f]) {
+                    if let Ok(t) = o.trim().parse::<u64>() {
+                        best = Some(best.map_or(t, |b| b.max(t)));
+                    }
+                }
+            }
+        }
+    }
+    best
+}
+
 /// `git grep -o` lines: `REV:PATH:MATCH` for revisions, `PATH:MATCH` with --no-index. Returns the matches.
 pub fn parse_grep(out: &str, with_rev: bool) -> Vec<(String, String)> {
     out.lines().filter_map(|l| {
@@ -326,7 +366,7 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
     list(dir, &mut files, 0);
     files.sort();
     let mut docs: Vec<(PathBuf, Vec<(usize, String, Vec<String>)>, Vec<String>)> = Vec::new();
-    let mut patches: Vec<(PathBuf, Vec<String>)> = Vec::new();
+    let mut patches: Vec<(PathBuf, Vec<String>, Vec<String>, Vec<String>, Option<u64>)> = Vec::new();
     let mut pats: BTreeSet<String> = BTreeSet::new();
     for f in &files {
         let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
@@ -337,8 +377,12 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
         let text = String::from_utf8_lossy(&bytes).to_string();
         if PATCH_EXT.contains(&ext.as_str()) {
             let added = patch_added(&text);
+            let removed = patch_removed(&text);
             pats.extend(added.iter().cloned());
-            patches.push((f.clone(), added));
+            pats.extend(removed.iter().cloned());
+            let mtime = fs::metadata(f).ok().and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs());
+            patches.push((f.clone(), added, removed, patch_files(&text), mtime));
         } else if DOC_EXT.contains(&ext.as_str()) {
             let reqs: Vec<(usize, String, Vec<String>)> = extract(&text).into_iter()
                 .map(|(n, t, _)| { let r: Vec<String> = doc_refs(&t).into_iter().collect(); (n, t, r) }).collect();
@@ -354,8 +398,13 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
     let (at, places) = locate(repos, installed, &pats, &tmp, offline, do_fetch, &mut notes);
     let have_inst = !installed.is_empty();
     let mut out = Vec::new();
-    for (path, added) in patches {
+    for (path, added, removed, touched, mtime) in patches {
         let t = tally(&added, &at, have_inst);
+        let r = tally(&removed, &at, have_inst);
+        // The old code the patch fixes is gone from main, and main changed those files after the patch was written:
+        // the code was rewritten another way, so the patch is stale, not missing work.
+        let old_gone = r.total > 0 && pct(r.main, r.total) <= 10;
+        let changed_after = match (newest_change(repos, &touched), mtime) { (Some(c), Some(m)) => c > m, _ => false };
         let (verdict, action, reason) = if t.total == 0 {
             ("NO-CONTENT", "REVIEW", "patch adds no distinctive lines".to_string())
         } else if pct(t.main, t.total) >= 90 {
@@ -364,6 +413,8 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
             ("WAITING-MERGE", "KEEP", format!("{}% on main, {}% only on an unmerged branch or pull request", pct(t.main, t.total), pct(t.branch, t.total)))
         } else if pct(t.main + t.branch + t.installed, t.total) >= 90 && t.installed > 0 {
             ("INSTALLED-ONLY", "KEEP", format!("{}% exists only in the installed copy: the fix runs but is not committed", pct(t.installed, t.total)))
+        } else if old_gone && changed_after && t.branch == 0 && t.installed == 0 {
+            ("SUPERSEDED", "RECYCLE", format!("the code this patch replaces is gone from main ({} of {} removed lines absent) and main changed {} after the patch was written: rewritten another way", r.total - r.main, r.total, touched.join(", ")))
         } else if pct(t.total - t.none, t.total) >= 30 {
             ("PARTIAL", "REVIEW", format!("{}% of the added lines found somewhere ({} main, {} branch, {} installed, {} nowhere)", pct(t.total - t.none, t.total), t.main, t.branch, t.installed, t.none))
         } else {
@@ -472,6 +523,18 @@ mod tests {
         assert_eq!(r, vec![("abc123".into(), "foo_bar".into()), ("abc123".into(), "c:d".into())]);
         let n = parse_grep("dir/a.txt:hello\n", false);
         assert_eq!(n, vec![(String::new(), "hello".into())]);
+    }
+
+    #[test]
+    fn patch_removed_and_files() {
+        let p = "--- a/x/f.cpp
++++ b/x/f.cpp
+-    old line that is long enough
++    new line that is long enough
+-short
+";
+        assert_eq!(patch_removed(p), vec!["old line that is long enough".to_string()]);
+        assert_eq!(patch_files(p), vec!["x/f.cpp".to_string()]);
     }
 
     #[test]

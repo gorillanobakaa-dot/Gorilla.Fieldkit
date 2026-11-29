@@ -65,4 +65,7 @@ GitHub branch (newest 60 per repository), open pull request heads, and installed
 its added lines (verbatim, trimmed, 15 characters or more); a document by its requirement lines and the names they cite.
 Verdicts: APPLIED or DONE (on main) -> RECYCLE; WAITING-MERGE, INSTALLED-ONLY, NOT-APPLIED, OUTSTANDING -> KEEP;
 PARTIAL, LIKELY-DONE, NO-CONTENT, NO-REFS -> REVIEW. `--plan` writes the RECYCLE paths for `fieldkit size recycle`.
-Exit 3 when any file is KEEP or REVIEW. Code rewritten differently from a patch reads as NOT-APPLIED: review by hand.
+SUPERSEDED -> RECYCLE: the code a patch removes is gone from main (90% or more) and main changed its files after the
+patch was written (local HEAD and the last-fetched GitHub default branch), with no copy on a branch or installed: the
+code was rewritten another way. A patch that only adds new files has no old code to check and stays NOT-APPLIED.
+Exit 3 when any file is KEEP or REVIEW.
