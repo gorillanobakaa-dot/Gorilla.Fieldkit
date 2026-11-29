@@ -30,6 +30,6 @@ lms_flags:
   threads: ["--cpu-threads", "--threads"]
   flash_attention: ["--flash-attention"]
   kv_cache: ["--kv-cache-type"]
-  mtp: ["--speculative-decoding", "--draft-model"]
+  mtp: ["--speculative-draft-mtp", "--speculative-decoding", "--draft-model"]
 runs:
   file: model-runs.jsonl   # in state/models/, one line per run
