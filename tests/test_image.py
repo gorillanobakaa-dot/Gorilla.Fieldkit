@@ -243,3 +243,10 @@ def test_real_squash_and_compare(tmp_path, capsys):
         assert cli.main(["compare", str(src), str(out / "n.webp"), "--out", str(tmp_path / "c.png"), "--json"]) == 0
         assert '"ssim"' in capsys.readouterr().out and (tmp_path / "c.png").exists()
     assert src.stat().st_size > 0
+
+
+def test_ocr_batch_names_each_file(monkeypatch, capsys):
+    monkeypatch.setattr(ocr, "read", lambda p, lang: {"file": p, "sha256": p * 20, "text": f"text of {p}", "words": []})
+    assert cli._ocr(SimpleNamespace(paths=["a", "b"], lang="eng", json=False)) == 0
+    out = capsys.readouterr().out
+    assert "=== [1/2] a sha256=aaaaaaaaaaaa ===" in out and "=== [2/2] b sha256=bbbbbbbbbbbb ===" in out
