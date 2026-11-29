@@ -113,8 +113,22 @@ def audit(repo=".", base="main", offline=False, max_commits=MAX_COMMITS, max_day
         row("checkout", False, f"{len(dirty)} changed file(s) not committed on {branch}",
             "commit them on a branch (the pre-commit hook runs the tests), then fieldkit ship push")
     elif branch != base:
-        row("checkout", False, f"the checkout is on {branch}, not {base}: the installed tools run that branch's code",
-            f"after its pull request merges: git switch {base} && git merge --ff-only origin/{base}")
+        sep = "; " if sys.platform == "win32" else " && "
+        wts = _worktrees(repo)
+        here_top = git(repo, "rev-parse", "--show-toplevel").stdout.strip()
+        holder = next(
+            (w["worktree"] for w in wts
+             if str(w.get("branch") or "").removeprefix("refs/heads/") == base
+             and Path(str(w.get("worktree", ""))).resolve() != Path(here_top or repo).resolve()),
+            None,
+        )
+        if holder:
+            row("checkout", False,
+                f"the checkout is on {branch}, and {base} is already checked out in worktree '{holder}'",
+                f'git -C "{holder}" merge --ff-only origin/{base}{sep}git switch --detach origin/{base}')
+        else:
+            row("checkout", False, f"the checkout is on {branch}, not {base}: the installed tools run that branch's code",
+                f"after its pull request merges: git switch {base}{sep}git merge --ff-only origin/{base}")
     elif head != remote:
         behind = git(repo, "merge-base", "--is-ancestor", "HEAD", f"origin/{base}").returncode == 0
         row("checkout", False, f"{base} is {'behind' if behind else 'not equal to'} origin/{base}",
