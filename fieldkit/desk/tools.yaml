@@ -651,8 +651,8 @@ tools:
   path: ${FIELDKIT}/fieldkit/desk/audit.py
   inputs:
     - {name: command, flag: null, type: list, required: true, help: "md PATH | s find|export ID | deps scan|check|plan|install|list | read|explain|git PATH"}
-  effects: [reads-files, runs-processes]
-  safety: read-only
+  effects: [reads-files, processes]
+  safety: changes
   platforms: [windows, linux]
   exits: {1: "error or not built", 2: "bad usage", 3: "findings or missing dependencies"}
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_desk_audit.py"]
