@@ -5536,6 +5536,42 @@
    "open": false,
    "v": {}
   },
+  "session-review": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "export": {
+     "c": [],
+     "f": {
+      "--chatgpt": 1,
+      "--database": 1,
+      "--help": 0,
+      "--out": 1,
+      "--source": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "find": {
+     "c": [],
+     "f": {
+      "--chatgpt": 1,
+      "--database": 1,
+      "--help": 0,
+      "--source": 1,
+      "--text": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
+  },
   "sessions": {
    "c": [],
    "f": {

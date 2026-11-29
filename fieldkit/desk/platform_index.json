@@ -3603,6 +3603,17 @@
    "session-cost"
   ]
  },
+ "session-review": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "session-review"
+  ]
+ },
  "sessions": {
   "platforms": [
    "darwin",

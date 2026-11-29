@@ -6943,6 +6943,27 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_mandate_machine.py"]
   skill: skills/fieldkit-scratch/SKILL.md
   notes: "Owner 2026-10-26: \"this click should go in AT THE BEGINING OF THE SESSION. into the mandate list of the preapprovals. Android does that in their apps.\" A mandate's machine_prerequisites: entries {id, os, admin, what, cost, script + sha256 + apply/undo args | command + undo_command, verify = a named read-only check (longpaths_enabled, git_longpaths, scratch_exclusion)}. Shown on the approve and renew screens (renew --from CHANGED.yaml marks new doors NEW). Applied only under a mandate IN FORCE; a script whose sha256 differs never runs (checked again inside the elevated process); user-level entries run as you; administrator entries share ONE elevated run through local/kits/Elevate (one UAC prompt: Windows lets no program answer its own prompt; the setting then persists, so it is asked once), at most every 12 h; the result is the read-only check afterwards, not the script's word. FIELDKIT_PREREQS=0 skips it at start. Proposal: fieldkit/mandate/owner-wide.prereqs.yaml (scratch-defender-exclusion, longpaths-enabled, git-longpaths). Mutations: tests/scratch_mutations.yaml."
+- id: session-review
+  title: Find and export Antigravity IDE, agy, Codex, Gorilla OpenCode and downloaded ChatGPT sessions as Markdown
+  harness: core
+  entry: [python, -m, fieldkit, session-review]
+  path: ${FIELDKIT}/fieldkit/session_review.py
+  e2e: {linux: e2e-session-review-linux, windows: e2e-session-review-windows, darwin: e2e-session-review-darwin}
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [find, export], help: "Find by title or ID, or export by exact ID"}
+    - {name: selector, flag: null, type: str, required: false, help: "Search text or exact session ID"}
+    - {name: text, flag: --text, type: flag, required: false, help: "Also search message bodies during find"}
+    - {name: source, flag: --source, type: str, required: false, help: "antigravity, agy, codex, gorilla-opencode or chatgpt"}
+    - {name: chatgpt, flag: --chatgpt, type: str, required: false, help: "Downloaded ChatGPT ZIP or conversations JSON"}
+    - {name: database, flag: --database, type: str, required: false, help: "Custom Gorilla OpenCode database"}
+    - {name: out, flag: --out, type: str, required: false, help: "New private Markdown path for export"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux, darwin]
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_session_review.py"]
+
 - id: session-cost
   title: "What an AI coding session costs in dollars, live or afterwards: Claude Code (CLI and desktop Code tab, subagents included), Antigravity (Gemini and Claude), OpenAI Codex, Gorilla OpenCode and any agent writing the generic usage contract, cost per call, the share spent re-reading old context, a loud warning past a dollar threshold"
   harness: core

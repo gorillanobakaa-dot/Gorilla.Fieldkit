@@ -10,6 +10,15 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 Owner, 2026-10-26: "Long horizon tasks run unattended and will typically not have anyone waiting 5 days in front
 of the computer for those moments when an approval might be needed."
 
+## Find and export a session for review
+
+Use `fieldkit session-review find [QUERY] --source antigravity` for the IDE or
+`--source agy` for the CLI. Other sources are `codex`, `gorilla-opencode`, and
+`chatgpt` (supply a downloaded archive with `--chatgpt FILE` on both commands).
+Use `fieldkit session-review export ID --source SOURCE --out FILE.md` for a private
+snapshot. A “native only” result identifies a session with no readable transcript.
+The output contains private conversation text. Store it outside shared checkouts.
+
 ## Starting another job: a visible session, never a card
 
 ```

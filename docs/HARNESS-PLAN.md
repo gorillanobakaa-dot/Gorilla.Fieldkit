@@ -214,6 +214,12 @@ Its essentials are now in [VISION.md](VISION.md).
 | 7d. Basic work first | P5 (acceptance suite, toolbox on both systems, the model told what it has), P4 (image pipeline) | owner 2026-10-31: W10 waits until Gorilla OpenCode can do basic things |
 | 7e. Later ideas the owner accepted | P6 (Gorilla refuses remote control, proved), P7 (image pipeline, with P4), P8 (readable inbox), P9 (escalation ladder), P10 (observe toolkit), P11 (DevTools door removed in code), P14 (ci-wait job names as data, strikes per commit), P18 (distil the capture into workflows, docs/P18-DISTILL.md) | owner 2026-10-31: accepted in `fieldkit review`; after the current phase
 
+## Next wave of session tools
+
+Ship `fieldkit session-review` for local discovery and Markdown export. Verify the
+five source adapters in CI. Collect compatibility evidence for native-only Antigravity
+sessions and for newer ChatGPT account export layouts as samples become available.
+
 ## Owner decisions already made
 
 - **The full test suite runs once, at the end**, when a project is finished; per change only the tests covering it

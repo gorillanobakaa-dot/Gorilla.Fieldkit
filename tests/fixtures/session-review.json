@@ -1,0 +1,21 @@
+[
+  {
+    "id": "example",
+    "title": "Example",
+    "mapping": {
+      "a": {
+        "parent": null,
+        "message": {
+          "author": {
+            "role": "assistant"
+          },
+          "content": {
+            "parts": [
+              "Sample reply"
+            ]
+          }
+        }
+      }
+    }
+  }
+]

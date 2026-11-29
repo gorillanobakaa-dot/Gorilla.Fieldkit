@@ -1893,7 +1893,8 @@ def build_parser():
                         help="the scratch root: marked job folders, deleted fast and only when yours or stale; "
                              "report, doctor, the owner's Defender exclusion script (fieldkit scratch)")
     sc.add_argument("args", nargs=argparse.REMAINDER)
-    for name, text in (("session-cost", "what an AI coding session costs in dollars, live or afterwards (Claude Code, "
+    for name, text in (("session-review", "find and export saved agent conversations to Markdown"),
+                       ("session-cost", "what an AI coding session costs in dollars, live or afterwards (Claude Code, "
                                         "Antigravity; fieldkit session-cost)"),
                        ("token-audit", "where the tokens of Claude Code sessions went: context per call, cache reads, "
                                        "hook text (fieldkit token-audit)"),
@@ -3361,6 +3362,9 @@ def main(argv=None):
     if args[:1] == ["lmstudio-log"]:                  # why a local model is slow: LM Studio's server log
         from . import lmstudio
         return lmstudio.main(args[1:])
+    if args[:1] == ["session-review"]:
+        from . import session_review
+        return session_review.main(args[1:])
     if args[:1] in (["session-cost"], ["token-audit"], ["rotate"], ["agent-models"]):   # what sessions cost; rotate the monsters
         import importlib
         mod = importlib.import_module(".tokens." + args[0].replace("-", "_"), __package__)
