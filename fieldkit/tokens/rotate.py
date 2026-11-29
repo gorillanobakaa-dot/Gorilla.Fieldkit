@@ -208,8 +208,15 @@ def _meter_file(path):
 
 
 def _stem(path):
-    """The session id: a Codex rollout's thread id, a database row's id, else the file name without .jsonl."""
-    return path.stem if hasattr(path, "stem") else Path(path).stem
+    """The session id: an Antigravity brain transcript's conversation id, a Codex rollout's thread id, or the stem."""
+    p = path if hasattr(path, "stem") else Path(path)
+    if getattr(p, "name", "") == "transcript.jsonl" and getattr(p.parent, "name", "") == "logs":
+        try:
+            if p.parent.parent.name == ".system_generated" and p.parent.parent.parent.name:
+                return p.parent.parent.parent.name
+        except Exception:  # noqa: BLE001
+            pass
+    return p.stem
 
 
 def _load_meter(path):
@@ -322,7 +329,7 @@ def measure(adapter, path, use_cache=True):
     title = adapter.title(path)
     if not title and adapter.name == "claude-code":
         title = _title_from_transcript(path)
-    return {"session": path.stem, "source": adapter.name, "path": str(path), "title": title,
+    return {"session": _stem(path), "source": adapter.name, "path": str(path), "title": title,
             "calls": m["calls"], "usd": round(m["usd"], 4), "unpriced_calls": m["unpriced"],
             "context_last": m["context_last"], "context_peak": m["context_peak"],
             "first": m["first_ts"], "last": m["last_ts"], "cwd": m["cwd"], "branch": m["branch"],
