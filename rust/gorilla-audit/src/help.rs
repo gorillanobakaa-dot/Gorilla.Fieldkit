@@ -18,14 +18,18 @@ EXAMPLES
   JSON:     ga md report.pdf --format json
 NEXT: open the .md file, or ga deps check FOLDER to see what speech/video files still need
 ",
-        "sessions" => "ga s find|export ID [--full] [--out FILE.md]
+        "sessions" => "ga s find|export|scan ID [--full] [--raw] [--out FILE.md]
   aliases: sessions, session, s;  find = f, search;  export = e, x, md     privilege: none   network: none
   One AI session as Markdown from the real local stores: Claude Code, Codex, Kiro, Gorilla OpenCode,
   Antigravity, agy. ID can be the full id or its first characters. --full keeps tool output in full.
-  exit: 0 fine | 1 no store holds that id | 2 bad usage
+  export redacts secrets, e-mail addresses and home-folder user names; --raw keeps them.
+  scan reads the raw session and prints counts by kind only, never the text that matched.
+  Redaction knows fixed shapes only: run fieldkit privacy scan FILE before publishing.
+  exit: 0 fine | 1 no store holds that id | 2 bad usage | 3 scan found something
 EXAMPLES
   Windows:  ga s f a0ec1e0d
             ga s x a0ec1e0d --out \"C:\\Users\\me\\Desktop\\session.md\"
+            ga s scan a0ec1e0d
   POSIX:    ga s export a0ec1e0d --full --out ~/session.md
   JSON:     ga s find a0ec1e0d --format json
 NEXT: ga md the exported file is already Markdown; share or read it

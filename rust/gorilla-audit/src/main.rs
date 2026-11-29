@@ -21,6 +21,7 @@ mod inflate;
 mod sqlite;
 mod reader;
 mod sessions;
+mod redact;
 mod deps;
 mod help;
 
@@ -53,7 +54,7 @@ USAGE
                                    txt/code, PDF, docx, xlsx, pptx, odt, epub, zip, html, csv/tsv, json/jsonl,
                                    ipynb, xml, sqlite, images (EXIF, PNG text), audio tags; speech via whisper-cli
                                    and YouTube subtitles via yt-dlp only when on PATH, else points to `ga deps plan`
-  gorilla-audit sessions find|export ID [--full] [--out FILE.md]   one AI session as Markdown from the real
+  gorilla-audit sessions find|export|scan ID [--full] [--raw] [--out FILE.md]   one AI session as Markdown from the real
                                    stores: Claude Code, Codex, Kiro, Gorilla OpenCode, Antigravity, agy
   gorilla-audit matrix SOURCE ... --repo R ... [--out FILE.md]
                  (requirements)    requirements from plans and briefs (checkboxes, must/should lines, items under
@@ -492,7 +493,8 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
     let mut o = Opts { since: "7d".into(), max_depth: 64, ..Default::default() };
     let mut pos: Vec<String> = Vec::new();
     let full = args.iter().any(|a| a == "--full");
-    let args: Vec<String> = args.into_iter().filter(|a| a != "--full").collect();
+    let raw = args.iter().any(|a| a == "--raw");
+    let args: Vec<String> = args.into_iter().filter(|a| a != "--full" && a != "--raw").collect();
     let mut want_help = false;
     let mut machine = false;
     let mut i = 0;
@@ -845,7 +847,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
         }
         "sessions" => {
             let verb = match rest.first().map(String::as_str).unwrap_or("") { "f" | "search" => "find", "e" | "x" | "md" => "export", v => v };
-            let id = rest.get(1).ok_or((2, "sessions find|export ID (ga s --help)".to_string()))?;
+            let id = rest.get(1).ok_or((2, "sessions find|export|scan ID (ga s --help)".to_string()))?;
             let hits = sessions::find(id);
             if hits.is_empty() { return Err((1, format!("no session store holds {}", id))); }
             match verb {
@@ -856,10 +858,25 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
                 "export" => {
                     let mut all = String::new();
                     for h in &hits { all.push_str(&sessions::markdown(&sessions::export(h, full))); all.push('\n'); }
+                    if !raw {
+                        let (clean, counts) = redact::redact(&all);
+                        all = clean;
+                        if !counts.is_empty() { eprintln!("redacted: {}", redact::summary(&counts)); }
+                    }
                     emit_text(&o, &all)?;
                     Ok(0)
                 }
-                v => Err((2, format!("sessions {}: use find or export", v))),
+                "scan" => {
+                    // The raw export, everything in full: counts by kind only, never the text that matched.
+                    let mut found = 0;
+                    for h in &hits {
+                        let (_, counts) = redact::redact(&sessions::markdown(&sessions::export(h, true)));
+                        found += counts.values().sum::<usize>();
+                        println!("{}\t{}\t{}", h.source, h.id, if counts.is_empty() { "clean".to_string() } else { redact::summary(&counts) });
+                    }
+                    Ok(if found == 0 { 0 } else { 3 })
+                }
+                v => Err((2, format!("sessions {}: use find, export or scan", v))),
             }
         }
         "deps" => {
