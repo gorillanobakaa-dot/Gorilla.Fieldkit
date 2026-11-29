@@ -3396,7 +3396,7 @@ def main(argv=None):
         from . import handoff
         return handoff.main(args[1:])
     if args[:1] == ["antigravity"]:                   # config checks (Rust agy-tools) or the session bridge
-        if args[1:2] in (["check"], ["doors"], ["migrate-workflows"]):
+        if args[1:2] in (["check"], ["doors"], ["migrate-workflows"], ["start-session"]):
             from . import antigravity
             return antigravity.main(args[1:])
         from .antigravity import bridge
