@@ -26,4 +26,4 @@ with tempfile.TemporaryDirectory() as home:
         uid, "--provider", "codex", "--model", "gpt-6.2-astra", "--thinking", "medium", "--dry-run", "--json"
     ], env=env))
     assert result["status"] == "PREVIEW" and result["privacy_scan"] == "clean"
-    assert "Review example-project" in Path(result["card"]).read_text(encoding="utf-8")
+    assert "Review example-project" in result["preview"]

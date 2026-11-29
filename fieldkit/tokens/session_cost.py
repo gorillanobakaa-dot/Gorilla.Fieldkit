@@ -730,24 +730,27 @@ class GorillaOpenCode:
         con = self._con()
         try:
             r = con.execute("select prompt_tokens, cost, calls_priced, calls_unpriced, updated_at, started_in, "
-                            "cost_reread, last_call_cost from sessions where id = ?", (path.stem,)).fetchone()
+                            "cost_reread, last_call_cost, created_at from sessions where id = ?", (path.stem,)).fetchone()
             kids = con.execute("select coalesce(sum(cost), 0), coalesce(sum(calls_priced + calls_unpriced), 0), "
-                               "coalesce(sum(calls_unpriced), 0), coalesce(sum(cost_reread), 0) from sessions "
-                               "where parent_session_id = ?", (path.stem,)).fetchone()
-            model = con.execute("select model from messages where session_id = ? and role = 'assistant' and model "
-                                "is not null order by created_at desc limit 1", (path.stem,)).fetchone()
+                               "coalesce(sum(calls_unpriced), 0), coalesce(sum(cost_reread), 0), "
+                               "coalesce(max(updated_at), 0) from sessions where parent_session_id = ?", (path.stem,)).fetchone()
+            used = [m for (m,) in con.execute(
+                "select model from messages where session_id = ? and role = 'assistant' and model != '' "
+                "group by model order by max(created_at) desc", (path.stem,))]
         finally:
             con.close()
         if r is None:
             return []
-        ctx, cost, priced, unpriced, upd, cwd, reread, last = r
+        ctx, cost, priced, unpriced, upd, cwd, reread, last, born = r
         state["cwd"] = cwd
+        upd = max(upd or 0, kids[4])
         key = [upd, kids[0], kids[1]]
         if state.get("seen_update") == key:
             return []
         state["seen_update"] = key
-        ts = datetime.fromtimestamp(upd, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if upd else None
-        c = _call(self.name, path.stem, ts, model[0] if model else None, "gorilla-opencode", ctx or 0)
+        iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if t else None
+        c = _call(self.name, path.stem, iso(upd), used[0] if used else None, "gorilla-opencode", ctx or 0)
+        c.update(started=iso(born), models_used=used)
         c.update(aggregate=True, n=(priced or 0) + (unpriced or 0) + kids[1], n_unpriced=(unpriced or 0) + kids[2],
                  usd=(cost or 0.0) + kids[0], usd_reread=(reread or 0.0) + kids[3], usd_last=last or 0.0, sub=False)
         return [c]
@@ -891,7 +894,10 @@ def summarize(calls, adapter=None, path=None):
     for c in calls:
         if not c["priced"] or c.get("n_unpriced"):
             why = c["reason"] if not c["priced"] else "no price in %s's own table" % c["source"]
-            unpriced.setdefault(c["model"], {"calls": 0, "reason": why})["calls"] += c.get("n_unpriced", 1)
+            name, extra = c["model"], {}
+            if c.get("aggregate"):
+                name, extra = " / ".join(c.get("models_used") or [c["model"]]), {"aggregate": True}
+            unpriced.setdefault(name, {"calls": 0, "reason": why, **extra})["calls"] += c.get("n_unpriced", 1)
     n_calls = sum(c.get("n", 1) for c in calls)
     n_priced = sum(c.get("n", 1) - c.get("n_unpriced", 0) for c in priced)
     bands = []
@@ -902,7 +908,7 @@ def summarize(calls, adapter=None, path=None):
             bands.append({"from": lo, "to": hi, "calls": len(inb),
                           "usd_per_call": sum(c["usd"] for c in inb) / len(inb)})
         lo = hi
-    ts = [c["ts"] for c in calls if c.get("ts")]
+    ts = [t for c in calls for t in (c.get("started"), c.get("ts")) if t]
     span = 0.0
     if len(ts) > 1:
         span = (_parse_ts(max(ts)) - _parse_ts(min(ts))).total_seconds() / 3600
@@ -964,6 +970,10 @@ def report(s, calls=None, show_calls=False, warn_usd=None, out=sys.stdout):
             rng = "%s-%s" % (_k(b["from"]), _k(b["to"])) if b["to"] else "%s+" % _k(b["from"])
             w("    %-10s %5d calls  $%.3f per call\n" % (rng, b["calls"], b["usd_per_call"]))
     for m, u in sorted(s["unpriced"].items()):
+        if u.get("aggregate"):     # --assume cannot price these: there are no per-call tokens
+            w("  NOT PRICED: %d call(s) in a session that used %s (%s); the total is a lower bound. Only session "
+              "totals are kept, so --assume cannot price them.\n" % (u["calls"], m, u["reason"]))
+            continue
         w("  NOT PRICED: %d call(s) on %s (%s); not in the total. Price it as a public model with "
           "--assume %s=<public-name> if you know which one it is.\n" % (u["calls"], m, u["reason"], m))
     if s["source"] == "antigravity" and any(c.startswith("claude") for c in s["models"]):
@@ -1042,7 +1052,8 @@ def live(adapters, pinned, interval, warn_usd, assume, polls, out=sys.stdout):
         if adapter is not None:
             new = [price_call(c, prices(), assume) for c in adapter.read(path, state)]
             if new:
-                calls += new
+                # a session total replaces the one read before; adding them counted the session twice
+                calls = new if new[0].get("aggregate") else calls + new
                 s = summarize(calls, adapter, path)
                 last = new[-1]
                 out.write("%s  %s %s  %d calls  $%.2f  (last call $%.3f, sent %s, %d%% of the cost is re-reading)\n"

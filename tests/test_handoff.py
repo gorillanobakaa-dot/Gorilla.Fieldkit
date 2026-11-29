@@ -140,6 +140,17 @@ def test_card_file_is_clean_of_home_and_secrets(env, capsys):
     assert str(env) not in text and "sk-abc" not in text and "Alice" not in text
 
 
+def test_list_and_dry_run_write_nothing(env, capsys):
+    before = sorted(p.relative_to(env) for p in env.rglob("*"))
+    assert handoff.main(["--list", "--json"]) == 0
+    capsys.readouterr()
+    assert handoff.main([UID, *FLAGS, "--dry-run"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "PREVIEW" and out["card"] is None
+    assert "# SESSION HANDOFF CARD" in out["preview"] and "sk-abc" not in out["preview"]
+    assert sorted(p.relative_to(env) for p in env.rglob("*")) == before
+
+
 def test_privacy_findings_block_with_exit_3(env, monkeypatch, capsys):
     monkeypatch.setattr(handoff, "fieldkit_scan", lambda p: ("findings", "1 email"))
     assert handoff.main([UID, *FLAGS, "--approve"]) == 3
