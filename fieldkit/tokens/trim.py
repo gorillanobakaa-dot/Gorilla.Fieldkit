@@ -1,8 +1,11 @@
 """fieldkit trim -- CMD...: run a command and print only what a model needs to read (row 41, from tokenguard).
 
 The output (stdout and stderr together) loses ANSI codes, progress-bar frames and repeated lines; a long one keeps
-its head, its tail and the error lines of the middle. The exit code is the command's own. Nothing is hooked and no
-setting changes: a command is trimmed only when it is started through this one.
+its head, its tail and the error lines of the middle. The exit code is the command's own.
+
+--hook is a Claude Code PostToolUse hook for Bash: it replaces only what the model sees (updatedToolOutput), after the
+command has run, so no command is rewritten and nothing is lost on a timeout. A command that starts with "# trim:raw"
+is left alone. It changes no setting by itself: the owner's settings.json names it or it does not run.
 
 The full output of a trimmed run is kept on this computer ($FIELDKIT_TRIM_DIR, else ~/.fieldkit/trim), one of
 KEEP files reused oldest first, so the folder never grows past that and nothing is deleted. It may hold whatever the
@@ -11,6 +14,7 @@ command printed, secrets included: it is never sent anywhere.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -94,6 +98,37 @@ def run(command: list[str]) -> tuple[int, str]:
     return done.returncode, done.stdout.decode("utf-8", "replace")
 
 
+def hook(event: dict) -> dict | None:
+    """PostToolUse event -> the reply that replaces a long Bash result, or None to leave it as it is."""
+    response = event.get("tool_response")
+    command = str((event.get("tool_input") or {}).get("command") or "")
+    if event.get("tool_name") != "Bash" or not isinstance(response, dict) or response.get("isImage"):
+        return None
+    if command.lstrip().startswith("# trim:raw"):
+        return None
+    new = dict(response)
+    for key in ("stdout", "stderr"):
+        text = response.get(key)
+        if isinstance(text, str) and (len(text.encode("utf-8", "replace")) > 8000 or text.count("\n") > 120):
+            short = trim(text)
+            if len(short) < len(text):
+                new[key] = short
+    if new == response:
+        return None
+    return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": new}}
+
+
+def hook_main() -> int:
+    """Fails open: on anything unexpected the model sees the original output."""
+    try:
+        reply = hook(json.loads(sys.stdin.buffer.read().decode("utf-8", "replace")))
+        if reply:
+            print(json.dumps(reply))
+    except Exception:  # noqa: BLE001 - a hook must never break the tool call it follows
+        pass
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     command: list[str] = []
@@ -103,9 +138,12 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit trim", description="Run a command and print its output trimmed.",
                                  epilog="example: fieldkit trim -- git log --stat")
     ap.add_argument("--file", help="trim this saved log instead of running a command")
+    ap.add_argument("--hook", action="store_true", help="Claude Code PostToolUse hook: event on stdin")
     ap.add_argument("--max-lines", type=int, default=120)
     ap.add_argument("--max-bytes", type=int, default=8000)
     args = ap.parse_args(argv)
+    if args.hook:
+        return hook_main()
     if bool(args.file) == bool(command):
         ap.error("give either --file PATH or -- COMMAND ...")
     code = 0

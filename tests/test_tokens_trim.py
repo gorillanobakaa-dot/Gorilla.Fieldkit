@@ -27,6 +27,17 @@ def test_long_output_keeps_errors_and_saves_the_whole(logs):
     assert (logs / "000.log").read_text(encoding="utf-8") == raw
 
 
+def test_hook_replaces_only_a_long_bash_result():
+    long = "\n".join(f"line {i}" for i in range(2000))
+    event = {"tool_name": "Bash", "tool_input": {"command": "git log"},
+             "tool_response": {"stdout": long, "stderr": "", "interrupted": False, "isImage": False}}
+    new = trim.hook(event)["hookSpecificOutput"]["updatedToolOutput"]
+    assert "elided" in new["stdout"] and len(new["stdout"]) < len(long) and new["interrupted"] is False
+    assert trim.hook({**event, "tool_input": {"command": "# trim:raw\ngit log"}}) is None
+    assert trim.hook({**event, "tool_name": "Read"}) is None
+    assert trim.hook({**event, "tool_response": {"stdout": "short", "stderr": ""}}) is None
+
+
 def test_progress_and_repeats_fold():
     out = trim.clean("\x1b[32m10%\r100%\x1b[0m\nsame\nsame\nsame\nsame\n\n\n\nend\n")
     assert out == "100%\nsame  [x4]\n\nend\n"
