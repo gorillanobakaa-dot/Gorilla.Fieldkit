@@ -13,6 +13,7 @@ How entries get here, all deterministic:
   register    `fieldkit hog register PID [--cap 3h] [--why TEXT]` for a tool that starts something long-lived.
 Local file state/hog/pids.jsonl (git-ignored). Dead entries are pruned by every watch pass.
 """
+import contextlib
 import json
 import os
 import re
@@ -124,8 +125,29 @@ def _ppid(pid):
         return None
 
 
+@contextlib.contextmanager
+def one_ppid_map():
+    """F3.4: psutil rebuilds the whole machine's parent map for every parents()/children() step (12 times, ~70 ms per
+    shell call on Windows). Inside this block it is built once. A psutil without these names is left as it is."""
+    cache, saved = {}, []
+    for mod, name in ((psutil, "_ppid_map"), (getattr(psutil, "_psplatform", None), "ppid_map")):
+        real = getattr(mod, name, None)
+        if real is None:
+            continue
+        saved.append((mod, name, real))
+        setattr(mod, name, lambda real=real: cache[real] if real in cache else cache.setdefault(real, real()))
+    try:
+        yield
+    finally:
+        for mod, name, real in saved:
+            setattr(mod, name, real)
+
 def observe(call, classes, now=None):
     """The room hook's half: register this session's orphan-class processes. Never raises."""
+    with one_ppid_map():
+        return _observe(call, classes, now)
+
+def _observe(call, classes, now):
     try:
         now = now or time.time()
         sess = session_process()
