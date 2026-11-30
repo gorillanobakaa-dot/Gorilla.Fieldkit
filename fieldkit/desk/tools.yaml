@@ -270,6 +270,26 @@ tools:
 
 # Full agent cards: every field the agent interface uses, reviewed by hand.
 
+- id: office-convert
+  title: Convert any local document, archive, JSON/Gorilla session export, HTML, CSV, EML, IPYNB, EPUB, Office, PDF, image or audio file into Markdown offline (0 API keys)
+  harness: office
+  entry: [python, -m, fieldkit, office, convert]
+  path: ${FIELDKIT}/fieldkit/office/convert.py
+  inputs:
+    - {name: file, flag: null, type: str, required: true, help: "local file (.txt, .json, .csv, .html, .xml, .eml, .ipynb, .epub, .zip, .docx, .xlsx, .xls, .pptx, .pdf, .msg, image, audio)"}
+    - {name: out, flag: --out, type: str, required: false, help: "destination Markdown path (default: ~/.gorilla-opencode/cache/converted/)"}
+    - {name: lines, flag: --lines, type: str, required: false, help: "1-based START:END line slice to return while saving full Markdown"}
+    - {name: summary_only, flag: --summary-only, type: flag, required: false, help: "return line count, byte size, sha256, output_path and preview without flooding context"}
+    - {name: json, flag: --json, type: flag, required: false, help: "machine-readable JSON"}
+  effects: [reads-files]
+  safety: read-only
+  output: third-party
+  answer_lines: 120
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-office-convert-linux, windows: e2e-office-convert-windows, darwin: e2e-office-convert-darwin}
+  skill: skills/fieldkit-office/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office_convert.py"]
+
 - id: office-read
   title: Read a Word, Excel, PowerPoint or PDF file as plain text
   harness: office

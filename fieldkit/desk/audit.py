@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
+
+from fieldkit import proc as fkproc
 
 EXE = "gorilla-audit.exe" if sys.platform == "win32" else "gorilla-audit"
 
@@ -38,4 +39,4 @@ def main(argv: list[str]) -> int:
         return 1
     sys.stdout.flush()
     # nowindow.prepare() starts children without a console: hand ours over so output and the typed yes reach it
-    return subprocess.call([str(exe), *argv], stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)
+    return fkproc.call([str(exe), *argv], stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)

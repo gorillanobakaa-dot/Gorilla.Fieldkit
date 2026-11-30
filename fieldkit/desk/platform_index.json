@@ -2669,6 +2669,17 @@
    "office-check"
   ]
  },
+ "office convert": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "office-convert"
+  ]
+ },
  "office deliver": {
   "platforms": [
    "linux",
