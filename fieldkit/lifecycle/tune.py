@@ -492,8 +492,7 @@ def save_default(model_key, s, rules, home):
     if p.exists():
         diff = default_differences(p, default_fields(s, rules))
         return (f"KEPT  this model already has its own LM Studio defaults, which apply on load: {p}"
-                + (f"
-NOT APPLIED (change them in LM Studio if wanted): {'; '.join(diff)}" if diff else ""))
+                + (f"\nNOT APPLIED (change them in LM Studio if wanted): {'; '.join(diff)}" if diff else ""))
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(default_fields(s, rules), indent=2), encoding="utf-8")
     return f"SAVED  threads, KV type and batch sizes as this model's LM Studio default (new file): {p}"
