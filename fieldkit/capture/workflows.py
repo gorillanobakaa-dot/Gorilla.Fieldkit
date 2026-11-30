@@ -6,15 +6,16 @@
 
 The prompt hook (autopilot/room.py) prints the `offer` line when a request matches a recipe.
 """
+import json
+import os
 from pathlib import Path
 
-import yaml
-
 from . import distill as D
-from .weaktest import WORKFLOWS
+WORKFLOWS = Path(__file__).resolve().parent.parent / "method" / "workflows"
 
 
 def load(folder=None):
+    import yaml
     out = {}
     for p in sorted(Path(folder or WORKFLOWS).glob("*.yaml")):
         d = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
@@ -23,10 +24,34 @@ def load(folder=None):
     return out
 
 
+def _cached(folder):
+    """load() for the prompt hook (F3.4): parsing every YAML file cost about 200 ms per prompt. The parsed recipes are
+    kept as JSON in the state folder, keyed on every file's name, time and size; a changed file parses again."""
+    from ..core import settings
+    folder = Path(folder or WORKFLOWS)
+    stamp = [str(folder)] + sorted([e.name, e.stat().st_mtime_ns, e.stat().st_size]
+                                   for e in os.scandir(folder) if e.name.endswith(".yaml"))
+    f = Path(os.environ.get("FIELDKIT_ROOM_DIR") or settings.state_root() / "state" / "autopilot") / "workflows.json"
+    try:
+        c = json.loads(f.read_text(encoding="utf-8"))
+        if c["stamp"] == stamp:
+            return c["recipes"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    recipes = load(folder)
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps({"stamp": stamp, "recipes": recipes}), encoding="utf-8")
+        os.replace(tmp, f)
+    except (OSError, TypeError, ValueError):
+        pass                                          # no cache: the next prompt parses again
+    return recipes
+
 def offer(request, folder=None):
     """-> the accepted recipe whose intent the request has, or None (no match, or the group is only a procedure)."""
     kind = D.intent_of(request)
-    for d in load(folder).values():
+    for d in _cached(folder).values():
         if d.get("accepted") and d.get("steps") and d.get("intent") == kind:
             return d
     return None
