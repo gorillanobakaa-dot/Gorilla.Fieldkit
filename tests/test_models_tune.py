@@ -186,6 +186,20 @@ def test_apply_without_lms_says_so(monkeypatch):
     assert not ok and "lms" in lines[0]
 
 
+def test_settings_without_a_flag_become_the_model_default_and_never_overwrite_one(tmp_path):
+    s = dict(t.decide(host(), info())["settings"], kv_cache="q8_0")
+    assert t.save_default("pub/repo/m-Q4", s, R, None) is None
+    assert t.save_default("pub/repo/m-Q4", s, R, tmp_path).startswith("SAVED")
+    p = tmp_path / ".internal" / "user-concrete-model-default-config" / "pub" / "repo" / "m-Q4.gguf.json"
+    d = json.loads(p.read_text(encoding="utf-8"))
+    load = {f["key"]: f["value"] for f in d["load"]["fields"]}
+    assert load["llm.load.llama.cpuThreadPoolSize"] == s["threads"] == d["operation"]["fields"][0]["value"]
+    assert load["llm.load.llama.kCacheQuantizationType"]["value"] == "q8_0"
+    assert load["llm.load.llama.evalBatchSize"] == R["batch"]["eval"]
+    p.write_text("owner", encoding="utf-8")
+    assert t.save_default("pub/repo/m-Q4", s, R, tmp_path).startswith("KEPT") and p.read_text(encoding="utf-8") == "owner"
+
+
 # ---- runs --------------------------------------------------------------------------------------------------------------------
 
 def test_runs_are_recorded_and_reported(tmp_path):
