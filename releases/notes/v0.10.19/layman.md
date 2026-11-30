@@ -1,0 +1,9 @@
+- Skills (written instructions for agents) are now listed by name only and loaded when a job needs one. A check warns when the installed set drifts.
+- Long command output is shortened to its start, end and error lines. The whole output stays on your computer.
+- Several branches that belong to one job can go to GitHub as one pull request.
+- The guard refuses to start, and stops a running job, when the fan control reports a fault and the BIOS has not confirmed the fan.
+- You can find, select and export records of past agent sessions on your own computer.
+- Office documents can be converted to Markdown offline.
+- A new read-only program, gorilla-audit, inspects folders and git repositories.
+- Local model tuning keeps its settings as the LM Studio default, warns on battery power and works with current LM Studio flags.
+- The check that runs when an agent finishes is faster.
