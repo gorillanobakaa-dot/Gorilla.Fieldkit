@@ -1,6 +1,8 @@
 """Ship a change the same way every time: the git side (docs/METHODS.md #11).
 
     fieldkit ship status [--base main]     where the branch stands against its remote and the base, and what to do
+    fieldkit ship plan JOB [--paths P ...] [--release TAG]   record one job; `ship status JOB` reads back what Git
+                                           and GitHub did and names the first thing missing (shipjob.py)
     fieldkit ship sync   [--base main]     make the next push a fast-forward, safely (see below); never force
     fieldkit ship push   [--base main]     sync if needed, then push with retries on network errors; the push carries
                                            FIELDKIT_SHIP_PUSH=1, so a repository's pre-push hook asks the mandate gate
@@ -844,7 +846,7 @@ BATCH = ("batch",)                                                              
 LOCAL = ("ci-local",)                                                               # cilocal.py
 PROOF = {"update": "update", "proof": "prove", "ci-record": "ci-record"}  # mergeproof.py
 #: every subcommand; tests/test_autopilot_hardlines.py makes each one be classed publishing or not for hard line 1
-ACTIONS = ("status", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gh-release",
+ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gh-release",
            "release-ready", *TRAIN, *PROOF, *LOCAL)
 
 
@@ -864,6 +866,8 @@ def main(argv=None, prog="fieldkit ship"):
         return mergeproof.main([PROOF[argv[0]], *argv[1:]], f"{prog} {argv[0]}")
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=list(ACTIONS))
+    ap.add_argument("--paths", nargs="+", default=[], metavar="PATH", help="plan: the files this job changes")
+    ap.add_argument("--release", default="", metavar="TAG", help="plan: the job ends published as TAG")
     ap.add_argument("--tag", dest="push_tag", help="push: this NEW tag (never moved) instead of the branch")
     ap.add_argument("--auto", action="store_true",
                     help="push: after the push open the PR if none, enable GitHub auto-merge, exit (branches only)")
@@ -872,7 +876,7 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("--title", default="", help="push --auto: the new PR's title (else --fill)")
     ap.add_argument("--body-file", default="", help="push --auto: the new PR's body file (else --fill)")
     ap.add_argument("--message-file", help="commit: the commit message file")
-    ap.add_argument("tag", nargs="?", help="release: vX.Y.Z")
+    ap.add_argument("tag", nargs="?", help="release: vX.Y.Z; plan and status: the job name")
     ap.add_argument("--offline", action="store_true", help="audit: git only, no network")
     ap.add_argument("--all", action="store_true", dest="all_repos",
                     help="prune, audit, tags: every non-archived repo of the owner (local clone, else a scratch clone), one table")
@@ -895,6 +899,14 @@ def main(argv=None, prog="fieldkit ship"):
     if a.base is None:
         from ..core import concepts
         a.base = concepts.default_branch(a.repo, fallback="main")
+    if a.action == "plan" or (a.action == "status" and a.tag):
+        from . import shipjob
+        if not a.tag:
+            ap.error("plan needs a job name: fieldkit ship plan JOB")
+        r = (shipjob.plan(a.repo, a.tag, a.base, a.paths, a.release) if a.action == "plan"
+             else shipjob.status(a.repo, a.tag))
+        emit(r, a.json, shipjob.lines)
+        return 0 if r["ok"] else 3
     if a.action == "release-ready":
         from . import tagguard
         if not a.tag:
