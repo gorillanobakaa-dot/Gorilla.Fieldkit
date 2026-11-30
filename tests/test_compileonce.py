@@ -118,10 +118,7 @@ def test_pfind_prepared_startup_translates_no_source_twice(tmp_path):
 
     source = tmp_path / compileonce.PFIND_FILE
     source.parent.mkdir(parents=True)
-    source.write_text('def main():
-    print("found")
-    return 0
-', encoding="utf-8")
+    source.write_text('def main():\n    print("found")\n    return 0\n', encoding="utf-8")
     compileonce.build(tmp_path)
     compileonce.build(compileonce.ROOT)
     code = ("import sys; from pathlib import Path; from fieldkit.desk import pfind; "
@@ -129,8 +126,7 @@ def test_pfind_prepared_startup_translates_no_source_twice(tmp_path):
     for _ in range(2):
         run = subprocess.run([sys.executable, "-v", "-c", code, str(tmp_path)], cwd=compileonce.ROOT,
                              capture_output=True, text=True, errors="replace")
-        assert run.returncode == 0 and run.stdout == "found
-"
+        assert run.returncode == 0 and run.stdout == "found\n"
         translated = re.findall(r"^# code object from '?(.*[.]py)'?$", run.stderr, re.M)
         assert [p for p in translated if "pfind" in p or str(compileonce.ROOT / "fieldkit") in p] == []
 
