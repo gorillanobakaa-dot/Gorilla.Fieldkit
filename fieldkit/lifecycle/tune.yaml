@@ -22,6 +22,8 @@ speculative:
   min_free_ram_gb: 4.0
 ttl_seconds: 3600
 # lms load flag per setting; a flag the installed `lms load --help` does not print is NOT passed (never guessed)
+# llama.cpp batch sizes, saved in the model's LM Studio default (lms load has no flag for them).
+batch: {eval: 2048, physical: 512}
 lms_flags:
   context: ["--context-length"]
   gpu: ["--gpu"]

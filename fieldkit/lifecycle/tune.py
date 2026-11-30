@@ -426,8 +426,38 @@ def resolve_model(arg, dirs=None):
     return f, re.sub(r"\.gguf$", "", rel, flags=re.I)
 
 
-def apply(model_key, s, rules=None, run=_run, lms=None):
+def lmstudio_home():
+    h = Path.home()
+    return next((d for d in (h / ".lmstudio", h / ".cache" / "lm-studio") if (d / ".internal").is_dir()), None)
+
+
+def default_fields(s, rules):
+    """The settings `lms load` has no flag for, in the shape of LM Studio's per-model default file."""
+    b = rules["batch"]
+    load = [("llm.load.llama.cpuThreadPoolSize", s["threads"]), ("llm.load.llama.flashAttention", s["flash_attention"]),
+            ("llm.load.llama.evalBatchSize", b["eval"]), ("llm.load.llama.physicalBatchSize", b["physical"])]
+    if s["kv_cache"] != "f16":
+        load += [(f"llm.load.llama.{k}CacheQuantizationType", {"checked": True, "value": s["kv_cache"]}) for k in "kv"]
+    pack = lambda rows: {"fields": [{"key": k, "value": v} for k, v in rows]}
+    return {"preset": "", "operation": pack([("llm.prediction.llama.cpuThreads", s["threads"])]), "load": pack(load)}
+
+
+def save_default(model_key, s, rules, home):
+    """LM Studio applies a model's saved default on `lms load`. Written only when there is none: a file the owner
+    already has is never changed. -> one line, or None when there is no LM Studio folder or no models-folder name."""
+    if not home or Path(model_key).is_absolute() or Path(model_key).is_file() or "/" not in model_key:
+        return None
+    p = Path(home) / ".internal" / "user-concrete-model-default-config" / (model_key + ".gguf.json")
+    if p.exists():
+        return f"KEPT  this model already has its own LM Studio defaults, which apply on load: {p}"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(default_fields(s, rules), indent=2), encoding="utf-8")
+    return f"SAVED  threads, KV type and batch sizes as this model's LM Studio default (new file): {p}"
+
+
+def apply(model_key, s, rules=None, run=_run, lms=None, home=None):
     """Load through `lms load`; verify with `lms ps`. -> (ok, lines)."""
+    rules = rules or load_rules()
     lms = lms or find_lms()
     if not lms:
         return False, ["lms (LM Studio's command line) was not found: install it from LM Studio (Developer > lms) or put it on PATH"]
@@ -440,6 +470,11 @@ def apply(model_key, s, rules=None, run=_run, lms=None):
         return False, [f"`{lms} load --help` printed nothing: flags are not guessed, nothing loaded"]
     argv, skipped = build_load(model_key, s, help_text, rules)
     lines = [f"RUN  lms load {' '.join(argv)}"] + ([f"NOT PASSED (this lms has no such flag): {', '.join(skipped)}"] if skipped else [])
+    try:
+        saved = save_default(model_key, s, rules, home or lmstudio_home())
+    except OSError as e:
+        saved = f"NOT SAVED  per-model default: {e}"
+    lines += [saved] if saved else []
     try:
         r = fkproc.run([lms, "load"] + argv, capture_output=True, text=True, timeout=1800, errors="replace")
     except (OSError, subprocess.SubprocessError) as e:
