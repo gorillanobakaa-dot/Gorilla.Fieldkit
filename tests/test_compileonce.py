@@ -108,3 +108,29 @@ def test_pfind_launcher_refuses_missing_and_same_size_stale_bytecode(tmp_path, m
     assert compileonce.build(tmp_path)["compiled_now"] == 1
     assert pfind.main() == 0
     assert capsys.readouterr().out == "other\n"
+
+
+def test_pfind_prepared_startup_translates_no_source_twice(tmp_path):
+    """P45: two normal starts on a prepared tree translate nothing (-v prints "code object from x.py")."""
+    import re
+    import subprocess
+    import sys
+
+    source = tmp_path / compileonce.PFIND_FILE
+    source.parent.mkdir(parents=True)
+    source.write_text('def main():
+    print("found")
+    return 0
+', encoding="utf-8")
+    compileonce.build(tmp_path)
+    compileonce.build(compileonce.ROOT)
+    code = ("import sys; from pathlib import Path; from fieldkit.desk import pfind; "
+            "pfind.settings.ROOT = Path(sys.argv.pop(1)); sys.exit(pfind.main())")
+    for _ in range(2):
+        run = subprocess.run([sys.executable, "-v", "-c", code, str(tmp_path)], cwd=compileonce.ROOT,
+                             capture_output=True, text=True, errors="replace")
+        assert run.returncode == 0 and run.stdout == "found
+"
+        translated = re.findall(r"^# code object from '?(.*[.]py)'?$", run.stderr, re.M)
+        assert [p for p in translated if "pfind" in p or str(compileonce.ROOT / "fieldkit") in p] == []
+
