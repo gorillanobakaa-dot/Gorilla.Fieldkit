@@ -431,6 +431,18 @@ def lmstudio_home():
     return next((d for d in (h / ".lmstudio", h / ".cache" / "lm-studio") if (d / ".internal").is_dir()), None)
 
 
+def lms_name(ls_json, key):
+    """`lms load` takes the modelKey `lms ls --json` prints, not the file's path under the models folder (L15, 2026-11-30:
+    "Model not found"). -> that modelKey for the file `key` names, else `key` unchanged."""
+    try:
+        rows = json.loads(ls_json or "[]")
+    except ValueError:
+        return key
+    want = (key + ".gguf").lower()
+    return next((r["modelKey"] for r in rows if isinstance(r, dict) and r.get("modelKey")
+                 and str(r.get("path") or "").replace("\\", "/").lower() == want), key)
+
+
 def default_fields(s, rules):
     """The settings `lms load` has no flag for, in the shape of LM Studio's per-model default file."""
     b = rules["batch"]
@@ -461,14 +473,15 @@ def apply(model_key, s, rules=None, run=_run, lms=None, home=None):
     lms = lms or find_lms()
     if not lms:
         return False, ["lms (LM Studio's command line) was not found: install it from LM Studio (Developer > lms) or put it on PATH"]
-    base = model_key.split("/")[-1].lower()
+    name = lms_name(run([lms, "ls", "--json"]), model_key)
+    names = {model_key.split("/")[-1].lower(), model_key.lower(), name.lower()}
     ps0 = run([lms, "ps"]) or ""
-    if base in ps0.lower() or model_key.lower() in ps0.lower():
+    if any(n in ps0.lower() for n in names):
         return True, ["ALREADY LOADED  lms ps lists it: never a second copy", ps0.strip()[:400]]
     help_text = run([lms, "load", "--help"])
     if not help_text:
         return False, [f"`{lms} load --help` printed nothing: flags are not guessed, nothing loaded"]
-    argv, skipped = build_load(model_key, s, help_text, rules)
+    argv, skipped = build_load(name, s, help_text, rules)
     lines = [f"RUN  lms load {' '.join(argv)}"] + ([f"NOT PASSED (this lms has no such flag): {', '.join(skipped)}"] if skipped else [])
     try:
         saved = save_default(model_key, s, rules, home or lmstudio_home())
@@ -482,8 +495,7 @@ def apply(model_key, s, rules=None, run=_run, lms=None, home=None):
     if r.returncode != 0:
         return False, lines + [f"lms load exited {r.returncode}: {(r.stderr or r.stdout).strip()[:300]}"]
     ps = run([lms, "ps"])
-    base = model_key.split("/")[-1].lower()
-    ok = base in ps.lower() or model_key.lower() in ps.lower()
+    ok = any(n in ps.lower() for n in names)
     return ok, lines + [("VERIFIED  lms ps lists it" if ok else "NOT VERIFIED  lms ps does not list the model"), ps.strip()[:400]]
 
 

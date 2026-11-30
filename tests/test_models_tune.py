@@ -200,6 +200,13 @@ def test_settings_without_a_flag_become_the_model_default_and_never_overwrite_on
     assert t.save_default("pub/repo/m-Q4", s, R, tmp_path).startswith("KEPT") and p.read_text(encoding="utf-8") == "owner"
 
 
+def test_lms_is_given_its_own_model_key_not_the_file_path():
+    ls = json.dumps([{"modelKey": "qwen-x", "path": "pub/Repo/Qwen-Q4.gguf"}, {"modelKey": "other", "path": "pub/o/o.gguf"}])
+    assert t.lms_name(ls, "pub/repo/Qwen-Q4") == "qwen-x"
+    assert t.lms_name(ls, "pub/repo/Missing") == "pub/repo/Missing"
+    assert t.lms_name("", "m/k") == "m/k" and t.lms_name("not json", "m/k") == "m/k"
+
+
 # ---- runs --------------------------------------------------------------------------------------------------------------------
 
 def test_runs_are_recorded_and_reported(tmp_path):
