@@ -431,7 +431,16 @@ def lmstudio_home():
     return next((d for d in (h / ".lmstudio", h / ".cache" / "lm-studio") if (d / ".internal").is_dir()), None)
 
 
-def lms_name(ls_json, key):
+def _virtual_bases(home, name):
+    """The download repos a virtual (hub) model is made of, from its model.yaml: `- key: publisher/repo`."""
+    try:
+        text = (Path(home) / "hub" / "models" / name / "model.yaml").read_text(encoding="utf-8")
+    except (OSError, TypeError, UnicodeError):
+        return set()
+    return {m.lower() for m in re.findall(r"^\s*-\s*key:\s*([^\s#]+/[^\s#]+)", text, re.M)}
+
+
+def lms_name(ls_json, key, home=None):
     """`lms load` takes the modelKey `lms ls --json` prints, not the file's path under the models folder (L15, 2026-11-30:
     "Model not found"). -> that modelKey for the file `key` names, else `key` unchanged."""
     try:
@@ -439,8 +448,13 @@ def lms_name(ls_json, key):
     except ValueError:
         return key
     want = (key + ".gguf").lower()
-    return next((r["modelKey"] for r in rows if isinstance(r, dict) and r.get("modelKey")
-                 and str(r.get("path") or "").replace("\\", "/").lower() == want), key)
+    rows = [r for r in rows if isinstance(r, dict) and r.get("modelKey")]
+    hit = next((r["modelKey"] for r in rows if str(r.get("path") or "").replace("\\", "/").lower() == want), None)
+    if hit:
+        return hit
+    # A virtual model's path is a folder, not the file: its manifest names the download repo (L15, Inkling 2 Mini).
+    repo = "/".join(key.lower().split("/")[:2])
+    return next((r["modelKey"] for r in rows if home and repo in _virtual_bases(home, str(r.get("path") or ""))), key)
 
 
 def default_fields(s, rules):
@@ -473,7 +487,7 @@ def apply(model_key, s, rules=None, run=_run, lms=None, home=None):
     lms = lms or find_lms()
     if not lms:
         return False, ["lms (LM Studio's command line) was not found: install it from LM Studio (Developer > lms) or put it on PATH"]
-    name = lms_name(run([lms, "ls", "--json"]), model_key)
+    name = lms_name(run([lms, "ls", "--json"]), model_key, home or lmstudio_home())
     names = {model_key.split("/")[-1].lower(), model_key.lower(), name.lower()}
     ps0 = run([lms, "ps"]) or ""
     if any(n in ps0.lower() for n in names):
