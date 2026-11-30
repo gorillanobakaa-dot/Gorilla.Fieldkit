@@ -468,6 +468,21 @@ def default_fields(s, rules):
     return {"preset": "", "operation": pack([("llm.prediction.llama.cpuThreads", s["threads"])]), "load": pack(load)}
 
 
+def default_differences(path, wanted):
+    """What the owner's default file holds where it differs from the tuner (no field = LM Studio's own value)."""
+    try:
+        have = json.loads(Path(path).read_text(encoding="utf-8"))
+        values = {f["key"]: f.get("value") for part in ("operation", "load") for f in (have.get(part) or {}).get("fields", [])}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ["the file cannot be read"]
+    plain = lambda v: v.get("value") if isinstance(v, dict) and v.get("checked") else None if isinstance(v, dict) else v
+    out = []
+    for f in wanted["operation"]["fields"] + wanted["load"]["fields"]:
+        old, new = plain(values.get(f["key"])), plain(f["value"])
+        if old != new:
+            out.append(f"{f['key'].rsplit('.', 1)[-1]} {'unset' if old is None else old} (tuner: {new})")
+    return out
+
 def save_default(model_key, s, rules, home):
     """LM Studio applies a model's saved default on `lms load`. Written only when there is none: a file the owner
     already has is never changed. -> one line, or None when there is no LM Studio folder or no models-folder name."""
@@ -475,7 +490,9 @@ def save_default(model_key, s, rules, home):
         return None
     p = Path(home) / ".internal" / "user-concrete-model-default-config" / (model_key + ".gguf.json")
     if p.exists():
-        return f"KEPT  this model already has its own LM Studio defaults, which apply on load: {p}"
+        diff = default_differences(p, default_fields(s, rules))
+        return (f"KEPT  this model already has its own LM Studio defaults, which apply on load: {p}"
+                + (f"\nNOT APPLIED (change them in LM Studio if wanted): {'; '.join(diff)}" if diff else ""))
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(default_fields(s, rules), indent=2), encoding="utf-8")
     return f"SAVED  threads, KV type and batch sizes as this model's LM Studio default (new file): {p}"

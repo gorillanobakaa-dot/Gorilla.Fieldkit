@@ -200,6 +200,15 @@ def test_settings_without_a_flag_become_the_model_default_and_never_overwrite_on
     assert t.save_default("pub/repo/m-Q4", s, R, tmp_path).startswith("KEPT") and p.read_text(encoding="utf-8") == "owner"
 
 
+def test_a_kept_default_says_which_values_differ(tmp_path):
+    s = dict(t.decide(host(), info())["settings"], kv_cache="f16")
+    assert t.save_default("pub/repo/m", s, R, tmp_path).startswith("SAVED")
+    assert "NOT APPLIED" not in t.save_default("pub/repo/m", s, R, tmp_path)
+    other = dict(s, threads=s["threads"] + 8)
+    line = t.save_default("pub/repo/m", other, R, tmp_path)
+    assert f"cpuThreads {s['threads']} (tuner: {other['threads']})" in line
+
+
 def test_lms_is_given_its_own_model_key_not_the_file_path():
     ls = json.dumps([{"modelKey": "qwen-x", "path": "pub/Repo/Qwen-Q4.gguf"}, {"modelKey": "other", "path": "pub/o/o.gguf"}])
     assert t.lms_name(ls, "pub/repo/Qwen-Q4") == "qwen-x"
