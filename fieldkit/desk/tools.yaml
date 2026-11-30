@@ -7126,21 +7126,22 @@ tools:
   notes: "O1 of docs/HARNESS-PLAN.md, 2026-10-28. `claude -p ... --output-format stream-json --verbose --max-turns 1 --no-session-persistence`; parts by --strict-mcp-config, --disable-slash-commands, --tools \"\". The parts overlap (skills off also drops the Skill tool's text), so the rest can be negative. Run by hand to measure a change, never in a loop. Mutations: tests/o1_mutations.yaml."
 
 - id: skill-sets
-  title: "A skill set per project, as data (fieldkit/skills/skillsets.yaml), written into Claude Code's own skillOverrides: skills outside the everywhere set hidden from the model in ~/.claude/settings.json, each project's own set turned on in its .claude/settings.local.json (kept out of git through .git/info/exclude); plus the user settings this machine never uses (claude.ai connectors off, unused tools denied)"
+  title: "Skills load on demand: Claude Code lists them by name only (skills used in the last window_minutes keep their description), other agents get one stub skill; find and load read a skill when needed; --check flags a startup list that grew back"
   harness: core
   entry: [python, -m, fieldkit, skills, sets]
   path: ${FIELDKIT}/fieldkit/skills/sets.py
   inputs:
+    - {name: check, flag: --check, type: flag, required: false, help: "has any startup list grown back (exit 3)"}
     - {name: apply, flag: --apply, type: flag, required: false, help: "write the settings (default: say what would change, change nothing)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, writes-files, git]
   safety: reversible             # only skillOverrides, permissions.deny (added) and the user_settings keys; a write that changes the hooks text is refused
   output: own
-  exits: {0: "every settings file current, or written", 1: "changes still to apply, or a write refused"}
+  exits: {0: "every settings file current, or written", 1: "changes still to apply, or a write refused", 3: "--check: a startup list grew back"}
   platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_skill_sets_first_call.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_skill_sets_first_call.py", "${FIELDKIT}/tests/test_skills_ondemand.py"]
   skill: skills/fieldkit-skills/SKILL.md
-  notes: "O1 of docs/HARNESS-PLAN.md, 2026-10-28. skillOverrides states (Claude Code 2.1.302): on | name-only | user-invocable-only | off; a Skill(name) deny does NOT shrink the listing (measured: 30,735 both ways). L15 Fieldkit headless first call with the data applied as --settings: 30,697 -> 25,928 tokens. Measure with fieldkit cost firstcall. Mutations: tests/o1_mutations.yaml."
+  notes: "O1, 2026-10-28; owner 2026-11-30: skills on demand. Also: fieldkit skills find WORDS, load NAME, check. Token figures of check are estimates (4 characters a token). Mutations: tests/o1_mutations.yaml."
 
 - id: agent-models
   title: "Agent-model guard - Claude Code's Explore subagent kept on Haiku and general-purpose on Sonnet on every computer: ~/.claude/agents/explore.md and general-purpose.md checked byte for byte once at SessionStart (reported, never rewritten by the hook), put back from the template by doctor --install when it is missing, switched to another model, altered or shadowed by a second definition, and an audit of the model every subagent really ran on"

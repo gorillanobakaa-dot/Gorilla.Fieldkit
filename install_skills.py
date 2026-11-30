@@ -7,7 +7,11 @@
 Targets (only those whose parent folder exists, plus ~/.claude/skills):
     ~/.claude/skills   Claude Code
     ~/.agents/skills   Codex, Gemini CLI, and the other agents that read the shared .agents alias
-    ~/.gemini/skills   Gemini CLI
+    ~/.gemini/skills   Gemini CLI, Antigravity
+    ~/.codex/skills    Codex
+    ~/.kiro/skills     Kiro
+Only ~/.claude/skills gets every skill (Claude Code lists them by name: `fieldkit skills sets`). The others get the one
+stub, fieldkit-find-skills; their agents read a skill when needed with `fieldkit skills find` and `load`.
 
 Every skill is an Agent Skills folder (agentskills.io, `fieldkit skills validate`), so every platform that reads the
 standard gets the same set. Three sources:
@@ -40,9 +44,16 @@ LOCAL_SRC = ROOT / "local" / "skills"
 THIRD = ROOT / "third_party" / "anthropic-skills"
 HOME = Path.home()
 CARDS = [ROOT / "fieldkit" / "desk" / "tools.yaml", ROOT / "local" / "tools.yaml"]
-TARGETS = [HOME / ".claude" / "skills", HOME / ".agents" / "skills", HOME / ".gemini" / "skills"]
+TARGETS = [HOME / x / "skills" for x in (".claude", ".agents", ".gemini", ".codex", ".kiro")]
 RECEIPT = ".fieldkit-skills.json"
 OWN = ("fieldkit-", "gorilla-")
+STUB = "fieldkit-find-skills"          # the one skill an agent without name-only listing gets (owner, 2026-11-30)
+STUB_PARENTS = (".agents", ".gemini", ".codex", ".kiro")
+
+
+def stub_only(t):
+    """True when target t holds only the stub: every other skill is read with `fieldkit skills load`."""
+    return t.parent.name in STUB_PARENTS and any(s.name == STUB for s in sources()[0])
 
 
 def targets():
@@ -118,6 +129,8 @@ def third_party():
 def wanted(t, s):
     """False when the manifest's skip_targets keeps skill folder s out of target t (e.g. claude-api out of
     ~/.claude/skills: Claude Code ships its own skill of that name)."""
+    if s.name != STUB and stub_only(t):
+        return False
     skip = (_adoption().get(s.name) or {}).get("skip_targets") or [] if s.parent.parent == THIRD else []
     return t.parent.name not in skip
 
@@ -179,8 +192,11 @@ def status():
                 rows.append((t, s.name, "foreign"))
             else:
                 rows.append((t, s.name, "outdated" if dest.exists() else "missing"))
+        if t.is_dir() and stub_only(t):
+            rows += [(t, s.name, "full-copy") for s in own + third
+                     if s.name != STUB and (t / s.name).is_dir() and (s.name.startswith(OWN) or s.name in mine)]
         if t.is_dir():
-            here = {s.name for s in own + third if wanted(t, s)}
+            here = {s.name for s in own + third if wanted(t, s) or stub_only(t)}
             for p in sorted(t.iterdir()):
                 if p.is_dir() and ((p.name not in names and p.name.startswith(OWN)) or p.name in mine - here):
                     rows.append((t, p.name, "orphan"))
@@ -196,7 +212,7 @@ def main(argv=None):
         rows = status()
         for t, name, state in rows:
             print(f"{state:<9} {t / name}")
-        return 1 if any(s in ("outdated", "missing", "off-os") for _, _, s in rows) else 0
+        return 1 if any(s in ("outdated", "missing", "off-os", "full-copy") for _, _, s in rows) else 0
     own, third = sources()
     off = off_os()
     for t in targets():
@@ -219,8 +235,16 @@ def main(argv=None):
                 print(f"recycled  {dest} (not for {this_os()})" if ok else f"kept      {dest} (recycle failed: {why})")
                 if ok:
                     mine.discard(s.name)
+        if stub_only(t):                  # copies from before the stub: to the recycle bin
+            for s in own + third:
+                dest = t / s.name
+                if s.name != STUB and dest.is_dir() and (s.name.startswith(OWN) or s.name in mine):
+                    ok, why = recycle(dest)
+                    print(f"recycled  {dest} (loaded on demand now)" if ok
+                          else f"kept      {dest} (recycle failed: {why})")
+                    mine.discard(s.name)
         third_here = [s for s in third if wanted(t, s)]
-        for s in own + third_here:
+        for s in [x for x in own if wanted(t, x)] + third_here:
             dest = t / s.name
             if same(s, dest):
                 print(f"current   {dest}")
