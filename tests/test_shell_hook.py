@@ -43,3 +43,20 @@ def test_the_config_names_the_hook():
     assert "shell_hook" in shell_hook.config("kiro") and "tool.execute.before" in shell_hook.config("opencode")
     with pytest.raises(ValueError):
         shell_hook.config("nope")
+
+
+@pytest.mark.parametrize("cmd", ["rg needle src", "grep -rn needle .", "du -sh .", "Get-ChildItem -Recurse"])
+def test_raw_searches_are_routed_for_the_other_agents(cmd, monkeypatch, tmp_path):
+    from fieldkit.autopilot import hardlines
+    monkeypatch.setattr(hardlines, "STOP_FILE", tmp_path / "STOP")
+    err = io.StringIO()
+    assert shell_hook.main(["--command", cmd], stderr=err) == 2
+    assert "TOOL ROUTER" in err.getvalue()
+
+
+@pytest.mark.parametrize("cmd", ["tail -f app.log", "rg needle src  # toolrouter-ok: engine under test"])
+def test_live_follow_and_a_reasoned_override_pass(cmd, monkeypatch, tmp_path):
+    from fieldkit.autopilot import hardlines
+    monkeypatch.setattr(hardlines, "STOP_FILE", tmp_path / "STOP")
+    assert shell_hook.main(["--command", cmd], stderr=io.StringIO()) == 0
+
