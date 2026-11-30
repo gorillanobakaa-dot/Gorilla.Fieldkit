@@ -210,11 +210,7 @@ def test_lms_is_given_its_own_model_key_not_the_file_path():
 def test_a_virtual_model_is_found_through_its_manifest(tmp_path):
     d = tmp_path / "hub" / "models" / "maker" / "mini"
     d.mkdir(parents=True)
-    (d / "model.yaml").write_text("model: maker/mini
-base:
-  - key: pub/mini-gguf
-    sources: []
-", encoding="utf-8")
+    (d / "model.yaml").write_text("model: maker/mini\nbase:\n  - key: pub/mini-gguf\n    sources: []\n", encoding="utf-8")
     ls = json.dumps([{"modelKey": "maker/mini", "path": "maker/mini"}])
     assert t.lms_name(ls, "pub/Mini-GGUF/Mini-Q4", tmp_path) == "maker/mini"
     assert t.lms_name(ls, "pub/Other-GGUF/x", tmp_path) == "pub/Other-GGUF/x"
