@@ -8,8 +8,9 @@
 The file is `{"schema": 1, "run": ID, "updated": ISO, "complete": bool, "tests": {OS: {node id: seconds}}}`.
 It is an artifact (`ci-durations`, 90 days), never committed: main moves only by pull request.
 `complete` means one run of the whole suite fed it (the weekly full run). Until then the split is degraded, loudly:
-balanced by file count. After that a file older than 7 days or covering under 90% of the selected test files fails
-the selection closed - except on a whole-suite run (base `full`), which is what refreshes the file: it runs degraded. A test with no record weighs the p90, so a new test never sits unnoticed in a light shard.
+balanced by file count. After that a file older than 7 days fails
+the selection closed; coverage under 90% of the selected test files is ESTIMATED and said loudly (owner, 2026-11-30:
+a record can only come from a green main, so refusing deadlocked the fix of a red main). Staleness still refuses - except on a whole-suite run (base `full`), which is what refreshes the file: it runs degraded. A test with no record weighs the p90, so a new test never sits unnoticed in a light shard.
 """
 import argparse
 import datetime
@@ -135,7 +136,7 @@ def block(d, selected, new_files=(), now=None, full=False):
         return refuse(f"durations are {'undated' if age is None else f'{age:.1f} days old'} (limit {MAX_AGE_DAYS}): "
                       "run tests.yml on main (Run workflow) to refresh them")
     rated = [f for f in selected if f not in set(new_files)]
-    weights, coverage = {}, {}
+    weights, coverage, estimated = {}, {}, ""
     for o in OSES:
         files = per_file(d["tests"].get(o, {}))
         guess = p90(files.values())
@@ -143,9 +144,13 @@ def block(d, selected, new_files=(), now=None, full=False):
         coverage[o] = round(sum(1 for f in rated if f in files) / len(rated), 4) if rated else 1.0
         if coverage[o] < MIN_COVERAGE:
             missing = [f for f in rated if f not in files][:5]
-            return refuse(f"durations for {o} cover {coverage[o]:.0%} of the selected test files (limit "
-                          f"{MIN_COVERAGE:.0%}); no record: {', '.join(missing)}")
-    return {"run": d.get("run"), "age_days": round(age, 2), "coverage": coverage, "weights": weights}, None
+            why = (f"durations for {o} cover {coverage[o]:.0%} of the selected test files (limit "
+                   f"{MIN_COVERAGE:.0%}); no record: {', '.join(missing)}")
+            if full:
+                return refuse(why)
+            estimated = estimated or why           # every selected test still runs; only the balance is a guess
+    out = {"run": d.get("run"), "age_days": round(age, 2), "coverage": coverage, "weights": weights}
+    return ({**out, "estimated": estimated} if estimated else out), None
 
 
 DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": {"windows": 40, "linux": 20}, "budget": {"windows": 16, "linux": 16},
@@ -255,7 +260,8 @@ def explain(b):
     if b.get("degraded"):
         return f"durations: DEGRADED - {b['degraded']}"
     cov = min(b["coverage"].values()) if b.get("coverage") else 0
-    return f"durations: run {b['run']}, coverage {cov:.0%}"
+    note = f" - ESTIMATED (p90 for unknown files): {b['estimated']}" if b.get("estimated") else ""
+    return f"durations: run {b['run']}, coverage {cov:.0%}{note}"
 
 
 def fetch(out, repo=None):

@@ -9,7 +9,7 @@
   swap:
   - '        if coverage[o] < MIN_COVERAGE:'
   - '        if False:'
-  why: low coverage must fail the selection closed
+  why: low coverage must be reported as estimated, never silent
 - file: fieldkit/method/ciplan.py
   swap:
   - '    rated = [f for f in selected if f not in set(new_files)]'
@@ -64,7 +64,7 @@
   swap:
   - '        if full:'
   - '        if True:'
-  why: a pull request must still be refused on stale or low-coverage durations
+  why: a pull request must still be refused on stale durations
 - file: .github/ci_tests.py
   swap:
   - '    return ciplan.block(ciplan.read(path), selected, added, full=base == "full")'
