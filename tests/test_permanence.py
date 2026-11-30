@@ -185,3 +185,20 @@ def test_merged_pr_with_a_different_head_oid_but_merged_after_the_commit_is_perm
     pr = {"number": 7, "state": "MERGED", "url": "u", "headRefOid": "other", "mergedAt": "2999-01-01T00:00:00Z"}
     assert scan(wt, gh=lambda r, b: [pr]) == []
     assert kinds(scan(wt, gh=lambda r, b: [dict(pr, mergedAt="2000-01-01T00:00:00Z")])) == ["UNMERGED"]
+
+
+def test_a_session_scoped_scan_matches_worktrees_from_files_without_listing_them(tmp_path, monkeypatch):
+    wt = make(tmp_path)
+    linked = tmp_path / "linked"
+    git(wt, "worktree", "add", "-q", "-b", "feat/linked", str(linked))
+    other = tmp_path / "other"
+    other.mkdir()
+    git(other, "init", "-q")
+
+    def no_list(repo):
+        raise AssertionError("git worktree list ran for a session-scoped scan")
+    monkeypatch.setattr(pm, "worktrees", no_list)
+    scope = {linked.resolve(), other.resolve()}
+    assert list(pm._candidates([wt], scope)) == [linked.resolve()]
+    assert list(pm._candidates([linked], {wt.resolve()})) == [wt.resolve()]
+    assert list(pm._candidates([wt], set())) == []

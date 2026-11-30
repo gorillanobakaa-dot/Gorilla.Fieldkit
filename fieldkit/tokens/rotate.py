@@ -486,10 +486,12 @@ def start_text(row, owner=False):
     where = row.get("cwd") or "the same folder"
     if row.get("source") == "antigravity":
         return ("call MCP `antigravity_start_session` (or `python -m fieldkit antigravity start-session "
-                "--title "<job>" --done "<done>" --next "<next>" --not-verified "<unverified>"`) "
+                "--title \"<job>\" --done \"<done>\" --next \"<next>\" --not-verified \"<unverified>\"`) "
                 "to spawn the visible Economy-mode successor in the left sidebar, then stop immediately")
     if not (row.get("entrypoint") or "").startswith("claude-desktop"):
-        return f"start a fresh `claude` in {where} with that brief, then end this one"
+        cli = {"codex": "codex", "opencode": "opencode", "gemini": "gemini", "kiro": "kiro-cli"}.get(
+            row.get("source") or "", "claude")                     # each agent's own CLI, never Claude for all
+        return f"start a fresh `{cli}` in {where} with that brief, then end this one"
     refused = ("`fieldkit rotate successor --brief <the brief file> --title \"<job>\" --origin session` (it writes "
                "the refusal where the owner sees it, asks Zero to start the session visibly, and starts headless on "
                "Sonnet only when Zero cannot be reached)")
@@ -987,6 +989,15 @@ def permanence_reasons(transcript):
         return []
 
 
+def _in_background(fn, *args):
+    """-> a future of fn(*args), run on one thread; the caller takes its result()."""
+    from concurrent.futures import ThreadPoolExecutor
+    pool = ThreadPoolExecutor(1)
+    fut = pool.submit(fn, *args)
+    pool.shutdown(wait=False)
+    return fut
+
+
 def stop_hook(stdin=None, state_fn=None, alive=None):
     """Claude Code Stop hook (`rotate --stop-hook`): stdin {transcript_path, stop_hook_active}. Prints
     {"decision":"block","reason":...} ONLY for a PR whose gh state is really OPEN with no ci-wait running. A state gh
@@ -994,6 +1005,9 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
     try:
         call = json.loads((stdin or sys.stdin).read() or "{}")
         tp = call.get("transcript_path")
+        early = None
+        if tp and not call.get("stop_hook_active") and not rotate_stop.permanent_zero(Path(tp).stem):
+            early = _in_background(permanence_reasons, str(tp))   # its git calls overlap the checks below (hook latency)
         if not call.get("stop_hook_active"):            # P9: jobs in flight and no keeper timer: a note for every session, Zero too
             from ..lifecycle import keeper
             warn = keeper.stop_guard()
@@ -1015,7 +1029,7 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
                 return "MERGED"                           # not proven open: no block, only a note
             return st
         a, p = sc.resolve(str(tp), [sc.ClaudeCode()])
-        lost = permanence_reasons(str(tp))                # work not yet permanent: blocks once (stop_hook_active never loops)
+        lost = early.result() if early else permanence_reasons(str(tp))   # not yet permanent: blocks once
         if a is None and not lost:
             return 0
         fails = list(lost)
@@ -1030,13 +1044,15 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
     return 0
 
 
-def finished(hours=None, use_gh=False, cfg=None, now=None, adapters=None, exclude=(), gh=pr_state):
-    """Claude Code sessions whose last reply ended its turn, idle for idle_minutes, with no open PR. A session that
-    mentioned a PR whose state is unknown is never listed as finished (fail closed). -> (finished, held)."""
+def finished(hours=None, use_gh=False, cfg=None, now=None, adapters=None, exclude=(), gh=pr_state,
+             source=None):
+    """Sessions (Claude Code unless source names another agent or "all") whose last reply ended its turn, idle for
+    idle_minutes, with no open PR. A session that mentioned a PR whose state is unknown is never listed as finished (fail closed). -> (finished, held)."""
     cfg = cfg or config()
     now = now or time.time()
     done, held = [], []
-    for a, p in sessions(hours or cfg["finished_hours"], adapters or [sc.ClaudeCode()], now):
+    adapters = adapters or (sc.adapters_for(source) if source else [sc.ClaudeCode()])
+    for a, p in sessions(hours or cfg["finished_hours"], adapters, now):
         if p.stem in exclude:
             continue
         r = measure(a, p)
@@ -1243,6 +1259,7 @@ def main(argv=None):
     f.add_argument("--hours", type=float)
     f.add_argument("--gh", action="store_true", help="ask the local gh for each mentioned PR's state")
     f.add_argument("--exclude", action="append", default=[], help="a session id to leave out (your own)")
+    f.add_argument("--source", choices=["all"] + list(sc.ADAPTERS), help="one agent's sessions (default claude-code)")
     f.add_argument("--json", action="store_true")
     lg = sub.add_parser("log")
     lg.add_argument("n", nargs="?", type=int, default=20)
@@ -1294,8 +1311,7 @@ def main(argv=None):
                       '--origin user (use session for a turn started by another session).')
                 print(f'Check fieldkit rotate takeover --job-id "{r["job_id"]}" for acknowledgement before archiving.\n')
             else:
-                print("NEXT: start a fresh session with the brief below, then archive this one "
-                      "(Claude desktop: start_session context fresh + archive_session \"self\").\n")
+                print(f"NEXT: {start_text(r.get('row') or {})} (the brief is below).\n")
             print(r["brief"])
         return 0 if r["plan_written"] else 1
     if a.cmd == "takeover":
@@ -1313,7 +1329,7 @@ def main(argv=None):
                   "NEXT: retire the previous session" if r["successor"] else "NEXT: the successor acknowledges the handoff")
         return 0
     if a.cmd == "finished":
-        done, held = finished(a.hours, a.gh, exclude=a.exclude)
+        done, held = finished(a.hours, a.gh, exclude=a.exclude, source=a.source)
         if a.json:
             print(json.dumps({"finished": done, "held": held}, indent=1))
             return 0

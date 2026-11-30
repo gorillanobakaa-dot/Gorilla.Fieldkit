@@ -102,3 +102,9 @@
 - file: fieldkit/tokens/cost_report.py
   swap: ["\"complete\": not missing}", "\"complete\": True}"]
   why: "cost report: a bill compared with a window missing the other machine's days says INCOMPLETE"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["c.update(started=iso(born), models_used=used)", "c.update(models_used=used)"]
+  why: "session-cost: a session kept only as totals starts when it was created"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["upd = max(upd or 0, kids[4])", "pass"]
+  why: "session-cost: a child's later update moves the end of the session"

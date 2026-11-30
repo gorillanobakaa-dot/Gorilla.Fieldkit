@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Tests for fieldkit handoff. No network, no real agents, no real home folder."""
 import json
+import sqlite3
 import subprocess
 
 import pytest
@@ -140,6 +141,17 @@ def test_card_file_is_clean_of_home_and_secrets(env, capsys):
     assert str(env) not in text and "sk-abc" not in text and "Alice" not in text
 
 
+def test_list_and_dry_run_write_nothing(env, capsys):
+    before = sorted(p.relative_to(env) for p in env.rglob("*"))
+    assert handoff.main(["--list", "--json"]) == 0
+    capsys.readouterr()
+    assert handoff.main([UID, *FLAGS, "--dry-run"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "PREVIEW" and out["card"] is None
+    assert "# SESSION HANDOFF CARD" in out["preview"] and "sk-abc" not in out["preview"]
+    assert sorted(p.relative_to(env) for p in env.rglob("*")) == before
+
+
 def test_privacy_findings_block_with_exit_3(env, monkeypatch, capsys):
     monkeypatch.setattr(handoff, "fieldkit_scan", lambda p: ("findings", "1 email"))
     assert handoff.main([UID, *FLAGS, "--approve"]) == 3
@@ -169,3 +181,27 @@ def test_missing_provider_without_tty_fails_not_hangs(env):
 def test_not_found_exit_1(env, capsys):
     assert handoff.main(["zzzz-nothing-here-qqqq", "--json"]) == 1
     assert json.loads(capsys.readouterr().out)["status"] == "NOT_FOUND"
+
+
+def test_list_reads_gorilla_opencode_db(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(handoff, "HOME", tmp_path)
+    monkeypatch.setattr("fieldkit.tokens.session_cost._opencode_data", lambda: tmp_path / "none")
+    db_dir = tmp_path / ".gorilla-opencode"
+    db_dir.mkdir()
+    con = sqlite3.connect(db_dir / "gorilla-opencode.db")
+    con.execute("CREATE TABLE sessions (id TEXT PRIMARY KEY, title TEXT, started_in TEXT, updated_at INTEGER)")
+    con.executemany("INSERT INTO sessions VALUES (?, ?, ?, ?)", [
+        ("go-sess-a", "Alpha", str(tmp_path / "projA"), 1764400000),
+        ("go-sess-b", "Beta", str(tmp_path / "projB"), 1764400100),
+    ])
+    con.commit()
+    con.close()
+
+    def listed(*extra):
+        assert handoff.main(["--list", "--provider", "opencode", "--json", *extra]) == 0
+        res = json.loads(capsys.readouterr().out)
+        return [r["session"] for r in res["sessions"]], res["total"]
+
+    assert listed("--project", "projA") == (["go-sess-a"], 1)
+    assert listed("--limit", "1", "--offset", "1") == (["go-sess-a"], 2)
+    assert listed("--day", "1999-01-01") == ([], 0)

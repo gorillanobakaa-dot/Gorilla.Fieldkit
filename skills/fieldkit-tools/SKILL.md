@@ -80,6 +80,12 @@ Read the code of such a tool instead of running it.
 
 `fieldkit trashmenu build|install-admin|register|status` builds, trusts (elevated, via the elevate tool) and registers the signed sparse package that puts "Empty with Gorilla Trash..." in the first menu. Windows only.
 
+## Any file or AI session to Markdown, dependencies (gorilla-audit)
+
+`fieldkit audit md FILE` (or `ga md FILE` after `gorilla-audit install`) turns any file to Markdown;
+`fieldkit audit s export ID` exports a session; `fieldkit audit deps plan PATH`, then `deps install PLAN_ID`
+installs missing tools after one typed yes (UAC on Windows, sudo on Linux). `fieldkit audit CMD --help` has examples.
+
 ## Before any commit, push or release
 
 ```

@@ -97,3 +97,16 @@ def test_periods_and_rejected_requests():
     assert interpret("export the last session from Gorilla.Opencode") == (["gorilla-opencode"], None, True)
     with pytest.raises(ValueError):
         interpret("export sessions from Codex except my private project from the last week")
+
+def test_find_and_export_name_antigravity_sessions(tmp_path, monkeypatch, capsys):
+    logs = tmp_path / ".gemini/antigravity/brain/one/.system_generated/logs"
+    logs.mkdir(parents=True)
+    (logs / "transcript.jsonl").write_text(json.dumps(
+        {"type": "USER_INPUT", "content": "<USER_REQUEST>Fix the fan curve</USER_REQUEST>"}) + "
+")
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    assert review.main(["find", "fan curve", "--source", "antigravity"]) == 0
+    assert "Fix the fan curve" in capsys.readouterr().out
+    out = tmp_path / "named.md"
+    assert review.main(["export", "one", "--source", "antigravity", "--out", str(out)]) == 0
+    assert out.read_text(encoding="utf-8").startswith("# Fix the fan curve")

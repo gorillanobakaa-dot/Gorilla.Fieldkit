@@ -28,7 +28,8 @@ RULES = [{"type": "pull_request", "parameters": {}},
 
 class Gh:
     """A fake subprocess.run for gh: answers by the sub-command, records every call."""
-    def __init__(self, prs=(), runs=(), fail=None, rules=RULES):
+    def __init__(self, prs=(), runs=(), fail=None, rules=RULES, classic=None):
+        self.classic = classic
         # a PR given without a base is a PR to main from this repository (the fields gh pr list returns)
         self.prs = [dict({"baseRefName": "main", "isCrossRepository": False}, **p) for p in prs]
         self.runs, self.fail, self.calls, self.rules = list(runs), fail, [], list(rules)
@@ -38,6 +39,8 @@ class Gh:
         key = " ".join(cmd[1:3])
         if cmd[1] == "api":
             key = "api"
+            if cmd[2].endswith("/protection/required_status_checks") and self.fail != "api":
+                return subprocess.CompletedProcess(cmd, 0 if self.classic else 1, json.dumps(self.classic or {}), "")
         if self.fail == key:
             return subprocess.CompletedProcess(cmd, 1, "", "gh: boom")
         out = {"pr list": json.dumps(self.prs), "run list": json.dumps(self.runs), "pr create": URL + "\n",
@@ -153,7 +156,8 @@ def test_no_auto_merge_where_the_base_branch_requires_no_check():
     r, notes = go(gh)
     assert not r["ok"] and r["state"] == "no-required-checks" and not gh.did("pr merge")
     assert notes == []                                           # F2.4: the PR stays open, the inbox gets nothing
-    assert [c[2] for c in gh.calls if c[1] == "api"] == ["repos/{owner}/{repo}/rules/branches/main"]
+    assert [c[2] for c in gh.calls if c[1] == "api"] == ["repos/{owner}/{repo}/rules/branches/main",
+        "repos/{owner}/{repo}/branches/main/protection/required_status_checks"]
 
 
 def test_a_rule_type_without_both_os_contexts_does_not_merge():
@@ -211,6 +215,14 @@ def test_required_contexts_reads_rulesets_and_classic_protection():
 def test_a_pr_merge_needs_both_os_contexts():
     assert ship.unrequired(Gh(), ".", "main") == ([], "")
     assert ship.unrequired(Gh(rules=[]), ".", "main")[0] == list(ship.REQUIRED_CONTEXTS)
+
+
+def test_classic_branch_protection_counts_as_required():
+    """2026-11-29: Gorilla.Opencode requires both OS checks by classic protection, not by a ruleset rule."""
+    both = {"contexts": list(ship.REQUIRED_CONTEXTS)}
+    assert ship.unrequired(Gh(rules=[], classic=both), ".", "main") == ([], "")
+    one = {"contexts": [ship.REQUIRED_CONTEXTS[0]]}
+    assert ship.unrequired(Gh(rules=[], classic=one), ".", "main")[0] == [ship.REQUIRED_CONTEXTS[1]]
 
 
 def test_a_proof_anchor_that_no_longer_holds_is_found(tmp_path, monkeypatch):

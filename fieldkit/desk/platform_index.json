@@ -383,6 +383,16 @@
    "fieldkit-audio"
   ]
  },
+ "audit": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "gorilla-audit"
+  ]
+ },
  "autoaccept": {
   "platforms": [
    "linux",
@@ -2659,6 +2669,17 @@
    "office-check"
   ]
  },
+ "office convert": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "office-convert"
+  ]
+ },
  "office deliver": {
   "platforms": [
    "linux",
@@ -4194,6 +4215,17 @@
   "why": "",
   "ids": [
    "triage"
+  ]
+ },
+ "trim": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "trim"
   ]
  },
  "update": {

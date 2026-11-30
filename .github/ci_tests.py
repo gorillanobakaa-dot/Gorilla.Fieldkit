@@ -131,7 +131,7 @@ def durations_block(path, tests, base):
     if base and base != "full" and set(base) != {"0"}:
         r = subprocess.run(["git", "diff", "--diff-filter=A", "--name-only", f"{base}...HEAD"], capture_output=True, text=True)
         added = [x.replace("\\", "/") for x in r.stdout.split()] if r.returncode == 0 else []
-    return ciplan.block(ciplan.read(path), selected, added)
+    return ciplan.block(ciplan.read(path), selected, added, full=base == "full")
 
 
 def option(argv, name):
@@ -283,6 +283,8 @@ def main(argv):
                     print(f"ci-tests: REFUSED - {err}")
                     return 1
                 record["durations"] = found
+                if found.get("degraded"):
+                    print(f"::warning::durations degraded: {found['degraded']}")
                 print("ci-tests:", ciplan.explain(found))
             Path(outgoing).write_text(json.dumps(record), encoding="utf-8")
             print("ci-tests:", why)

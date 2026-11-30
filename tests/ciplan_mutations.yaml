@@ -60,3 +60,13 @@
   - '    pl = ciplan.plan(units, blocks(adapter, units, raw_durations), cfg, floor=floor)'
   - '    pl = ciplan.plan(units[1:], blocks(adapter, units, raw_durations), cfg, floor=floor)'
   why: an adapter must not drop a unit from the plan (C2 union)
+- file: fieldkit/method/ciplan.py
+  swap:
+  - '        if full:'
+  - '        if True:'
+  why: a pull request must still be refused on stale or low-coverage durations
+- file: .github/ci_tests.py
+  swap:
+  - '    return ciplan.block(ciplan.read(path), selected, added, full=base == "full")'
+  - '    return ciplan.block(ciplan.read(path), selected, added)'
+  why: a whole-suite run must degrade, or the durations are never refreshed

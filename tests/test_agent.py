@@ -200,3 +200,10 @@ def test_every_real_card_input_name_is_text_and_discover_answers():
     assert bad == []
     assert agent.discover("copy a folder", cards=cards)
 
+
+
+def test_journal_keeps_long_lines_and_spills_the_full_output():
+    long = "x" * 3000
+    rec = {"run_id": "journal-spill-test", "tool": "t", "output": long, "full_output": (long + "\n") * 60}
+    text = "\n".join(agent._journal(rec, "DONE", [], {})["answer"])
+    assert long in text and "full output" in text

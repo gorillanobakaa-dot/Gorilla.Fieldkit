@@ -99,6 +99,7 @@
     fieldkit accept list|run|report              everyday-jobs acceptance suite for Gorilla OpenCode (any model, both OSes)
     fieldkit emerge plan|run|status|repro RECIPE  compile jobs like Portage: content-addressed stages, a model only on failure
     fieldkit session-cost [--list N] [--live]    what an AI coding session costs in dollars (Claude Code, Antigravity)
+    fieldkit trim -- CMD ARGS...                 run it, print the output trimmed; its exit code is kept
     fieldkit token-audit --all                   where the tokens went: context per call, cache reads, hook text
     fieldkit cost daily                          one line: yesterday's $, the most expensive session, both machines
     fieldkit cost report --since DATE [--bill $] both machines per day, by source, the real bill beside it
@@ -459,6 +460,11 @@ def cmd_profile(a):
     return mod.main(a.args, prog="fieldkit profile")
 
 
+def cmd_audit(a):
+    from .desk import audit
+    return audit.main(a.args)
+
+
 def cmd_size(a):
     from .desk import size
     return size.main(a.args)
@@ -613,6 +619,40 @@ def cmd_office(a):
                                            + "\n".join(d['rendered']) + (f"\nsheet: {d['sheet']}" if d.get('sheet') else "")
                                            + f"\nNEXT: {d['next']}"))
         return 0
+    if a.action == "convert":
+        from .office import convert
+        try:
+            if len(a.files) == 1:
+                rep = convert.convert_file(
+                    a.files[0],
+                    out_path=a.out,
+                    lines_spec=getattr(a, "lines", None),
+                    summary_only=bool(getattr(a, "summary_only", False)),
+                )
+                if a.json:
+                    _emit(rep, True)
+                elif getattr(a, "summary_only", False):
+                    print(f"CONVERTED {rep['source']} -> {rep['output_path']} ({rep['total_lines']} lines, {rep['bytes']} bytes, sha256={rep['output_sha256'][:12]})")
+                else:
+                    if hasattr(sys.stdout, "reconfigure"):
+                        sys.stdout.reconfigure(encoding="utf-8")
+                    print(f"[saved: {rep['output_path']} | lines {rep['line_range']} of {rep['total_lines']} | {rep['bytes']} bytes]")
+                    print(rep.get("text", ""))
+                return 0
+            reps = [
+                convert.convert_file(
+                    f,
+                    lines_spec=getattr(a, "lines", None),
+                    summary_only=bool(getattr(a, "summary_only", False)),
+                )
+                for f in a.files
+            ]
+            _emit({"count": len(reps), "results": reps}, a.json,
+                  lambda d: [print(f"CONVERTED {r['source']} -> {r['output_path']} ({r['total_lines']} lines, {r['bytes']} bytes)") for r in d["results"]])
+            return 0
+        except (OSError, ValueError, convert.ConvertError) as exc:
+            _emit({"ok": False, "error": str(exc)}, a.json, lambda d: print(f"FAIL: {d['error']}", file=sys.stderr))
+            return 1
     if a.action == "read":
         text = read.read(a.files[0], engine=a.engine)
         if a.out:
@@ -1811,6 +1851,11 @@ def build_parser():
                         help="the deterministic project load (P41a): load ID|--cwd PATH, list, show ID, check")
     cb.add_argument("args", nargs=argparse.REMAINDER)
     cb.set_defaults(fn=cmd_cookbook)
+    au = sub.add_parser("audit", add_help=False,
+                        help="gorilla-audit: any file to Markdown (md), AI sessions (s), dependencies (deps), "
+                             "folder and Git audits; same as the short `ga` (fieldkit audit --help)")
+    au.add_argument("args", nargs=argparse.REMAINDER)
+    au.set_defaults(fn=cmd_audit)
     sz = sub.add_parser("size", add_help=False,
                         help="how big folders are, where the space went, what can go (gorilla-size: every core, "
                              "read-only; doctor --install builds it; fieldkit size --help)")
@@ -1896,6 +1941,7 @@ def build_parser():
     for name, text in (("session-review", "find and export saved agent conversations to Markdown"),
                        ("session-cost", "what an AI coding session costs in dollars, live or afterwards (Claude Code, "
                                         "Antigravity; fieldkit session-cost)"),
+                       ("trim", "run a command and print its output trimmed: head, tail, error lines (fieldkit trim -- CMD)"),
                        ("token-audit", "where the tokens of Claude Code sessions went: context per call, cache reads, "
                                        "hook text (fieldkit token-audit)"),
                        ("cost", "one daily cost line: yesterday's dollars here, the most expensive session and what it "
@@ -2076,12 +2122,14 @@ def build_parser():
     t.set_defaults(fn=cmd_tools)
 
     o = sub.add_parser("office", parents=[common])
-    o.add_argument("action", choices=["read", "create", "check", "scrub", "deliver", "render",
+    o.add_argument("action", choices=["read", "convert", "create", "check", "scrub", "deliver", "render",
                                       "form-bbox-check", "fillable-check", "pptx-chart-check",
                                       "pptx-master-check", "pptx-schema-verdict"])
     o.add_argument("files", nargs="+")
     o.add_argument("--engine", default="builtin", choices=["builtin", "markitdown", "docling"])
     o.add_argument("--out")
+    o.add_argument("--lines", help="convert: 1-based START:END line slice to print (full Markdown is still saved)")
+    o.add_argument("--summary-only", action="store_true", help="convert: save full Markdown and print metadata/preview only")
     o.add_argument("--check", action="store_true", help="scrub: report only")
     o.add_argument("--term", action="extend", nargs="+", metavar="WORD",
                    help="scrub: extra words to hunt; put them after the files, or repeat: --term A --term B")
@@ -2257,7 +2305,8 @@ def build_parser():
     ib.add_argument("--if-leave", dest="if_leave", help="add: what happens if the owner leaves it")
     ib.set_defaults(fn=cmd_inbox)
 
-    pb = sub.add_parser("publish", parents=[common])
+    pb = sub.add_parser("publish", parents=[common],
+                        help="push after the privacy checks and a typed yes (releases: ship gh-release)")
     pb.add_argument("--repo", default=".")
     pb.add_argument("--release")
     pb.add_argument("--notes")
@@ -3256,6 +3305,9 @@ def main(argv=None):
     routed = crossos.handle(args, main)
     if routed is not None:
         return routed
+    if args[:1] == ["audit"]:                         # gorilla-audit has its own parser: every argument goes to it
+        from .desk import audit
+        return audit.main(args[1:])
     if args[:1] == ["icons"]:                         # IconKit has its own parser: every argument goes to it, --help too
         from .icons import iconkit
         return iconkit.main(args[1:], prog="fieldkit icons")
@@ -3365,7 +3417,7 @@ def main(argv=None):
     if args[:1] == ["session-review"]:
         from . import session_review
         return session_review.main(args[1:])
-    if args[:1] in (["session-cost"], ["token-audit"], ["rotate"], ["agent-models"]):   # what sessions cost; rotate the monsters
+    if args[:1] in (["session-cost"], ["token-audit"], ["trim"], ["rotate"], ["agent-models"]):   # what sessions cost; rotate the monsters
         import importlib
         mod = importlib.import_module(".tokens." + args[0].replace("-", "_"), __package__)
         return mod.main(args[1:])
@@ -3400,7 +3452,7 @@ def main(argv=None):
         from . import handoff
         return handoff.main(args[1:])
     if args[:1] == ["antigravity"]:                   # config checks (Rust agy-tools) or the session bridge
-        if args[1:2] in (["check"], ["doors"], ["migrate-workflows"]):
+        if args[1:2] in (["check"], ["doors"], ["migrate-workflows"], ["start-session"]):
             from . import antigravity
             return antigravity.main(args[1:])
         from .antigravity import bridge

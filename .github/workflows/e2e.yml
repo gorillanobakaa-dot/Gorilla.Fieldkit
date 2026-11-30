@@ -14,51 +14,42 @@ concurrency:                 # C3: a new push to a pull request cancels its old 
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  e2e-session-review-linux:
-    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-linux')
+  e2e-office-convert-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-office-convert-linux')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.12"
       - run: python -m pip install -e .
-      - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
-      - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
-      - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
-      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
-      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
-  e2e-session-review-windows:
-    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-windows')
+      - run: python -m fieldkit office convert tests/fixtures/office-convert.csv --out conv.md
+      - run: python -c "from pathlib import Path; assert '| example | 1200 |' in Path('conv.md').read_text(encoding='utf-8')"
+  e2e-office-convert-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-office-convert-windows')
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.12"
       - run: python -m pip install -e .
-      - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
-      - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
-      - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
-      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
-      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
-  e2e-session-review-darwin:
-    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-darwin')
+      - run: python -m fieldkit office convert tests/fixtures/office-convert.csv --out conv.md
+      - run: python -c "from pathlib import Path; assert '| example | 1200 |' in Path('conv.md').read_text(encoding='utf-8')"
+  e2e-office-convert-darwin:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-office-convert-darwin')
     runs-on: macos-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: "3.12"
       - run: python -m pip install -e .
-      - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
-      - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
-      - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
-      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
-      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
+      - run: python -m fieldkit office convert tests/fixtures/office-convert.csv --out conv.md
+      - run: python -c "from pathlib import Path; assert '| example | 1200 |' in Path('conv.md').read_text(encoding='utf-8')"
   e2e-zero-hooks-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-zero-hooks-linux')
     runs-on: ubuntu-latest
@@ -531,6 +522,32 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/once.py
+  e2e-trim-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-trim-linux')
+    # fieldkit trim: the real entry point; a long output cut, its error line and exit code kept.
+    name: e2e-trim-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/trim.py
+  e2e-trim-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-trim-windows')
+    # fieldkit trim: the real entry point; a long output cut, its error line and exit code kept.
+    name: e2e-trim-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/trim.py
   e2e-antigravity-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-antigravity-linux')
     name: e2e-antigravity-linux
@@ -842,3 +859,48 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/handoff.py
+  e2e-session-review-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
+      - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
+      - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
+      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
+      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
+  e2e-session-review-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
+      - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
+      - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
+      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
+      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
+  e2e-session-review-darwin:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-darwin')
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
+      - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
+      - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
+      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
+      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"

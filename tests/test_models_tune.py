@@ -135,6 +135,13 @@ def test_only_flags_the_help_prints_are_passed():
     assert "--cpu-threads" not in argv and "threads" in skipped and "mtp" in skipped
 
 
+def test_mtp_uses_the_flag_current_lms_prints():
+    s = t.decide(host(), info(mtp_tensors=2))["settings"]
+    help_text = HELP + "  --speculative-draft-mtp\n  --no-speculative-draft-mtp\n  --speculative-draft-model <m>\n"
+    argv, skipped = t.build_load("m/k", s, help_text, R)
+    assert argv[argv.index("--speculative-draft-mtp"):] == ["--speculative-draft-mtp"] and "mtp" not in skipped
+
+
 def test_a_flag_name_inside_another_flag_is_not_a_match():
     assert t.supported_flag("--gpu-offload x", ["--gpu"]) is None
     assert t.supported_flag("  --gpu <v>", ["--gpu"]) == "--gpu"
@@ -179,6 +186,50 @@ def test_apply_without_lms_says_so(monkeypatch):
     assert not ok and "lms" in lines[0]
 
 
+def test_settings_without_a_flag_become_the_model_default_and_never_overwrite_one(tmp_path):
+    s = dict(t.decide(host(), info())["settings"], kv_cache="q8_0")
+    assert t.save_default("pub/repo/m-Q4", s, R, None) is None
+    assert t.save_default("pub/repo/m-Q4", s, R, tmp_path).startswith("SAVED")
+    p = tmp_path / ".internal" / "user-concrete-model-default-config" / "pub" / "repo" / "m-Q4.gguf.json"
+    d = json.loads(p.read_text(encoding="utf-8"))
+    load = {f["key"]: f["value"] for f in d["load"]["fields"]}
+    assert load["llm.load.llama.cpuThreadPoolSize"] == s["threads"] == d["operation"]["fields"][0]["value"]
+    assert load["llm.load.llama.kCacheQuantizationType"]["value"] == "q8_0"
+    assert load["llm.load.llama.evalBatchSize"] == R["batch"]["eval"]
+    p.write_text("owner", encoding="utf-8")
+    assert t.save_default("pub/repo/m-Q4", s, R, tmp_path).startswith("KEPT") and p.read_text(encoding="utf-8") == "owner"
+
+
+def test_a_kept_default_says_which_values_differ(tmp_path):
+    s = dict(t.decide(host(), info())["settings"], kv_cache="f16")
+    assert t.save_default("pub/repo/m", s, R, tmp_path).startswith("SAVED")
+    assert "NOT APPLIED" not in t.save_default("pub/repo/m", s, R, tmp_path)
+    other = dict(s, threads=s["threads"] + 8)
+    line = t.save_default("pub/repo/m", other, R, tmp_path)
+    assert f"cpuThreads {s['threads']} (tuner: {other['threads']})" in line
+    p = tmp_path / ".internal" / "user-concrete-model-default-config" / "pub" / "repo" / "m.gguf.json"
+    d = json.loads(p.read_text(encoding="utf-8"))
+    d["load"]["fields"].append({"key": "llm.load.llama.kCacheQuantizationType", "value": {"checked": True, "value": "q8_0"}})
+    p.write_text(json.dumps(d), encoding="utf-8")
+    assert "kCacheQuantizationType q8_0 (tuner: f16)" in t.save_default("pub/repo/m", s, R, tmp_path)
+
+
+def test_lms_is_given_its_own_model_key_not_the_file_path():
+    ls = json.dumps([{"modelKey": "qwen-x", "path": "pub/Repo/Qwen-Q4.gguf"}, {"modelKey": "other", "path": "pub/o/o.gguf"}])
+    assert t.lms_name(ls, "pub/repo/Qwen-Q4") == "qwen-x"
+    assert t.lms_name(ls, "pub/repo/Missing") == "pub/repo/Missing"
+    assert t.lms_name("", "m/k") == "m/k" and t.lms_name("not json", "m/k") == "m/k"
+
+
+def test_a_virtual_model_is_found_through_its_manifest(tmp_path):
+    d = tmp_path / "hub" / "models" / "maker" / "mini"
+    d.mkdir(parents=True)
+    (d / "model.yaml").write_text("model: maker/mini\nbase:\n  - key: pub/mini-gguf\n    sources: []\n", encoding="utf-8")
+    ls = json.dumps([{"modelKey": "maker/mini", "path": "maker/mini"}])
+    assert t.lms_name(ls, "pub/Mini-GGUF/Mini-Q4", tmp_path) == "maker/mini"
+    assert t.lms_name(ls, "pub/Other-GGUF/x", tmp_path) == "pub/Other-GGUF/x"
+
+
 # ---- runs --------------------------------------------------------------------------------------------------------------------
 
 def test_runs_are_recorded_and_reported(tmp_path):
@@ -215,3 +266,8 @@ def test_command_end_to_end_on_a_synthetic_gguf(tmp_path, capsys, monkeypatch):
 def test_a_gpu_that_shares_system_ram_is_not_offloaded_to_whatever_it_reports():
     g = {"name": "APU", "vendor": "amd", "vram_gb": 8.0, "free_gb": None, "shared": True}
     assert t.pick_gpu(host(gpus=[g]), info(), 4.0, R)[0] == 0.0
+
+
+def test_battery_is_warned_about_and_mains_is_not():
+    assert any("battery" in w for w in t.decide(dict(host(), on_battery=True), info())["warnings"])
+    assert not any("battery" in w for w in t.decide(dict(host(), on_battery=False), info())["warnings"])

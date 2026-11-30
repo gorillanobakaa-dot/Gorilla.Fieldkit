@@ -1,0 +1,4 @@
+# python -m fieldkit mutate --plan tests/handoff_mutations.yaml -- python -m pytest -q tests/test_handoff.py -p no:cacheprovider
+- file: fieldkit/handoff.py
+  swap: ["tempfile.TemporaryDirectory() if args.dry_run else", "tempfile.TemporaryDirectory() if False else"]
+  why: "handoff: --dry-run keeps no card"

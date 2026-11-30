@@ -254,11 +254,13 @@ def probe_host(bandwidth_gbps=None):
     except Exception as e:  # noqa: BLE001
         total = free = 0.0
         notes.append(f"ram unreadable ({type(e).__name__})")
+    from ..mandate.boss import _power
+    battery, mains = _power()
     if bandwidth_gbps is None:
         from . import gguf
         bandwidth_gbps = gguf.bandwidth()[0]
     return {"os": sys.platform, "cpu": cpu, "gpus": gpus, "ram_gb": round(total, 1), "ram_free_gb": round(free, 1),
-            "bandwidth_gbps": round(bandwidth_gbps, 1), "notes": notes}
+            "bandwidth_gbps": round(bandwidth_gbps, 1), "on_battery": bool(battery) and mains is False, "notes": notes}
 
 
 # ---- the rules (pure) ----------------------------------------------------------------------------------------------------
@@ -335,6 +337,8 @@ def decide(host, info, rules=None, wanted_ctx=None):
     warn = []
     if gpu == 0 and weights > host["ram_free_gb"]:
         warn.append(f"the weights ({weights:.1f} GB) are larger than the free RAM ({host['ram_free_gb']:.1f} GB): it will swap; close programs or pick a smaller quant")
+    if host.get("on_battery"):
+        warn.append("running on battery: the system may throttle the CPU and lower tokens per second; plug in the charger before measuring or running a long job")
     s = {"context": ctx, "threads": pick_threads(host, r), "gpu": gpu, "kv_cache": kv_type,
          "flash_attention": bool(r["flash_attention"]), "mtp": mtp, "ttl": int(r["ttl_seconds"]),
          "kv_gb": round(kvq, 2), "weights_gb": round(weights, 2), "expected_ram_gb": round(weights * (1 - gpu) + kvq, 1)}
@@ -422,20 +426,105 @@ def resolve_model(arg, dirs=None):
     return f, re.sub(r"\.gguf$", "", rel, flags=re.I)
 
 
-def apply(model_key, s, rules=None, run=_run, lms=None):
+def lmstudio_home():
+    h = Path.home()
+    return next((d for d in (h / ".lmstudio", h / ".cache" / "lm-studio") if (d / ".internal").is_dir()), None)
+
+
+def _virtual_bases(home, name):
+    """The download repos a virtual (hub) model is made of, from its model.yaml: `- key: publisher/repo`."""
+    try:
+        text = (Path(home) / "hub" / "models" / name / "model.yaml").read_text(encoding="utf-8")
+    except (OSError, TypeError, UnicodeError):
+        return set()
+    return {m.lower() for m in re.findall(r"^\s*-\s*key:\s*([^\s#]+/[^\s#]+)", text, re.M)}
+
+
+def lms_name(ls_json, key, home=None):
+    """`lms load` takes the modelKey `lms ls --json` prints, not the file's path under the models folder (L15, 2026-11-30:
+    "Model not found"). -> that modelKey for the file `key` names, else `key` unchanged."""
+    try:
+        rows = json.loads(ls_json or "[]")
+    except ValueError:
+        return key
+    want = (key + ".gguf").lower()
+    rows = [r for r in rows if isinstance(r, dict) and r.get("modelKey")]
+    hit = next((r["modelKey"] for r in rows if str(r.get("path") or "").replace("\\", "/").lower() == want), None)
+    if hit:
+        return hit
+    # A virtual model's path is a folder, not the file: its manifest names the download repo (L15, Inkling 2 Mini).
+    repo = "/".join(key.lower().split("/")[:2])
+    return next((r["modelKey"] for r in rows if home and repo in _virtual_bases(home, str(r.get("path") or ""))), key)
+
+
+def default_fields(s, rules):
+    """The settings `lms load` has no flag for, in the shape of LM Studio's per-model default file."""
+    b = rules["batch"]
+    load = [("llm.load.llama.cpuThreadPoolSize", s["threads"]), ("llm.load.llama.flashAttention", s["flash_attention"]),
+            ("llm.load.llama.evalBatchSize", b["eval"]), ("llm.load.llama.physicalBatchSize", b["physical"])]
+    if s["kv_cache"] != "f16":
+        load += [(f"llm.load.llama.{k}CacheQuantizationType", {"checked": True, "value": s["kv_cache"]}) for k in "kv"]
+    pack = lambda rows: {"fields": [{"key": k, "value": v} for k, v in rows]}
+    return {"preset": "", "operation": pack([("llm.prediction.llama.cpuThreads", s["threads"])]), "load": pack(load)}
+
+
+def default_differences(path, wanted):
+    """What the owner's default file holds where it differs from the tuner (no field = LM Studio's own value)."""
+    try:
+        have = json.loads(Path(path).read_text(encoding="utf-8"))
+        values = {f["key"]: f.get("value") for part in ("operation", "load") for f in (have.get(part) or {}).get("fields", [])}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ["the file cannot be read"]
+    plain = lambda v: v.get("value") if isinstance(v, dict) and v.get("checked") else None if isinstance(v, dict) else v
+    out = []
+    for f in wanted["operation"]["fields"] + wanted["load"]["fields"]:
+        old, new = plain(values.get(f["key"])), plain(f["value"])
+        if old != new:
+            out.append(f"{f['key'].rsplit('.', 1)[-1]} {'unset' if old is None else old} (tuner: {new})")
+    # f16 is wanted by leaving the KV fields out, so a quantized value in the file is a difference too.
+    asked = {f["key"] for f in wanted["load"]["fields"]}
+    for k in "kv":
+        key = f"llm.load.llama.{k}CacheQuantizationType"
+        if key not in asked and plain(values.get(key)) not in (None, "f16"):
+            out.append(f"{k}CacheQuantizationType {plain(values[key])} (tuner: f16)")
+    return out
+
+def save_default(model_key, s, rules, home):
+    """LM Studio applies a model's saved default on `lms load`. Written only when there is none: a file the owner
+    already has is never changed. -> one line, or None when there is no LM Studio folder or no models-folder name."""
+    if not home or Path(model_key).is_absolute() or Path(model_key).is_file() or "/" not in model_key:
+        return None
+    p = Path(home) / ".internal" / "user-concrete-model-default-config" / (model_key + ".gguf.json")
+    if p.exists():
+        diff = default_differences(p, default_fields(s, rules))
+        return (f"KEPT  this model already has its own LM Studio defaults, which apply on load: {p}"
+                + (f"\nNOT APPLIED (change them in LM Studio if wanted): {'; '.join(diff)}" if diff else ""))
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(default_fields(s, rules), indent=2), encoding="utf-8")
+    return f"SAVED  threads, KV type and batch sizes as this model's LM Studio default (new file): {p}"
+
+
+def apply(model_key, s, rules=None, run=_run, lms=None, home=None):
     """Load through `lms load`; verify with `lms ps`. -> (ok, lines)."""
+    rules = rules or load_rules()
     lms = lms or find_lms()
     if not lms:
         return False, ["lms (LM Studio's command line) was not found: install it from LM Studio (Developer > lms) or put it on PATH"]
-    base = model_key.split("/")[-1].lower()
+    name = lms_name(run([lms, "ls", "--json"]), model_key, home or lmstudio_home())
+    names = {model_key.split("/")[-1].lower(), model_key.lower(), name.lower()}
     ps0 = run([lms, "ps"]) or ""
-    if base in ps0.lower() or model_key.lower() in ps0.lower():
+    if any(n in ps0.lower() for n in names):
         return True, ["ALREADY LOADED  lms ps lists it: never a second copy", ps0.strip()[:400]]
     help_text = run([lms, "load", "--help"])
     if not help_text:
         return False, [f"`{lms} load --help` printed nothing: flags are not guessed, nothing loaded"]
-    argv, skipped = build_load(model_key, s, help_text, rules)
+    argv, skipped = build_load(name, s, help_text, rules)
     lines = [f"RUN  lms load {' '.join(argv)}"] + ([f"NOT PASSED (this lms has no such flag): {', '.join(skipped)}"] if skipped else [])
+    try:
+        saved = save_default(model_key, s, rules, home or lmstudio_home())
+    except OSError as e:
+        saved = f"NOT SAVED  per-model default: {e}"
+    lines += [saved] if saved else []
     try:
         r = fkproc.run([lms, "load"] + argv, capture_output=True, text=True, timeout=1800, errors="replace")
     except (OSError, subprocess.SubprocessError) as e:
@@ -443,8 +532,7 @@ def apply(model_key, s, rules=None, run=_run, lms=None):
     if r.returncode != 0:
         return False, lines + [f"lms load exited {r.returncode}: {(r.stderr or r.stdout).strip()[:300]}"]
     ps = run([lms, "ps"])
-    base = model_key.split("/")[-1].lower()
-    ok = base in ps.lower() or model_key.lower() in ps.lower()
+    ok = any(n in ps.lower() for n in names)
     return ok, lines + [("VERIFIED  lms ps lists it" if ok else "NOT VERIFIED  lms ps does not list the model"), ps.strip()[:400]]
 
 

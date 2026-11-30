@@ -29,6 +29,8 @@ are asked for (or pass --provider / --thinking).
 from __future__ import annotations
 
 import argparse
+import tempfile
+import contextlib
 import collections
 import dataclasses
 import datetime as dt
@@ -808,13 +810,15 @@ def make_validate_hook(reg: Dict[str, Provider]):
     return hook
 
 
-def write_card_hook(card: HandoffCard) -> HandoffCard:
-    CARD_DIR.mkdir(parents=True, exist_ok=True)
-    jp, mp = CARD_DIR / f"{card.card_id}.json", CARD_DIR / f"{card.card_id}.md"
+def write_card_hook(card: HandoffCard, directory: Optional[Path] = None) -> HandoffCard:
+    keep = directory is None
+    directory = CARD_DIR if keep else directory
+    directory.mkdir(parents=True, exist_ok=True)
+    jp, mp = directory / f"{card.card_id}.json", directory / f"{card.card_id}.md"
     card.card_path = str(mp)
     jp.write_text(json.dumps({key: redact(value) if isinstance(value, str) else value for key, value in dataclasses.asdict(card).items()}, indent=2, ensure_ascii=False), encoding="utf-8")
     mp.write_text(card.to_markdown(), encoding="utf-8")
-    say(f"\n[CARD] {mp}\n       {jp}")
+    say(f"\n[CARD] {mp}\n       {jp}" if keep else "\n[DRY RUN] no card is kept")
     return card
 
 
@@ -1029,10 +1033,70 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--file", help="transcript text file ('-' = stdin), for web chats")
     ap.add_argument("--use-card", metavar="CARD.md", help="relaunch an existing (edited) card; skips extraction")
     ap.add_argument("--approve", action="store_true", help="launch for real (you, at the keyboard)")
-    ap.add_argument("--dry-run", action="store_true", help="preview only, never launch")
+    ap.add_argument("--dry-run", action="store_true", help="read-only preview: never launches, keeps no card")
     ap.add_argument("--json", action="store_true", help="machine-readable answer on stdout")
     ap.add_argument("--list", action="store_true", help="list recent sessions")
+    ap.add_argument("--day", help="filter --list to YYYY-MM-DD in local time")
+    ap.add_argument("--limit", type=int, default=0, help="maximum --list rows to return (0 = all)")
+    ap.add_argument("--offset", type=int, default=0, help="pagination offset for --list")
     return ap
+
+
+def _iter_opencode_sessions(project: Optional[str]) -> List[Dict[str, Any]]:
+    from .tokens import session_cost as sc
+
+    candidates = []
+    unified = HOME / ".gorilla-opencode" / "gorilla-opencode.db"
+    legacy = sc._opencode_data() / "gorilla-opencode.db"
+    for db in (unified, legacy):
+        if db.is_file() and all(db.resolve() != c.resolve() for c in candidates):
+            candidates.append(db)
+    rows: List[Dict[str, Any]] = []
+    seen_ids: set = set()
+    for db in candidates:
+        try:
+            con = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)
+        except sqlite3.Error:
+            continue
+        try:
+            cols = {r[1] for r in con.execute("PRAGMA table_info(sessions)")}
+            if "id" not in cols:
+                continue
+            proj_col = "started_in" if "started_in" in cols else "''"
+            upd_col = "updated_at" if "updated_at" in cols else "created_at" if "created_at" in cols else "0"
+            title_col = "title" if "title" in cols else "''"
+            for sid, title, cwd, updated in con.execute(
+                f"SELECT id, {title_col}, {proj_col}, {upd_col} FROM sessions ORDER BY {upd_col} DESC"
+            ):
+                if not sid or sid in seen_ids:
+                    continue
+                cwd_str = str(cwd or "")
+                title_str = str(title or "")
+                if project:
+                    pl = project.lower()
+                    norm_cwd = cwd_str.replace("\\", "/").rstrip("/").lower()
+                    base_cwd = norm_cwd.rsplit("/", 1)[-1] if norm_cwd else ""
+                    if pl not in norm_cwd and pl != base_cwd and pl not in title_str.lower():
+                        continue
+                ts = float(updated or 0)
+                if ts > 1e12:
+                    ts /= 1000.0
+                iso_ts = dt.datetime.fromtimestamp(ts, dt.timezone.utc).isoformat() if ts > 0 else ""
+                seen_ids.add(sid)
+                rows.append({
+                    "provider": "gorilla-opencode",
+                    "session": str(sid),
+                    "title": title_str,
+                    "project": tilde(cwd_str) if cwd_str else "",
+                    "path": tilde(str(db)),
+                    "last_activity": iso_ts,
+                    "_ts": ts,
+                })
+        except sqlite3.Error:
+            pass
+        finally:
+            con.close()
+    return rows
 
 
 def finish(res: Dict[str, Any], code: int) -> int:
@@ -1045,13 +1109,40 @@ def finish(res: Dict[str, Any], code: int) -> int:
 
 def _run(args: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
     if args.list:
-        rows = [{"provider": a, "session": session_id(p), "path": tilde(str(p)),
-                 "last_activity": dt.datetime.fromtimestamp(m, dt.timezone.utc).isoformat()}
-                for a, p, m in iter_session_files(args.project)]
+        rows: List[Dict[str, Any]] = [
+            {
+                "provider": a,
+                "session": session_id(p),
+                "path": tilde(str(p)),
+                "last_activity": dt.datetime.fromtimestamp(m, dt.timezone.utc).isoformat(),
+                "_ts": float(m),
+            }
+            for a, p, m in iter_session_files(args.project)
+        ]
+        rows.extend(_iter_opencode_sessions(args.project))
+        if args.provider:
+            want = {args.provider, "gorilla-opencode"} if args.provider == "opencode" else {args.provider}
+            rows = [r for r in rows if r["provider"] in want]
+        if getattr(args, "day", None):
+            want_day = str(args.day).strip()
+            filtered = []
+            for r in rows:
+                ts = r.get("_ts") or 0
+                if ts > 0 and dt.datetime.fromtimestamp(ts).strftime("%Y-%m-%d") == want_day:
+                    filtered.append(r)
+            rows = filtered
+        rows.sort(key=lambda r: (-float(r.get("_ts") or 0), r["provider"], r["session"]))
+        total = len(rows)
+        offset = max(0, int(getattr(args, "offset", 0) or 0))
+        limit = int(getattr(args, "limit", 0) or 0)
+        sliced = rows[offset : (offset + limit) if limit > 0 else None]
+        for r in sliced:
+            r.pop("_ts", None)
         if args.json:
-            return finish({"sessions": rows}, 0)
-        for row in rows:
-            print(row["last_activity"], row["provider"], row["session"], row["path"])
+            return finish({"sessions": sliced, "total": total, "offset": offset, "limit": limit or total}, 0)
+        for row in sliced:
+            extra = f"  [{row['project']}] {row['title']}" if row.get("title") or row.get("project") else ""
+            print(row["last_activity"], row["provider"], row["session"], row["path"] + extra)
         return 0
     if not (args.query or args.file or args.use_card):
         ap.error("give a session id / title / URL, or --file, or --use-card")
@@ -1089,13 +1180,22 @@ def _run(args: argparse.Namespace, ap: argparse.ArgumentParser) -> int:
     hooks.register("post_extract", redact_hook)
     hooks.register("policy_enforce", make_policy_hook(args, reg))
     hooks.register("validate", make_validate_hook(reg))
-    hooks.register("post_card_write", write_card_hook)
+    # A dry run is read-only: the card exists only long enough for the privacy scan to read it.
+    with (tempfile.TemporaryDirectory() if args.dry_run else contextlib.nullcontext()) as scratch:
+        hooks.register("post_card_write", lambda c: write_card_hook(c, Path(scratch) if scratch else None))
+        return _launch(args, reg, hooks, card, skip)
+
+
+def _launch(args: argparse.Namespace, reg: Dict[str, Provider], hooks: HookRegistry, card: HandoffCard,
+            skip: set) -> int:
     hooks.register("privacy_gate", privacy_gate_hook(args))
     hooks.register("pre_dispatch", approval_hook(args))
     for stage in STAGES:
         if stage not in skip:
             card = hooks.run(stage, card)
     res, code = dispatch(card, reg, args)
+    if args.dry_run and not args.use_card:
+        res.update(card=None, preview=card.to_markdown())
     return finish(res, code)
 
 

@@ -30,8 +30,6 @@ class Session:
     project: str = ""
     activity: object = None
     snapshot_bytes: int | None = None
-    project: str = ""
-    activity: object = None
 
 
 def connect(path):
@@ -221,6 +219,17 @@ def render(session, records=None):
     return "\n".join(lines)
 
 
+def name_antigravity(sessions):
+    """Antigravity keeps no title file: take it from the transcript, as select does."""
+    from .session_selection import evidence
+    for session in sessions:
+        if session.source in ("antigravity", "agy") and session.available and not session.title:
+            try:
+                evidence(session)
+            except (ValueError, KeyError, TypeError, AttributeError, OSError):
+                pass  # an unreadable transcript stays listed without a title
+            session.snapshot_bytes = None
+
 def publish(path, content):
     if path.suffix.lower() != ".md":
         raise ValueError("output must be a new .md file")
@@ -256,6 +265,7 @@ def main(argv=None):
             return session_selection.run(args)
         sessions = sorted(discover(args), key=lambda s: (s.source, s.sid, str(s.path)))
         if args.action == "find":
+            name_antigravity(sessions)
             for s in sessions:
                 query = args.query.casefold()
                 matched = query in f"{s.sid} {s.title}".casefold()
@@ -269,6 +279,7 @@ def main(argv=None):
         matches = [s for s in sessions if s.sid == args.id]
         if len(matches) != 1:
             raise ValueError(f"{len(matches)} matching sessions; use find and select one source and exact ID")
+        name_antigravity(matches)
         publish(args.out, render(matches[0]))
         print(f"Exported {args.out}")
         return 0
