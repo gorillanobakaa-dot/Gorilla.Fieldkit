@@ -46,6 +46,9 @@ def main(argv=None):
         i = argv.index("--settings")
         settings = Path(argv[i + 1])
         del argv[i:i + 2]
+    if argv in (["-h"], ["--help"]):
+        print(__doc__)
+        return 0
     if argv not in (["on"], ["off"], ["status"]):
         print(__doc__)
         return 2

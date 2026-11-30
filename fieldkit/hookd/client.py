@@ -107,8 +107,10 @@ def start_server(package_parent):
     """Best effort, detached: a second server cannot take the port and exits."""
     try:
         import subprocess
-        flags = {"creationflags": 0x00000008 | 0x00000200 | 0x08000000} if os.name == "nt" else {"start_new_session": True}
-        subprocess.Popen([sys.executable, "-m", "fieldkit.hookd.server"], cwd=package_parent, close_fds=True,
+
+        from fieldkit import proc as fkproc
+        flags = {"creationflags": 0x00000200 | 0x08000000} if os.name == "nt" else {"start_new_session": True}
+        fkproc.Popen([sys.executable, "-m", "fieldkit.hookd.server"], cwd=package_parent, close_fds=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
     except Exception:
         pass
