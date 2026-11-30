@@ -179,3 +179,31 @@ def test_no_fan_program_by_default_so_a_missing_tpfancontrol_never_blocks_a_buil
 def test_tpfancontrol_chosen_still_fails_closed(tmp_path):
     ok, _ = buildguard.fan_check(tmp_path / "missing.txt", platform="win32", local=TPF)
     assert not ok
+
+
+def test_only_a_fresh_unconfirmed_handback_stops_a_job(tmp_path):
+    def write(text, age=0.0):
+        p = tmp_path / "fan.txt"
+        p.write_text(text, encoding="ascii")
+        old = time.time() - age
+        os.utime(p, (old, old))
+        return p
+    lost = "ts=1;mode=5;fault=1;bios_verified=0;owner=unknown;fault_reason=readback"
+    assert "ownership unknown" in buildguard.fan_lost(write(lost))
+    assert buildguard.fan_lost(write(lost, age=120)) is None
+    assert buildguard.fan_lost(write("ts=1;mode=1;fault=1;bios_verified=1")) is None
+    assert buildguard.fan_lost(write("ts=1;mode=5;fault=0;bios_verified=0")) is None
+    assert buildguard.fan_lost(write("ts=1;mode=5;cpu=55")) is None
+    assert buildguard.fan_lost(tmp_path / "missing.txt") is None
+
+
+def test_the_fan_watch_stops_the_job_while_the_fan_has_no_owner():
+    import types
+    gov, kills, said, state = types.SimpleNamespace(verdict=None), [], [], {"why": None}
+    watch = buildguard.FanWatch(gov, lambda: kills.append(1), said.append, lost=lambda: state["why"])
+    watch.check()
+    assert not kills and gov.verdict is None
+    state["why"] = "fan ownership unknown: test"
+    watch.check()
+    watch.check()
+    assert len(kills) == 2 and len(said) == 1 and gov.verdict == state["why"]
