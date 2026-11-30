@@ -102,8 +102,7 @@ def test_find_and_export_name_antigravity_sessions(tmp_path, monkeypatch, capsys
     logs = tmp_path / ".gemini/antigravity/brain/one/.system_generated/logs"
     logs.mkdir(parents=True)
     (logs / "transcript.jsonl").write_text(json.dumps(
-        {"type": "USER_INPUT", "content": "<USER_REQUEST>Fix the fan curve</USER_REQUEST>"}) + "
-")
+        {"type": "USER_INPUT", "content": "<USER_REQUEST>Fix the fan curve</USER_REQUEST>"}) + "\n")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     assert review.main(["find", "fan curve", "--source", "antigravity"]) == 0
     assert "Fix the fan curve" in capsys.readouterr().out
