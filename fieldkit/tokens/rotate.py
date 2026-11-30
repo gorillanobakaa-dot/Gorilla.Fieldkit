@@ -989,6 +989,15 @@ def permanence_reasons(transcript):
         return []
 
 
+def _in_background(fn, *args):
+    """-> a future of fn(*args), run on one thread; the caller takes its result()."""
+    from concurrent.futures import ThreadPoolExecutor
+    pool = ThreadPoolExecutor(1)
+    fut = pool.submit(fn, *args)
+    pool.shutdown(wait=False)
+    return fut
+
+
 def stop_hook(stdin=None, state_fn=None, alive=None):
     """Claude Code Stop hook (`rotate --stop-hook`): stdin {transcript_path, stop_hook_active}. Prints
     {"decision":"block","reason":...} ONLY for a PR whose gh state is really OPEN with no ci-wait running. A state gh
@@ -996,6 +1005,9 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
     try:
         call = json.loads((stdin or sys.stdin).read() or "{}")
         tp = call.get("transcript_path")
+        early = None
+        if tp and not call.get("stop_hook_active") and not rotate_stop.permanent_zero(Path(tp).stem):
+            early = _in_background(permanence_reasons, str(tp))   # its git calls overlap the checks below (hook latency)
         if not call.get("stop_hook_active"):            # P9: jobs in flight and no keeper timer: a note for every session, Zero too
             from ..lifecycle import keeper
             warn = keeper.stop_guard()
@@ -1017,7 +1029,7 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
                 return "MERGED"                           # not proven open: no block, only a note
             return st
         a, p = sc.resolve(str(tp), [sc.ClaudeCode()])
-        lost = permanence_reasons(str(tp))                # work not yet permanent: blocks once (stop_hook_active never loops)
+        lost = early.result() if early else permanence_reasons(str(tp))   # not yet permanent: blocks once
         if a is None and not lost:
             return 0
         fails = list(lost)

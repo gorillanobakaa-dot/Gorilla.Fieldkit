@@ -46,8 +46,31 @@ STALE_HOURS = 2.0
 MAIN_NAMES = ("main", "master")
 
 
+# the reads scan_worktree always or almost always makes; none depends on another's answer
+AHEAD = (("rev-parse", "--abbrev-ref", "HEAD"),
+         ("status", "--porcelain=v1", "-uall", "--no-renames"),
+         ("rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"),
+         ("rev-list", "--count", "@{u}..HEAD"),
+         ("rev-parse", "--verify", "--quiet", "origin/main"),
+         ("merge-base", "--is-ancestor", "HEAD", "origin/main"))
+_ready = {}
+
+
+def _read_ahead(root):
+    """Run AHEAD at the same time, not one after another (the Stop hook waits on this); _git hands each answer out once."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(len(AHEAD)) as pool:
+        got = list(pool.map(lambda a: _run_git(root, a), AHEAD))
+    _ready.update({(str(root), a): out for a, out in zip(AHEAD, got)})
+
+
 def _git(root, *args, timeout=30):
     """-> stdout of a git command in root, or None when it failed."""
+    key = (str(root), args)
+    return _ready.pop(key) if key in _ready else _run_git(root, args, timeout)
+
+
+def _run_git(root, args, timeout=30):
     try:
         r = fkproc.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=timeout,
                            encoding="utf-8", errors="replace")
@@ -144,6 +167,38 @@ def worktrees(repo):
     return [r for r in roots if r.is_dir()] or [Path(repo)]
 
 
+def _common(root):
+    """-> the git directory a worktree root shares with its repository, read from the files (no subprocess), or None."""
+    dot = Path(root) / ".git"
+    try:
+        if dot.is_file():
+            text = dot.read_text(encoding="utf-8").strip()
+            if not text.startswith("gitdir:"):
+                return None
+            dot = Path(root) / text[7:].strip()
+            shared = dot / "commondir"
+            if shared.is_file():
+                dot = dot / shared.read_text(encoding="utf-8").strip()
+        return dot.resolve() if dot.is_dir() else None
+    except OSError:
+        return None
+
+
+def _candidates(repos, scope):
+    """-> the worktrees to look at. Without a session scope git lists every one. With it, only the touched roots that
+    belong to a known repository, matched from files: the Stop hook has no time for a `git worktree list` per repo."""
+    if scope is None:
+        for repo in repos:
+            yield from worktrees(repo)
+        return
+    if not scope:
+        return
+    for repo in repos:
+        common = _common(repo)
+        if common:
+            yield from (r for r in sorted(scope) if _common(r) == common)
+
+
 def _default_ref(root):
     for ref in ("origin/main", "origin/master"):
         if _git(root, "rev-parse", "--verify", "--quiet", ref) is not None:
@@ -190,6 +245,8 @@ def scan_worktree(root, edited=None, only_edited=False, now=None, gh=None, alive
     now = time.time() if now is None else now
     gh = gh or _gh_prs
     root = Path(root)
+    _ready.clear()                                        # an unused answer is never carried to a later scan
+    _read_ahead(root)
     branch = (_git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
     branch = "" if branch == "HEAD" else branch
     label = branch or "(detached)"
@@ -253,19 +310,18 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None):
     if session:
         roots_scope, edited = session_scope(session)
     found, seen = [], set()
-    for repo in sync.repos(extra=repos or ()):
-        for wt in worktrees(repo):
-            key = str(wt.resolve())
-            if key in seen:
-                continue
-            seen.add(key)
-            if roots_scope is not None and wt.resolve() not in roots_scope:
-                continue
-            only = roots_scope is not None and not _linked(wt)
-            try:
-                found += scan_worktree(wt, edited, only, now, gh, alive, parked)
-            except Exception:  # noqa: BLE001 - one broken worktree never hides the others
-                continue
+    for wt in _candidates(sync.repos(extra=repos or ()), roots_scope):
+        key = str(wt.resolve())
+        if key in seen:
+            continue
+        seen.add(key)
+        if roots_scope is not None and wt.resolve() not in roots_scope:
+            continue
+        only = roots_scope is not None and not _linked(wt)
+        try:
+            found += scan_worktree(wt, edited, only, now, gh, alive, parked)
+        except Exception:  # noqa: BLE001 - one broken worktree never hides the others
+            continue
     return found
 
 
