@@ -474,7 +474,7 @@ def test_every_ship_subcommand_is_classed_for_hard_line_1(nostop):
     # now fails here until someone decides which side it is on
     from fieldkit.method.ship import ACTIONS
     publishing = {"push", "merge", "release", "prune", "gh-release"}
-    reading = {"status", "sync", "commit", "audit", "tags", "release-ready", "ready", "train", "overlap", "freeze",
+    reading = {"status", "plan", "sync", "commit", "audit", "tags", "release-ready", "ready", "train", "overlap", "freeze",
                "unfreeze", "ci-wait", "update", "proof", "ci-record", "ci-local"}
     assert set(ACTIONS) == publishing | reading, set(ACTIONS) ^ (publishing | reading)
     for a in sorted(ACTIONS):
