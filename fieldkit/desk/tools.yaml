@@ -8015,7 +8015,7 @@ tools:
   e2e: {linux: e2e-ship-batch-run-linux, windows: e2e-ship-batch-run-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_batch.py", "${FIELDKIT}/tests/test_shard.py"]
   skill: skills/fieldkit-ship/SKILL.md
-  notes: "Use fieldkit ship batch before-pr --branches BRANCH ... for related local changes that have no PRs. The combined tree gets the ordinary protected checks in one PR. Use batch run for PRs that already exist and passed their own CI. Policy lives in fieldkit/method/batch.yaml. Mutation plan tests/batch_mutations.yaml."
+  notes: "Use fieldkit ship batch before-pr --branches BRANCH ... for related local changes that have no PRs; the normal path does it with ship push --auto --job NAME (--hold on each earlier branch). The combined tree gets the ordinary protected checks in one PR. Use batch run for PRs that already exist and passed their own CI. Policy lives in fieldkit/method/batch.yaml. Mutation plan tests/batch_mutations.yaml."
 
 - id: ship-batch-status
   title: "Batch merge (many PRs, one branch, one CI, one merge): The batch journal: what was collected, joined, left out and why, each CI result, the culprit and how it was found, what merged"

@@ -45,3 +45,13 @@
   - '    for t in sorted(tests, key=lambda t: (-weight[t], t)):'
   - '    for t in sorted(tests, key=lambda t: (weight[t], t)):'
   why: longest first, or the balance is worse
+- file: fieldkit/method/batch.py
+  swap:
+  - '                    branch = rec["branch"]'
+  - '                    pass'
+  why: a job retried after main moved keeps its batch PR, never a second CI run
+- file: fieldkit/method/batch.py
+  swap:
+  - '    if parked:                                         # a batch is never a way round TWO STRIKES'
+  - '    if False:'
+  why: a parked branch is not pushed through a batch

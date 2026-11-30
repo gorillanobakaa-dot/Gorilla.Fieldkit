@@ -259,6 +259,9 @@ def main(argv=None):
         sub.add_argument("--source", choices=SOURCES)
         sub.add_argument("--chatgpt", type=Path, help="downloaded ChatGPT export ZIP or conversations JSON")
         sub.add_argument("--database", type=Path, help="custom Gorilla OpenCode database")
+    # The top help lists every subcommand's options, so one --help shows the whole command (card check reads it).
+    parser.formatter_class = argparse.RawDescriptionHelpFormatter
+    parser.epilog = "".join(sub.format_usage() for sub in subs.choices.values())
     args = parser.parse_args(argv)
     try:
         if args.action in ("select", "guide"):

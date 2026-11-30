@@ -242,7 +242,7 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
     return dict(rep, ok=True, state="built", head=head, next=f"fieldkit ship batch run (opens one PR from {branch})")
 
 
-def before_pr(repo, branches, base="main", *, clone=train.clone_for, shipper=None, pol=None, gh=None):
+def before_pr(repo, branches, base="main", *, clone=train.clone_for, shipper=None, pol=None, gh=None, job=""):
     """Freeze local branch heads, then ship one combined tree using the normal protected PR path."""
     from .. import admission
     from . import ship
@@ -276,6 +276,13 @@ def before_pr(repo, branches, base="main", *, clone=train.clone_for, shipper=Non
         fingerprints = [base_head, *(m["head"] for m in members)]
         key = hashlib.sha256("\n".join(fingerprints).encode()).hexdigest()[:20]
         branch = f"night/batch-local-{key}"
+        if job:                                        # a retry keeps the job's batch PR, even after the base moved
+            heads = [m["head"] for m in members]
+            for rec in reversed(read_journal(repo)):
+                if (rec["kind"] == "prepared-before-pr" and rec.get("job") == job and rec.get("heads") == heads
+                        and mp.rev(work, f"refs/remotes/origin/{rec['branch']}^{{commit}}") == rec["head"]):
+                    branch = rec["branch"]
+                    break
         remote_head = mp.rev(work, f"refs/remotes/origin/{branch}^{{commit}}")
         if remote_head:
             if not any(r["kind"] == "prepared-before-pr" and r.get("branch") == branch and r.get("head") == remote_head
@@ -299,13 +306,44 @@ def before_pr(repo, branches, base="main", *, clone=train.clone_for, shipper=Non
         rows += [f"- `{m['branch']}` at `{m['head']}`" for m in result["members"]]
         rows += [f"- Left out `{m['source']}` ({m['why']})" for m in result["left"]]
         body.write_text("\n".join(rows) + "\n", encoding="utf-8")
-        journal(repo, "prepared-before-pr", branch=branch, head=result["head"], sources=branches)
+        journal(repo, "prepared-before-pr", branch=branch, head=result["head"], sources=branches, job=job,
+                heads=[m["head"] for m in members])
         shipped = (shipper or ship.auto)(work, base=base, title=f"Fieldkit batch of {len(result['members'])} changes",
                                          body_file=str(body))
         journal(repo, "before-pr", branch=branch, head=result["head"], sources=branches, ok=shipped.get("ok", False))
         return {**result, **shipped}
     finally:
         slot.release()
+
+
+def job_ship(repo, job, base="main", *, hold=False, title="", body_file="", normal=None, **kw):
+    """`ship push --auto --job NAME`: the branches the caller assigned to one job go out as ONE PR (fix plan for
+    extra CI runs, step 1). --hold records this branch as ready and pushes nothing; the same command without --hold
+    adds the current branch and ships them all. One branch alone takes the normal path."""
+    from . import ship, strikes
+
+    branch = mp._git(repo, "rev-parse", "--abbrev-ref", "HEAD", check=False).stdout.strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", job) or branch in ("", "HEAD", base):
+        raise RuntimeError("--job needs a plain name and a change branch checked out")
+    if hold:
+        journal(repo, "job-held", job=job, branch=branch)
+        return {"ok": True, "state": "held", "branch": branch, "said": f"{branch}: held for job {job}; nothing pushed",
+                "next": f"ready the job's other branches, then `fieldkit ship push --auto --job {job}` on the last one"}
+    held = [r["branch"] for r in read_journal(repo) if r["kind"] == "job-held" and r.get("job") == job]
+    names = [b for b in dict.fromkeys([*held, branch]) if mp.rev(repo, f"refs/heads/{b}^{{commit}}")]
+    parked = [b for b in names if strikes.parked_for(b)]
+    if parked:                                         # a batch is never a way round TWO STRIKES
+        raise RuntimeError(strikes.refusal(parked))
+    alone = normal or (lambda: ship.auto(repo, base, title, body_file))
+    if len(names) < 2:
+        return alone()
+    result = before_pr(repo, names, base, job=job, **kw)
+    if result.get("state") == "too-few-compatible":    # the held branches conflict: nothing was pushed yet
+        return dict(alone(), job=job, job_left_out=[b for b in names if b != branch])
+    left = [m["source"] for m in result.get("left", [])]
+    if left:
+        result["said"] = f"{result.get('said', '')}; left out of job {job}: {', '.join(left)} (ship each on its own)"
+    return result
 
 
 # -- selection: what the batch's CI runs -------------------------------------------------------------------------------
