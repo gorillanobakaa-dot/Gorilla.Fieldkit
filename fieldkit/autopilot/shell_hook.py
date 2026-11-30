@@ -1,10 +1,10 @@
-# Version: 1.0.0 · updated 26-11-22-18-10
+# Version: 1.1.0 · updated 26-11-30-21-00
 """The hard lines in front of every shell command of Gorilla OpenCode and Kiro (FIX-PLAN F0.4, finding 3.1).
 
 Claude Code has claude_hook.py. The other agents had no door: a Qwen run in Gorilla OpenCode created a release, moved
 a tag and forced a push because nothing called `hardlines`. This is the same decision, from the same file, for any
 agent that can run a command before a shell tool: it reads the call (Kiro / Claude-style JSON on stdin, or
-`--command CMD`), asks hardlines.decide, and exits 2 with the reason on stderr for a deny (the code Kiro's preToolUse
+`--command CMD`), asks hardlines.decide and the tool router's search routes, and exits 2 with the reason on stderr for a deny (the code Kiro's preToolUse
 hook and an OpenCode plugin both treat as "block"). Anything else exits 0. A crash denies (fail closed).
 
   python -m fieldkit.autopilot.shell_hook [--command CMD]        the hook itself
@@ -16,9 +16,19 @@ import sys
 SHELL_TOOLS = {"bash", "execute_bash", "shell", "run_command", "powershell", "execute_powershell", "terminal"}
 
 
+#: P44: the tool router's search routes, enforced at this boundary too (its other routes stay Claude Code's teaching)
+SEARCH_ROUTES = {"recursive-file-search", "text-search-in-tree", "folder-size", "static-file-read"}
+
+
 def verdict(command, cwd=None, tool="Bash"):
-    from fieldkit.autopilot import hardlines
-    return hardlines.decide(tool, {"command": command}, cwd=cwd)
+    from fieldkit.autopilot import hardlines, toolrouter
+    decision, why = hardlines.decide(tool, {"command": command}, cwd=cwd)
+    if decision == "deny":
+        return decision, why
+    routed = toolrouter.route(command, cwd or "", tool)
+    if routed and routed["route"] in SEARCH_ROUTES:
+        return "deny", toolrouter.message(routed)
+    return decision, why
 
 
 def config(agent, python="python"):
