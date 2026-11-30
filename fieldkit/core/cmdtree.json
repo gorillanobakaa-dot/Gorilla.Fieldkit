@@ -6235,6 +6235,7 @@
    "f": {
     "--file": 1,
     "--help": 0,
+    "--hook": 0,
     "--max-bytes": 1,
     "--max-lines": 1,
     "-h": 0

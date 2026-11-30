@@ -7016,6 +7016,7 @@ tools:
     - {name: max_lines, flag: --max-lines, type: str, required: false, help: "default 120"}
     - {name: max_bytes, flag: --max-bytes, type: str, required: false, help: "default 8000"}
     - {name: command, flag: --, type: list, required: false, help: "the command and its arguments"}
+    - {name: hook, flag: --hook, type: flag, required: false, help: "Claude Code PostToolUse hook for Bash: shortens only what the model sees"}
   effects: [processes, writes-files]
   safety: irreversible
   output: own
@@ -7023,7 +7024,7 @@ tools:
   platforms: [windows, linux, darwin]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tokens_trim.py"]
   skill: skills/fieldkit-token-audit/SKILL.md
-  notes: "Row 41, the trimming core of the owner's tokenguard kit. No hooks, no settings changed, no network of its own. Full logs: $FIELDKIT_TRIM_DIR or ~/.fieldkit/trim, 200 files reused oldest first; local only, they may hold what the command printed."
+  notes: "Row 41, the trimming core of the owner's tokenguard kit. Changes no settings itself and has no network. As a PostToolUse(Bash) hook (--hook) it replaces long results with the trimmed view; '# trim:raw' on the first line skips one command. Full logs: $FIELDKIT_TRIM_DIR or ~/.fieldkit/trim, 200 files reused oldest first; local only, they may hold what the command printed."
 
 - id: token-audit
   title: "Where the tokens of Claude Code sessions went - API calls, context sent per call (average, peak, 100k bands), cache reads and writes, tools used most, text injected by the harness's own hooks, and the API-credit dollars"
