@@ -15,6 +15,9 @@ vars:
   # the Windows working tree is checked out with CRLF (core.autocrlf=true) although .gitattributes says LF, so the
   # build stage refuses it: build from a clean clone of HEAD instead (2026-11-01)
   git_ref: HEAD
+  # the helpers are git-ignored: a build of another checkout (a release worktree) has none, so seed them from the
+  # main module's embed folder too (only names pinned in embed_sums are taken, every byte is checked against the pins)
+  embed_seed: "${HOME}/gorilla-toolbox-build/out/windows-x86_64,${DOCUMENTS}/Gorilla.Opencode/internal/toolbox/bin/windows-amd64"
 sources:
   - {id: src, git: "{src}", track: tree}
 config:
