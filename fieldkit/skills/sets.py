@@ -1,14 +1,15 @@
-"""fieldkit skills sets: a skill set per project, as data (fieldkit/skills/skillsets.yaml), written into Claude Code's
-own skillOverrides setting, plus the user settings this machine never uses (O1).
+"""fieldkit skills sets: skills load on demand (fieldkit/skills/skillsets.yaml), written into Claude Code's own
+skillOverrides setting, plus the user settings this machine never uses (O1; owner 2026-11-30).
 
     fieldkit skills sets              what would change, changing nothing (exit 1 when something would)
     fieldkit skills sets --apply      write it
+    fieldkit skills sets --check      has any agent's startup list grown back? (exit 3; fieldkit skills check)
     fieldkit skills sets --json
 
 Writes only these keys: skillOverrides, permissions.deny (adds, never removes) and the keys under user_settings in
-~/.claude/settings.json; skillOverrides in <project>/.claude/settings.local.json. Overrides the data does not name
-are kept. The hooks section is never touched: a write that would change its text is refused. A project's
-settings.local.json is kept out of git through the repository's .git/info/exclude (local, never published).
+~/.claude/settings.json; in <project>/.claude/settings.local.json it removes the "on" overrides. Overrides the data
+does not name are kept. The hooks section is never touched: a write that would change its text is refused. A
+project's settings.local.json is kept out of git through the repository's .git/info/exclude (local, never published).
 """
 import json
 import os
@@ -33,15 +34,12 @@ def own_skills():
     return [s.name for s in _installer().sources()[0]]
 
 
-def user_overrides(data, own):
-    """{skill: outside state} for every known skill not in `everywhere`."""
-    keep = set(data.get("everywhere") or [])
+def user_overrides(data, own, used=()):
+    """{skill: state} for every known skill: the outside state, `on` when always_full or used in the window."""
+    full = set(data.get("always_full") or []) | set(used)
+    outside = data.get("outside", "name-only")
     known = list(dict.fromkeys(list(own) + list(data.get("others") or [])))
-    return {s: data.get("outside", "user-invocable-only") for s in known if s not in keep}
-
-
-def project_overrides(data, name):
-    return {s: "on" for s in (data.get("projects") or {}).get(name) or []}
+    return {s: "on" if s in full else outside for s in known}
 
 
 def find_projects(data, home=None):
@@ -83,12 +81,12 @@ def _dump(d, raw):
     return text + (nl if raw.endswith(("\n",)) or not raw else "")
 
 
-def merged_user(cur, data, own):
+def merged_user(cur, data, own, used=()):
     new = json.loads(json.dumps(cur))
     for k, v in (data.get("user_settings") or {}).items():
         new[k] = v
     ov = dict(new.get("skillOverrides") or {})
-    ov.update(user_overrides(data, own))
+    ov.update(user_overrides(data, own, used))
     new["skillOverrides"] = ov
     deny = list((new.get("permissions") or {}).get("deny") or [])
     deny += [t for t in data.get("deny_tools") or [] if t not in deny]
@@ -97,11 +95,11 @@ def merged_user(cur, data, own):
     return new
 
 
-def merged_project(cur, data, name):
+def merged_project(cur):
+    """A project's settings without the "on" entries that would bring full descriptions back."""
     new = json.loads(json.dumps(cur))
-    ov = dict(new.get("skillOverrides") or {})
-    ov.update(project_overrides(data, name))
-    new["skillOverrides"] = ov
+    if "skillOverrides" in new:
+        new["skillOverrides"] = {k: v for k, v in (new["skillOverrides"] or {}).items() if v != "on"}
     return new
 
 
@@ -123,18 +121,27 @@ def _exclude(folder):
     return f"added to {ex}"
 
 
-def plan(data, home=None, own=None):
+def installed(home):
+    root = Path(home) / ".claude" / "skills"
+    return sorted(p.parent.name for p in root.rglob("SKILL.md")) if root.is_dir() else []
+
+
+def plan(data, home=None, own=None, used=None):
     """[(path, current dict, new dict, raw text)] for every settings file the data covers on this machine."""
     home = Path(home or Path.home())
-    own = own_skills() if own is None else own
+    own = list(dict.fromkeys(own_skills() + installed(home))) if own is None else own
+    if used is None:
+        from .ondemand import recent
+        used = recent(data.get("window_minutes"), home)
     out = []
     user = home / ".claude" / "settings.json"
     cur, raw = _read(user)
-    out.append((user, cur, merged_user(cur, data, own), raw))
-    for name, folder in find_projects(data, home).items():
+    out.append((user, cur, merged_user(cur, data, own, used), raw))
+    for _, folder in find_projects(data, home).items():
         f = folder / ".claude" / "settings.local.json"
         cur, raw = _read(f)
-        out.append((f, cur, merged_project(cur, data, name), raw))
+        if raw:
+            out.append((f, cur, merged_project(cur), raw))
     return out
 
 
@@ -184,10 +191,15 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="fieldkit skills sets", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--apply", action="store_true", help="write the settings")
+    p.add_argument("--check", action="store_true", help="has any agent's startup list grown back? (exit 3)")
     p.add_argument("--json", action="store_true")
     p.add_argument("--data", default=str(DATA), help=argparse.SUPPRESS)
     p.add_argument("--home", help=argparse.SUPPRESS)
     a = p.parse_args(argv)
+    if a.check:
+        from . import ondemand
+        return ondemand.main(["check", "--data", a.data] + (["--home", a.home] if a.home else [])
+                             + (["--json"] if a.json else []))
     rows = plan(load(a.data), home=a.home)
     pending = [(path, changes(cur, new)) for path, cur, new, _ in rows if cur != new]
     done = apply(rows) if a.apply else []

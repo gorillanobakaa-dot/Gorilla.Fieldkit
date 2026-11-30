@@ -24,6 +24,18 @@ Run by the Rust `agy-tools` binary, built from source: `fieldkit emerge run agy-
 no slow fallback. `doors` lists remote URLs (each is a door) and fails on a legacy `/sse` endpoint, plain http or a
 missing binary.
 
+## Skills on demand
+
+Agents do not list full descriptions at startup (`fieldkit/skills/skillsets.yaml`).
+
+```
+fieldkit skills find WORDS        one line per matching skill
+fieldkit skills load NAME         the full SKILL.md
+fieldkit skills sets [--apply]    Claude Code: names only, except skills used in the window
+fieldkit skills check             has a startup list grown back? exit 3
+python install_skills.py          other agents: the one stub skill; older full copies go to the recycle bin
+```
+
 ## Check a skill (do this before every commit that touches one)
 
 ```

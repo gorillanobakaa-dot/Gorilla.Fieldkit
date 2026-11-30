@@ -23,6 +23,8 @@ platforms read it. A skill is prose a model may skip; this tool runs the same ev
     fieldkit skills sets [--apply]
         a skill set per project (fieldkit/skills/skillsets.yaml) written into Claude Code's skillOverrides, plus the
         user settings this machine never uses (fieldkit/skills/sets.py)
+    fieldkit skills find WORDS | load NAME | check
+        skills read when needed instead of listed at startup (fieldkit/skills/ondemand.py)
     fieldkit skills package | benchmark | eval ...
         the adopted skill-creator's scripts as commands (fieldkit/skills/adopted.py)
 
@@ -303,6 +305,9 @@ def main(argv=None):
     if argv[:1] and argv[0] in PASS_THROUGH:      # the adopted skill-creator scripts parse their own arguments
         from . import adopted
         return getattr(adopted, PASS_THROUGH[argv[0]])(argv[1:])
+    if argv[:1] and argv[0] in ("find", "load", "check"):   # skills on demand (owner, 2026-11-30)
+        from . import ondemand
+        return ondemand.main(argv)
     if argv[:1] == ["sets"]:                       # a skill set per project, as data (O1)
         from . import sets
         return sets.main(argv[1:])

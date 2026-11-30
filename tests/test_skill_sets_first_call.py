@@ -9,8 +9,8 @@ import pytest
 from fieldkit.skills import sets
 from fieldkit.tokens import first_call as fc
 
-DATA = {"outside": "user-invocable-only", "roots": ["~/Documents"],
-        "everywhere": ["fieldkit-tools"], "projects": {"Proj": ["fieldkit-x", "mcp-builder"], "Gone": ["fieldkit-y"]},
+DATA = {"outside": "name-only", "roots": ["~/Documents"],
+        "always_full": ["fieldkit-tools"], "projects": {"Proj": ["fieldkit-x", "mcp-builder"], "Gone": ["fieldkit-y"]},
         "others": ["mcp-builder", "anthropic-skills:docx"], "user_settings": {"disableClaudeAiConnectors": True},
         "deny_tools": ["NotebookEdit", "Artifact"]}
 
@@ -31,27 +31,30 @@ def home(tmp_path):
     return tmp_path
 
 
-def test_user_settings_get_the_outside_state_and_a_project_its_own_set(home):
-    rows = sets.plan(DATA, home=home, own=["fieldkit-tools", "fieldkit-x", "fieldkit-y"])
+def test_user_settings_get_name_only_and_a_project_loses_its_full_set(home):
+    rows = sets.plan(DATA, home=home, own=["fieldkit-tools", "fieldkit-x", "fieldkit-y"], used={"fieldkit-y"})
     assert [r[0] for r in rows] == [home / ".claude" / "settings.json",
                                     home / "Documents" / "Proj" / ".claude" / "settings.local.json"]
     done = sets.apply(rows)
-    assert [w.split(";")[0] for _, w in done] == ["written", "written"]
+    assert [w.split(";")[0] for _, w in done] == ["written", "current"]
     user = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
-    assert user["skillOverrides"] == {s: "user-invocable-only" for s in
-                                      ("fieldkit-x", "fieldkit-y", "mcp-builder", "anthropic-skills:docx")}
-    assert "fieldkit-tools" not in user["skillOverrides"]                        # everywhere: left on
+    assert user["skillOverrides"] == {"fieldkit-tools": "on", "fieldkit-y": "on", "fieldkit-x": "name-only",
+                                      "mcp-builder": "name-only", "anthropic-skills:docx": "name-only"}
     assert user["permissions"]["deny"] == ["Artifact", "NotebookEdit"]           # added once, nothing removed
     assert user["disableClaudeAiConnectors"] is True
     raw = (home / ".claude" / "settings.json").read_bytes().decode()
     assert sets._hooks_text(raw) == sets._hooks_text(SETTINGS)                   # the hooks text, byte for byte
     assert "\r\n" in raw and not raw.endswith("\n")                              # the file's own style
-    proj = json.loads((home / "Documents" / "Proj" / ".claude" / "settings.local.json").read_text(encoding="utf-8"))
-    assert proj == {"skillOverrides": {"mine": "off", "fieldkit-x": "on", "mcp-builder": "on"}, "x": 1}
-    ignored = subprocess.run(["git", "-C", str(home / "Documents" / "Proj"), "check-ignore", "-q",
-                              ".claude/settings.local.json"])
+    assert all(w == "current" for _, w in sets.apply(sets.plan(DATA, home=home, own=["fieldkit-x"], used=set())))
+
+
+def test_a_project_set_that_was_on_is_removed(home):
+    f = home / "Documents" / "Proj" / ".claude" / "settings.local.json"
+    f.write_text('{"skillOverrides": {"mine": "off", "fieldkit-x": "on"}, "x": 1}', encoding="utf-8")
+    sets.apply(sets.plan(DATA, home=home, own=[], used=set()))
+    assert json.loads(f.read_text(encoding="utf-8")) == {"skillOverrides": {"mine": "off"}, "x": 1}
+    ignored = subprocess.run(["git", "-C", str(f.parent.parent), "check-ignore", "-q", ".claude/settings.local.json"])
     assert ignored.returncode == 0                                               # kept out of git
-    assert all(w == "current" for _, w in sets.apply(sets.plan(DATA, home=home, own=["fieldkit-x"])))
 
 
 def test_a_write_that_would_change_the_hooks_text_is_refused(home):
@@ -72,11 +75,9 @@ def test_dry_run_changes_nothing_and_says_what_would(home, tmp_path, capsys):
 
 def test_the_real_data_is_consistent():
     d = sets.load()
-    assert d["outside"] in ("on", "name-only", "user-invocable-only", "off")
-    every = set(d["everywhere"])
-    for name, skills in d["projects"].items():
-        assert not every & set(skills), name                                     # a project set adds, never repeats
-    assert "Fieldkit" in d["projects"] and "Gorilla.firefox" in d["projects"]
+    assert d["outside"] == "name-only" and d["window_minutes"] <= 120
+    assert d["stub"] in d["always_full"]
+    assert "Fieldkit" in d["projects"]
 
 
 def _stream(tokens, skills=("a", "b"), usd=0.1):
