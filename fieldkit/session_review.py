@@ -10,6 +10,7 @@ import re
 import sqlite3
 import sys
 import tempfile
+from urllib.parse import unquote, urlsplit
 import zipfile
 
 from .capture.store import redact, redact_text
@@ -36,6 +37,56 @@ def connect(path):
     return closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True))
 
 
+def _pb_strings(data, number):
+    """Length-delimited fields `number` of one protobuf message; stops at anything it cannot read."""
+    i = 0
+
+    def varint():
+        nonlocal i
+        value = shift = 0
+        while True:
+            byte = data[i]
+            i += 1
+            value |= (byte & 127) << shift
+            shift += 7
+            if byte < 128:
+                return value
+
+    try:
+        while i < len(data):
+            tag = varint()
+            wire = tag & 7
+            if wire == 2:
+                size = varint()
+                if tag >> 3 == number:
+                    yield data[i:i + size]
+                i += size
+            elif wire == 0:
+                varint()
+            elif wire in (1, 5):
+                i += 8 if wire == 1 else 4
+            else:
+                return
+    except IndexError:
+        return
+
+
+def db_workspace(path):
+    """The workspace folder Antigravity stored in a conversation .db (read-only), else ""."""
+    try:
+        with connect(path) as con:
+            row = con.execute("SELECT data FROM trajectory_metadata_blob WHERE id='main'").fetchone()
+    except (sqlite3.Error, OSError, ValueError):
+        return ""
+    for workspace in _pb_strings(bytes(row[0]) if row and row[0] else b"", 1):
+        for uri in _pb_strings(workspace, 1):
+            text = uri.decode("utf-8", "replace")
+            if text.startswith("file://"):
+                local = unquote(urlsplit(text).path)
+                return local[1:] if re.match(r"/[A-Za-z]:", local) else local
+    return ""
+
+
 def antigravity(home):
     stores = [(name, home / ".gemini" / folder) for name, folder in (
         ("antigravity", "antigravity"), ("antigravity", "antigravity-ide"), ("agy", "antigravity-cli"))]
@@ -56,7 +107,9 @@ def antigravity(home):
                 inventory.setdefault((source, file.stem), file)
     for source, sid in sorted(inventory.keys() | transcripts.keys()):
         match = transcripts.get((source, sid))
-        yield Session(source, sid, match[1] if match else inventory[source, sid], available=bool(match))
+        db = inventory.get((source, sid))
+        yield Session(source, sid, match[1] if match else db, available=bool(match),
+                      project=db_workspace(db) if db is not None and db.suffix == ".db" else "")
 
 
 def chat_sessions(path):

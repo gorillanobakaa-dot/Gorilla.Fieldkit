@@ -109,3 +109,22 @@ def test_find_and_export_name_antigravity_sessions(tmp_path, monkeypatch, capsys
     out = tmp_path / "named.md"
     assert review.main(["export", "one", "--source", "antigravity", "--out", str(out)]) == 0
     assert out.read_text(encoding="utf-8").startswith("# Fix the fan curve")
+
+
+def test_native_only_session_reports_the_workspace_from_its_db(tmp_path):
+    def field(number, payload):
+        return bytes([number << 3 | 2, len(payload)]) + payload
+
+    root = tmp_path / ".gemini/antigravity-cli/conversations"
+    root.mkdir(parents=True)
+    con = sqlite3.connect(root / "demo.db")
+    con.execute("CREATE TABLE trajectory_metadata_blob (id text, data blob)")
+    uri = b"file:///c:/work/My%20Project"
+    con.execute("INSERT INTO trajectory_metadata_blob VALUES ('main', ?)", (field(1, field(1, uri)),))
+    con.commit()
+    con.close()
+    (root / "broken.db").write_bytes(b"not a database")
+    sessions = {s.sid: s for s in review.antigravity(tmp_path)}
+    assert sessions["demo"].project == "c:/work/My Project" and not sessions["demo"].available
+    assert sessions["broken"].project == ""
+

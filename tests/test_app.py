@@ -175,6 +175,19 @@ def test_start_real_harmless_program(tmp_path):
             p.wait()
 
 
+def test_start_reports_its_own_child_before_another_new_process_of_the_same_exe():
+    exe = "/usr/bin/thing"
+    table = [[(1, "init", "")], [(1, "init", ""), (40, "thing", exe), (50, "thing", exe)]]
+
+    class P:
+        pid = 50
+    m = match("exe", exe)
+    m["name"] = "thing"
+    r = S.start(m, osname="linux", popen=lambda argv, **k: P(), procs=lambda: table.pop(0), sleep=lambda s: None,
+                is_elevated=lambda o: False, which=lambda n: None)
+    assert r["ok"] and r["pid"] == 50 and r["pids"] == [50, 40]
+
+
 def test_link_start_app_allowlist():
     started = []
     row = {"name": "TPFanControl", "path": "C:/f.exe", "score": 2, "launch": {"kind": "exe", "target": "C:/f.exe"},

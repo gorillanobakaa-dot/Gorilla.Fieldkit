@@ -283,6 +283,8 @@ def main(argv):
                     print(f"ci-tests: REFUSED - {err}")
                     return 1
                 record["durations"] = found
+                if found.get("estimated"):
+                    print(f"::warning::durations estimated: {found['estimated']}")
                 if found.get("degraded"):
                     print(f"::warning::durations degraded: {found['degraded']}")
                 print("ci-tests:", ciplan.explain(found))

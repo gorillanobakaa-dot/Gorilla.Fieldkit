@@ -152,8 +152,8 @@ def start(match, args=(), osname=None, popen=fkproc.Popen, startfile=None, procs
            (F.norm(os.path.splitext(n or "")[0]) in stems or (e and (match["launch"]["kind"] == "exe" or match.get("exe"))
                                                               and os.path.normcase(e) in {os.path.normcase(x) for x in exes if x}))]
     pids = [x[0] for x in new]
-    if direct and pid in alive and pid not in pids:
-        pids.insert(0, pid)
+    if direct and pid in alive:                                 # our own child first: another new process may share the exe
+        pids = [pid, *(x for x in pids if x != pid)]
     if pids:
         return {**base, "ok": True, "pid": pids[0], "pids": pids, "verified": True,
                 "why": f"running after {wait} s (PID {', '.join(map(str, pids[:4]))})"}
