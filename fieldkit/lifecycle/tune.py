@@ -341,6 +341,7 @@ def decide(host, info, rules=None, wanted_ctx=None):
         warn.append("running on battery: the system may throttle the CPU and lower tokens per second; plug in the charger before measuring or running a long job")
     s = {"context": ctx, "threads": pick_threads(host, r), "gpu": gpu, "kv_cache": kv_type,
          "flash_attention": bool(r["flash_attention"]), "mtp": mtp, "ttl": int(r["ttl_seconds"]),
+         "experts_used": info.get("experts_used") or 0, "fits_ram": weights * (1 - gpu) + kvq <= host["ram_free_gb"],
          "kv_gb": round(kvq, 2), "weights_gb": round(weights, 2), "expected_ram_gb": round(weights * (1 - gpu) + kvq, 1)}
     why = {"context": ctx_why, "threads": f"{s['threads']} performance cores of {host['cpu']['logical']} logical (efficiency cores slow a memory-bound decode)"
            if host["cpu"].get("efficiency") else f"{s['threads']} physical cores",
@@ -462,13 +463,19 @@ def default_fields(s, rules):
     b = rules["batch"]
     load = [("llm.load.llama.cpuThreadPoolSize", s["threads"]), ("llm.load.llama.flashAttention", s["flash_attention"]),
             ("llm.load.llama.evalBatchSize", b["eval"]), ("llm.load.llama.physicalBatchSize", b["physical"])]
+    v = rules["serving"]
+    # mlock on a model that does not fit would starve the machine, so keep-in-memory follows the fit.
+    load += [("llm.load.numParallelSessions", v["parallel"]), ("llm.load.useUnifiedKvCache", v["unified_kv"]),
+             ("llm.load.llama.tryMmap", v["mmap"]), ("llm.load.llama.keepModelInMemory", v["keep_in_memory"] and s["fits_ram"])]
+    if s["gpu"] == 0:
+        load.append(("llm.load.offloadKVCacheToGpu", False))
     if s["kv_cache"] != "f16":
         load += [(f"llm.load.llama.{k}CacheQuantizationType", {"checked": True, "value": s["kv_cache"]}) for k in "kv"]
     pack = lambda rows: {"fields": [{"key": k, "value": v} for k, v in rows]}
     return {"preset": "", "operation": pack([("llm.prediction.llama.cpuThreads", s["threads"])]), "load": pack(load)}
 
 
-def default_differences(path, wanted):
+def default_differences(path, wanted, experts_used=0):
     """What the owner's default file holds where it differs from the tuner (no field = LM Studio's own value)."""
     try:
         have = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -487,6 +494,10 @@ def default_differences(path, wanted):
         key = f"llm.load.llama.{k}CacheQuantizationType"
         if key not in asked and plain(values.get(key)) not in (None, "f16"):
             out.append(f"{k}CacheQuantizationType {plain(values[key])} (tuner: f16)")
+    # Never written: the model's trained value is LM Studio's own. A changed slider runs more or fewer experts per token.
+    n = plain(values.get("llm.load.numExperts"))
+    if experts_used and n not in (None, experts_used):
+        out.append(f"numExperts {n} (the model's native: {experts_used}; LM Studio's 'Number of Experts' slider)")
     return out
 
 def save_default(model_key, s, rules, home):
@@ -496,7 +507,7 @@ def save_default(model_key, s, rules, home):
         return None
     p = Path(home) / ".internal" / "user-concrete-model-default-config" / (model_key + ".gguf.json")
     if p.exists():
-        diff = default_differences(p, default_fields(s, rules))
+        diff = default_differences(p, default_fields(s, rules), s["experts_used"])
         return (f"KEPT  this model already has its own LM Studio defaults, which apply on load: {p}"
                 + (f"\nNOT APPLIED (change them in LM Studio if wanted): {'; '.join(diff)}" if diff else ""))
     p.parent.mkdir(parents=True, exist_ok=True)

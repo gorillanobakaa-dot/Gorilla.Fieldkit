@@ -24,6 +24,8 @@ ttl_seconds: 3600
 # lms load flag per setting; a flag the installed `lms load --help` does not print is NOT passed (never guessed)
 # llama.cpp batch sizes, saved in the model's LM Studio default (lms load has no flag for them).
 batch: {eval: 2048, physical: 512}
+# One user, one request at a time, mapped from disk and (when it fits in free RAM) locked there.
+serving: {parallel: 1, unified_kv: true, mmap: true, keep_in_memory: true}
 lms_flags:
   context: ["--context-length"]
   gpu: ["--gpu"]

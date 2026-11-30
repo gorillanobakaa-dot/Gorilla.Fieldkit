@@ -212,6 +212,18 @@ def test_a_kept_default_says_which_values_differ(tmp_path):
     d["load"]["fields"].append({"key": "llm.load.llama.kCacheQuantizationType", "value": {"checked": True, "value": "q8_0"}})
     p.write_text(json.dumps(d), encoding="utf-8")
     assert "kCacheQuantizationType q8_0 (tuner: f16)" in t.save_default("pub/repo/m", s, R, tmp_path)
+    d["load"]["fields"].append({"key": "llm.load.numExperts", "value": 21})
+    p.write_text(json.dumps(d), encoding="utf-8")
+    assert "numExperts 21 (the model's native: 8" in t.save_default("pub/repo/m", dict(s, experts_used=8), R, tmp_path)
+    assert "numExperts" not in t.save_default("pub/repo/m", dict(s, experts_used=21), R, tmp_path)
+
+
+def test_the_default_serves_one_request_and_locks_memory_only_when_the_model_fits():
+    for free, fits in ((50.0, True), (10.0, False)):
+        s = t.decide(host(ram_free_gb=free), info())["settings"]
+        load = {f["key"]: f["value"] for f in t.default_fields(s, R)["load"]["fields"]}
+        assert load["llm.load.numParallelSessions"] == 1 and load["llm.load.llama.tryMmap"] is True
+        assert load["llm.load.llama.keepModelInMemory"] is fits and load["llm.load.offloadKVCacheToGpu"] is False
 
 
 def test_lms_is_given_its_own_model_key_not_the_file_path():
