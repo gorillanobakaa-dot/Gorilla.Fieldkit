@@ -1906,6 +1906,8 @@ def build_parser():
                         help="why a local model is slow: LM Studio's server log per request, Vulkan device lost "
                              "and its fix (fieldkit lmstudio-log)")
     lm.add_argument("args", nargs=argparse.REMAINDER)
+    sub.add_parser("hookd", add_help=False,
+                   help="the resident hook server: switch Claude Code's hooks to it, or back (fieldkit hookd on|off|status)")
     hg = sub.add_parser("hog", add_help=False,
                         help="the resource watchdog: RAM, idle local models, leaks, orphans, pinned CPU, heat, disk; "
                              "check, act, watch every 5 min (fieldkit hog)")
@@ -3384,6 +3386,9 @@ def main(argv=None):
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])
+    if args[:1] == ["hookd"]:                         # fieldkit/hookd/switch.py
+        from .hookd import switch
+        return switch.main(args[1:])
     if args[:1] == ["hog"]:                           # the resource watchdog has its own parser (fieldkit/hog)
         from . import hog
         return hog.main(args[1:])
