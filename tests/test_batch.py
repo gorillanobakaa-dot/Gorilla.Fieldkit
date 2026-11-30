@@ -447,5 +447,6 @@ def test_job_with_one_branch_takes_the_normal_path_and_a_parked_one_is_refused(w
     job_branches(repo, ("feat/a", "a.txt", None))
     assert batch.job_ship(repo, "j2", normal=lambda: {"ok": True, "state": "normal"})["state"] == "normal"
     monkeypatch.setattr(strikes, "parked_for", lambda branch: {"why": "two strikes"})
+    monkeypatch.setattr(strikes, "refusal", lambda branches: f"{branches} parked")
     with pytest.raises(RuntimeError):
         batch.job_ship(repo, "j2", normal=lambda: {"ok": True})
