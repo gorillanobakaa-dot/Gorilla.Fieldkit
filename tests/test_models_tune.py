@@ -207,6 +207,11 @@ def test_a_kept_default_says_which_values_differ(tmp_path):
     other = dict(s, threads=s["threads"] + 8)
     line = t.save_default("pub/repo/m", other, R, tmp_path)
     assert f"cpuThreads {s['threads']} (tuner: {other['threads']})" in line
+    p = tmp_path / ".internal" / "user-concrete-model-default-config" / "pub" / "repo" / "m.gguf.json"
+    d = json.loads(p.read_text(encoding="utf-8"))
+    d["load"]["fields"].append({"key": "llm.load.llama.kCacheQuantizationType", "value": {"checked": True, "value": "q8_0"}})
+    p.write_text(json.dumps(d), encoding="utf-8")
+    assert "kCacheQuantizationType q8_0 (tuner: f16)" in t.save_default("pub/repo/m", s, R, tmp_path)
 
 
 def test_lms_is_given_its_own_model_key_not_the_file_path():

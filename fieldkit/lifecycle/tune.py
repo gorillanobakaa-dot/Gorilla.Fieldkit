@@ -481,6 +481,12 @@ def default_differences(path, wanted):
         old, new = plain(values.get(f["key"])), plain(f["value"])
         if old != new:
             out.append(f"{f['key'].rsplit('.', 1)[-1]} {'unset' if old is None else old} (tuner: {new})")
+    # f16 is wanted by leaving the KV fields out, so a quantized value in the file is a difference too.
+    asked = {f["key"] for f in wanted["load"]["fields"]}
+    for k in "kv":
+        key = f"llm.load.llama.{k}CacheQuantizationType"
+        if key not in asked and plain(values.get(key)) not in (None, "f16"):
+            out.append(f"{k}CacheQuantizationType {plain(values[key])} (tuner: f16)")
     return out
 
 def save_default(model_key, s, rules, home):
