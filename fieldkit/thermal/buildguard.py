@@ -16,6 +16,7 @@ import os
 import subprocess
 from fieldkit import proc as fkproc
 import sys
+import threading
 import time
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
@@ -83,6 +84,41 @@ def fan_check(path=STATUS, now=None, platform=sys.platform, local=None):
     return True, (f"fan check: {COOLING_MODES[mode]} mode, fan 0x{s.get('fan', 0):02x}, CPU {s.get('cpu')} C")
 
 
+def fan_lost(path=STATUS, now=None):
+    """-> why nobody is driving the fan, or None. Only a FRESH status that says so counts (a cooling fault whose
+    firmware handback the EC has not confirmed); a missing, stale or older-format status never stops anything, so
+    thermal.fan_control "none" is unaffected."""
+    try:
+        age = (now or time.time()) - Path(path).stat().st_mtime
+    except OSError:
+        return None
+    s = (read_status(path) or {}) if age <= FRESH_S else {}
+    if s.get("fault") == 1 and s.get("bios_verified") == 0:
+        return f"fan ownership unknown: the fan control could not hand back to the BIOS ({s.get('fault_reason')})"
+    return None
+
+
+class FanWatch(threading.Thread):
+    """Stops the guarded job, and anything it starts afterwards, while fan_lost() holds."""
+
+    def __init__(self, gov, kill, say, lost=fan_lost, interval=3.0):
+        super().__init__(daemon=True)
+        self.gov, self.kill, self.say, self.lost, self.interval = gov, kill, say, lost, interval
+        self.halt = threading.Event()
+
+    def check(self):
+        why = self.lost()
+        if why:
+            if self.gov.verdict != why:
+                self.say(f"  thermal: KILL: {why}")
+            self.gov.verdict = why
+            self.kill()
+
+    def run(self):
+        while not self.halt.wait(self.interval):
+            self.check()
+
+
 def kill_children(pid=None):
     """Stop every process this one started (the build), never this process or anything else."""
     pid = pid or os.getpid()
@@ -119,6 +155,9 @@ def _fan_and_governor(say, label, csv_dir, check_fan, sensor, rg):
         say("  " + msg)
         if not ok:
             raise BuildRefused(msg)
+    why = fan_lost() if sys.platform == "win32" else None
+    if why:
+        raise BuildRefused(why)
     from . import keeper
     why = keeper.refusal()                                # 2026-11-02: no heavy job while the machine governor is down
     if why:
@@ -148,11 +187,15 @@ def _fan_and_governor(say, label, csv_dir, check_fan, sensor, rg):
                           on_event=lambda m: None if "thermal: cap" in m else say(m), csv_path=csv_path,
                           set_cap=lambda pct: True, read_cap=lambda: 100, dead_check=not surface)
         gov.start()
+        watch = FanWatch(gov, kill_children, say)
+        watch.start()
         if rg is not None:
             rg.governor = gov                             # the end line counts the seconds the cap was under 100%
         try:
             yield gov
         finally:
+            watch.halt.set()
+            watch.join(timeout=15)
             gov.stop()
             gov.join(timeout=15)
             say(f"  governor stopped: peak {gov.peak} C" + (f"; {gov.verdict}" if gov.verdict else ""))
