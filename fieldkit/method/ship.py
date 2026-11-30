@@ -867,6 +867,8 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("--tag", dest="push_tag", help="push: this NEW tag (never moved) instead of the branch")
     ap.add_argument("--auto", action="store_true",
                     help="push: after the push open the PR if none, enable GitHub auto-merge, exit (branches only)")
+    ap.add_argument("--job", default="", help="push --auto: this branch belongs to job NAME; the job shares one PR")
+    ap.add_argument("--hold", action="store_true", help="push --auto --job: record this branch as ready, push nothing")
     ap.add_argument("--title", default="", help="push --auto: the new PR's title (else --fill)")
     ap.add_argument("--body-file", default="", help="push --auto: the new PR's body file (else --fill)")
     ap.add_argument("--message-file", help="commit: the commit message file")
@@ -948,9 +950,15 @@ def main(argv=None, prog="fieldkit ship"):
         emit(r, a.json, lambda d: [f"SHIP {a.action.upper()} {'OK' if d['ok'] else 'NOT OK'}"] + sr.lines(d))
         return 0 if r["ok"] else 3
     try:
+        if (a.job or a.hold) and not (a.action == "push" and a.auto and a.job):
+            ap.error("--job goes with `ship push --auto`; --hold needs --job")
         if a.action == "push" and a.auto:
-            r = auto(a.repo, a.base, a.title, a.body_file)
-            emit(r, a.json, lambda d: [d["said"] if d.get("auto") else f"{d.get('branch', '?')}: {d.get('state')}"]
+            if a.job:
+                from . import batch
+                r = batch.job_ship(a.repo, a.job, a.base, hold=a.hold, title=a.title, body_file=a.body_file)
+            else:
+                r = auto(a.repo, a.base, a.title, a.body_file)
+            emit(r, a.json, lambda d: [d["said"] if d.get("auto") or d.get("state") == "held" else f"{d.get('branch', '?')}: {d.get('state')}"]
                  + ([f"error: {d['error']}"] if d.get("error") else []))
             return 0 if r.get("ok") else 1 if r.get("gh_failed") else 3
         r = {"status": status, "sync": sync, "push": push, "merge": merge}[a.action](a.repo, a.base)
