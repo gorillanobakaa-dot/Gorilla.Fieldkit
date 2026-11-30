@@ -115,6 +115,11 @@ fieldkit ship gh-release vX --repo CLONE -- --title vX --notes-file NOTES.md   #
 Never hand the owner a GORILLA_OWNER_APPROVED line per push: that flag is the owner's own manual path for what the
 mandate does not cover (deletes, moved tags, the decision register) or when no mandate is in force.
 
+## Slow hooks: the resident hook server (hookd)
+
+`fieldkit hookd status|on|off` points Claude Code's tool-call and prompt hooks at one warm process (under 100 ms
+instead of 120-300). Same hook functions and verdicts; any server fault runs the old cold path. Undo: `fieldkit hookd off`.
+
 ## Machine facts
 
 `fieldkit host --json` reports the system, the distribution and the CPU count.

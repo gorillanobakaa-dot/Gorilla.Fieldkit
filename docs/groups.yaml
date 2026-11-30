@@ -23,7 +23,7 @@ groups:
     sources: [network/*.py]
   - name: autopilot
     title: Unattended work - the hard lines no session crosses, the runbook runner, the owner's inbox and one-command publish
-    sources: [autopilot/*.py, escalate/*.py]
+    sources: [autopilot/*.py, escalate/*.py, hookd/*.py]
   - name: emerge
     title: Compile jobs like Portage - a recipe per product, content-addressed stages, offload to the other machine, a model only when a stage fails
     sources: [emerge/*.py]

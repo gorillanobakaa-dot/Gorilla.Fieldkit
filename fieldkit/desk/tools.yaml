@@ -8438,3 +8438,20 @@ tools:
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-network-linux, windows: e2e-network-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
+
+- id: hookd
+  title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing
+  harness: core
+  entry: [python, -m, fieldkit.hookd.switch]
+  path: ${FIELDKIT}/fieldkit/hookd/switch.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "on, off or status"}
+    - {name: settings, flag: --settings, type: str, required: false, help: "Claude Code settings file (default ~/.claude/settings.json)"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 1: "no client file, nothing changed", 2: "bad usage"}
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-hookd-linux, windows: e2e-hookd-windows}
+  notes: 'undo with: python -m fieldkit.hookd.switch off; the settings file before a change is kept beside it as settings.json.before-hookd'
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py"]
