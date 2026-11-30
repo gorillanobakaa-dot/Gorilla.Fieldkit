@@ -297,6 +297,9 @@ CD_PUSH = re.compile(r"^\s*" + FIELDKIT + r"\s+ship\s+push\b(?![^\n]*--tag)", re
 #: (they print, write nothing) are read away; `| tee log`, `| sh` and anything else still keep the door shut.
 VIEW_TAIL = re.compile(r"(?:\s+2>&1)?(?:\s*\|\s*(?:tail|head)(?:\s+-n)?(?:\s+-?\d+)?)?\s*$")
 INBOX_NOTE = re.compile(r"^\s*(?:python[\d.]*(?:\.exe)?\s+-m\s+)?fieldkit(?:\.exe)?\s+inbox\s+add\s", re.I)
+#: Row 13 (owner, 2026-11-30): asking a ship command for its help publishes nothing. Exactly ONE statement,
+#: full match, no chaining, redirection, substitution or newline; anything else stays HARD LINE 1.
+SHIP_HELP = re.compile(r"\s*" + FIELDKIT + r"\s+ship\s+(?:push|merge|release|prune|gh-release)\s+(?:--help|-h)\s*", re.I)
 
 
 def _one_statement(cmd):
@@ -490,6 +493,8 @@ def decide(tool, args, stop_file=None, cwd=None, door=None, transcript=None):
         cd = CD_THEN.match(cmd)
         if cd and _one_statement(cd.group(2)) and CD_PUSH.match(cd.group(2)):    # a branch push only, judged in REPO
             cwd, cmd = cd.group(1).strip("\"'"), cd.group(2)
+        if "\n" not in cmd and SHIP_HELP.fullmatch(cmd) and _one_statement(cmd):
+            return "allow", "help text of a fieldkit ship command (publishes nothing)"
         if INBOX_NOTE.match(cmd) and _one_statement(cmd):
             return "allow", "a note to the owner's inbox"
         published = next((why for pat, why in PUBLISH if re.search(pat, cmd, re.I)), None)

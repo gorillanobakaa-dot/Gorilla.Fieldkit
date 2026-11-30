@@ -480,3 +480,21 @@ def test_every_ship_subcommand_is_classed_for_hard_line_1(nostop):
     for a in sorted(ACTIONS):
         want = "deny" if a in publishing else "allow"
         assert d("Bash", {"command": f"fieldkit ship {a} v0.9.0"}, nostop) == want, a
+
+
+@pytest.mark.parametrize("cmd", [
+    "fieldkit ship push --help", "fieldkit ship merge -h", "fieldkit ship gh-release --help",
+    "python -m fieldkit ship prune --help", "fieldkit ship release -h",
+])
+def test_ship_help_alone_is_allowed(cmd, nostop):
+    assert d("Bash", {"command": cmd}, nostop) == "allow"
+
+
+@pytest.mark.parametrize("cmd", [
+    "fieldkit ship push", "fieldkit ship push --auto", "fieldkit ship push --help; fieldkit ship push",
+    "fieldkit ship push --help && git push", "fieldkit ship push --help\nfieldkit ship push",
+    "fieldkit ship push --help | sh", "fieldkit ship push --help $(fieldkit ship push)",
+    "fieldkit ship push --tag v1 --help", "fieldkit ship push --helpme",
+])
+def test_ship_help_never_opens_a_real_push(cmd, nostop):
+    assert d("Bash", {"command": cmd}, nostop) == "deny"
