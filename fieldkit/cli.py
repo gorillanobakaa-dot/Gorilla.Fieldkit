@@ -441,6 +441,11 @@ def cmd_economy(a):
     return ecocli.main(a.args, prog="fieldkit economy")
 
 
+def cmd_agents(a):
+    from .agents import cli as agcli
+    return agcli.main(a.args, prog="fieldkit agents")
+
+
 def cmd_firefox(a):
     from .firefox import cli as ffcli
     return ffcli.main(a.args, prog="fieldkit firefox")
@@ -1895,6 +1900,10 @@ def build_parser():
                         help="deterministic agent economy enforcer: check, apply, strip, restore")
     ec.add_argument("args", nargs=argparse.REMAINDER)
     ec.set_defaults(fn=cmd_economy)
+    ag = sub.add_parser("agents", add_help=False,
+                        help="two-way agent bridge in Economy mode: ask, doctor")
+    ag.add_argument("args", nargs=argparse.REMAINDER)
+    ag.set_defaults(fn=cmd_agents)
     au = sub.add_parser("audit", add_help=False,
                         help="every audit: requests, ci, claims, supervisor, slate, tokens; and gorilla-audit (md, sessions, deps, "
                              "folder and Git audits; same as the short `ga` (fieldkit audit --help)")
@@ -3370,6 +3379,9 @@ def main(argv=None):
     if args[:1] == ["economy"]:                       # agent economy enforcer
         from .economy import cli as ecocli
         return ecocli.main(args[1:], prog="fieldkit economy")
+    if args[:1] == ["agents"]:                        # two-way agent bridge (B1-B4)
+        from .agents import cli as agcli
+        return agcli.main(args[1:], prog="fieldkit agents")
     if args[:1] == ["firefox"]:                       # the Firefox cookbook has its own parser (P38)
         from .firefox import cli as ffcli
         return ffcli.main(args[1:], prog="fieldkit firefox")

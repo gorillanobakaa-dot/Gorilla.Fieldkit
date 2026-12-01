@@ -46,7 +46,7 @@ def known_dirs(stem, osname=None, home=None, env=None):
             n = stem + e
             pats += [j(home, ".local", "bin", n), j(home, ".claude", "local", n), j(home, ".antigravity", "bin", n),
                      j(ra, "npm", n), j(la, "Programs", "*", n), j(la, "Programs", "*", "bin", n),
-                     j(la, "Programs", stem, n)]
+                     j(la, "Programs", stem, n), j(la, stem, "bin", n)]
         if stem == "claude":      # the desktop app's bundled Claude Code (MSIX package folder is real for everyone)
             pats += [j(la, "Packages", "Claude_*", "LocalCache", "Roaming", "Claude", "claude-code", "*", "*", "claude.exe"),
                      j(ra, "Claude", "claude-code", "*", "*", "claude.exe"),

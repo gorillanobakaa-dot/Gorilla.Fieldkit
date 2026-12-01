@@ -153,6 +153,24 @@ pages:
       - updates
       - --show
       out: 'updates = what on this machine is behind what was published (full command: fieldkit update)'
+  agents:
+    folder: any folder
+    examples:
+    - args:
+      - agents
+      - ask
+      - --to
+      - agy
+      - --dry-run
+      - --show
+      - hello
+      out: 'agents = ask another agent in Economy mode or check SSH readiness (full command: fieldkit agents ask
+        --to agy --dry-run hello)'
+    errors:
+    - when: SSH transport to 'HOST' is disabled by default
+      next: enable ssh_hosts.HOST.enabled=true in fieldkit.local.json
+    see:
+    - fk economy
   economy:
     folder: any folder
     examples:

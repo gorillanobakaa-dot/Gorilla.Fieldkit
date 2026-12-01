@@ -8468,3 +8468,16 @@ tools:
   platforms: [windows, linux]
   e2e: {linux: e2e-economy-linux, windows: e2e-economy-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_economy.py"]
+
+- id: agents
+  title: Two-way agent bridge in Economy mode (ask, doctor, SSH fallback)
+  harness: core
+  entry: [python, -m, fieldkit, agents]
+  path: ${FIELDKIT}/fieldkit/agents
+  effects: [reads-files, writes-files, starts-process, uses-network]
+  safety: reversible
+  output: own
+  exits: {0: "started or checked", 1: "error", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-agents-linux, windows: e2e-agents-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agents_bridge.py"]

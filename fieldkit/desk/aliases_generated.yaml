@@ -48,6 +48,8 @@ aliases:
   agent-models-template: {does: print the templates, run: agent-models template}
   agent-run: {does: run agent now, run: agent run}
   agent-undo: {does: run undo in agent, run: agent undo}
+  agents-ask: {does: run ask in agents, run: agents ask}
+  agents-doctor: {does: run doctor in agents, run: agents doctor}
   antigravity: {does: talk to Antigravity sessions, run: antigravity}
   antigravity-bind-check: {does: 'run bind check in antigravity: is this a bind address the bridge allows', run: antigravity bind-check}
   antigravity-listen: {does: wait as ear for cable/Zero traffic, run: antigravity listen}
