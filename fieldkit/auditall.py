@@ -1,0 +1,38 @@
+"""fieldkit audit (fk audit): every audit behind one command (I-43). The old command names keep working.
+
+    fk audit requests --days N    what the owner asked, against git, origin and pull requests (no model)
+    fk audit ci                   what CI really ran (was: fieldkit ciaudit)
+    fk audit claims               the public patch set's claims against the tree (was: build-harness claims)
+    fk audit supervisor           the build supervisor, from its evidence (was: build-harness audit)
+    fk audit slate                the scratch folders, read-only (was: capture audit)
+    fk audit tokens               what a session's tokens went on (was: token-audit)
+    fk audit git|read|verdict|remote|convert|sessions|...   gorilla-audit, the Rust engine (fk audit --help)
+"""
+import sys
+
+#: subcommand -> the fieldkit command it runs. DATA: a new audit is one line here.
+ROUTES = {
+    "ci": ["ciaudit"],
+    "claims": ["build-harness", "claims"],
+    "supervisor": ["build-harness", "audit"],
+    "slate": ["capture", "audit"],
+    "tokens": ["token-audit"],
+}
+
+
+def main(args):
+    args = list(args)
+    if args[:1] == ["requests"]:
+        from .audit_requests import main as requests
+        return requests(args[1:])
+    if args and args[0] in ROUTES:
+        from .cli import main as fieldkit
+        return fieldkit(ROUTES[args[0]] + args[1:])
+    if args[:1] in ([], ["-h"], ["--help"], ["help"]):
+        print(__doc__.rstrip() + "\n", flush=True)
+    from .desk import audit
+    return audit.main(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

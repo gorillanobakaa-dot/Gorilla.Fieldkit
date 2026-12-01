@@ -464,8 +464,8 @@ def cmd_profile(a):
 
 
 def cmd_audit(a):
-    from .desk import audit
-    return audit.main(a.args)
+    from . import auditall
+    return auditall.main(a.args)
 
 
 def cmd_size(a):
@@ -1856,7 +1856,7 @@ def build_parser():
     cb.add_argument("args", nargs=argparse.REMAINDER)
     cb.set_defaults(fn=cmd_cookbook)
     au = sub.add_parser("audit", add_help=False,
-                        help="gorilla-audit: any file to Markdown (md), AI sessions (s), dependencies (deps), "
+                        help="every audit: requests, ci, claims, supervisor, slate, tokens; and gorilla-audit (md, sessions, deps, "
                              "folder and Git audits; same as the short `ga` (fieldkit audit --help)")
     au.add_argument("args", nargs=argparse.REMAINDER)
     au.set_defaults(fn=cmd_audit)
@@ -3312,8 +3312,8 @@ def main(argv=None):
     if routed is not None:
         return routed
     if args[:1] == ["audit"]:                         # gorilla-audit has its own parser: every argument goes to it
-        from .desk import audit
-        return audit.main(args[1:])
+        from . import auditall
+        return auditall.main(args[1:])
     if args[:1] == ["icons"]:                         # IconKit has its own parser: every argument goes to it, --help too
         from .icons import iconkit
         return iconkit.main(args[1:], prog="fieldkit icons")

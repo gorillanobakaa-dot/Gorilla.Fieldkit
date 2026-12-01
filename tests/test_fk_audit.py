@@ -1,0 +1,47 @@
+"""fk audit (I-43): one command for every audit; `requests` judges owner messages against git and PRs with no model."""
+import datetime as dt
+import json
+
+from fieldkit import audit_requests as R, auditall, cli
+
+NOW = dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc)
+
+
+def test_the_old_audits_are_subcommands(monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli, "main", lambda args: seen.append(args) or 0)
+    for sub in auditall.ROUTES:
+        assert auditall.main([sub, "--json"]) == 0
+    assert seen == [route + ["--json"] for route in auditall.ROUTES.values()]
+
+
+def rec(text, **more):
+    return dict({"type": "user", "timestamp": "2026-11-30T10:00:00Z", "message": {"content": text}}, **more)
+
+
+def test_only_what_the_owner_typed_counts():
+    assert R.message_of(rec("add a converter for markdown documents"))[1].startswith("add a converter")
+    for no in (rec("yes go on"), rec("<system-reminder>x y z w</system-reminder>"),
+               rec("a b c d e", isSidechain=True), {"type": "assistant"},
+               rec([{"type": "tool_result", "content": "one two three four"}])):
+        assert R.message_of(no) is None, no
+
+
+def test_status_comes_from_the_evidence():
+    items = [{"kind": "PR", "name": "r #12", "number": 12, "text": "markdown converter for office documents", "merged": True},
+             {"kind": "local commit", "name": "r abc", "text": "sidebar placement of sessions", "merged": False}]
+    assert R.judge("please add a markdown converter for office documents", items)[0] == "DONE"
+    assert R.judge("check sidebar placement now", items)[0] == "PARTIAL"
+    assert R.judge("repair the printer driver", items)[0] == "MISSING"
+    assert R.judge("what happened to #12 anyway", items)[0] == "DONE"
+
+
+def test_the_report_has_the_audit_shape_and_says_what_was_not_read(tmp_path, capsys):
+    log = tmp_path / "t" / "s.jsonl"
+    log.parent.mkdir()
+    log.write_text(json.dumps(rec("repair the printer driver today")) + chr(10), encoding="utf-8")
+    code = R.main(["--days", "7", "--offline", "--repo", str(tmp_path), "--transcripts", str(log.parent)], today=NOW)
+    out = capsys.readouterr().out
+    assert code == 3 and "| 1 | MISSING |" in out and "pull requests not read (--offline)" in out
+    for part in ("## A.", "## B.", "## C.", "## D.", "## F."):
+        assert part in out

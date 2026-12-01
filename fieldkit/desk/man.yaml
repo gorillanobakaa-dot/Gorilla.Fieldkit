@@ -6,6 +6,21 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  audit:
+    folder: the repository you want audited
+    examples:
+    - args:
+      - audit
+      - requests
+      - --days
+      - '7'
+      - --show
+      out: 'runs: fieldkit audit requests --days 7'
+    errors:
+    - when: gorilla-audit is not built here
+      next: fieldkit audit doctor
+    see:
+    - fieldkit ciaudit
   push:
     folder: the worktree of the branch you want to send
     examples:
