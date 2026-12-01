@@ -1,7 +1,8 @@
 # Version: 1.0.0 · updated 26-10-31-12-00
 """fieldkit review: ONE list of everything that waits on the owner, answered once (owner, 2026-10-31).
 
-    fieldkit review            the owner's, at a real terminal: main goal, everyday problems, then parked ideas, numbered 1..N
+    fieldkit review            the owner's, at a real terminal: a full-screen list, newest first (Enter reads, a/p/f answer,
+                               A approves all after y); where it cannot be drawn, the numbered list and one answer line
     fieldkit review --inbox    write state/INBOX.md (waiting items with why + command, and the agent ledger) and open it
     fieldkit review --open     write state/REVIEW.md (the same list) and open it in the default viewer
     fieldkit review --list     print the list, change nothing
@@ -509,11 +510,16 @@ def review(root=None, ask=input, say=print, now=None):
     _owner_only()
     es = entries(root)
     write_page(root)
-    say("\n".join(render(es, root)))
-    seen, _ = accepted_by_harness()
+    from . import inbox_index
+    full = bool(es) and inbox_index.usable()          # the same full-screen index as `fk inbox`; else the prompt below
+    if not full:
+        say("\n".join(render(es, root)))
+    seen, accepted = accepted_by_harness()
     if seen:                                    # shown to the owner at their terminal: reviewed after the fact
         from .lifecycle import autoaccept
         autoaccept.mark_seen([r["id"] for r in seen])
+    if full:
+        return inbox_index.run(root, say, view=inbox_index.ReviewView(), intro=accepted)
     if not es:
         return []
     res = answer({i: e for i, e in enumerate(es, 1)}, REVIEW_PROMPT, root, ask, say, now)

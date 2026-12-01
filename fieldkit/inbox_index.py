@@ -1,7 +1,7 @@
-"""`fk inbox` at a person's own terminal: a full-screen index, like aerc, NeoMutt or Alpine (owner, 2026-12-01).
+"""`fk inbox` and `fk review` at a person's own terminal: one full-screen index, like aerc, NeoMutt or Alpine (owner, 2026-12-01).
 
 The old numbered prompt only offered approve-all at the end of a list that had scrolled away. Here: newest first, one line
-per item, arrows or j/k, Enter reads one, q/Esc comes back to the same place. Every decision goes through review.apply.
+per item, arrows or j/k, Enter reads one, q/Esc comes back to the same place. Every decision goes through review.apply. What differs between the two callers is a View (InboxView, ReviewView).
 No dependency: msvcrt on Windows, termios/tty elsewhere, plain ANSI drawing. A terminal that cannot draw gets the old
 numbered prompt (usable() says no). Keys and screen are injectable, so CI drives it with fake keys on both systems.
 Item text is written by agents: control characters are removed before it reaches the screen.
@@ -146,9 +146,72 @@ def clean(text) -> str:
     return "".join(c if c.isprintable() else " " for c in str(text))
 
 
+class InboxView:
+    """`fk inbox`: the open inbox items, by number."""
+    name, state, actions = "INBOX", "open", ("a", "f", "d")
+    keys, view_keys = KEYS, VIEW_KEYS
+    empty = "INBOX: empty - nothing waits for the owner"
+
+    def entries(self, root):
+        from . import review
+        return sorted((e for e in review.entries(root) if e["type"] == "inbox"), key=lambda e: e["raw"]["n"],
+                      reverse=True)
+
+    def row(self, e):
+        from .autopilot import inbox
+        it = e["raw"]
+        tags = ("[APPROVED, not done] " if it.get("approved") else "") +                ("[at the laptop] " if inbox.at_laptop(it) else "")
+        return f"{it['n']:>3}  {tags}{clean(it.get('title', ''))}"
+
+    def detail(self, e):
+        from .autopilot import inbox
+        return inbox.detail(e["raw"], here=True)
+
+    def confirm(self, entries, running):
+        return f"Approve all {len(entries)}? {running} command(s) will run. y = yes"
+
+
+def _added(e):
+    """Sort key across both stores: the minute it was added, then its number."""
+    raw = e["raw"]
+    number = re.sub(r"\D", "", e["ref"])
+    return str(raw.get("added") or raw.get("date") or "")[:16], e["type"], int(number or 0)
+
+
+class ReviewView(InboxView):
+    """`fk review`: parked ideas and inbox entries together, newest first. p keeps waiting; ideas have no 'done'."""
+    name, state, actions = "REVIEW", "waiting", ("a", "p", "f")
+    keys = ("↑↓ select", "Enter read", "a approve", "p keep", "f forget", "Space mark", "A approve all", "q quit")
+    view_keys = ("↑↓ scroll", "PgUp/PgDn page", "a approve", "p keep", "f forget", "q/Esc back")
+    empty = "REVIEW: empty - nothing waits for the owner"
+
+    def entries(self, root):
+        from . import review
+        return sorted(review.entries(root), key=_added, reverse=True)
+
+    def row(self, e):
+        if e["type"] == "inbox":
+            number = f"{e['raw']['n']:>3}  "
+            return f"{e['ref']:>5}  {super().row(e)[len(number):]}"
+        return f"{e['ref']:>5}  [idea] {clean(e['title'])}"
+
+    def detail(self, e):
+        if e["type"] == "inbox":
+            from .autopilot import inbox
+            return inbox.detail(e["raw"], here=True)
+        return [f"{e['ref']}  {e['title']}", "NEW IDEA (not in the plan until you accept it)", "",
+                "WHAT IT IS", str(e["what"]), "", "IF YOU APPROVE IT", str(e["if_approve"]), "",
+                "IF YOU LEAVE IT", str(e["if_leave"]), "", "press a to approve, p to keep it waiting, f to forget it"]
+
+    def confirm(self, entries, running):
+        rows = sum(e["type"] == "idea" and e["if_approve"].startswith("It becomes a new row") for e in entries)
+        return f"Approve all {len(entries)}? {running} command(s) run, {rows} idea(s) become plan rows. y = yes"
+
+
 class Index:
-    def __init__(self, key, out, root=None, size=None, flush=None, run=None):
+    def __init__(self, key, out, root=None, size=None, flush=None, run=None, view=None):
         self.key, self.out, self.root, self.run = key, out, root, run
+        self.view = view or InboxView()
         self.size = size or (lambda: tuple(shutil.get_terminal_size()))
         self.flush = flush or (lambda: None)
         self.sel = self.top = 0
@@ -159,22 +222,21 @@ class Index:
     # -- data
 
     def load(self):
-        """Open items, newest first. The selection stays on the same item, else on the same row."""
-        from . import review
-        was = self.items[self.sel]["n"] if self.items else None
-        self.items = sorted((e["raw"] for e in review.entries(self.root) if e["type"] == "inbox"),
-                            key=lambda it: it["n"], reverse=True)
-        numbers = [it["n"] for it in self.items]
-        self.sel = numbers.index(was) if was in numbers else min(self.sel, max(0, len(numbers) - 1))
-        self.marked &= set(numbers)
+        """What waits, newest first. The selection stays on the same item, else on the same row."""
+        was = self.items[self.sel]["ref"] if self.items else None
+        self.items = self.view.entries(self.root)
+        refs = [e["ref"] for e in self.items]
+        self.sel = refs.index(was) if was in refs else min(self.sel, max(0, len(refs) - 1))
+        self.marked &= set(refs)
 
     def targets(self):
-        return [it for it in self.items if it["n"] in self.marked] or self.items[self.sel:self.sel + 1]
+        return [e for e in self.items if e["ref"] in self.marked] or self.items[self.sel:self.sel + 1]
 
-    def will_run(self, items):
+    def will_run(self, entries):
         from . import review
-        return [it for it in items if str(it.get("command") or "").strip() and not review.left_to_owner(it)
-                and not review.needs_words(it) and review.runnable(str(it["command"]).strip())]
+        return [e for e in entries if e["type"] == "inbox" and str(e["command"] or "").strip()
+                and not review.left_to_owner(e["raw"]) and not e["words"]
+                and review.runnable(str(e["command"]).strip())]
 
     # -- drawing
 
@@ -206,21 +268,17 @@ class Index:
         self.out.flush()
 
     def draw_list(self):
-        from .autopilot import inbox
         width, height = self.size()
-        foot = self.footer(KEYS, width)
+        foot = self.footer(self.view.keys, width)
         if self.note:
             foot = [self.note[:width - 1]] + foot
         room = max(1, height - len(foot) - 2)
         self.top = max(min(self.top, self.sel), self.sel - room + 1, 0)
-        head = f"INBOX: {len(self.items)} open, newest first" + (f", {len(self.marked)} marked" if self.marked else "")
+        head = f"{self.view.name}: {len(self.items)} {self.view.state}, newest first" +                (f", {len(self.marked)} marked" if self.marked else "")
         body = [(head[:width - 1], 1, False), ("", 1, False)]
         for i in range(self.top, min(self.top + room, len(self.items))):
-            it = self.items[i]
-            tags = ("[APPROVED, not done] " if it.get("approved") else "") + \
-                   ("[at the laptop] " if inbox.at_laptop(it) else "")
-            row = f"{'>' if i == self.sel else ' '}{'*' if it['n'] in self.marked else ' '} {it['n']:>3}  " \
-                  f"{tags}{clean(it.get('title', ''))}"
+            e = self.items[i]
+            row = f"{'>' if i == self.sel else ' '}{'*' if e['ref'] in self.marked else ' '} {self.view.row(e)}"
             body.append((row[:width - 1], 1, i == self.sel))
         if not self.items:
             body.append(("Nothing waits for you. Press q.", 1, False))
@@ -272,19 +330,18 @@ class Index:
         return max(0, min(total - 1, top + step))
 
     def read(self):
-        """The full item. a/f/d act on it; q or Esc goes back to the same place in the list."""
-        from .autopilot import inbox
-        it = self.items[self.sel]
-        command = clean(it.get("command") or "")
+        """The full item. An action key acts on it; q or Esc goes back to the same place in the list."""
+        e = self.items[self.sel]
+        command = clean(e["command"] or "")
         top = 0
         while True:
-            lines = self.wrapped(inbox.detail(it, here=True), keep={command})
-            fit = self.page(lines, top, VIEW_KEYS)
+            lines = self.wrapped(self.view.detail(e), keep={command})
+            fit = self.page(lines, top, self.view.view_keys)
             k = self.key()
             if k in ("q", "Q", "esc", "quit", "backspace"):
                 return
-            if k in ("a", "f", "d"):
-                return self.decide(k, [it])
+            if k in self.view.actions:
+                return self.decide(k, [e])
             top = self.scroll(k, top, fit, len(lines))
 
     def show_result(self, said, commands):
@@ -300,10 +357,10 @@ class Index:
 
     # -- decisions
 
-    def ask_words(self, it):
+    def ask_words(self, e):
         words = ""
         while True:
-            self.note = f"#{it['n']} needs your words, then Enter (Esc cancels): {words}"[-(self.size()[0] - 1):]
+            self.note = f"{e['ref']} needs your words, then Enter (Esc cancels): {words}"[-(self.size()[0] - 1):]
             self.draw_list()
             k = self.key()
             if k in ("esc", "quit"):
@@ -318,9 +375,13 @@ class Index:
                 words += k
 
     def decide(self, action, targets):
-        from . import review
+        from . import ideas, review
+        if action == "p":                                           # keep waiting: review.answer changes nothing either
+            self.marked.clear()
+            self.note = "Kept waiting; nothing changed."
+            return
         words = ""
-        if action == "a" and len(targets) == 1 and review.needs_words(targets[0]):
+        if action == "a" and len(targets) == 1 and targets[0]["words"]:
             words = self.ask_words(targets[0])
             if words is None:
                 self.note = "Nothing changed."
@@ -336,18 +397,28 @@ class Index:
             self.out.flush()
 
         for shown in targets:
-            now = {e["raw"]["n"]: e for e in review.entries(self.root) if e["type"] == "inbox"}.get(shown["n"])
+            ref = shown["ref"]
+            now = next((e for e in self.view.entries(self.root) if e["ref"] == ref), None)
             if now is None:
-                say(f"#{shown['n']} is already closed.")
+                say(f"{ref} is already closed.")
                 continue
-            if action == "a" and now["raw"].get("command") != shown.get("command"):
-                say(f"#{shown['n']} NOT approved: its command changed since you saw it. Read it again.")
+            if action == "a" and now["command"] != shown["command"]:
+                say(f"{ref} NOT approved: its command changed since you saw it. Read it again.")
                 continue
-            command = clean(now["raw"].get("command") or "")
-            commands.add(command)
-            if action == "d":
-                commands.discard(command)
-            self.results += review.apply([now], action, words, self.root, say=say, run=self.run)
+            command = clean(now["command"] or "")
+            if command and action != "d":
+                commands.add(command)
+            try:
+                res = review.apply([now], action, words, self.root, say=say, run=self.run)
+            except ideas.Refused as ex:
+                say(f"{ref} not answered: {ex}")
+                continue
+            self.results += res
+            for r in res:
+                if r.get("brief"):
+                    line = clean(f"NEXT: fieldkit task start {r['brief']}")
+                    commands.add(line)
+                    say(line)
         self.marked.clear()
         self.log += said
         self.load()
@@ -360,8 +431,7 @@ class Index:
 
     def approve_all(self):
         everything = list(self.items)
-        running = len(self.will_run(everything))
-        self.note = f"Approve all {len(everything)}? {running} command(s) will run. y = yes"
+        self.note = self.view.confirm(everything, len(self.will_run(everything)))
         self.draw_list()
         self.flush()
         answer = self.key()
@@ -387,29 +457,32 @@ class Index:
             elif k == "enter":
                 self.read()
             elif k == " ":
-                self.marked ^= {self.items[self.sel]["n"]}
+                self.marked ^= {self.items[self.sel]["ref"]}
                 self.sel = min(last, self.sel + 1)
-            elif k in ("a", "f", "d"):
+            elif k in self.view.actions:
                 self.decide(k, self.targets())
             elif k == "A":
                 self.approve_all()
 
 
-def run(root=None, say=print) -> list:
-    """The index on the real terminal. The caller has checked that a person sits at it. -> review.apply's results."""
+def run(root=None, say=print, view=None, intro=()) -> list:
+    """The index on the real terminal. The caller has checked that a person sits at it. -> review.apply's results.
+    `intro`: lines the owner reads before the list (what the harness accepted by itself)."""
     keys, out = Keyboard(), sys.__stdout__
     index = None
     try:
         with screen(out):
-            index = Index(keys, out, root=root, flush=keys.flush)
+            index = Index(keys, out, root=root, flush=keys.flush, view=view)
+            if intro:
+                index.show_result([clean(x) for x in intro], set())
             index.loop()
     except KeyboardInterrupt:
         pass
     if index is None:
         return []
-    for line in index.log:                      # what was decided and any command to copy stay after the screen closes
+    for line in [*intro, *index.log]:           # what was decided and any command to copy stay after the screen closes
         say(line)
     from . import review
     review.write_page(root)
-    say(f"{len(index.items)} item(s) still open." if index.items else "INBOX: empty - nothing waits for the owner")
+    say(f"{len(index.items)} item(s) still {index.view.state}." if index.items else index.view.empty)
     return index.results
