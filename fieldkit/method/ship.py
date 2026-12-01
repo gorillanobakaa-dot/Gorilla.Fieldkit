@@ -2,7 +2,8 @@
 
     fieldkit ship status [--base main]     where the branch stands against its remote and the base, and what to do
     fieldkit ship plan JOB [--paths P ...] [--release TAG]   record one job; `ship status JOB` reads back what Git
-                                           and GitHub did and names the first thing missing (shipjob.py)
+                                           and GitHub did and names the first thing missing (shipjob.py);
+                                           `ship push --auto --resume JOB` continues it after an interruption
     fieldkit ship sync   [--base main]     make the next push a fast-forward, safely (see below); never force
     fieldkit ship push   [--base main]     sync if needed, then push with retries on network errors; the push carries
                                            FIELDKIT_SHIP_PUSH=1, so a repository's pre-push hook asks the mandate gate
@@ -869,6 +870,8 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("--paths", nargs="+", default=[], metavar="PATH", help="plan: the files this job changes")
     ap.add_argument("--release", default="", metavar="TAG", help="plan: the job ends published as TAG")
     ap.add_argument("--tag", dest="push_tag", help="push: this NEW tag (never moved) instead of the branch")
+    ap.add_argument("--resume", metavar="JOB", default="",
+                    help="push --auto: continue a planned job from what Git and GitHub already did")
     ap.add_argument("--auto", action="store_true",
                     help="push: after the push open the PR if none, enable GitHub auto-merge, exit (branches only)")
     ap.add_argument("--job", default="", help="push --auto: this branch belongs to job NAME; the job shares one PR")
@@ -899,6 +902,14 @@ def main(argv=None, prog="fieldkit ship"):
     if a.base is None:
         from ..core import concepts
         a.base = concepts.default_branch(a.repo, fallback="main")
+    if a.resume:
+        if a.action != "push" or not a.auto:
+            ap.error("--resume JOB is for `ship push --auto`")
+        from . import shipjob
+        go, r = shipjob.resume(a.repo, a.resume)
+        if not go:
+            emit(r, a.json, shipjob.lines)
+            return 0 if r["ok"] else 1
     if a.action == "plan" or (a.action == "status" and a.tag):
         from . import shipjob
         if not a.tag:

@@ -5759,6 +5759,7 @@
     "--paths": 1,
     "--release": 1,
     "--repo": 1,
+    "--resume": 1,
     "--scaffold": 0,
     "--tag": 1,
     "--title": 1,
