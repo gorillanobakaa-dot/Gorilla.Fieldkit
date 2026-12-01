@@ -86,6 +86,7 @@ fk man NAME        # the manual page for a command, offline
 - What "built in" means: [docs/INTEGRATION.md](docs/INTEGRATION.md)
 - For coding agents: [AGENTS.md](AGENTS.md) and [docs/AGENTS-REFERENCE.md](docs/AGENTS-REFERENCE.md)
 - Everything added since v0.6.0, release by release: [docs/CAPABILITIES.md](docs/CAPABILITIES.md)
+- The dual-track summaries of this page and the capability list (plain and developer): [docs/dual-track/readme/](docs/dual-track/readme/)
 - Every part, in depth: the two tracks below.
 
 
