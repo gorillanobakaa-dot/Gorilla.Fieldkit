@@ -292,11 +292,25 @@ def midturn_context_gate(payload: dict, state_file: Path | None = None, home=Non
     return "deny", w["reason"]
 
 
+def _export_for_review(payload, home):
+    """Best effort: a failed export never blocks a stop."""
+    conv = str((payload or {}).get("conversationId") or "").strip()
+    tp = str((payload or {}).get("transcriptPath") or "").strip()
+    if not conv or not tp:
+        return
+    try:
+        from .. import session_review
+        session_review.autoexport("antigravity", conv, tp, home or Path.home())
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def stop_hook(payload: dict, home=None, cfg: dict | None = None, state_fn=None, alive=None) -> dict:
     """Antigravity `Stop` hook: prevents silent exit at >=300k without spawning a successor, and runs PR endcheck."""
     conv = str((payload or {}).get("conversationId") or "").strip()
     if conv and _is_rotated(conv):
         return {}
+    _export_for_review(payload, home)
     if bool((payload or {}).get("continuationActive")):
         return {}
     w = context_status(payload, home=home, cfg=cfg)

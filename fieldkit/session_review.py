@@ -302,6 +302,25 @@ def render(session, records=None):
     return "\n".join(lines)
 
 
+def autoexport(source, sid, transcript, home):
+    """The current session as redacted Markdown in <Desktop>/Review, rewritten at each stop, so the copy exists before
+    the owner closes it (row 72). No Desktop folder: nothing. -> the file, else None."""
+    desktop = Path(home) / "Desktop"
+    if not desktop.is_dir():
+        return None
+    safe = re.sub(r"[^A-Za-z0-9_-]+", "", str(sid))[:64]
+    if not safe or not Path(transcript).is_file():
+        return None
+    text = render(Session(source, sid, Path(transcript)))
+    folder = desktop / "Review"
+    folder.mkdir(exist_ok=True)
+    out = folder / f"{source}-{safe}.md"
+    temp = folder / f".{safe}.tmp"
+    temp.write_bytes(text.encode("utf-8"))
+    os.replace(temp, out)
+    return out
+
+
 def name_antigravity(sessions):
     """Antigravity keeps no title file: take it from the transcript, as select does."""
     from .session_selection import evidence
