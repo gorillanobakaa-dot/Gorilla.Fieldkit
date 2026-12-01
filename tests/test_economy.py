@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from fieldkit.economy import core
+from fieldkit.economy import cli as ecocli, core
 
 
 def test_policy_loads():
@@ -178,8 +178,6 @@ def test_guard_launch_allows_compliant_and_logs_refusal(tmp_path):
 
 
 def test_cli_exit_codes(tmp_path, monkeypatch):
-    from fieldkit.economy import cli as ecocli
-
     cfg = tmp_path / "config.toml"
     cfg.write_text('model = "bad-model"\n', encoding="utf-8")
     pol = {
@@ -196,3 +194,12 @@ def test_cli_exit_codes(tmp_path, monkeypatch):
     assert ecocli.main(["check", "codex"]) == 3
     assert ecocli.main(["apply", "codex"]) == 0
     assert ecocli.main(["check", "codex"]) == 0
+
+
+def test_apply_codex_switches_a_disallowed_model_to_the_first_allowed(tmp_path):
+    cfg = tmp_path / "config.toml"
+    cfg.write_text('model = "gpt-6.2-astra"\n', encoding="utf-8")
+    policy = {"agents": {"codex": {"config_paths": {"windows": str(cfg), "linux": str(cfg)},
+                                   "allowed_models": ["gpt-5.6-luna"], "toml_settings": {}}}}
+    core.apply_agent("codex", policy, backup_root=tmp_path / "bk")
+    assert 'model = "gpt-5.6-luna"' in cfg.read_text(encoding="utf-8")
