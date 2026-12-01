@@ -22,6 +22,72 @@ its own result, and answers in plain JSON. The model only has to choose the righ
 > about half the time and with fewer tokens. Five tasks is a small test; run it on your own
 > model with `fieldkit exam`.
 
+
+## Fieldkit at a glance
+
+**Fieldkit is one command line for running, building, shipping and guarding software with AI helpers, on your own computers.**
+
+### Why it exists
+
+- **One command builds a product, unattended.** You start it and walk away.
+- **Models run only when something fails.** Scripts do the routine work. A fix a model finds becomes a script.
+- **Offline first.** Your own laptop does the work. No account and no cloud service are required.
+- **Windows and Linux, side by side.** CI tests the tools on both.
+- **Private by default.** No telemetry, no analytics, no crash pings. A privacy scan runs before every push.
+
+### What is in the box
+
+Today: more than 590 registered tools in 54 groups, 26 build recipes, and 27 releases.
+
+| Area | What it does for you | Start with |
+|---|---|---|
+| Builds | Every build, compile and package runs as a checked recipe, stage by stage. | `fieldkit emerge list` |
+| Shipping to GitHub | Push, pull request, merge on green CI, tags and releases, all through one gate. | `fk push` |
+| Agent harness | Sessions, hand-overs, a coordinator ("Zero"), and notes between computers. | `fieldkit zero` |
+| Guards and the tool router | Hooks stop risky actions and point the AI at the right tool instead. | `fieldkit guard -- CMD` |
+| Audits | Requests, CI, claims, git and more, checked in one run. | `fk audit` |
+| Finding your way | Short names, a plain-words search, offline manual pages, Tab completion. | `fk`, `fk what WORDS` |
+| Owner inbox and review | Everything that waits for you, answered once, in one list. | `fk review` |
+| Hardware | Fan control, temperature sensors, a thermal brake during long builds. | `fieldkit tools find fan` |
+| Disk space | Find files, measure space, and recycle instead of deleting. | `fk rm PATH` |
+| Privacy | Scan a repository for names, secrets and personal data before publishing. | `fk privacy` |
+| Office documents | Read, create, check, scrub and safely send Word, PDF and PowerPoint files. | `fieldkit office deliver FILE` |
+| Academic and career | Help for students and job seekers, built on the same checked tools. | `fieldkit tools find academic` |
+| Other computers | A direct cable link to a Linux laptop, SSH to a Mac, peer health checks. | `fieldkit peers` |
+| Network and Wi-Fi | Channel survey, network benchmarks, connection checks. | `fieldkit tools find wifi` |
+| The browser build | The Gorilla Firefox port, build, install proof, and a leak gate. | `fieldkit emerge plan firefox-windows` |
+| Measure your model | An exam that scores your own AI model with and without Fieldkit. | `fieldkit exam` |
+
+### See it
+
+The review list: everything that waits for the owner, in one place.
+
+![The fk review list, showing items that wait for the owner](docs/img/02-review-list-full.png)
+
+One item, opened, with the plain-words explanation and the command it runs.
+
+![One review item opened](docs/img/03-review-item-open.png)
+
+### Quick start: three commands
+
+```sh
+fk                 # every short name, what it does, and the full command
+fk what WORDS      # describe what you want in plain words; get the tool
+fk man NAME        # the manual page for a command, offline
+```
+
+`fk` always prints the full command before it runs it, so you learn as you go.
+
+### Read more
+
+- Where it is going: [docs/VISION.md](docs/VISION.md)
+- The work that gets it there: [docs/HARNESS-PLAN.md](docs/HARNESS-PLAN.md)
+- The build harness, explained: [docs/THE-BUILD-HARNESS-EXPLAINED.md](docs/THE-BUILD-HARNESS-EXPLAINED.md)
+- What "built in" means: [docs/INTEGRATION.md](docs/INTEGRATION.md)
+- For coding agents: [AGENTS.md](AGENTS.md) and [docs/AGENTS-REFERENCE.md](docs/AGENTS-REFERENCE.md)
+- Every part, in depth: the two tracks below.
+
+
 ---
 
 ## What it does (Layman Track)
