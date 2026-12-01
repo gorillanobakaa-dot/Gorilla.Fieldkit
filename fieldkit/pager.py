@@ -23,7 +23,8 @@ COPY = re.compile(r"^\s*(Copy this|COPY THIS)")
 #: words in the arguments after which the output is read by a machine, or must appear while the command still runs
 WHOLE = {"--json", "--hook", "--stop-hook", "hook", "completion", "merge-driver", "mcp", "serve", "primer", "trim",
          "watch", "ci-wait", "wait"}
-MORE = "-- Enter = next page, q = stop --"
+MORE = "-- Enter/Space = next page, b = back, q = stop --"
+FOOT = "-- page {}/{}: Enter next · b back · q stop · or type your answer (a, f, 1,3 a) --"
 
 
 def whole_wanted(args) -> bool:
@@ -86,6 +87,38 @@ def read_key() -> str:
         return "q"
 
 
+def browse(lines, ask=input, key=read_key, out=None):
+    """Page `lines` at a person's terminal before a question. -> None: ask the question now (after the last page);
+    "": q, nothing is answered; else the answer the person started typing on any page."""
+    out = out or getattr(sys.stdout, "stream", sys.stdout)
+    pages = split("\n".join(lines))
+    i = 0
+    while True:
+        out.write("\n".join(pages[i]) + "\n")
+        if len(pages) == 1:
+            return None
+        foot = FOOT.format(i + 1, len(pages))
+        out.write(foot)
+        out.flush()
+        while True:
+            k = key()
+            if k in ("\r", "\n", " ", "b", "B", "q", "Q", "\x03", "a", "f", "p") or k.isdigit():
+                break
+        out.write("\r" + " " * len(foot) + "\r")
+        if k in ("q", "Q", "\x03"):
+            return ""
+        if k in ("b", "B"):
+            i = max(0, i - 1)
+        elif k in ("\r", "\n", " "):
+            if i == len(pages) - 1:
+                return None
+            i += 1
+        else:
+            out.write("your answer: " + k)
+            out.flush()
+            return k + ask("")
+
+
 class Budget:
     """A stdout that stops after one page. Everything else about the stream is the real one's."""
 
@@ -117,16 +150,35 @@ class Budget:
         self.all.append(line)
         if self.tty:
             if not self.stopped and self.where.add(line):
-                self.stream.write(MORE)
-                self.stream.flush()
-                self.stopped = self.key().lower() == "q"
-                self.stream.write("\r" + " " * len(MORE) + "\r")
+                self._pause()
             if not self.stopped or KEEP.search(line):
                 self.stream.write(line + "\n")
         elif not self.held and not self.where.add(line):
             self.stream.write(line + "\n")
         else:
             self.held.append(line)
+
+    def _pause(self):
+        """Wait at the end of a page; b shows the pages before it again."""
+        seen = split("\n".join(self.all[:-1]))
+        i = len(seen) - 1
+        while True:
+            self.stream.write(MORE)
+            self.stream.flush()
+            k = self.key().lower()
+            self.stream.write("\r" + " " * len(MORE) + "\r")
+            if k == "q":
+                self.stopped = True
+                return
+            if k == "b":
+                if i == 0:
+                    continue
+                i -= 1
+            elif i == len(seen) - 1:
+                return
+            else:
+                i += 1
+            self.stream.write("\n".join(seen[i]) + "\n")
 
     def flush(self):
         # a partial line is a prompt (input()): show it at once

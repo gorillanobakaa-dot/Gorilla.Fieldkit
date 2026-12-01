@@ -98,8 +98,9 @@ def test_words_recorded_and_a_choice_needs_them(env):
     # 2026-11-02: agents can no longer file "choice" items (only kind hardline reaches the owner), so the rule
     # "a choice needs words" has no item left to apply to; the owner's words are still recorded as given
     review.review(env, ask=_ask("2 a: core embedded + media pack"), say=lambda *_: None, now=NOW)
-    it = [i for i in inbox.items("done") if i["n"] == 2][0]
-    assert it["note"].endswith("core embedded + media pack") and it["answer"] == "core embedded + media pack"
+    # 2026-12-01: no command means the owner does it: approved, words kept, still open
+    it = [i for i in inbox.items("open") if i["n"] == 2][0]
+    assert it["approved"] is True and it["answer"] == "core embedded + media pack"
 
 
 def test_forget_dismisses_inbox_and_keeps_note_on_idea(env):

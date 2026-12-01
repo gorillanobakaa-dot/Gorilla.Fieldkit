@@ -386,6 +386,9 @@ def split_answer(text):
 
 def approve_words(it):
     cmd = str(it.get("command") or "").strip()
+    if left_to_owner(it):
+        return ("It stays open, marked APPROVED; nothing is run. You do it, then `fk inbox done N` closes it."
+                + (f" Command to run yourself: {cmd}" if cmd else ""))
     return "It is closed as approved" + (f" and its command runs at once, here, in your terminal: {cmd}" if cmd
                                          else "; nothing is run, there is no command") + "."
 
@@ -400,6 +403,25 @@ def runnable(cmd):
     if not w:
         return False
     return w[0] in ("cd", "bash", "sh", "fieldkit") or bool(shutil.which(w[0])) or Path(w[0]).expanduser().is_file()
+
+
+#: a command that needs the owner's typing (passphrase, UAC, a login) or never ends: `a` prints it, never runs it
+NEEDS_PERSON = re.compile(r"(?i)passphrase|password|\bUAC\b|\belevate|\brunas\b|\bsudo\b|\bread-host\b|\bread -[a-z]*p\b"
+                          r"|\bssh-keygen\b|\bauth login\b|\brelease-publish\s+send\b|\bpause\b"
+                          r"|\bget-content\b.*\s-wait\b|\btail\b.*\s(-[a-z]*f\b|--follow)|--follow\b|--forever\b|\bwatch\b")
+
+
+def left_to_owner(it):
+    """-> why `a` must not run or close this item (the owner does it, then `fk inbox done N`), or ""."""
+    ib = _inbox()
+    cmd = str(it.get("command") or "").strip()
+    if ib.at_laptop(it):
+        return "it is done at the laptop, by you"
+    if not cmd:
+        return "" if needs_words(it) else "there is no command, so you do it by hand"
+    if NEEDS_PERSON.search(cmd):
+        return "its command needs your typing or never ends"
+    return ""
 
 
 RUNNER = None          # tests put a recorder here; None = subprocess.run
@@ -439,7 +461,7 @@ def run_approved(raw, say=print, run=None):
 
 
 def apply(chosen, action, words, root=None, now=None, say=print, run=None):
-    """Record one action ('a' or 'f') on the chosen entries. -> [result dicts]."""
+    """Record one action ('a', 'f', or 'd' = done, inbox only) on the chosen entries. -> [result dicts]."""
     res = []
     ib = _inbox()
     idea_ids = [e["raw"]["id"] for e in chosen if e["type"] == "idea"]
@@ -453,9 +475,23 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
             continue
         n = e["raw"]["n"]
         ran = None
+        if action == "d":
+            ib.done(n, "done by the owner" + (f": {words}" if words else ""))
+            say(f"{e['ref']} done")
+            res.append({"id": e["ref"], "status": "done", "brief": None, "plan_id": None, "ran": None, "rc": None})
+            continue
         if action == "a":
             if e["words"] and not words:
                 say(f"{e['ref']} needs a choice: answer again with words after ':' (left open)")
+                continue
+            why = left_to_owner(e["raw"])
+            if why:
+                ib.keep_approved(n, answer=words)
+                say(f"{e['ref']} APPROVED, still open: {why}.")
+                if str(e["raw"].get("command") or "").strip():
+                    say(f"COPY THIS (not run):\n{e['raw']['command']}")
+                say(f"When it is done:\n  fk inbox done {n}")
+                res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
             ib.done(n, "approved by the owner at a terminal" + (f": {words}" if words else ""), approved=True, answer=words)
             say(f"{e['ref']} approved")
@@ -527,20 +563,30 @@ def can_ask():
     return bool(task.owner_terminal() and sys.stdout.isatty())
 
 
-def answer_inbox(n=None, root=None, ask=input, say=print):
+def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, index=False):
     """After `fk inbox` (all open items) or `fk inbox show N` (that one): the review's question, by item number.
-    Without a person at the terminal it never asks."""
+    Without a person at the terminal it never asks. `index`: the full-screen list, when the terminal can draw it."""
     numbered = {e["raw"]["n"]: e for e in entries(root) if e["type"] == "inbox" and n in (None, e["raw"]["n"])}
-    if not numbered:
-        return []
-    if not can_ask():
+    from . import pager
+    if not numbered or not can_ask():
+        if text:
+            say("\n".join(text))
+        if not numbered:
+            return []
         say(NOT_ASKED)
         return []
     _owner_only()
-    from . import pager
     pager.fresh_page()                  # the question is never on a hidden page
+    from . import inbox_index
+    if index and n is None and inbox_index.usable():
+        return inbox_index.run(root, say)
     try:
-        return answer(numbered, "\n" + INBOX_PROMPT, root, ask, say)
+        typed = pager.browse(text, ask, key or pager.read_key) if text else None
+        if typed == "":
+            say("Kept waiting.")
+            return []
+        first = [typed] if typed else []
+        return answer(numbered, "\n" + INBOX_PROMPT, root, lambda p: first.pop() if first else ask(p), say)
     except (EOFError, KeyboardInterrupt):
         say("\nKept waiting.")
         return []
