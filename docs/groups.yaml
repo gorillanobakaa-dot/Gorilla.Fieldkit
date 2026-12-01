@@ -148,6 +148,7 @@ groups:
       - buildh/vault.py
       - buildh/worker.py
       - compileonce.py
+      - completion.py
       - once.py
       - ideas.py
       - refusals.py

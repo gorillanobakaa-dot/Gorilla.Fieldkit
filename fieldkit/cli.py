@@ -193,6 +193,9 @@ def cmd_doctor(a):
         r = doctor.probe()
         _emit(r, a.json, lambda d: print("\n".join(doctor.probe_lines(d))))
         return 0 if r["ready_to_install"] else 3
+    if getattr(a, "install", False):
+        from . import completion
+        return completion.install()
     way = None if doctor.git_state() == "real" else "zip"
     r = doctor.check(a.pipeline, lean=getattr(a, "lean", False), way=way)
     if not getattr(a, "lean", False):
@@ -1758,6 +1761,7 @@ def build_parser():
     dr.add_argument("--lean", action="store_true", help="only the packages a small or old computer needs (requirements.json lean)")
     dr.add_argument("--probe", action="store_true", help="the machine itself and the way in (git or zip, lean or full)")
     dr.add_argument("--for", dest="pipeline", help="also the programs this pipeline needs (e.g. debian-kernel)")
+    dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell")
     dr.set_defaults(fn=cmd_doctor)
 
     bk = sub.add_parser("backup", parents=[common],

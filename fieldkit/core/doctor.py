@@ -297,7 +297,11 @@ def main(argv=None):
     ap.add_argument("--lean", action="store_true", help="only the lean packages (a small or old computer)")
     ap.add_argument("--probe", action="store_true", help="the machine itself and the way in (git or zip, lean)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell")
     a = ap.parse_args(argv)
+    if a.install:
+        from .. import completion
+        return completion.install()
     if a.probe:
         r = probe()
         print(json.dumps(r, indent=1) if a.json else "\n".join(probe_lines(r)))
