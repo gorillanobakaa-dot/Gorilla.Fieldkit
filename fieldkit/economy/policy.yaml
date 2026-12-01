@@ -23,6 +23,35 @@ model_table:
     avg_time_per_task_min: 3.8
     min_plan: "Google AI Pro ($19.99/mo)"
     role: "Multi-step coding, agentic or design work, where Hydrogen's accuracy drops off at low effort."
+  # OpenAI Codex models (see docs/models/codex-models.md for full table and source URLs).
+  gpt-6-luna:
+    display_name: "GPT-6 Luna"
+    input_per_1m_usd: 0.10
+    output_per_1m_usd: 0.50
+    cached_input_per_1m_usd: 0.01
+    min_plan: "Free / Go ($8/mo)"
+    role: "Cheapest capable Codex CLI model; high-volume, focused coding and automation."
+  gpt-5.6-luna:
+    display_name: "GPT-5.6 Luna"
+    input_per_1m_usd: 0.20
+    output_per_1m_usd: 1.20
+    cached_input_per_1m_usd: 0.02
+    min_plan: "Plus ($20/mo) / API"
+    role: "Legacy fast/low-cost Codex CLI model."
+  gpt-6.1-terra:
+    display_name: "GPT-6.1 Terra"
+    input_per_1m_usd: 1.00
+    output_per_1m_usd: 5.00
+    cached_input_per_1m_usd: 0.05
+    min_plan: "Plus ($20/mo) / API"
+    role: "Balanced visual understanding and computer-use Codex CLI model."
+  gpt-6.2-sol:
+    display_name: "GPT-6.2 Sol"
+    input_per_1m_usd: 2.00
+    output_per_1m_usd: 10.00
+    cached_input_per_1m_usd: 0.10
+    min_plan: "Plus ($20/mo) / API"
+    role: "Balanced everyday coding and multi-step agent workhorse (1/5 the cost of Astra)."
 
 defaults:
   subagents: 0
@@ -80,12 +109,13 @@ agents:
     config_paths:
       windows: "~/.codex/config.toml"
       linux: "~/.codex/config.toml"
-    # Cheap tier only (owner 2026-12-01). gpt-6.2-astra is the EXPENSIVE flagship ($8 in / $40 out per 1M,
-    # Nov 2026) and is never allowed here. gpt-6.2-sol: $2 / $10. Luna: the Free/Go-plan model (no public API price).
-    # The first entry is what `economy apply codex` writes.
+    # Cheap Codex CLI models only (owner 2026-12-01); full table and sources in docs/models/codex-models.md.
+    # Ordered cheapest-capable first: `economy apply codex` writes the first entry (gpt-6-luna, $0.10/$0.50 per 1M).
+    # NEVER include any astra model (gpt-6.2-astra / gpt-6-astra: $8-$10 in / $40-$50 out per 1M).
     allowed_models:
-      - "gpt-5.6-luna"
       - "gpt-6-luna"
+      - "gpt-5.6-luna"
+      - "gpt-6.1-terra"
       - "gpt-6.2-sol"
     max_thinking_level: "low"
     toml_settings:
