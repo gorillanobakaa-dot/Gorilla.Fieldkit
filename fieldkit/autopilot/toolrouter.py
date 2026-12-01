@@ -937,6 +937,10 @@ def hook(stdin=None):
         return 0
     deny = verdict(call)
     if deny:
+        from . import say                            # wording only (P18): the decision is already made
+        out = deny.get("hookSpecificOutput") or {}
+        if out.get("permissionDecisionReason"):
+            out["permissionDecisionReason"] = say.guard_line(out["permissionDecisionReason"], call)
         print(json.dumps(deny))
         return 0
     ctx = "\n".join(x for x in (cable_ssh_warning(call), _room(call)) if x)
