@@ -62,7 +62,20 @@ def test_launch_visible_argv_per_os():
         which=lambda name: "/usr/bin/gnome-terminal" if name == "gnome-terminal" else None,
     )
     assert lin_argv[0] == "/usr/bin/gnome-terminal"
+    assert lin_argv[1:3] == ["--title", "agy: agy-test"]
     assert "--" in lin_argv
+
+    kon_argv, _ = session_start.launch_visible_argv(
+        base, "agy-test", cwd="/repo", platform_name="linux",
+        which=lambda name: "/usr/bin/konsole" if name == "konsole" else None,
+    )
+    assert kon_argv[:4] == ["/usr/bin/konsole", "-p", "tabtitle=agy: agy-test", "-e"]
+
+    xte_argv, _ = session_start.launch_visible_argv(
+        base, "agy-test", cwd="/repo", platform_name="linux",
+        which=lambda name: "/usr/bin/x-terminal-emulator" if name == "x-terminal-emulator" else None,
+    )
+    assert xte_argv[:4] == ["/usr/bin/x-terminal-emulator", "-T", "agy: agy-test", "-e"]
 
     mac_argv, _ = session_start.launch_visible_argv(
         base, "agy-test", cwd="/repo", platform_name="darwin",
@@ -70,6 +83,16 @@ def test_launch_visible_argv_per_os():
     )
     assert mac_argv[0] == "osascript"
     assert "Terminal" in mac_argv[2]
+    assert "activate" in mac_argv[2]
+    assert "agy: agy-test" in mac_argv[2]
+
+    # OS-appropriate env var syntax in takeover instruction
+    p_win = session_start._build_goal_prompt("Do X", job_id="j1", note="n1.md", platform_name="win32")
+    assert "$env:ANTIGRAVITY_CONVERSATION_ID" in p_win
+    p_lin = session_start._build_goal_prompt("Do X", job_id="j1", note="n1.md", platform_name="linux")
+    assert "$ANTIGRAVITY_CONVERSATION_ID" in p_lin and "$env:" not in p_lin
+    p_mac = session_start._build_goal_prompt("Do X", job_id="j1", note="n1.md", platform_name="darwin")
+    assert "$ANTIGRAVITY_CONVERSATION_ID" in p_mac and "$env:" not in p_mac
 
     ssh_argv, _ = session_start.launch_visible_argv(
         base, "agy-test", cwd="/repo", over_ssh=True, platform_name="linux",

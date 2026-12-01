@@ -190,13 +190,16 @@ def _numbered_title(title: str, now: float | None = None) -> str:
 
 
 def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | None = None,
-                       scope_plan: str | None = None, session_mode: str = "1") -> str:
+                       scope_plan: str | None = None, session_mode: str = "1",
+                       platform_name: str | None = None) -> str:
     body = str(brief or "").strip()
+    plat = platform_name or sys.platform
+    env_ref = "$env:ANTIGRAVITY_CONVERSATION_ID" if plat == "win32" else "$ANTIGRAVITY_CONVERSATION_ID"
     extra = []
     if job_id and note and "fieldkit rotate takeover" not in body:
         extra.append(
             f'First step: run `fieldkit rotate takeover --job-id "{job_id}" --note "{note}" '
-            '--as-session $env:ANTIGRAVITY_CONVERSATION_ID` and continue only after it confirms your claim.'
+            f'--as-session {env_ref}` and continue only after it confirms your claim.'
         )
     if scope_plan and str(scope_plan) not in body:
         extra.append(f"Original Approved Plan (SHA-256 snapshot): {scope_plan}")
@@ -370,21 +373,34 @@ def launch_visible_argv(
         return [ps_exe, "-NoProfile", "-Command", outer_cmd], kw
 
     if plat == "darwin":
+        win_title = _window_title(title)
         cmd_str = shlex.join(argv)
         if cwd:
             cmd_str = f"cd {shlex.quote(str(cwd))} && {cmd_str}"
         escaped = cmd_str.replace("\\", "\\\\").replace('"', '\\"')
-        script = f'tell application "Terminal" to do script "{escaped}"'
+        escaped_title = win_title.replace("\\", "\\\\").replace('"', '\\"')
+        script = (
+            'tell application "Terminal"\n'
+            "  activate\n"
+            f'  set w to do script "{escaped}"\n'
+            f'  set custom title of w to "{escaped_title}"\n'
+            "end tell"
+        )
         return ["osascript", "-e", script], kw
 
-    # Linux / BSD visible terminal
+    # Linux / BSD visible terminal (titled agy: <title>)
+    win_title = _window_title(title)
     for term in ("x-terminal-emulator", "gnome-terminal", "konsole", "xfce4-terminal", "xterm"):
         tpath = which(term)
         if not tpath:
             continue
         if term == "gnome-terminal":
-            return [tpath, "--title", title, "--", *argv], kw
-        return [tpath, "-e", *argv], kw
+            return [tpath, "--title", win_title, "--", *argv], kw
+        if term == "konsole":
+            return [tpath, "-p", f"tabtitle={win_title}", "-e", *argv], kw
+        if term == "xfce4-terminal":
+            return [tpath, "--title", win_title, "-x", *argv], kw
+        return [tpath, "-T", win_title, "-e", *argv], kw
     return argv, kw
 
 
