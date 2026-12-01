@@ -227,6 +227,44 @@
     }
    }
   },
+  "agents": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "ask": {
+     "c": [],
+     "f": {
+      "--cwd": 1,
+      "--dry-run": 0,
+      "--help": 0,
+      "--host": 1,
+      "--json": 0,
+      "--model": 1,
+      "--name": 1,
+      "--to": 1,
+      "--via": 1,
+      "--where": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "doctor": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
+  },
   "antigravity": {
    "c": [],
    "f": {
@@ -1331,6 +1369,61 @@
    },
    "open": false,
    "v": {}
+  },
+  "economy": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "apply": {
+     "c": [],
+     "f": {
+      "--all": 0,
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "check": {
+     "c": [],
+     "f": {
+      "--all": 0,
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "restore": {
+     "c": [],
+     "f": {
+      "--all": 0,
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "strip": {
+     "c": [],
+     "f": {
+      "--all": 0,
+      "--dry-run": 0,
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
   },
   "emerge": {
    "c": [

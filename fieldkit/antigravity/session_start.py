@@ -33,8 +33,10 @@ from . import bridge
 
 from fieldkit import proc as fkproc
 
-ALLOWED_MODELS = ("gemini-4-neon-medium", "gemini-4-carbon-medium")
+ALLOWED_MODELS = ("gemini-4-hydrogen", "gemini-4-neon-medium", "gemini-4-carbon-medium")
 MODEL_ALIASES = {
+    "hydrogen": "gemini-4-hydrogen",
+    "gemini-4-hydrogen": "gemini-4-hydrogen",
     "neon": "gemini-4-neon-medium",
     "neon-medium": "gemini-4-neon-medium",
     "gemini-4-neon-medium": "gemini-4-neon-medium",
@@ -161,6 +163,8 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
         extra.append(f"Original Approved Plan (SHA-256 snapshot): {scope_plan}")
     extra.append(
         f"EXECUTION MODE: Session Mode {session_mode} (Economy, cap = 0: ZERO agents, ZERO subagents, ZERO swarms). "
+        "One command per tool call, never use ; or &&. Never discard or reset files. "
+        "If a guard blocks a command, use the command it names. "
         "Use `fieldkit size find` for all searches and bounded reads. At 300k tokens, commit cleanly and call "
         "`antigravity_start_session` (or `fieldkit antigravity start-session`) to auto-rotate without asking the user."
     )
@@ -235,8 +239,18 @@ def is_rotated(conversation_id: str) -> dict | None:
         return None
 
 
+def _supports_effort(model: str) -> bool:
+    """Return False for models that reject --effort (e.g. gemini-4-hydrogen)."""
+    return "hydrogen" not in str(model or "").lower()
+
+
+def sanitize_cli_prompt(prompt: str) -> str:
+    """Keep CLI prompt free of inner double quotes (PowerShell 5.1 splits args on inner quotes)."""
+    return str(prompt or "").replace('"', "'")
+
+
 def cli_argv(prompt: str, model: str, project: str | None = None, agy: str | None = None) -> list[str]:
-    """Build exact `agy` CLI argv for visible successor spawn."""
+    """Build exact `agy` CLI argv for visible fresh successor spawn (no --continue)."""
     exe = agy or bridge.find_agy() or "agy"
     argv = [exe]
     if project:
@@ -245,10 +259,70 @@ def cli_argv(prompt: str, model: str, project: str | None = None, agy: str | Non
         "--mode", "auto",
         "--dangerously-skip-permissions",
         "--model", model,
-        "--effort", "medium",
-        "-i", prompt,
     ]
+    if _supports_effort(model):
+        argv += ["--effort", "medium"]
+    argv += ["-i", sanitize_cli_prompt(prompt)]
     return argv
+
+
+def launch_visible_argv(
+    argv: list[str],
+    title: str,
+    *,
+    cwd: str | None = None,
+    over_ssh: bool = False,
+    platform_name: str | None = None,
+    which=shutil.which,
+) -> tuple[list[str], dict]:
+    """Build (launch_argv, popen_kwargs) for a visible terminal across Windows, Linux, macOS, and SSH/tmux."""
+    import shlex
+
+    plat = platform_name or sys.platform
+    kw: dict = {}
+    if cwd:
+        kw["cwd"] = str(cwd)
+
+    in_ssh = over_ssh or bool(os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_TTY"))
+    if in_ssh or (plat != "win32" and os.environ.get("TMUX")):
+        tmux = which("tmux")
+        if tmux:
+            if os.environ.get("TMUX") and not in_ssh:
+                return [tmux, "new-window", "-n", title[:30], *argv], kw
+            sname = re.sub(r"[^A-Za-z0-9_-]+", "-", title)[:24] or "fk-agent"
+            cmd_str = shlex.join(argv)
+            if cwd:
+                cmd_str = f"cd {shlex.quote(str(cwd))} && {cmd_str}"
+            return [tmux, "new-session", "-d", "-s", sname, cmd_str], kw
+
+    if plat == "win32":
+        wt = which("wt.exe")
+        if wt:
+            wt_argv = [wt, "new-tab", "--title", title]
+            if cwd:
+                wt_argv += ["-d", str(cwd)]
+            wt_argv += ["--", *argv]
+            return wt_argv, kw
+        kw["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x00000010)
+        return argv, kw
+
+    if plat == "darwin":
+        cmd_str = shlex.join(argv)
+        if cwd:
+            cmd_str = f"cd {shlex.quote(str(cwd))} && {cmd_str}"
+        escaped = cmd_str.replace("\\", "\\\\").replace('"', '\\"')
+        script = f'tell application "Terminal" to do script "{escaped}"'
+        return ["osascript", "-e", script], kw
+
+    # Linux / BSD visible terminal
+    for term in ("x-terminal-emulator", "gnome-terminal", "konsole", "xfce4-terminal", "xterm"):
+        tpath = which(term)
+        if not tpath:
+            continue
+        if term == "gnome-terminal":
+            return [tpath, "--title", title, "--", *argv], kw
+        return [tpath, "-e", *argv], kw
+    return argv, kw
 
 
 def start_session(
@@ -447,16 +521,7 @@ def start_session(
     if popen is not None:
         proc = popen(argv)
     else:
-        launch_argv = argv
-        kw: dict = {}
-        if sys.platform == "win32":
-            wt = shutil.which("wt.exe")
-            if wt:
-                launch_argv = [wt, "new-tab", "--title", numbered, "--", *argv]
-            else:
-                kw["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x00000010)
-        elif os.environ.get("TMUX") and shutil.which("tmux"):
-            launch_argv = ["tmux", "new-window", "-n", numbered[:30], *argv]
+        launch_argv, kw = launch_visible_argv(argv, numbered, cwd=proj_arg)
         proc = fkproc.Popen(launch_argv, **kw)
     if grace > 0:
         time.sleep(grace)

@@ -301,6 +301,16 @@
    "agent-models"
   ]
  },
+ "agents": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "agents"
+  ]
+ },
  "antigravity": {
   "platforms": [
    "darwin",
@@ -1742,6 +1752,16 @@
   "why": "",
   "ids": [
    "drift"
+  ]
+ },
+ "economy": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "economy"
   ]
  },
  "emerge": {

@@ -1,0 +1,161 @@
+# Fieldkit Agent Economy Policy (data-driven)
+# Owner order: 2026-12-01.
+# Truth rule: only verified paths/keys are listed; unverified ones are marked UNKNOWN.
+
+version: 1
+
+model_table:
+  gemini-4-hydrogen-low:
+    display_name: "Gemini 4 Hydrogen (Low)"
+    input_per_1m_usd: 1.50
+    output_per_1m_usd: 7.50
+    cached_input_per_1m_usd: 0.075
+    avg_cost_per_task_usd: 0.37
+    avg_time_per_task_min: 1.5
+    min_plan: "Free"
+    role: "High-volume, simple or latency-sensitive work: searches, edits, formatting, mechanical steps."
+  gemini-4-neon-low:
+    display_name: "Gemini 4 Neon (Low)"
+    input_per_1m_usd: 3.00
+    output_per_1m_usd: 15.00
+    cached_input_per_1m_usd: 0.15
+    avg_cost_per_task_usd: 0.88
+    avg_time_per_task_min: 3.8
+    min_plan: "Google AI Pro ($19.99/mo)"
+    role: "Multi-step coding, agentic or design work, where Hydrogen's accuracy drops off at low effort."
+
+defaults:
+  subagents: 0
+  swarms: 0
+  overages: off
+  max_thinking_level: low
+  max_startup_context_bytes: 32768
+
+agents:
+  antigravity:
+    description: "Antigravity IDE (Google AI Pro)"
+    config_paths:
+      windows: "~/AppData/Roaming/Antigravity/User/settings.json"
+      linux: "~/.config/Antigravity/User/settings.json"
+    allowed_models:
+      - "Gemini 4 Hydrogen"
+      - "Gemini 4 Neon"
+    orchestrator_model: "Gemini 4 Neon"
+    orchestrator_thinking: "medium"
+    executor_model: "Gemini 4 Hydrogen"
+    executor_thinking: "low"
+    max_thinking_level: "medium"
+    subagents: 0
+    swarms: 0
+    overages: off
+    allowed_skills: []
+    allowed_mcp_servers: []
+    allowed_tools: []
+    max_startup_context_bytes: 32768
+    notes: "GUI settings: plan Google AI Pro, AI credit overages OFF. Settings keys in User/settings.json: UNKNOWN (User/settings.json not present on this disk)."
+
+  agy:
+    description: "Antigravity CLI (agy)"
+    config_paths:
+      windows: "~/.gemini/antigravity-cli/settings.json"
+      linux: "~/.gemini/antigravity-cli/settings.json"
+    cli_flags:
+      model: "--model"
+      effort: "--effort"
+      settings: "--settings"
+    allowed_models:
+      - "Gemini 4 Hydrogen"
+      - "gemini-4-hydrogen"
+    max_thinking_level: "low"
+    subagents: 0
+    swarms: 0
+    overages: off
+    allowed_skills: []
+    allowed_mcp_servers: []
+    allowed_tools: []
+    max_startup_context_bytes: 32768
+
+  codex:
+    description: "OpenAI Codex CLI / Desktop"
+    config_paths:
+      windows: "~/.codex/config.toml"
+      linux: "~/.codex/config.toml"
+    allowed_models:
+      - "gpt-6.2-astra"
+    max_thinking_level: "low"
+    toml_settings:
+      model_reasoning_effort: "low"
+      model_verbosity: "low"
+      model_reasoning_summary: "concise"
+    subagents: 0
+    swarms: 0
+    overages: off
+    allowed_skills: []
+    allowed_mcp_servers: []
+    allowed_tools: []
+    max_startup_context_bytes: 32768
+
+  gorilla-opencode:
+    description: "Gorilla OpenCode"
+    config_paths:
+      windows: "~/.config/opencode/opencode.json"
+      linux: "~/.config/opencode/opencode.json"
+    allowed_models: []
+    max_thinking_level: "low"
+    subagents: 0
+    swarms: 0
+    overages: off
+    allowed_skills: []
+    allowed_mcp_servers: []
+    allowed_tools: []
+    max_startup_context_bytes: 32768
+    notes: "UNKNOWN: searched ~/.config/opencode/opencode.json and ~/.opencode (not present on this machine)."
+
+  opencode:
+    description: "OpenCode"
+    config_paths:
+      windows: "~/.config/opencode/opencode.json"
+      linux: "~/.config/opencode/opencode.json"
+    allowed_models: []
+    max_thinking_level: "low"
+    subagents: 0
+    swarms: 0
+    overages: off
+    allowed_skills: []
+    allowed_mcp_servers: []
+    allowed_tools: []
+    max_startup_context_bytes: 32768
+    notes: "UNKNOWN: searched ~/.config/opencode/opencode.json and ~/.opencode (not present on this machine)."
+
+  kiro:
+    description: "Kiro IDE"
+    config_paths:
+      windows: "~/AppData/Roaming/Kiro/User/settings.json"
+      linux: "~/.config/Kiro/User/settings.json"
+    allowed_models: []
+    max_thinking_level: "low"
+    json_settings:
+      chat.extensionTools.enabled: false
+    subagents: 0
+    swarms: 0
+    overages: off
+    allowed_skills: []
+    allowed_mcp_servers: []
+    allowed_tools: []
+    max_startup_context_bytes: 32768
+
+  claude:
+    description: "Claude Code (read-only; apply never weakens Claude's own settings)"
+    config_paths:
+      windows: "~/.claude/settings.json"
+      linux: "~/.claude/settings.json"
+    read_only: true
+    allowed_models: []
+    max_thinking_level: "low"
+    subagents: 0
+    swarms: 0
+    overages: off
+    allowed_skills: []
+    allowed_mcp_servers: []
+    allowed_tools: []
+    max_startup_context_bytes: 32768

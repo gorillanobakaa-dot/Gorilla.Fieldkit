@@ -930,3 +930,50 @@ jobs:
       - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
       - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
       - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
+  e2e-economy-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-economy-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit economy check --all --json
+  e2e-economy-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-economy-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit economy check --all --json
+
+  e2e-agents-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-agents-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit agents doctor --json
+      - run: python -m fieldkit agents ask --to agy --dry-run --json "smoke check"
+  e2e-agents-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-agents-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit agents doctor --json
+      - run: python -m fieldkit agents ask --to agy --dry-run --json "smoke check"
