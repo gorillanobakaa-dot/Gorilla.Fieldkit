@@ -2,7 +2,7 @@
 """fk: short, plain-English names for long Fieldkit commands. It always prints the full command before running it.
 
     fk                          every short name, what it does, and the full command
-    fk NAME [values] [more]     print "runs: fieldkit ...", then run it; its exit code is fk's
+    fk NAME [values] [more]     say in one line what it does and the full command, then run it; its exit code is fk's
     fk NAME --show              print the full command only
     fk man NAME                 the manual page (also: fk NAME --help, fk manual NAME, fk help NAME), offline
     fk man                      every manual page (also: fk manual, fk help)
@@ -103,7 +103,8 @@ def main(argv=None, run=fkproc.run):
         print(f"  type it after the name (fk {name} {' '.join('<' + m + '>' for m in missing)}), "
               f"or set it once in {LOCAL} under defaults:")
         return 2
-    print(f"runs: {full}", flush=True)
+    does = aliases[name].get("does", "").rstrip(".")
+    print(f"{name} = {does}{'' if show else '; doing it now'} (full command: {full})", flush=True)
     if show:
         return 0
     # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)

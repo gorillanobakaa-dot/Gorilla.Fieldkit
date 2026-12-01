@@ -13,6 +13,7 @@ publish runs OUTSIDE autopilot (the credential is reachable only there): it show
 runs the privacy checks, and pushes only after the owner types yes at a real terminal.
 """
 import json
+import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -156,16 +157,30 @@ def done(n, note="", approved=None, answer=""):
     raise KeyError(f"no inbox item {n}")
 
 
+#: words an agent writes into an item that a person new to Fieldkit cannot know
+JARGON = ((r"\bmandate\b", "mandate = your signed permission file for what agents may do alone"),
+          (r"\bP\d+\b", "P and a number = a numbered job in the work plan"),
+          (r"\bPR \d+\b|\bpull request\b", "PR = a proposed code change on GitHub"),
+          (r"\bUAC\b", "UAC = the Windows 'allow this app?' box"),
+          (r"\bgh\b", "gh = GitHub's command-line program"),
+          (r"\bCI\b", "CI = the automatic tests on GitHub"))
+KINDS = {"hardline": "only you may do this"}
+
+
 def lines(its):
     if not its:
         return ["INBOX: empty - nothing waits for the owner"]
     out = [f"INBOX: {len(its)} item(s) wait for the owner"]
     for it in its:
-        out.append(f"  [{it['n']}] {it['kind']}: {it['title']}"
+        out.append(f"  [{it['n']}] WHAT: {it['title']}"
                    + (f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""))
-        out.append(f"      why: {it['why'][:300]}")
-        if it.get("command"):
-            out.append(f"      run: {it['command']}")
+        out.append(f"      WHY YOU ({KINDS.get(it['kind'], it['kind'])}): {it['why'][:300]}")
+        out.append(f"      COPY THIS: {it['command']}" if it.get("command") else
+                   "      NOTHING TO COPY: do what is described above by hand")
+        text = f"{it['title']} {it['why'][:300]}"
+        words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
+        if words:
+            out.append(f"      WORDS: {'; '.join(words)}")
     return out
 
 
