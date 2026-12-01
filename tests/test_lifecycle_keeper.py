@@ -225,3 +225,94 @@ def test_headless_wake_jobs_are_capped_per_day(env, tmp_path):
     keeper.tick(env, cfg, NOW)
     r = keeper.tick(env, cfg, NOW + 46 * 60)
     assert len(env.started) == 1 and sum("headless wake jobs" in a["what"] for a in r["actions"]) == 2
+
+
+def test_keeper_scan_skips_merged_stale_scratch_and_calls_gh_once(tmp_path, monkeypatch, capsys):
+    import os
+    import subprocess
+    from fieldkit.core import sync
+    from fieldkit.lifecycle import permanence as pm
+
+    def git(cwd, *a, env_extra=None):
+        e = {**os.environ, **(env_extra or {})}
+        subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t", *a],
+                       check=True, capture_output=True, env=e)
+
+    origin = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    main_wt = tmp_path / "main"
+    subprocess.run(["git", "clone", "-q", str(origin), str(main_wt)], check=True)
+    (main_wt / "a.txt").write_text("seed\n", encoding="utf-8")
+    git(main_wt, "add", "-A")
+    git(main_wt, "commit", "-qm", "seed")
+    git(main_wt, "push", "-q", "-u", "origin", "main")
+
+    wt_merged = tmp_path / "wt-merged"
+    git(main_wt, "worktree", "add", "-q", "-b", "feat/merged", str(wt_merged))
+
+    wt_old = tmp_path / "wt-old"
+    git(main_wt, "worktree", "add", "-q", "-b", "feat/old", str(wt_old))
+    (wt_old / "old.txt").write_text("old\n", encoding="utf-8")
+    git(wt_old, "add", "-A")
+    old_ts = str(int(NOW) - 10 * 86400)
+    git(wt_old, "commit", "-qm", "old", env_extra={"GIT_AUTHOR_DATE": old_ts, "GIT_COMMITTER_DATE": old_ts})
+
+    wt_active = tmp_path / "wt-active"
+    git(main_wt, "worktree", "add", "-q", "-b", "feat/active", str(wt_active))
+    (wt_active / "act.txt").write_text("act\n", encoding="utf-8")
+    git(wt_active, "add", "-A")
+    git(wt_active, "commit", "-qm", "active", env_extra={"GIT_AUTHOR_DATE": str(int(NOW) - 60), "GIT_COMMITTER_DATE": str(int(NOW) - 60)})
+
+    wt_scratch = tmp_path / "fieldkit-scratch" / "job-1"
+    wt_scratch.parent.mkdir(parents=True)
+    git(main_wt, "worktree", "add", "-q", "-b", "feat/scratch", str(wt_scratch))
+
+    monkeypatch.setattr(sync, "repos", lambda extra=(): [main_wt])
+    monkeypatch.setattr(pm, "worktrees", lambda repo: [wt_merged, wt_old, wt_active, wt_scratch])
+
+    gh_calls = []
+    def fake_gh_open(root):
+        gh_calls.append(root)
+        return {"feat/active"}
+
+    checked = []
+    orig_scan_wt = pm.scan_worktree
+    def spy_scan_wt(root, *a, **kw):
+        checked.append(Path(root).resolve())
+        return orig_scan_wt(root, *a, **kw)
+    monkeypatch.setattr(pm, "scan_worktree", spy_scan_wt)
+
+    pm.scan(now=NOW, gh_open=fake_gh_open)
+    out = capsys.readouterr().out
+    assert len(gh_calls) == 1
+    assert checked == [wt_active.resolve()]
+    assert "keeper: checked 1, skipped 3 worktrees" in out
+
+
+def test_keeper_skip_merged_check_can_fail(tmp_path):
+    import subprocess
+    from fieldkit.lifecycle import permanence as pm
+
+    def git(cwd, *a):
+        subprocess.run(["git", "-C", str(cwd), "-c", "user.email=t@t", "-c", "user.name=t", *a],
+                       check=True, capture_output=True)
+
+    origin = tmp_path / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    main_wt = tmp_path / "main"
+    subprocess.run(["git", "clone", "-q", str(origin), str(main_wt)], check=True)
+    (main_wt / "a.txt").write_text("seed\n", encoding="utf-8")
+    git(main_wt, "add", "-A")
+    git(main_wt, "commit", "-qm", "seed")
+    git(main_wt, "push", "-q", "-u", "origin", "main")
+
+    wt_merged = tmp_path / "wt-merged"
+    git(main_wt, "worktree", "add", "-q", "-b", "feat/merged", str(wt_merged))
+    assert pm._should_skip_keeper(wt_merged, now=NOW, open_branches=set()) is True
+
+    wt_active = tmp_path / "wt-active"
+    git(main_wt, "worktree", "add", "-q", "-b", "feat/active", str(wt_active))
+    (wt_active / "b.txt").write_text("b\n", encoding="utf-8")
+    git(wt_active, "add", "-A")
+    git(wt_active, "commit", "-qm", "active")
+    assert pm._should_skip_keeper(wt_active, now=NOW, open_branches={"feat/active"}) is False

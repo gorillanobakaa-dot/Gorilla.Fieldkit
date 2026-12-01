@@ -90,6 +90,36 @@ def _gh_prs(root, branch):
         return None
 
 
+def _gh_open_prs(root):
+    """-> set of open PR headRefName strings for the repository, or None when gh cannot say."""
+    try:
+        r = fkproc.run(["gh", "pr", "list", "--state", "open", "--limit", "200", "--json", "headRefName"],
+                       cwd=str(root), capture_output=True, text=True, timeout=40,
+                       encoding="utf-8", errors="replace")
+        if r.returncode != 0:
+            return None
+        return {p["headRefName"] for p in json.loads(r.stdout) if isinstance(p, dict) and p.get("headRefName")}
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def _should_skip_keeper(wt, now, open_branches):
+    """True when keeper should skip wt: under fieldkit-scratch, merged into origin/main, or >7d old with no open PR."""
+    if "fieldkit-scratch" in wt.parts or "fieldkit-scratch" in wt.resolve().parts:
+        return True
+    branch = (_git(wt, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
+    if not branch or branch in MAIN_NAMES:
+        return False
+    default = _default_ref(wt)
+    if default and _git(wt, "merge-base", "--is-ancestor", "HEAD", default) is not None:
+        return True
+    if open_branches is not None and branch not in open_branches:
+        ct = (_git(wt, "log", "-1", "--format=%ct") or "").strip()
+        if ct.isdigit() and (now - int(ct)) > 7 * 86400:
+            return True
+    return False
+
+
 # ------------------------------------------------------------------ what a session touched
 
 def _toplevel(path):
@@ -297,7 +327,7 @@ def scan_worktree(root, edited=None, only_edited=False, now=None, gh=None, alive
     return out
 
 
-def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None):
+def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, gh_open=None):
     """-> every finding. session = a transcript path (scope to what it touched), repos = extra repository roots."""
     from ..core import sync
     if parked is None:
@@ -306,22 +336,37 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None):
             parked = strikes.parked_for
         except Exception:  # noqa: BLE001
             parked = None
+    now_val = time.time() if now is None else now
     roots_scope, edited = None, set()
     if session:
         roots_scope, edited = session_scope(session)
+    repo_list = list(sync.repos(extra=repos or ()))
+    open_branches = None
+    if session is None and repo_list:
+        open_branches = (gh_open or _gh_open_prs)(repo_list[0])
+    gh_fn = gh
+    if gh_fn is None and session is None and open_branches is not None:
+        gh_fn = lambda r, b: ([{"number": 0, "state": "OPEN", "url": ""}] if b in open_branches else [])
     found, seen = [], set()
-    for wt in _candidates(sync.repos(extra=repos or ()), roots_scope):
+    checked, skipped = 0, 0
+    for wt in _candidates(repo_list, roots_scope):
         key = str(wt.resolve())
         if key in seen:
             continue
         seen.add(key)
         if roots_scope is not None and wt.resolve() not in roots_scope:
             continue
+        if session is None and _should_skip_keeper(wt, now_val, open_branches):
+            skipped += 1
+            continue
+        checked += 1
         only = roots_scope is not None and not _linked(wt)
         try:
-            found += scan_worktree(wt, edited, only, now, gh, alive, parked)
+            found += scan_worktree(wt, edited, only, now_val, gh_fn, alive, parked)
         except Exception:  # noqa: BLE001 - one broken worktree never hides the others
             continue
+    if session is None:
+        print(f"keeper: checked {checked}, skipped {skipped} worktrees")
     return found
 
 
