@@ -48,9 +48,14 @@ def test_launch_visible_argv_per_os():
 
     win_argv, _ = session_start.launch_visible_argv(
         base, "agy-test", cwd="C:\\repo", platform_name="win32",
-        which=lambda name: "C:\\wt.exe" if name == "wt.exe" else None,
+        which=lambda name: "C:\\Windows\\System32\\powershell.exe" if name == "powershell.exe" else None,
     )
-    assert win_argv[:3] == ["C:\\wt.exe", "new-tab", "--title"]
+    assert win_argv[0].endswith("powershell.exe")
+    assert win_argv[1:3] == ["-NoProfile", "-Command"]
+    assert "Start-Process" in win_argv[3]
+    assert "-ArgumentList @(" in win_argv[3]
+    assert "agy: agy-test" in win_argv[3]
+    assert "AppActivate" in win_argv[3]
 
     lin_argv, _ = session_start.launch_visible_argv(
         base, "agy-test", cwd="/repo", platform_name="linux",
@@ -71,6 +76,72 @@ def test_launch_visible_argv_per_os():
         which=lambda name: "/usr/bin/tmux" if name == "tmux" else None,
     )
     assert ssh_argv[:3] == ["/usr/bin/tmux", "new-session", "-d"]
+
+
+def test_successor_model_inheritance_no_auto_neon_and_started_line(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("FIELDKIT_AGY_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
+    monkeypatch.setenv("FIELDKIT_MODE_DIR", str(tmp_path / "mode"))
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rotate"))
+
+    # (1) parent hydrogen -> successor hydrogen
+    tp_h = tmp_path / "home" / ".gemini" / "antigravity" / "brain" / "sess-h" / ".system_generated" / "logs" / "transcript.jsonl"
+    tp_h.parent.mkdir(parents=True, exist_ok=True)
+    tp_h.write_text(json.dumps({"type": "PLANNER_RESPONSE", "model": "gemini-4-hydrogen-medium"}) + "\n", encoding="utf-8")
+    assert session_start.resolve_model(None, session_id="sess-h", transcript_path=str(tp_h), env={}) == "gemini-4-hydrogen"
+
+    # (2) no parent model -> hydrogen; neon never chosen automatically; explicit --model gemini-4-neon selects neon
+    assert session_start.resolve_model(None, session_id="sess-missing", env={}) == "gemini-4-hydrogen"
+    assert session_start.resolve_model(None, env={"ANTIGRAVITY_MODEL": "gemini-4-neon-xhigh"}) == "gemini-4-hydrogen"
+    assert session_start.resolve_model("gemini-4-neon", env={}) == "gemini-4-neon-medium"
+
+    # (3) argv never contains --effort with hydrogen
+    argv_h = session_start.cli_argv("continue work", "gemini-4-hydrogen", agy="agy")
+    assert "--effort" not in argv_h
+    assert argv_h[argv_h.index("--model") + 1] == "gemini-4-hydrogen"
+
+    # (4) main() output contains STARTED: surface= for both CLI and IDE surfaces
+    def fake_start_cli(*args, **kwargs):
+        return {
+            "ok": True,
+            "surface": "cli",
+            "successor": "agy-cli-777",
+            "pid": 777,
+            "model": "gemini-4-hydrogen",
+            "session_mode": "1",
+            "pinned": False,
+            "title": "#01 17:05 Fix successor",
+            "where": "window agy: #01 17:05 Fix successor",
+        }
+
+    monkeypatch.setattr(session_start, "start_session", fake_start_cli)
+    rc = session_start.main(["--title", "Fix successor", "--done", "a", "--next", "b"])
+    assert rc == 0
+    out_cli = capsys.readouterr().out.strip().splitlines()
+    assert out_cli[-1].startswith("STARTED: surface=cli model=gemini-4-hydrogen pid=777 ")
+    assert "where=window agy: #01 17:05 Fix successor" in out_cli[-1]
+
+    def fake_start_ide(*args, **kwargs):
+        return {
+            "ok": True,
+            "surface": "ide",
+            "successor": "conv-ide-888",
+            "pid": None,
+            "model": "gemini-4-hydrogen",
+            "session_mode": "1",
+            "pinned": True,
+            "title": "#02 17:06 Fix successor",
+            "where": "IDE conversation #02 17:06 Fix successor",
+        }
+
+    monkeypatch.setattr(session_start, "start_session", fake_start_ide)
+    rc_ide = session_start.main(["--title", "Fix successor", "--done", "a", "--next", "b", "--surface", "ide"])
+    assert rc_ide == 0
+    out_ide = capsys.readouterr().out
+    assert "IDE conversation id: conv-ide-888" in out_ide
+    assert "open Antigravity > Agent panel > conversation #02 17:06 Fix successor" in out_ide
+    last_ide = out_ide.strip().splitlines()[-1]
+    assert last_ide.startswith("STARTED: surface=ide model=gemini-4-hydrogen pid=- ")
 
 
 def test_agentfind_finds_windows_local_agy(tmp_path):
