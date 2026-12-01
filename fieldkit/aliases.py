@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "fieldkit" / "desk" / "aliases.yaml"
 LOCAL = ROOT / "local" / "aliases.yaml"
 MANUAL = ("man", "manual", "help")                 # one command, under the words a person tries
+FRONT = ("what", "primer")                         # the front door (fieldkit/front.py)
 SLOT = re.compile(r"\{(\w+)(?:=([^}]*))?\}")
 
 
@@ -102,7 +103,7 @@ def _one_line(text, limit=90):
 def generate(tree, curated, helps):
     """-> {name: {run, does}} for every command no hand-written name covers. Deterministic, so CI can check it is current.
     A verb is named by itself; a subcommand by its own word when that is unique, else 'verb-sub'."""
-    taken = {*MANUAL, "list", *curated}
+    taken = {*MANUAL, *FRONT, "list", *curated}
     have = {key(e["run"]) for e in curated.values()}
     subs = {}
     for c in commands(tree):
@@ -189,7 +190,14 @@ def main(argv=None, run=fkproc.run):
     if len(argv) == 2 and argv[0] in aliases and argv[1] in ("-h", "--help"):
         from .man import main as man
         return man(argv[:1])
-    if not argv or argv[0] in ("-h", "--help", "list", "--all"):
+    if argv and argv[0] in FRONT:
+        from . import front
+        return front.main(argv, aliases)
+    if not argv:
+        from . import front
+        print("\n".join(front.menu(aliases)))
+        return 0
+    if argv[0] in ("-h", "--help", "list", "--all"):
         if argv[:1] in (["-h"], ["--help"]):
             print(__doc__.split("\n\n")[1] + "\n")          # the usage lines: NAME, --show, --json
         shown = aliases if argv[:1] == ["--all"] else load()[0]

@@ -34,7 +34,7 @@ IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now";
 
 SHORT SESSIONS. On ROTATE (`fieldkit rotate check`), run `fieldkit rotate handover ...` and continue in the successor.
 
-USE THE HARNESS. Run `fieldkit tools find WORDS` first; new scripts go in Documents/Scripts/<Tool>/ with README.
+USE THE HARNESS. Run `fieldkit tools find WORDS` first; find commands with `fk what WORDS` / `fk man NAME`, never by reading source; new scripts go in Documents/Scripts/<Tool>/ with README.
 
 SUB-AGENTS. Economy mode: none; search via `fieldkit size find`.
 

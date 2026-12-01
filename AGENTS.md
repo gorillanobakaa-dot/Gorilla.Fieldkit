@@ -10,6 +10,9 @@ Where a plan, idea, hand-over or brief is kept, and where a new one goes: `docs/
 Prefer Fieldkit commands to one-off scripts. The model chooses the action; Fieldkit runs it deterministically and
 reports the result.
 
+Find commands with `fk what WORDS` (plain words in, the exact command out, offline) and `fk man NAME`, never by
+reading source. Plain `fk` is the one-screen menu; `fk primer` is the agent map the SessionStart hook injects.
+
 ## Commands
 
 Commands accept `--json` and print the next step as `NEXT:`. Exit codes: 0 fine, 1 error, 2 bad usage, 3 findings
