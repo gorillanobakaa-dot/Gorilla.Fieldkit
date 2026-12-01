@@ -71,6 +71,34 @@ def _pb_strings(data, number):
         return
 
 
+def _file_uri(data):
+    """The local path in a file:// URI, else ""."""
+    text = bytes(data).decode("utf-8", "replace")
+    if not text.startswith("file://"):
+        return ""
+    local = unquote(urlsplit(text).path)
+    return local[1:] if re.match(r"/[A-Za-z]:", local) else local
+
+
+def summaries(root):
+    """{session id: (title, workspace)} from the title index Antigravity keeps beside its conversations
+    (*_summaries_proto.pb): the IDE's own titles, read from disk, no RPC and no token."""
+    found = {}
+    for index in sorted(root.glob("*_summaries_proto.pb")):
+        try:
+            data = index.read_bytes()
+        except OSError:
+            continue
+        for entry in _pb_strings(data, 1):
+            sid = bytes(next(_pb_strings(entry, 1), b"")).decode("utf-8", "replace")
+            for value in _pb_strings(entry, 2):
+                title = bytes(next(_pb_strings(value, 1), b"")).decode("utf-8", "replace")
+                uris = (_file_uri(u) for w in _pb_strings(value, 9) for u in _pb_strings(w, 1))
+                if sid:
+                    found[sid] = title, next((u for u in uris if u), "")
+    return found
+
+
 def db_workspace(path):
     """The workspace folder Antigravity stored in a conversation .db (read-only), else ""."""
     try:
@@ -80,10 +108,8 @@ def db_workspace(path):
         return ""
     for workspace in _pb_strings(bytes(row[0]) if row and row[0] else b"", 1):
         for uri in _pb_strings(workspace, 1):
-            text = uri.decode("utf-8", "replace")
-            if text.startswith("file://"):
-                local = unquote(urlsplit(text).path)
-                return local[1:] if re.match(r"/[A-Za-z]:", local) else local
+            if local := _file_uri(uri):
+                return local
     return ""
 
 
@@ -92,7 +118,9 @@ def antigravity(home):
         ("antigravity", "antigravity"), ("antigravity", "antigravity-ide"), ("agy", "antigravity-cli"))]
     transcripts = {}
     inventory = {}
+    titles = {}
     for source, root in stores:
+        titles.update({(source, sid): value for sid, value in summaries(root).items()})
         for brain in (root / "brain").glob("*"):
             logs = brain / ".system_generated" / "logs"
             for rank, path in enumerate((logs / "transcript_full.jsonl", logs / "transcript.jsonl",
@@ -108,8 +136,10 @@ def antigravity(home):
     for source, sid in sorted(inventory.keys() | transcripts.keys()):
         match = transcripts.get((source, sid))
         db = inventory.get((source, sid))
-        yield Session(source, sid, match[1] if match else db, available=bool(match),
-                      project=db_workspace(db) if db is not None and db.suffix == ".db" else "")
+        title, workspace = titles.get((source, sid), ("", ""))
+        if db is not None and db.suffix == ".db":
+            workspace = db_workspace(db) or workspace
+        yield Session(source, sid, match[1] if match else db, title, available=bool(match), project=workspace)
 
 
 def chat_sessions(path):
