@@ -153,6 +153,21 @@ pages:
       - updates
       - --show
       out: 'updates = what on this machine is behind what was published (full command: fieldkit update)'
+  economy:
+    folder: any folder
+    examples:
+    - args:
+      - economy
+      - check
+      - --all
+      - --show
+      out: 'economy = check, apply, strip or restore agent economy settings (full command: fieldkit economy check
+        --all)'
+    errors:
+    - when: '[FAIL] AGENT: rule'
+      next: fieldkit economy apply AGENT
+    see:
+    - fieldkit economy --help
   cards:
     examples:
     - args:

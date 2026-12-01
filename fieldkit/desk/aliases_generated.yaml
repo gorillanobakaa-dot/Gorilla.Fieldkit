@@ -278,6 +278,10 @@ aliases:
   docs-release: {does: run release in docs, run: docs release}
   docs-render: {does: 'run render in docs: dual_track render, then the Gorilla checks', run: docs render}
   drift: {does: 'does a committed generated file still match its generator? reports, never rewrites', run: drift}
+  economy-apply: {does: apply the economy changes, run: economy apply}
+  economy-check: {does: check economy and report problems, run: economy check}
+  economy-restore: {does: run restore in economy, run: economy restore}
+  economy-strip: {does: run strip in economy, run: economy strip}
   emerge: {does: compile jobs like Gentoo's Portage, run: emerge}
   emerge-export: {does: export emerge to a file, run: emerge export}
   emerge-forget: {does: 'run forget in emerge: drop cache records', run: emerge forget}

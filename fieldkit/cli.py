@@ -436,6 +436,11 @@ def cmd_cookbook(a):
     return cbcli.main(a.args, prog="fieldkit cookbook")
 
 
+def cmd_economy(a):
+    from .economy import cli as ecocli
+    return ecocli.main(a.args, prog="fieldkit economy")
+
+
 def cmd_firefox(a):
     from .firefox import cli as ffcli
     return ffcli.main(a.args, prog="fieldkit firefox")
@@ -1886,6 +1891,10 @@ def build_parser():
                         help="the deterministic project load (P41a): load ID|--cwd PATH, list, show ID, check")
     cb.add_argument("args", nargs=argparse.REMAINDER)
     cb.set_defaults(fn=cmd_cookbook)
+    ec = sub.add_parser("economy", add_help=False,
+                        help="deterministic agent economy enforcer: check, apply, strip, restore")
+    ec.add_argument("args", nargs=argparse.REMAINDER)
+    ec.set_defaults(fn=cmd_economy)
     au = sub.add_parser("audit", add_help=False,
                         help="every audit: requests, ci, claims, supervisor, slate, tokens; and gorilla-audit (md, sessions, deps, "
                              "folder and Git audits; same as the short `ga` (fieldkit audit --help)")

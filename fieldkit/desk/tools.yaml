@@ -8457,7 +8457,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py"]
 
 - id: economy
-  title: Deterministic agent economy enforcer (policy, check, apply)
+  title: Deterministic agent economy enforcer (policy, check, apply, strip, restore, guard)
   harness: core
   entry: [python, -m, fieldkit, economy]
   path: ${FIELDKIT}/fieldkit/economy
