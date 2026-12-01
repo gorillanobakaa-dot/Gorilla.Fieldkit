@@ -357,15 +357,19 @@ def restore_agent(agent: str, backup_root: Path = BACKUP_ROOT) -> dict[str, Any]
 REFUSAL_LOG = Path.home() / ".fieldkit" / "economy_refusals.jsonl"
 
 
-def guard_launch(
+_THINKING_ORDER = {"off": 0, "low": 1, "medium": 2, "high": 3, "xhigh": 4}
+
+
+def enforce_launch(
     agent: str,
     model: str | None = None,
+    thinking: str | None = None,
     subagents: int = 0,
     swarms: int = 0,
     policy: dict[str, Any] | None = None,
     log_path: Path = REFUSAL_LOG,
 ) -> dict[str, Any]:
-    """Refuse subagent/swarm launches or models above policy, logging every refusal (A5)."""
+    """Refuse subagent/swarm launches, thinking levels, or models above policy, logging every refusal (A5)."""
     pol = policy or load_policy()
     cfg = (pol.get("agents") or {}).get(agent) or {}
     reasons: list[str] = []
@@ -376,6 +380,9 @@ def guard_launch(
     allowed = cfg.get("allowed_models") or []
     if model and allowed and model not in allowed:
         reasons.append(f"model={model!r} not in allowed_models {allowed}")
+    max_think = str(cfg.get("max_thinking") or "").lower()
+    if thinking and max_think and _THINKING_ORDER.get(thinking.lower(), 99) > _THINKING_ORDER.get(max_think, 99):
+        reasons.append(f"thinking={thinking!r} exceeds max_thinking={max_think!r}")
 
     if reasons:
         log_path.parent.mkdir(parents=True, exist_ok=True)

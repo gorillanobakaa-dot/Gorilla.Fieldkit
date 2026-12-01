@@ -74,7 +74,7 @@ def test_restore_and_guard_launch(tmp_path):
     assert 'model_reasoning_effort = "medium"' in cfg.read_text(encoding="utf-8")
 
     refusal_log = tmp_path / "refusals.jsonl"
-    refused = core.guard_launch("codex", model="expensive-ultra", subagents=2, policy=pol, log_path=refusal_log)
+    refused = core.enforce_launch("codex", model="expensive-ultra", subagents=2, policy=pol, log_path=refusal_log)
     assert refused["ok"] is False
     assert refused["status"] == "REFUSED"
     assert refusal_log.is_file()
@@ -165,12 +165,12 @@ def test_guard_launch_allows_compliant_and_logs_refusal(tmp_path):
         }
     }
     log = tmp_path / "refusals.jsonl"
-    ok = core.guard_launch("agy", model="gemini-4-hydrogen", thinking="low", subagents=0, swarms=0, policy=pol, log_path=log)
+    ok = core.enforce_launch("agy", model="gemini-4-hydrogen", thinking="low", subagents=0, swarms=0, policy=pol, log_path=log)
     assert ok["ok"] is True
-    assert ok["status"] == "PASS"
+    assert ok["status"] == "ALLOWED"
     assert not log.exists()
 
-    bad = core.guard_launch("agy", model="gemini-4-neon", thinking="high", subagents=1, swarms=1, policy=pol, log_path=log)
+    bad = core.enforce_launch("agy", model="gemini-4-neon", thinking="high", subagents=1, swarms=1, policy=pol, log_path=log)
     assert bad["ok"] is False
     assert bad["status"] == "REFUSED"
     assert len(bad["reasons"]) == 4

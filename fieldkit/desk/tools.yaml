@@ -8474,7 +8474,7 @@ tools:
   harness: core
   entry: [python, -m, fieldkit, agents]
   path: ${FIELDKIT}/fieldkit/agents
-  effects: [reads-files, writes-files, starts-process, uses-network]
+  effects: [reads-files, writes-files, processes, network]
   safety: reversible
   output: own
   exits: {0: "started or checked", 1: "error", 2: "bad usage"}
