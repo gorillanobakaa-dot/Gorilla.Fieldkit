@@ -189,7 +189,7 @@ class InboxView:
         return inbox.detail(e["raw"], here=True)
 
     def confirm(self, entries, running):
-        return f"Approve all {len(entries)}? {running} command(s) will run. y = yes"
+        return f"Approve all {len(entries)}? {running} command(s) will run. Press y or A = YES, any other key = cancel"
 
 
 def _added(e):
@@ -226,7 +226,7 @@ class ReviewView(InboxView):
 
     def confirm(self, entries, running):
         rows = sum(e["type"] == "idea" and e["if_approve"].startswith("It becomes a new row") for e in entries)
-        return f"Approve all {len(entries)}? {running} command(s) run, {rows} idea(s) become plan rows. y = yes"
+        return f"Approve all {len(entries)}? {running} command(s) run, {rows} idea(s) become plan rows. Press y or A = YES, any other key = cancel"
 
 
 class Index:
@@ -293,7 +293,8 @@ class Index:
         width, height = self.size()
         foot = self.footer(self.view.keys, width)
         if self.note:
-            foot = [self.note[:width - 1]] + foot
+            note = self.note[:width - 1]
+            foot = [f"[7m{note}[0m" if getattr(self, "alert", False) else note] + foot
         room = max(1, height - len(foot) - 2)
         self.top = max(min(self.top, self.sel), self.sel - room + 1, 0)
         head = f"{self.view.name}: {len(self.items)} {self.view.state}, newest first" +                (f", {len(self.marked)} marked" if self.marked else "")
@@ -316,7 +317,8 @@ class Index:
         width, height = self.size()
         foot = self.footer(keys, width)
         if self.note:
-            foot = [self.note[:width - 1]] + foot
+            note = self.note[:width - 1]
+            foot = [f"[7m{note}[0m" if getattr(self, "alert", False) else note] + foot
         room, body, used = height - len(foot) - 1, [], 0
         for line in lines[top:]:
             rows = self.rows_of(line, width)

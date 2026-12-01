@@ -82,11 +82,11 @@ def test_f_forgets_the_marked_batch_only(box):
     assert _states() == {1: ("open", None), 2: ("done", False), 3: ("done", False)} and not RAN.calls
 
 
-@pytest.mark.parametrize("answer", ["n", "enter", "a", "A", "esc"])
+@pytest.mark.parametrize("answer", ["n", "enter", "a", "esc"])
 def test_approve_all_does_nothing_without_y(box, answer):
     ix, out = _index(box, ["A", answer, "q"])
     ix.loop()
-    assert "1 command(s) will run. y = yes" in out.getvalue()
+    assert "1 command(s) will run. Press y or A = YES" in out.getvalue()
     assert set(_states().values()) == {("open", None)} and not RAN.calls
 
 
@@ -191,13 +191,13 @@ def test_review_f_forgets_an_idea(both):
     assert _idea(both) == "forgotten" and set(_states().values()) == {("open", None)}
 
 
-@pytest.mark.parametrize("answer", ["n", "y"])
+@pytest.mark.parametrize("answer", ["n", "y", "A"])
 def test_review_approve_all_counts_and_needs_y(both, answer):
     ix, out = _review(both, ["A", answer, "q", "q"])
     ix.loop()
-    assert "1 idea(s) become plan rows. y = yes" in out.getvalue()
-    assert _idea(both) == ("accepted" if answer == "y" else "parked")
-    assert bool(RAN.calls) == (answer == "y")
+    assert "1 idea(s) become plan rows. Press y or A = YES" in out.getvalue()
+    assert _idea(both) == ("accepted" if answer in ("y", "A") else "parked")
+    assert bool(RAN.calls) == (answer in ("y", "A"))
 
 
 def test_review_uses_the_index_only_when_the_terminal_can_draw(both, monkeypatch):
