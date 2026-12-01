@@ -84,6 +84,19 @@ def _adoption():
     return (yaml.safe_load(man.read_text(encoding="utf-8")) or {}).get("skills") or {}
 
 
+_PARSED = {}
+
+
+def _parsed(f):
+    """The card file parsed once per content: status() asks for every skill in every target, and re-parsing
+    tools.yaml each time kept `fieldkit sync` busy for more than ten minutes (2026-12-01)."""
+    import yaml
+    text = f.read_text(encoding="utf-8")
+    if _PARSED.get(f, ("",))[0] != text:
+        _PARSED[f] = (text, yaml.safe_load(text) or {})
+    return _PARSED[f][1]
+
+
 def card_platforms():
     """skill folder name -> set of platforms, from every tool card whose skill: points at it."""
     import yaml
@@ -91,7 +104,7 @@ def card_platforms():
     for f in CARDS:
         if not f.is_file():
             continue
-        data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        data = _parsed(f)
         for card in (data.get("tools") or []) if isinstance(data, dict) else data:
             if isinstance(card, dict) and card.get("skill") and card.get("platforms"):
                 out.setdefault(Path(card["skill"]).parent.name, set()).update(card["platforms"])
