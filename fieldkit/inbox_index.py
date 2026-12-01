@@ -457,14 +457,15 @@ class Index:
     def approve_all(self):
         everything = list(self.items)
         self.note = self.view.confirm(everything, len(self.will_run(everything)))
+        self.alert = True                                           # highlighted: the owner missed the plain line
         self.draw_list()
         self.flush()
         answer = self.key()
         while answer == "resize":
             self.draw_list()
             answer = self.key()
-        self.note = ""
-        if answer in ("y", "Y"):
+        self.note, self.alert = "", False
+        if answer in ("y", "Y", "A"):
             self.decide("a", everything)
         else:
             self.note = "Nothing changed."
