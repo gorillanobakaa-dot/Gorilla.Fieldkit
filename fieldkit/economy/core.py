@@ -210,3 +210,96 @@ def apply_agent(agent: str, policy: dict[str, Any] | None = None, backup_root: P
         return {"agent": agent, "ok": True, "status": "UNCHANGED", "path": str(cfg_path)}
 
     return {"agent": agent, "ok": True, "status": "SKIP", "detail": f"Unsupported config format: {cfg_path.suffix}"}
+
+
+def _dir_bytes(path: Path) -> int:
+    """Return total byte size of files in a directory or a single file."""
+    if path.is_file():
+        return path.stat().st_size
+    if path.is_dir():
+        return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
+    return 0
+
+
+def strip_agent(
+    agent: str,
+    policy: dict[str, Any] | None = None,
+    backup_root: Path = BACKUP_ROOT,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """List startup items with byte sizes and move non-allowed items aside with a restore manifest."""
+    pol = policy or load_policy()
+    agents = pol.get("agents") or {}
+    if agent not in agents:
+        return {"agent": agent, "ok": False, "status": "FAIL", "detail": f"Unknown agent: {agent}"}
+
+    cfg = agents[agent]
+    if cfg.get("read_only"):
+        return {"agent": agent, "ok": True, "status": "SKIP", "detail": "read_only=true; never modifies Claude", "before_bytes": 0, "after_bytes": 0, "items": []}
+
+    allowed_skills = set(cfg.get("allowed_skills") or [])
+    allowed_mcp = set(cfg.get("allowed_mcp_servers") or [])
+    items: list[dict[str, Any]] = []
+    before_bytes = 0
+    after_bytes = 0
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    strip_dir = backup_root / agent / ts / "stripped"
+    manifest_entries: list[dict[str, str]] = []
+
+    if agent in ("antigravity", "agy"):
+        skills_dirs = [Path.home() / ".gemini" / "skills", Path.home() / ".gemini" / "antigravity" / "skills"]
+        for sdir in skills_dirs:
+            if not sdir.is_dir():
+                continue
+            for entry in sorted(sdir.iterdir()):
+                if not entry.is_dir():
+                    continue
+                size = _dir_bytes(entry)
+                before_bytes += size
+                keep = entry.name in allowed_skills
+                items.append({"kind": "skill", "name": entry.name, "bytes": size, "kept": keep, "path": str(entry)})
+                if keep:
+                    after_bytes += size
+                elif not dry_run:
+                    strip_dir.mkdir(parents=True, exist_ok=True)
+                    dest = strip_dir / entry.name
+                    shutil.move(str(entry), str(dest))
+                    manifest_entries.append({"kind": "skill", "source": str(entry), "backup": str(dest)})
+                else:
+                    after_bytes += 0
+
+    if agent == "codex":
+        cfg_path = resolve_config_path(cfg)
+        if cfg_path and cfg_path.exists():
+            raw_text = cfg_path.read_text(encoding="utf-8")
+            data = tomllib.loads(raw_text)
+            for pname, pcfg in (data.get("plugins") or {}).items():
+                enabled = bool(pcfg.get("enabled", False)) if isinstance(pcfg, dict) else False
+                size = len(pname.encode("utf-8")) + 32
+                if enabled:
+                    before_bytes += size
+                keep = pname in allowed_skills
+                items.append({"kind": "plugin", "name": pname, "bytes": size, "kept": keep or not enabled})
+                if enabled and keep:
+                    after_bytes += size
+            for mname, mcfg in (data.get("mcp_servers") or {}).items():
+                size = len(json.dumps(mcfg).encode("utf-8"))
+                before_bytes += size
+                keep = mname in allowed_mcp
+                items.append({"kind": "mcp_server", "name": mname, "bytes": size, "kept": keep})
+                if keep:
+                    after_bytes += size
+
+    if manifest_entries and not dry_run:
+        manifest_path = backup_root / agent / ts / "strip_manifest.json"
+        manifest_path.write_text(json.dumps({"agent": agent, "timestamp": ts, "entries": manifest_entries}, indent=2), encoding="utf-8")
+
+    return {
+        "agent": agent,
+        "ok": True,
+        "status": "DRY_RUN" if dry_run else "STRIPPED",
+        "before_bytes": before_bytes,
+        "after_bytes": after_bytes,
+        "items": items,
+        "stripped_count": len(manifest_entries),
+    }
