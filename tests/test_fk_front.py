@@ -62,8 +62,7 @@ def test_no_menu_line_is_cut_or_wider_than_80_columns():
     for g in front._menu()["groups"]:
         for n in g["names"]:
             does = aliases[n]["does"]
-            assert len(does) <= front.DOES, f"shorten '{n}' in aliases.yaml: {does}"
-            assert does in text, n
+            assert " ".join(does.split()) in text, f"'{n}' is cut or split: {does}"
 
 def test_a_long_description_wraps_and_is_never_cut():
     long = "one two three four five six seven eight nine ten eleven twelve thirteen"
