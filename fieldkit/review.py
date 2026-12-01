@@ -480,7 +480,8 @@ def idea_said(r):
         return [f"Approved: {r['id']} is now plan item {r['plan_id']}. An agent will pick it up.", *part,
                 f"brief: {r['brief']}"]
     if r["built"]:
-        return [f"Already built in PR {r['built']}: {r['id']} is closed, no new plan item."]
+        where = f"PR {r['built']}" if r["built"].startswith("#") else r["built"]       # a URL or a program, as recorded
+        return [f"Already built ({where}): {r['id']} is closed, no new plan item."]
     return [f"Already in the plan as {r['plan_id']}: {r['id']} is closed, no new row."]
 
 
