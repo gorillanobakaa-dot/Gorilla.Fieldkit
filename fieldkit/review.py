@@ -537,6 +537,8 @@ def answer_inbox(n=None, root=None, ask=input, say=print):
         say(NOT_ASKED)
         return []
     _owner_only()
+    from . import pager
+    pager.fresh_page()                  # the question is never on a hidden page
     try:
         return answer(numbered, "\n" + INBOX_PROMPT, root, ask, say)
     except (EOFError, KeyboardInterrupt):

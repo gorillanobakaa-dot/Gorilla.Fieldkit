@@ -14,6 +14,9 @@ import os as _os_root  # noqa: E402
 _os_root.environ["PYTHONPATH"] = _os_root.pathsep.join(
     p for p in (str(Path(__file__).resolve().parents[1]), _os_root.environ.get("PYTHONPATH", "")) if p)
 
+# Tests that read a child's output see all of it; tests/test_output_budget.py turns the limit on itself.
+_os_root.environ["FIELDKIT_BUDGET"] = "off"
+
 from fieldkit.core.host import host  # noqa: E402
 
 windows_only = pytest.mark.skipif(not host()["is_windows"], reason="Windows-only behaviour")

@@ -165,6 +165,7 @@ groups:
       - orchestrate_split.py
       - orchestrate_work.py
       - overhead.py
+      - pager.py
       - testcost.py
       - parity.py
       - parity_goal.py

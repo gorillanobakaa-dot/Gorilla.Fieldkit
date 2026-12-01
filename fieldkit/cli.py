@@ -2503,7 +2503,7 @@ def build_parser():
         ("network", "unified Wi-Fi, routing, router, LAN & offline-watchdog toolkit with human aliases & examples (fieldkit/network)"),
         ("wlan", "human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)"),
         ("show", "quick overview of Wi-Fi radios, active link, routes, profiles, devices, router & watchdog (fieldkit/network)"),
-        ("diagnose", "100% offline Wi-Fi & network diagnostic: radios, air, profile, OS logs, DHCP, NCSI, routes (fieldkit/network)"),
+        ("diagnose", "Fully offline Wi-Fi & network diagnostic: radios, air, profile, OS logs, DHCP, NCSI, routes (fieldkit/network)"),
         ("diag", "short human alias for `fieldkit diagnose`"),
         ("connect", "switch Wi-Fi radio on if needed, join `[to] SSID` (or strongest saved), verify internet (fieldkit/network)"),
         ("join", "human alias for `fieldkit connect`"),
@@ -3323,6 +3323,12 @@ def cmd_thermal(a):
 
 
 def main(argv=None):
+    from . import pager
+    with pager.budget(list(sys.argv[1:] if argv is None else argv)):      # one page of output, never --json
+        return _main(argv)
+
+
+def _main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless
     for stream in (sys.stdout, sys.stderr):          # Windows consoles default to cp1252
