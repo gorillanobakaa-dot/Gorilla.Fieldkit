@@ -4,6 +4,7 @@
     fk                          every short name, what it does, and the full command
     fk NAME [values] [more]     print "runs: fieldkit ...", then run it; its exit code is fk's
     fk NAME --show              print the full command only
+    fk man NAME                 the manual page (also: fk NAME --help), offline
     fk --json                   the list as JSON (Gorilla OpenCode reads it to offer the same names as /commands)
 
 Owner, 2026-10-23: "comenzile sunt astronomic de lungi. dureaza mai mult sa le tastezi de mana daca vrei sa lucrezi
@@ -69,7 +70,13 @@ def listing(aliases):
 
 def main(argv=None, run=fkproc.run):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["man"]:
+        from .man import main as man
+        return man(argv[1:])
     aliases, defaults = load()
+    if len(argv) == 2 and argv[0] in aliases and argv[1] in ("-h", "--help"):
+        from .man import main as man
+        return man(argv[:1])
     if not argv or argv[0] in ("-h", "--help", "list"):
         if argv[:1] in (["-h"], ["--help"]):
             print(__doc__.split("\n\n")[1] + "\n")          # the usage lines: NAME, --show, --json
@@ -97,7 +104,9 @@ def main(argv=None, run=fkproc.run):
     print(f"runs: {full}", flush=True)
     if show:
         return 0
-    return run([sys.executable, "-m", "fieldkit", *words]).returncode
+    # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)
+    streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
+    return run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
 
 
 if __name__ == "__main__":

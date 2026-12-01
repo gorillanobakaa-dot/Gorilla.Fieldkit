@@ -153,6 +153,7 @@ groups:
       - refusals.py
       - review.py
       - lmstudio.py
+      - man.py
       - metrics.py
       - orchestrate.py
       - orchestrate_session.py

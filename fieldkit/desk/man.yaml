@@ -1,0 +1,153 @@
+# The data of `fk man` (I-41): folder, examples, errors and see-also per short name. The `out` of an example is
+# its real output: after changing a command run  python -m fieldkit.man --record  (tests/test_man.py checks it).
+errors:
+- when: 'fk: no short name ''NAME''.'
+  next: fk
+- when: 'fk NAME needs: VALUE.'
+  next: fk man NAME
+pages:
+  push:
+    folder: the worktree of the branch you want to send
+    examples:
+    - args:
+      - push
+      - --show
+      out: 'runs: fieldkit ship push'
+    errors:
+    - when: the push is refused
+      next: fieldkit ship push --help
+    see:
+    - fieldkit ship ci-wait PR
+  rm:
+    examples:
+    - args:
+      - rm
+      - --show
+      out: 'runs: fieldkit size recycle'
+    errors:
+    - when: a folder that holds files is refused
+      next: fk rm --whole-folder FOLDER
+    see:
+    - fk find
+  find:
+    examples:
+    - args:
+      - find
+      - --show
+      out: 'runs: fieldkit size find'
+    - args:
+      - find
+      - --head
+      - '2'
+      - notes.txt
+      out: "runs: fieldkit size find --head 2 notes.txt\nfile  ~/project/notes.txt\n         1| first line\n   \
+        \      2| second line"
+    errors:
+    - when: gorilla-size is not built here
+      next: fieldkit size doctor --install
+    see:
+    - fk rm
+  inbox:
+    examples:
+    - args:
+      - inbox
+      - --show
+      out: 'runs: fieldkit inbox'
+  sitrep:
+    examples:
+    - args:
+      - sitrep
+      - --show
+      out: 'runs: fieldkit sitrep'
+  machine:
+    examples:
+    - args:
+      - machine
+      - --show
+      out: 'runs: fieldkit doctor --probe'
+  ready:
+    examples:
+    - args:
+      - ready
+      - --show
+      out: 'runs: fieldkit doctor --lean'
+  needs:
+    examples:
+    - args:
+      - needs
+      - --show
+      out: 'runs: fieldkit doctor'
+  next:
+    examples:
+    - args:
+      - next
+      - --show
+      out: 'runs: fieldkit next'
+  tools:
+    examples:
+    - args:
+      - tools
+      - --show
+      out: 'runs: fieldkit tools list'
+  sync:
+    examples:
+    - args:
+      - sync
+      - --show
+      out: 'runs: fieldkit sync'
+  cards:
+    examples:
+    - args:
+      - cards
+      - --show
+      out: 'runs: fieldkit cards check'
+  privacy:
+    folder: the repository you are about to publish
+    examples:
+    - args:
+      - privacy
+      - --show
+      out: 'runs: fieldkit privacy scan . --git'
+  symptom:
+    examples:
+    - args:
+      - symptom
+      - no sound
+      - --show
+      out: 'runs: fieldkit build-harness symptom ''no sound'''
+  mac:
+    examples:
+    - args:
+      - mac
+      - my-mac
+      - --show
+      out: 'runs: fieldkit mac doctor my-mac'
+  mac-info:
+    examples:
+    - args:
+      - mac-info
+      - my-mac
+      - --show
+      out: 'runs: fieldkit mac info my-mac'
+  mac-awake:
+    examples:
+    - args:
+      - mac-awake
+      - my-mac
+      - --show
+      out: 'runs: fieldkit mac keep-awake my-mac'
+  mac-screen:
+    examples:
+    - args:
+      - mac-screen
+      - my-mac
+      - --show
+      out: 'runs: fieldkit mac shot my-mac'
+  mac-text:
+    examples:
+    - args:
+      - mac-text
+      - my-mac
+      - /dev/ttys001
+      - --show
+      out: 'runs: fieldkit mac screen-text my-mac --tty /dev/ttys001'
