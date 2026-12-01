@@ -6,9 +6,12 @@ ITEM = {"n": 7, "kind": "hardline", "title": "P19: renew the mandate " + "and mo
         "command": "cd C:\\x; & C:\\y\\fieldkit.exe " + "mandate renew " * 12}
 
 
-def test_the_list_is_short_and_says_how_to_open_one():
-    out = inbox.lines([ITEM, dict(ITEM, n=8)])
-    assert all(len(row) < 80 for row in out) and not any("cannot sign" in row for row in out)
+def test_the_list_is_one_short_paragraph_per_item_and_says_how_to_open_one():
+    long = dict(ITEM, why="word " * 300)
+    out = inbox.lines([long, dict(long, n=8)])
+    assert all(len(row) < 80 for row in out) and not any("fieldkit.exe" in row for row in out)
+    paragraphs = "\n".join(out).split("\n\n")
+    assert len(paragraphs) == 3 and all(len(p.split()) <= 100 for p in paragraphs)
     assert out[-1] == "  fk inbox show 7"
 
 

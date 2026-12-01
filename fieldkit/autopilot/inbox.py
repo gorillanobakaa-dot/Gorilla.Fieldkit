@@ -179,24 +179,43 @@ def _wrap(text, first="  ", rest=None):
                          break_on_hyphens=False) or [first.rstrip()]
 
 
+def _paragraphs(text, words):
+    """-> the text as paragraphs of whole sentences, each at most `words` words (a longer sentence stands alone)."""
+    out = []
+    for sentence in re.split(r"(?<=[.;]) +", " ".join(str(text).split())):
+        if out and len(out[-1].split()) + len(sentence.split()) <= words:
+            out[-1] += " " + sentence
+        elif sentence:
+            out.append(sentence)
+    return out
+
+
+def _summary(text, words=45):
+    first = (_paragraphs(text, words) or [""])[0].split()
+    return " ".join(first[:words]) + (" ..." if len(first) > words else "")
+
+
 def lines(its):
-    """The list: one short entry per item. Everything else is one item at a time (detail)."""
+    """The list: one short paragraph per item. The command and the rest are one item at a time (detail).
+
+    Owner, 2026-12-01: the old output was "just a wall of text"; one line each was too little. A person and a small
+    model read paragraphs of up to about 60 words."""
     if not its:
         return ["INBOX: empty - nothing waits for the owner"]
     out = [f"INBOX: {len(its)} item(s) wait for you"]
     for it in its:
         again = f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""
-        out += _wrap(it["title"] + again, f"  {it['n']:>4}  ", " " * 8)
-    return out + ["", f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
+        out += _wrap(it["title"] + again, f"[{it['n']}] ", "      ")
+        out += _wrap(_summary(it["why"]), "      ") + [""]
+    return out + [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
 
 
 def detail(it):
     """One item, in parts with a blank line between them; the command is alone and unwrapped, so it pastes whole."""
     out = [f"ITEM {it['n']}", *_wrap(it["title"]), "",
            f"WHY IT NEEDS YOU ({KINDS.get(it['kind'], it['kind'])})"]
-    for sentence in re.split(r"(?<=[.;]) +", " ".join(it["why"].split())):
-        out += _wrap(sentence, "  - ", "    ")
-    out.append("")
+    for paragraph in _paragraphs(it["why"], 60):
+        out += _wrap(paragraph) + [""]
     out += (["COPY THIS (one line)", "", it["command"]] if it.get("command") else
             ["NOTHING TO COPY", "  Do what is described above by hand."])
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
