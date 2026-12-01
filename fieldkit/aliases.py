@@ -19,6 +19,7 @@ their defaults, e.g. which Mac. A {placeholder} is filled by the values typed af
 a default; a default in local/aliases.yaml covers the rest. A missing value is asked for in words, never guessed.
 """
 import difflib
+import ast
 import json
 import re
 import shlex
@@ -100,7 +101,68 @@ def _one_line(text, limit=90):
     return first.rstrip(" ,.")
 
 
-def generate(tree, curated, helps):
+#: top-level words that say nothing on their own get their tool in front (owner, 2026-12-01)
+PREFIXED = {"show": "wifi-show", "connect": "wifi-connect", "reconnect": "wifi-reconnect", "install": "app-install",
+            "repair": "tool-repair"}
+#: a subcommand word -> what it does, as a verb phrase; {a} is the area (the command's own name in words)
+PHRASES = {
+    "add": "add one {a} entry", "list": "list the {a} entries", "show": "show one {a} entry or the current state",
+    "status": "show the current state of {a}", "run": "run {a} now", "check": "check {a} and report problems",
+    "plan": "show what {a} would do, without doing it", "apply": "apply the {a} changes", "scan": "scan for {a} findings",
+    "init": "set up {a} for the first time", "new": "make a new {a} entry", "remove": "remove one {a} entry",
+    "delete": "delete one {a} entry", "set": "set a {a} value", "get": "show a {a} value", "log": "show the {a} log",
+    "report": "write the {a} report", "verify": "check that {a} really holds", "test": "test {a}",
+    "self-test": "test that {a} itself works", "build": "build the {a} output", "install": "install {a} here",
+    "uninstall": "remove {a} from this computer", "start": "start {a}", "stop": "stop {a}", "restart": "restart {a}",
+    "watch": "watch {a} and print changes", "wait": "wait until {a} finishes", "find": "find {a} entries by words",
+    "search": "search the {a} entries", "send": "send a {a} message", "done": "mark a {a} entry as done",
+    "close": "close one {a} entry", "open": "open one {a} entry", "update": "update one {a} entry",
+    "export": "export {a} to a file", "import": "import {a} from a file", "help": "show the help of {a}",
+    "all": "show everything {a} knows", "clean": "clean up {a} leftovers", "audit": "audit {a} for problems",
+    "draft": "write a draft {a} entry for review", "diff": "show what differs in {a}", "sync": "bring {a} up to date",
+    "enable": "turn {a} on", "disable": "turn {a} off", "review": "review the {a} entries", "next": "show the next {a} step",
+}
+VERBS = frozenset(w.split()[0] for w in PHRASES.values()) | frozenset(
+    "ask bring capture choose collect compare compose copy count create decide download fetch fix hand join keep "
+    "launch load mark measure merge move prepare print prove publish push read rebuild record recycle refuse renew "
+    "repair replace restore resume rotate save sign sort switch take tell tidy turn use walk write".split())
+USAGE = re.compile(r"^\s*(?:python -m )?fieldkit ([a-z][\w-]*) ([a-z][\w-]*)\b.*?\s{2,}(\S.*)$")
+
+
+def _sub_helps():
+    """-> {(verb, sub): the subcommand's own help}: from its parser, else from the usage line in `fieldkit --help`."""
+    from . import cli
+    out = {}
+    docs = [cli.__doc__ or ""]
+    for path in sorted((ROOT / "fieldkit").rglob("*.py")):          # usage lines in the modules' own docstrings
+        docs.append(ast.get_docstring(ast.parse(path.read_text(encoding="utf-8-sig"))) or "")
+    for doc in docs:
+        for line in doc.splitlines():
+            m = USAGE.match(line)
+            if m:
+                out.setdefault((m[1], m[2]), _one_line(m[3]))
+    sub = next(a for a in cli.build_parser()._actions if a.dest == "cmd")
+    for verb, parser in sub.choices.items():
+        for action in parser._actions:
+            for choice in getattr(action, "_choices_actions", []):
+                if choice.help:
+                    out[(verb, choice.dest)] = _one_line(choice.help)
+    return out
+
+
+def phrase(verb, sub, own=""):
+    """-> what `fieldkit VERB SUB` does, starting with a verb: its own help when that does, else the word's phrase."""
+    words = own.split()
+    if len(words) > 1 and words[0].lower() in VERBS:
+        return words[0].lower() + own[len(words[0]):]
+    area = verb.replace("-", " ")
+    if sub in PHRASES:
+        return PHRASES[sub].format(a=area)
+    run = f"run {sub.replace('-', ' ')} in {area}"
+    return f"{run}: {own}" if len(words) > 2 and own[0].isalpha() and words[0] != "exit" else run
+
+
+def generate(tree, curated, helps, sub_helps=None):
     """-> {name: {run, does}} for every command no hand-written name covers. Deterministic, so CI can check it is current.
     A verb is named by itself; a subcommand by its own word when that is unique, else 'verb-sub'."""
     taken = {*MANUAL, *FRONT, "list", *curated}
@@ -117,10 +179,10 @@ def generate(tree, curated, helps):
         v = c[0]
         about = helps.get(v) or f"see fk man {v}"
         if len(c) == 1:
-            names, does = [v, f"{v}-cmd"], about
+            names, does = [PREFIXED.get(v, v), f"{v}-cmd"], about
         else:
             names = [f"{v}-{c[1]}"]
-            does = f"the '{c[1]}' step of fieldkit {v}: {about}"
+            does = phrase(v, c[1], (sub_helps or {}).get(c, ""))
         name = next((n for n in names if n not in taken), None)
         n = 2
         while name is None:
@@ -137,7 +199,7 @@ def generated_text(tree=None, curated=None, helps=None):
     helps = _verb_helps() if helps is None else helps
     head = ("# Generated by `fk --generate` from core/cmdtree.json: a short name for every command no hand-written name in\n"
             "# aliases.yaml covers. Never edit by hand; tests/test_alias_coverage.py fails when it is stale.\n")
-    return head + yaml.safe_dump({"aliases": generate(tree, curated, helps)}, sort_keys=True, allow_unicode=True,
+    return head + yaml.safe_dump({"aliases": generate(tree, curated, helps, _sub_helps())}, sort_keys=True, allow_unicode=True,
                                  width=1000, default_flow_style=None)
 
 

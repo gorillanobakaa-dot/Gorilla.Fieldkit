@@ -1,6 +1,7 @@
 # Version: 1.0.0 · updated 26-12-01-00-00
 """Every fieldkit command has a short plain-English name, a manual page and Tab completion (owner order, 2026-12-01)."""
 import json
+import re
 
 from fieldkit import aliases as A
 from fieldkit import completion, man
@@ -46,3 +47,27 @@ def test_every_name_completes_after_fk():
     aliases = A.load_all(local="/nonexistent")[0]
     got = set(completion.candidates(["fk", ""], tree=_tree(), aliases=aliases))
     assert set(aliases) <= got
+
+
+STEP_OF = re.compile(r"the '[^']*' step of")
+
+
+def _bad_lines(aliases):
+    """-> the names whose line says nothing: the "the 'x' step of" filler, or no words."""
+    return [n for n, e in aliases.items() if not e.get("does") or STEP_OF.search(e["does"])]
+
+
+def test_no_line_is_the_step_of_filler():
+    assert not _bad_lines(A.load_all(local="/nonexistent")[0])
+    assert _bad_lines({"x": {"does": "the 'run' step of fieldkit x: y"}}) == ["x"]
+
+
+def test_a_subcommand_line_starts_with_a_verb_and_generic_names_carry_their_tool():
+    assert A.phrase("zero", "list").split()[0] == "list"
+    assert A.phrase("zero", "odd-word") == "run odd word in zero"
+    assert A.phrase("zero", "odd-word", "the open notes") == "run odd word in zero: the open notes"
+    assert A.phrase("zero", "list", "Show who is on the net") == "show who is on the net"
+    names = A.load_all(local="/nonexistent")[0]
+    assert not {"show", "install", "repair", "connect"} & set(names)
+    assert names["wifi-show"]["run"] == "show"
+
