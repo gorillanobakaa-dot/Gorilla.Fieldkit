@@ -81,3 +81,18 @@ Every file is hashed as a git blob (raw bytes and CRLF-to-LF). A file whose byte
 ref of any repository found, or a file in an installed program, is IN-GIT or IN-INSTALLED; compiler output is
 BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those go to `--plan` for
 `fieldkit size recycle`. Only UNIQUE files are kept for a human or a model to read. Exit 3 when anything is kept.
+
+## Capability matrix (proposal P0, checked against `main.rs`)
+
+| Phase | In this engine | Reused from Fieldkit, not rebuilt | Gap |
+|-|-|-|-|
+| P0 discovery | `profile`, `doctor`, `deps` | `fieldkit tools find` | licence and interface record per linked repository; pinned revisions |
+| P1 scanner | `read`, `explain`, `sweep` | `fieldkit size` | persistent checkpoints, shared host profile |
+| P2 broker | none | `fieldkit guard`, the governor | I/O backends, calibration, benchmarks |
+| P3 git evidence | `git`, `remote` | `fieldkit ship audit` | stash and remote-failure fixtures |
+| P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | timeline, review adapters |
+| P5 reconciliation | none | the documentation generator | report adapter, model gateway, budget refusal |
+| P6 integration | emerge recipe `gorilla-audit`, `install` | `fieldkit ship gh-release` | release (held), hooks and cards |
+| P7, P8 | none | none | pilot; distributed backend |
+
+`audit`, `review`, `status`, `resume`, `report` and `evidence` exit 2: they are not built.
