@@ -9,6 +9,7 @@ that reads another command's output must see all of it.
 from __future__ import annotations
 
 import contextlib
+import functools
 import os
 import re
 import stat
@@ -203,6 +204,15 @@ def budget(args):
         else:
             os.environ["FIELDKIT_BUDGET"] = before
         out.close_page()
+
+
+def limited(main):
+    """A command line's main(argv) with its output limited."""
+    @functools.wraps(main)
+    def run(argv=None):
+        with budget(list(sys.argv[1:] if argv is None else argv)):
+            return main(argv)
+    return run
 
 
 def fresh_page():

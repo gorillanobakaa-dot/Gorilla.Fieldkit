@@ -126,6 +126,7 @@
 Exit codes: 0 fine, 1 error, 2 bad usage, 3 findings (problems, secrets, failed stage).
 """
 import argparse
+from fieldkit import pager
 import os
 import re
 import json
@@ -3322,13 +3323,8 @@ def cmd_thermal(a):
     return 0
 
 
+@pager.limited                                      # one page of output, never --json
 def main(argv=None):
-    from . import pager
-    with pager.budget(list(sys.argv[1:] if argv is None else argv)):      # one page of output, never --json
-        return _main(argv)
-
-
-def _main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless
     for stream in (sys.stdout, sys.stderr):          # Windows consoles default to cp1252
