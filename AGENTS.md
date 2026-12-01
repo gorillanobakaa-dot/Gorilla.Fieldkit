@@ -7,7 +7,7 @@ Where the harness is going: `docs/VISION.md`; the work that gets it there, item 
 Where a plan, idea, hand-over or brief is kept, and where a new one goes: `docs/WHERE-THINGS-LIVE.md`.
 
 Prefer Fieldkit commands to one-off scripts. The model chooses the action; Fieldkit runs it deterministically and
-reports the result. Find one with `fk what WORDS`.
+reports the result. Find one: `fk what WORDS`, `fk man NAME`.
 
 ## Commands
 
