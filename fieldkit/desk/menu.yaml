@@ -9,6 +9,6 @@ groups:
 - title: This computer
   names: [machine, ready, needs, sync]
 - title: What is going on
-  names: [sitrep, inbox, next, ideas]
+  names: [sitrep, inbox, review, next]
 - title: Other sessions and computers
   names: [zero, peers, mac]

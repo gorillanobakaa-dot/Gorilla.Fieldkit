@@ -1331,11 +1331,28 @@ def cmd_inbox(a):
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
-        its = [i for i in its if i["n"] == int(a.rest[0])]
-        print(json.dumps(its, indent=1, ensure_ascii=False))
+        its = [i for i in inbox.items(None) if i["n"] == int(a.rest[0])]
+        if getattr(a, "json", False):
+            print(json.dumps(its, indent=1, ensure_ascii=False))
+        elif its:
+            print("\n".join(inbox.detail(its[0])))
+            if its[0].get("state") == "open":
+                _answer_inbox(its[0]["n"])
+        else:
+            print(f"No item {a.rest[0]}. Copy this:\n  fk inbox")
         return 0
     print("\n".join(inbox.lines(its)))
+    if not a.all and not getattr(a, "json", False):
+        _answer_inbox()
     return 0
+
+
+def _answer_inbox(n=None):
+    from . import ideas, review
+    try:
+        review.answer_inbox(n)
+    except (review.Refused, ideas.Refused) as ex:
+        print(f"fk inbox: {ex}", file=sys.stderr)
 
 
 def cmd_publish(a):

@@ -49,7 +49,7 @@ def test_fk_prints_the_full_command_before_running_it(monkeypatch, capsys):
     monkeypatch.setattr(A, "load", lambda: ({"ready": {"run": "doctor --lean", "does": "d"}}, {}))
     seen = []
     rc = A.main(["ready"], run=lambda argv: seen.append(argv) or type("R", (), {"returncode": 0})())
-    assert rc == 0 and capsys.readouterr().out.startswith("runs: fieldkit doctor --lean")
+    assert rc == 0 and capsys.readouterr().out.startswith("ready = d; doing it now (full command: fieldkit doctor --lean)")
     assert seen[0][1:] == ["-m", "fieldkit", "doctor", "--lean"]
     assert A.main(["ready", "--show"], run=lambda argv: 1 / 0) == 0          # --show never runs
 

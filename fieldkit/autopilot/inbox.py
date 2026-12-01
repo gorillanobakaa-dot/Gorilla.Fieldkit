@@ -13,6 +13,9 @@ publish runs OUTSIDE autopilot (the credential is reachable only there): it show
 runs the privacy checks, and pushes only after the owner types yes at a real terminal.
 """
 import json
+import re
+import shutil
+import textwrap
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -156,17 +159,103 @@ def done(n, note="", approved=None, answer=""):
     raise KeyError(f"no inbox item {n}")
 
 
+#: words an agent writes into an item that a person new to Fieldkit cannot know
+JARGON = ((r"\bmandate\b", "mandate = your signed permission file for what agents may do alone"),
+          (r"\bP\d+\b", "P and a number = a numbered job in the work plan"),
+          (r"\bPR \d+\b|\bpull request\b", "PR = a proposed code change on GitHub"),
+          (r"\bUAC\b", "UAC = the Windows 'allow this app?' box"),
+          (r"\bgh\b", "gh = GitHub's command-line program"),
+          (r"\bCI\b", "CI = the automatic tests on GitHub"),
+          (r"\bDACL\b", "DACL = who may open a file"),
+          (r"\bconhost\b", "conhost = the Windows console window"),
+          (r"\bEC\b", "EC = the laptop's hardware controller"),
+          (r"(?i)\bcompile mode\b", "Compile mode = fan at full speed"))
+#: words that mean a hand or an eye must be at the machine itself
+AT_LAPTOP = (r"(?i)\bUAC\b|\belevat|\bas admin|\breboot|\brestart the (?:laptop|computer|pc)\b|\bunplug|\bplug (?:it|the|in)\b"
+             r"|\bat the (?:laptop|keyboard|machine)\b|\bBIOS\b|\bphysical|\bfingerprint\b|\bsecurity key\b")
+KINDS = {"hardline": "only you may do this"}
+
+
+def _width():
+    return max(40, min(shutil.get_terminal_size((80, 24)).columns, 80) - 1)
+
+
+def _wrap(text, first="  ", rest=None):
+    return textwrap.wrap(" ".join(str(text).split()), _width(), initial_indent=first,
+                         subsequent_indent=first if rest is None else rest, break_long_words=False,
+                         break_on_hyphens=False) or [first.rstrip()]
+
+
+def _paragraphs(text, words):
+    """-> the text as paragraphs of whole sentences, each at most `words` words (a longer sentence stands alone)."""
+    out = []
+    for sentence in re.split(r"(?<=[.;]) +", " ".join(str(text).split())):
+        if out and len(out[-1].split()) + len(sentence.split()) <= words:
+            out[-1] += " " + sentence
+        elif sentence:
+            out.append(sentence)
+    return out
+
+
+def _summary(text, words=45):
+    first = (_paragraphs(text, words) or [""])[0].split()
+    return " ".join(first[:words]) + (" ..." if len(first) > words else "")
+
+
+def at_laptop(it):
+    """True when the owner must be at the machine: the item says so (at_laptop), else its words do."""
+    if "at_laptop" in it:
+        return bool(it["at_laptop"])
+    return bool(re.search(AT_LAPTOP, " ".join(str(it.get(k) or "") for k in ("title", "why", "what", "command"))))
+
+
+def steps(it):
+    """-> the plain steps for one item, from what the item has."""
+    out = ["Go to the laptop: this cannot be done from elsewhere."] if at_laptop(it) else []
+    out.append("Read why it needs you (above).")
+    if it.get("command"):
+        out.append(f"To do it: in a terminal run `fk inbox show {it['n']}` and type a. The command below then runs.")
+    else:
+        out.append(f"Do what is described by hand, then run `fk inbox show {it['n']}` in a terminal and type a.")
+    out.append("To skip it: press Enter. To drop it for good: type f.")
+    return out
+
+
 def lines(its):
+    """The list: one short paragraph per item. The command and the rest are one item at a time (detail).
+
+    Owner, 2026-12-01: the old output was "just a wall of text"; one line each was too little. A person and a small
+    model read paragraphs of up to about 60 words."""
     if not its:
         return ["INBOX: empty - nothing waits for the owner"]
-    out = [f"INBOX: {len(its)} item(s) wait for the owner"]
+    out = [f"INBOX: {len(its)} item(s) wait for you"]
     for it in its:
-        out.append(f"  [{it['n']}] {it['kind']}: {it['title']}"
-                   + (f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""))
-        out.append(f"      why: {it['why'][:300]}")
-        if it.get("command"):
-            out.append(f"      run: {it['command']}")
-    return out
+        again = f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""
+        mark = "[at the laptop] " if at_laptop(it) else ""
+        out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
+        out += _wrap(_summary(it["why"]), "      ") + [""]
+    return out + [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
+
+
+def detail(it):
+    """One item, in parts with a blank line between them; the command is alone and unwrapped, so it pastes whole."""
+    out = [f"ITEM {it['n']}" + ("  [at the laptop]" if at_laptop(it) else ""), *_wrap(it["title"]), "",
+           f"WHY IT NEEDS YOU ({KINDS.get(it['kind'], it['kind'])})"]
+    for paragraph in _paragraphs(it["why"], 60):
+        out += _wrap(paragraph) + [""]
+    out += ["WHAT TO DO"]
+    for k, step in enumerate(steps(it), 1):
+        out += _wrap(step, f"  {k}. ", "     ")
+    done_it = "The item is closed as approved" + (" and its command runs." if it.get("command") else "; nothing is run.")
+    out += ["", "IF YOU DO IT", *_wrap(it.get("if_approve") or done_it),
+            "", "IF YOU SKIP IT", *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
+    out += (["COPY THIS (one line)", "", it["command"]] if it.get("command") else
+            ["NOTHING TO COPY", "  Do what is described above by hand."])
+    text = f"{it['title']} {it['why']} {it.get('command') or ''}"
+    words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
+    if words:
+        out += ["", "WORDS"] + [row for meaning in words for row in _wrap(meaning)]
+    return out + ["", "WHEN IT IS DONE", f"  fk inbox done {it['n']}"]
 
 
 def _git(repo, *a):

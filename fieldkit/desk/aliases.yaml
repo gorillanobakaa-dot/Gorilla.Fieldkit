@@ -20,7 +20,8 @@ aliases:
   release:      {run: "ship gh-release", does: "publish a release on GitHub, through the checks"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub, the one allowed way"}
-  inbox:        {run: "inbox", does: "what waits for the owner"}
+  review:       {run: "review", does: "answer everything that waits for you, once"}
+  inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   sitrep:       {run: "sitrep", does: "the status report: template, check, gather"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
 

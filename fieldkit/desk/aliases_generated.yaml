@@ -781,7 +781,6 @@ aliases:
   repair-worktree-classify-recycle: {does: 'the ''worktree-classify-recycle'' step of fieldkit repair: small repair and check tools', run: repair worktree-classify-recycle}
   repro: {does: two builds compared byte for byte, run: repro}
   repro-compare: {does: 'the ''compare'' step of fieldkit repro: two builds compared byte for byte', run: repro compare}
-  review: {does: ONE review of everything waiting on the owner, run: review}
   rotate: {does: session rotation, run: rotate}
   rotate-check: {does: 'the ''check'' step of fieldkit rotate: session rotation', run: rotate check}
   rotate-doctor: {does: 'the ''doctor'' step of fieldkit rotate: session rotation', run: rotate doctor}
