@@ -47,6 +47,11 @@ def candidates(words, tree=None, aliases=None):
     return sorted({f for f in found if f.startswith(current)})
 
 
+def tip(word, aliases):
+    """-> the line shown under the menu for `word`: the short name's own `does`, else the word."""
+    return " ".join(str(aliases.get(word, {}).get("does") or word).split())
+
+
 def bash_script(python, here):
     return f"""{MARK} (written by: fieldkit doctor --install)
 _fieldkit_complete() {{
@@ -54,16 +59,25 @@ _fieldkit_complete() {{
     COMPREPLY=($("{python}" "{here}" -- "${{COMP_WORDS[@]:0:COMP_CWORD+1}}" 2>/dev/null | tr -d '\\r'))
 }}
 complete -o default -F _fieldkit_complete fk fieldkit
+# To list every choice on the first Tab, add to ~/.inputrc (bash has no such setting for fk alone):
+#   set show-all-if-ambiguous on
 """
 
 
 def powershell_script(python, here):
     return f"""{MARK} (written by: fieldkit doctor --install)
+# Tab shows every choice as a menu (PSReadLine 2.x: Windows PowerShell 5.1 and pwsh 7)
+if ((Get-Module PSReadLine) -and (Get-Module PSReadLine).Version.Major -ge 2) {{
+    Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
+}}
 Register-ArgumentCompleter -Native -CommandName fk, fieldkit -ScriptBlock {{
     param($word, $ast, $cursor)
     $words = @($ast.CommandElements | Where-Object {{ $_.Extent.StartOffset -lt $cursor }} | ForEach-Object {{ $_.ToString() }})
     $new = if ($word) {{ '--old' }} else {{ '--new' }}
-    & '{python}' '{here}' $new -- $words | ForEach-Object {{ [System.Management.Automation.CompletionResult]::new($_) }}
+    & '{python}' '{here}' $new --tips -- $words | ForEach-Object {{
+        $w, $tip = $_ -split "`t", 2
+        if ($w) {{ [System.Management.Automation.CompletionResult]::new($w, $w, 'ParameterValue', $(if ($tip) {{ $tip }} else {{ $w }})) }}
+    }}
 }}
 """
 
@@ -131,7 +145,12 @@ def main(argv=None):
     options, words = argv[:argv.index("--")], argv[argv.index("--") + 1:]
     if "--new" in options:                       # Windows PowerShell drops an empty argument: the shell says it
         words.append("")
-    print("\n".join(candidates(words)))
+    found = candidates(words)
+    if "--tips" in options:
+        from fieldkit import aliases as A
+        names = A.load()[0]
+        found = [f"{w}\t{tip(w, names)}" for w in found]
+    print("\n".join(found))
     return 0
 
 

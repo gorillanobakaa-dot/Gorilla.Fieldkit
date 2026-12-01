@@ -16,7 +16,7 @@ aliases:
   push:         {run: "ship push", does: "send this branch to GitHub through the checks"}
   rm:           {run: "size recycle", does: "move files to the Recycle Bin / trash, never a permanent delete"}
   find:         {run: "size find", does: "find files, or show the lines of a file"}
-  inbox:        {run: "inbox", does: "what waits for the owner"}
+  inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   sitrep:       {run: "sitrep", does: "the status report: template, check, gather"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
 

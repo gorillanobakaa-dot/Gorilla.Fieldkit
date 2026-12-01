@@ -15,7 +15,8 @@ pages:
       - --days
       - '7'
       - --show
-      out: 'runs: fieldkit audit requests --days 7'
+      out: 'audit = every audit: requests, ci, claims, git and more (full command: fieldkit audit requests --days
+        7)'
     errors:
     - when: gorilla-audit is not built here
       next: fieldkit audit doctor
@@ -27,7 +28,7 @@ pages:
     - args:
       - push
       - --show
-      out: 'runs: fieldkit ship push'
+      out: 'push = send this branch to GitHub through the checks (full command: fieldkit ship push)'
     errors:
     - when: the push is refused
       next: fieldkit ship push --help
@@ -38,7 +39,7 @@ pages:
     - args:
       - rm
       - --show
-      out: 'runs: fieldkit size recycle'
+      out: 'rm = move files to the Recycle Bin / trash, never a permanent delete (full command: fieldkit size recycle)'
     errors:
     - when: a folder that holds files is refused
       next: fk rm --whole-folder FOLDER
@@ -49,14 +50,14 @@ pages:
     - args:
       - find
       - --show
-      out: 'runs: fieldkit size find'
+      out: 'find = find files, or show the lines of a file (full command: fieldkit size find)'
     - args:
       - find
       - --head
       - '2'
       - notes.txt
-      out: "runs: fieldkit size find --head 2 notes.txt\nfile  ~/project/notes.txt\n         1| first line\n   \
-        \      2| second line"
+      out: "find = find files, or show the lines of a file; doing it now (full command: fieldkit size find --head\
+        \ 2 notes.txt)\nfile  ~/project/notes.txt\n         1| first line\n         2| second line"
     errors:
     - when: gorilla-size is not built here
       next: fieldkit size doctor --install
@@ -67,97 +68,100 @@ pages:
     - args:
       - inbox
       - --show
-      out: 'runs: fieldkit inbox'
+      out: 'inbox = things only you (the owner) can do (full command: fieldkit inbox)'
   sitrep:
     examples:
     - args:
       - sitrep
       - --show
-      out: 'runs: fieldkit sitrep'
+      out: 'sitrep = the status report: template, check, gather (full command: fieldkit sitrep)'
   machine:
     examples:
     - args:
       - machine
       - --show
-      out: 'runs: fieldkit doctor --probe'
+      out: 'machine = what this computer is and the easiest way to install Fieldkit on it (full command: fieldkit
+        doctor --probe)'
   ready:
     examples:
     - args:
       - ready
       - --show
-      out: 'runs: fieldkit doctor --lean'
+      out: 'ready = is the small, core install complete? (full command: fieldkit doctor --lean)'
   needs:
     examples:
     - args:
       - needs
       - --show
-      out: 'runs: fieldkit doctor'
+      out: 'needs = everything this computer still needs for every tool, with the line that installs it (full command:
+        fieldkit doctor)'
   next:
     examples:
     - args:
       - next
       - --show
-      out: 'runs: fieldkit next'
+      out: 'next = the one next thing to do (full command: fieldkit next)'
   tools:
     examples:
     - args:
       - tools
       - --show
-      out: 'runs: fieldkit tools list'
+      out: 'tools = every tool Fieldkit knows (full command: fieldkit tools list)'
   sync:
     examples:
     - args:
       - sync
       - --show
-      out: 'runs: fieldkit sync'
+      out: 'sync = is this computer in step with GitHub? (full command: fieldkit sync)'
   cards:
     examples:
     - args:
       - cards
       - --show
-      out: 'runs: fieldkit cards check'
+      out: 'cards = does every tool''s card still match its command? (full command: fieldkit cards check)'
   privacy:
     folder: the repository you are about to publish
     examples:
     - args:
       - privacy
       - --show
-      out: 'runs: fieldkit privacy scan . --git'
+      out: 'privacy = anything private in what git would publish? (full command: fieldkit privacy scan . --git)'
   symptom:
     examples:
     - args:
       - symptom
       - no sound
       - --show
-      out: 'runs: fieldkit build-harness symptom ''no sound'''
+      out: 'symptom = describe what you see; get the tool that diagnoses it (full command: fieldkit build-harness
+        symptom ''no sound'')'
   mac:
     examples:
     - args:
       - mac
       - my-mac
       - --show
-      out: 'runs: fieldkit mac doctor my-mac'
+      out: 'mac = can this computer reach the Mac? (full command: fieldkit mac doctor my-mac)'
   mac-info:
     examples:
     - args:
       - mac-info
       - my-mac
       - --show
-      out: 'runs: fieldkit mac info my-mac'
+      out: 'mac-info = what the Mac is: model, memory, macOS, disk (full command: fieldkit mac info my-mac)'
   mac-awake:
     examples:
     - args:
       - mac-awake
       - my-mac
       - --show
-      out: 'runs: fieldkit mac keep-awake my-mac'
+      out: 'mac-awake = keep the Mac awake for a long job (2 hours) (full command: fieldkit mac keep-awake my-mac)'
   mac-screen:
     examples:
     - args:
       - mac-screen
       - my-mac
       - --show
-      out: 'runs: fieldkit mac shot my-mac'
+      out: 'mac-screen = a picture of the Mac''s screen, here (full command: fieldkit mac shot my-mac)'
   mac-text:
     examples:
     - args:
@@ -165,4 +169,5 @@ pages:
       - my-mac
       - /dev/ttys001
       - --show
-      out: 'runs: fieldkit mac screen-text my-mac --tty /dev/ttys001'
+      out: 'mac-text = the text in a Terminal window on the Mac (full command: fieldkit mac screen-text my-mac --tty
+        /dev/ttys001)'

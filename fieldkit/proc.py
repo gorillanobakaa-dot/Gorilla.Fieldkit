@@ -58,6 +58,10 @@ def _prepare(kw: dict, args=()) -> dict:
     flags = kw.get("creationflags", 0) or 0
     if flags & CREATE_NEW_CONSOLE:
         return kw
+    # Our own streams, handed on while a person's console is open (`fk inbox` in Windows PowerShell, 2026-12-01): a
+    # detached child has no console, so a console handle is dead in it and every line it prints is lost.
+    if out is not None and out is sys.__stdout__ and err is sys.__stderr__ and _has_console():
+        return kw
     kw = dict(kw)
     kw["creationflags"] = flags | (CREATE_NO_WINDOW if _needs_console(args, kw) else DETACHED_PROCESS)
     if kw.get("stdin") is None and "input" not in kw:
