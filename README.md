@@ -37,7 +37,7 @@ its own result, and answers in plain JSON. The model only has to choose the righ
 
 ### What is in the box
 
-Today: more than 590 registered tools in 54 groups, 26 build recipes, and 27 releases.
+Counted on 2026-12-01: 596 registered tools in 58 groups, 26 build recipes, 38 skills, and 28 published releases.
 
 | Area | What it does for you | Start with |
 |---|---|---|
@@ -480,7 +480,7 @@ Before, they were scattered across notes and messages.
 
 `fk audit` runs every audit in one pass: open requests, CI results, claims made in reports, the state of git, and more.
 Each finding names the file and the next step.
-A separate read-only "clean slate" audit checks all your computers at once, instead of dozens of manual checks.
+A separate read-only "clean slate" audit checks all your computers at once, in one command instead of one manual check per computer.
 
 ### 15. Shipping to GitHub without babysitting
 
