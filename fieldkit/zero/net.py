@@ -355,6 +355,7 @@ def append(kind, frm, to="*", text="", ref=None, data=None, want_ack=False, eid=
         except (ValueError, KeyError):
             seq = 1
         e = {"seq": seq, "ts": round(now, 3), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
+             "sent_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now)),
              "epoch": epoch if epoch is not None else load_net().get("epoch", 0), "kind": kind, "from": frm, "to": to,
              "id": eid or new_id({"rollcall": "R", "msg": "M"}.get(kind, "E")),
              "prev": hashlib.sha256(last).hexdigest() if last else "0" * 64}
@@ -778,7 +779,39 @@ def checkin(me, sitrep=None, ref=None, off=False, channels=None, now=None, env=N
             "acked": acked, "remote": remote, "rec": rec, "relieved": relieved}
 
 
-def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None):
+def wake_claude_session(entry, net, stations=None, now=None):
+    """Wake an idle Claude Desktop session at once via the existing ear_wake -> Zero WAKE relay.
+
+    Only called for addressed `claude:<id>@<host>` recipients (never broadcast, never non-Claude, never Zero itself).
+    When Zero is on the other machine, pushes the WAKE entry over the cable immediately.
+    """
+    to = str(entry.get("to") or "")
+    if not to.startswith("claude:") or "@" not in to:
+        return None
+    zero = zero_of(net)
+    if not zero or to == zero:
+        return {"ok": False, "detail": "recipient is Zero or no Zero established"}
+    try:
+        from ..peers import ear_wake
+        st = stations if stations is not None else load_stations().get("stations", {})
+        rec = st.get(to) or {}
+        host_session = rec.get("host_session") or rec.get("session") or ""
+        w = {"station": to, "host_session": host_session, "id": entry.get("id") or ""}
+        text = ear_wake.wake_text(w)
+        we = append("msg", "ear-supervisor@" + machine(), to=zero, text=text, want_ack=False, now=now)
+        done = ear_wake.load_woken()
+        if w["id"]:
+            done.add(w["id"])
+            ear_wake.save_woken(done)
+        remote = []
+        if machine_of(zero) and machine_of(zero) != machine():
+            remote = ch.Cable(timeout=CABLE_HOOK_TIMEOUT_S).push(we, net)
+        return {"ok": True, "wake": text, "to": zero, "entry_id": we.get("id"), "remote": remote}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "detail": str(exc)}
+
+
+def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None):
     now = time.time() if now is None else now
     net = load_net()
     if not is_open(net):
@@ -793,7 +826,15 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None):
     expect = [to] if to != "*" else [s for s, r in st.items() if s != me and state_of(r, now) != "OFF"]
     e = append("msg", me, to=to, text=text, want_ack=want_ack,
                data={"expect": expect, "flash": flash} if want_ack else {"flash": flash}, now=now)
-    return {"entry": e, "pushed": _push(e, net, channels or ch.default(), now, flash)}
+    pushed = _push(e, net, channels or ch.default(), now, flash)
+    wake_res = None
+    if to.startswith("claude:") and "@" in to and not str(me).startswith("ear-supervisor@"):
+        wake_fn = wake_claude_session if wake is None else wake
+        wake_res = wake_fn(e, net, st, now)
+        if isinstance(wake_res, dict) and wake_res.get("ok"):
+            pushed = list(pushed) + [{"channel": "wake", "target": to, "ok": True,
+                                      "detail": f"woke via Zero ({wake_res.get('wake')})"}]
+    return {"entry": e, "pushed": pushed, "wake": wake_res}
 
 
 def ack(me, ref, now=None):
@@ -1361,7 +1402,7 @@ def _net_line(call, event, now=None):
                        "fieldkit-net); 'sitrep' means the session report (skill fieldkit-sitrep): where we started, "
                        "what we did, what is going on now, what is left.")
         for _, e in items:
-            out.append(ch.human(e, net))
+            out.append(ch.human(e, net, now=now))
         if more:
             out.append(f"  +{more} more: fieldkit zero checkin")
         if items:

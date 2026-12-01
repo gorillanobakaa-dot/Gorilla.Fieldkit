@@ -22,6 +22,7 @@ call, nothing leaves the household.
 """
 import json
 import os
+import time
 
 NET1 = "NET1 "
 PUSH_MAX = 12 * 1024            # an OpenCode note is at most 16 KB, a link request 64 KB: stay well under both
@@ -43,15 +44,45 @@ def parse_envelope(text):
     return e if isinstance(e, dict) and e.get("kind") and e.get("id") else None
 
 
-def human(entry, net):
+def _sent_stamp(entry, now=None):
+    """Format 'sent HH:MM (N min ago)' in local time from entry['ts'] / entry['sent_at'] / entry['at']."""
+    now_ts = time.time() if now is None else float(now)
+    ts = entry.get("ts")
+    if ts is not None:
+        try:
+            sent_ts = float(ts)
+            hhmm = time.strftime("%H:%M", time.localtime(sent_ts))
+            mins = max(0, int((now_ts - sent_ts) // 60))
+            return f"sent {hhmm} ({mins} min ago)"
+        except (TypeError, ValueError, OSError):
+            pass
+    for key in ("sent_at", "at"):
+        raw = str(entry.get(key) or "").strip()
+        if not raw:
+            continue
+        for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"):
+            try:
+                st = time.strptime(raw[:19], fmt)
+                sent_ts = time.mktime(st)
+                hhmm = time.strftime("%H:%M", st)
+                mins = max(0, int((now_ts - sent_ts) // 60))
+                return f"sent {hhmm} ({mins} min ago)"
+            except ValueError:
+                continue
+    hhmm = time.strftime("%H:%M", time.localtime(now_ts))
+    return f"sent {hhmm} (0 min ago)"
+
+
+def human(entry, net, now=None):
     """The text a station reads: one line, then what to run."""
     k, ref = entry.get("kind"), entry.get("id")
     who = (net.get("zero") or {}).get("station", "?")
+    stamp = _sent_stamp(entry, now=now)
     head = {"open": f"NET OPEN: Zero has been established. Zero = {who}, epoch {net.get('epoch')}.",
             "handover": f"NET: Zero is now {who} (epoch {net.get('epoch')}).",
             "close": f"NET CLOSED by Zero {who} (epoch {net.get('epoch')}).",
             "rollcall": f"NET ROLL CALL {ref} from Zero {who}: report your sitrep.",
-            "msg": f"NET MESSAGE {ref} from {entry.get('from')}: {entry.get('text', '')}"}.get(k, f"NET {k} {ref}")
+            "msg": f"NET MESSAGE {ref} {stamp} from {entry.get('from')}: {entry.get('text', '')}"}.get(k, f"NET {k} {ref}")
     if k == "rollcall":
         return (head + f" Run: fieldkit net checkin --ref {ref} --job \"...\" --state WORKING|BLOCKED|WAITING|DONE|IDLE "
                 "--branch \"...\" --waiting \"...\" --not-verified \"...\" --shared \"...\" (use - for none)")
