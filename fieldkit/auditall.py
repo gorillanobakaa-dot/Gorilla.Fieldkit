@@ -28,9 +28,12 @@ def main(args):
     if args and args[0] in ROUTES:
         from .cli import main as fieldkit
         return fieldkit(ROUTES[args[0]] + args[1:])
-    if args[:1] in ([], ["-h"], ["--help"], ["help"]):
-        print(__doc__.rstrip() + "\n", flush=True)
     from .desk import audit
+    if args[:1] in ([], ["-h"], ["--help"], ["help"]):
+        print(__doc__.rstrip(), flush=True)
+        print(flush=True)
+        audit.main(args)                       # gorilla-audit's own list, when it is built here
+        return 0
     return audit.main(args)
 
 
