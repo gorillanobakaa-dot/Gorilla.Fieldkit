@@ -14,12 +14,13 @@ import re
 import shutil
 import sys
 import textwrap
+import time
 
 MIN_COLUMNS, MIN_ROWS = 40, 10
 ENTER_SCREEN, LEAVE_SCREEN = "\x1b[?1049h\x1b[?25l", "\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l"
 KEYS = ("↑↓ select", "Enter read", "a approve", "f forget", "d done", "Space mark", "A approve all", "q quit")
 VIEW_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "a approve", "f forget", "d done", "q/Esc back")
-RESULT_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "q/Esc back to the list")
+RESULT_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "Enter back to the list")
 
 _WINDOWS = {"H": "up", "P": "down", "I": "pgup", "Q": "pgdn", "G": "home", "O": "end"}
 _ANSI = {"[A": "up", "[B": "down", "OA": "up", "OB": "down", "[5~": "pgup", "[6~": "pgdn", "[H": "home", "[F": "end",
@@ -50,21 +51,41 @@ def windows_key(getwch) -> str:
 
 
 class Keyboard:
-    """The real keys. flush() drops what was typed while a command ran, so it cannot answer the next item."""
+    """The real keys. A resized window is a key too ("resize"), so the screen is redrawn without a key press (owner,
+    2026-12-01). flush() drops what was typed while a command ran, so it cannot answer the next item."""
+    TICK = 0.2
 
-    def __init__(self):
+    def __init__(self, size=None, ready=None, read=None):
         self.pending = []
+        self.size = size or (lambda: tuple(shutil.get_terminal_size()))
+        self.ready, self.read = ready or self._ready, read or self._read
+        self.seen = self.size()
 
     def __call__(self) -> str:
+        while not self.pending:
+            now = self.size()
+            if now != self.seen:
+                self.seen = now
+                return "resize"
+            if self.ready(self.TICK):
+                self.pending = self.read()
+        return self.pending.pop(0)
+
+    def _ready(self, timeout) -> bool:
         if sys.platform == "win32":
             import msvcrt
-            return windows_key(msvcrt.getwch)
-        while not self.pending:
-            data = os.read(sys.__stdin__.fileno(), 64)
-            if not data:
-                return "quit"
-            self.pending = parse(data.decode("utf-8", "replace"))
-        return self.pending.pop(0)
+            if not msvcrt.kbhit():
+                time.sleep(timeout)
+            return msvcrt.kbhit()
+        import select
+        return bool(select.select([sys.__stdin__.fileno()], [], [], timeout)[0])
+
+    def _read(self) -> list:
+        if sys.platform == "win32":
+            import msvcrt
+            return [windows_key(msvcrt.getwch)]
+        data = os.read(sys.__stdin__.fileno(), 64)
+        return parse(data.decode("utf-8", "replace")) if data else ["quit"]
 
     def flush(self):
         self.pending = []
@@ -261,7 +282,8 @@ class Index:
     def draw(self, body, foot, wrap=False):
         _, height = self.size()
         gap = max(0, height - len(foot) - sum(rows for _, rows, _ in body))
-        lines = [(f"\x1b[7m{self.text(s)}\x1b[0m" if lit else self.text(s)) + "\x1b[K" for s, _, lit in body]
+        styles = {True: "\x1b[7m", "dim": "\x1b[2m"}
+        lines = [(f"{styles[lit]}{self.text(s)}\x1b[0m" if lit else self.text(s)) + "\x1b[K" for s, _, lit in body]
         lines += ["\x1b[K"] * gap + [self.text(f) + "\x1b[K" for f in foot]
         # autowrap only where a long command must stay one logical line, so that it copies whole
         self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + "\x1b[J")
@@ -289,7 +311,7 @@ class Index:
     def rows_of(self, line, width):
         return max(1, (len(line) - 1) // width + 1)
 
-    def page(self, lines, top, keys, commands=()):
+    def page(self, lines, top, keys, dim=()):
         """Draw `lines` from `top`. -> how many lines fit."""
         width, height = self.size()
         foot = self.footer(keys, width)
@@ -300,7 +322,7 @@ class Index:
             rows = self.rows_of(line, width)
             if body and used + rows > room:
                 break
-            body.append((line, rows, False))
+            body.append((line, rows, "dim" if line in dim else False))
             used += rows
         fit = len(body)
         if top + fit < len(lines):
@@ -344,12 +366,12 @@ class Index:
                 return self.decide(k, [e])
             top = self.scroll(k, top, fit, len(lines))
 
-    def show_result(self, said, commands):
+    def show_result(self, said, commands, dim=()):
         top = 0
         self.flush()
         while True:
             lines = self.wrapped(said, keep=commands)
-            fit = self.page(lines, top, RESULT_KEYS)
+            fit = self.page(lines, top, RESULT_KEYS, dim)
             k = self.key()
             if k in ("q", "Q", "esc", "quit", "enter"):
                 return
@@ -386,7 +408,7 @@ class Index:
             if words is None:
                 self.note = "Nothing changed."
                 return
-        said, commands = [], set()
+        said, commands, dim = [], set(), set()
 
         def say(message):
             parts = [clean(p) for p in str(message).split("\n")]
@@ -416,14 +438,15 @@ class Index:
             self.results += res
             for r in res:
                 if r.get("brief"):
-                    line = clean(f"NEXT: fieldkit task start {r['brief']}")
+                    line = clean(f"brief: {r['brief']}")          # apply said it: shown whole, dimmed
                     commands.add(line)
-                    say(line)
+                    dim.add(line)
         self.marked.clear()
         self.log += said
         self.load()
-        if any(command and command in line for command in commands for line in said):
-            self.show_result(said, commands)                        # a command ran or is to be copied: stay and read it
+        approved_idea = action == "a" and any(t["type"] == "idea" for t in targets)
+        if approved_idea or any(command and command in line for command in commands for line in said):
+            self.show_result(said, commands, dim)       # what happened, in words, until Enter; or a command to read/copy
             self.note = ""
         else:
             self.flush()
@@ -435,6 +458,9 @@ class Index:
         self.draw_list()
         self.flush()
         answer = self.key()
+        while answer == "resize":
+            self.draw_list()
+            answer = self.key()
         self.note = ""
         if answer in ("y", "Y"):
             self.decide("a", everything)
@@ -445,6 +471,8 @@ class Index:
         while True:
             self.draw_list()
             k = self.key()
+            if k == "resize":
+                continue
             self.note = ""
             if k in ("q", "Q", "esc", "quit"):
                 return self.results

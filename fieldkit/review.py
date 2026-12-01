@@ -128,18 +128,27 @@ def entries(root=None):
                     "if_approve": plain(w["if_approve"], titles), "if_leave": plain(w["if_leave"], titles), "command": it.get("command", ""), "words": needs_words(it),
                     "raw": it})
     in_plan = ideas_in_plan(root)
-    for e in ideas.listing("parked", root or ROOT):
+    parked = ideas.listing("parked", root or ROOT)
+    days = [str(e.get("date") or "")[:10] for e in parked if e.get("date")]
+    work = ideas.merged_work(root or ROOT, min(days)) if days else []
+    for e in parked:
         built = ideas.built_note(e)
         row = idea_row(in_plan, e)
         if row and not built:                         # 2026-11-10: I-01/I-02 were built as P23/P24 and still said
             built = (f"ALREADY BUILT as plan row {row['row']} ({row['pr']}): accepting it closes it as done"   # "becomes a row"
                      if row["pr"] else f"ALREADY IN THE PLAN as row {row['row']}: accepting it closes the idea")
+        partly = []
+        if not built:
+            pr, partly = ideas.find_built(e, work)
+            if pr:
+                built = f"ALREADY BUILT in PR {pr}: accepting it closes it as done"
         appr = ("It is closed as done: the work is already merged; no new plan row and no brief are made."
                 if built.startswith("ALREADY BUILT") else
                 f"It is closed: plan row {row['row']} already carries it and stays as it is; no new row is made."
                 if built else "It becomes a new row in the plan, with a brief a worker can start.")
         out.append({"type": "idea", "group": "idea", "plan": row["row"] if row else "", "ref": e["id"], "title": e["title"],
-                    "what": e["what"] + (f" {built}." if built else ""),
+                    "what": e["what"] + (f" {built}." if built else "")
+                    + (f" PARTLY BUILT: merged PR {', '.join(partly)} names this idea." if partly else ""),
                     "if_approve": appr,
                     "if_leave": "It stays parked here; the running plan does not change.", "command": "", "words": False,
                     "raw": e})
@@ -461,6 +470,20 @@ def run_approved(raw, say=print, run=None):
     return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"]}
 
 
+def idea_said(r):
+    """What happened to one idea, in the owner's words (2026-12-01: "accepted as P51; brief ..." said nothing)."""
+    if r["status"] != "accepted":
+        return [f"Forgotten: {r['id']} stays on file, struck through."]
+    if r["brief"]:
+        part = ([f"Part of it is already merged (PR {', '.join(r['partly'])}); only the rest is to be built."]
+                if r["partly"] else [])
+        return [f"Approved: {r['id']} is now plan item {r['plan_id']}. An agent will pick it up.", *part,
+                f"brief: {r['brief']}"]
+    if r["built"]:
+        return [f"Already built in PR {r['built']}: {r['id']} is closed, no new plan item."]
+    return [f"Already in the plan as {r['plan_id']}: {r['id']} is closed, no new row."]
+
+
 def apply(chosen, action, words, root=None, now=None, say=print, run=None):
     """Record one action ('a', 'f', or 'd' = done, inbox only) on the chosen entries. -> [result dicts]."""
     res = []
@@ -470,7 +493,8 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
         status = "accepted" if action == "a" else "forgotten"
         for r in ideas.set_status(idea_ids, status, root, now, note=words):
             res.append(r)
-            say(f"{r['id']} {r['status']}" + (f" as {r['plan_id']}; brief {r['brief']}" if r["plan_id"] else ""))
+            for line in idea_said(r):
+                say(line)
     for e in chosen:
         if e["type"] != "inbox":
             continue

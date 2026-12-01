@@ -27,6 +27,8 @@ import sys
 import time
 from pathlib import Path
 
+from fieldkit import proc as fkproc
+
 from .core.settings import state_root
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -221,20 +223,26 @@ def set_status(ids, status, root=None, now=None, note=""):
         e = by[i]
         if e["status"] != "parked":
             raise Refused(f"{i} is {e['status']} already; only a parked idea is decided")
-        b = None
+        b, partly = None, []
         if status != "parked":
             e["status"], e["decided"] = status, _stamp(now)
             if note:
                 e["note"] = note
         if status == "accepted":
-            row = _row_naming(i, root, str(e.get("date") or "")[:10])
+            day = str(e.get("date") or "")[:10]
+            row = _row_naming(i, root, day)
+            if not row and not e.get("built"):
+                pr, partly = find_built(e, merged_work(root, day))
+                if pr:
+                    e["built"] = {"pr": pr, "at": _stamp(now)}
             if row or e.get("built"):          # 2026-11-10: accepting a built idea made a brief for a duplicate row
                 e["plan_id"] = row or ""
                 e["closed_as"] = "already built" if e.get("built") else f"already in the plan as {row}"
             else:
                 e["plan_id"] = _next_plan_id(data, root)
-                b = _write_brief(e, root)
-        out.append({"id": i, "status": e["status"], "plan_id": e.get("plan_id"), "brief": b})
+                b = _write_brief(e, root, partly)
+        out.append({"id": i, "status": e["status"], "plan_id": e.get("plan_id"), "brief": b, "partly": partly,
+                    "built": (e.get("built") or {}).get("pr", "")})
     _save(data, root)
     return out
 
@@ -250,7 +258,7 @@ def _row_naming(iid, root, day):
     return ""
 
 
-def _write_brief(e, root):
+def _write_brief(e, root, partly=()):
     d = store_dir(root) / "briefs"
     d.mkdir(parents=True, exist_ok=True)
     p = d / f"{e['plan_id']}.md"
@@ -258,9 +266,75 @@ def _write_brief(e, root):
         f"# Add plan item {e['plan_id']}: {e['title']}\n\n"
         f"The owner accepted idea {e['id']} on {e['decided']}. Add ONE row for {e['plan_id']} to docs/HARNESS-PLAN.md "
         f"(item table and the Order table, after the current phase), status PLANNED, with this text:\n\n{e['what']}\n\n"
-        f"Why: {e['why']}\n\nBranch feat/plan-{e['plan_id'].lower()}, one small PR, `fieldkit ship push`. Do not build the item.\n",
+        f"Why: {e['why']}\n\n"
+        + (f"Already merged work names this idea (PR {', '.join(partly)}): the row records that and plans only what is "
+           "left.\n\n" if partly else "")
+        + f"Branch feat/plan-{e['plan_id'].lower()}, one small PR, `fieldkit ship push`. Do not build the item.\n",
         encoding="utf-8", newline="\n")
     return str(p)
+
+
+SAYS_BUILT = re.compile(r"\balready (?:built|done|merged) (?:in|by) (?:PR )?(#\d+)", re.I)
+
+
+def merged_work(root=None, since="", run=fkproc.run):
+    """Merged pull requests since a day, from local refs only (offline). -> [(pr "#N", title, commit texts, day)]."""
+    root = str(root or ROOT)
+
+    def git(*args):
+        try:
+            r = run(["git", "-C", root, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                    timeout=20)
+        except Exception:  # noqa: BLE001 - no git: nothing is claimed as built
+            return ""
+        return r.stdout if r.returncode == 0 else ""
+    tip = "origin/main" if git("rev-parse", "--verify", "-q", "origin/main").strip() else "HEAD"
+    log = git("log", *([f"--since={since} 00:00"] if since else []), "--format=%H%x1f%P%x1f%cs%x1f%B%x1e", tip)
+    commits, order = {}, []
+    for rec in log.split("\x1e"):
+        parts = rec.strip("\r\n ").split("\x1f")
+        if len(parts) == 4:
+            commits[parts[0]] = (parts[1].split(), parts[2], parts[3])
+            order.append(parts[0])
+    chain, at = [], order[0] if order else None
+    while at in commits:
+        chain.append(at)
+        at = (commits[at][0] or [None])[0]
+    seen, out = set(chain), []
+    for sha in reversed(chain):                             # oldest first: a stacked branch is claimed by the first PR
+        parents, day, message = commits[sha]
+        pr = re.match(r"Merge pull request (#\d+)", message)
+        if not pr or len(parents) < 2:
+            continue
+        lines = [x.strip() for x in message.splitlines()[1:] if x.strip()]
+        texts, todo = [message], [parents[1]]
+        while todo:
+            c = todo.pop()
+            if c in commits and c not in seen:
+                seen.add(c)
+                texts.append(commits[c][2])
+                todo += commits[c][0]
+        out.append((pr.group(1), lines[0] if lines else "", "\n".join(texts), day))
+    return out
+
+
+def find_built(e, work):
+    """-> (the PR that built this idea, or "", [PRs that only name it]). Only an explicit claim closes an idea: its own
+    text says "already built in PR #N", a PR carries its exact title, or says "closes/builds/completes idea I-NN". A bare
+    "(I-41)" is also how partial work is labelled, so it only counts as partly built."""
+    said = SAYS_BUILT.search(" ".join(str(e.get(k) or "") for k in ("title", "why", "what")))
+    if said:
+        return said.group(1), []
+    iid, day, partly = re.escape(e["id"]), str(e.get("date") or "")[:10], []
+    for pr, title, text, when in work:
+        if not day or when < day:                           # ids were reused across months
+            continue
+        if _clean(title).lower() == _clean(e["title"]).lower() or \
+                re.search(rf"\b(?:closes|builds|completes) idea {iid}\b", text, re.I):
+            return pr, []
+        if re.search(rf"(?<![\w-]){iid}\b", text):
+            partly.append(pr)
+    return "", partly
 
 
 def mark_built(iid, pr, root=None, now=None):

@@ -181,7 +181,7 @@ def test_review_reads_an_idea_and_p_and_d_change_nothing(both):
 def test_review_a_accepts_an_idea_and_shows_the_next_command(both):
     ix, _ = _review(both, ["j", "a", "q", "q"])
     ix.loop()
-    assert _idea(both) == "accepted" and "NEXT: fieldkit task " in "\n".join(ix.log)
+    assert _idea(both) == "accepted" and "brief: " in "\n".join(ix.log)
     assert [e["type"] for e in ix.items] == ["inbox", "inbox"] and not RAN.calls
 
 
@@ -209,3 +209,69 @@ def test_review_uses_the_index_only_when_the_terminal_can_draw(both, monkeypatch
     monkeypatch.setattr(inbox_index, "usable", lambda: False)
     asked = []
     assert review.review(root=both, ask=lambda p: asked.append(p) or "", say=lambda *_: None) == [] and asked
+
+
+def test_a_resized_window_is_redrawn_without_a_key_press(env):  # noqa: F811
+    size = [(40, 24)]
+    keys = inbox_index.Keyboard(size=lambda: size[0], ready=lambda t: True, read=lambda: ["q"])
+    size[0] = (120, 30)
+    assert keys() == "resize" and keys() == "q"
+
+    out, steps = io.StringIO(), iter(["resize", "q"])
+
+    def key():
+        k = next(steps)
+        if k == "resize":
+            size[0] = (120, 30)
+        return k
+    size[0] = (40, 24)
+    inbox.add("A title far too long for a window of forty columns, end", "w", kind="hardline")
+    ix = inbox_index.Index(key, out, root=env, size=lambda: size[0])
+    ix.loop()
+    assert "forty columns, end" in _frame(out) and "forty columns, end" not in out.getvalue().split("\x1b[H")[1]
+
+
+class _NoItems(inbox_index.InboxView):
+    def entries(self, root):
+        return []
+
+
+def test_an_approved_idea_is_said_in_words_with_the_brief_dimmed():
+    said = review.idea_said({"id": "I-43", "status": "accepted", "plan_id": "P51", "brief": "b/P51.md",
+                             "partly": [], "built": ""})
+    assert said == ["Approved: I-43 is now plan item P51. An agent will pick it up.", "brief: b/P51.md"]
+    out = io.StringIO()
+    ix = inbox_index.Index(lambda: "enter", out, size=lambda: (80, 24), view=_NoItems())
+    ix.show_result(said, {said[1]}, {said[1]})
+    assert "\x1b[2mbrief: b/P51.md" in out.getvalue() and "Enter back to the list" in out.getvalue()
+
+
+def test_only_an_explicit_claim_closes_an_idea_a_mention_is_partly_built():
+    idea = {"id": "I-43", "date": "2026-12-01 01:14", "title": "One audit tool", "why": "w", "what": "w"}
+    mention = ("#773", "g/i43", "audit: one fk audit (I-43)", "2026-12-01")
+    older = ("#12", "One audit tool", "builds idea I-43", "2026-10-01")
+    assert ideas.find_built(idea, [mention, older]) == ("", ["#773"])
+    assert ideas.find_built(idea, [("#800", "t", "closes idea I-43", "2026-12-02")]) == ("#800", [])
+    assert ideas.find_built(idea, [("#801", "one  audit tool", "x", "2026-12-02")]) == ("#801", [])
+    assert ideas.find_built(dict(idea, why="already built in PR #769"), []) == ("#769", [])
+
+
+def test_merged_work_reads_each_pull_requests_own_commits():
+    log = "".join("\x1f".join(c) + "\x1e\n" for c in (
+        ("m", "base side", "2026-12-01", "Merge pull request #7 from a/b\n\nthe title"),
+        ("side", "base", "2026-12-01", "work (I-43)"),
+        ("base", "", "2026-11-30", "start")))
+
+    def run(cmd, **kw):
+        return type("R", (), {"returncode": 0, "stdout": log if "log" in cmd else "sha"})()
+    [(pr, title, text, day)] = ideas.merged_work(".", run=run)
+    assert (pr, title, day) == ("#7", "the title", "2026-12-01") and "(I-43)" in text and "start" not in text
+
+
+def test_approving_a_built_idea_makes_no_plan_item(env, monkeypatch):  # noqa: F811
+    e = ideas.add("A thing", "why", root=env)
+    monkeypatch.setattr(ideas, "_owner_only", lambda: None)
+    monkeypatch.setattr(ideas, "merged_work", lambda *a, **k: [("#9", "A thing", "", "9999-01-01")])
+    [r] = ideas.set_status([e["id"]], "accepted", env)
+    assert not r["brief"] and r["built"] == "#9"
+    assert review.idea_said(r) == [f"Already built in PR #9: {e['id']} is closed, no new plan item."]
