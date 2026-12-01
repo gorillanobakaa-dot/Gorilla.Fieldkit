@@ -32,7 +32,7 @@ def verdict(command, cwd=None, tool="Bash"):
         return decision, why
     routed = toolrouter.route(command, cwd or "", tool)
     if routed and routed["route"] in SEARCH_ROUTES:
-        return "deny", toolrouter.message(routed)
+        return "deny", toolrouter.message(routed, command)
     return decision, why
 
 

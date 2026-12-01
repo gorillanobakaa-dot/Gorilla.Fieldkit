@@ -349,7 +349,7 @@ def test_a_refusal_carries_the_measured_correction_from_the_table(tmp_path):
     assert "fieldkit foo (3 of 10 times)" in tr.measured_correction("x", t)    # skips the 'no success' row, own rule only
     assert tr.measured_correction("nope", t) == "" and tr.measured_correction("x", tmp_path / "missing") == ""
     r = tr.route("sleep 60")
-    assert r and "Measured:" in tr.message(r) and r["use"] in tr.message(r)    # same refusal, better text
+    assert r and len(tr.message(r).splitlines()) == 2 and r["route"] in tr.message(r)   # I-41: one line, one command
 
 
 def test_an_own_initiative_session_card_is_refused_with_the_visible_route():
