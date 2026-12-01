@@ -17,8 +17,6 @@ import os
 import re
 import sys
 
-from . import say
-
 FK = "python -m fieldkit"                       # examples for a model; no personal path is published
 
 #: (name, pattern on the command, the tool to use instead, an example)
@@ -530,6 +528,7 @@ def search_route(command):
 
 def search_rewrite(command, result):
     if result == READ_ROUTE:
+        from . import say
         return say.read_rewrite(command)
     # Translate only simple commands with an unambiguous single query or path.
     rg = re.fullmatch(r"\s*rg\s+(?:-n\s+)?(-F\s+)?(?:--\s+)?([\w.]+)(\s+[\w./:\\\\-]+)?\s*", command)
@@ -678,6 +677,7 @@ def measured_correction(route_name, path=None):
 
 def message(r, command=""):
     """One line on what happened and the one command to copy (say.py, I-41)."""
+    from . import say                                # only on a refusal or a read: the allowed call stays fast
     return say.line(r, command)
 
 
@@ -857,14 +857,17 @@ def verdict(call):
     if os.getenv("FIELDKIT_AUDIT_ONLY") == "1" and tool not in AUDIT_TOOLS:
         return _deny("Audit mode permits only the fixed clean_slate_audit tool.")
     if tool in {"grep", "search_file_content", "grep_search", "git_grep"}:
+        from . import say
         pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
         return _deny(message(dict(PFIND_ROUTE, example=f"{FK} agent run pfind --input query={pattern} "
                                                       "--input content=true") if pattern else PFIND_ROUTE))
     if tool in {"glob", "find_by_name", "list_directory", "list_dir"}:
+        from . import say
         pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
         return _deny(message(dict(SIZE_FIND_ROUTE, example=f"{FK} size find --name {pattern} --paths .")
                              if pattern else SIZE_FIND_ROUTE))
     if tool in {"read", "read_file", "view_file"}:
+        from . import say
         ti = call.get("tool_input") or {}
         if say.read_is_safe(ti):                 # P44: a bounded read is the answer itself, not a refusal
             return None
