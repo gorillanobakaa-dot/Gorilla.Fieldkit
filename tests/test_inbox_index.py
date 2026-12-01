@@ -1,13 +1,14 @@
 """The full-screen `fk inbox` index (owner, 2026-12-01), driven by fake keys on Windows and Linux. Fixture stores only."""
 import io
 import json
+import time
 
 import pytest
 
-from fieldkit import inbox_index, review
+from fieldkit import ideas, inbox_index, review
 from fieldkit.autopilot import inbox
 
-from test_review import RAN, env  # noqa: F401
+from test_review import PLAN, RAN, env  # noqa: F401
 
 CMD = "fieldkit ship gh-release v1"
 
@@ -63,7 +64,7 @@ def test_a_runs_the_command_and_stays_on_the_result(box):
     ix, out = _index(box, ["end", "a", "q", "q"])
     ix.loop()
     assert RAN.calls == [CMD] and _states()[1] == ("done", True)
-    assert [i["n"] for i in ix.items] == [3, 2]
+    assert [e["raw"]["n"] for e in ix.items] == [3, 2]
 
 
 def test_at_the_laptop_stays_open_until_d(box):
@@ -137,3 +138,74 @@ def test_the_index_replaces_the_prompt_only_when_the_terminal_can_draw(box, monk
     asked = []
     review.answer_inbox(root=box, ask=lambda p: asked.append(p) or "", say=lambda *_: None, text=["INBOX"], index=True)
     assert asked
+
+
+@pytest.fixture
+def both(env):  # noqa: F811
+    for title, command in (("Old release", CMD), ("New reboot", "fieldkit sync")):
+        inbox.add(title, "why", command, kind="hardline")
+    for path, added in zip(sorted(inbox.INBOX.glob("*.json")), ("2026-01-01 10:00:00", "2026-01-03 10:00:00")):
+        it = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps(dict(it, added=added)), encoding="utf-8")
+    ideas.add("Middle\x1b[2J idea", "does a thing", root=env, now=time.mktime((2026, 1, 2, 10, 0, 0, 0, 0, -1)))
+    (env / "docs").mkdir(exist_ok=True)
+    (env / "docs" / "HARNESS-PLAN.md").write_text(PLAN, encoding="utf-8")
+    return env
+
+
+def _review(root, keys):
+    out, it = io.StringIO(), iter(keys)
+    ix = inbox_index.Index(lambda: next(it), out, root=root, size=lambda: (100, 30), view=inbox_index.ReviewView())
+    return ix, out
+
+
+def _idea(root):
+    return ideas.listing(root=root)[0]["status"]
+
+
+def test_review_lists_ideas_and_inbox_together_newest_first(both):
+    ix, out = _review(both, ["q"])
+    ix.loop()
+    shown = _frame(out)
+    assert shown.index("New reboot") < shown.index("[idea] Middle") < shown.index("Old release")
+    assert "p keep" in shown and "d done" not in shown and "\x1b[2J" not in out.getvalue()
+
+
+def test_review_reads_an_idea_and_p_and_d_change_nothing(both):
+    ix, out = _review(both, ["j", "enter", "p", "d", "p", "q"])
+    ix.loop()
+    assert "IF YOU APPROVE IT" in out.getvalue() and "does a thing" in out.getvalue()
+    assert _idea(both) == "parked" and set(_states().values()) == {("open", None)} and not RAN.calls
+
+
+def test_review_a_accepts_an_idea_and_shows_the_next_command(both):
+    ix, _ = _review(both, ["j", "a", "q", "q"])
+    ix.loop()
+    assert _idea(both) == "accepted" and "NEXT: fieldkit task " in "\n".join(ix.log)
+    assert [e["type"] for e in ix.items] == ["inbox", "inbox"] and not RAN.calls
+
+
+def test_review_f_forgets_an_idea(both):
+    ix, _ = _review(both, ["j", "f", "q"])
+    ix.loop()
+    assert _idea(both) == "forgotten" and set(_states().values()) == {("open", None)}
+
+
+@pytest.mark.parametrize("answer", ["n", "y"])
+def test_review_approve_all_counts_and_needs_y(both, answer):
+    ix, out = _review(both, ["A", answer, "q", "q"])
+    ix.loop()
+    assert "1 idea(s) become plan rows. y = yes" in out.getvalue()
+    assert _idea(both) == ("accepted" if answer == "y" else "parked")
+    assert bool(RAN.calls) == (answer == "y")
+
+
+def test_review_uses_the_index_only_when_the_terminal_can_draw(both, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(inbox_index, "run", lambda root, say, view, intro: seen.update(view=view) or ["index"])
+    monkeypatch.setattr(inbox_index, "usable", lambda: True)
+    assert review.review(root=both, say=lambda *_: None) == ["index"]
+    assert isinstance(seen["view"], inbox_index.ReviewView)
+    monkeypatch.setattr(inbox_index, "usable", lambda: False)
+    asked = []
+    assert review.review(root=both, ask=lambda p: asked.append(p) or "", say=lambda *_: None) == [] and asked
