@@ -109,7 +109,7 @@ def test_a_goal_criterion_on_windows_runs_under_the_guard(tmp_path, monkeypatch)
 
 def test_the_refusal_names_the_guarded_form():
     m = tr.message(tr.HEAVY_GUARD)
-    assert "fieldkit guard --" in m and "--on peer" in m
+    assert "fieldkit guard --" in m and len(m.splitlines()) == 2
 
 
 @pytest.mark.parametrize("cmd", [

@@ -1,0 +1,139 @@
+"""What a tool-router refusal says: one line on what happened, then the ONE exact command to copy (I-41, plan items
+P18 and P44, owner 2026-12-01). The same text for a person and for a small local model: no choices, no paragraphs.
+The command is built from the refused command when that is unambiguous, otherwise it is the route's own example.
+Also the safe reads the router runs itself instead of refusing. Nothing here decides what is refused.
+"""
+import os
+import re
+
+FK = "python -m fieldkit"
+
+#: route -> what happened. DATA: change the words here, not the code.
+WHAT = {
+    "recursive-file-search": "hand-made file search refused",
+    "folder-size": "hand-made size count refused",
+    "text-search-in-tree": "hand-made text search refused",
+    "static-file-read": "raw file read refused",
+    "hash-by-hand": "hand-made hash refused",
+    "permanent-delete": "permanent delete refused, this recycles instead",
+    "ci-wait-by-hand": "hand-made CI wait refused",
+    "sleep-to-wait": "sleeping to wait refused",
+    "git-push-by-hand": "hand-typed git push refused",
+    "gh-pr-merge-by-hand": "hand-typed merge refused",
+    "ship-push-wrong-checkout": "push from another checkout refused",
+    "heavy-work-outside-the-guard": "heavy command outside the guard refused",
+    "kill-by-name": "stopping processes by name refused",
+    "download-by-hand": "hand-made download refused",
+    "registry-edit-by-hand": "hand-made registry edit refused",
+    "unknown-fieldkit-command": "no such fieldkit command",
+    "tests-run-in-github-ci": "tests run in GitHub CI, not here",
+    "code-with-backslashes-in-a-heredoc": "the shell would mangle this heredoc",
+}
+
+#: the largest file the Read tool may open directly, and the most a rewritten `cat` shows
+READ_LIMIT = 256 * 1024
+CAT_BYTES = 64 * 1024
+
+_WORD = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|<>]+")
+
+
+def _bare(word):
+    return word[1:-1] if len(word) > 1 and word[0] in "\"'" and word[-1] == word[0] else word
+
+
+def quote(text):
+    """A word for Bash and PowerShell alike; None when it cannot be quoted safely for both."""
+    if re.search(r"[\"`$\n]", text):
+        return None
+    return f'"{text}"' if re.search(r"[\s'&|;<>()*?{}\[\]#,]", text) else text
+
+
+def _last_path(command):
+    """The last argument of the first statement when it reads as a path, else None."""
+    first = re.split(r"\s*(?:;|&&|\|\||\||\n|\d?>)\s*", command.strip())[0]
+    words = _WORD.findall(first)
+    if len(words) < 2 or words[-1].startswith("-"):
+        return None
+    return quote(_bare(words[-1]))
+
+
+def exact_command(route, command, example):
+    """-> the one command to copy for this refusal."""
+    name, command = route, (command or "").strip()
+    path = _last_path(command) if command else None
+    if name == "static-file-read" and path:
+        return f"{FK} size find --head 200 {path}"
+    if name == "folder-size" and path:
+        return f"{FK} size {path}"
+    if name == "hash-by-hand" and path:
+        return f"{FK} size hash {path} --json"
+    if name == "permanent-delete" and path and not re.search(r"[;&|\n]", command):
+        return f"{FK} size recycle {path}"
+    if name == "ci-wait-by-hand":
+        pr = re.search(r"\b(?:checks|view)\s+(\d+)\b", command)
+        if pr:
+            return f"{FK} ship ci-wait {pr[1]}"
+    if name == "recursive-file-search":
+        m = re.search(r"(?:-i?name|-Filter|--include)[\s=]+(\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|]+)", command, re.I)
+        if m and quote(_bare(m[1])):
+            root = re.match(r"\s*(?:find|Get-ChildItem|gci|dir|ls)\s+(?!-)(\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|/][^\s;&|]*|\.)",
+                            command, re.I)
+            where = quote(_bare(root[1])) if root else None
+            return f"{FK} size find --name {quote(_bare(m[1]))} --paths {where or '.'}"
+    if name == "text-search-in-tree":
+        m = re.search(r"(?:grep|rg|findstr|Select-String|sls)\b(?:\s+[-/]\S+)*\s+(\"[^\"\n]*\"|'[^'\n]*'|[\w.]+)",
+                      command)
+        if m and quote(_bare(m[1])):
+            return f"{FK} agent run pfind --input query={quote(_bare(m[1]))} --input content=true"
+    if name == "heavy-work-outside-the-guard" and command and not re.search(r"[;&|\n]", command):
+        return f"{FK} guard -- {command}"
+    if name == "git-push-by-hand":
+        return f"{FK} ship push"
+    if name == "unknown-fieldkit-command":
+        verb = re.search(r"fieldkit\s+([\w-]+)", command)
+        return f"{FK} tools find {verb[1] if verb else 'WORDS'}"
+    return example
+
+
+def line(r, command=""):
+    """-> the refusal: `TOOL ROUTER: what (route). Copy this:` and the command (capture/distill.py reads the first line)."""
+    what = WHAT.get(r["route"]) or re.split(r"(?<=\w)[.:;(]\s", r["use"])[0].strip()
+    return f"TOOL ROUTER: {what} ({r['route']}). Copy this:\n  {exact_command(r['route'], command, r['example'])}"
+
+
+def _secret(path):
+    from . import hardlines
+    return bool(hardlines.CREDENTIAL.search("/" + path.replace("\\", "/")))
+
+
+def read_rewrite(command):
+    """-> the harness command that shows what a one-file cat / head / tail / Get-Content asked for, or None (then the
+    refusal stands). Never for a credential file, a pipe, a redirect, a glob, a variable or more than one file."""
+    m = re.fullmatch(r"\s*(cat|head|tail|Get-Content|gc)((?:\s+-(?:n\s*)?\d+|\s+-(?:TotalCount|Tail)\s+\d+)?)"
+                     r"\s+(\"[^\"\n]*\"|'[^'\n]*'|[\w./\\:~+@-]+)\s*", command or "", re.I)
+    if not m:
+        return None
+    verb, option, path = m[1].lower(), m[2], _bare(m[3])
+    if path.startswith(("-", "~", "/proc/", "/sys/", "/dev/")) or re.search(r"[*?\[\]]", path):
+        return None
+    if _secret(path) or not quote(path):
+        return None
+    count = re.search(r"\d+", option)
+    if verb == "tail" or "-tail" in option.lower():
+        how = f"--tail {count[0] if count else 10}"
+    elif verb == "head" or count:
+        how = f"--head {count[0] if count else 10}"
+    else:
+        how = f"--lines 1: --max-bytes {CAT_BYTES}"
+    # forward slashes: Git Bash eats a bare backslash, PowerShell accepts either
+    return f"{FK} size find {how} {quote(path.replace(chr(92), '/'))}"
+
+
+def read_is_safe(tool_input):
+    """True for an agent's own Read of one existing, bounded, non-credential file: it is shown, not refused."""
+    path = str(tool_input.get("file_path") or tool_input.get("path") or "")
+    try:
+        return bool(path) and os.path.isfile(path) and os.path.getsize(path) <= READ_LIMIT and not (
+            _secret(path) or _secret(os.path.realpath(path)))
+    except OSError:
+        return False

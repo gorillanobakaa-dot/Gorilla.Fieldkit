@@ -1,0 +1,12 @@
+# I-41 phase 1: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/refusal_say_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_refusal_say.py
+- file: fieldkit/autopilot/say.py
+  swap:
+  - 'if _secret(path) or not quote(path):'
+  - 'if not quote(path):'
+  why: a credential file is never read for the model
+- file: fieldkit/autopilot/say.py
+  swap:
+  - 'os.path.getsize(path) <= READ_LIMIT and not ('
+  - 'not ('
+  why: the Read tool stays bounded
