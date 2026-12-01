@@ -13,7 +13,7 @@ def main(argv: list[str] | None = None, prog: str = "fieldkit economy") -> int:
     parser = argparse.ArgumentParser(prog=prog, description="Deterministic agent economy enforcer")
     sub = parser.add_subparsers(dest="action", required=True)
 
-    for cmd in ("check", "apply", "strip"):
+    for cmd in ("check", "apply", "strip", "restore"):
         p = sub.add_parser(cmd)
         p.add_argument("agent", nargs="?", help="Agent name (e.g. antigravity, agy, codex, kiro, claude)")
         p.add_argument("--all", action="store_true", help="Run for all agents in policy.yaml")
@@ -66,6 +66,15 @@ def main(argv: list[str] | None = None, prog: str = "fieldkit economy") -> int:
         else:
             for r in results:
                 print(f"[{r['status']}] {r['agent']}: before={r.get('before_bytes', 0)}B after={r.get('after_bytes', 0)}B items={len(r.get('items', []))}")
+        return 0 if all(r.get("ok", False) for r in results) else 1
+
+    if args.action == "restore":
+        results = [core.restore_agent(ag) for ag in targets]
+        if args.json:
+            print(json.dumps(results, indent=2))
+        else:
+            for r in results:
+                print(f"[{r['status']}] {r['agent']}: {r.get('detail') or r.get('restored', [])}")
         return 0 if all(r.get("ok", False) for r in results) else 1
 
     return 2

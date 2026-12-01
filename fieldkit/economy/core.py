@@ -226,6 +226,7 @@ def strip_agent(
     policy: dict[str, Any] | None = None,
     backup_root: Path = BACKUP_ROOT,
     dry_run: bool = False,
+    home: Path | None = None,
 ) -> dict[str, Any]:
     """List startup items with byte sizes and move non-allowed items aside with a restore manifest."""
     pol = policy or load_policy()
@@ -237,6 +238,7 @@ def strip_agent(
     if cfg.get("read_only"):
         return {"agent": agent, "ok": True, "status": "SKIP", "detail": "read_only=true; never modifies Claude", "before_bytes": 0, "after_bytes": 0, "items": []}
 
+    home_dir = home or Path.home()
     allowed_skills = set(cfg.get("allowed_skills") or [])
     allowed_mcp = set(cfg.get("allowed_mcp_servers") or [])
     items: list[dict[str, Any]] = []
@@ -247,8 +249,23 @@ def strip_agent(
     manifest_entries: list[dict[str, str]] = []
 
     if agent in ("antigravity", "agy"):
-        skills_dirs = [Path.home() / ".gemini" / "skills", Path.home() / ".gemini" / "antigravity" / "skills"]
-        for sdir in skills_dirs:
+        scan_dirs: list[tuple[str, Path, set[str]]] = [
+            ("skill", home_dir / ".gemini" / "skills", allowed_skills),
+        ]
+        if agent == "antigravity":
+            scan_dirs.extend([
+                ("skill", home_dir / ".gemini" / "antigravity" / "skills", allowed_skills),
+                ("mcp_server", home_dir / ".gemini" / "antigravity" / "mcp", allowed_mcp),
+                ("builtin_skill", home_dir / ".gemini" / "antigravity" / "builtin" / "skills", allowed_skills),
+                ("plugin", home_dir / ".gemini" / "antigravity" / "builtin" / "plugins", allowed_skills),
+            ])
+        else:
+            scan_dirs.extend([
+                ("builtin_skill", home_dir / ".gemini" / "antigravity-cli" / "builtin" / "skills", allowed_skills),
+                ("plugin", home_dir / ".gemini" / "antigravity-cli" / "builtin" / "plugins", allowed_skills),
+            ])
+
+        for kind, sdir, allow_set in scan_dirs:
             if not sdir.is_dir():
                 continue
             for entry in sorted(sdir.iterdir()):
@@ -256,17 +273,16 @@ def strip_agent(
                     continue
                 size = _dir_bytes(entry)
                 before_bytes += size
-                keep = entry.name in allowed_skills
-                items.append({"kind": "skill", "name": entry.name, "bytes": size, "kept": keep, "path": str(entry)})
+                keep = entry.name in allow_set
+                items.append({"kind": kind, "name": entry.name, "bytes": size, "kept": keep, "path": str(entry)})
                 if keep:
                     after_bytes += size
                 elif not dry_run:
                     strip_dir.mkdir(parents=True, exist_ok=True)
-                    dest = strip_dir / entry.name
+                    dest = strip_dir / kind / entry.name
+                    dest.parent.mkdir(parents=True, exist_ok=True)
                     shutil.move(str(entry), str(dest))
-                    manifest_entries.append({"kind": "skill", "source": str(entry), "backup": str(dest)})
-                else:
-                    after_bytes += 0
+                    manifest_entries.append({"kind": kind, "source": str(entry), "backup": str(dest)})
 
     if agent == "codex":
         cfg_path = resolve_config_path(cfg)
@@ -303,3 +319,75 @@ def strip_agent(
         "items": items,
         "stripped_count": len(manifest_entries),
     }
+
+
+def restore_agent(agent: str, backup_root: Path = BACKUP_ROOT) -> dict[str, Any]:
+    """Undo the latest apply and strip for an agent from its backup manifests (A6)."""
+    agent_dir = backup_root / agent
+    if not agent_dir.is_dir():
+        return {"agent": agent, "ok": False, "status": "FAIL", "detail": f"No backups found for {agent}"}
+    snapshots = sorted([d for d in agent_dir.iterdir() if d.is_dir()], reverse=True)
+    if not snapshots:
+        return {"agent": agent, "ok": False, "status": "FAIL", "detail": f"No backup snapshots for {agent}"}
+
+    latest = snapshots[0]
+    restored: list[str] = []
+    manifest_file = next((d / "manifest.json" for d in snapshots if (d / "manifest.json").is_file()), None)
+    if manifest_file is not None:
+        m = json.loads(manifest_file.read_text(encoding="utf-8"))
+        src, bkp = Path(m["source"]), Path(m["backup"])
+        if bkp.is_file():
+            src.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(bkp, src)
+            restored.append(str(src))
+
+    strip_manifest = next((d / "strip_manifest.json" for d in snapshots if (d / "strip_manifest.json").is_file()), None)
+    if strip_manifest is not None:
+        sm = json.loads(strip_manifest.read_text(encoding="utf-8"))
+        for entry in sm.get("entries") or []:
+            src, bkp = Path(entry["source"]), Path(entry["backup"])
+            if bkp.exists() and not src.exists():
+                src.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(bkp), str(src))
+                restored.append(str(src))
+
+    return {"agent": agent, "ok": True, "status": "RESTORED", "restored": restored, "snapshot": latest.name}
+
+
+REFUSAL_LOG = Path.home() / ".fieldkit" / "economy_refusals.jsonl"
+
+
+def guard_launch(
+    agent: str,
+    model: str | None = None,
+    subagents: int = 0,
+    swarms: int = 0,
+    policy: dict[str, Any] | None = None,
+    log_path: Path = REFUSAL_LOG,
+) -> dict[str, Any]:
+    """Refuse subagent/swarm launches or models above policy, logging every refusal (A5)."""
+    pol = policy or load_policy()
+    cfg = (pol.get("agents") or {}).get(agent) or {}
+    reasons: list[str] = []
+    if subagents > int(cfg.get("subagents", 0)):
+        reasons.append(f"subagents={subagents} exceeds policy ({cfg.get('subagents', 0)})")
+    if swarms > int(cfg.get("swarms", 0)):
+        reasons.append(f"swarms={swarms} exceeds policy ({cfg.get('swarms', 0)})")
+    allowed = cfg.get("allowed_models") or []
+    if model and allowed and model not in allowed:
+        reasons.append(f"model={model!r} not in allowed_models {allowed}")
+
+    if reasons:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "agent": agent,
+            "model": model,
+            "subagents": subagents,
+            "swarms": swarms,
+            "reasons": reasons,
+        }
+        with log_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry) + "\n")
+        return {"ok": False, "status": "REFUSED", "agent": agent, "reasons": reasons}
+    return {"ok": True, "status": "ALLOWED", "agent": agent}
