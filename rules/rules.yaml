@@ -146,7 +146,7 @@ core:
   - fieldkit/core/crossos.py (tests/test_crossos.py)
   owner: 2026-10-28
   text: |-
-    USE THE HARNESS. Run `fieldkit tools find WORDS` first; new scripts go in Documents/Scripts/<Tool>/ with README.
+    USE THE HARNESS. Run `fieldkit tools find WORDS` first; find commands with `fk what WORDS` / `fk man NAME`, never by reading source; new scripts go in Documents/Scripts/<Tool>/ with README.
 - id: SUB-AGENTS
   subject: session mode and sub-agents
   audience: all

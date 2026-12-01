@@ -1336,11 +1336,23 @@ def cmd_inbox(a):
             print(json.dumps(its, indent=1, ensure_ascii=False))
         elif its:
             print("\n".join(inbox.detail(its[0])))
+            if its[0].get("state") == "open":
+                _answer_inbox(its[0]["n"])
         else:
             print(f"No item {a.rest[0]}. Copy this:\n  fk inbox")
         return 0
     print("\n".join(inbox.lines(its)))
+    if not a.all and not getattr(a, "json", False):
+        _answer_inbox()
     return 0
+
+
+def _answer_inbox(n=None):
+    from . import ideas, review
+    try:
+        review.answer_inbox(n)
+    except (review.Refused, ideas.Refused) as ex:
+        print(f"fk inbox: {ex}", file=sys.stderr)
 
 
 def cmd_publish(a):
@@ -3321,6 +3333,8 @@ def main(argv=None):
     from .core import asuser
     asuser.adopt()                                   # under sudo: act for the invoking user (P27), files chowned back at exit
     args = sys.argv[1:] if argv is None else list(argv)
+    from . import front
+    front.say_first(args)                            # on a person's screen only: what this command is and does
     # The platform gate (2026-10-20), never a refusal since P9 (2026-11-11): a command whose card names another
     # system runs its equivalent here, runs on the other machine over the cable, or says not-this-platform and exits
     # 0 (core/crossos.py, the rows in core/crossos.yaml).

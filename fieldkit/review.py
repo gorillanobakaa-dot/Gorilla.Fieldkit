@@ -480,16 +480,29 @@ def review(root=None, ask=input, say=print, now=None):
         autoaccept.mark_seen([r["id"] for r in seen])
     if not es:
         return []
+    res = answer({i: e for i, e in enumerate(es, 1)}, REVIEW_PROMPT, root, ask, say, now)
+    return res
+
+
+REVIEW_PROMPT = "Your answer [a/p/f/numbers, or both: 1,3 a; ': words' = note; Enter = keep waiting]: "
+INBOX_PROMPT = ("Answer: a = approve all (their commands run now), f = forget all, Enter = keep waiting,\n"
+                "1,3 a = approve those numbers, 2 a: note = approve 2 with a note: ")
+NOT_ASKED = "The owner answers these by running `fk inbox` in a terminal."
+
+
+def answer(numbered, prompt, root=None, ask=input, say=print, now=None):
+    """Ask once, parse, record: the one answer path of `fieldkit review` and `fk inbox`. numbered: {number: entry}."""
+    top = max(numbered)
     for _ in range(5):
-        head, words = split_answer(ask("Your answer [a/p/f/numbers, or both: 1,3 a; ': words' = note; Enter = keep waiting]: "))
-        c = ideas.parse_answer(head, len(es))
-        if c:
+        head, words = split_answer(ask(prompt))
+        c = ideas.parse_answer(head, top)
+        if c and all(i in numbered for i in c[1] or ()):
             break
         say("Not understood: a, p, f, numbers such as 1,3, or both such as 1,3 a (then ': words' if you like).")
     else:
         return []
     kind, ix = c
-    chosen = es if ix is None else [es[i - 1] for i in ix]
+    chosen = list(numbered.values()) if ix is None else [numbered[i] for i in ix]
     if kind == "pick":
         for _ in range(5):
             a = ideas.parse_choice(ask(f"For {', '.join(e['ref'] for e in chosen)} [a/p/f]: "), 0)
@@ -506,6 +519,29 @@ def review(root=None, ask=input, say=print, now=None):
     briefs = [r["brief"] for r in res if r.get("brief")]
     say("NEXT: " + (f"fieldkit task start {briefs[0]}" if briefs else "the jobs waiting on these read the answer and go ahead"))
     return res
+
+
+def can_ask():
+    """True only when a person sits at this terminal and sees the screen (the same guard as `fieldkit review`)."""
+    from .buildh import task
+    return bool(task.owner_terminal() and sys.stdout.isatty())
+
+
+def answer_inbox(n=None, root=None, ask=input, say=print):
+    """After `fk inbox` (all open items) or `fk inbox show N` (that one): the review's question, by item number.
+    Without a person at the terminal it never asks."""
+    numbered = {e["raw"]["n"]: e for e in entries(root) if e["type"] == "inbox" and n in (None, e["raw"]["n"])}
+    if not numbered:
+        return []
+    if not can_ask():
+        say(NOT_ASKED)
+        return []
+    _owner_only()
+    try:
+        return answer(numbered, "\n" + INBOX_PROMPT, root, ask, say)
+    except (EOFError, KeyboardInterrupt):
+        say("\nKept waiting.")
+        return []
 
 
 def open_page(root=None, run=None, inbox=False):

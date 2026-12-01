@@ -16,6 +16,11 @@ aliases:
   push:         {run: "ship push", does: "send this branch to GitHub through the checks"}
   rm:           {run: "size recycle", does: "move files to the Recycle Bin / trash, never a permanent delete"}
   find:         {run: "size find", does: "find files, or show the lines of a file"}
+  ci:           {run: "ship ci-wait", does: "wait for the checks of this branch on GitHub and say if they passed"}
+  release:      {run: "ship gh-release", does: "publish a release on GitHub, through the checks"}
+  recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
+  prune:        {run: "ship prune", does: "remove merged branches on GitHub, the one allowed way"}
+  review:       {run: "review", does: "answer everything that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   sitrep:       {run: "sitrep", does: "the status report: template, check, gather"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}

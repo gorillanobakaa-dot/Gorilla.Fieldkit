@@ -270,7 +270,7 @@ def test_a_session_whose_ear_is_not_running_is_told_the_line_once(monkeypatch, c
     call that starts it, never headless, never without a household."""
     from fieldkit.peers import link, link_relay
     monkeypatch.setattr(room, "_ear", REAL_EAR)                      # conftest turns it off for every other test
-    for f in ("_net", "_hog", "_rotate", "_plan", "_workflows", "_refusals"):
+    for f in ("_net", "_hog", "_rotate", "_plan", "_workflows", "_refusals", "_primer"):
         monkeypatch.setattr(room, f, lambda call, event, ctx: ctx)
     monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
     monkeypatch.setenv("FIELDKIT_LINK_HOME", str(tmp_path / "link"))
@@ -311,6 +311,7 @@ def test_hook_riders_are_capped_and_the_injected_bytes_recorded(monkeypatch, cap
     monkeypatch.setattr(rules_song, "hook_log", lambda: log)
     big = "\n".join(f"hog: note {chr(97 + i)} " + "x" * 90 for i in range(26))   # distinct once digits are normalized
     monkeypatch.setattr(room, "_hog", lambda call, event, ctx: big)
+    monkeypatch.setattr(room, "_primer", lambda call, event, ctx: ctx)      # its own, once-a-session block
     monkeypatch.setattr(room, "_net", lambda call, event, ctx: ctx + "\nNET: a message that must arrive")
     call = {"session_id": "cap1", "hook_event_name": "UserPromptSubmit", "prompt": "go"}
     room.hook(io.StringIO(json.dumps(call)))

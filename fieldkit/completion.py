@@ -26,7 +26,7 @@ def candidates(words, tree=None, aliases=None):
     """-> the completions of words[-1]; words[0] is `fk` or `fieldkit`."""
     from fieldkit import aliases as A
     tree = json.loads(TREE.read_text(encoding="utf-8")) if tree is None else tree
-    aliases = A.load()[0] if aliases is None else aliases
+    aliases = A.load_all()[0] if aliases is None else aliases
     program = Path(words[0].replace("\\", "/")).stem if words else ""
     done, current = words[1:-1], words[-1] if len(words) > 1 else ""
     found = []

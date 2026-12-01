@@ -1,0 +1,14 @@
+# The groups of plain `fk` (owner order, 2026-12-01): what a person wants to do, then the short name that does it.
+# Every name must be a short name (fieldkit/desk/aliases.yaml or the generated ones); tests/test_fk_front.py checks.
+# Keep it to one screen. Anything not here is found with `fk what WORDS`, `fk man NAME` or `fk --all`.
+groups:
+- title: Send work to GitHub
+  names: [push, ci, release, prune]
+- title: Find, check and clean up
+  names: [find, rm, privacy, cards]
+- title: This computer
+  names: [machine, ready, needs, sync]
+- title: What is going on
+  names: [sitrep, inbox, review, next]
+- title: Other sessions and computers
+  names: [zero, peers, mac]

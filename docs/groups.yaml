@@ -151,6 +151,7 @@ groups:
       - buildh/worker.py
       - compileonce.py
       - completion.py
+      - front.py
       - once.py
       - ideas.py
       - refusals.py

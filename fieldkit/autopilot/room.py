@@ -435,6 +435,20 @@ def _agentmodels(call, event, ctx):
     return ctx
 
 
+def _primer(call, event, ctx):
+    """The fk primer (fieldkit/front.py, 1,500 tokens or fewer): how to find a command by asking, once per session, at
+    its start (only_new keeps a second event from saying it again). Never fails the hook."""
+    try:
+        if event in ("SessionStart", "UserPromptSubmit"):
+            from .. import aliases, front
+            line = front.primer(aliases.load_all()[0])
+            if line:
+                return (ctx + "\n" if ctx else "") + line
+    except Exception:
+        pass
+    return ctx
+
+
 def _installed(call, event, ctx):
     """The installed Fieldkit behind origin/main (fieldkit/core/installed.py): SessionStart, report only, silent when level."""
     try:
@@ -630,6 +644,7 @@ def _context(call, event):
     ctx = _rotate(call, event, ctx)
     ctx = _agentmodels(call, event, ctx)
     ctx = _installed(call, event, ctx)
+    ctx = _primer(call, event, ctx)
     ctx = _net(call, event, ctx)
     ctx = _plan(call, event, ctx)
     ctx = _ideas(call, event, ctx)

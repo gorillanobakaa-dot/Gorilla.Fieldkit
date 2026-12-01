@@ -63,6 +63,37 @@ pages:
       next: fieldkit size doctor --install
     see:
     - fk rm
+  ci:
+    examples:
+    - args:
+      - ci
+      - --show
+      out: 'ci = wait for the checks of this branch on GitHub and say if they passed (full command: fieldkit ship
+        ci-wait)'
+  release:
+    examples:
+    - args:
+      - release
+      - --show
+      out: 'release = publish a release on GitHub, through the checks (full command: fieldkit ship gh-release)'
+  recycle:
+    examples:
+    - args:
+      - recycle
+      - --show
+      out: 'recycle = same as rm: move files to the Recycle Bin / trash (full command: fieldkit size recycle)'
+  prune:
+    examples:
+    - args:
+      - prune
+      - --show
+      out: 'prune = remove merged branches on GitHub, the one allowed way (full command: fieldkit ship prune)'
+  review:
+    examples:
+    - args:
+      - review
+      - --show
+      out: 'review = answer everything that waits for you, once (full command: fieldkit review)'
   inbox:
     examples:
     - args:
