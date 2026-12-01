@@ -9,7 +9,7 @@ FK = [sys.executable, "-m", "fieldkit"]
 def sh(args, expect=(0,)):
     r = subprocess.run(FK + args, capture_output=True, text=True, encoding="utf-8", errors="replace")
     print("$ fieldkit", " ".join(args))
-    print(r.stdout[:400], r.stderr[:400])
+    print(r.stdout[:400], r.stderr[-1500:])  # the END of a traceback names the error
     assert r.returncode in expect, f"{args}: exit {r.returncode}, wanted {expect}"
     return r
 
