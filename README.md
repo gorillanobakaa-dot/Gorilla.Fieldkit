@@ -215,7 +215,7 @@ Guides: [plain language](docs/dual-track/tool-collection/tool-collection_layman.
 | Check the file is not broken | `fieldkit office check FILE` |
 | Remove people's names from its hidden properties, comments and tracked changes | `fieldkit office scrub FILE` |
 | All of that, then a privacy search: is it safe to send? | `fieldkit office deliver FILE` |
-| Check a CV, hear what is missing, and get a UK-style CV in English and Romanian | `fieldkit cv check FILE`, `fieldkit cv render` |
+| Check a CV, hear what is missing, and get a UK-style CV in English, Spanish, Portuguese, Italian, German and Romanian | `fieldkit cv check FILE`, `fieldkit cv render` |
 | Find UK jobs on official job sites, score them, and prepare each application (you press Submit) | `fieldkit jobs run` |
 | A student: when is it due, is every source cited and listed, is it all in the right language, what do I do next | `fieldkit academic next FOLDER` |
 | A research run: did it open what it cites, and does each page say what the claim says? | `fieldkit evidence check FINDINGS.md --store` |
@@ -224,7 +224,7 @@ Guides: [plain language](docs/dual-track/tool-collection/tool-collection_layman.
 | Back up the whole kit into your backup folder, and prove the copy is good | `fieldkit backup` |
 | Copy that backup to a USB stick and prove it there; nothing on the stick is ever deleted or overwritten | `fieldkit backup usb` |
 | A student before submitting: every check in order, one verdict, the first thing to fix | `fieldkit academic check FOLDER DRAFT` |
-| A student with no AI to hand: a numbered menu, in English or Romanian, from a desktop shortcut | `fieldkit academic menu` |
+| A student with no AI to hand: a numbered menu, in English, Spanish, Portuguese, Italian, German or Romanian, from a desktop shortcut | `fieldkit academic menu` |
 | Blurry desktop icons: find out why and fix them with one click (Windows, and GTK/KDE on Linux) | `fieldkit icons cache --apply`, `fieldkit icons install-fix-button` |
 
 `deliver` answers `SAFE TO SEND` or `NOT SAFE`, with the reason. Nothing is uploaded.
