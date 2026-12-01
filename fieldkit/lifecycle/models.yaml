@@ -3,10 +3,24 @@
 # An unknown model name is premium (fail closed). Premium is refused everywhere unless an owner-signed mandate
 # in force carries `models_allowed: [names]` (its `expires:` is the expiry; fieldkit mandate approve signs it).
 default: sonnet                  # a headless launch that names no model gets this one
-cheap: [sonnet, haiku, local, qwen, gemma, llama, gemini-3.8-flash, gemini-4-carbon, gemini-4-argon, gpt-5.4-mini, gpt-5.5, gpt-5.6-luna, gpt-oss]
+cheap: [sonnet, haiku, local, qwen, gemma, llama, gemini-3.8-flash, gemini-4-carbon, gemini-4-argon, gpt-5.4-mini, gpt-5-mini, gpt-5.5, gpt-5.6-luna, gpt-6-luna, gpt-6.1-terra, gpt-6-sol, gpt-6.1-sol, gpt-6.2-sol, gpt-oss]
 cheap_exact: [auto, flash, pro]  # exact CLI aliases offered by gemini CLI and kiro CLI in choice.yaml
 review: [opus]                   # the reviewer role only (roles.yaml reviewer.model)
-premium: [fable, mythos, gemini-4-neon, gemini-4-hydrogen, gpt-5.6-terra, gpt-9, o1, o3, grok]
+premium: [fable, mythos, gemini-4-neon, gemini-4-hydrogen, gpt-5.6-terra, gpt-5.6-sol, gpt-6-astra, gpt-6.2-astra, gpt-9, o1, o3, grok]
+# OpenAI Codex / ChatGPT model table (source: docs/models/codex-models.md, checked 2026-12-01).
+codex_models:
+  gpt-6-luna: {tiers: [Free, Go, Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 0.10, output_per_1m_usd: 0.50, cached_per_1m_usd: 0.01, reasoning: [low, medium, high, xhigh, max]}
+  gpt-5.6-luna: {tiers: [Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 0.20, output_per_1m_usd: 1.20, cached_per_1m_usd: 0.02, reasoning: [low, medium, high, xhigh, max]}
+  gpt-5-mini: {tiers: [Free, Plus, Pro, Business, API], in_codex_cli: false, input_per_1m_usd: 0.25, output_per_1m_usd: 2.00, cached_per_1m_usd: 0.025, reasoning: [low, medium, high]}
+  gpt-6.1-terra: {tiers: [Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 1.00, output_per_1m_usd: 5.00, cached_per_1m_usd: 0.05, reasoning: [low, medium, high, xhigh, max, ultra]}
+  gpt-6.2-sol: {tiers: [Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 2.00, output_per_1m_usd: 10.00, cached_per_1m_usd: 0.10, reasoning: [low, medium, high, xhigh, max, ultra]}
+  gpt-6.1-sol: {tiers: [Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 2.00, output_per_1m_usd: 10.00, cached_per_1m_usd: 0.10, reasoning: [low, medium, high, xhigh, max, ultra]}
+  gpt-6-sol: {tiers: [Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 2.00, output_per_1m_usd: 10.00, cached_per_1m_usd: 0.10, reasoning: [low, medium, high, xhigh, max, ultra]}
+  gpt-5.6-terra: {tiers: [Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 2.00, output_per_1m_usd: null, cached_per_1m_usd: 0.20, reasoning: [low, medium, high, xhigh, max, ultra]}
+  gpt-5.6-sol: {tiers: [Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 4.00, output_per_1m_usd: 20.00, cached_per_1m_usd: 0.40, reasoning: [low, medium, high, xhigh, max, ultra]}
+  gpt-5.5: {tiers: [Plus, Pro, Business, API], in_codex_cli: false, input_per_1m_usd: 5.00, output_per_1m_usd: 30.00, cached_per_1m_usd: 0.50, reasoning: [low, medium, high]}
+  gpt-6-astra: {tiers: [Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 8.00, output_per_1m_usd: 40.00, cached_per_1m_usd: 0.40, reasoning: [low, medium, high, xhigh, max, ultra]}
+  gpt-6.2-astra: {tiers: [Plus, Pro, Business, API], in_codex_cli: true, input_per_1m_usd: 8.00, output_per_1m_usd: 40.00, cached_per_1m_usd: 0.40, reasoning: [low, medium, high, xhigh, max, ultra]}
 ledger: model-spend.jsonl        # in the lifecycle state folder (state/lifecycle/)
 # Plan P9, escalation ladder (owner idea I-06). Every attempt records the model that made it; a red the branch owns
 # (strikes.whose_red) is an own failure; `own_limit` own failures on one rung climb to the next rung (the same model
