@@ -274,4 +274,5 @@ def test_approving_a_built_idea_makes_no_plan_item(env, monkeypatch):  # noqa: F
     monkeypatch.setattr(ideas, "merged_work", lambda *a, **k: [("#9", "A thing", "", "9999-01-01")])
     [r] = ideas.set_status([e["id"]], "accepted", env)
     assert not r["brief"] and r["built"] == "#9"
-    assert review.idea_said(r) == [f"Already built in PR #9: {e['id']} is closed, no new plan item."]
+    assert review.idea_said(r) == [f"Already built (PR #9): {e['id']} is closed, no new plan item."]
+    assert review.idea_said(dict(r, built="installed program X"))[0].startswith("Already built (installed program X)")
