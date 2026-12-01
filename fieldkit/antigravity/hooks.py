@@ -306,7 +306,7 @@ def _export_for_review(payload, home):
 
 
 _ASKS_OWNER = re.compile(r"\b(?:please run|you (?:can |should |need to |will need to |must )?run|run (?:this|these|the following)"
-                         r"|rulea(?:z|\u0103)|rula\u021bi|po\u021bi rula)\b", re.I)
+                         r"|rulea\w+|rula\u021bi|po\u021bi rula)\b", re.I)
 
 
 def asks_owner_to_run(text: str) -> bool:
