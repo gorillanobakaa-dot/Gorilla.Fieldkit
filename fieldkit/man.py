@@ -72,7 +72,7 @@ def card_title(verb):
 def page(name, data=None, aliases=None):
     """-> the page's text, or None when `name` is neither a short name nor a fieldkit command."""
     data = load() if data is None else data
-    aliases = A.load()[0] if aliases is None else aliases
+    aliases = A.load_all()[0] if aliases is None else aliases
     entry = aliases.get(name)
     words = entry["run"].split() if entry else [name]
     used, node = node_of(words, json.loads(TREE.read_text(encoding="utf-8")))
@@ -139,7 +139,7 @@ def main(argv=None):
     if not argv:
         print("\n".join(f"  fk man {n}  - {e.get('does', '')}" for n, e in aliases.items()))
         return 0
-    text = page(argv[0], aliases=aliases)
+    text = page(argv[0], aliases=A.load_all()[0])
     if text is None:
         print(f"fk man: no command '{argv[0]}'. Copy this:\n  fk man")
         return 2
