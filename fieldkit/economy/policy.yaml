@@ -80,8 +80,13 @@ agents:
     config_paths:
       windows: "~/.codex/config.toml"
       linux: "~/.codex/config.toml"
+    # Cheap tier only (owner 2026-12-01). gpt-6.2-astra is the EXPENSIVE flagship ($8 in / $40 out per 1M,
+    # Nov 2026) and is never allowed here. gpt-6.2-sol: $2 / $10. Luna: the Free/Go-plan model (no public API price).
+    # The first entry is what `economy apply codex` writes.
     allowed_models:
-      - "gpt-6.2-astra"
+      - "gpt-5.6-luna"
+      - "gpt-6-luna"
+      - "gpt-6.2-sol"
     max_thinking_level: "low"
     toml_settings:
       model_reasoning_effort: "low"
