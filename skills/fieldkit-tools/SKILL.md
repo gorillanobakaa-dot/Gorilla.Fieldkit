@@ -144,6 +144,7 @@ and the fix), `fieldkit network` / `fieldkit show` / `fieldkit diagnose` / `fiel
 `fieldkit rules` (the core rules as data, linted), `fieldkit review` (the owner's one review of parked ideas and
 inbox items), `fieldkit onestart` (card onestart: every owner-only action a job may need, checked and asked once before the job starts), `fieldkit cmd check TEXT|--file F` (card cmd: before you give anyone a command, a sudoers line or a brief, check that every fieldkit verb exists; exit 3 names the closest real command).
 fieldkit appcapture start|show|stop|recycle|status APP   capture a desktop app's real requests (tokens redacted) before writing any client code; fieldkit modelcatalog verify checks a client's model ids/UA against the backend's real reply (docs/APP-TRAFFIC-FIRST.md)
+`fieldkit economy check|apply [AGENT|--all]` (card economy): deterministic agent economy enforcer (policy, check, apply).
 
 ## Cheapest session that passes: escalate
 

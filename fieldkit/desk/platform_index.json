@@ -1744,6 +1744,16 @@
    "drift"
   ]
  },
+ "economy": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "economy"
+  ]
+ },
  "emerge": {
   "platforms": [
    "darwin",

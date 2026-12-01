@@ -3358,6 +3358,9 @@ def main(argv=None):
     if args[:1] == ["cookbook"]:                      # the project load has its own parser (P41a)
         from .cookbook import cli as cbcli
         return cbcli.main(args[1:], prog="fieldkit cookbook")
+    if args[:1] == ["economy"]:                       # agent economy enforcer
+        from .economy import cli as ecocli
+        return ecocli.main(args[1:], prog="fieldkit economy")
     if args[:1] == ["firefox"]:                       # the Firefox cookbook has its own parser (P38)
         from .firefox import cli as ffcli
         return ffcli.main(args[1:], prog="fieldkit firefox")
