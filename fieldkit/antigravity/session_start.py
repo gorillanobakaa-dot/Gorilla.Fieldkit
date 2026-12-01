@@ -17,6 +17,7 @@ Security (THREAT MODEL):
 from __future__ import annotations
 
 import argparse
+import base64
 import ipaddress
 import json
 import os
@@ -34,14 +35,23 @@ from . import bridge
 from fieldkit import proc as fkproc
 
 ALLOWED_MODELS = ("gemini-4-hydrogen", "gemini-4-neon-medium", "gemini-4-carbon-medium")
+DEFAULT_MODEL = "gemini-4-hydrogen"
 MODEL_ALIASES = {
     "hydrogen": "gemini-4-hydrogen",
+    "hydrogen-low": "gemini-4-hydrogen",
+    "hydrogen-medium": "gemini-4-hydrogen",
+    "hydrogen-high": "gemini-4-hydrogen",
     "gemini-4-hydrogen": "gemini-4-hydrogen",
+    "gemini-4-hydrogen-low": "gemini-4-hydrogen",
+    "gemini-4-hydrogen-medium": "gemini-4-hydrogen",
+    "gemini-4-hydrogen-high": "gemini-4-hydrogen",
     "neon": "gemini-4-neon-medium",
     "neon-medium": "gemini-4-neon-medium",
+    "gemini-4-neon": "gemini-4-neon-medium",
     "gemini-4-neon-medium": "gemini-4-neon-medium",
     "carbon": "gemini-4-carbon-medium",
     "carbon-medium": "gemini-4-carbon-medium",
+    "gemini-4-carbon": "gemini-4-carbon-medium",
     "gemini-4-carbon-medium": "gemini-4-carbon-medium",
 }
 START_GRACE = 2.0
@@ -74,8 +84,17 @@ def validate_ls_address(address: str) -> tuple[str, int]:
     return (f"[{addr}]" if addr.version == 6 else str(addr)), port
 
 
-def _detect_session_model(session_id: str | None, transcript_path: str | None = None) -> str:
-    """Inspect current session choice or transcript to detect neon vs carbon family."""
+def _detect_session_model(
+    session_id: str | None,
+    transcript_path: str | None = None,
+    env: dict | None = None,
+) -> str:
+    """Inspect current session choice, env, transcript, or agy settings to detect the parent model."""
+    e = os.environ if env is None else env
+    for var in ("ANTIGRAVITY_MODEL", "AGY_MODEL"):
+        val = str(e.get(var) or "").strip()
+        if val:
+            return val
     try:
         from ..lifecycle import session_choice
         if session_id:
@@ -110,20 +129,40 @@ def _detect_session_model(session_id: str | None, transcript_path: str | None = 
                         return m.strip()
         except (OSError, ValueError):
             continue
+    try:
+        settings_path = bridge.home() / ".gemini" / "antigravity-cli" / "settings.json"
+        if settings_path.is_file():
+            data = json.loads(settings_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict) and isinstance(data.get("model"), str) and data["model"].strip():
+                return data["model"].strip()
+    except (OSError, ValueError):
+        pass
     return ""
 
 
-def resolve_model(model: str | None = None, session_id: str | None = None, transcript_path: str | None = None) -> str:
-    """Strictly resolve target rotation model to `gemini-4-neon-medium` or `gemini-4-carbon-medium`."""
+def resolve_model(
+    model: str | None = None,
+    session_id: str | None = None,
+    transcript_path: str | None = None,
+    env: dict | None = None,
+) -> str:
+    """Resolve target rotation model.
+
+    - Explicit `--model`: resolved via MODEL_ALIASES (Neon only when explicitly passed).
+    - Otherwise: inherit parent model (`hydrogen` or `carbon`); never auto-select Neon.
+    - Fallback when parent model cannot be found: `gemini-4-hydrogen`.
+    """
     raw = str(model or "").strip().lower()
     if raw:
         if raw not in MODEL_ALIASES:
             raise ValueError(f"unsupported rotation model {model!r}; allowed: {', '.join(ALLOWED_MODELS)}")
         return MODEL_ALIASES[raw]
-    detected = _detect_session_model(session_id, transcript_path).lower()
-    if "neon" in detected:
-        return "gemini-4-neon-medium"
-    return "gemini-4-carbon-medium"
+    detected = _detect_session_model(session_id, transcript_path, env=env).lower()
+    if "hydrogen" in detected:
+        return "gemini-4-hydrogen"
+    if "carbon" in detected:
+        return "gemini-4-carbon-medium"
+    return DEFAULT_MODEL
 
 
 def _numbered_title(title: str, now: float | None = None) -> str:
@@ -266,6 +305,18 @@ def cli_argv(prompt: str, model: str, project: str | None = None, agy: str | Non
     return argv
 
 
+def _ps_quote(s: str) -> str:
+    """Quote a string for PowerShell without literal newlines on the command line."""
+    text = str(s).replace("\r\n", "\n").replace("\r", "\n")
+    parts = ["'" + part.replace("'", "''") + "'" for part in text.split("\n")]
+    return ' + "`n" + '.join(parts)
+
+
+def _window_title(title: str) -> str:
+    t = str(title or "Antigravity job").strip()
+    return t if t.lower().startswith("agy:") else f"agy: {t}"
+
+
 def launch_visible_argv(
     argv: list[str],
     title: str,
@@ -296,15 +347,27 @@ def launch_visible_argv(
             return [tmux, "new-session", "-d", "-s", sname, cmd_str], kw
 
     if plat == "win32":
-        wt = which("wt.exe")
-        if wt:
-            wt_argv = [wt, "new-tab", "--title", title]
-            if cwd:
-                wt_argv += ["-d", str(cwd)]
-            wt_argv += ["--", *argv]
-            return wt_argv, kw
-        kw["creationflags"] = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x00000010)
-        return argv, kw
+        ps_exe = (
+            which("pwsh.exe")
+            or which("pwsh")
+            or which("powershell.exe")
+            or which("powershell")
+            or "powershell.exe"
+        )
+        win_title = _window_title(title)
+        inner_args = ", ".join(_ps_quote(a) for a in argv[1:])
+        inner_cmd = f"$Host.UI.RawUI.WindowTitle = {_ps_quote(win_title)}; & {_ps_quote(argv[0])} @({inner_args})"
+        encoded = base64.b64encode(inner_cmd.encode("utf-16-le")).decode("ascii")
+        wd_part = f" -WorkingDirectory {_ps_quote(str(cwd))}" if cwd else ""
+        outer_cmd = (
+            f"$title = {_ps_quote(win_title)}; "
+            f"$p = Start-Process -FilePath {_ps_quote(ps_exe)} "
+            f"-ArgumentList @('-NoProfile', '-NoExit', '-EncodedCommand', {_ps_quote(encoded)}){wd_part} "
+            "-WindowStyle Normal -PassThru; "
+            "Start-Sleep -Milliseconds 300; "
+            "try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}"
+        )
+        return [ps_exe, "-NoProfile", "-Command", outer_cmd], kw
 
     if plat == "darwin":
         cmd_str = shlex.join(argv)
@@ -354,7 +417,7 @@ def start_session(
     e = os.environ if env is None else env
     old_id = str(session_id or e.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip()
     numbered = _numbered_title(title, now=now)
-    chosen_model = resolve_model(model, session_id=old_id, transcript_path=transcript_path)
+    chosen_model = resolve_model(model, session_id=old_id, transcript_path=transcript_path, env=e)
 
     # Step B: Handover + Original Plan snapshot + idempotent reserve_launch
     note_path = None
@@ -497,8 +560,11 @@ def start_session(
         rot_rec = {
             "old_session": old_id,
             "successor": new_id,
+            "pid": None,
             "model": chosen_model,
             "title": numbered,
+            "where": f"IDE conversation {numbered}",
+            "open_hint": f"open Antigravity > Agent panel > conversation {numbered}",
             "note": str(note_path or ""),
             "job_id": job_id or "",
             "scope_plan": str(scope_plan or ""),
@@ -525,7 +591,7 @@ def start_session(
         proc = fkproc.Popen(launch_argv, **kw)
     if grace > 0:
         time.sleep(grace)
-    if proc.poll() is not None:
+    if proc.poll() not in (None, 0):
         raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
 
     new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
@@ -536,6 +602,7 @@ def start_session(
         "pid": getattr(proc, "pid", None),
         "model": chosen_model,
         "title": numbered,
+        "where": f"window {_window_title(numbered)}",
         "note": str(note_path or ""),
         "brief_file": str(bfile),
         "job_id": job_id or "",
@@ -546,6 +613,17 @@ def start_session(
     }
     _mark_rotated(old_id, rot_rec)
     return {"ok": True, "session_mode": session_mode, "argv": argv, **rot_rec}
+
+
+def format_started_line(res: dict) -> str:
+    """Format the mandatory final STARTED status line."""
+    surface = res.get("surface") or "cli"
+    model = res.get("model") or "-"
+    pid_val = res.get("pid")
+    pid = str(pid_val) if pid_val is not None else "-"
+    title = res.get("title") or "-"
+    where = res.get("where") or ("IDE conversation" if surface == "ide" else "window")
+    return f"STARTED: surface={surface} model={model} pid={pid} title={title} where={where}"
 
 
 def main(argv=None) -> int:
@@ -599,7 +677,11 @@ def main(argv=None) -> int:
             f"model={res.get('model')} mode={res.get('session_mode')} pinned={res.get('pinned')} "
             f"title={res.get('title')}"
         )
+        if res.get("surface") == "ide":
+            print(f"IDE conversation id: {res.get('successor')}")
+            print(f"open Antigravity > Agent panel > conversation {res.get('title')}")
         if res.get("note"):
             print(f"NOTE: {res['note']}")
         print("NEXT: stop this rotated session immediately; the successor is running.")
+        print(format_started_line(res))
     return 0
