@@ -305,6 +305,27 @@ def _export_for_review(payload, home):
         pass
 
 
+_ASKS_OWNER = re.compile(r"\b(?:please run|you (?:can |should |need to |will need to |must )?run|run (?:this|these|the following)"
+                         r"|rulea\w+|rula\u021bi|po\u021bi rula)\b", re.I)
+
+
+def asks_owner_to_run(text: str) -> bool:
+    """True when an answer hands the owner a command to run. A command parked in the inbox (owner-only) is fine."""
+    if "fieldkit inbox" in text or "`" not in text:
+        return False
+    return bool(_ASKS_OWNER.search(text))
+
+
+def _last_answer(transcript: str) -> str:
+    try:
+        from .. import session_review
+        session = session_review.Session("antigravity", "stop", Path(transcript))
+        return next((body for role, _, body in reversed(list(session_review.messages(session, dialogue=True)))
+                     if role == "PLANNER_RESPONSE"), "")
+    except Exception:  # noqa: BLE001 - an unreadable transcript never blocks a stop
+        return ""
+
+
 def stop_hook(payload: dict, home=None, cfg: dict | None = None, state_fn=None, alive=None) -> dict:
     """Antigravity `Stop` hook: prevents silent exit at >=300k without spawning a successor, and runs PR endcheck."""
     conv = str((payload or {}).get("conversationId") or "").strip()
@@ -324,6 +345,10 @@ def stop_hook(payload: dict, home=None, cfg: dict | None = None, state_fn=None, 
             ),
         }
     tp = str((payload or {}).get("transcriptPath") or "").strip()
+    if tp and Path(tp).is_file() and asks_owner_to_run(_last_answer(tp)):
+        return {"decision": "continue", "reason": (
+            "RUN IT YOURSELF: your answer asks the owner to run a command. Run it now and report the result. Only a "
+            "step that needs the owner goes to `fieldkit inbox add TITLE WHY COMMAND`; say that you parked it.")}
     if tp and Path(tp).is_file():
         try:
             from ..tokens import rotate
