@@ -51,4 +51,53 @@ with tempfile.TemporaryDirectory() as d:
     c = fk("sessions", "scan", "e2e-session")
     assert c.returncode == 3 and "email: 1" in c.stdout and mail not in c.stdout, "scan"
     db.close()
+# P3 (proposal section 16): git evidence parity and an unchanged source repository
+with tempfile.TemporaryDirectory() as d:
+    d = pathlib.Path(d)
+
+    def git(repo, *a):
+        return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(repo, name):
+        (repo / name).write_text(name, encoding="utf-8")
+        git(repo, "add", name)
+        git(repo, "commit", "-qm", name)
+
+    def find(v):
+        if isinstance(v, dict) and "stashes" in v and "ahead" in v:
+            return v
+        for x in (v.values() if isinstance(v, dict) else v if isinstance(v, list) else []):
+            if (hit := find(x)):
+                return hit
+
+    origin, work = d / "origin.git", d / "work"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "clone", "-q", str(origin), str(work)], check=True, capture_output=True)
+    git(work, "checkout", "-q", "-b", "main")
+    commit(work, "base")
+    git(work, "push", "-q", "-u", "origin", "main")
+    commit(work, "theirs")
+    git(work, "push", "-q", "origin", "main")
+    git(work, "reset", "-q", "--hard", "HEAD~1")
+    commit(work, "ours")
+    (work / "ours").write_text("shelved", encoding="utf-8")
+    git(work, "stash")
+    git(work, "worktree", "add", "-q", str(d / "second"), "-b", "second")
+    (work / "staged").write_text("s", encoding="utf-8")
+    git(work, "add", "staged")
+    (work / "loose").write_text("u", encoding="utf-8")
+
+    def snapshot():
+        return (git(work, "rev-parse", "HEAD"), git(work, "stash", "list"), git(work, "for-each-ref"),
+                (work / ".git" / "index").read_bytes())
+
+    before = snapshot()
+    g = fk("git", str(work), "--format", "json")
+    assert g.returncode == 3, "diverged is a finding"
+    row = find(json.loads(g.stdout))
+    got = {k: row[k] for k in ("ahead", "behind", "staged", "untracked", "stashes", "worktrees", "local_branches")}
+    assert got == {"ahead": 1, "behind": 1, "staged": 1, "untracked": 1, "stashes": 1, "worktrees": 2,
+                   "local_branches": 2}, got
+    assert snapshot() == before, "the audit changed the source repository"
 print("E2E gorilla-audit: PASS")

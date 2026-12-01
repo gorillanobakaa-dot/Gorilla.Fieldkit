@@ -1,3 +1,7 @@
+import os
+import subprocess
+import sys
+
 import pytest
 
 from fieldkit.desk import ownership
@@ -60,3 +64,23 @@ def test_cli_dispatches_whole_drive_with_explicit_permission_recovery(monkeypatc
         (("D:/",), {"drive": True, "recover_inaccessible": False}),
         (("D:/",), {"drive": True, "recover_inaccessible": True}),
     ]
+
+
+@pytest.mark.skipif(sys.platform != "win32" or os.getenv("GITHUB_ACTIONS") != "true",
+                    reason="needs the elevated Windows runner: on a desktop this would open a UAC prompt")
+def test_a_file_owned_by_another_account_is_taken_over(tmp_path):
+    """P46 different-owner check, live: SYSTEM owns the file, the real take() moves it and keeps the ACL."""
+    target = tmp_path / "other owner.txt"
+    target.write_text("x", encoding="utf-8")
+    subprocess.run(["icacls", str(target), "/setowner", "*S-1-5-18"], check=True, capture_output=True)
+    descriptor = ownership._native()[3]
+    lock = ownership._native()[2]
+
+    def owner():
+        from contextlib import ExitStack
+        with ExitStack() as stack:
+            return descriptor(lock(target, stack, selected=True))[0]
+
+    assert owner() == "S-1-5-18"
+    assert "Ownership verified" in ownership.take(str(target))
+    assert owner() != "S-1-5-18"

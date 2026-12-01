@@ -45,7 +45,15 @@ import os
 import sys
 from pathlib import Path
 
-from . import friction, owner_actions, protocol, routing, sweep, tasks
+_LAZY = ("friction", "owner_actions", "protocol", "routing", "sweep", "tasks")
+
+
+def __getattr__(name):
+    """F3.4: the hooks import one module of this package; the commands' modules load only when a command asks."""
+    if name in _LAZY:
+        import importlib
+        return importlib.import_module("." + name, __name__)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def _gb(n):
@@ -53,6 +61,7 @@ def _gb(n):
 
 
 def cmd_friction(argv):
+    from . import friction, owner_actions
     if argv[:1] == ["jobs"]:
         return owner_actions.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit friction", description=friction.__doc__,
@@ -79,6 +88,7 @@ def cmd_friction(argv):
 
 
 def cmd_task(argv):
+    from . import routing, tasks
     ap = argparse.ArgumentParser(prog="fieldkit task", description=tasks.__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop"])
@@ -236,6 +246,7 @@ def cmd_task(argv):
 
 
 def main(argv=None, prog="fieldkit sessions"):
+    from . import protocol, sweep
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["friction"]:
         return cmd_friction(argv[1:])
@@ -301,6 +312,7 @@ def main(argv=None, prog="fieldkit sessions"):
 
 
 def doctor():
+    from . import protocol, tasks
     from . import desktop
     ok = True
     print("lifecycle 1.0.0 doctor")

@@ -527,6 +527,9 @@ def search_route(command):
 
 
 def search_rewrite(command, result):
+    if result == READ_ROUTE:
+        from . import say
+        return say.read_rewrite(command)
     # Translate only simple commands with an unambiguous single query or path.
     rg = re.fullmatch(r"\s*rg\s+(?:-n\s+)?(-F\s+)?(?:--\s+)?([\w.]+)(\s+[\w./:\\\\-]+)?\s*", command)
     if rg and result == PFIND_ROUTE:
@@ -672,12 +675,10 @@ def measured_correction(route_name, path=None):
     return ""
 
 
-def message(r):
-    fix = measured_correction(r["route"])
-    return (f"TOOL ROUTER: this does by hand what a harness tool does ({r['route']}). Use {r['use']}, for example:\n"
-            f"  {r['example']}\n"
-            + (f"{fix}\n" if fix else "")
-            + "If the tool truly cannot do it, add '# toolrouter-ok: <why>' to the command (the reason is logged).")
+def message(r, command=""):
+    """One line on what happened and the one command to copy (say.py, I-41)."""
+    from . import say                                # only on a refusal or a read: the allowed call stays fast
+    return say.line(r, command)
 
 
 def _claims(call):
@@ -856,11 +857,22 @@ def verdict(call):
     if os.getenv("FIELDKIT_AUDIT_ONLY") == "1" and tool not in AUDIT_TOOLS:
         return _deny("Audit mode permits only the fixed clean_slate_audit tool.")
     if tool in {"grep", "search_file_content", "grep_search", "git_grep"}:
-        return _deny(message(PFIND_ROUTE))
+        from . import say
+        pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
+        return _deny(message(dict(PFIND_ROUTE, example=f"{FK} agent run pfind --input query={pattern} "
+                                                      "--input content=true") if pattern else PFIND_ROUTE))
     if tool in {"glob", "find_by_name", "list_directory", "list_dir"}:
-        return _deny(message(SIZE_FIND_ROUTE))
+        from . import say
+        pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
+        return _deny(message(dict(SIZE_FIND_ROUTE, example=f"{FK} size find --name {pattern} --paths .")
+                             if pattern else SIZE_FIND_ROUTE))
     if tool in {"read", "read_file", "view_file"}:
-        return _deny(message(READ_ROUTE))
+        from . import say
+        ti = call.get("tool_input") or {}
+        if say.read_is_safe(ti):                 # P44: a bounded read is the answer itself, not a refusal
+            return None
+        path = say.quote(str(ti.get("file_path") or ti.get("path") or ""))
+        return _deny(message(dict(READ_ROUTE, example=f"{FK} size find --head 200 {path}") if path else READ_ROUTE))
     if tool in ("agent", "task", "invoke_subagent", "run_workflow", "swarm"):
         return _mode_spawn(call)
     if tool not in ("bash", "powershell", "exec_command", "run_shell_command", "run_command"):
@@ -882,7 +894,7 @@ def verdict(call):
     fix = rewrite(command, call.get("cwd") or "") if tool == "bash" else None
     if fix:
         return _allow(fix[0], fix[1], ti)
-    return _deny(message(r))
+    return _deny(message(r, command))
 
 
 CABLE_SSH = re.compile(r"(?:^|[;&|]\s*)(?:ssh|scp)(?:\.exe)?\s[^;&|\n]*\b10\.77\.0\.\d{1,3}\b", re.I | re.M)
@@ -925,6 +937,10 @@ def hook(stdin=None):
         return 0
     deny = verdict(call)
     if deny:
+        from . import say                            # wording only (P18): the decision is already made
+        out = deny.get("hookSpecificOutput") or {}
+        if out.get("permissionDecisionReason"):
+            out["permissionDecisionReason"] = say.guard_line(out["permissionDecisionReason"], call)
         print(json.dumps(deny))
         return 0
     ctx = "\n".join(x for x in (cable_ssh_warning(call), _room(call)) if x)
@@ -939,8 +955,9 @@ def main(argv=None):
         from ..core import nowindow
         nowindow.prepare()                 # pythonw: a real stdout for the deny, no console for the children
         return hook()
-    r = route(" ".join(argv))
-    print(message(r) if r else "allowed")
+    command = " ".join(argv)
+    r = route(command)
+    print(message(r, command) if r else "allowed")
     return 2 if r else 0
 
 

@@ -22,6 +22,74 @@ its own result, and answers in plain JSON. The model only has to choose the righ
 > about half the time and with fewer tokens. Five tasks is a small test; run it on your own
 > model with `fieldkit exam`.
 
+
+## Fieldkit at a glance
+
+**Fieldkit is one command line for running, building, shipping and guarding software with AI helpers, on your own computers.**
+
+### Why it exists
+
+- **One command builds a product, unattended.** You start it and walk away.
+- **Models run only when something fails.** Scripts do the routine work. A fix a model finds becomes a script.
+- **Offline first.** Your own laptop does the work. No account and no cloud service are required.
+- **Windows and Linux, side by side.** CI tests the tools on both.
+- **Private by default.** No telemetry, no analytics, no crash pings. A privacy scan runs before every push.
+
+### What is in the box
+
+Today: more than 590 registered tools in 54 groups, 26 build recipes, and 27 releases.
+
+| Area | What it does for you | Start with |
+|---|---|---|
+| Builds | Every build, compile and package runs as a checked recipe, stage by stage. | `fieldkit emerge list` |
+| Shipping to GitHub | Push, pull request, merge on green CI, tags and releases, all through one gate. | `fk push` |
+| Agent harness | Sessions, hand-overs, a coordinator ("Zero"), and notes between computers. | `fieldkit zero` |
+| Guards and the tool router | Hooks stop risky actions and point the AI at the right tool instead. | `fieldkit guard -- CMD` |
+| Audits | Requests, CI, claims, git and more, checked in one run. | `fk audit` |
+| Finding your way | Short names, a plain-words search, offline manual pages, Tab completion. | `fk`, `fk what WORDS` |
+| Owner inbox and review | Everything that waits for you, answered once, in one list. | `fk review` |
+| Hardware | Fan control, temperature sensors, a thermal brake during long builds. | `fieldkit tools find fan` |
+| Disk space | Find files, measure space, and recycle instead of deleting. | `fk rm PATH` |
+| Privacy | Scan a repository for names, secrets and personal data before publishing. | `fk privacy` |
+| Office documents | Read, create, check, scrub and safely send Word, PDF and PowerPoint files. | `fieldkit office deliver FILE` |
+| Academic and career | Help for students and job seekers, built on the same checked tools. | `fieldkit tools find academic` |
+| Other computers | A direct cable link to a Linux laptop, SSH to a Mac, peer health checks. | `fieldkit peers` |
+| Network and Wi-Fi | Channel survey, network benchmarks, connection checks. | `fieldkit tools find wifi` |
+| The browser build | The Gorilla Firefox port, build, install proof, and a leak gate. | `fieldkit emerge plan firefox-windows` |
+| Measure your model | An exam that scores your own AI model with and without Fieldkit. | `fieldkit exam` |
+
+### See it
+
+The review list: everything that waits for the owner, in one place.
+
+![The fk review list, showing items that wait for the owner](docs/img/02-review-list-full.png)
+
+One item, opened, with the plain-words explanation and the command it runs.
+
+![One review item opened](docs/img/03-review-item-open.png)
+
+### Quick start: three commands
+
+```sh
+fk                 # every short name, what it does, and the full command
+fk what WORDS      # describe what you want in plain words; get the tool
+fk man NAME        # the manual page for a command, offline
+```
+
+`fk` always prints the full command before it runs it, so you learn as you go.
+
+### Read more
+
+- Where it is going: [docs/VISION.md](docs/VISION.md)
+- The work that gets it there: [docs/HARNESS-PLAN.md](docs/HARNESS-PLAN.md)
+- The build harness, explained: [docs/THE-BUILD-HARNESS-EXPLAINED.md](docs/THE-BUILD-HARNESS-EXPLAINED.md)
+- What "built in" means: [docs/INTEGRATION.md](docs/INTEGRATION.md)
+- For coding agents: [AGENTS.md](AGENTS.md) and [docs/AGENTS-REFERENCE.md](docs/AGENTS-REFERENCE.md)
+- Everything added since v0.6.0, release by release: [docs/CAPABILITIES.md](docs/CAPABILITIES.md)
+- The dual-track summaries of this page and the capability list (plain and developer): [docs/dual-track/readme/](docs/dual-track/readme/)
+- Every part, in depth: the two tracks below.
+
+
 ---
 
 ## What it does (Layman Track)
@@ -147,7 +215,7 @@ Guides: [plain language](docs/dual-track/tool-collection/tool-collection_layman.
 | Check the file is not broken | `fieldkit office check FILE` |
 | Remove people's names from its hidden properties, comments and tracked changes | `fieldkit office scrub FILE` |
 | All of that, then a privacy search: is it safe to send? | `fieldkit office deliver FILE` |
-| Check a CV, hear what is missing, and get a UK-style CV in English and Romanian | `fieldkit cv check FILE`, `fieldkit cv render` |
+| Check a CV, hear what is missing, and get a UK-style CV in English, Spanish, Portuguese, Italian, German and Romanian | `fieldkit cv check FILE`, `fieldkit cv render` |
 | Find UK jobs on official job sites, score them, and prepare each application (you press Submit) | `fieldkit jobs run` |
 | A student: when is it due, is every source cited and listed, is it all in the right language, what do I do next | `fieldkit academic next FOLDER` |
 | A research run: did it open what it cites, and does each page say what the claim says? | `fieldkit evidence check FINDINGS.md --store` |
@@ -156,7 +224,7 @@ Guides: [plain language](docs/dual-track/tool-collection/tool-collection_layman.
 | Back up the whole kit into your backup folder, and prove the copy is good | `fieldkit backup` |
 | Copy that backup to a USB stick and prove it there; nothing on the stick is ever deleted or overwritten | `fieldkit backup usb` |
 | A student before submitting: every check in order, one verdict, the first thing to fix | `fieldkit academic check FOLDER DRAFT` |
-| A student with no AI to hand: a numbered menu, in English or Romanian, from a desktop shortcut | `fieldkit academic menu` |
+| A student with no AI to hand: a numbered menu, in English, Spanish, Portuguese, Italian, German or Romanian, from a desktop shortcut | `fieldkit academic menu` |
 | Blurry desktop icons: find out why and fix them with one click (Windows, and GTK/KDE on Linux) | `fieldkit icons cache --apply`, `fieldkit icons install-fix-button` |
 
 `deliver` answers `SAFE TO SEND` or `NOT SAFE`, with the reason. Nothing is uploaded.
@@ -349,6 +417,135 @@ On Windows the packet capture records every program's traffic, not only the brow
 Guides: [plain language](docs/dual-track/leakgate/leakgate_layman.md) ·
 [technical](docs/dual-track/leakgate/leakgate_developer.md)
 
+### 11 to 20. What Fieldkit learned since v0.6.0
+
+Parts 1 to 10 describe the foundation.
+The next ten parts describe what 21 releases added on top of it, from v0.7.1 to v0.10.19.
+Nothing here is simplified away. Each technical word is translated once, the first time it appears.
+The full list, item by item, is in [docs/CAPABILITIES.md](docs/CAPABILITIES.md).
+
+### 11. Finding your way: `fk`, `fk what`, `fk man` and Tab
+
+**The problem.** Fieldkit commands are long. Typing them by hand took longer than doing the job.
+
+**What it does.**
+
+- `fk` alone shows a menu: every short name, one line on what it does, and the full command behind it.
+  The menu fits an 80-column window and never cuts a description in half.
+- `fk NAME` runs the short name. It always prints the full command first, so you learn the real command as you go.
+- `fk what WORDS` is the front door. You describe what you want in your own words, and it points you to the tool.
+- `fk man NAME` opens the manual page for a command. It works offline. `fk help NAME` and `fk manual NAME` do the same.
+- **Tab completion** (the terminal finishes a word when you press the Tab key):
+  in PowerShell, Tab opens a menu of commands with a short tooltip for each one.
+- Long answers go through a **pager** (a viewer that shows one screen at a time):
+  arrow keys scroll, PgUp and PgDn turn the page, `q` or Esc goes back.
+
+![The fk menu in Windows PowerShell, ending with the hints for fk what and fk man](docs/img/fk-menu.png)
+
+**What it touches.** Nothing. These commands only read.
+
+### 12. The owner's desk: the inbox and the review index
+
+**The problem.** AI sessions run unattended, but a few decisions belong only to you, the owner.
+Before, they were scattered across notes and messages.
+
+**What it does.**
+
+- `fk inbox` lists only the things you alone can do, for example a step that needs your physical presence at the laptop.
+- `fk review` is one full-screen list of everything that waits for you: ideas and inbox items together, newest first.
+- You open one item at a time. Each item says, in plain words, what it is, what happens if you approve it, and what happens if you leave it.
+- One key approves an item. Approve-all asks you to press `A` a second time, so a slip of the finger does nothing.
+- The screen redraws itself when you resize the window.
+
+![The fk inbox: things only the owner can do](docs/img/fk-inbox.png)
+
+![The fk review index: 21 items waiting, newest first](docs/img/fk-review-index.png)
+
+**What it touches.** Your answers are written to the plan and ideas files in the local `state/` folder. Nothing is sent anywhere.
+
+### 13. Guards that tell you the exact command
+
+**The problem.** A guard (a check that stops a risky action) that only says "no" leaves a person, or a small AI model, stuck.
+
+**What it does.**
+
+- The **tool router** watches what an AI session is about to do by hand. When a Fieldkit tool already does that job, it refuses in one line and gives the exact command to use instead.
+- A small, bounded read of one file is simply run for you, rather than refused.
+- Hard lines (rules nobody may cross, such as pushing straight to the main branch) print the reason in plain words.
+- A guard on long builds watches the processor temperature and stops the job past a safe limit. It never changes your power plan.
+
+**What it touches.** Only the action it refuses. Every refusal is logged, so a repeated refusal can become a better tool.
+
+### 14. Audits: one command checks everything
+
+`fk audit` runs every audit in one pass: open requests, CI results, claims made in reports, the state of git, and more.
+Each finding names the file and the next step.
+A separate read-only "clean slate" audit checks all your computers at once, instead of dozens of manual checks.
+
+### 15. Shipping to GitHub without babysitting
+
+**The words.** GitHub stores the code. A *pull request* (PR) is a proposed change. *CI* (continuous integration) is GitHub running the tests on fresh Windows and Linux machines. *Green* means every test passed.
+
+**What it does.**
+
+- `fk push` (`fieldkit ship push --auto`) sends a branch, opens the pull request, and sets it to merge by itself once CI is green.
+- `fieldkit ship ci-wait` waits for CI without you watching. Failures caused by GitHub's own machines are retried.
+- **Two strikes:** after two red CI runs of your own, the branch is parked, and the job moves on to other work.
+- `ship batch` joins many waiting pull requests into one CI run and one merge.
+- `ship prune` removes merged branches. `ship gh-release` publishes a release only after its checks pass.
+- The tests run split across 40 machines at once, 20 on Windows and 20 on Linux, and only the tests that cover what you changed.
+
+### 16. Many AI sessions working as a team
+
+**The words.** A *session* is one running AI helper. *Zero* is the session chosen to coordinate the others.
+
+**What it does.**
+
+- `fieldkit zero` says who coordinates. A roll call asks every session to answer. If Zero stops, another live session can take its seat.
+- Each session has an "ear" that hears messages from the other computer and from other sessions while it works.
+- `fieldkit task start BRIEF.md` starts a side job; `fieldkit task watch` flags a job that stalled or died.
+- **Handoff:** a long session writes what it was doing and continues in a fresh one, so nothing is lost when the AI's memory fills up. This works across Claude Code, Antigravity and Gorilla OpenCode.
+- **Escalation:** when a job fails, it is retried on a stronger setting, step by step, instead of giving up.
+- A **spend guard** stops expensive premium models from starting without approval, and a quota guard pauses work when the account runs low.
+- `fieldkit sitrep` writes a status report you can take in a few seconds at a time: where we started, what we did, what is going on now, what is left.
+
+### 17. Two computers, one cable
+
+Fieldkit links a Windows laptop and a Linux laptop over a direct network cable.
+`fieldkit peers link` sends signed, numbered notes between them.
+Heavy jobs, such as builds and test runs, can be sent to whichever computer is free.
+A Mac is reached over SSH, and `fieldkit mac` can drive its screen.
+
+### 18. Builds as recipes: `emerge`
+
+**The word.** A *recipe* is a written list of build steps, called stages, each with a check.
+
+`fieldkit emerge list` shows 26 recipes today: Fieldkit itself, the Gorilla Firefox builds for Windows and Debian, a Debian kernel, Rust tools, themes and more.
+A stage that already ran with the same inputs is not run again.
+A stage can run on the other computer.
+`fieldkit emerge repair` makes a small fix in one checked step.
+
+### 19. Your disk, your trash, your privacy
+
+- `fk rm PATH` moves files to the Recycle Bin or trash. Fieldkit never deletes permanently.
+- `fk find` searches files and lines in files.
+- Gorilla Size (disk space) and Gorilla Trash install for your account on Windows and Linux with one setup command.
+- `fk privacy` scans a repository for names, secrets and personal data before anything is published.
+- `fieldkit pins` refuses a helper download whose fingerprint is not on record.
+- `fieldkit observe` shows which connections and name lookups a program makes.
+
+### 20. More everyday tools
+
+- **Office documents:** `fieldkit office convert` turns almost any file, including images through OCR (reading text from a picture), into plain Markdown, offline.
+- **Local models:** `fieldkit models gguf` tells you, before you load a model file, what kind it is and what speed to expect.
+- **Everyday jobs test:** `fieldkit accept` runs 13 everyday jobs and records the result.
+- **Power:** `fieldkit power investigate` ranks the likely causes of a shutdown nobody explained.
+- **Network:** `fieldkit network` gathers the network checks under one command. `fieldkit web` drives a browser with no extra installs.
+- **Repair:** `fieldkit repair` holds the repair actions in one place.
+- **Ideas:** `fieldkit ideas add` keeps an idea for later, so it does not interrupt the job at hand.
+- **Short output:** `fieldkit trim -- CMD` keeps the exit code and saves the full output, but shows only what fits.
+- **Skills on demand:** `fieldkit skills find WORDS` and `fieldkit skills load NAME` load an AI skill only when the job needs it.
+
 ### What Fieldkit will never do
 
 - Approve something on your behalf, or let an AI approve it.
@@ -528,6 +725,45 @@ sha256 of every file: pfind, searchfox-tools, model-eval, code-review-toolkit,
 dual-track-doc-generator, debian-kernel, sensors-gorilla, speaker-loudness-fix,
 black-gorilla-theme, apple-superdrive-enabler, respect-your-llms and the HDMI harness.
 `fieldkit gather --test` runs each one's own tests.
+
+## 3a. Added since v0.6.0 (v0.7.1 to v0.10.19)
+
+The item-by-item inventory, with release and PR numbers, is [docs/CAPABILITIES.md](docs/CAPABILITIES.md).
+
+- **Front door.** `fk` (`fieldkit/aliases.py`): hand-written names in `fieldkit/desk/aliases.yaml`, one generated name per
+  command in `aliases_generated.yaml` (`fk --check` fails CI when a command has none), local overrides in
+  `local/aliases.yaml`. `fk what` (`fieldkit/front.py`), `fk man` (`fieldkit/man.py`, offline), PowerShell Tab
+  completion with tooltips (`fieldkit/completion.py`), a pager (`fieldkit/pager.py`), and `fieldkit trim -- CMD`
+  (exit code kept, full output in reused files; a PostToolUse hook shortens long Bash results).
+- **Owner desk.** `fieldkit inbox` (owner-only kinds), `fieldkit review` (`fieldkit/review.py`,
+  `fieldkit/inbox_index.py`): a full-screen index of ideas and inbox items, per-item "what / if you approve /
+  if you leave" text, approve-all behind a second `A`, redraw on resize. `fieldkit ideas add|list|brief|review`.
+- **Tool router and guards.** A refusal is one line plus one exact command; bounded one-file reads are run, not
+  refused. Hard-line refusals print the mandate's reason. Main-checkout, tag and archive guards. Thermal governor and
+  build guard (`fieldkit/thermal/`) stop a job past the kill line and never change the power plan; a TPFanControl
+  fault status refuses the job. Refusals are a ledger (`fieldkit refusals list`).
+- **Audits.** `fk audit` (`fieldkit/auditall.py`, `audit_requests.py`): requests, CI, claims, git and more in one run.
+  Install preflight (`fieldkit install preflight`) runs read-only before `.venv`, pip or compile-once.
+- **Shipping.** `ship push --auto [--job NAME] [--hold]`, `ship ci-wait PR [--merge]` (infrastructure reds retried with
+  backoff; per-repository OS jobs from `fieldkit/method/ci_os_jobs`), TWO STRIKES (`fieldkit strikes`), `ship batch`,
+  `ship prune` (report-only ref classifier), managed releases (one per OS per window). CI: 20 shards per OS,
+  diff-selected tests (`fieldkit testcost`), file-count fallback split on low duration coverage.
+- **Agent harness.** Roles and reviewer verdicts (`fieldkit/lifecycle/`), `task start|watch` (UNHANDLED, STALLED, DIED),
+  model choice (`choice.yaml`: agent, provider, model, reasoning), spend and account-wide quota guards, session modes,
+  `fieldkit escalate` (low, high, then xhigh rungs), `fieldkit handoff` (Claude Code, Antigravity and Gorilla OpenCode
+  session discovery; `--list`, `--dry-run`), `fieldkit session-review`, rotation thresholds per source, Antigravity hooks
+  and an atomic successor launcher, skills on demand (`fieldkit skills find|load|check`), rules as data
+  (`rules/rules.yaml` -> `rules/CORE.md`, `fieldkit rules lint`).
+- **Net.** `fieldkit zero` (seat, roll call, takeover of a dead Zero), per-session ear (`peers link relay listen`),
+  SITREP4 check-ins, `fieldkit sitrep check`, signed cable notes (`fieldkit peers link`), cable probes
+  (`claude-health`, `claude-settings`), offload of heavy jobs to the free machine.
+- **Build.** `fieldkit emerge` (26 recipes): content-addressed stages, offload, a fix judge, `emerge repair`.
+  `fieldkit firefox status|next|release|handoff`, leak gate with Linux readers, `fieldkit parity os`, `fieldkit pycache`
+  (compile hot modules once), `fieldkit compileonce`.
+- **Everyday.** `office convert` (offline Markdown, OCR), `models gguf`, `accept` (13 everyday jobs), `power investigate`,
+  `fieldkit network`, `fieldkit web` (stdlib browser drivers), `fieldkit repair`, `fieldkit pins`, `fieldkit observe`,
+  `fieldkit github` (checked setup), Gorilla Size and Gorilla Trash install, Take Ownership in File Explorer,
+  capture and distillation of failure-to-fix signatures (`fieldkit/capture/`).
 
 ## 4. How it keeps changes safe
 

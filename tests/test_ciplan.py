@@ -61,13 +61,14 @@ def test_stale_durations_fail_closed():
     assert ciplan.block(_complete({"tests/a.py": 1.0}, NOW - datetime.timedelta(days=6)), ["tests/a.py"], now=NOW)[1] is None
 
 
-def test_low_coverage_fails_closed_but_files_the_pr_adds_do_not_count():
+def test_low_coverage_is_estimated_and_said_but_files_the_pr_adds_do_not_count():
     d = _complete({f"tests/t{i}.py": 1.0 for i in range(8)})
     selected = [f"tests/t{i}.py" for i in range(8)] + ["tests/new1.py", "tests/new2.py"]
     b, err = ciplan.block(d, selected, now=NOW)
-    assert b is None and "80%" in err and "tests/new1.py" in err
+    assert err is None and "80%" in b["estimated"] and "tests/new1.py" in b["estimated"]
+    assert set(b["weights"]["linux"]) == set(selected) and "ESTIMATED" in ciplan.explain(b)
     b, err = ciplan.block(d, selected, new_files=["tests/new1.py", "tests/new2.py"], now=NOW)
-    assert err is None and b["coverage"]["linux"] == 1.0
+    assert err is None and b["coverage"]["linux"] == 1.0 and "estimated" not in b
     assert "coverage 100%" in ciplan.explain(b)
 
 
@@ -89,12 +90,12 @@ def test_a_corrupt_or_foreign_durations_file_is_an_error_not_silence(tmp_path):
         ciplan.read(p)
 
 
-def test_a_whole_suite_run_degrades_where_a_pull_request_is_refused():
+def test_a_whole_suite_run_degrades_where_a_pull_request_is_refused_or_estimated():
     low = _complete({"tests/a.py": 1.0})
     stale = _complete({"tests/a.py": 1.0}, NOW - datetime.timedelta(days=8))
     for d, selected, why in ((low, ["tests/a.py", "tests/b.py"], "cover 50%"), (stale, ["tests/a.py"], "days old")):
         b, err = ciplan.block(d, selected, now=NOW)
-        assert b is None and why in err
+        assert (b is None and why in err) if d is stale else (err is None and why in b["estimated"])
         b, err = ciplan.block(d, selected, now=NOW, full=True)
         assert err is None and why in b["degraded"] and b["weights"] == {}
         assert "DEGRADED" in ciplan.explain(b)
@@ -106,7 +107,7 @@ def test_only_base_full_degrades_a_pull_request_base_still_refuses(tmp_path, mon
                     encoding="utf-8")
     monkeypatch.chdir(ROOT)
     b, err = ci.durations_block(str(path), ["tests/test_ciplan.py"], "HEAD")
-    assert b is None and "cover 0%" in err
+    assert err is None and "cover 0%" in b["estimated"]
     b, err = ci.durations_block(str(path), None, "full")
     assert err is None and "cover" in b["degraded"]
 

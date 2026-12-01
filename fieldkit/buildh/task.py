@@ -1000,7 +1000,7 @@ AGENT_PROCS = re.compile(r"^(claude|antigravity|gemini|codex)(\.exe)?$|claude-co
 # the owner's own terminal included, stopped at bash ("not a person's terminal") and release-publish send could
 # never run there. tmux and screen are left out on purpose: a session an agent detached reaches systemd with a pty.
 PERSON_CHAIN = re.compile(r"^(windowsterminal|openconsole|conhost|wt|powershell|pwsh|cmd|python\d*(\.\d+)?|py|pythonw"
-                          r"|bash|sh|dash|zsh|fish|sudo|su|fieldkit"
+                          r"|bash|sh|dash|zsh|fish|sudo|su|fieldkit|fk"
                           r"|gnome-terminal(-server|\.real)?|kgx|ptyxis(-agent)?|konsole|xfce4-terminal|tilix|terminator"
                           r"|xterm|uxterm|alacritty|kitty|foot|wezterm(-gui)?|lxterminal|mate-terminal|qterminal)"
                           r"(\.exe)?$", re.I)

@@ -392,6 +392,23 @@ def _hog(call, event, ctx):
     return ctx
 
 
+def _skills(call, event, ctx):
+    """Once a session, at a prompt: one line when an agent's startup skill list has grown back (owner, 2026-11-30)."""
+    try:
+        if event == "UserPromptSubmit" and call.get("session_id"):
+            stamp = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', call['session_id'])}.skills"
+            if not stamp.exists():
+                stamp.parent.mkdir(parents=True, exist_ok=True)
+                stamp.write_text("1", encoding="utf-8")
+                from ..skills import ondemand
+                line = ondemand.drift_line()
+                if line:
+                    return (ctx + "\n" if ctx else "") + line
+    except Exception:
+        pass
+    return ctx
+
+
 def _rotate(call, event, ctx):
     """Session rotation rides on this hook (2026-10-26): a session over the ROTATE line is told, at every prompt, to
     hand over and start a fresh session (fieldkit/tokens/rotate.py). Never fails the hook."""
@@ -413,6 +430,20 @@ def _agentmodels(call, event, ctx):
         line = agent_models.hook_line(call, event)
         if line:
             return (ctx + "\n" if ctx else "") + line
+    except Exception:
+        pass
+    return ctx
+
+
+def _primer(call, event, ctx):
+    """The fk primer (fieldkit/front.py, 1,500 tokens or fewer): how to find a command by asking, once per session, at
+    its start (only_new keeps a second event from saying it again). Never fails the hook."""
+    try:
+        if event in ("SessionStart", "UserPromptSubmit"):
+            from .. import aliases, front
+            line = front.primer(aliases.load_all()[0])
+            if line:
+                return (ctx + "\n" if ctx else "") + line
     except Exception:
         pass
     return ctx
@@ -609,9 +640,11 @@ def _context(call, event):
             pass
     ctx = _mode(call, event, ctx)
     ctx = _hog(call, event, ctx)
+    ctx = _skills(call, event, ctx)
     ctx = _rotate(call, event, ctx)
     ctx = _agentmodels(call, event, ctx)
     ctx = _installed(call, event, ctx)
+    ctx = _primer(call, event, ctx)
     ctx = _net(call, event, ctx)
     ctx = _plan(call, event, ctx)
     ctx = _ideas(call, event, ctx)

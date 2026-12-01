@@ -1,7 +1,8 @@
 # Version: 1.0.0 · updated 26-10-31-12-00
 """fieldkit review: ONE list of everything that waits on the owner, answered once (owner, 2026-10-31).
 
-    fieldkit review            the owner's, at a real terminal: main goal, everyday problems, then parked ideas, numbered 1..N
+    fieldkit review            the owner's, at a real terminal: a full-screen list, newest first (Enter reads, a/p/f answer,
+                               A approves all after y); where it cannot be drawn, the numbered list and one answer line
     fieldkit review --inbox    write state/INBOX.md (waiting items with why + command, and the agent ledger) and open it
     fieldkit review --open     write state/REVIEW.md (the same list) and open it in the default viewer
     fieldkit review --list     print the list, change nothing
@@ -127,18 +128,27 @@ def entries(root=None):
                     "if_approve": plain(w["if_approve"], titles), "if_leave": plain(w["if_leave"], titles), "command": it.get("command", ""), "words": needs_words(it),
                     "raw": it})
     in_plan = ideas_in_plan(root)
-    for e in ideas.listing("parked", root or ROOT):
+    parked = ideas.listing("parked", root or ROOT)
+    days = [str(e.get("date") or "")[:10] for e in parked if e.get("date")]
+    work = ideas.merged_work(root or ROOT, min(days)) if days else []
+    for e in parked:
         built = ideas.built_note(e)
         row = idea_row(in_plan, e)
         if row and not built:                         # 2026-11-10: I-01/I-02 were built as P23/P24 and still said
             built = (f"ALREADY BUILT as plan row {row['row']} ({row['pr']}): accepting it closes it as done"   # "becomes a row"
                      if row["pr"] else f"ALREADY IN THE PLAN as row {row['row']}: accepting it closes the idea")
+        partly = []
+        if not built:
+            pr, partly = ideas.find_built(e, work)
+            if pr:
+                built = f"ALREADY BUILT in PR {pr}: accepting it closes it as done"
         appr = ("It is closed as done: the work is already merged; no new plan row and no brief are made."
                 if built.startswith("ALREADY BUILT") else
                 f"It is closed: plan row {row['row']} already carries it and stays as it is; no new row is made."
                 if built else "It becomes a new row in the plan, with a brief a worker can start.")
         out.append({"type": "idea", "group": "idea", "plan": row["row"] if row else "", "ref": e["id"], "title": e["title"],
-                    "what": e["what"] + (f" {built}." if built else ""),
+                    "what": e["what"] + (f" {built}." if built else "")
+                    + (f" PARTLY BUILT: merged PR {', '.join(partly)} names this idea." if partly else ""),
                     "if_approve": appr,
                     "if_leave": "It stays parked here; the running plan does not change.", "command": "", "words": False,
                     "raw": e})
@@ -386,6 +396,9 @@ def split_answer(text):
 
 def approve_words(it):
     cmd = str(it.get("command") or "").strip()
+    if left_to_owner(it):
+        return ("It stays open, marked APPROVED; nothing is run. You do it, then `fk inbox done N` closes it."
+                + (f" Command to run yourself: {cmd}" if cmd else ""))
     return "It is closed as approved" + (f" and its command runs at once, here, in your terminal: {cmd}" if cmd
                                          else "; nothing is run, there is no command") + "."
 
@@ -400,6 +413,25 @@ def runnable(cmd):
     if not w:
         return False
     return w[0] in ("cd", "bash", "sh", "fieldkit") or bool(shutil.which(w[0])) or Path(w[0]).expanduser().is_file()
+
+
+#: a command that needs the owner's typing (passphrase, UAC, a login) or never ends: `a` prints it, never runs it
+NEEDS_PERSON = re.compile(r"(?i)passphrase|password|\bUAC\b|\belevate|\brunas\b|\bsudo\b|\bread-host\b|\bread -[a-z]*p\b"
+                          r"|\bssh-keygen\b|\bauth login\b|\brelease-publish\s+send\b|\bpause\b"
+                          r"|\bget-content\b.*\s-wait\b|\btail\b.*\s(-[a-z]*f\b|--follow)|--follow\b|--forever\b|\bwatch\b")
+
+
+def left_to_owner(it):
+    """-> why `a` must not run or close this item (the owner does it, then `fk inbox done N`), or ""."""
+    ib = _inbox()
+    cmd = str(it.get("command") or "").strip()
+    if ib.at_laptop(it):
+        return "it is done at the laptop, by you"
+    if not cmd:
+        return "" if needs_words(it) else "there is no command, so you do it by hand"
+    if NEEDS_PERSON.search(cmd):
+        return "its command needs your typing or never ends"
+    return ""
 
 
 RUNNER = None          # tests put a recorder here; None = subprocess.run
@@ -438,8 +470,23 @@ def run_approved(raw, say=print, run=None):
     return {"id": f"#{raw.get('n')}", "status": "ran" if row["ran"] else "not-run", "brief": None, "plan_id": None, "rc": row["rc"]}
 
 
+def idea_said(r):
+    """What happened to one idea, in the owner's words (2026-12-01: "accepted as P51; brief ..." said nothing)."""
+    if r["status"] != "accepted":
+        return [f"Forgotten: {r['id']} stays on file, struck through."]
+    if r["brief"]:
+        part = ([f"Part of it is already merged (PR {', '.join(r['partly'])}); only the rest is to be built."]
+                if r["partly"] else [])
+        return [f"Approved: {r['id']} is now plan item {r['plan_id']}. An agent will pick it up.", *part,
+                f"brief: {r['brief']}"]
+    if r["built"]:
+        where = f"PR {r['built']}" if r["built"].startswith("#") else r["built"]       # a URL or a program, as recorded
+        return [f"Already built ({where}): {r['id']} is closed, no new plan item."]
+    return [f"Already in the plan as {r['plan_id']}: {r['id']} is closed, no new row."]
+
+
 def apply(chosen, action, words, root=None, now=None, say=print, run=None):
-    """Record one action ('a' or 'f') on the chosen entries. -> [result dicts]."""
+    """Record one action ('a', 'f', or 'd' = done, inbox only) on the chosen entries. -> [result dicts]."""
     res = []
     ib = _inbox()
     idea_ids = [e["raw"]["id"] for e in chosen if e["type"] == "idea"]
@@ -447,15 +494,30 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
         status = "accepted" if action == "a" else "forgotten"
         for r in ideas.set_status(idea_ids, status, root, now, note=words):
             res.append(r)
-            say(f"{r['id']} {r['status']}" + (f" as {r['plan_id']}; brief {r['brief']}" if r["plan_id"] else ""))
+            for line in idea_said(r):
+                say(line)
     for e in chosen:
         if e["type"] != "inbox":
             continue
         n = e["raw"]["n"]
         ran = None
+        if action == "d":
+            ib.done(n, "done by the owner" + (f": {words}" if words else ""))
+            say(f"{e['ref']} done")
+            res.append({"id": e["ref"], "status": "done", "brief": None, "plan_id": None, "ran": None, "rc": None})
+            continue
         if action == "a":
             if e["words"] and not words:
                 say(f"{e['ref']} needs a choice: answer again with words after ':' (left open)")
+                continue
+            why = left_to_owner(e["raw"])
+            if why:
+                ib.keep_approved(n, answer=words)
+                say(f"{e['ref']} APPROVED, still open: {why}.")
+                if str(e["raw"].get("command") or "").strip():
+                    say(f"COPY THIS (not run):\n{e['raw']['command']}")
+                say(f"When it is done:\n  fk inbox done {n}")
+                res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
             ib.done(n, "approved by the owner at a terminal" + (f": {words}" if words else ""), approved=True, answer=words)
             say(f"{e['ref']} approved")
@@ -473,23 +535,41 @@ def review(root=None, ask=input, say=print, now=None):
     _owner_only()
     es = entries(root)
     write_page(root)
-    say("\n".join(render(es, root)))
-    seen, _ = accepted_by_harness()
+    from . import inbox_index
+    full = bool(es) and inbox_index.usable()          # the same full-screen index as `fk inbox`; else the prompt below
+    if not full:
+        say("\n".join(render(es, root)))
+    seen, accepted = accepted_by_harness()
     if seen:                                    # shown to the owner at their terminal: reviewed after the fact
         from .lifecycle import autoaccept
         autoaccept.mark_seen([r["id"] for r in seen])
+    if full:
+        return inbox_index.run(root, say, view=inbox_index.ReviewView(), intro=accepted)
     if not es:
         return []
+    res = answer({i: e for i, e in enumerate(es, 1)}, REVIEW_PROMPT, root, ask, say, now)
+    return res
+
+
+REVIEW_PROMPT = "Your answer [a/p/f/numbers, or both: 1,3 a; ': words' = note; Enter = keep waiting]: "
+INBOX_PROMPT = ("Answer: a = approve all (their commands run now), f = forget all, Enter = keep waiting,\n"
+                "1,3 a = approve those numbers, 2 a: note = approve 2 with a note: ")
+NOT_ASKED = "The owner answers these by running `fk inbox` in a terminal."
+
+
+def answer(numbered, prompt, root=None, ask=input, say=print, now=None):
+    """Ask once, parse, record: the one answer path of `fieldkit review` and `fk inbox`. numbered: {number: entry}."""
+    top = max(numbered)
     for _ in range(5):
-        head, words = split_answer(ask("Your answer [a/p/f/numbers, or both: 1,3 a; ': words' = note; Enter = keep waiting]: "))
-        c = ideas.parse_answer(head, len(es))
-        if c:
+        head, words = split_answer(ask(prompt))
+        c = ideas.parse_answer(head, top)
+        if c and all(i in numbered for i in c[1] or ()):
             break
         say("Not understood: a, p, f, numbers such as 1,3, or both such as 1,3 a (then ': words' if you like).")
     else:
         return []
     kind, ix = c
-    chosen = es if ix is None else [es[i - 1] for i in ix]
+    chosen = list(numbered.values()) if ix is None else [numbered[i] for i in ix]
     if kind == "pick":
         for _ in range(5):
             a = ideas.parse_choice(ask(f"For {', '.join(e['ref'] for e in chosen)} [a/p/f]: "), 0)
@@ -506,6 +586,41 @@ def review(root=None, ask=input, say=print, now=None):
     briefs = [r["brief"] for r in res if r.get("brief")]
     say("NEXT: " + (f"fieldkit task start {briefs[0]}" if briefs else "the jobs waiting on these read the answer and go ahead"))
     return res
+
+
+def can_ask():
+    """True only when a person sits at this terminal and sees the screen (the same guard as `fieldkit review`)."""
+    from .buildh import task
+    return bool(task.owner_terminal() and sys.stdout.isatty())
+
+
+def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, index=False):
+    """After `fk inbox` (all open items) or `fk inbox show N` (that one): the review's question, by item number.
+    Without a person at the terminal it never asks. `index`: the full-screen list, when the terminal can draw it."""
+    numbered = {e["raw"]["n"]: e for e in entries(root) if e["type"] == "inbox" and n in (None, e["raw"]["n"])}
+    from . import pager
+    if not numbered or not can_ask():
+        if text:
+            say("\n".join(text))
+        if not numbered:
+            return []
+        say(NOT_ASKED)
+        return []
+    _owner_only()
+    pager.fresh_page()                  # the question is never on a hidden page
+    from . import inbox_index
+    if index and n is None and inbox_index.usable():
+        return inbox_index.run(root, say)
+    try:
+        typed = pager.browse(text, ask, key or pager.read_key) if text else None
+        if typed == "":
+            say("Kept waiting.")
+            return []
+        first = [typed] if typed else []
+        return answer(numbered, "\n" + INBOX_PROMPT, root, lambda p: first.pop() if first else ask(p), say)
+    except (EOFError, KeyboardInterrupt):
+        say("\nKept waiting.")
+        return []
 
 
 def open_page(root=None, run=None, inbox=False):

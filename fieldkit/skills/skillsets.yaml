@@ -1,72 +1,42 @@
-# Skill sets per project (O1 of docs/HARNESS-PLAN.md): every skill in the listing is re-sent on every call, so a
-# project's sessions see in full only the skills its work needs. `fieldkit skills sets --apply` writes this data into
-# Claude Code's own setting, skillOverrides:
-#   ~/.claude/settings.json                     every skill not in `everywhere`: the `outside` state
-#   <project>/.claude/settings.local.json       the project's own set: on (git-ignored there, through .git/info/exclude)
-# A project is found by its folder name under the roots (first match wins). A skill no list names stays as Claude Code
-# has it (on). States (Claude Code 2.1.302): on | name-only (listed without its description) | user-invocable-only
-# (hidden from the model, /name still works) | off (hidden from both).
-outside: user-invocable-only
+# Skills load on demand (owner, 2026-11-30: no agent loads tens of thousands of tokens of descriptions at startup).
+# `fieldkit skills sets --apply` writes this into Claude Code's skillOverrides: every skill is listed by name only
+# (the model still loads it itself), except the ones used within the window. Other agents get one stub skill
+# (install_skills.py); everything else is `fieldkit skills find` / `load`. `fieldkit skills check` finds regrowth.
+# States (Claude Code 2.1.302): on | name-only (listed without its description) | user-invocable-only | off.
+outside: name-only
+window_minutes: 30                # a skill loaded in the last this many minutes keeps its description
+stub: fieldkit-find-skills
+always_full:
+  - fieldkit-find-skills
+stub_dirs: [".agents/skills", ".gemini/skills", ".codex/skills", ".kiro/skills"]   # under the home folder
 
 roots: ["~/Documents", "~/Documents/Scripts", "~"]
-
-# harness work in any project (rules/CORE.md: builds, tests, guard, scratch, net, inbox, sizes)
-everywhere:
-  - fieldkit-tools
-  - fieldkit-methods
-  - fieldkit-ship
-  - fieldkit-net
-  - fieldkit-lifecycle
-  - fieldkit-emerge
-  - fieldkit-build
-  - fieldkit-scratch
-  - fieldkit-hog
-  - fieldkit-size
-  - fieldkit-sitrep
-  - fieldkit-peers
-  - fieldkit-autopilot
-  - fieldkit-admin-unattended
-  - claude-api                     # its TRIGGER rules must fire wherever a model or the API is named
-  - update-config
-  - code-review
-  - simplify
-  - anthropic-skills:computer-use  # the desktop app's own tools; used on this laptop
-  - anthropic-skills:built-in-browser
-
+# projects that once had their own full set: their "on" entries are removed from .claude/settings.local.json
 projects:
-  Fieldkit:
-    - fieldkit-skills
-    - fieldkit-token-audit
-    - fieldkit-installed
-    - fieldkit-overhead
-    - fieldkit-machine-catchup
-    - fieldkit-evidence
-    - fieldkit-office
-    - gorilla-documentation-ibm-style
-    - skill-creator
-    - mcp-builder
-    - plugin-authoring
-    - workflow-authoring
-  Gorilla.firefox:
-    - fieldkit-gpudecode
-    - fieldkit-screen-compare
-    - fieldkit-macair-browser
-    - fieldkit-old-mac
-    - webapp-testing
-  Gorilla.Opencode:
-    - fieldkit-evidence
-    - fieldkit-old-mac
-    - mcp-builder
-    - webapp-testing
-  Gorilla.FanControl:
-    - fieldkit-fan-control-test
-  Gorilla-Icons:
-    - fieldkit-icons
-    - icon-kit
+  - Fieldkit
+  - Gorilla.firefox
+  - Gorilla.Opencode
+  - Gorilla.FanControl
+  - Gorilla-Icons
 
 # skills that are not Fieldkit's own folders (Claude Code's bundled ones, the claude.ai synced ones, adopted
 # third-party ones); Fieldkit's own (skills/, local/skills/) are read from the folders
 others:
+  - artifact-design
+  - artifact-diagramming
+  - artifact-capabilities
+  - keybindings-help
+  - init
+  - security-review
+  - claude-api
+  - update-config
+  - code-review
+  - simplify
+  - anthropic-skills:computer-use
+  - anthropic-skills:built-in-browser
+  - anthropic-skills:explain-usage
+  - anthropic-skills:setup-claude
+  - anthropic-skills:consolidate-memory
   - icon-kit
   - mcp-builder
   - skill-creator

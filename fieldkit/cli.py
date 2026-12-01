@@ -126,6 +126,7 @@
 Exit codes: 0 fine, 1 error, 2 bad usage, 3 findings (problems, secrets, failed stage).
 """
 import argparse
+from fieldkit import pager
 import os
 import re
 import json
@@ -193,12 +194,27 @@ def cmd_doctor(a):
         r = doctor.probe()
         _emit(r, a.json, lambda d: print("\n".join(doctor.probe_lines(d))))
         return 0 if r["ready_to_install"] else 3
+    if getattr(a, "install", False):
+        from . import completion
+        from .core import editable
+        repaired = editable.repair()
+        return completion.install() or repaired
     way = None if doctor.git_state() == "real" else "zip"
     r = doctor.check(a.pipeline, lean=getattr(a, "lean", False), way=way)
     if not getattr(a, "lean", False):
         r = _with_session_tags(r)
+    r = _with_command_check(r)
     _emit(r, a.json, lambda d: print("\n".join(doctor.lines(d))))
     return 0 if r["ok"] else 3
+
+
+def _with_command_check(r, check=None):
+    """doctor's row when the installed `fk` runs other code than this checkout (core/editable.py); none when fine."""
+    from .core import editable
+    row = (check or editable.stale)()
+    if row is None:
+        return r
+    return dict(r, rows=r["rows"] + [row], ok=False, next=row["install"])
 
 
 def _with_session_tags(r, check=None):
@@ -461,8 +477,8 @@ def cmd_profile(a):
 
 
 def cmd_audit(a):
-    from .desk import audit
-    return audit.main(a.args)
+    from . import auditall
+    return auditall.main(a.args)
 
 
 def cmd_size(a):
@@ -1316,11 +1332,29 @@ def cmd_inbox(a):
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
-        its = [i for i in its if i["n"] == int(a.rest[0])]
-        print(json.dumps(its, indent=1, ensure_ascii=False))
+        its = [i for i in inbox.items(None) if i["n"] == int(a.rest[0])]
+        if getattr(a, "json", False):
+            print(json.dumps(its, indent=1, ensure_ascii=False))
+        elif its:
+            print("\n".join(inbox.detail(its[0])))
+            if its[0].get("state") == "open":
+                _answer_inbox(its[0]["n"])
+        else:
+            print(f"No item {a.rest[0]}. Copy this:\n  fk inbox")
         return 0
-    print("\n".join(inbox.lines(its)))
+    if not a.all and not getattr(a, "json", False):
+        _answer_inbox(text=inbox.lines(its))             # the answer path prints the list, page by page
+    else:
+        print("\n".join(inbox.lines(its)))
     return 0
+
+
+def _answer_inbox(n=None, text=None):
+    from . import ideas, review
+    try:
+        review.answer_inbox(n, text=text, index=text is not None)
+    except (review.Refused, ideas.Refused) as ex:
+        print(f"fk inbox: {ex}", file=sys.stderr)
 
 
 def cmd_publish(a):
@@ -1758,6 +1792,7 @@ def build_parser():
     dr.add_argument("--lean", action="store_true", help="only the packages a small or old computer needs (requirements.json lean)")
     dr.add_argument("--probe", action="store_true", help="the machine itself and the way in (git or zip, lean or full)")
     dr.add_argument("--for", dest="pipeline", help="also the programs this pipeline needs (e.g. debian-kernel)")
+    dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell")
     dr.set_defaults(fn=cmd_doctor)
 
     bk = sub.add_parser("backup", parents=[common],
@@ -1852,7 +1887,7 @@ def build_parser():
     cb.add_argument("args", nargs=argparse.REMAINDER)
     cb.set_defaults(fn=cmd_cookbook)
     au = sub.add_parser("audit", add_help=False,
-                        help="gorilla-audit: any file to Markdown (md), AI sessions (s), dependencies (deps), "
+                        help="every audit: requests, ci, claims, supervisor, slate, tokens; and gorilla-audit (md, sessions, deps, "
                              "folder and Git audits; same as the short `ga` (fieldkit audit --help)")
     au.add_argument("args", nargs=argparse.REMAINDER)
     au.set_defaults(fn=cmd_audit)
@@ -1906,6 +1941,8 @@ def build_parser():
                         help="why a local model is slow: LM Studio's server log per request, Vulkan device lost "
                              "and its fix (fieldkit lmstudio-log)")
     lm.add_argument("args", nargs=argparse.REMAINDER)
+    sub.add_parser("hookd", add_help=False,
+                   help="the resident hook server: switch Claude Code's hooks to it, or back (fieldkit hookd on|off|status)")
     hg = sub.add_parser("hog", add_help=False,
                         help="the resource watchdog: RAM, idle local models, leaks, orphans, pinned CPU, heat, disk; "
                              "check, act, watch every 5 min (fieldkit hog)")
@@ -1938,7 +1975,8 @@ def build_parser():
                         help="the scratch root: marked job folders, deleted fast and only when yours or stale; "
                              "report, doctor, the owner's Defender exclusion script (fieldkit scratch)")
     sc.add_argument("args", nargs=argparse.REMAINDER)
-    for name, text in (("session-cost", "what an AI coding session costs in dollars, live or afterwards (Claude Code, "
+    for name, text in (("session-review", "find and export saved agent conversations to Markdown"),
+                       ("session-cost", "what an AI coding session costs in dollars, live or afterwards (Claude Code, "
                                         "Antigravity; fieldkit session-cost)"),
                        ("trim", "run a command and print its output trimmed: head, tail, error lines (fieldkit trim -- CMD)"),
                        ("token-audit", "where the tokens of Claude Code sessions went: context per call, cache reads, "
@@ -2467,7 +2505,7 @@ def build_parser():
         ("network", "unified Wi-Fi, routing, router, LAN & offline-watchdog toolkit with human aliases & examples (fieldkit/network)"),
         ("wlan", "human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)"),
         ("show", "quick overview of Wi-Fi radios, active link, routes, profiles, devices, router & watchdog (fieldkit/network)"),
-        ("diagnose", "100% offline Wi-Fi & network diagnostic: radios, air, profile, OS logs, DHCP, NCSI, routes (fieldkit/network)"),
+        ("diagnose", "Fully offline Wi-Fi & network diagnostic: radios, air, profile, OS logs, DHCP, NCSI, routes (fieldkit/network)"),
         ("diag", "short human alias for `fieldkit diagnose`"),
         ("connect", "switch Wi-Fi radio on if needed, join `[to] SSID` (or strongest saved), verify internet (fieldkit/network)"),
         ("join", "human alias for `fieldkit connect`"),
@@ -3286,6 +3324,7 @@ def cmd_thermal(a):
     return 0
 
 
+@pager.limited                                      # one page of output, never --json
 def main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless
@@ -3297,6 +3336,8 @@ def main(argv=None):
     from .core import asuser
     asuser.adopt()                                   # under sudo: act for the invoking user (P27), files chowned back at exit
     args = sys.argv[1:] if argv is None else list(argv)
+    from . import front
+    front.say_first(args)                            # on a person's screen only: what this command is and does
     # The platform gate (2026-10-20), never a refusal since P9 (2026-11-11): a command whose card names another
     # system runs its equivalent here, runs on the other machine over the cable, or says not-this-platform and exits
     # 0 (core/crossos.py, the rows in core/crossos.yaml).
@@ -3305,8 +3346,8 @@ def main(argv=None):
     if routed is not None:
         return routed
     if args[:1] == ["audit"]:                         # gorilla-audit has its own parser: every argument goes to it
-        from .desk import audit
-        return audit.main(args[1:])
+        from . import auditall
+        return auditall.main(args[1:])
     if args[:1] == ["icons"]:                         # IconKit has its own parser: every argument goes to it, --help too
         from .icons import iconkit
         return iconkit.main(args[1:], prog="fieldkit icons")
@@ -3383,6 +3424,9 @@ def main(argv=None):
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])
+    if args[:1] == ["hookd"]:                         # fieldkit/hookd/switch.py
+        from .hookd import switch
+        return switch.main(args[1:])
     if args[:1] == ["hog"]:                           # the resource watchdog has its own parser (fieldkit/hog)
         from . import hog
         return hog.main(args[1:])
@@ -3413,6 +3457,9 @@ def main(argv=None):
     if args[:1] == ["lmstudio-log"]:                  # why a local model is slow: LM Studio's server log
         from . import lmstudio
         return lmstudio.main(args[1:])
+    if args[:1] == ["session-review"]:
+        from . import session_review
+        return session_review.main(args[1:])
     if args[:1] in (["session-cost"], ["token-audit"], ["trim"], ["rotate"], ["agent-models"]):   # what sessions cost; rotate the monsters
         import importlib
         mod = importlib.import_module(".tokens." + args[0].replace("-", "_"), __package__)

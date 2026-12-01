@@ -9,7 +9,6 @@ import json
 import re
 import subprocess
 from fieldkit import proc as fkproc
-import urllib.request
 from pathlib import Path
 
 import yaml
@@ -70,6 +69,7 @@ def prompt(step, output):
 
 
 def ask(model, text, url=URL, timeout=180):
+    import urllib.request
     body = json.dumps({"model": model, "messages": [{"role": "user", "content": text}], "temperature": 0,
                        "max_tokens": 400}).encode()
     req = urllib.request.Request(url + "/v1/chat/completions", body, {"Content-Type": "application/json"})

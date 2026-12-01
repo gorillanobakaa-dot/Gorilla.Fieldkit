@@ -11,7 +11,7 @@ and are not published.
 | Where the harness is going | `docs/VISION.md` | yes | open it |
 | What is left to do (the to-do list) | `docs/HARNESS-PLAN.md` | yes | `fieldkit plan next` says the next step |
 | A suggestion made while a job runs | `state/ideas/` (`ideas.json` is the store, `TODO.Features.Plan.md` is its readable copy) | no | `fieldkit ideas list`, `fieldkit review` |
-| What waits for the owner | the inbox | no | `fieldkit review` (answers it; page `state/REVIEW.md`), `fieldkit inbox --all` |
+| What waits for the owner | the inbox | no | `fk inbox` (at your own terminal: a full-screen list, newest first; Enter reads, a approve, f forget, d done), `fieldkit review` (answers it; page `state/REVIEW.md`), `fieldkit inbox --all` |
 | What each session did | the Board, `state/coordination/PLAN.md` | no | one row per session, with its id |
 | Where the last session stopped | `state/coordination/HANDOFF.md` | no | read it first in a new session |
 | Briefs sent to jobs | `state/briefs/`, `state/tasks-briefs/`, `state/coordination/BRIEF-*.md` | no | one file per job |

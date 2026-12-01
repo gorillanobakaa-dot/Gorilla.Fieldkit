@@ -360,9 +360,9 @@ def score_title(query: str, hay: str) -> float:
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 
 
-def codex_titles() -> dict[str, str]:
+def codex_titles(base=None) -> dict[str, str]:
     titles = {}
-    index = HOME / ".codex" / "session_index.jsonl"
+    index = (base if base is not None else HOME / ".codex") / "session_index.jsonl"
     if index.is_file():
         with index.open(encoding="utf-8", errors="replace") as lines:
             for line in lines:

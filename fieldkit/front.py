@@ -1,0 +1,195 @@
+# Version: 1.0.0 · updated 26-12-01-00-00
+"""The front door of Fieldkit (owner order, 2026-12-01): a person or an agent finds a command by asking, never by
+reading source.
+
+    fk                   one screen, grouped by task: plain words, then the exact command
+    fk what WORDS        the command for a task in plain words: offline, no model, ranked over the short names,
+                         what each does, and the tool cards
+    fk primer            the map an agent gets at session start: 1,500 tokens or fewer
+
+The groups of the menu are data (fieldkit/desk/menu.yaml); everything else is generated from the short names
+(aliases.py) and the cards, so a new command shows up here without a edit.
+"""
+import re
+import shlex
+import sys
+import textwrap
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+MENU = ROOT / "fieldkit" / "desk" / "menu.yaml"
+CARDS = ROOT / "fieldkit" / "desk" / "tools.yaml"
+TOKEN_BUDGET = 1500
+COLUMNS = 80                # the menu fits a default Windows console
+DOES = 38                   # the description column of the menu
+STOP = {"the", "a", "an", "to", "of", "for", "in", "on", "and", "or", "is", "it", "my", "me", "i", "how", "do", "can",
+        "what", "this", "that", "with", "from", "up", "all", "fieldkit", "fk", "command"}
+
+
+def words(text):
+    """-> the lowercase words of `text`, a plural 's' dropped, the little words left out."""
+    out = []
+    for w in re.findall(r"[a-z0-9]+", (text or "").lower()):
+        if w in STOP:
+            continue
+        out.append(w[:-1] if len(w) > 3 and w.endswith("s") else w)
+    return out
+
+
+def tokens(text):
+    """-> an upper estimate of the model tokens in `text` (the larger of chars/4 and 1.3 per word)."""
+    return int(max(len(text) / 4, 1.3 * len(text.split()))) + 1
+
+
+def _menu():
+    return yaml.safe_load(MENU.read_text(encoding="utf-8")) or {}
+
+
+_CARDS = {}
+
+
+def _cards():
+    if _CARDS:
+        return _CARDS
+    cards = (yaml.safe_load(CARDS.read_text(encoding="utf-8")) or {}).get("tools") or []
+    _CARDS.update({c["id"]: c.get("title", "") for c in cards if c.get("id")})
+    return _CARDS
+
+
+def menu(aliases):
+    """-> the lines of plain `fk`: each group, each name with what it does, then the exact command."""
+    out = ["fk: say what you want to do, get the exact Fieldkit command",
+           "    (it is always shown before it runs)", ""]
+    w = max((len(n) for g in _menu().get("groups", []) for n in g["names"]), default=6)
+    for g in _menu().get("groups", []):
+        out.append(g["title"].upper())
+        for n in [n for n in g["names"] if n in aliases]:        # a name this set does not have is not offered
+            e = aliases[n]
+            head = f"  fk {n:<{w}}  "
+            does = textwrap.wrap(e["does"], DOES) or [""]        # never cut: a long one goes on more lines
+            rows = [head + does[0]] + [" " * len(head) + d for d in does[1:]]
+            run = f"= fieldkit {e['run']}"
+            one = f"{rows[-1]:<{len(head) + DOES}} {run}"
+            if len(one) <= COLUMNS:
+                rows[-1] = one
+            else:
+                rows.append(" " * len(head) + run)
+            out += rows
+        out.append("")
+    out += ["Not here? Type:  fk what <what you want, in plain words>", "Everything:   fk --all     A page:  fk man <name>"]
+    return out
+
+
+_INDEX = {}
+
+
+def _index(aliases, cards):
+    """-> the searchable form of every short name, built once: its field bags and how rare each word is."""
+    import math
+    from .aliases import key, load
+    ck = (id(aliases), len(aliases))
+    if ck in _INDEX:
+        return _INDEX[ck]
+    hand = set(load()[0])
+    docs, df = [], {}
+    for name, e in aliases.items():
+        run_key = key(e["run"])
+        bags = ((2, set(words(name))), (2, set(words(" ".join(run_key)))), (3, set(words(e.get("does", "")))),
+                (1, set(words(cards.get(run_key[0], ""))) if len(run_key) == 1 else set()))
+        docs.append((name, run_key, bags, 1.5 if name in hand else 1.0))
+        for w in set().union(*(b for _, b in bags)):
+            df[w] = df.get(w, 0) + 1
+    idf = {w: math.log(1 + len(docs) / n) for w, n in df.items()}
+    _INDEX.clear()
+    _INDEX[ck] = (docs, idf)
+    return _INDEX[ck]
+
+
+def rank(query, aliases, cards=None):
+    """-> [(score, name)] best first, for the words of `query`. Offline and deterministic: each word counts by how
+    rare it is among the short names, by the field it is in, and a hand-written name counts more."""
+    cards = _cards() if cards is None else cards
+    q = words(query)
+    if not q:
+        return []
+    docs, idf = _index(aliases, cards)
+    exact = tuple(query.lower().split())         # the command typed out as it is: 'ship push', 'accept run'
+    out = []
+    for name, run_key, bags, boost in docs:
+        score = 0.0
+        for t in q:
+            rare = idf.get(t, 0) or max((v for w, v in idf.items() if w.startswith(t)), default=0) if len(t) >= 3 else idf.get(t, 0)
+            for weight, bag in bags:
+                if t in bag:
+                    score += weight * (idf.get(t, 0) or rare)
+                elif len(t) >= 3 and any(x.startswith(t) for x in bag):
+                    score += weight * rare / 2
+        if score:
+            out.append((score * boost + (100 if run_key and exact == run_key else 0), name))
+    return sorted(out, key=lambda x: (-x[0], x[1]))
+
+
+def what(query, aliases, n=5):
+    """-> the lines answering `fk what QUERY`."""
+    best = rank(query, aliases)[:n]
+    if not best:
+        return [f"fk what: nothing matches '{query}'. Try other words, or list everything:  fk --all"]
+    out = [f"For '{query}':"]
+    for _, name in best:
+        e = aliases[name]
+        out.append(f"  fk {name:<18} {e['does'][:70]}")
+        out.append(f"  {'':<21} = fieldkit {e['run']}      (page: fk man {name})")
+    return out
+
+
+def primer(aliases):
+    """-> the agent map: how to find a command, the groups, every top-level command. At most TOKEN_BUDGET tokens."""
+    from .aliases import commands
+    import json
+    from . import aliases as A
+    tree = json.loads(A.TREE.read_text(encoding="utf-8"))
+    lines = ["FK PRIMER: find a Fieldkit command by asking, never by reading source.",
+             "  fk what WORDS = the command for a task in plain words (offline). fk man NAME = its page. fk = the menu.",
+             "  fk --all = every short name. fk NAME [values] prints the full command, then runs it; --show only prints it.",
+             "  Hard lines stay: push only fk push; delete only fk rm; builds only fieldkit emerge; tests run in CI."]
+    for g in _menu().get("groups", []):
+        lines.append(f"FK {g['title'].upper()}: " + "; ".join(f"{n} = {aliases[n]['does'][:48]}" for n in g["names"]))
+    verbs = sorted({c[0] for c in commands(tree)})
+    lines.append("FK ALL COMMANDS (fk man NAME lists its subcommands): " + " ".join(verbs))
+    text = "\n".join(lines)
+    return text
+
+
+def say_first(args):
+    """The first line a command prints says what it is and what it does (owner order, 2026-12-01). On the screen of a
+    person only: never into a pipe, never with --json, so no script or test sees a changed output."""
+    try:
+        import os
+        if not args or args[0].startswith("-") or "--json" in args or os.environ.get("FIELDKIT_QUIET"):
+            return
+        if not (sys.stderr.isatty() and sys.stdout.isatty()):
+            return
+        from . import aliases as A
+        aliases = A.load_all()[0]
+        for n in (2, 1):
+            want = tuple(args[:n])
+            hit = next((e for e in aliases.values() if A.key(e["run"]) == want), None)
+            if hit:
+                print(f"fieldkit {' '.join(want)}: {hit['does']}", file=sys.stderr)
+                return
+    except Exception:  # noqa: BLE001  a help line never stops a command
+        return
+
+
+def main(argv, aliases):
+    """`fk what ...` and `fk primer`; -> exit code."""
+    if argv[:1] == ["primer"]:
+        print(primer(aliases))
+        return 0
+    if len(argv) < 2:
+        print("fk what: say what you want, e.g.  fk what send my branch to github")
+        return 2
+    print("\n".join(what(shlex.join(argv[1:]), aliases)))
+    return 0

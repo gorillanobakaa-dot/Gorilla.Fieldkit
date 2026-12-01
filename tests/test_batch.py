@@ -391,3 +391,62 @@ def test_failures_with_no_common_owner_bisect_among_every_owner():
     from fieldkit.method import batch
     kind, pool = batch.attribute({"tests/a.py", "tests/b.py"}, {1: {"tests/a.py"}, 2: {"tests/b.py"}, 3: {"tests/c.py"}})
     assert (kind, pool) == ("candidates", [1, 2])
+
+
+def job_branches(repo, *changes):
+    for branch, filename, shared in changes:
+        git(repo, "checkout", "-qb", branch, "main")
+        (repo / "cards" / filename).write_text(filename, encoding="utf-8")
+        if shared:
+            (repo / "shared.txt").write_text(shared, encoding="utf-8")
+        regen(repo)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", filename)
+
+
+def test_job_ships_held_branches_as_one_pr_and_a_retry_keeps_it(world):
+    repo, bare, gh = world["repo"], world["bare"], world["gh"]
+    job_branches(repo, ("feat/a", "a.txt", "ONE\ntwo\nthree\n"), ("feat/conflict", "c.txt", "OTHER\ntwo\nthree\n"),
+                 ("feat/b", "b.txt", None))
+    shipped = []
+
+    def shipper(work, *, base, title="", body_file=""):
+        branch = git(work, "branch", "--show-current")
+        push = world["push"](work, base)
+        if branch not in shipped:
+            gh.create_pr(branch, base, title, "")
+        shipped.append(branch)
+        return push
+
+    def alone():
+        raise AssertionError("a job of several branches must not take the normal path")
+
+    for held in ("feat/a", "feat/conflict"):
+        git(repo, "checkout", "-q", held)
+        assert batch.job_ship(repo, "j1", hold=True)["state"] == "held"
+    assert not gh.prs_ and git(bare, "for-each-ref", "--format=%(refname)", "refs/heads/feat/") == ""
+    git(repo, "checkout", "-q", "feat/b")
+    kw = {"pol": POL, "shipper": shipper, "gh": gh, "normal": alone}
+    first = batch.job_ship(repo, "j1", **kw)
+    assert [m["branch"] for m in first["members"]] == ["feat/a", "feat/b"]
+    assert [m["source"] for m in first["left"]] == ["feat/conflict"]
+    # main moves, then the job is retried: same batch branch, still one PR
+    git(repo, "checkout", "-q", "main")
+    (repo / "later.txt").write_text("later", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "later")
+    git(repo, "push", "-q", "origin", "main")
+    git(repo, "checkout", "-q", "feat/b")
+    batch.job_ship(repo, "j1", **kw)
+    assert len(shipped) == 2 and shipped[0] == shipped[1] and len(gh.prs_) == 1
+
+
+def test_job_with_one_branch_takes_the_normal_path_and_a_parked_one_is_refused(world, monkeypatch):
+    from fieldkit.method import strikes
+    repo = world["repo"]
+    job_branches(repo, ("feat/a", "a.txt", None))
+    assert batch.job_ship(repo, "j2", normal=lambda: {"ok": True, "state": "normal"})["state"] == "normal"
+    monkeypatch.setattr(strikes, "parked_for", lambda branch: {"why": "two strikes"})
+    monkeypatch.setattr(strikes, "refusal", lambda branches: f"{branches} parked")
+    with pytest.raises(RuntimeError):
+        batch.job_ship(repo, "j2", normal=lambda: {"ok": True})

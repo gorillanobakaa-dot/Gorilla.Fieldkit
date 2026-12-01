@@ -548,6 +548,32 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/trim.py
+  e2e-hookd-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-hookd-linux')
+    # fieldkit hookd: the real switch, server and client; a refusal warm and with the server gone.
+    name: e2e-hookd-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/hookd.py
+  e2e-hookd-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-hookd-windows')
+    # fieldkit hookd: the real switch, server and client; a refusal warm and with the server gone.
+    name: e2e-hookd-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/hookd.py
   e2e-antigravity-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-antigravity-linux')
     name: e2e-antigravity-linux
@@ -859,3 +885,48 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/handoff.py
+  e2e-session-review-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
+      - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
+      - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
+      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
+      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
+  e2e-session-review-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
+      - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
+      - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
+      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
+      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"
+  e2e-session-review-darwin:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-session-review-darwin')
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit session-review find example --source chatgpt --chatgpt tests/fixtures/session-review.json
+      - run: python -m fieldkit session-review export example --source chatgpt --chatgpt tests/fixtures/session-review.json --out review.md
+      - run: python -c "from pathlib import Path; assert 'Sample reply' in Path('review.md').read_text(encoding='utf-8')"
+      - run: python -m fieldkit session-review select --source chatgpt --project Demo --last "1 minute" --as-of 1970-01-01T00:02:00Z --chatgpt tests/fixtures/session-review.json --clip --into selection
+      - run: python -c "import json,pathlib; root=pathlib.Path('selection'); row,=json.loads((root/'manifest.json').read_text())['sessions']; assert row['id']=='example' and 'Sample reply' in (root/row['file']).read_text()"

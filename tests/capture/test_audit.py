@@ -79,3 +79,33 @@ def test_fixed_probe_and_audit_only_model_surface(monkeypatch):
     assert mcp.call_tool("clean_slate_audit", {}) == (json.dumps(report), False)
     assert link_probe.run("clean-slate-audit")["data"] == report
     assert not link_probe.run("clean-slate-audit", "arbitrary path")["ok"]
+
+
+@pytest.mark.parametrize("via,cable_up,cable_calls,ssh_calls", [
+    ("cable", True, 1, 0), ("cable", False, 1, 0), ("ssh", True, 0, 1),
+    ("both", True, 1, 1), ("auto", True, 1, 0), ("auto", False, 1, 1),
+])
+def test_remote_audit_attempts_only_the_selected_routes(monkeypatch, via, cable_up, cable_calls, ssh_calls):
+    """P43: each selected transport once; "auto" uses ssh only when the cable fails (owner 2026-11-23)."""
+    from fieldkit.capture import audit
+    from fieldkit.peers import link
+
+    answer = {"schema": 1, "host": "peer-host", "roots": []}
+    calls = {"cable": 0, "ssh": 0}
+
+    def cable(*_):
+        calls["cable"] += 1
+        return {"ok": True, "data": dict(answer)} if cable_up else {"ok": False, "error": "unreachable"}
+
+    def ssh(_device, previous_host):
+        calls["ssh"] += 1
+        return {"host": "peer-host", "already_audited": True} if previous_host else dict(answer)
+
+    monkeypatch.setattr(link, "household", lambda: {})
+    monkeypatch.setattr(link, "device_named", lambda *_: {"name": "peer"})
+    monkeypatch.setattr(link, "cable_probe", cable)
+    monkeypatch.setattr(audit, "_ssh_audit", ssh)
+    report = audit.remote("peer", via)
+    assert (calls["cable"], calls["ssh"]) == (cable_calls, ssh_calls)
+    assert len(report["hosts"]) == (0 if via == "cable" and not cable_up else 1)
+

@@ -129,8 +129,34 @@ def hook_main() -> int:
     return 0
 
 
+def show(argv: list[str]) -> int:
+    """`fieldkit trim show SLOT --page N`: one page of a saved output (fieldkit/pager.py saves them)."""
+    from .. import pager
+    ap = argparse.ArgumentParser(prog="fieldkit trim show", description="Print one page of a saved output.")
+    ap.add_argument("slot", help="the number the cut output named")
+    ap.add_argument("--page", type=int, default=1)
+    args = ap.parse_args(argv)
+    try:
+        raw = (log_dir() / f"{os.path.basename(args.slot)}.log").read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
+    except OSError:
+        print(f"trim: no saved output {args.slot}; run the command again", file=sys.stderr)
+        return 1
+    pages = pager.split(raw)
+    if not 1 <= args.page <= len(pages):
+        print(f"trim: saved output {args.slot} has pages 1 to {len(pages)}", file=sys.stderr)
+        return 1
+    text = "\n".join(pages[args.page - 1]) + "\n"
+    if args.page < len(pages):
+        text += f"... page {args.page} of {len(pages)}. Next page:\n  fieldkit trim show {args.slot} --page {args.page + 1}\n"
+    enc = sys.stdout.encoding or "utf-8"
+    sys.stdout.write(text.encode(enc, "replace").decode(enc))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["show"]:
+        return show(argv[1:])
     command: list[str] = []
     if "--" in argv:
         cut = argv.index("--")

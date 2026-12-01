@@ -2,8 +2,12 @@
 """fk: short, plain-English names for long Fieldkit commands. It always prints the full command before running it.
 
     fk                          every short name, what it does, and the full command
-    fk NAME [values] [more]     print "runs: fieldkit ...", then run it; its exit code is fk's
+    fk NAME [values] [more]     say in one line what it does and the full command, then run it; its exit code is fk's
     fk NAME --show              print the full command only
+    fk man NAME                 the manual page (also: fk NAME --help, fk manual NAME, fk help NAME), offline
+    fk man                      every manual page (also: fk manual, fk help)
+    fk --all                    every short name: one for every command, generated from the command tree
+    fk --generate | --check     write the generated names | fail when a command has none or they are stale (CI)
     fk --json                   the list as JSON (Gorilla OpenCode reads it to offer the same names as /commands)
 
 Owner, 2026-10-23: "comenzile sunt astronomic de lungi. dureaza mai mult sa le tastezi de mana daca vrei sa lucrezi
@@ -15,6 +19,7 @@ their defaults, e.g. which Mac. A {placeholder} is filled by the values typed af
 a default; a default in local/aliases.yaml covers the rest. A missing value is asked for in words, never guessed.
 """
 import difflib
+import ast
 import json
 import re
 import shlex
@@ -28,6 +33,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "fieldkit" / "desk" / "aliases.yaml"
 LOCAL = ROOT / "local" / "aliases.yaml"
+MANUAL = ("man", "manual", "help")                 # one command, under the words a person tries
+FRONT = ("what", "primer")                         # the front door (fieldkit/front.py)
 SLOT = re.compile(r"\{(\w+)(?:=([^}]*))?\}")
 
 
@@ -38,6 +45,162 @@ def load(public=PUBLIC, local=LOCAL):
     aliases = dict(pub.get("aliases") or {})
     aliases.update(loc.get("aliases") or {})
     return aliases, dict(loc.get("defaults") or {})
+
+
+GENERATED = ROOT / "fieldkit" / "desk" / "aliases_generated.yaml"
+TREE = ROOT / "fieldkit" / "core" / "cmdtree.json"
+
+
+def load_all(public=PUBLIC, local=LOCAL, generated=GENERATED):
+    """-> (aliases, defaults): the names generated from the command tree, under the hand-written ones, under local."""
+    aliases, defaults = load(public, local)
+    gen = {}
+    if Path(generated).is_file():
+        gen = (yaml.safe_load(Path(generated).read_text(encoding="utf-8")) or {}).get("aliases") or {}
+    return {**gen, **aliases}, defaults
+
+
+def key(run):
+    """-> the command words of a `run` line up to its first flag or {slot}: 'privacy scan {path=.} --git' -> (privacy, scan)."""
+    out = []
+    for w in run.split():
+        if w.startswith(("-", "{")):
+            break
+        out.append(w)
+    return tuple(out)
+
+
+def commands(tree):
+    """-> every command with a short name owed: each verb and each of its first-level subcommands, as word tuples."""
+    out = []
+    for v, node in sorted(tree.get("v", {}).items()):
+        out.append((v,))
+        out += [(v, s) for s in sorted({*node.get("c", []), *node.get("v", {})})]
+    return out
+
+
+def uncovered(tree, aliases):
+    """-> the commands of the tree that no short name runs. CI fails when this is not empty."""
+    have = {key(e["run"]) for e in aliases.values()}
+    return [c for c in commands(tree) if c not in have]
+
+
+def _verb_helps():
+    from . import cli
+    sub = next(a for a in cli.build_parser()._actions if a.dest == "cmd")
+    return {a.dest: _one_line(a.help) for a in sub._choices_actions}
+
+
+def _one_line(text, limit=90):
+    """-> the first clause of a help text, whole words only: 'academic work in 7 countries: the deadline...' -> 'academic work in 7 countries'."""
+    first = " ".join((text or "").split())
+    for stop in (": ", " (", "; "):
+        first = first.split(stop)[0]
+    if len(first) > limit:
+        first = first[:limit].rsplit(" ", 1)[0]
+    return first.rstrip(" ,.")
+
+
+#: top-level words that say nothing on their own get their tool in front (owner, 2026-12-01)
+PREFIXED = {"show": "wifi-show", "connect": "wifi-connect", "reconnect": "wifi-reconnect", "install": "app-install",
+            "repair": "tool-repair"}
+#: a subcommand word -> what it does, as a verb phrase; {a} is the area (the command's own name in words)
+PHRASES = {
+    "add": "add one {a} entry", "list": "list the {a} entries", "show": "show one {a} entry or the current state",
+    "status": "show the current state of {a}", "run": "run {a} now", "check": "check {a} and report problems",
+    "plan": "show what {a} would do, without doing it", "apply": "apply the {a} changes", "scan": "scan for {a} findings",
+    "init": "set up {a} for the first time", "new": "make a new {a} entry", "remove": "remove one {a} entry",
+    "delete": "delete one {a} entry", "set": "set a {a} value", "get": "show a {a} value", "log": "show the {a} log",
+    "report": "write the {a} report", "verify": "check that {a} really holds", "test": "test {a}",
+    "self-test": "test that {a} itself works", "build": "build the {a} output", "install": "install {a} here",
+    "uninstall": "remove {a} from this computer", "start": "start {a}", "stop": "stop {a}", "restart": "restart {a}",
+    "watch": "watch {a} and print changes", "wait": "wait until {a} finishes", "find": "find {a} entries by words",
+    "search": "search the {a} entries", "send": "send a {a} message", "done": "mark a {a} entry as done",
+    "close": "close one {a} entry", "open": "open one {a} entry", "update": "update one {a} entry",
+    "export": "export {a} to a file", "import": "import {a} from a file", "help": "show the help of {a}",
+    "all": "show everything {a} knows", "clean": "clean up {a} leftovers", "audit": "audit {a} for problems",
+    "draft": "write a draft {a} entry for review", "diff": "show what differs in {a}", "sync": "bring {a} up to date",
+    "enable": "turn {a} on", "disable": "turn {a} off", "review": "review the {a} entries", "next": "show the next {a} step",
+}
+VERBS = frozenset(w.split()[0] for w in PHRASES.values()) | frozenset(
+    "ask bring capture choose collect compare compose copy count create decide download fetch fix hand join keep "
+    "launch load mark measure merge move prepare print prove publish push read rebuild record recycle refuse renew "
+    "repair replace restore resume rotate save sign sort switch take tell tidy turn use walk write".split())
+USAGE = re.compile(r"^\s*(?:python -m )?fieldkit ([a-z][\w-]*) ([a-z][\w-]*)\b.*?\s{2,}(\S.*)$")
+
+
+def _sub_helps():
+    """-> {(verb, sub): the subcommand's own help}: from its parser, else from the usage line in `fieldkit --help`."""
+    from . import cli
+    out = {}
+    docs = [cli.__doc__ or ""]
+    for path in sorted((ROOT / "fieldkit").rglob("*.py")):          # usage lines in the modules' own docstrings
+        docs.append(ast.get_docstring(ast.parse(path.read_text(encoding="utf-8-sig"))) or "")
+    for doc in docs:
+        for line in doc.splitlines():
+            m = USAGE.match(line)
+            if m:
+                out.setdefault((m[1], m[2]), _one_line(m[3]))
+    sub = next(a for a in cli.build_parser()._actions if a.dest == "cmd")
+    for verb, parser in sub.choices.items():
+        for action in parser._actions:
+            for choice in getattr(action, "_choices_actions", []):
+                if choice.help:
+                    out[(verb, choice.dest)] = _one_line(choice.help)
+    return out
+
+
+def phrase(verb, sub, own=""):
+    """-> what `fieldkit VERB SUB` does, starting with a verb: its own help when that does, else the word's phrase."""
+    words = own.split()
+    if len(words) > 1 and words[0].lower() in VERBS:
+        return words[0].lower() + own[len(words[0]):]
+    area = verb.replace("-", " ")
+    if sub in PHRASES:
+        return PHRASES[sub].format(a=area)
+    run = f"run {sub.replace('-', ' ')} in {area}"
+    return f"{run}: {own}" if len(words) > 2 and own[0].isalpha() and words[0] != "exit" else run
+
+
+def generate(tree, curated, helps, sub_helps=None):
+    """-> {name: {run, does}} for every command no hand-written name covers. Deterministic, so CI can check it is current.
+    A verb is named by itself; a subcommand by its own word when that is unique, else 'verb-sub'."""
+    taken = {*MANUAL, *FRONT, "list", *curated}
+    have = {key(e["run"]) for e in curated.values()}
+    subs = {}
+    for c in commands(tree):
+        if len(c) == 2:
+            subs.setdefault(c[1], []).append(c[0])
+    out = {}
+    cmds = commands(tree)
+    for c in [c for c in cmds if len(c) == 1] + [c for c in cmds if len(c) == 2]:
+        if c in have:
+            continue
+        v = c[0]
+        about = helps.get(v) or f"see fk man {v}"
+        if len(c) == 1:
+            names, does = [PREFIXED.get(v, v), f"{v}-cmd"], about
+        else:
+            names = [f"{v}-{c[1]}"]
+            does = phrase(v, c[1], (sub_helps or {}).get(c, ""))
+        name = next((n for n in names if n not in taken), None)
+        n = 2
+        while name is None:
+            name = f"{names[-1]}-{n}" if f"{names[-1]}-{n}" not in taken else None
+            n += 1
+        taken.add(name)
+        out[name] = {"run": " ".join(c), "does": does[:140]}
+    return out
+
+
+def generated_text(tree=None, curated=None, helps=None):
+    tree = json.loads(TREE.read_text(encoding="utf-8")) if tree is None else tree
+    curated = load()[0] if curated is None else curated
+    helps = _verb_helps() if helps is None else helps
+    head = ("# Generated by `fk --generate` from core/cmdtree.json: a short name for every command no hand-written name in\n"
+            "# aliases.yaml covers. Never edit by hand; tests/test_alias_coverage.py fails when it is stale.\n")
+    return head + yaml.safe_dump({"aliases": generate(tree, curated, helps, _sub_helps())}, sort_keys=True, allow_unicode=True,
+                                 width=1000, default_flow_style=None)
 
 
 def expand(entry, values, defaults):
@@ -69,11 +232,49 @@ def listing(aliases):
 
 def main(argv=None, run=fkproc.run):
     argv = list(sys.argv[1:] if argv is None else argv)
-    aliases, defaults = load()
-    if not argv or argv[0] in ("-h", "--help", "list"):
+    # `fk NAME` runs a child that limits itself; only fk's own pages are limited here
+    if argv and argv[0] not in MANUAL and argv[0] not in FRONT and not argv[0].startswith("-"):
+        return _main(argv, run)
+    from . import pager
+    with pager.budget(argv):
+        return _main(argv, run)
+
+
+def _main(argv, run):
+    if argv and argv[0] in MANUAL:
+        from .man import main as man
+        return man(argv[1:])
+    if argv == ["--generate"]:
+        GENERATED.write_text(generated_text(), encoding="utf-8", newline="\n")
+        print(f"fk: wrote {GENERATED}")
+        return 0
+    if argv == ["--check"]:
+        tree = json.loads(TREE.read_text(encoding="utf-8"))
+        missing = uncovered(tree, load_all(local="/nonexistent")[0])
+        stale = not GENERATED.is_file() or GENERATED.read_text(encoding="utf-8") != generated_text(tree)
+        for c in missing:
+            print("no short name: fieldkit " + " ".join(c))
+        if stale:
+            print("the generated names are stale. Copy this:\n  fk --generate")
+        return 3 if missing or stale else 0
+    aliases, defaults = load_all()
+    if len(argv) == 2 and argv[0] in aliases and argv[1] in ("-h", "--help"):
+        from .man import main as man
+        return man(argv[:1])
+    if argv and argv[0] in FRONT:
+        from . import front
+        return front.main(argv, aliases)
+    if not argv:
+        from . import front
+        print("\n".join(front.menu(aliases)))
+        return 0
+    if argv[0] in ("-h", "--help", "list", "--all"):
         if argv[:1] in (["-h"], ["--help"]):
             print(__doc__.split("\n\n")[1] + "\n")          # the usage lines: NAME, --show, --json
-        print("\n".join(listing(aliases)))
+        shown = aliases if argv[:1] == ["--all"] else load()[0]
+        print("\n".join(listing(shown)))
+        if shown is not aliases:
+            print(f"\n  {len(aliases) - len(shown)} more names, one for every command: fk --all")
         return 0
     if argv[0] == "--json":
         print(json.dumps({n: {"run": "fieldkit " + e["run"], "does": e.get("does", "")} for n, e in aliases.items()},
@@ -94,10 +295,13 @@ def main(argv=None, run=fkproc.run):
         print(f"  type it after the name (fk {name} {' '.join('<' + m + '>' for m in missing)}), "
               f"or set it once in {LOCAL} under defaults:")
         return 2
-    print(f"runs: {full}", flush=True)
+    does = aliases[name].get("does", "").rstrip(".")
+    print(f"{name} = {does}{'' if show else '; doing it now'} (full command: {full})", flush=True)
     if show:
         return 0
-    return run([sys.executable, "-m", "fieldkit", *words]).returncode
+    # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)
+    streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
+    return run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
 
 
 if __name__ == "__main__":

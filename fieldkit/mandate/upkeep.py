@@ -90,8 +90,7 @@ def warning(today=None, paths=None):
 def session_warning(session_id, today=None, seen_dir=None, paths=None):
     """The warning once per session per day (the UserPromptSubmit hook): "" when already shown today."""
     today = today or date.today()
-    line = warning(today, paths)
-    if not line or not session_id:
+    if not session_id:
         return ""
     if seen_dir is None:
         from ..autopilot import room
@@ -99,7 +98,8 @@ def session_warning(session_id, today=None, seen_dir=None, paths=None):
     f = Path(seen_dir) / (re.sub(r"[^A-Za-z0-9_-]", "_", str(session_id)) + ".txt")
     try:
         if f.is_file() and f.read_text(encoding="utf-8").strip() == today.isoformat():
-            return ""
+            return ""                                 # asked today already: no second read of the mandates (F3.4)
+        line = warning(today, paths)
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(today.isoformat(), encoding="utf-8")
     except OSError:

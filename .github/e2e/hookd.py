@@ -1,0 +1,50 @@
+"""e2e: the real switch, server and thin client. A refusal comes through the warm server, and still comes when the
+server is gone."""
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+tmp = Path(tempfile.mkdtemp())
+with socket.socket() as s:
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+env = dict(os.environ, FIELDKIT_HOOKD_DIR=str(tmp / "hookd"), FIELDKIT_HOOKD_PORT=str(port), FIELDKIT_HOOKD_TRACE="1",
+           FIELDKIT_HOOKD_NOSPAWN="1", FIELDKIT_ROOM_DIR=str(tmp / "room"), FIELDKIT_HOG_DIR=str(tmp / "hog"),
+           FIELDKIT_REFUSALS_DIR=str(tmp / "refusals"), HOME=str(tmp), USERPROFILE=str(tmp))
+settings = tmp / "settings.json"
+settings.write_text(json.dumps({"hooks": {"PreToolUse": [{"hooks": [{"command":
+                    f'"{sys.executable}" -m fieldkit.autopilot.toolrouter --hook'}]}]}}), encoding="utf-8")
+subprocess.run([sys.executable, "-m", "fieldkit", "hookd", "on", "--settings", str(settings)], check=True, env=env, cwd=ROOT)
+command = json.loads(settings.read_text(encoding="utf-8"))["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+assert "client.py" in command, command
+client = command.split('"')[3]
+data = json.dumps({"session_id": "e2e", "cwd": str(ROOT), "hook_event_name": "PreToolUse", "tool_name": "Bash",
+                   "tool_input": {"command": "grep -rn needle ."}}).encode()
+
+
+def call():
+    r = subprocess.run([sys.executable, "-S", client, "fieldkit.autopilot.toolrouter", "--hook"], input=data,
+                       capture_output=True, env=env, cwd=ROOT, timeout=60)
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"], r.stderr.decode(errors="replace")
+
+
+server = subprocess.Popen([sys.executable, "-m", "fieldkit.hookd.server"], env=env, cwd=ROOT)
+try:
+    time.sleep(5)
+    verdict, trace = call()
+    assert verdict == "deny" and "hookd: warm" in trace, (verdict, trace)
+finally:
+    server.kill()
+    server.wait()
+verdict, trace = call()
+assert verdict == "deny" and "hookd: cold" in trace, (verdict, trace)
+shutil.rmtree(tmp, ignore_errors=True)
+print("PASS hookd: refused warm, refused cold")

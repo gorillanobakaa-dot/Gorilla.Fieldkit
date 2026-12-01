@@ -46,23 +46,23 @@ def test_a_local_name_wins_and_brings_defaults(tmp_path):
 
 
 def test_fk_prints_the_full_command_before_running_it(monkeypatch, capsys):
-    monkeypatch.setattr(A, "load", lambda: ({"ready": {"run": "doctor --lean", "does": "d"}}, {}))
+    monkeypatch.setattr(A, "load", lambda *a: ({"ready": {"run": "doctor --lean", "does": "d"}}, {}))
     seen = []
     rc = A.main(["ready"], run=lambda argv: seen.append(argv) or type("R", (), {"returncode": 0})())
-    assert rc == 0 and capsys.readouterr().out.startswith("runs: fieldkit doctor --lean")
+    assert rc == 0 and capsys.readouterr().out.startswith("ready = d; doing it now (full command: fieldkit doctor --lean)")
     assert seen[0][1:] == ["-m", "fieldkit", "doctor", "--lean"]
     assert A.main(["ready", "--show"], run=lambda argv: 1 / 0) == 0          # --show never runs
 
 
 def test_unknown_names_and_missing_values_are_said_in_words(monkeypatch, capsys):
-    monkeypatch.setattr(A, "load", lambda: ({"ready": {"run": "doctor --lean", "does": "d"},
+    monkeypatch.setattr(A, "load", lambda *a: ({"ready": {"run": "doctor --lean", "does": "d"},
                                               "mac": {"run": "mac doctor {mac}", "does": "m"}}, {}))
     assert A.main(["redy"]) == 2 and "Did you mean: ready" in capsys.readouterr().out
     assert A.main(["mac"]) == 2 and "needs: mac" in capsys.readouterr().out
 
 
 def test_the_list_and_json_show_every_full_command(monkeypatch, capsys):
-    monkeypatch.setattr(A, "load", lambda: ({"ready": {"run": "doctor --lean", "does": "complete?"}}, {}))
+    monkeypatch.setattr(A, "load_all", lambda *a: ({"ready": {"run": "doctor --lean", "does": "complete?"}}, {}))
     assert A.main([]) == 0 and "fieldkit doctor --lean" in capsys.readouterr().out
     assert A.main(["--json"]) == 0
     assert json.loads(capsys.readouterr().out) == {"ready": {"run": "fieldkit doctor --lean", "does": "complete?"}}

@@ -9,3 +9,5 @@
   swap: ["\"blocking\": kind in BLOCKING", "\"blocking\": False"]
 - file: fieldkit/lifecycle/permanence.py
   swap: ["        if merged:\n            return out", "        if False:\n            return out"]
+- file: fieldkit/lifecycle/permanence.py
+  swap: ["if _common(r) == common)", "if True)"]

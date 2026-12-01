@@ -23,7 +23,7 @@ groups:
     sources: [network/*.py]
   - name: autopilot
     title: Unattended work - the hard lines no session crosses, the runbook runner, the owner's inbox and one-command publish
-    sources: [autopilot/*.py, escalate/*.py]
+    sources: [autopilot/*.py, escalate/*.py, hookd/*.py]
   - name: emerge
     title: Compile jobs like Portage - a recipe per product, content-addressed stages, offload to the other machine, a model only when a stage fails
     sources: [emerge/*.py]
@@ -44,7 +44,7 @@ groups:
     sources: [observe/*.py, appcapture/*.py, modelcatalog/*.py]
   - name: lifecycle
     title: Zero friction - everything that can wait on the owner's click found on every machine, side jobs started headless instead of as session cards, and finished or idle sessions listed with the RAM they hold for archiving
-    sources: [lifecycle/*.py, handoff.py]
+    sources: [lifecycle/*.py, handoff.py, session_review.py, session_selection.py]
   - name: zero
     title: The agent net, the military way - Zero (net control) established with a fencing epoch, a 2IC, check-ins on a lease, roll calls with a fixed sitrep, clocks, an append-only net log
     sources: [zero/*.py]
@@ -117,6 +117,8 @@ groups:
       - accept.py
       - admission.py
       - aliases.py
+      - audit_requests.py
+      - auditall.py
       - buildh/__init__.py
       - buildh/answer.py
       - buildh/cli.py
@@ -148,11 +150,15 @@ groups:
       - buildh/vault.py
       - buildh/worker.py
       - compileonce.py
+      - completion.py
+      - front.py
       - once.py
       - ideas.py
+      - inbox_index.py
       - refusals.py
       - review.py
       - lmstudio.py
+      - man.py
       - metrics.py
       - orchestrate.py
       - orchestrate_session.py
@@ -160,6 +166,7 @@ groups:
       - orchestrate_split.py
       - orchestrate_work.py
       - overhead.py
+      - pager.py
       - testcost.py
       - parity.py
       - parity_goal.py

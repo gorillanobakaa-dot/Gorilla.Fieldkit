@@ -1311,6 +1311,7 @@
    "f": {
     "--for": 1,
     "--help": 0,
+    "--install": 0,
     "--json": 0,
     "--lean": 0,
     "--probe": 0,
@@ -2085,6 +2086,15 @@
     "--offline": 0,
     "--session": 1,
     "--transcript": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "hookd": {
+   "c": [],
+   "f": {
+    "--help": 0,
     "-h": 0
    },
    "open": false,
@@ -5552,6 +5562,94 @@
    "open": false,
    "v": {}
   },
+  "session-review": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "export": {
+     "c": [],
+     "f": {
+      "--chatgpt": 1,
+      "--database": 1,
+      "--help": 0,
+      "--out": 1,
+      "--source": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "find": {
+     "c": [],
+     "f": {
+      "--chatgpt": 1,
+      "--database": 1,
+      "--help": 0,
+      "--source": 1,
+      "--text": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "guide": {
+     "c": [],
+     "f": {
+      "--as-of": 1,
+      "--chatgpt": 1,
+      "--clip": 0,
+      "--database": 1,
+      "--depth": 1,
+      "--help": 0,
+      "--id": 1,
+      "--into": 1,
+      "--json": 0,
+      "--last": 1,
+      "--latest": 0,
+      "--limit": 1,
+      "--name": 1,
+      "--project": 1,
+      "--request": 1,
+      "--since": 1,
+      "--source": 1,
+      "--until": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "select": {
+     "c": [],
+     "f": {
+      "--as-of": 1,
+      "--chatgpt": 1,
+      "--clip": 0,
+      "--database": 1,
+      "--depth": 1,
+      "--help": 0,
+      "--id": 1,
+      "--into": 1,
+      "--json": 0,
+      "--last": 1,
+      "--latest": 0,
+      "--limit": 1,
+      "--name": 1,
+      "--project": 1,
+      "--request": 1,
+      "--since": 1,
+      "--source": 1,
+      "--until": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
+  },
   "sessions": {
    "c": [],
    "f": {
@@ -5631,6 +5729,7 @@
     "gh-release",
     "merge",
     "overlap",
+    "plan",
     "proof",
     "prune",
     "push",
@@ -5652,11 +5751,16 @@
     "--body-file": 1,
     "--fix-local": 0,
     "--help": 0,
+    "--hold": 0,
     "--hotfix": 1,
+    "--job": 1,
     "--json": 0,
     "--message-file": 1,
     "--offline": 0,
+    "--paths": 1,
+    "--release": 1,
     "--repo": 1,
+    "--resume": 1,
     "--scaffold": 0,
     "--tag": 1,
     "--title": 1,

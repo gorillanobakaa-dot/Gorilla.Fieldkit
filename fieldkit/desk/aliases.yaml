@@ -12,15 +12,28 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  # everyday work (I-41)
+  push:         {run: "ship push", does: "send this branch through the checks"}
+  rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  find:         {run: "size find", does: "find files, or lines in a file"}
+  ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
+  release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
+  recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
+  prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
+  review:       {run: "review", does: "answer all that waits for you, once"}
+  inbox:        {run: "inbox", does: "things only you (the owner) can do"}
+  sitrep:       {run: "sitrep", does: "the status report"}
+  audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
+
   # this computer
-  machine:      {run: "doctor --probe", does: "what this computer is and the easiest way to install Fieldkit on it"}
+  machine:      {run: "doctor --probe", does: "what this computer is, easy install"}
   ready:        {run: "doctor --lean", does: "is the small, core install complete?"}
-  needs:        {run: "doctor", does: "everything this computer still needs for every tool, with the line that installs it"}
+  needs:        {run: "doctor", does: "what every tool still needs here"}
   next:         {run: "next", does: "the one next thing to do"}
   tools:        {run: "tools list", does: "every tool Fieldkit knows"}
   sync:         {run: "sync", does: "is this computer in step with GitHub?"}
-  cards:        {run: "cards check", does: "does every tool's card still match its command?"}
-  privacy:      {run: "privacy scan {path=.} --git", does: "anything private in what git would publish?"}
+  cards:        {run: "cards check", does: "do tool cards still match commands?"}
+  privacy:      {run: "privacy scan {path=.} --git", does: "anything private git would publish?"}
   symptom:      {run: "build-harness symptom {words}", does: "describe what you see; get the tool that diagnoses it"}
 
   # the cable link's aliases (link, tell, inbox, listen, relay, same-tools, clock, ...) live on feat/agent-link,

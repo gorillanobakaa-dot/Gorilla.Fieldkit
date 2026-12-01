@@ -1,0 +1,519 @@
+"""`fk inbox` and `fk review` at a person's own terminal: one full-screen index, like aerc, NeoMutt or Alpine (owner, 2026-12-01).
+
+The old numbered prompt only offered approve-all at the end of a list that had scrolled away. Here: newest first, one line
+per item, arrows or j/k, Enter reads one, q/Esc comes back to the same place. Every decision goes through review.apply. What differs between the two callers is a View (InboxView, ReviewView).
+No dependency: msvcrt on Windows, termios/tty elsewhere, plain ANSI drawing. A terminal that cannot draw gets the old
+numbered prompt (usable() says no). Keys and screen are injectable, so CI drives it with fake keys on both systems.
+Item text is written by agents: control characters are removed before it reaches the screen.
+"""
+from __future__ import annotations
+
+import contextlib
+import os
+import re
+import shutil
+import sys
+import textwrap
+import time
+
+MIN_COLUMNS, MIN_ROWS = 40, 10
+ENTER_SCREEN, LEAVE_SCREEN = "\x1b[?1049h\x1b[?25l", "\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l"
+KEYS = ("↑↓ select", "Enter read", "a approve", "f forget", "d done", "Space mark", "A approve all", "q quit")
+VIEW_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "a approve", "f forget", "d done", "q/Esc back")
+RESULT_KEYS = ("↑↓ scroll", "PgUp/PgDn page", "Enter back to the list")
+
+_WINDOWS = {"H": "up", "P": "down", "I": "pgup", "Q": "pgdn", "G": "home", "O": "end"}
+_ANSI = {"[A": "up", "[B": "down", "OA": "up", "OB": "down", "[5~": "pgup", "[6~": "pgdn", "[H": "home", "[F": "end",
+         "OH": "home", "OF": "end", "[1~": "home", "[4~": "end"}
+_SEQUENCE = re.compile(r"\x1b(\[[0-9;]*[A-Za-z~]|O[A-Za-z])|.", re.S)
+_NAMED = {"\r": "enter", "\n": "enter", "\x1b": "esc", "\x03": "quit", "\x04": "quit", "\x08": "backspace",
+          "\x7f": "backspace"}
+
+
+def parse(chunk: str) -> list:
+    """What a Linux terminal sent in one read -> key names. An unknown escape sequence is ignored, never typed."""
+    out = []
+    for m in _SEQUENCE.finditer(chunk):
+        if m.group(1):
+            if m.group(1) in _ANSI:
+                out.append(_ANSI[m.group(1)])
+        else:
+            out.append(_NAMED.get(m.group(0), m.group(0)))
+    return out
+
+
+def windows_key(getwch) -> str:
+    """One key from msvcrt.getwch: arrows and paging arrive as two reads."""
+    c = getwch()
+    if c in ("\x00", "\xe0"):
+        return _WINDOWS.get(getwch(), "")
+    return _NAMED.get(c, c)
+
+
+class Keyboard:
+    """The real keys. A resized window is a key too ("resize"), so the screen is redrawn without a key press (owner,
+    2026-12-01). flush() drops what was typed while a command ran, so it cannot answer the next item."""
+    TICK = 0.2
+
+    def __init__(self, size=None, ready=None, read=None):
+        self.pending = []
+        self.size = size or (lambda: tuple(shutil.get_terminal_size()))
+        self.ready, self.read = ready or self._ready, read or self._read
+        self.seen = self.size()
+
+    def __call__(self) -> str:
+        while not self.pending:
+            now = self.size()
+            if now != self.seen:
+                self.seen = now
+                return "resize"
+            if self.ready(self.TICK):
+                self.pending = self.read()
+        return self.pending.pop(0)
+
+    def _ready(self, timeout) -> bool:
+        if sys.platform == "win32":
+            import msvcrt
+            if not msvcrt.kbhit():
+                time.sleep(timeout)
+            return msvcrt.kbhit()
+        import select
+        return bool(select.select([sys.__stdin__.fileno()], [], [], timeout)[0])
+
+    def _read(self) -> list:
+        if sys.platform == "win32":
+            import msvcrt
+            return [windows_key(msvcrt.getwch)]
+        data = os.read(sys.__stdin__.fileno(), 64)
+        return parse(data.decode("utf-8", "replace")) if data else ["quit"]
+
+    def flush(self):
+        self.pending = []
+        if sys.platform == "win32":
+            import msvcrt
+            while msvcrt.kbhit():
+                msvcrt.getwch()
+        else:
+            import termios
+            termios.tcflush(sys.__stdin__.fileno(), termios.TCIFLUSH)
+
+
+def _windows_vt():
+    """Turn on ANSI processing (conhost needs it asked for). -> a function that puts the old mode back, or None."""
+    import ctypes
+    from ctypes import wintypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.GetStdHandle.restype = wintypes.HANDLE
+    k.GetConsoleMode.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    k.SetConsoleMode.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    handle, mode = k.GetStdHandle(-11), wintypes.DWORD()
+    if not k.GetConsoleMode(handle, ctypes.byref(mode)):
+        return None
+    if not k.SetConsoleMode(handle, mode.value | 0x0001 | 0x0004):
+        return None
+    return lambda: k.SetConsoleMode(handle, mode.value)
+
+
+def usable(stream=None, env=None) -> bool:
+    """True when this terminal can draw the index and give single keys."""
+    stream = sys.__stdout__ if stream is None else stream
+    env = os.environ if env is None else env
+    try:
+        if env.get("FIELDKIT_INBOX_INDEX") == "off" or env.get("TERM") == "dumb":
+            return False
+        if not (stream.isatty() and sys.__stdin__.isatty()):
+            return False
+        size = shutil.get_terminal_size()
+        if size.columns < MIN_COLUMNS or size.lines < MIN_ROWS:
+            return False
+        if sys.platform == "win32":
+            restore = _windows_vt()
+            if restore is None:
+                return False
+            restore()
+        else:
+            import termios
+            termios.tcgetattr(sys.__stdin__.fileno())
+        return True
+    except Exception:  # noqa: BLE001  any doubt: the numbered prompt works everywhere
+        return False
+
+
+@contextlib.contextmanager
+def screen(stream):
+    """The alternate screen and single-key input; the terminal is put back whatever happens."""
+    restore = None
+    try:
+        if sys.platform == "win32":
+            restore = _windows_vt()
+        else:
+            import termios
+            import tty
+            fd = sys.__stdin__.fileno()
+            old = termios.tcgetattr(fd)
+            restore = lambda: termios.tcsetattr(fd, termios.TCSADRAIN, old)  # noqa: E731
+            tty.setcbreak(fd)
+        stream.write(ENTER_SCREEN)
+        stream.flush()
+        yield
+    finally:
+        stream.write(LEAVE_SCREEN)
+        stream.flush()
+        if restore:
+            restore()
+
+
+def clean(text) -> str:
+    return "".join(c if c.isprintable() else " " for c in str(text))
+
+
+class InboxView:
+    """`fk inbox`: the open inbox items, by number."""
+    name, state, actions = "INBOX", "open", ("a", "f", "d")
+    keys, view_keys = KEYS, VIEW_KEYS
+    empty = "INBOX: empty - nothing waits for the owner"
+
+    def entries(self, root):
+        from . import review
+        return sorted((e for e in review.entries(root) if e["type"] == "inbox"), key=lambda e: e["raw"]["n"],
+                      reverse=True)
+
+    def row(self, e):
+        from .autopilot import inbox
+        it = e["raw"]
+        tags = ("[APPROVED, not done] " if it.get("approved") else "") +                ("[at the laptop] " if inbox.at_laptop(it) else "")
+        return f"{it['n']:>3}  {tags}{clean(it.get('title', ''))}"
+
+    def detail(self, e):
+        from .autopilot import inbox
+        return inbox.detail(e["raw"], here=True)
+
+    def confirm(self, entries, running):
+        return f"Approve all {len(entries)}? {running} command(s) will run. Press y or A = YES, any other key = cancel"
+
+
+def _added(e):
+    """Sort key across both stores: the minute it was added, then its number."""
+    raw = e["raw"]
+    number = re.sub(r"\D", "", e["ref"])
+    return str(raw.get("added") or raw.get("date") or "")[:16], e["type"], int(number or 0)
+
+
+class ReviewView(InboxView):
+    """`fk review`: parked ideas and inbox entries together, newest first. p keeps waiting; ideas have no 'done'."""
+    name, state, actions = "REVIEW", "waiting", ("a", "p", "f")
+    keys = ("↑↓ select", "Enter read", "a approve", "p keep", "f forget", "Space mark", "A approve all", "q quit")
+    view_keys = ("↑↓ scroll", "PgUp/PgDn page", "a approve", "p keep", "f forget", "q/Esc back")
+    empty = "REVIEW: empty - nothing waits for the owner"
+
+    def entries(self, root):
+        from . import review
+        return sorted(review.entries(root), key=_added, reverse=True)
+
+    def row(self, e):
+        if e["type"] == "inbox":
+            number = f"{e['raw']['n']:>3}  "
+            return f"{e['ref']:>5}  {super().row(e)[len(number):]}"
+        return f"{e['ref']:>5}  [idea] {clean(e['title'])}"
+
+    def detail(self, e):
+        if e["type"] == "inbox":
+            from .autopilot import inbox
+            return inbox.detail(e["raw"], here=True)
+        return [f"{e['ref']}  {e['title']}", "NEW IDEA (not in the plan until you accept it)", "",
+                "WHAT IT IS", str(e["what"]), "", "IF YOU APPROVE IT", str(e["if_approve"]), "",
+                "IF YOU LEAVE IT", str(e["if_leave"]), "", "press a to approve, p to keep it waiting, f to forget it"]
+
+    def confirm(self, entries, running):
+        rows = sum(e["type"] == "idea" and e["if_approve"].startswith("It becomes a new row") for e in entries)
+        return f"Approve all {len(entries)}? {running} command(s) run, {rows} idea(s) become plan rows. Press y or A = YES, any other key = cancel"
+
+
+class Index:
+    def __init__(self, key, out, root=None, size=None, flush=None, run=None, view=None):
+        self.key, self.out, self.root, self.run = key, out, root, run
+        self.view = view or InboxView()
+        self.size = size or (lambda: tuple(shutil.get_terminal_size()))
+        self.flush = flush or (lambda: None)
+        self.sel = self.top = 0
+        self.marked, self.results, self.log, self.note = set(), [], [], ""
+        self.items = []
+        self.load()
+
+    # -- data
+
+    def load(self):
+        """What waits, newest first. The selection stays on the same item, else on the same row."""
+        was = self.items[self.sel]["ref"] if self.items else None
+        self.items = self.view.entries(self.root)
+        refs = [e["ref"] for e in self.items]
+        self.sel = refs.index(was) if was in refs else min(self.sel, max(0, len(refs) - 1))
+        self.marked &= set(refs)
+
+    def targets(self):
+        return [e for e in self.items if e["ref"] in self.marked] or self.items[self.sel:self.sel + 1]
+
+    def will_run(self, entries):
+        from . import review
+        return [e for e in entries if e["type"] == "inbox" and str(e["command"] or "").strip()
+                and not review.left_to_owner(e["raw"]) and not e["words"]
+                and review.runnable(str(e["command"]).strip())]
+
+    # -- drawing
+
+    def text(self, s):
+        enc = getattr(self.out, "encoding", None) or "utf-8"
+        return s.encode(enc, "replace").decode(enc, "replace")
+
+    def footer(self, keys, width):
+        try:
+            "↑↓·".encode(getattr(self.out, "encoding", None) or "utf-8")
+            sep = " · "
+        except UnicodeEncodeError:
+            keys, sep = [k.replace("↑↓", "Up/Down") for k in keys], " | "
+        rows = []
+        for k in keys:                                  # wrapped, never cut: every key stays on screen
+            if rows and len(rows[-1]) + len(sep) + len(k) < width:
+                rows[-1] += sep + k
+            else:
+                rows.append(k)
+        return rows
+
+    def draw(self, body, foot, wrap=False):
+        _, height = self.size()
+        gap = max(0, height - len(foot) - sum(rows for _, rows, _ in body))
+        styles = {True: "\x1b[7m", "dim": "\x1b[2m"}
+        lines = [(f"{styles[lit]}{self.text(s)}\x1b[0m" if lit else self.text(s)) + "\x1b[K" for s, _, lit in body]
+        lines += ["\x1b[K"] * gap + [self.text(f) + "\x1b[K" for f in foot]
+        # autowrap only where a long command must stay one logical line, so that it copies whole
+        self.out.write("\x1b[?7" + ("h" if wrap else "l") + "\x1b[H" + "\n".join(lines) + "\x1b[J")
+        self.out.flush()
+
+    def draw_list(self):
+        width, height = self.size()
+        foot = self.footer(self.view.keys, width)
+        if self.note:
+            note = self.note[:width - 1]
+            foot = [f"[7m{note}[0m" if getattr(self, "alert", False) else note] + foot
+        room = max(1, height - len(foot) - 2)
+        self.top = max(min(self.top, self.sel), self.sel - room + 1, 0)
+        head = f"{self.view.name}: {len(self.items)} {self.view.state}, newest first" +                (f", {len(self.marked)} marked" if self.marked else "")
+        body = [(head[:width - 1], 1, False), ("", 1, False)]
+        for i in range(self.top, min(self.top + room, len(self.items))):
+            e = self.items[i]
+            row = f"{'>' if i == self.sel else ' '}{'*' if e['ref'] in self.marked else ' '} {self.view.row(e)}"
+            body.append((row[:width - 1], 1, i == self.sel))
+        if not self.items:
+            body.append(("Nothing waits for you. Press q.", 1, False))
+        self.draw(body, foot)
+
+    # -- the scrolled views
+
+    def rows_of(self, line, width):
+        return max(1, (len(line) - 1) // width + 1)
+
+    def page(self, lines, top, keys, dim=()):
+        """Draw `lines` from `top`. -> how many lines fit."""
+        width, height = self.size()
+        foot = self.footer(keys, width)
+        if self.note:
+            note = self.note[:width - 1]
+            foot = [f"[7m{note}[0m" if getattr(self, "alert", False) else note] + foot
+        room, body, used = height - len(foot) - 1, [], 0
+        for line in lines[top:]:
+            rows = self.rows_of(line, width)
+            if body and used + rows > room:
+                break
+            body.append((line, rows, "dim" if line in dim else False))
+            used += rows
+        fit = len(body)
+        if top + fit < len(lines):
+            foot = ["-- more below --"] + foot
+        self.draw(body, foot, wrap=True)
+        return fit
+
+    def wrapped(self, lines, keep=()):
+        """Prose is wrapped at words; a line in `keep` (a command to copy) is left whole."""
+        width = max(20, self.size()[0] - 1)
+        out = []
+        for line in lines:
+            line = clean(line)
+            if len(line) <= width or line in keep:
+                out.append(line)
+            else:
+                out += textwrap.wrap(line, width, break_on_hyphens=False) or [""]
+        return out
+
+    def scroll(self, key, top, fit, total):
+        step = {"up": -1, "k": -1, "down": 1, "j": 1, "pgup": -fit, "b": -fit, "pgdn": fit, " ": fit,
+                "home": -total, "end": total}.get(key, 0)
+        if key == "end":
+            return max(0, total - fit)
+        if step > 0 and top + fit >= total:
+            return top
+        return max(0, min(total - 1, top + step))
+
+    def read(self):
+        """The full item. An action key acts on it; q or Esc goes back to the same place in the list."""
+        e = self.items[self.sel]
+        command = clean(e["command"] or "")
+        top = 0
+        while True:
+            lines = self.wrapped(self.view.detail(e), keep={command})
+            fit = self.page(lines, top, self.view.view_keys)
+            k = self.key()
+            if k in ("q", "Q", "esc", "quit", "backspace"):
+                return
+            if k in self.view.actions:
+                return self.decide(k, [e])
+            top = self.scroll(k, top, fit, len(lines))
+
+    def show_result(self, said, commands, dim=()):
+        top = 0
+        self.flush()
+        while True:
+            lines = self.wrapped(said, keep=commands)
+            fit = self.page(lines, top, RESULT_KEYS, dim)
+            k = self.key()
+            if k in ("q", "Q", "esc", "quit", "enter"):
+                return
+            top = self.scroll(k, top, fit, len(lines))
+
+    # -- decisions
+
+    def ask_words(self, e):
+        words = ""
+        while True:
+            self.note = f"{e['ref']} needs your words, then Enter (Esc cancels): {words}"[-(self.size()[0] - 1):]
+            self.draw_list()
+            k = self.key()
+            if k in ("esc", "quit"):
+                self.note = ""
+                return None
+            if k == "enter":
+                self.note = ""
+                return words.strip() or None
+            if k == "backspace":
+                words = words[:-1]
+            elif len(k) == 1 and k.isprintable():
+                words += k
+
+    def decide(self, action, targets):
+        from . import ideas, review
+        if action == "p":                                           # keep waiting: review.answer changes nothing either
+            self.marked.clear()
+            self.note = "Kept waiting; nothing changed."
+            return
+        words = ""
+        if action == "a" and len(targets) == 1 and targets[0]["words"]:
+            words = self.ask_words(targets[0])
+            if words is None:
+                self.note = "Nothing changed."
+                return
+        said, commands, dim = [], set(), set()
+
+        def say(message):
+            parts = [clean(p) for p in str(message).split("\n")]
+            if not said:
+                self.out.write("\x1b[H\x1b[2J\x1b[?7h")
+            said.extend(parts)
+            self.out.write(self.text("\n".join(parts)) + "\n")      # shown at once: a command may take minutes
+            self.out.flush()
+
+        for shown in targets:
+            ref = shown["ref"]
+            now = next((e for e in self.view.entries(self.root) if e["ref"] == ref), None)
+            if now is None:
+                say(f"{ref} is already closed.")
+                continue
+            if action == "a" and now["command"] != shown["command"]:
+                say(f"{ref} NOT approved: its command changed since you saw it. Read it again.")
+                continue
+            command = clean(now["command"] or "")
+            if command and action != "d":
+                commands.add(command)
+            try:
+                res = review.apply([now], action, words, self.root, say=say, run=self.run)
+            except ideas.Refused as ex:
+                say(f"{ref} not answered: {ex}")
+                continue
+            self.results += res
+            for r in res:
+                if r.get("brief"):
+                    line = clean(f"brief: {r['brief']}")          # apply said it: shown whole, dimmed
+                    commands.add(line)
+                    dim.add(line)
+        self.marked.clear()
+        self.log += said
+        self.load()
+        approved_idea = action == "a" and any(t["type"] == "idea" for t in targets)
+        if approved_idea or any(command and command in line for command in commands for line in said):
+            self.show_result(said, commands, dim)       # what happened, in words, until Enter; or a command to read/copy
+            self.note = ""
+        else:
+            self.flush()
+            self.note = said[0] if len(targets) == 1 and said else f"{len(targets)} item(s) answered; the list is up to date."
+
+    def approve_all(self):
+        everything = list(self.items)
+        self.note = self.view.confirm(everything, len(self.will_run(everything)))
+        self.alert = True                                           # highlighted: the owner missed the plain line
+        self.draw_list()
+        self.flush()
+        answer = self.key()
+        while answer == "resize":
+            self.draw_list()
+            answer = self.key()
+        self.note, self.alert = "", False
+        if answer in ("y", "Y", "A"):
+            self.decide("a", everything)
+        else:
+            self.note = "Nothing changed."
+
+    def loop(self):
+        while True:
+            self.draw_list()
+            k = self.key()
+            if k == "resize":
+                continue
+            self.note = ""
+            if k in ("q", "Q", "esc", "quit"):
+                return self.results
+            if not self.items:
+                continue
+            last, page = len(self.items) - 1, max(1, self.size()[1] - 5)
+            step = {"up": -1, "k": -1, "down": 1, "j": 1, "pgup": -page, "pgdn": page, "home": -last, "end": last}
+            if k in step:
+                self.sel = max(0, min(last, self.sel + step[k]))
+            elif k == "enter":
+                self.read()
+            elif k == " ":
+                self.marked ^= {self.items[self.sel]["ref"]}
+                self.sel = min(last, self.sel + 1)
+            elif k in self.view.actions:
+                self.decide(k, self.targets())
+            elif k == "A":
+                self.approve_all()
+
+
+def run(root=None, say=print, view=None, intro=()) -> list:
+    """The index on the real terminal. The caller has checked that a person sits at it. -> review.apply's results.
+    `intro`: lines the owner reads before the list (what the harness accepted by itself)."""
+    keys, out = Keyboard(), sys.__stdout__
+    index = None
+    try:
+        with screen(out):
+            index = Index(keys, out, root=root, flush=keys.flush, view=view)
+            if intro:
+                index.show_result([clean(x) for x in intro], set())
+            index.loop()
+    except KeyboardInterrupt:
+        pass
+    if index is None:
+        return []
+    for line in [*intro, *index.log]:           # what was decided and any command to copy stay after the screen closes
+        say(line)
+    from . import review
+    review.write_page(root)
+    say(f"{len(index.items)} item(s) still {index.view.state}." if index.items else index.view.empty)
+    return index.results
