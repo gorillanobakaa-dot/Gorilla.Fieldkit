@@ -485,8 +485,7 @@ def review(root=None, ask=input, say=print, now=None):
 
 
 REVIEW_PROMPT = "Your answer [a/p/f/numbers, or both: 1,3 a; ': words' = note; Enter = keep waiting]: "
-INBOX_PROMPT = ("Answer: a = approve all (their commands run now), f = forget all, Enter = keep waiting,
-"
+INBOX_PROMPT = ("Answer: a = approve all (their commands run now), f = forget all, Enter = keep waiting,\n"
                 "1,3 a = approve those numbers, 2 a: note = approve 2 with a note: ")
 NOT_ASKED = "The owner answers these by running `fk inbox` in a terminal."
 
@@ -539,11 +538,9 @@ def answer_inbox(n=None, root=None, ask=input, say=print):
         return []
     _owner_only()
     try:
-        return answer(numbered, "
-" + INBOX_PROMPT, root, ask, say)
+        return answer(numbered, "\n" + INBOX_PROMPT, root, ask, say)
     except (EOFError, KeyboardInterrupt):
-        say("
-Kept waiting.")
+        say("\nKept waiting.")
         return []
 
 

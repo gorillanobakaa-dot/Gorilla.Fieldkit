@@ -169,7 +169,7 @@ JARGON = ((r"\bmandate\b", "mandate = your signed permission file for what agent
           (r"\bDACL\b", "DACL = who may open a file"),
           (r"\bconhost\b", "conhost = the Windows console window"),
           (r"\bEC\b", "EC = the laptop's hardware controller"),
-          (r"(?i)\bcompile mode\b", "Compile mode = fan at full speed"))
+          (r"(?i)\bcompile mode\b", "Compile mode = fan setting, builds"))
 #: words that mean a hand or an eye must be at the machine itself
 AT_LAPTOP = (r"(?i)\bUAC\b|\belevat|\bas admin|\breboot|\brestart the (?:laptop|computer|pc)\b|\bunplug|\bplug (?:it|the|in)\b"
              r"|\bat the (?:laptop|keyboard|machine)\b|\bBIOS\b|\bphysical|\bfingerprint\b|\bsecurity key\b")
@@ -247,7 +247,9 @@ def detail(it):
     for k, step in enumerate(steps(it), 1):
         out += _wrap(step, f"  {k}. ", "     ")
     done_it = "The item is closed as approved" + (" and its command runs." if it.get("command") else "; nothing is run.")
-    out += ["", "IF YOU DO IT", *_wrap(it.get("if_approve") or done_it),
+    own = str(it.get("if_approve") or "")
+    own = "" if "The review runs nothing" in own else own   # the stored default: a typed `a` does run the command
+    out += ["", "IF YOU DO IT", *_wrap(own or done_it),
             "", "IF YOU SKIP IT", *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
     out += (["COPY THIS (one line)", "", it["command"]] if it.get("command") else
             ["NOTHING TO COPY", "  Do what is described above by hand."])
