@@ -1,5 +1,6 @@
 """Row 74: an Antigravity answer that hands the owner a command is sent back once."""
 import json
+import time
 
 import pytest
 
@@ -19,6 +20,6 @@ def test_the_stop_is_sent_back_once(tmp_path):
     path = tmp_path / "transcript.jsonl"
     path.write_text(json.dumps({"type": "PLANNER_RESPONSE", "content": "Please run `git pull`."}) + "\\n",
                     encoding="utf-8")
-    payload = {"conversationId": "c1", "transcriptPath": str(path)}
+    payload = {"conversationId": f"ask-{tmp_path.name}-{time.time_ns()}", "transcriptPath": str(path)}
     assert "RUN IT YOURSELF" in hooks.stop_hook(payload, home=tmp_path)["reason"]
     assert hooks.stop_hook(dict(payload, continuationActive=True), home=tmp_path) == {}
