@@ -1342,16 +1342,17 @@ def cmd_inbox(a):
         else:
             print(f"No item {a.rest[0]}. Copy this:\n  fk inbox")
         return 0
-    print("\n".join(inbox.lines(its)))
     if not a.all and not getattr(a, "json", False):
-        _answer_inbox()
+        _answer_inbox(text=inbox.lines(its))             # the answer path prints the list, page by page
+    else:
+        print("\n".join(inbox.lines(its)))
     return 0
 
 
-def _answer_inbox(n=None):
+def _answer_inbox(n=None, text=None):
     from . import ideas, review
     try:
-        review.answer_inbox(n)
+        review.answer_inbox(n, text=text)
     except (review.Refused, ideas.Refused) as ex:
         print(f"fk inbox: {ex}", file=sys.stderr)
 

@@ -147,6 +147,17 @@ def items(state="open"):
     return out
 
 
+def keep_approved(n, answer=""):
+    """The owner said "I'll do it": the item stays OPEN, marked approved; only `done` closes it."""
+    for p in sorted(INBOX.glob(f"{int(n):04d}-*.json")):
+        it = json.loads(p.read_text(encoding="utf-8"))
+        it.update(approved=True, answer=answer, approved_at=time.strftime("%Y-%m-%d %H:%M:%S"))
+        p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
+        _refresh()
+        return it
+    return None
+
+
 def done(n, note="", approved=None, answer=""):
     for p in INBOX.glob(f"{int(n):04d}-*.json"):
         it = json.loads(p.read_text(encoding="utf-8"))
@@ -213,10 +224,14 @@ def steps(it):
     """-> the plain steps for one item, from what the item has."""
     out = ["Go to the laptop: this cannot be done from elsewhere."] if at_laptop(it) else []
     out.append("Read why it needs you (above).")
-    if it.get("command"):
+    from .. import review
+    if review.left_to_owner(it):
+        out.append("Do it yourself (copy the command below if there is one).")
+        out.append(f"When it is done, run `fk inbox done {it['n']}`. Typing a only marks it APPROVED; it stays open.")
+    elif it.get("command"):
         out.append(f"To do it: in a terminal run `fk inbox show {it['n']}` and type a. The command below then runs.")
     else:
-        out.append(f"Do what is described by hand, then run `fk inbox show {it['n']}` in a terminal and type a.")
+        out.append(f"To answer: run `fk inbox show {it['n']}` in a terminal and type a: your words.")
     out.append("To skip it: press Enter. To drop it for good: type f.")
     return out
 
@@ -232,6 +247,8 @@ def lines(its):
     for it in its:
         again = f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""
         mark = "[at the laptop] " if at_laptop(it) else ""
+        if it.get("approved") and it.get("state") == "open":
+            mark = "[APPROVED, not done] " + mark
         out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
         out += _wrap(_summary(it["why"]), "      ") + [""]
     return out + [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
@@ -246,9 +263,13 @@ def detail(it):
     out += ["WHAT TO DO"]
     for k, step in enumerate(steps(it), 1):
         out += _wrap(step, f"  {k}. ", "     ")
+    from .. import review
     done_it = "The item is closed as approved" + (" and its command runs." if it.get("command") else "; nothing is run.")
+    if review.left_to_owner(it):
+        own_done = "It stays open, marked APPROVED; nothing is run. `fk inbox done N` closes it."
+        done_it = own_done.replace(" N`", f" {it['n']}`")
     own = str(it.get("if_approve") or "")
-    own = "" if "The review runs nothing" in own else own   # the stored default: a typed `a` does run the command
+    own = "" if "The review runs nothing" in own or review.left_to_owner(it) else own   # the stored default: a typed `a` does run the command
     out += ["", "IF YOU DO IT", *_wrap(own or done_it),
             "", "IF YOU SKIP IT", *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
     out += (["COPY THIS (one line)", "", it["command"]] if it.get("command") else
