@@ -28,7 +28,7 @@ pages:
     - args:
       - push
       - --show
-      out: 'push = send this branch to GitHub through the checks (full command: fieldkit ship push)'
+      out: 'push = send this branch through the checks (full command: fieldkit ship push)'
     errors:
     - when: the push is refused
       next: fieldkit ship push --help
@@ -39,7 +39,7 @@ pages:
     - args:
       - rm
       - --show
-      out: 'rm = move files to the Recycle Bin / trash, never a permanent delete (full command: fieldkit size recycle)'
+      out: 'rm = move files to the trash, not delete (full command: fieldkit size recycle)'
     errors:
     - when: a folder that holds files is refused
       next: fk rm --whole-folder FOLDER
@@ -50,14 +50,14 @@ pages:
     - args:
       - find
       - --show
-      out: 'find = find files, or show the lines of a file (full command: fieldkit size find)'
+      out: 'find = find files, or lines in a file (full command: fieldkit size find)'
     - args:
       - find
       - --head
       - '2'
       - notes.txt
-      out: "find = find files, or show the lines of a file; doing it now (full command: fieldkit size find --head\
-        \ 2 notes.txt)\nfile  ~/project/notes.txt\n         1| first line\n         2| second line"
+      out: "find = find files, or lines in a file; doing it now (full command: fieldkit size find --head 2 notes.txt)\n\
+        file  ~/project/notes.txt\n         1| first line\n         2| second line"
     errors:
     - when: gorilla-size is not built here
       next: fieldkit size doctor --install
@@ -68,14 +68,13 @@ pages:
     - args:
       - ci
       - --show
-      out: 'ci = wait for the checks of this branch on GitHub and say if they passed (full command: fieldkit ship
-        ci-wait)'
+      out: 'ci = wait for this branch''s GitHub checks (full command: fieldkit ship ci-wait)'
   release:
     examples:
     - args:
       - release
       - --show
-      out: 'release = publish a release on GitHub, through the checks (full command: fieldkit ship gh-release)'
+      out: 'release = publish a GitHub release, checked (full command: fieldkit ship gh-release)'
   recycle:
     examples:
     - args:
@@ -87,13 +86,13 @@ pages:
     - args:
       - prune
       - --show
-      out: 'prune = remove merged branches on GitHub, the one allowed way (full command: fieldkit ship prune)'
+      out: 'prune = remove merged branches on GitHub (full command: fieldkit ship prune)'
   review:
     examples:
     - args:
       - review
       - --show
-      out: 'review = answer everything that waits for you, once (full command: fieldkit review)'
+      out: 'review = answer all that waits for you, once (full command: fieldkit review)'
   inbox:
     examples:
     - args:
@@ -105,14 +104,13 @@ pages:
     - args:
       - sitrep
       - --show
-      out: 'sitrep = the status report: template, check, gather (full command: fieldkit sitrep)'
+      out: 'sitrep = the status report (full command: fieldkit sitrep)'
   machine:
     examples:
     - args:
       - machine
       - --show
-      out: 'machine = what this computer is and the easiest way to install Fieldkit on it (full command: fieldkit
-        doctor --probe)'
+      out: 'machine = what this computer is, easy install (full command: fieldkit doctor --probe)'
   ready:
     examples:
     - args:
@@ -124,8 +122,7 @@ pages:
     - args:
       - needs
       - --show
-      out: 'needs = everything this computer still needs for every tool, with the line that installs it (full command:
-        fieldkit doctor)'
+      out: 'needs = what every tool still needs here (full command: fieldkit doctor)'
   next:
     examples:
     - args:
@@ -149,14 +146,14 @@ pages:
     - args:
       - cards
       - --show
-      out: 'cards = does every tool''s card still match its command? (full command: fieldkit cards check)'
+      out: 'cards = do tool cards still match commands? (full command: fieldkit cards check)'
   privacy:
     folder: the repository you are about to publish
     examples:
     - args:
       - privacy
       - --show
-      out: 'privacy = anything private in what git would publish? (full command: fieldkit privacy scan . --git)'
+      out: 'privacy = anything private git would publish? (full command: fieldkit privacy scan . --git)'
   symptom:
     examples:
     - args:
