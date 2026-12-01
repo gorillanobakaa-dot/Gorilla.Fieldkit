@@ -18,7 +18,7 @@ def test_only_a_handed_over_command_counts(text, want):
 
 def test_the_stop_is_sent_back_once(tmp_path):
     path = tmp_path / "transcript.jsonl"
-    path.write_text(json.dumps({"type": "PLANNER_RESPONSE", "content": "Please run `git pull`."}) + "\\n",
+    path.write_text(json.dumps({"type": "PLANNER_RESPONSE", "content": "Please run `git pull`."}) + "\n",
                     encoding="utf-8")
     payload = {"conversationId": f"ask-{tmp_path.name}-{time.time_ns()}", "transcriptPath": str(path)}
     assert "RUN IT YOURSELF" in hooks.stop_hook(payload, home=tmp_path)["reason"]
