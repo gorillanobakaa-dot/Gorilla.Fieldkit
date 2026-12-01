@@ -62,7 +62,7 @@ def test_unknown_names_and_missing_values_are_said_in_words(monkeypatch, capsys)
 
 
 def test_the_list_and_json_show_every_full_command(monkeypatch, capsys):
-    monkeypatch.setattr(A, "load", lambda *a: ({"ready": {"run": "doctor --lean", "does": "complete?"}}, {}))
+    monkeypatch.setattr(A, "load_all", lambda *a: ({"ready": {"run": "doctor --lean", "does": "complete?"}}, {}))
     assert A.main([]) == 0 and "fieldkit doctor --lean" in capsys.readouterr().out
     assert A.main(["--json"]) == 0
     assert json.loads(capsys.readouterr().out) == {"ready": {"run": "fieldkit doctor --lean", "does": "complete?"}}
