@@ -61,7 +61,7 @@ def menu(aliases):
     w = max((len(n) for g in _menu().get("groups", []) for n in g["names"]), default=6)
     for g in _menu().get("groups", []):
         out.append(g["title"].upper())
-        for n in g["names"]:
+        for n in [n for n in g["names"] if n in aliases]:        # a name this set does not have is not offered
             e = aliases[n]
             out.append(f"  fk {n:<{w}}  {e['does'][:46]:<46}  = fieldkit {e['run']}")
         out.append("")

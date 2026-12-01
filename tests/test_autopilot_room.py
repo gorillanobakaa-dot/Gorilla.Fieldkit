@@ -311,6 +311,7 @@ def test_hook_riders_are_capped_and_the_injected_bytes_recorded(monkeypatch, cap
     monkeypatch.setattr(rules_song, "hook_log", lambda: log)
     big = "\n".join(f"hog: note {chr(97 + i)} " + "x" * 90 for i in range(26))   # distinct once digits are normalized
     monkeypatch.setattr(room, "_hog", lambda call, event, ctx: big)
+    monkeypatch.setattr(room, "_primer", lambda call, event, ctx: ctx)      # its own, once-a-session block
     monkeypatch.setattr(room, "_net", lambda call, event, ctx: ctx + "\nNET: a message that must arrive")
     call = {"session_id": "cap1", "hook_event_name": "UserPromptSubmit", "prompt": "go"}
     room.hook(io.StringIO(json.dumps(call)))
