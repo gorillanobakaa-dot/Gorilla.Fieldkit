@@ -270,7 +270,7 @@ def test_a_session_whose_ear_is_not_running_is_told_the_line_once(monkeypatch, c
     call that starts it, never headless, never without a household."""
     from fieldkit.peers import link, link_relay
     monkeypatch.setattr(room, "_ear", REAL_EAR)                      # conftest turns it off for every other test
-    for f in ("_net", "_hog", "_rotate", "_plan", "_workflows", "_refusals"):
+    for f in ("_net", "_hog", "_rotate", "_plan", "_workflows", "_refusals", "_primer"):
         monkeypatch.setattr(room, f, lambda call, event, ctx: ctx)
     monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
     monkeypatch.setenv("FIELDKIT_LINK_HOME", str(tmp_path / "link"))
