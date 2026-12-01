@@ -137,3 +137,42 @@ def read_is_safe(tool_input):
             _secret(path) or _secret(os.path.realpath(path)))
     except OSError:
         return False
+
+
+#: the other guards (P18): how their text starts -> (what happened, the one command). DATA. {why}: the guard's own first
+#: sentence; {sid}: this session; {target}: what was refused. A guard not listed keeps its own text.
+GUARDS = [
+    ("GROUND CLAIM", "{why}", FK + ' zero send --to ZERO "may I write {target}?"'),
+    ("CHECKOUT GUARD", "{why}", FK + ' zero send --to ZERO "I need a git change in the main checkout"'),
+    ("SESSION ROTATION STOP (unknown state)", "this session's rotate mark is unreadable, only the handover runs",
+     FK + " rotate check"),
+    ("SESSION ROTATION STOP", "this session is too long, only the handover runs (commit, push, HANDOFF.md)",
+     FK + ' rotate handover --session {sid} --title "continue" --next "read HANDOFF.md"'),
+    ("CIRCUIT BREAKER", "the same call was repeated, stop and do something else",
+     FK + ' rotate handover --session {sid} --title "stuck in a loop" --next "try another way"'),
+    ("ARCHIVE REFUSED (SITREP)", "no checked sitrep was shown in chat, so no archive", FK + " sitrep gather --render"),
+    ("HARD LINE 1", "{why}", FK + " ship push --auto"),
+    ("HARD LINE 2", "{why}", FK + " size recycle {path}"),
+    ("HARD LINE", "{why}", FK + ' inbox add "blocked by {tag}" "a model needs the owner for this"'),
+]
+
+
+def guard_line(why, call=None):
+    """-> the same refusal as one line and one command; the block itself is untouched. Unknown text is returned as is."""
+    call = call or {}
+    for start, what, command in GUARDS:
+        if not why.startswith(start):
+            continue
+        tag = re.match(r"HARD LINE \d|[A-Z][A-Z ]*[A-Z]", why)[0]
+        body = re.sub(r"^[^:]*:\s*", "", why)
+        first = re.split(r"(?<=[\w)])\.\s", body)[0].strip().rstrip(".")
+        target = re.search(r"REFUSED (.+?): ", why)
+        ti = call.get("tool_input") or {}
+        path = _last_path(str(ti.get("command") or ""))
+        if "{path}" in command and not path:
+            path = "PATH"
+        sid = re.sub(r"[^\w-]", "", str(call.get("session_id") or "")) or "SESSION"
+        command = (command.replace("{sid}", sid).replace("{tag}", tag).replace("{path}", path or "")
+                   .replace("{target}", re.sub(r'["`$]', "", target[1] if target else "this file")))
+        return f"{tag}: {what.replace('{why}', first)}. Copy this:{chr(10)}  {command}"
+    return why

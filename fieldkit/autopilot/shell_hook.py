@@ -29,7 +29,8 @@ def verdict(command, cwd=None, tool="Bash"):
     from fieldkit.autopilot import hardlines, toolrouter
     decision, why = hardlines.decide(tool, {"command": command}, cwd=cwd)
     if decision == "deny":
-        return decision, why
+        from fieldkit.autopilot import say
+        return decision, say.guard_line(why, {"tool_input": {"command": command}})
     routed = toolrouter.route(command, cwd or "", tool)
     if routed and routed["route"] in SEARCH_ROUTES:
         return "deny", toolrouter.message(routed, command)
