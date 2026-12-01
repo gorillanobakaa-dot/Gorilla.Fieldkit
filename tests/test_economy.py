@@ -187,10 +187,12 @@ def test_cli_exit_codes(tmp_path, monkeypatch):
             "codex": {
                 "config_paths": {"windows": str(cfg), "linux": str(cfg)},
                 "allowed_models": ["good-model"],
+                "toml_settings": {"model": "good-model"},
             }
         }
     }
     monkeypatch.setattr(core, "load_policy", lambda: pol)
+    monkeypatch.setattr(core, "BACKUP_ROOT", tmp_path / "backups")
     assert ecocli.main(["check", "codex"]) == 3
     assert ecocli.main(["apply", "codex"]) == 0
     assert ecocli.main(["check", "codex"]) == 0
