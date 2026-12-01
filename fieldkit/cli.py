@@ -126,6 +126,7 @@
 Exit codes: 0 fine, 1 error, 2 bad usage, 3 findings (problems, secrets, failed stage).
 """
 import argparse
+from fieldkit import pager
 import os
 import re
 import json
@@ -2503,7 +2504,7 @@ def build_parser():
         ("network", "unified Wi-Fi, routing, router, LAN & offline-watchdog toolkit with human aliases & examples (fieldkit/network)"),
         ("wlan", "human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)"),
         ("show", "quick overview of Wi-Fi radios, active link, routes, profiles, devices, router & watchdog (fieldkit/network)"),
-        ("diagnose", "100% offline Wi-Fi & network diagnostic: radios, air, profile, OS logs, DHCP, NCSI, routes (fieldkit/network)"),
+        ("diagnose", "Fully offline Wi-Fi & network diagnostic: radios, air, profile, OS logs, DHCP, NCSI, routes (fieldkit/network)"),
         ("diag", "short human alias for `fieldkit diagnose`"),
         ("connect", "switch Wi-Fi radio on if needed, join `[to] SSID` (or strongest saved), verify internet (fieldkit/network)"),
         ("join", "human alias for `fieldkit connect`"),
@@ -3322,6 +3323,7 @@ def cmd_thermal(a):
     return 0
 
 
+@pager.limited                                      # one page of output, never --json
 def main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless

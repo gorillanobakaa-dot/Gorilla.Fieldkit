@@ -170,6 +170,15 @@ def listing(aliases):
 
 def main(argv=None, run=fkproc.run):
     argv = list(sys.argv[1:] if argv is None else argv)
+    # `fk NAME` runs a child that limits itself; only fk's own pages are limited here
+    if argv and argv[0] not in MANUAL and argv[0] not in FRONT and not argv[0].startswith("-"):
+        return _main(argv, run)
+    from . import pager
+    with pager.budget(argv):
+        return _main(argv, run)
+
+
+def _main(argv, run):
     if argv and argv[0] in MANUAL:
         from .man import main as man
         return man(argv[1:])

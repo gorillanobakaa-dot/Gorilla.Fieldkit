@@ -265,7 +265,7 @@ aliases:
   cv-init: {does: 'the ''init'' step of fieldkit cv: check a CV against fixed rules', run: cv init}
   cv-render: {does: 'the ''render'' step of fieldkit cv: check a CV against fixed rules', run: cv render}
   diag: {does: short human alias for `fieldkit diagnose`, run: diag}
-  diagnose: {does: 100% offline Wi-Fi & network diagnostic, run: diagnose}
+  diagnose: {does: Fully offline Wi-Fi & network diagnostic, run: diagnose}
   docs: {does: dual-track documentation, run: docs}
   docs-assign: {does: 'the ''assign'' step of fieldkit docs: dual-track documentation', run: docs assign}
   docs-check: {does: 'the ''check'' step of fieldkit docs: dual-track documentation', run: docs check}
