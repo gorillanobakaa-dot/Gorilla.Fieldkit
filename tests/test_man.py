@@ -22,6 +22,15 @@ def test_the_example_prints_what_the_page_says(ex, monkeypatch, tmp_path):
     assert man.run_example(ex["args"]) == ex["out"], "python -m fieldkit.man --record"
 
 
+@pytest.mark.parametrize("word", ["man", "manual", "help"])
+def test_manual_and_help_are_man(word, capsys):
+    assert A.main([word]) == 0
+    index = capsys.readouterr().out
+    assert all(f"fk man {name} " in index for name in A.load()[0])
+    assert A.main([word, "push"]) == 0
+    assert capsys.readouterr().out.startswith("NAME")
+
+
 def test_help_after_a_name_is_the_page_and_an_unknown_command_names_the_next(capsys):
     assert A.main(["push", "--help"]) == 0
     assert "SEE ALSO" in capsys.readouterr().out

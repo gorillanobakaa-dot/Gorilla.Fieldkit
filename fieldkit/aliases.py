@@ -4,7 +4,8 @@
     fk                          every short name, what it does, and the full command
     fk NAME [values] [more]     print "runs: fieldkit ...", then run it; its exit code is fk's
     fk NAME --show              print the full command only
-    fk man NAME                 the manual page (also: fk NAME --help), offline
+    fk man NAME                 the manual page (also: fk NAME --help, fk manual NAME, fk help NAME), offline
+    fk man                      every manual page (also: fk manual, fk help)
     fk --json                   the list as JSON (Gorilla OpenCode reads it to offer the same names as /commands)
 
 Owner, 2026-10-23: "comenzile sunt astronomic de lungi. dureaza mai mult sa le tastezi de mana daca vrei sa lucrezi
@@ -29,6 +30,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / "fieldkit" / "desk" / "aliases.yaml"
 LOCAL = ROOT / "local" / "aliases.yaml"
+MANUAL = ("man", "manual", "help")                 # one command, under the words a person tries
 SLOT = re.compile(r"\{(\w+)(?:=([^}]*))?\}")
 
 
@@ -70,7 +72,7 @@ def listing(aliases):
 
 def main(argv=None, run=fkproc.run):
     argv = list(sys.argv[1:] if argv is None else argv)
-    if argv[:1] == ["man"]:
+    if argv and argv[0] in MANUAL:
         from .man import main as man
         return man(argv[1:])
     aliases, defaults = load()
