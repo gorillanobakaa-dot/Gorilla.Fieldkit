@@ -320,6 +320,15 @@ def _resolv_conf_dns() -> list[str]:
         return []
 
 
+def _sysfs_read(path: str) -> str:
+    """A /sys file's text, or "" when it is absent or unreadable (speed on a down link raises EINVAL)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
+
+
 def _linux_interfaces() -> list[Iface]:
     out: list[Iface] = []
     ip_bin = find_tool("ip")
@@ -357,7 +366,7 @@ def _linux_interfaces() -> list[Iface]:
     for idx, name in enumerate(names, 1):
         if name == "lo" or name.startswith(("docker", "veth", "br-", "virbr", "sit")):
             continue
-        rd = lambda f, _n=name: open(f"/sys/class/net/{_n}/{f}", encoding="utf-8", errors="replace").read().strip() if os.path.isfile(f"/sys/class/net/{_n}/{f}") else ""
+        rd = lambda f, _n=name: _sysfs_read(f"/sys/class/net/{_n}/{f}")
         wireless = os.path.isdir(f"/sys/class/net/{name}/wireless") or os.path.exists(f"/sys/class/net/{name}/phy80211")
         st_raw = rd("operstate")
         status = "Up" if st_raw == "up" else ("Disconnected" if st_raw in ("down", "dormant", "unknown") else st_raw)
