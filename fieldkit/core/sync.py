@@ -17,6 +17,13 @@ Residual: GitHub itself could forge both the commit and its check runs; signed c
 GitHub would close that, and are not set up. Private files (local/, memory) are not in git and still travel by
 catchup.
 
+I-45 (HARNESS-PLAN, owner-approved): the primary checkout of this Fieldkit is held DETACHED at origin/main, so it
+tracks no upstream and was never updated. Detached AND primary (.git is a folder) is compared with origin/main and
+moved under the same rules (clean tree, no commit of its own, green CI) by `git checkout --detach`; a checked-out
+branch is never switched, and the checkout guard on agents' own git commands is unchanged. pip install -e is re-run
+only when the packaging files changed AND this tree is the one the `fieldkit` command is installed from.
+`fieldkit update` is `sync --apply`; the room hook starts it once per session in the background (auto_update).
+
     fieldkit sync [--apply] [--repo DIR ...]     report, or take the verified upstream commits (exit 3 when not in sync)
                                                  and install the agent skills of this checkout (an "agent skills" row)
 
@@ -25,13 +32,18 @@ words: 2026-10-28 a wait matched "IN SYNC" inside "NOT IN SYNC". The summary lin
 and no text this tool prints for a row not in sync contains "IN SYNC" or "IN-SYNC".
 """
 import json
+import os
 import subprocess
+import sys
+import time
 from fieldkit import proc as fkproc
 from pathlib import Path
 
 from . import ghhidden
 
 ROOT = Path(__file__).resolve().parents[2]
+MAIN = "origin/main"
+PACKAGING = ("pyproject.toml", "setup.py", "setup.cfg")
 NEED_OS = ("windows", "ubuntu")
 # A repository whose job names do not say the system: which job proves which one, as data (plan P14, idea I-11)
 OS_JOBS_FILE = Path(__file__).resolve().parents[1] / "method" / "ci_os_jobs.yaml"
@@ -117,6 +129,9 @@ def state(repo, fetch=True):
         _git(repo, "fetch", "--quiet", "origin")
     row["branch"] = _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
     up = _git(repo, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", check=False)
+    if (not up and row["branch"] == "HEAD" and primary(repo)
+            and _git(repo, "rev-parse", "--verify", "-q", MAIN, check=False)):
+        up, row["detached"] = MAIN, True
     if not up:
         row["verdict"], row["why"] = "NO-UPSTREAM", f"{row['branch']} tracks no remote branch"
         return row
@@ -124,7 +139,9 @@ def state(repo, fetch=True):
     ahead, behind = (int(x) for x in _git(repo, "rev-list", "--left-right", "--count", f"HEAD...{up}").split())
     row.update(ahead=ahead, behind=behind, dirty=bool(_git(repo, "status", "--porcelain", "--untracked-files=no")),
                upstream_sha=_git(repo, "rev-parse", up))
-    if ahead and behind:
+    if ahead and row.get("detached"):
+        row["verdict"], row["why"] = "DIVERGED", f"detached HEAD has {ahead} commit(s) {MAIN} lacks: left alone"
+    elif ahead and behind:
         row["verdict"], row["why"] = "DIVERGED", f"{ahead} local and {behind} upstream commits: a person merges this"
     elif behind:
         row["verdict"], row["why"] = "BEHIND", f"{behind} upstream commit(s) to take"
@@ -135,7 +152,7 @@ def state(repo, fetch=True):
         row["verdict"], row["why"], row["ok"] = "IN-SYNC", f"{row['branch']} = {up}", True
     # the other machine may push to the default branch while this one works on a feature branch: its tools would
     # never arrive here. Not merged by this tool (a person merges); reported, and the row is not in sync.
-    default = _git(repo, "rev-parse", "--abbrev-ref", "origin/HEAD", check=False)
+    default = "" if row.get("detached") else _git(repo, "rev-parse", "--abbrev-ref", "origin/HEAD", check=False)
     if default and default != up:
         missing = int(_git(repo, "rev-list", "--count", f"HEAD..{default}"))
         row["behind_default"] = missing
@@ -178,7 +195,17 @@ def apply(row, ci=ci_green):
     if held:
         row["why"] += f"; refused: {held}; the build reads it, sync again when it ends"
         return row
-    _git(row["repo"], "merge", "--ff-only", "--quiet", target)
+    old = _git(row["repo"], "rev-parse", "HEAD")
+    if row.get("detached"):
+        # asked again now: a branch checked out or a commit made since state() read it stays untouched
+        if _git(row["repo"], "rev-parse", "--abbrev-ref", "HEAD") != "HEAD" or int(
+                _git(row["repo"], "rev-list", "--count", f"{target}..HEAD")):
+            row["why"] += "; refused: the checkout changed while CI was read"
+            return row
+        _git(row["repo"], "checkout", "--detach", "--quiet", target)
+    else:
+        _git(row["repo"], "merge", "--ff-only", "--quiet", target)
+    pip_ok, pip = reinstall(row["repo"], old, target)
     from ..pycache.core import warm_background
     warm_background(row["repo"])               # P9: new sources after a pull: compile them now, not in the next hook
     left = int(_git(row["repo"], "rev-list", "--count", f"HEAD..{row['upstream']}"))
@@ -189,7 +216,64 @@ def apply(row, ci=ci_green):
         row.update(verdict="TAKEN-PART", ok=False, behind=left, taken_sha=target,
                    why=f"fast-forwarded {took} commit(s) to {target[:10]}, the newest green; stayed {left} commit(s) "
                        f"behind the tip: {skipped[0]}; {ev}")
+    if pip:
+        row["why"] += f"; {pip}"
+        row["ok"] = row["ok"] and pip_ok
     return row
+
+
+def primary(repo):
+    """The main checkout (its .git is a folder), not a linked worktree."""
+    return (Path(repo) / ".git").is_dir()
+
+
+def main_checkout(tree=ROOT):
+    """-> the primary checkout `tree` belongs to (itself, or the one a linked worktree points into), else None."""
+    dot = Path(tree) / ".git"
+    if dot.is_dir():
+        return Path(tree)
+    try:
+        gitdir = dot.read_text(encoding="utf-8").split("gitdir:", 1)[1].strip()
+    except (OSError, IndexError):
+        return None
+    p = (Path(tree) / gitdir).resolve()                   # <main>/.git/worktrees/NAME
+    return p.parents[2] if p.parent.name == "worktrees" and p.parents[1].name == ".git" else None
+
+
+def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
+    """pip install --no-deps -e, only when packaging changed old..new and the command is installed from `repo`.
+    -> (ok, text); text is "" when nothing had to run."""
+    if not _git(repo, "diff", "--name-only", old, new, "--", *PACKAGING):
+        return True, ""
+    from . import installed
+    tree = installed_from if installed_from is not None else installed.locate()
+    if not tree or Path(tree).resolve() != Path(repo).resolve():
+        return True, ""
+    r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(repo)], capture_output=True,
+            text=True, timeout=600)
+    if r.returncode:
+        return False, f"pip install -e FAILED: {(r.stderr or '').strip()[-120:]}"
+    return True, "pip install -e re-run (packaging changed)"
+
+
+def auto_update(now=None, spawn=fkproc.Popen, home=None, every=600):
+    """Start `fieldkit sync --apply` in the background (never waited for: a hook must stay fast), at most once per
+    `every` seconds; output goes to ~/.fieldkit/update.log. -> True when started."""
+    if os.environ.get("FIELDKIT_AUTO_UPDATE") == "off" or os.environ.get("FIELDKIT_AUTOPILOT") == "1":
+        return False
+    folder = Path(home or Path.home() / ".fieldkit")
+    log = folder / "update.log"
+    now = time.time() if now is None else now
+    if log.exists() and now - log.stat().st_mtime < every:
+        return False
+    folder.mkdir(parents=True, exist_ok=True)
+    exe = sys.executable.replace("pythonw", "python")
+    with open(log, "w", encoding="utf-8") as out:
+        out.write("fieldkit update (sync --apply), started by the session hook\n")
+        out.flush()
+        spawn([exe, "-m", "fieldkit", "sync", "--apply"], stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+              cwd=str(Path.home()))
+    return True
 
 
 def repos(extra=()):
@@ -200,6 +284,7 @@ def repos(extra=()):
     except Exception:  # noqa: BLE001 - no local settings: Fieldkit alone
         pass
     out += [Path(p) for p in extra]
+    out += [p for p in [main_checkout(ROOT)] if p]          # run from the installed worktree: the main checkout too
     seen, uniq = set(), []
     for p in out:
         k = str(p.resolve())
@@ -264,9 +349,12 @@ def run(do_apply=False, extra=(), fetch=True):
     try:                                              # the copy the `fieldkit` command runs (detached worktree)
         from . import installed
         tree = installed.locate()
-        if tree and Path(tree).resolve() != ROOT.resolve() and (Path(tree) / ".git").exists():
+        # a linked worktree only (a primary checkout is a row above, and is never detached off its branch)
+        if tree and (Path(tree) / ".git").is_file():
             r = installed.sync(tree, fetch=fetch) if do_apply else installed.inspect(tree, fetch=fetch)
             ok = r.get("ok", r["verdict"] == "OK") if do_apply else r["verdict"] == "OK"
+            rows = [x for x in rows if x.get("verdict") != "NO-UPSTREAM"
+                    or Path(x["repo"]).resolve() != Path(tree).resolve()]
             rows.append({"repo": str(tree), "ok": ok, "verdict": "LEVEL" if ok else r["verdict"], "why": r["why"]})
     except Exception as e:  # noqa: BLE001 - informational row, never a crash
         rows.append({"repo": "installed copy", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})

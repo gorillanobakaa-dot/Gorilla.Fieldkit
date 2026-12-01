@@ -32,6 +32,8 @@ aliases:
   next:         {run: "next", does: "the one next thing to do"}
   tools:        {run: "tools list", does: "every tool Fieldkit knows"}
   sync:         {run: "sync", does: "is this computer in step with GitHub?"}
+  update:       {run: "sync --apply", does: "update Fieldkit on this computer to what CI proved"}
+  updates:      {run: "update", does: "what on this machine is behind what was published"}
   cards:        {run: "cards check", does: "do tool cards still match commands?"}
   privacy:      {run: "privacy scan {path=.} --git", does: "anything private git would publish?"}
   symptom:      {run: "build-harness symptom {words}", does: "describe what you see; get the tool that diagnoses it"}

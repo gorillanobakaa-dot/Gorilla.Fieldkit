@@ -141,6 +141,18 @@ pages:
       - sync
       - --show
       out: 'sync = is this computer in step with GitHub? (full command: fieldkit sync)'
+  update:
+    examples:
+    - args:
+      - update
+      - --show
+      out: 'update = update Fieldkit on this computer to what CI proved (full command: fieldkit sync --apply)'
+  updates:
+    examples:
+    - args:
+      - updates
+      - --show
+      out: 'updates = what on this machine is behind what was published (full command: fieldkit update)'
   cards:
     examples:
     - args:
