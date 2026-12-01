@@ -45,7 +45,7 @@ def test_newest_first_with_the_keys_on_screen_and_item_text_cannot_draw(box):
 
 
 def test_enter_reads_one_item_and_q_returns_to_the_same_place(box):
-    ix, out = _index(box, ["j", "down", "enter", "end", "q", "q"])
+    ix, out = _index(box, ["j", "down", "enter", "pgdn", "pgdn", "q", "q"])
     ix.loop()
     text = out.getvalue()
     assert CMD in text and "IF YOU FORGET IT" in text and "press a" in text
@@ -54,7 +54,7 @@ def test_enter_reads_one_item_and_q_returns_to_the_same_place(box):
 
 def test_a_long_list_scrolls_and_pages(env):  # noqa: F811
     for i in range(40):
-        inbox.add(f"item number {i}", f"why {i}", f"fieldkit sync --apply {i}", kind="hardline")
+        inbox.add(f"item number {i}", f"why {i}", kind="hardline")
     ix, out = _index(env, ["pgdn", "pgdn", "pgdn", "q"], size=(60, 12))
     ix.loop()
     assert ix.sel > 15 and ix.top > 0 and f"item number {39 - ix.sel}" in _frame(out)

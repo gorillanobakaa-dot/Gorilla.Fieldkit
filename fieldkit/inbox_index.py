@@ -323,6 +323,8 @@ class Index:
     def scroll(self, key, top, fit, total):
         step = {"up": -1, "k": -1, "down": 1, "j": 1, "pgup": -fit, "b": -fit, "pgdn": fit, " ": fit,
                 "home": -total, "end": total}.get(key, 0)
+        if key == "end":
+            return max(0, total - fit)
         if step > 0 and top + fit >= total:
             return top
         return max(0, min(total - 1, top + step))
