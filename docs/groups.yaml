@@ -148,11 +148,13 @@ groups:
       - buildh/vault.py
       - buildh/worker.py
       - compileonce.py
+      - completion.py
       - once.py
       - ideas.py
       - refusals.py
       - review.py
       - lmstudio.py
+      - man.py
       - metrics.py
       - orchestrate.py
       - orchestrate_session.py

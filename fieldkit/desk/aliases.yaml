@@ -12,6 +12,13 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  # everyday work (I-41)
+  push:         {run: "ship push", does: "send this branch to GitHub through the checks"}
+  rm:           {run: "size recycle", does: "move files to the Recycle Bin / trash, never a permanent delete"}
+  find:         {run: "size find", does: "find files, or show the lines of a file"}
+  inbox:        {run: "inbox", does: "what waits for the owner"}
+  sitrep:       {run: "sitrep", does: "the status report: template, check, gather"}
+
   # this computer
   machine:      {run: "doctor --probe", does: "what this computer is and the easiest way to install Fieldkit on it"}
   ready:        {run: "doctor --lean", does: "is the small, core install complete?"}
