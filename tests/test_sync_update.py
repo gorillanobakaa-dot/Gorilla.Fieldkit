@@ -88,3 +88,20 @@ def test_auto_update_starts_once(tmp_path, monkeypatch):
     assert sync.auto_update(spawn=spawn, home=tmp_path) is True
     assert sync.auto_update(spawn=spawn, home=tmp_path) is False
     assert len(calls) == 1 and calls[0][-2:] == ["sync", "--apply"]
+
+
+def test_card_file_is_parsed_once_per_content(tmp_path, monkeypatch):
+    import importlib.util
+    from pathlib import Path
+
+    import yaml
+    spec = importlib.util.spec_from_file_location("install_skills", Path(sync.ROOT) / "install_skills.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    calls, real = [], yaml.safe_load
+    monkeypatch.setattr(yaml, "safe_load", lambda text: calls.append(1) or real(text))
+    card = tmp_path / "tools.yaml"
+    card.write_text("tools: []", encoding="utf-8")
+    assert mod._parsed(card) == mod._parsed(card) == {"tools": []} and len(calls) == 1
+    card.write_text("tools: [1]", encoding="utf-8")
+    assert mod._parsed(card) == {"tools": [1]} and len(calls) == 2
