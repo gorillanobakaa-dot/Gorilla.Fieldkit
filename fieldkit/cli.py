@@ -195,13 +195,25 @@ def cmd_doctor(a):
         return 0 if r["ready_to_install"] else 3
     if getattr(a, "install", False):
         from . import completion
-        return completion.install()
+        from .core import editable
+        repaired = editable.repair()
+        return completion.install() or repaired
     way = None if doctor.git_state() == "real" else "zip"
     r = doctor.check(a.pipeline, lean=getattr(a, "lean", False), way=way)
     if not getattr(a, "lean", False):
         r = _with_session_tags(r)
+    r = _with_command_check(r)
     _emit(r, a.json, lambda d: print("\n".join(doctor.lines(d))))
     return 0 if r["ok"] else 3
+
+
+def _with_command_check(r, check=None):
+    """doctor's row when the installed `fk` runs other code than this checkout (core/editable.py); none when fine."""
+    from .core import editable
+    row = (check or editable.stale)()
+    if row is None:
+        return r
+    return dict(r, rows=r["rows"] + [row], ok=False, next=row["install"])
 
 
 def _with_session_tags(r, check=None):
