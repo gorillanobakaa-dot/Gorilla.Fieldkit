@@ -124,6 +124,19 @@ def status(repo, job, root=None, run=fkproc.run):
             "next": nxt, "record": str(path)}
 
 
+def resume(repo, job, root=None, run=fkproc.run):
+    """-> (go, status): go only when the next step of this job is `ship push --auto` on the checked out branch (a commit
+    waits for its push or its PR). Merged, not committed, waiting for CI, another branch or unreadable evidence: stop
+    and say so. It reads only; the caller's push goes through the same gate as any push (increment 4, I-39)."""
+    s = status(repo, job, root, run)
+    if not s["ok"] or s["state"] not in ("committed", "pushed"):
+        return False, s
+    here = git(repo, "branch", "--show-current").stdout.strip()
+    if here != s["branch"]:
+        return False, dict(s, ok=False, next=f"git switch {s['branch']}, then run the same command")
+    return True, s
+
+
 def lines(d):
     out = [f"SHIP JOB {d.get('job')}: {d.get('state')}" + (f" (finish: {d['finish']})" if d.get("finish") else "")]
     out += [f"  {k}: {v}" for k, v in (d.get("evidence") or {}).items()]
