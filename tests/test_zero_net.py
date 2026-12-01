@@ -1030,3 +1030,32 @@ def test_an_ended_hook_session_is_folded_not_listed_as_missing():
     assert "1 ENDED" in text and "cccccccc" not in text and "0 MISSING" in text
     out = net._net_line({"session_id": "aaaaaaaa"}, "UserPromptSubmit", now=late)
     assert "cccccccc" not in out
+
+
+def test_net_message_stamps_sent_time_and_wakes_only_claude_recipients(monkeypatch):
+    import re
+
+    opened()
+    wakes = []
+    monkeypatch.setattr(
+        net,
+        "wake_claude_session",
+        lambda e, n, st=None, now=None: wakes.append((e["to"], e["id"])) or {"ok": True, "wake": f"WAKE {e['to']} {e['id']}"},
+    )
+
+    # (1) delivered text contains 'sent HH:MM' and 'min ago'
+    sent_ts = T0
+    delivered_ts = T0 + 31 * 60
+    r_claude = net.send(ZERO, "hello claude", to=TWO, channels=[FakeChannel()], now=sent_ts)
+    assert r_claude["entry"].get("sent_at")
+    line = ch.human(r_claude["entry"], net.load_net(), now=delivered_ts)
+    assert re.search(r"NET MESSAGE M-[0-9a-f]+ sent \d{2}:\d{2} \(31 min ago\) from ", line), line
+    hook_out = net.hook_line(hook_call("bbbbbbbb-1"), "UserPromptSubmit", now=delivered_ts)
+    assert "31 min ago)" in hook_out and re.search(r"sent \d{2}:\d{2} \(31 min ago\)", hook_out)
+
+    # (2) send to claude:... calls wake once
+    assert len(wakes) == 1 and wakes[0][0] == TWO
+
+    # (3) send to antigravity:... does NOT call wake
+    net.send(ZERO, "hello agy", to=f"antigravity:worker1@{HOST}", channels=[FakeChannel()], now=sent_ts + 1)
+    assert len(wakes) == 1
