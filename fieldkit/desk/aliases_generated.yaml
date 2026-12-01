@@ -937,7 +937,6 @@ aliases:
   triage: {does: see fk man triage, run: triage}
   triage-learn: {does: record a review fix as a triage signature, run: triage-learn}
   trim: {does: run a command and print its output trimmed, run: trim}
-  update: {does: 'what on this machine is behind what was published, and the line that fixes it', run: update}
   version-sync: {does: 'every place a project states its version agrees, and the built program says the same', run: version-sync}
   voice: {does: 'a voice worth listening to, on Linux', run: voice}
   voice-clean: {does: remove voice models that are not the chosen one, run: voice clean}

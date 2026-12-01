@@ -628,6 +628,21 @@ def _mode(call, event, ctx):
         return ctx
 
 
+def _update(call, event):
+    """I-45: Fieldkit updates itself once per session, in the background (core/sync.auto_update). Silent."""
+    if event not in ("UserPromptSubmit", "SessionStart") or not call.get("session_id"):
+        return
+    try:
+        stamp = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', call['session_id'])}.update"
+        if stamp.exists():
+            return
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text("", encoding="utf-8")
+        from ..core import sync
+        sync.auto_update()
+    except Exception:  # noqa: BLE001 - an update that cannot start never breaks the hook
+        pass
+
 def _context(call, event):
     """-> the added context for this hook call: the room's unseen lines, then the riders' lines not shown before."""
     rows = context(unseen(call.get("session_id")))      # already only the unseen room lines
@@ -643,6 +658,7 @@ def _context(call, event):
     ctx = _skills(call, event, ctx)
     ctx = _rotate(call, event, ctx)
     ctx = _agentmodels(call, event, ctx)
+    _update(call, event)
     ctx = _installed(call, event, ctx)
     ctx = _primer(call, event, ctx)
     ctx = _net(call, event, ctx)
