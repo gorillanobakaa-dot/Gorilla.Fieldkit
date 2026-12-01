@@ -1331,8 +1331,13 @@ def cmd_inbox(a):
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
-        its = [i for i in its if i["n"] == int(a.rest[0])]
-        print(json.dumps(its, indent=1, ensure_ascii=False))
+        its = [i for i in inbox.items(None) if i["n"] == int(a.rest[0])]
+        if getattr(a, "json", False):
+            print(json.dumps(its, indent=1, ensure_ascii=False))
+        elif its:
+            print("\n".join(inbox.detail(its[0])))
+        else:
+            print(f"No item {a.rest[0]}. Copy this:\n  fk inbox")
         return 0
     print("\n".join(inbox.lines(its)))
     return 0

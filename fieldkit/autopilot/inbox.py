@@ -14,6 +14,8 @@ runs the privacy checks, and pushes only after the owner types yes at a real ter
 """
 import json
 import re
+import shutil
+import textwrap
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -167,21 +169,41 @@ JARGON = ((r"\bmandate\b", "mandate = your signed permission file for what agent
 KINDS = {"hardline": "only you may do this"}
 
 
+def _width():
+    return max(40, min(shutil.get_terminal_size((80, 24)).columns, 80) - 1)
+
+
+def _wrap(text, first="  ", rest=None):
+    return textwrap.wrap(" ".join(str(text).split()), _width(), initial_indent=first,
+                         subsequent_indent=first if rest is None else rest, break_long_words=False,
+                         break_on_hyphens=False) or [first.rstrip()]
+
+
 def lines(its):
+    """The list: one short entry per item. Everything else is one item at a time (detail)."""
     if not its:
         return ["INBOX: empty - nothing waits for the owner"]
-    out = [f"INBOX: {len(its)} item(s) wait for the owner"]
+    out = [f"INBOX: {len(its)} item(s) wait for you"]
     for it in its:
-        out.append(f"  [{it['n']}] WHAT: {it['title']}"
-                   + (f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""))
-        out.append(f"      WHY YOU ({KINDS.get(it['kind'], it['kind'])}): {it['why'][:300]}")
-        out.append(f"      COPY THIS: {it['command']}" if it.get("command") else
-                   "      NOTHING TO COPY: do what is described above by hand")
-        text = f"{it['title']} {it['why'][:300]}"
-        words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
-        if words:
-            out.append(f"      WORDS: {'; '.join(words)}")
-    return out
+        again = f"  (x{it['repeats']}, last {it.get('last')})" if int(it.get("repeats") or 1) > 1 else ""
+        out += _wrap(it["title"] + again, f"  {it['n']:>4}  ", " " * 8)
+    return out + ["", f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
+
+
+def detail(it):
+    """One item, in parts with a blank line between them; the command is alone and unwrapped, so it pastes whole."""
+    out = [f"ITEM {it['n']}", *_wrap(it["title"]), "",
+           f"WHY IT NEEDS YOU ({KINDS.get(it['kind'], it['kind'])})"]
+    for sentence in re.split(r"(?<=[.;]) +", " ".join(it["why"].split())):
+        out += _wrap(sentence, "  - ", "    ")
+    out.append("")
+    out += (["COPY THIS (one line)", "", it["command"]] if it.get("command") else
+            ["NOTHING TO COPY", "  Do what is described above by hand."])
+    text = f"{it['title']} {it['why']} {it.get('command') or ''}"
+    words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
+    if words:
+        out += ["", "WORDS"] + [row for meaning in words for row in _wrap(meaning)]
+    return out + ["", "WHEN IT IS DONE", f"  fk inbox done {it['n']}"]
 
 
 def _git(repo, *a):
