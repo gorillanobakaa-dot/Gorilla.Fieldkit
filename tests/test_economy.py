@@ -196,3 +196,14 @@ def test_cli_exit_codes(tmp_path, monkeypatch):
     assert ecocli.main(["check", "codex"]) == 3
     assert ecocli.main(["apply", "codex"]) == 0
     assert ecocli.main(["check", "codex"]) == 0
+
+
+def test_apply_codex_switches_a_disallowed_model_to_the_first_allowed(tmp_path):
+    from fieldkit.economy import core
+    cfg = tmp_path / "config.toml"
+    cfg.write_text('model = "gpt-6.2-astra"
+', encoding="utf-8")
+    policy = {"agents": {"codex": {"config_paths": {"windows": str(cfg), "linux": str(cfg)},
+                                   "allowed_models": ["gpt-5.6-luna"], "toml_settings": {}}}}
+    core.apply_agent("codex", policy, backup_root=tmp_path / "bk")
+    assert 'model = "gpt-5.6-luna"' in cfg.read_text(encoding="utf-8")

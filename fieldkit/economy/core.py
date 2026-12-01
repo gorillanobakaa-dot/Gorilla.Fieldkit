@@ -186,6 +186,9 @@ def apply_agent(agent: str, policy: dict[str, Any] | None = None, backup_root: P
 
     if cfg_path.suffix == ".toml":
         updates = dict(cfg.get("toml_settings") or {})
+        allowed = cfg.get("allowed_models") or []
+        if allowed and tomllib.loads(raw_text).get("model") not in allowed:
+            updates["model"] = allowed[0]       # top-level `model = "..."` in config.toml is Codex's default model
         if not updates:
             return {"agent": agent, "ok": True, "status": "SKIP", "detail": "No toml_settings to apply"}
         new_text = _update_toml_top_level(raw_text, updates)
