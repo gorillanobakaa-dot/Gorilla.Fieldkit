@@ -117,6 +117,8 @@ groups:
       - accept.py
       - admission.py
       - aliases.py
+      - audit_requests.py
+      - auditall.py
       - buildh/__init__.py
       - buildh/answer.py
       - buildh/cli.py

@@ -18,6 +18,7 @@ aliases:
   find:         {run: "size find", does: "find files, or show the lines of a file"}
   inbox:        {run: "inbox", does: "what waits for the owner"}
   sitrep:       {run: "sitrep", does: "the status report: template, check, gather"}
+  audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
 
   # this computer
   machine:      {run: "doctor --probe", does: "what this computer is and the easiest way to install Fieldkit on it"}
