@@ -11,5 +11,5 @@ from fieldkit.method import shipjob
 ])
 def test_resume_goes_only_to_a_missing_push_or_pr(state, ok, branch, go, monkeypatch):
     monkeypatch.setattr(shipjob, "status", lambda *a: {"ok": ok, "state": state, "branch": "g/x", "next": "n"})
-    monkeypatch.setattr(shipjob, "git", lambda *a: type("R", (), {"stdout": branch + "\\n"})())
+    monkeypatch.setattr(shipjob, "git", lambda *a: type("R", (), {"stdout": branch + "\n"})())
     assert shipjob.resume(".", "job")[0] is go
