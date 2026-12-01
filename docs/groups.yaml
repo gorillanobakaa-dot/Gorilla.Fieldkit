@@ -154,6 +154,7 @@ groups:
       - front.py
       - once.py
       - ideas.py
+      - inbox_index.py
       - refusals.py
       - review.py
       - lmstudio.py

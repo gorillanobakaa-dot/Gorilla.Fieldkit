@@ -461,7 +461,7 @@ def run_approved(raw, say=print, run=None):
 
 
 def apply(chosen, action, words, root=None, now=None, say=print, run=None):
-    """Record one action ('a' or 'f') on the chosen entries. -> [result dicts]."""
+    """Record one action ('a', 'f', or 'd' = done, inbox only) on the chosen entries. -> [result dicts]."""
     res = []
     ib = _inbox()
     idea_ids = [e["raw"]["id"] for e in chosen if e["type"] == "idea"]
@@ -475,6 +475,11 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
             continue
         n = e["raw"]["n"]
         ran = None
+        if action == "d":
+            ib.done(n, "done by the owner" + (f": {words}" if words else ""))
+            say(f"{e['ref']} done")
+            res.append({"id": e["ref"], "status": "done", "brief": None, "plan_id": None, "ran": None, "rc": None})
+            continue
         if action == "a":
             if e["words"] and not words:
                 say(f"{e['ref']} needs a choice: answer again with words after ':' (left open)")
@@ -558,9 +563,9 @@ def can_ask():
     return bool(task.owner_terminal() and sys.stdout.isatty())
 
 
-def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None):
+def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None, index=False):
     """After `fk inbox` (all open items) or `fk inbox show N` (that one): the review's question, by item number.
-    Without a person at the terminal it never asks."""
+    Without a person at the terminal it never asks. `index`: the full-screen list, when the terminal can draw it."""
     numbered = {e["raw"]["n"]: e for e in entries(root) if e["type"] == "inbox" and n in (None, e["raw"]["n"])}
     from . import pager
     if not numbered or not can_ask():
@@ -572,6 +577,9 @@ def answer_inbox(n=None, root=None, ask=input, say=print, text=None, key=None):
         return []
     _owner_only()
     pager.fresh_page()                  # the question is never on a hidden page
+    from . import inbox_index
+    if index and n is None and inbox_index.usable():
+        return inbox_index.run(root, say)
     try:
         typed = pager.browse(text, ask, key or pager.read_key) if text else None
         if typed == "":

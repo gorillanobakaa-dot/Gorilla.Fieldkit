@@ -1352,7 +1352,7 @@ def cmd_inbox(a):
 def _answer_inbox(n=None, text=None):
     from . import ideas, review
     try:
-        review.answer_inbox(n, text=text)
+        review.answer_inbox(n, text=text, index=text is not None)
     except (review.Refused, ideas.Refused) as ex:
         print(f"fk inbox: {ex}", file=sys.stderr)
 

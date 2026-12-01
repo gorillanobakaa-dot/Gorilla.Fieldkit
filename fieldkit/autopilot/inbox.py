@@ -220,11 +220,19 @@ def at_laptop(it):
     return bool(re.search(AT_LAPTOP, " ".join(str(it.get(k) or "") for k in ("title", "why", "what", "command"))))
 
 
-def steps(it):
-    """-> the plain steps for one item, from what the item has."""
+def steps(it, here=False):
+    """-> the plain steps for one item, from what the item has. `here`: read inside the index, where keys act."""
     out = ["Go to the laptop: this cannot be done from elsewhere."] if at_laptop(it) else []
     out.append("Read why it needs you (above).")
     from .. import review
+    if here:
+        if review.left_to_owner(it):
+            out.append("Do it yourself (copy the command below if there is one), then press d.")
+        elif it.get("command"):
+            out.append("To do it: press a. The command below then runs.")
+        else:
+            out.append("To answer: press a, then type your words if it asks.")
+        return out + ["To leave it: press q. To drop it for good: press f."]
     if review.left_to_owner(it):
         out.append("Do it yourself (copy the command below if there is one).")
         out.append(f"When it is done, run `fk inbox done {it['n']}`. Typing a only marks it APPROVED; it stays open.")
@@ -254,14 +262,14 @@ def lines(its):
     return out + [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
 
 
-def detail(it):
+def detail(it, here=False):
     """One item, in parts with a blank line between them; the command is alone and unwrapped, so it pastes whole."""
     out = [f"ITEM {it['n']}" + ("  [at the laptop]" if at_laptop(it) else ""), *_wrap(it["title"]), "",
            f"WHY IT NEEDS YOU ({KINDS.get(it['kind'], it['kind'])})"]
     for paragraph in _paragraphs(it["why"], 60):
         out += _wrap(paragraph) + [""]
     out += ["WHAT TO DO"]
-    for k, step in enumerate(steps(it), 1):
+    for k, step in enumerate(steps(it, here), 1):
         out += _wrap(step, f"  {k}. ", "     ")
     from .. import review
     done_it = "The item is closed as approved" + (" and its command runs." if it.get("command") else "; nothing is run.")
@@ -272,13 +280,15 @@ def detail(it):
     own = "" if "The review runs nothing" in own or review.left_to_owner(it) else own   # the stored default: a typed `a` does run the command
     out += ["", "IF YOU DO IT", *_wrap(own or done_it),
             "", "IF YOU SKIP IT", *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
+    if here:
+        out += ["IF YOU FORGET IT (f)", *_wrap("It is closed as dismissed. Nothing is run."), ""]
     out += (["COPY THIS (one line)", "", it["command"]] if it.get("command") else
             ["NOTHING TO COPY", "  Do what is described above by hand."])
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
     words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
     if words:
         out += ["", "WORDS"] + [row for meaning in words for row in _wrap(meaning)]
-    return out + ["", "WHEN IT IS DONE", f"  fk inbox done {it['n']}"]
+    return out + ["", "WHEN IT IS DONE", "  press d" if here else f"  fk inbox done {it['n']}"]
 
 
 def _git(repo, *a):
