@@ -13,6 +13,7 @@ The groups of the menu are data (fieldkit/desk/menu.yaml); everything else is ge
 import re
 import shlex
 import sys
+import textwrap
 from pathlib import Path
 
 import yaml
@@ -21,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MENU = ROOT / "fieldkit" / "desk" / "menu.yaml"
 CARDS = ROOT / "fieldkit" / "desk" / "tools.yaml"
 TOKEN_BUDGET = 1500
+COLUMNS = 80                # the menu fits a default Windows console
+DOES = 38                   # the description column of the menu
 STOP = {"the", "a", "an", "to", "of", "for", "in", "on", "and", "or", "is", "it", "my", "me", "i", "how", "do", "can",
         "what", "this", "that", "with", "from", "up", "all", "fieldkit", "fk", "command"}
 
@@ -57,13 +60,23 @@ def _cards():
 
 def menu(aliases):
     """-> the lines of plain `fk`: each group, each name with what it does, then the exact command."""
-    out = ["fk: say what you want to do, get the exact Fieldkit command (it is always shown before it runs)", ""]
+    out = ["fk: say what you want to do, get the exact Fieldkit command",
+           "    (it is always shown before it runs)", ""]
     w = max((len(n) for g in _menu().get("groups", []) for n in g["names"]), default=6)
     for g in _menu().get("groups", []):
         out.append(g["title"].upper())
         for n in [n for n in g["names"] if n in aliases]:        # a name this set does not have is not offered
             e = aliases[n]
-            out.append(f"  fk {n:<{w}}  {e['does'][:46]:<46}  = fieldkit {e['run']}")
+            head = f"  fk {n:<{w}}  "
+            does = textwrap.wrap(e["does"], DOES) or [""]        # never cut: a long one goes on more lines
+            rows = [head + does[0]] + [" " * len(head) + d for d in does[1:]]
+            run = f"= fieldkit {e['run']}"
+            one = f"{rows[-1]:<{len(head) + DOES}} {run}"
+            if len(one) <= COLUMNS:
+                rows[-1] = one
+            else:
+                rows.append(" " * len(head) + run)
+            out += rows
         out.append("")
     out += ["Not here? Type:  fk what <what you want, in plain words>", "Everything:   fk --all     A page:  fk man <name>"]
     return out

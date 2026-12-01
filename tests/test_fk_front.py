@@ -54,6 +54,23 @@ def test_the_menu_is_one_screen_and_every_name_in_it_is_real():
     assert all("= fieldkit " in x for x in lines if x.strip().startswith("="))
 
 
+def test_no_menu_line_is_cut_or_wider_than_80_columns():
+    aliases = _all()
+    lines = front.menu(aliases)
+    assert not [x for x in lines if len(x) > 80]
+    text = " ".join(" ".join(lines).split())
+    for g in front._menu()["groups"]:
+        for n in g["names"]:
+            does = aliases[n]["does"]
+            assert len(does) <= front.DOES, f"shorten '{n}' in aliases.yaml: {does}"
+            assert does in text, n
+
+def test_a_long_description_wraps_and_is_never_cut():
+    long = "one two three four five six seven eight nine ten eleven twelve thirteen"
+    lines = front.menu({"push": {"run": "ship push", "does": long}})
+    assert not [x for x in lines if len(x) > 80]
+    assert long.split()[-1] in " ".join(lines).split()
+
 def test_plain_fk_prints_the_menu_and_what_prints_the_answer(capsys):
     assert A.main([]) == 0
     assert "SEND WORK TO GITHUB" in capsys.readouterr().out
