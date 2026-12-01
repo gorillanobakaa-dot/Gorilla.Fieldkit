@@ -1046,6 +1046,7 @@ def test_net_message_stamps_sent_time_and_wakes_only_claude_recipients(monkeypat
     # (1) delivered text contains 'sent HH:MM' and 'min ago'
     sent_ts = T0
     delivered_ts = T0 + 31 * 60
+    net.hook_line(hook_call("bbbbbbbb-1"), "UserPromptSubmit", now=sent_ts - 1)
     r_claude = net.send(ZERO, "hello claude", to=TWO, channels=[FakeChannel()], now=sent_ts)
     assert r_claude["entry"].get("sent_at")
     line = ch.human(r_claude["entry"], net.load_net(), now=delivered_ts)
