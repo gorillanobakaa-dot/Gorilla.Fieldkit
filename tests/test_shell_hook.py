@@ -1,6 +1,8 @@
 """F0.4: every command a Qwen run used in finding 3.1 is refused by the shell hook of OpenCode and Kiro."""
 import io
 import json
+import subprocess
+import sys
 
 import pytest
 
@@ -60,3 +62,20 @@ def test_live_follow_and_a_reasoned_override_pass(cmd, monkeypatch, tmp_path):
     monkeypatch.setattr(hardlines, "STOP_FILE", tmp_path / "STOP")
     assert shell_hook.main(["--command", cmd], stderr=io.StringIO()) == 0
 
+
+
+@pytest.mark.parametrize("tool", ["grep", "glob", "ls", "grepSearch", "fileSearch"])
+def test_a_native_search_tool_is_refused_through_the_installed_entry(tool):
+    """P44 replay: the hook runs as each agent starts it (a new process), on both systems in CI."""
+    payload = json.dumps({"tool_name": tool, "tool_input": {"pattern": "needle"}})
+    hook = [sys.executable, "-m", "fieldkit.autopilot.shell_hook"]
+    for args, text in ((hook, payload), (hook + ["--tool", tool], "")):
+        done = subprocess.run(args, input=text, capture_output=True, text=True, timeout=60)
+        assert done.returncode == 2 and "TOOL ROUTER" in done.stderr
+
+
+def test_file_reads_stay_open_and_the_configs_cover_the_search_tools():
+    for tool in ("view", "fs_read", "edit"):
+        assert shell_hook.main(["--tool", tool], stderr=io.StringIO()) == 0
+    assert "grepsearch" in shell_hook.config("kiro")
+    assert '"glob"' in shell_hook.config("opencode") and "--tool" in shell_hook.config("opencode")
