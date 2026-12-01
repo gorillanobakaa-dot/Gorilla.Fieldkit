@@ -20,6 +20,7 @@ import shutil
 import subprocess
 from fieldkit import proc as fkproc
 import sys
+from collections import deque
 from pathlib import Path
 
 from ..core import settings
@@ -132,7 +133,69 @@ def doctor(install=False, out=print):
     return 0
 
 
+def read_files(argv):
+    """`find [--head N | --tail N | --lines A:B] [--max-bytes N] FILE ...` where every path is a file: gorilla-size
+    walks folders and prints nothing for a file named by itself, so the lines are shown here (bounded, read-only).
+    -> the exit code, or None when this is not such a call (the program then handles it)."""
+    if argv[:1] != ["find"]:
+        return None
+    opts, paths, rest = {}, [], iter(argv[1:])
+    for a in rest:
+        if a in ("--head", "--tail", "--lines", "--max-bytes"):
+            opts[a] = next(rest, "")
+        elif a == "--paths":
+            continue
+        elif a.startswith("-"):
+            return None
+        else:
+            paths.append(a)
+    if not paths or not any(k != "--max-bytes" for k in opts) or not all(os.path.isfile(p) for p in paths):
+        return None
+    try:
+        cap = int(opts.get("--max-bytes", 16384))
+        first, last = 1, None
+        if "--head" in opts:
+            last = int(opts["--head"])
+        if "--lines" in opts:
+            a, _, b = opts["--lines"].partition(":")
+            first, last = int(a or 1), int(b) if b else None
+        tail = int(opts["--tail"]) if "--tail" in opts else None
+    except ValueError:
+        return None                                   # the program names the bad value
+    for path in paths:
+        print(f"file  {os.path.abspath(path)}")
+        _show(path, first, last, tail, cap)
+    return 0
+
+
+def _show(path, first, last, tail, cap):
+    with open(path, "rb") as f:
+        if b"\0" in f.read(4096):
+            print(f"  binary file, {os.path.getsize(path)} bytes: not shown")
+            return
+        f.seek(0)
+        lines = ((n, raw) for n, raw in enumerate(iter(lambda: f.readline(cap + 1), b""), 1))
+        if tail is not None:
+            lines = deque(lines, maxlen=max(tail, 0))
+        shown = 0
+        for n, raw in lines:
+            if last is not None and n > last:
+                return
+            if n < first:
+                continue
+            shown += len(raw)
+            if shown > cap:
+                print(f"  truncated at {cap} bytes (--max-bytes N shows more)")
+                return
+            text = raw.decode("utf-8", "replace").rstrip("\r\n")
+            enc = sys.stdout.encoding or "utf-8"
+            print(f"{n:>10}| " + text.encode(enc, "replace").decode(enc))
+
+
 def main(argv, prog="fieldkit size"):
+    done = read_files(argv)
+    if done is not None:
+        return done
     if argv[:1] == ["integrate"]:
         from .size_install import main as integrate
         return integrate(argv[1:], source_dir() / "target" / "release")
