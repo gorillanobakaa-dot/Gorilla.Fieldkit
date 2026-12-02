@@ -282,7 +282,7 @@ def test_keeper_scan_skips_merged_stale_scratch_and_calls_gh_once(tmp_path, monk
         return orig_scan_wt(root, *a, **kw)
     monkeypatch.setattr(pm, "scan_worktree", spy_scan_wt)
 
-    pm.scan(now=NOW, gh_open=fake_gh_open)
+    pm.scan(now=NOW, gh_open=fake_gh_open, keeper=True)
     out = capsys.readouterr().out
     assert len(gh_calls) == 1
     assert checked == [wt_active.resolve()]

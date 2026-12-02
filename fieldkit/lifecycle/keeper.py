@@ -565,8 +565,9 @@ def rule_permanence(p, cfg, st, ctx):
     Zero's hook file, so Zero finishes it ("not mine" is no outcome). Never a headless model, never an action."""
     from . import permanence
     hours = float(cfg.get("stale_after_h", permanence.STALE_HOURS))
-    scan = getattr(p, "permanence", None) or permanence.scan
-    for f in permanence.stale(scan(now=ctx["now"]), hours):
+    scan = getattr(p, "permanence", None)
+    findings = scan(now=ctx["now"]) if scan else permanence.scan(now=ctx["now"], keeper=True)
+    for f in permanence.stale(findings, hours):
         key = f"stale:{f['kind'].lower()}:{Path(f['root']).name}:{f['branch']}"
         ctx["wake"].append({"key": key, "state": f["kind"], "line": f"{f['kind']} {f['age_h']} h old: {f['root']} [{f['branch']}] {f['detail']}",
                             "next": f["next"]})

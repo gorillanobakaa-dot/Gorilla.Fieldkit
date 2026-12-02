@@ -202,3 +202,25 @@ def test_a_session_scoped_scan_matches_worktrees_from_files_without_listing_them
     assert list(pm._candidates([wt], scope)) == [linked.resolve()]
     assert list(pm._candidates([linked], {wt.resolve()})) == [wt.resolve()]
     assert list(pm._candidates([wt], set())) == []
+
+
+def test_full_scan_reports_dirty_files_in_all_fifty_worktrees(tmp_path, monkeypatch):
+    from fieldkit.core import sync
+
+    roots = []
+    for name in ("first", "second"):
+        folder = tmp_path / name
+        folder.mkdir()
+        root = make(folder)
+        roots.append(root)
+        for index in range(25):
+            tree = root if index == 0 else folder / f"linked-{index}"
+            if index:
+                git(root, "worktree", "add", "-q", "--detach", str(tree), "HEAD")
+            (tree / "unpublished.txt").write_text("pending")
+
+    monkeypatch.setattr(sync, "repos", lambda extra: roots)
+    findings = pm.scan()
+    dirty = {Path(f["root"]).resolve() for f in findings if f["kind"] == "UNCOMMITTED"}
+    assert dirty == {path.parent.resolve() for path in tmp_path.rglob("unpublished.txt")}
+    assert len(dirty) == 50
