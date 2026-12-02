@@ -216,6 +216,18 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
     return full
 
 
+def _ide_model(model: str) -> str:
+    """Map Fieldkit rotation model names to ConversationService tier aliases."""
+    low = str(model or "").strip().lower()
+    if not low or low == "flash" or "hydrogen" in low:
+        return "flash"
+    if low in ("flash_lite", "flash-lite") or "carbon" in low:
+        return "flash_lite"
+    if low == "pro" or "neon" in low:
+        return "pro"
+    return str(model).strip()
+
+
 def _http_post_json(url: str, body: dict, csrf_token: str, timeout: float = 15.0) -> dict:
     data = json.dumps(body).encode("utf-8")
     req = urllib.request.Request(
@@ -228,8 +240,16 @@ def _http_post_json(url: str, body: dict, csrf_token: str, timeout: float = 15.0
             "x-antigravity-csrf-token": csrf_token,
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - strictly loopback validated above
-        raw = resp.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 - strictly loopback validated above
+            raw = resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as err:
+        detail = ""
+        try:
+            detail = err.read().decode("utf-8", "replace").strip()
+        except Exception:  # noqa: BLE001
+            pass
+        raise RuntimeError(f"HTTP {err.code} {err.reason}: {detail}" if detail else f"HTTP {err.code} {err.reason}") from err
     return json.loads(raw) if raw.strip() else {}
 
 
@@ -439,6 +459,7 @@ def start_session(
     note_path = None
     scope_plan = None
     brief_text = ""
+    reserved = False
     if brief_path:
         bp = Path(brief_path)
         if not bp.is_file():
@@ -451,15 +472,17 @@ def start_session(
                 note_path = line.removeprefix("Handoff note: ").strip()
             elif line.startswith("Before taking action read the complete approved plan at ") and not scope_plan:
                 scope_plan = line.removeprefix("Before taking action read the complete approved plan at ").split(". ")[0].strip()
-        if job_id and note_path and not rotate.reserve_launch(job_id, note_path):
-            return {
-                "ok": True,
-                "already_launched": True,
-                "old_session": old_id,
-                "job_id": job_id,
-                "note": note_path,
-                "message": f"Launch already reserved for work {job_id} ({note_path}).",
-            }
+        if job_id and note_path:
+            if not rotate.reserve_launch(job_id, note_path):
+                return {
+                    "ok": True,
+                    "already_launched": True,
+                    "old_session": old_id,
+                    "job_id": job_id,
+                    "note": note_path,
+                    "message": f"Launch already reserved for work {job_id} ({note_path}).",
+                }
+            reserved = True
     else:
         if not str(done or "").strip() or not str(next_ or "").strip():
             raise ValueError("start_session requires either --brief or both --done and --next")
@@ -480,15 +503,17 @@ def start_session(
             scope_plan = ho.get("scope_plan") or plan_file
             if not old_id and ho.get("row"):
                 old_id = ho["row"].get("session") or ""
-            if job_id and note_path and not rotate.reserve_launch(job_id, note_path):
-                return {
-                    "ok": True,
-                    "already_launched": True,
-                    "old_session": old_id,
-                    "job_id": job_id,
-                    "note": note_path,
-                    "message": f"Launch already reserved for work {job_id} ({note_path}).",
-                }
+            if job_id and note_path:
+                if not rotate.reserve_launch(job_id, note_path):
+                    return {
+                        "ok": True,
+                        "already_launched": True,
+                        "old_session": old_id,
+                        "job_id": job_id,
+                        "note": note_path,
+                        "message": f"Launch already reserved for work {job_id} ({note_path}).",
+                    }
+                reserved = True
         else:
             brief_text = (
                 f'You are continuing "{numbered}". Do NOT start over.\n'
@@ -535,16 +560,24 @@ def start_session(
         if job_id:
             tags.append(f"job:{job_id}")
         create_body = {
-            "projectId": proj,
             "title": numbered,
-            "model": chosen_model,
+            "model": _ide_model(chosen_model),
             "tags": tags,
             "prompt": [{"text": full_prompt}],
         }
-        created = post(f"{base_url}/CreateConversation", create_body, csrf)
+        if proj:
+            create_body["projectId"] = proj
+        try:
+            created = post(f"{base_url}/CreateConversation", create_body, csrf)
+        except Exception:
+            if reserved and job_id and note_path:
+                rotate.release_launch(job_id, note_path)
+            raise
         conv_obj = created.get("conversation") or created
         new_id = str(conv_obj.get("id") or conv_obj.get("conversationId") or "").strip()
         if not new_id:
+            if reserved and job_id and note_path:
+                rotate.release_launch(job_id, note_path)
             raise RuntimeError(f"CreateConversation returned no conversation id: {created}")
 
         # Pin at top of left sidebar
@@ -687,6 +720,11 @@ def main(argv=None) -> int:
         return 1
     if a.as_json:
         print(json.dumps(res, ensure_ascii=False))
+    elif res.get("already_launched"):
+        print(f"ALREADY LAUNCHED: {res.get('message') or 'successor already reserved'}")
+        if res.get("note"):
+            print(f"NOTE: {res['note']}")
+        print("NEXT: check `fieldkit rotate takeover` for the running successor.")
     else:
         print(
             f"ANTIGRAVITY SESSION STARTED ({res.get('surface')}): successor={res.get('successor')} "
