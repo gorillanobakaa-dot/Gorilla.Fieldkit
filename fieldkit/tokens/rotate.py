@@ -860,6 +860,20 @@ def reserve_launch(job_id, note):
         return db.execute("INSERT OR IGNORE INTO launch VALUES (?, ?)", (record["note"], time.time())).rowcount == 1
 
 
+def release_launch(job_id, note):
+    """Undo an unused launch reservation when spawning the successor failed before it started."""
+    from contextlib import closing
+
+    with closing(sqlite3.connect(state_dir() / "takeovers.sqlite3")) as db, db:
+        _begin_takeover_write(db)
+        record = _latest_work(job_id)
+        if not record or Path(note).resolve() != Path(record["note"]).resolve():
+            return False
+        if db.execute("SELECT 1 FROM takeover WHERE note = ?", (record["note"],)).fetchone():
+            return False
+        return db.execute("DELETE FROM launch WHERE note = ?", (record["note"],)).rowcount == 1
+
+
 def _register_work(record):
     """Only the current session can issue a newer handoff for an existing work ID."""
     from contextlib import closing
