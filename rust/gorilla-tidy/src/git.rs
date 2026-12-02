@@ -1,12 +1,24 @@
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 use std::{
     path::Path,
     process::{Command, Output},
 };
 
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
 pub type Result<T> = std::result::Result<T, String>;
 
+pub fn command(program: &str) -> Command {
+    let mut cmd = Command::new(program);
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    cmd
+}
+
 pub fn invoke(dir: &Path, program: &str, args: &[&str]) -> Result<Output> {
-    Command::new(program)
+    command(program)
         .args(args)
         .current_dir(dir)
         .env("GIT_TERMINAL_PROMPT", "0")

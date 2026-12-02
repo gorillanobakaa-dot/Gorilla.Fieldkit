@@ -1,9 +1,9 @@
-use crate::git::{invoke, Result};
+use crate::git::{command, invoke, Result};
 use std::{
     env, fs,
     io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Stdio,
     sync::atomic::{AtomicUsize, Ordering},
 };
 
@@ -27,7 +27,7 @@ pub fn applies(dir: &Path, base: &str, tip: &str, release: &str) -> Result<bool>
     let scratch = Scratch(scratch);
     let index = scratch.0.join("index");
     let cmd = || {
-        let mut c = Command::new("git");
+        let mut c = command("git");
         c.current_dir(dir).env("GIT_INDEX_FILE", &index);
         c
     };
