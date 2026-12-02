@@ -253,7 +253,8 @@ def _liveness(watch):
         from . import consoles, leaks
         return (liveness.summary(liveness.check(act=True)) + " | " + procs.pass_line(act=True)
                 + " | " + leaks.line(leaks.sweep(act=True, cfg=config()))
-                + " | " + consoles.flood_line(consoles.reap_floods(act=True)) + _ear_wake())
+                + " | " + consoles.flood_line(consoles.reap_floods(act=True))
+                + " | " + consoles.shell_line(consoles.reap_orphan_shells(act=True)) + _ear_wake())
     except Exception as e:  # noqa: BLE001 - the hog's own pass never fails on it
         return f"liveness: error {type(e).__name__}: {e}"
 
@@ -398,8 +399,9 @@ def main(argv=None, prog="fieldkit hog"):
     _churn.add_parser(sub)
     co = sub.add_parser("consoles", help="console hosts by owner and visible terminal windows; exit 1 if a "
                                          "fieldkit process owns one or 20+ terminal windows are open")
-    co.add_argument("--reap", action="store_true", help="stop, by PID, the empty console hosts and any terminal "
-                                                        "holding 20+ windows with no live program under it")
+    co.add_argument("--reap", action="store_true", help="stop, by PID, empty console hosts, idle orphan shells, "
+                                                        "and any terminal holding 20+ windows with no live program")
+    co.add_argument("--scan-repo", default=None, help="run the cross-language static no-console gate on REPO")
     co.add_argument("--json", action="store_true")
     sub.add_parser("preflight")
     r = sub.add_parser("register")

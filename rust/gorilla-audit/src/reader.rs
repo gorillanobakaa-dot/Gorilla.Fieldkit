@@ -5,10 +5,11 @@
 
 use crate::inflate;
 use crate::json::{self, Json};
+use crate::proc;
 use crate::sqlite::{Db, Val};
 use std::fs;
 use std::path::Path;
-use std::process::Command;
+use std::process::Stdio;
 
 const LIMIT: usize = 64 << 20;
 
@@ -558,7 +559,7 @@ fn audio(d: &[u8], p: &Path) -> String {
 fn local_tool_note(p: &Path, what: &str, tools: &[&str]) -> String {
     if what == "transcript" {
         if let Some(t) = tools.iter().filter(|t| **t != "main").find_map(|t| which(t)) {
-            let out = Command::new(&t).arg("-f").arg(p).arg("-nt").output();
+            let out = proc::command(&t).arg("-f").arg(p).arg("-nt").stdin(Stdio::null()).output();
             if let Ok(o) = out { if o.status.success() { return format!("\n## Transcript ({})\n\n{}\n", t.display(), String::from_utf8_lossy(&o.stdout).trim()); } }
             return format!("\n- **Transcript:** {} is installed but failed on this file\n", t.display());
         }
@@ -574,8 +575,8 @@ fn youtube(url: &str) -> Result<String, String> {
     };
     let dir = std::env::temp_dir().join(format!("ga-yt-{}", std::process::id()));
     let _ = fs::create_dir_all(&dir);
-    let o = Command::new(&tool).args(["--skip-download", "--write-subs", "--write-auto-subs", "--sub-langs", "en.*,ro.*", "--sub-format", "vtt", "--print", "title", "--no-simulate", "-o"])
-        .arg(dir.join("s.%(ext)s")).arg(url).output().map_err(|e| e.to_string())?;
+    let o = proc::command(&tool).args(["--skip-download", "--write-subs", "--write-auto-subs", "--sub-langs", "en.*,ro.*", "--sub-format", "vtt", "--print", "title", "--no-simulate", "-o"])
+        .arg(dir.join("s.%(ext)s")).arg(url).stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
     let title = String::from_utf8_lossy(&o.stdout).trim().to_string();
     let mut md = format!("# {title}\n\n- **URL:** {url}\n- **Read with:** {}\n\n", tool.display());
     let mut got = false;

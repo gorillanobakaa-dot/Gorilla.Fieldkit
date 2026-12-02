@@ -1,8 +1,11 @@
+import argparse
+import json
+
 from fieldkit.hog import consoles
 
 
-def _r(pid, name, ppid, created=0):
-    return {"pid": pid, "name": name, "ppid": ppid, "created": created}
+def _r(pid, name, ppid, created=0, cmd="", session_id=1):
+    return {"pid": pid, "name": name, "ppid": ppid, "created": created, "cmd": cmd, "session_id": session_id}
 
 
 def test_only_hosts_with_no_child_and_no_live_creator_are_empty():
@@ -14,3 +17,68 @@ def test_only_hosts_with_no_child_and_no_live_creator_are_empty():
 
 def test_a_new_host_is_never_taken():
     assert consoles.empty_hosts([_r(4, "conhost.exe", 999, created=9_900)], now=10_000) == []
+
+
+def test_floods_use_60s_min_age():
+    rows = [_r(10, "WindowsTerminal.exe", 1, created=900),   # 100s old >= 60s -> reaped
+            _r(11, "WindowsTerminal.exe", 1, created=970)]   # 30s old < 60s -> kept
+    wins = {10: 25, 11: 25}
+    assert consoles.floods(rows, wins, now=1000) == [10]
+
+
+def test_orphan_shells_detection_and_safety():
+    rows = [
+        _r(1, "explorer.exe", 0, created=10),
+        _r(2, "pwsh.exe", 1, created=20, cmd="pwsh -NoExit"),                            # ancestor of self (pid 3)
+        _r(3, "python.exe", 2, created=30),
+        # Safe to reap: dead parent, no children, non-interactive, >= 60s old
+        _r(10, "powershell.exe", 999, created=100, cmd="powershell.exe -NoProfile -NonInteractive -Command x"),
+        _r(11, "pwsh.exe", 998, created=100, cmd="pwsh -Command y"),
+        _r(12, "cmd.exe", 997, created=100, cmd="cmd.exe /c dir"),
+        _r(13, "pwsh.exe", 1, created=100, cmd="pwsh -File z.ps1", session_id=0),        # live parent=1? wait: live parent skipped
+        # Unsafe to reap -> must be skipped
+        _r(20, "powershell.exe", 1, created=100, cmd="powershell -NonInteractive -Command x"),  # live parent 1
+        _r(21, "cmd.exe", 996, created=100, cmd="cmd /c wait"),                                # has live child 22
+        _r(22, "python.exe", 21, created=105),
+        _r(23, "pwsh.exe", 995, created=100, cmd="pwsh -NoExit"),                              # interactive -NoExit
+        _r(24, "cmd.exe", 994, created=100, cmd="cmd.exe /k echo hi"),                         # interactive /k
+        _r(25, "pwsh.exe", 993, created=100, cmd="pwsh -Command z"),                           # visible window
+        _r(26, "powershell.exe", 992, created=980, cmd="powershell -NonInteractive -Command x"),  # too young (20s)
+        _r(27, "pwsh.exe", 991, created=100, cmd="pwsh"),                                      # bare interactive session
+        # Parent PID reused (newer than child created=100) -> creator gone!
+        _r(30, "svchost.exe", 1, created=500),
+        _r(31, "cmd.exe", 30, created=100, cmd="cmd.exe /c echo reused"),
+    ]
+    wins = {25: 1}
+    exclude = consoles.ancestors(rows, 3)
+    assert exclude == {3, 2, 1}
+    got = consoles.orphan_shells(rows, now=1000, wins=wins, exclude_pids=exclude)
+    assert [x["pid"] for x in got] == [10, 11, 12, 31]
+
+
+def test_consoles_main_reports_orphan_shells_json_and_human(monkeypatch, capsys):
+    sample = {
+        "hosts": 1,
+        "groups": {"conhost": [5]},
+        "fieldkit_owned": [],
+        "empty": 0,
+        "stopped": 0,
+        "terminal_windows": 1,
+        "floods": [],
+        "floods_stopped": 0,
+        "orphan_shells": [42],
+        "orphan_shells_detail": [{"pid": 42, "name": "pwsh.exe", "ppid": 999, "age_s": 120, "cmd": "pwsh -Command x"}],
+        "orphan_shells_stopped": 0,
+    }
+    monkeypatch.setattr(consoles, "audit", lambda reap=False: dict(sample))
+    rc = consoles.main(argparse.Namespace(reap=False, json=True, scan_repo=None))
+    assert rc == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["orphan_shells"] == [42]
+    assert data["orphan_shells_detail"][0]["name"] == "pwsh.exe"
+
+    rc2 = consoles.main(argparse.Namespace(reap=False, json=False, scan_repo=None))
+    out = capsys.readouterr().out
+    assert rc2 == 0
+    assert "orphan shells: 1  stopped: 0" in out
+    assert "pid=42  pwsh.exe" in out

@@ -5,13 +5,14 @@
 //! labelled with its pull request when GitHub answers, and every `--installed` directory (the running copy of the
 //! application), searched with `git grep --no-index`. No model; the same inputs give the same report.
 
+use crate::proc;
 use crate::recon::{prs, slug_of, extract};
 use crate::triage::doc_refs;
 use crate::{disp, git, js};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::Stdio;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Kind {
@@ -147,8 +148,8 @@ pub fn parse_grep(out: &str, with_rev: bool) -> Vec<(String, String)> {
 }
 
 fn fetch(repo: &Path, notes: &mut Vec<String>) {
-    let ok = Command::new("git").arg("-C").arg(repo).args(["fetch", "--quiet", "--no-tags", "origin"])
-        .env("GIT_TERMINAL_PROMPT", "0").status().map(|s| s.success()).unwrap_or(false);
+    let ok = proc::command("git").arg("-C").arg(repo).args(["fetch", "--quiet", "--no-tags", "origin"])
+        .stdin(Stdio::null()).env("GIT_TERMINAL_PROMPT", "0").status().map(|s| s.success()).unwrap_or(false);
     if !ok {
         notes.push(format!("{}: git fetch origin failed; remote branches as last fetched", disp(repo)));
     }

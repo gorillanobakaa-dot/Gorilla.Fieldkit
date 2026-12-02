@@ -4,10 +4,10 @@
 //! the only part worth a human's or a model's time. Cost is one hash per file and one object listing per
 //! repository, so it scales with bytes, not with people.
 
+use crate::proc;
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 pub struct Item {
     pub path: PathBuf,
@@ -110,14 +110,14 @@ fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
 fn repo_blobs(repo: &Path, into: &mut HashMap<String, String>) -> Result<usize, String> {
     use std::io::Write;
     use std::process::Stdio;
-    let list = Command::new("git").arg("-C").arg(repo).args(["rev-list", "--objects", "--all"])
-        .output().map_err(|e| e.to_string())?;
+    let list = proc::command("git").arg("-C").arg(repo).args(["rev-list", "--objects", "--all"])
+        .stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
     if !list.status.success() {
         return Err(String::from_utf8_lossy(&list.stderr).trim().to_string());
     }
     let ids: String = String::from_utf8_lossy(&list.stdout).lines()
         .filter_map(|l| l.split(' ').next()).map(|i| format!("{i}\n")).collect();
-    let mut child = Command::new("git").arg("-C").arg(repo)
+    let mut child = proc::command("git").arg("-C").arg(repo)
         .args(["cat-file", "--batch-check=%(objectname) %(objecttype)"])
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null())
         .spawn().map_err(|e| e.to_string())?;

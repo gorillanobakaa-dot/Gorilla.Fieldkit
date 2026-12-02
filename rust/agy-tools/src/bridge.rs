@@ -6,9 +6,9 @@ use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
-use crate::common::{home_dir, json_escape, which_on_path};
+use crate::common::{command, home_dir, json_escape, which_on_path};
 
 pub fn check_bind(addr: &str) -> Result<IpAddr, String> {
     let a: IpAddr = addr.parse().map_err(|_| format!("{addr}: not an IP address"))?;
@@ -187,7 +187,7 @@ pub fn run_bridge(args: &[&str], as_json: bool) -> i32 {
                         return 2;
                     }
                 };
-                let out = match Command::new(&agy).args(&argv).stdin(Stdio::null()).output() {
+                let out = match command(&agy).args(&argv).stdin(Stdio::null()).output() {
                     Ok(o) => o,
                     Err(e) => {
                         eprintln!("failed to spawn agy: {e}");
@@ -218,7 +218,7 @@ pub fn run_bridge(args: &[&str], as_json: bool) -> i32 {
                 argv.extend(["--project".into(), p.clone()]);
             }
             argv.extend(["--print", "--input-format", "stream-json", "--output-format", "stream-json"].map(String::from));
-            let Ok(mut child) = Command::new(&agy).args(&argv).stdin(Stdio::inherit()).stdout(Stdio::piped()).spawn() else {
+            let Ok(mut child) = command(&agy).args(&argv).stdin(Stdio::inherit()).stdout(Stdio::piped()).spawn() else {
                 eprintln!("failed to spawn agy");
                 return 2;
             };
