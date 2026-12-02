@@ -1,0 +1,138 @@
+"""Read-only status and release proofs. A failed read is always an open finding."""
+import json
+import os
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+from fieldkit import proc
+from fieldkit.method import ship, shiprelease
+
+
+class Unverified(RuntimeError):
+    pass
+
+
+def call(repo, args, timeout=120, allowed=(0,), **kwargs):
+    try:
+        result = proc.run(list(map(str, args)), cwd=repo, capture_output=True, text=True,
+                          encoding="utf-8", errors="strict", timeout=timeout, **kwargs)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        raise Unverified(f"{args[0]} {args[1]}: {type(error).__name__}") from error
+    if result.returncode not in allowed:
+        raise Unverified(f"{args[0]} {args[1]}: exit {result.returncode}")
+    return result.stdout
+
+
+def binary():
+    name = "gorilla-tidy.exe" if os.name == "nt" else "gorilla-tidy"
+    root = Path(__file__).resolve().parents[2]
+    folders = [root / "rust/gorilla-tidy/target/release", Path.home() / ".local/bin"]
+    if os.environ.get("LOCALAPPDATA"):
+        folders.append(Path(os.environ["LOCALAPPDATA"]) / "Fieldkit/bin")
+    for folder in folders:
+        if (folder / name).is_file():
+            return str(folder / name)
+    found = shutil.which(name)
+    if not found:
+        raise Unverified("binary missing; NEXT: fieldkit emerge run gorilla-tidy")
+    return found
+
+
+def proof(repo, reference=None, claims=None):
+    args = [binary(), "prove", "--json"]
+    if reference:
+        args.extend(["--ref", reference])
+    if claims:
+        args.extend(["--claims", str(Path(claims).resolve())])
+    return json.loads(call(repo, args, timeout=900, allowed=(0, 3)))
+
+
+def snapshot(repo, budget=9):
+    """Inventory without fetch, index refresh, trial merges or writes. Cap all reads together."""
+    end = time.monotonic() + budget
+
+    def read(*args):
+        left = end - time.monotonic()
+        if left <= 0:
+            raise Unverified("status time budget exhausted")
+        return call(repo, args, timeout=left, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+
+    data = {"repo": str(repo), "open": [], "worktrees": [], "branches": {}, "checks": []}
+    issues = data["open"]
+    try:
+        refs = read("git", "for-each-ref", "--format=%(refname) %(objectname) %(symref)",
+                    "refs/heads", "refs/remotes/origin")
+        data["branches"] = {name: sha for name, sha, alias in
+                            (s.split(" ", 2) for s in refs.splitlines()) if not alias}
+        trees = read("git", "worktree", "list", "--porcelain", "-z")
+        for record in trees.split("\0\0"):
+            if not record:
+                continue
+            wt = dict(field.partition(" ")[::2] for field in record.split("\0") if field)
+            data["worktrees"].append(wt)
+            if "bare" in wt:
+                issues.append("bare repository; checkout unavailable")
+                continue
+            dirty = read("git", "-C", wt["worktree"], "status", "--porcelain=v1", "-z",
+                         "-uall", "--no-renames", "--ignore-submodules=none")
+            wt["dirty"] = [line for line in dirty.split("\0") if line]
+            if wt["dirty"]:
+                issues.append(f"{wt['worktree']}: {len(wt['dirty'])} dirty paths")
+        data["describe"] = read("git", "describe", "--tags", "--always").strip()
+        data["main"] = data["branches"].get("refs/heads/main")
+        data["origin_main"] = data["branches"].get("refs/remotes/origin/main")
+        data["ahead"], data["behind"] = map(int, read("git", "rev-list", "--left-right", "--count",
+                                                      "refs/heads/main...refs/remotes/origin/main").split())
+        if data["ahead"] or data["behind"]:
+            issues.append(f"main {data['ahead']} ahead, {data['behind']} behind origin/main")
+        for ref in data["branches"]:
+            if ref not in ("refs/heads/main", "refs/remotes/origin/main"):
+                issues.append(f"{ref}: release proof required")
+        for wt in data["worktrees"][1:]:
+            issues.append(f"{wt['worktree']}: check for stale work")
+        slug = read("gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner").strip()
+        data["slug"] = slug
+        data["tag"] = read("gh", "release", "view", "-R", slug, "--json", "tagName", "--jq", ".tagName").strip()
+        data["release"] = read("gh", "api", f"repos/{slug}/commits/refs/tags/{data['tag']}", "--jq", ".sha").strip()
+        live = dict((name, sha) for sha, name in
+                    (line.split("\t") for line in read("git", "ls-remote", "--heads", "origin").splitlines()))
+        data["remote"] = live
+        tracked = {name.replace("refs/remotes/origin/", "refs/heads/", 1): sha
+                   for name, sha in data["branches"].items() if name.startswith("refs/remotes/origin/")}
+        if live != tracked:
+            issues.append("remote-tracking refs differ from origin; fetch before proving")
+        if live.get("refs/heads/main") != data["release"]:
+            issues.append(f"release {data['tag']} differs from published main")
+        data["pulls"] = json.loads(read("gh", "pr", "list", "-R", slug, "--state", "open", "--limit", "1000",
+                                        "--json", "number,headRefName,headRefOid,url"))
+        rules = json.loads(read("gh", "api", f"repos/{slug}/rules/branches/main"))
+        required = ship.required_contexts(rules)
+        wanted = ship.expected_contexts(slug)
+        if not set(wanted) <= set(required):
+            try:
+                classic = json.loads(read("gh", "api", f"repos/{slug}/branches/main/protection/required_status_checks"))
+            except Unverified:
+                classic = None
+            required = ship.required_contexts(rules, classic)
+        data["checks"] = sorted(required)
+        if not set(wanted) <= set(required):
+            issues.append(f"required checks not verified: {', '.join(sorted(set(wanted)-set(required)))}; NEXT: fieldkit github plan")
+    except (Unverified, ValueError, KeyError, OSError) as error:
+        issues.append(f"NOT VERIFIED: {error}")
+    return data
+
+
+def full(repo, reference=None, claims=None):
+    # Refresh with the same audit that ship uses. Never infer success from its summary rows.
+    audit = shiprelease.audit(repo)
+    data = snapshot(repo, budget=120)
+    data["audit"] = audit["rows"]
+    report = proof(repo, reference, claims)
+    data.update(proof=report)
+    data["counts"] = {}
+    for ref, tip in data["branches"].items():
+        data["counts"][ref] = list(map(int, call(repo, ["git", "rev-list", "--left-right", "--count",
+                                                          f"{tip}...refs/remotes/origin/main"]).split()))
+    return data

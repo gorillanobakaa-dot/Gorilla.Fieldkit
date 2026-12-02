@@ -260,7 +260,7 @@ def _guarded(repo, slug, gh):
     return keep, ""
 
 
-def prune(repo=".", base="main", gh=_gh, log=None):
+def prune(repo=".", base="main", gh=_gh, log=None, only=None):
     """Delete the remote branches proven done by commit (owner, 2026-11-25: "We need the agent to be able to ...
     delete and clean on the ... GitHub"). Proof: the head commit is in origin/<base>, or a merged PR has the same
     repository, base and head commit (shiprefs). Kept and listed: everything else, the default branch, protected
@@ -282,6 +282,8 @@ def prune(repo=".", base="main", gh=_gh, log=None):
     deleted, refused, kept, doubt = [], [], [], []
     for r in res["refs"]:
         name, sha = r["name"], r["sha"]
+        if only and (name, sha) != only:
+            continue
         if name in keep or r["cls"] not in ("on-base", "merged-pr"):
             kept.append({"name": name, "why": keep.get(name) or r["why"]})
             if name not in keep and r["cls"] != "open-pr":
@@ -303,8 +305,10 @@ def prune(repo=".", base="main", gh=_gh, log=None):
     current = git(repo, "branch", "--show-current").stdout.strip()
     local = []
     for b in git(repo, "branch", "--merged", f"origin/{base}", "--format=%(refname:short)").stdout.split():
-        if b not in (base, current) and git(repo, "branch", "-d", b).returncode == 0:
+        if not only and b not in (base, current) and git(repo, "branch", "-d", b).returncode == 0:
             local.append(b)
+    if only and not any(d["branch"] == only[0] for d in deleted):
+        refused.append({"name": only[0], "why": "no matching eligible branch and head"})
     rows = [{"check": "deleted", "state": "OK", "say": "no remote branch to delete" if not deleted else
              f"{len(deleted)} remote branch(es) deleted, logged in {log}:" + "".join(
                  f"\n        {d['branch']} ({d['proof']}); restore: {d['restore']}" for d in deleted)},

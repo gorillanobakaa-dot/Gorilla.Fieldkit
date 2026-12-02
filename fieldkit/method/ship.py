@@ -877,6 +877,8 @@ def main(argv=None, prog="fieldkit ship"):
         return mergeproof.main([PROOF[argv[0]], *argv[1:]], f"{prog} {argv[0]}")
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=list(ACTIONS))
+    ap.add_argument("--only-branch", help="prune only this remote branch, leaving local branches alone")
+    ap.add_argument("--expect-head", help="prune only the proven commit of --only-branch")
     ap.add_argument("--paths", nargs="+", default=[], metavar="PATH", help="plan: the files this job changes")
     ap.add_argument("--release", default="", metavar="TAG", help="plan: the job ends published as TAG")
     ap.add_argument("--tag", dest="push_tag", help="push: this NEW tag (never moved) instead of the branch")
@@ -957,6 +959,8 @@ def main(argv=None, prog="fieldkit ship"):
         r = shipcommit.commit(a.repo, a.message_file)
         emit(r, a.json, shipcommit.lines)
         return 0 if r["ok"] else 3
+    if (a.only_branch or a.expect_head) and (a.all_repos or a.action != "prune"):
+        ap.error("targeted prune accepts one repository only")
     if a.all_repos and a.action not in ("audit", "prune", "tags"):
         ap.error("--all is for audit, prune and tags")
     if a.action == "tags" or (a.all_repos and a.action in ("audit", "prune")):
@@ -975,7 +979,9 @@ def main(argv=None, prog="fieldkit ship"):
         if a.action == "audit":
             r = sr.audit(a.repo, a.base, offline=a.offline)
         elif a.action == "prune":
-            r = sr.prune(a.repo, a.base)
+            if bool(a.only_branch) != bool(a.expect_head):
+                ap.error("--only-branch and --expect-head are required together")
+            r = sr.prune(a.repo, a.base, only=(a.only_branch, a.expect_head)) if a.only_branch else sr.prune(a.repo, a.base)
         elif not a.tag:
             ap.error("release needs a tag: fieldkit ship release vX.Y.Z")
         else:

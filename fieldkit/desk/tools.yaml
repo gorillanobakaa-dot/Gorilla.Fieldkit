@@ -8481,3 +8481,18 @@ tools:
   platforms: [windows, linux]
   e2e: {linux: e2e-agents-linux, windows: e2e-agents-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agents_bridge.py"]
+
+- id: tidy
+  title: Prove which work is in the published release and reconcile drift, stale branches and unmerged work across local and GitHub checkouts
+  notes: "Search terms: local vs github, cleanup, sync repo, what is not in the release. Use status for a read-only inventory, prove for release evidence and plan to preview actions."
+  harness: desk
+  path: ${FIELDKIT}/fieldkit/tidy/cli.py
+  entry: [python, -m, fieldkit, tidy]
+  inputs:
+    - {name: command, flag: null, type: str, required: true, choices: [status, prove, plan, run, verify], help: "Inspect, prove, plan, apply or verify repository work"}
+  effects: [git, network, writes-files, processes]
+  safety: irreversible
+  platforms: [windows, linux, darwin]
+  headline: "TIDY OK or TIDY N open, followed by NEXT"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
+  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}

@@ -4205,6 +4205,17 @@
    "thermal-profile"
   ]
  },
+ "tidy": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "tidy"
+  ]
+ },
  "token-audit": {
   "platforms": [
    "darwin",
