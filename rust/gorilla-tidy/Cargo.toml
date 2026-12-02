@@ -1,0 +1,10 @@
+[package]
+name = "gorilla-tidy"
+version = "0.1.0"
+edition = "2021"
+description = "Classify repository work against a published Git tree"
+license = "AGPL-3.0-or-later"
+
+[profile.release]
+strip = true
+

@@ -1,0 +1,64 @@
+name: gorilla-tidy
+description: >-
+  gorilla-tidy (Rust, std only) from rust/gorilla-tidy: cargo test, the release binary, SHA256SUMS pinning it, a telemetry
+  scan; with --mode release a second build in another target folder must give the same bytes.
+baseline_minutes: 2
+vars:
+  src: "${FIELDKIT}"
+  exe: ""                           # Windows: --var exe=.exe
+sources:
+  - {id: src, git: "{src}", track: tree}
+config:
+  files: ["{src}/rust/gorilla-tidy/Cargo.toml", "{src}/rust/gorilla-tidy/Cargo.lock"]
+toolenv:
+  path_if_missing: {cargo: ["~/.cargo/bin"]}
+  tmpdir: {min_free_gb: 1, fallback: "~/.cache/fieldkit-scratch/tmp"}
+toolchain:
+  - [cargo, --version]
+  - [rustc, --version]
+preflight: {disk_gb: 1, ram_gb: 1, path: "{src}"}
+docs_only: {source: src}
+stages:
+  - id: test
+    run: {cmd: [cargo, test, --release, --offline, --locked, -q], cwd: "{src}/rust/gorilla-tidy"}
+    timeout: 1800
+    inputs: ["{src}/rust/gorilla-tidy/src/**/*.rs"]
+    uses: [config, toolchain, inputs]
+    needs: []
+    bucket: tests
+
+  - id: build
+    run: {cmd: [cargo, build, --release, --offline, --locked], cwd: "{src}/rust/gorilla-tidy"}
+    timeout: 1800
+    inputs: ["{src}/rust/gorilla-tidy/src/**/*.rs"]
+    outputs: ["{src}/rust/gorilla-tidy/target/release/gorilla-tidy{exe}"]
+    uses: [config, toolchain, inputs]
+    needs: []
+
+  - id: checksums
+    run:
+      python: "fieldkit.emerge.stages:sha256sums"
+      args: {files: ["{src}/rust/gorilla-tidy/target/release/gorilla-tidy{exe}"],
+             out: "{src}/rust/gorilla-tidy/target/release/SHA256SUMS"}
+    outputs: ["{src}/rust/gorilla-tidy/target/release/SHA256SUMS"]
+    uses: []
+    needs: [build, test]
+
+  - id: privacy
+    run: {python: "fieldkit.emerge.stages:telemetry_scan", args: {path: "{src}/rust/gorilla-tidy"}}
+    uses: [sources]
+    needs: []
+    privacy: true
+    bucket: tests
+
+  - id: repro
+    run: {cmd: [cargo, build, --release, --offline, --locked, --target-dir, "{src}/rust/gorilla-tidy/target-emerge-repro"], cwd: "{src}/rust/gorilla-tidy"}
+    timeout: 1800
+    outputs: ["{src}/rust/gorilla-tidy/target-emerge-repro/release/gorilla-tidy{exe}"]
+    verify:
+      - python: {target: "fieldkit.emerge.stages:same_bytes",
+                 args: {a: "{src}/rust/gorilla-tidy/target/release/gorilla-tidy{exe}", b: "{src}/rust/gorilla-tidy/target-emerge-repro/release/gorilla-tidy{exe}"}}
+    uses: [config, toolchain]
+    needs: [build]
+    tier: release
+    advisory: true
