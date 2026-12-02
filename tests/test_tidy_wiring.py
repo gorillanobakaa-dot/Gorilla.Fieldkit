@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 
+from fieldkit import cli
 from fieldkit.desk import cardcheck, cards, registry
 from fieldkit.lifecycle import keeper, permanence
 from fieldkit.sitrep import gather
@@ -15,9 +16,10 @@ def test_tidy_and_subcommand_cards_are_valid_and_discoverable():
         assert cid in by_id, cid
         problems, _ = cardcheck.check_card(by_id[cid])
         assert not problems, (cid, problems)
+    rows = registry.load()["tools"]
     for query in ("drift", "stale branches", "local vs github", "unmerged", "cleanup", "sync repo",
                   "what is not in the release"):
-        hits = [t["id"] for t in registry.find(query)]
+        hits = [t["id"] for t in cli.tools_find(query.split(), rows)]
         assert any(h == "tidy" or h.startswith("tidy-") for h in hits), (query, hits)
 
 
