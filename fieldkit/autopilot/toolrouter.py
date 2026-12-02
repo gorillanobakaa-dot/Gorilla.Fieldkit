@@ -124,6 +124,10 @@ ROUTES = [
      re.compile(r"\bStart-Sleep\s+(-s(econds)?\s+)?([1-9]\d|\d{3,})\b|(^|[;&|]\s*|\bdo\s+|\bthen\s+)sleep\s+([1-9]\d|\d{3,})\b", re.I),
      "fieldkit wait --until CMD --matches RE --timeout S (wait on the condition, never on a clock)",
      FK + ' wait --until "git log -1 --format=%h" --matches c75f600 --timeout 600'),
+    ("tidy-audit-by-hand",
+     re.compile(r"\bgit\s+(?:-C\s+(?:\"[^\"]+\"|'[^']+'|\S+)\s+)?(?:cherry\b(?!-pick\b)|worktree\s+list\b|branch\b[^|;\n]*--merged\b)", re.I),
+     "fieldkit tidy prove (proves every branch, worktree and dirty tree against the published release with evidence and JSON output)",
+     FK + " tidy prove"),
 ]
 #: PowerShell: ls is Get-ChildItem, so -r and -s are -Recurse there (the bash row above lets them through)
 PS_LS = re.compile(r"(?<![\w-])ls(?![\w-])[^|;\n]*\s-(r|s)\b", re.I)

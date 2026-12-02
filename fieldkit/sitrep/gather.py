@@ -163,13 +163,22 @@ def net(now=None):
     return {"zero": z.get("station", ""), "epoch": n.get("epoch"), "stations": counts}
 
 
+def tidy(repo=None):
+    """-> {"verdict": "TIDY OK" | "TIDY N open", "open": [...]} from a fast read-only tidy status snapshot."""
+    from ..core import settings
+    from ..tidy import cli as tidy_cli, inventory as tidy_inv
+    root = Path(repo) if repo else settings.state_root()
+    data = tidy_inv.snapshot(root)
+    return {"verdict": tidy_cli.headline(data["open"]), "open": data["open"]}
+
+
 def collect(now=None, hours=24, **kw):
     now = now or time.time()
     return {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), "hours": hours,
             "tasks": _try(tasks, now, hours, **{k: kw[k] for k in ("alive", "ledger", "plan_file") if k in kw}),
             "prs": _try(prs, *([kw["run"]] if "run" in kw else [])), "builds": _try(builds, kw.get("builds_root")),
             "inbox": _try(inbox), "ideas": _try(ideas), "defects": _try(defects),
-            "watchers": _try(watchers), "net": _try(net, now)}
+            "watchers": _try(watchers), "net": _try(net, now), "tidy": _try(tidy, kw.get("tidy_repo"))}
 
 
 # ---- render: the facts into the sitrep shape, no model --------------------------------------------------------------
@@ -218,6 +227,8 @@ def build_text(f, lang="en", order="ask-first"):
                       or "0"))
     if isinstance(f["watchers"], list) and f["watchers"]:
         now_.append(s("watchers", n=len(f["watchers"])))
+    if isinstance(f.get("tidy"), dict) and "verdict" in f["tidy"]:
+        now_.append(s("tidy", verdict=f["tidy"]["verdict"]))
     sec["Where we are now"] = now_ or [s("nothing")]
     left = [s("ideas", n=len(f["ideas"]))] if isinstance(f["ideas"], list) and f["ideas"] else []
     d = f["defects"].get("open") if isinstance(f["defects"], dict) else 0

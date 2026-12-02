@@ -132,6 +132,11 @@ HABITS = {
         ["Start-Sleep -Seconds 60", "Start-Sleep 30", "while true; do ls; sleep 30; done"],
         ["Start-Sleep -Milliseconds 300", "Start-Sleep -Seconds 2", "sleep 1",
          'python -m fieldkit wait --until "git log -1" --matches abc --timeout 600']),
+    "tidy-audit-by-hand": (
+        ["git cherry -v origin/main", "git worktree list", "git worktree list --porcelain",
+         "git branch --merged main", "git -C /repo branch -a --merged"],
+        ["git cherry-pick abc1234", "git worktree add ../wt -b feat/x", "git branch -a",
+         "python -m fieldkit tidy prove"]),
 }
 
 

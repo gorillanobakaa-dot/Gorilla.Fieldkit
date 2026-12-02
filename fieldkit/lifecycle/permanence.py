@@ -415,6 +415,24 @@ def stale(found, hours=STALE_HOURS):
     return [f for f in found if f["kind"] in ("UNPUSHED", "UNMERGED") and f["age_h"] >= hours]
 
 
+def tidy_status_quiet(repo=None):
+    """Run `fieldkit tidy status --quiet` and return its headline line, or '' on error (fail open)."""
+    import io
+    import contextlib
+    try:
+        from ..tidy import cli as tidy_cli
+        argv = ["status", "--quiet"]
+        if repo:
+            argv += ["--repo", str(repo)]
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            tidy_cli.main(argv)
+        lines = [ln.strip() for ln in buf.getvalue().splitlines() if ln.strip()]
+        return lines[0] if lines else ""
+    except Exception:  # noqa: BLE001 - fail open: never break permanence check
+        return ""
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit permanence", description=__doc__.split("\n\n")[0])
@@ -434,10 +452,13 @@ def main(argv=None):
     if a.stale_hours is not None:
         found = stale(found, a.stale_hours)
     bad = [f for f in found if f["kind"] in ("UNCOMMITTED", "UNPUSHED", "UNMERGED")]
+    tidy_line = tidy_status_quiet(a.repo[0] if a.repo else None)
     if a.json:
-        print(json.dumps({"findings": found, "ok": not bad}, indent=1, ensure_ascii=False))
+        print(json.dumps({"findings": found, "ok": not bad, "tidy": tidy_line}, indent=1, ensure_ascii=False))
     else:
         print("\n".join(line(f) for f in found) or "permanence: nothing lost, nothing waiting")
+        if tidy_line:
+            print(tidy_line)
         print("PERMANENCE: " + (f"{len(bad)} finding(s)" if bad else "OK") + "\nNEXT: " +
               (bad[0]["next"] if bad else "nothing"))
     return 3 if bad else 0

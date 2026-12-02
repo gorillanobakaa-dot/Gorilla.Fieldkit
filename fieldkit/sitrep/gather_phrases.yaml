@@ -24,6 +24,7 @@ en:
   watchers: "{n} watchers run in the background."
   ideas: "{n} parked ideas wait for the next review."
   defects: "{n} defects are open."
+  tidy: "Repository tidy status: {verdict}."
 ro:
   one_line: "Rulează {run}, cer atenție {bad}, pull request-uri deschise {prs}, te așteaptă {inbox}."
   ask: "De decis: {title}."
@@ -48,3 +49,4 @@ ro:
   watchers: "{n} observatoare rulează în fundal."
   ideas: "{n} idei parcate așteaptă următoarea revizuire."
   defects: "{n} defecte sunt deschise."
+  tidy: "Stare tidy repo: {verdict}."
