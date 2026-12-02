@@ -219,11 +219,11 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
 def _ide_model(model: str) -> str:
     """Map Fieldkit rotation model names to ConversationService tier aliases."""
     low = str(model or "").strip().lower()
-    if low in ("gemini-4-hydrogen", "hydrogen", "flash", ""):
+    if not low or low == "flash" or "hydrogen" in low:
         return "flash"
-    if low in ("gemini-4-carbon", "carbon", "flash_lite", "flash-lite"):
+    if low in ("flash_lite", "flash-lite") or "carbon" in low:
         return "flash_lite"
-    if low in ("gemini-4-neon", "neon", "pro"):
+    if low == "pro" or "neon" in low:
         return "pro"
     return str(model).strip()
 

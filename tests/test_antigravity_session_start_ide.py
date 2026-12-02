@@ -34,6 +34,15 @@ def test_ide_create_omits_empty_project_id_and_maps_model_alias(tmp_path, monkey
     assert create["model"] == "flash"
 
 
+def test_ide_model_maps_canonical_medium_names():
+    assert ss._ide_model("gemini-4-hydrogen") == "flash"
+    assert ss._ide_model("gemini-4-carbon-medium") == "flash_lite"
+    assert ss._ide_model("gemini-4-neon-medium") == "pro"
+    assert ss._ide_model("flash_lite") == "flash_lite"
+    assert ss._ide_model("pro") == "pro"
+    assert ss._ide_model("") == "flash"
+
+
 def test_failed_ide_create_releases_launch_reservation_so_retry_succeeds(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
     monkeypatch.setenv("FIELDKIT_COORDINATION_DIR", str(tmp_path / "coord"))

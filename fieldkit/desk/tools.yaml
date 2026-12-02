@@ -8274,7 +8274,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity.start-session
-  title: "Atomically hand over and spawn a visible Economy-mode Antigravity successor session (IDE ConversationService loopback or visible agy CLI)"
+  title: "Launch a visible Antigravity IDE left-sidebar session (pinned via ConversationService loopback) or visible agy CLI window, with atomic Economy-mode rotation handover"
   harness: lifecycle
   entry: [python, -m, fieldkit, antigravity, start-session]
   path: ${FIELDKIT}/fieldkit/antigravity/session_start.py
@@ -8286,8 +8286,9 @@ tools:
     - {name: brief, flag: --brief, type: path, required: false, help: "Optional pre-written handover brief path"}
     - {name: plan_file, flag: --plan-file, type: path, required: false, help: "Original approved Markdown plan (auto-inherited across rotations)"}
     - {name: job_id, flag: --job-id, type: str, required: false, help: "Stable work ID (auto-inherited across rotations)"}
-    - {name: model, flag: --model, type: str, required: false, help: "gemini-4-neon-medium or gemini-4-carbon-medium (defaults to current family)"}
-    - {name: surface, flag: --surface, type: str, required: false, help: "auto | ide | cli"}
+    - {name: model, flag: --model, type: str, required: false, help: "gemini-4-hydrogen, gemini-4-neon-medium, or gemini-4-carbon-medium (defaults to current family)"}
+    - {name: surface, flag: --surface, type: str, required: false, help: "auto | ide | cli (auto uses Antigravity IDE left sidebar when ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN are set)"}
+    - {name: cwd, flag: --cwd, type: path, required: false, help: "Working directory recorded in handover brief and used for CLI surface"}
   effects: [reads-files, writes-files, processes]
   safety: reversible
   trust: verified
