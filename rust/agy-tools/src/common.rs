@@ -125,6 +125,59 @@ pub fn which_on_path(bin: &str) -> Option<PathBuf> {
     None
 }
 
+#[cfg(windows)]
+const DETACHED_PROCESS: u32 = 0x0000_0008;
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+#[cfg(any(windows, test))]
+fn is_shell_or_script(program: &str) -> bool {
+    let name = program
+        .trim()
+        .trim_matches('"')
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    matches!(
+        name.as_str(),
+        "cmd" | "cmd.exe" | "powershell" | "powershell.exe" | "pwsh" | "pwsh.exe"
+    ) || name.ends_with(".bat")
+        || name.ends_with(".cmd")
+        || name.ends_with(".ps1")
+}
+
+#[cfg(any(windows, test))]
+fn is_scoop_shim(program: &str) -> bool {
+    let trimmed = program.trim().trim_matches('"');
+    if trimmed.is_empty() {
+        return false;
+    }
+    let resolved = if trimmed.contains('/') || trimmed.contains('\\') {
+        let p = Path::new(trimmed);
+        p.is_file().then(|| p.to_path_buf())
+    } else {
+        which_on_path(trimmed)
+    };
+    resolved.is_some_and(|p| p.with_extension("shim").is_file())
+}
+
+/// Start a child without allocating a Windows console window or conhost unless a shell/script/shim needs one.
+pub fn command<S: AsRef<std::ffi::OsStr>>(program: S) -> std::process::Command {
+    let mut cmd = std::process::Command::new(program.as_ref());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let prog = program.as_ref().to_string_lossy();
+        cmd.creation_flags(if is_shell_or_script(&prog) || is_scoop_shim(&prog) {
+            CREATE_NO_WINDOW
+        } else {
+            DETACHED_PROCESS
+        });
+    }
+    cmd
+}
+
 #[derive(Debug, Default)]
 pub struct Frontmatter {
     pub fields: BTreeMap<String, String>,

@@ -134,18 +134,18 @@ override in `state/hog/thresholds.json`. Desktop heap has no public counter: the
 that cannot be measured (macOS has no window or GUI count) is left out, never guessed.
 
 Terminal floods: `fieldkit hog consoles` also counts each terminal's windows; a Windows Terminal holding 20+ windows for
-10 minutes is a flood (the check fails) and the watch stops it by PID.
+60 seconds is a flood (the check fails) and the watch stops it by PID.
 
 ## Who owns the consoles (fieldkit hog consoles, fieldkit.proc)
 
 Rule since 2026-11-22: fieldkit starts no child process except through `fieldkit.proc` (`from fieldkit import proc as
-fkproc`; `fkproc.run/Popen/check_output`). On Windows it adds DETACHED_PROCESS when the streams are redirected, so a
-hook or watcher no longer gets a conhost per child. `tests/test_no_console_spawn.py` fails CI on a raw `subprocess`
-call; `fieldkit/proc_allow.yaml` lists the rare exception with a reason.
+fkproc`; `fkproc.run/Popen/check_output`), Rust `#[cfg(windows)]` `creation_flags` helpers, or Go `SysProcAttr` helpers. On Windows they add DETACHED_PROCESS (or CREATE_NO_WINDOW for shells/shims) when streams are redirected, so a
+hook or watcher no longer gets a conhost per child. `tests/test_no_console_spawn.py` fails CI on any raw spawn across Python, Rust, and Go; `fieldkit/proc_allow.yaml` lists the rare exception with a reason.
 
 ```
-fieldkit hog consoles           console hosts grouped by owner; exit 1 if a fieldkit process owns one
-fieldkit hog consoles --reap    also stop the empty hosts (dead creator, no child, 10 min old), by PID
+fieldkit hog consoles                  console hosts by owner + idle orphan shells; exit 1 if a fieldkit process owns one
+fieldkit hog consoles --reap           also stop empty hosts, idle orphan shells, and terminal floods (60s+ old), by PID
+fieldkit hog consoles --scan-repo DIR  run the cross-language static no-console gate (Python, Rust, Go) on a repo
 ```
 
 Hosts owned by claude.exe, bash.exe or Windows services are not ours and are not a failure.

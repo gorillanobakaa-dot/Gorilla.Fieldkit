@@ -166,6 +166,7 @@ groups:
       - lmstudio.py
       - man.py
       - metrics.py
+      - no_console.py
       - orchestrate.py
       - orchestrate_session.py
       - orchestrate_load.py

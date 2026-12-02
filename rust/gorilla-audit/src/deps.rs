@@ -8,9 +8,9 @@
 use std::fs;
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
-use crate::{js, reader::which, tool_version, SKIP_DIRS};
+use crate::{js, proc, reader::which, tool_version, SKIP_DIRS};
 
 pub struct Dep {
     pub name: &'static str,
@@ -59,9 +59,9 @@ pub fn state_dir() -> PathBuf {
 
 fn is_admin() -> bool {
     if cfg!(windows) {
-        Command::new("net").arg("session").output().map(|o| o.status.success()).unwrap_or(false)
+        proc::command("net").arg("session").stdin(Stdio::null()).output().map(|o| o.status.success()).unwrap_or(false)
     } else {
-        Command::new("id").arg("-u").output().map(|o| String::from_utf8_lossy(&o.stdout).trim() == "0").unwrap_or(false)
+        proc::command("id").arg("-u").stdin(Stdio::null()).output().map(|o| String::from_utf8_lossy(&o.stdout).trim() == "0").unwrap_or(false)
     }
 }
 

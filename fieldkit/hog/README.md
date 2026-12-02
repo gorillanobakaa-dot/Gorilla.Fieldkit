@@ -34,7 +34,4 @@ limits section), mutations in `tests/hog_mutations.yaml`.
 
 ## hog consoles (consoles.py) and fieldkit/proc.py
 
-`fieldkit hog consoles [--reap] [--json]` groups every conhost/OpenConsole by its parent process and exits 1 when a
-Python process running `fieldkit` owns one. `--reap` stops the empty ones (`empty_hosts`) by PID. It also counts each terminal's visible windows: a terminal (WindowsTerminal, OpenConsole, conhost) holding 20+ windows for 10 minutes is a flood, fails the check, and the watch stops it by PID (`reap_floods`). The prevention is
-`fieldkit/proc.py` (DETACHED_PROCESS plus redirected streams) and the CI gate `tests/test_no_console_spawn.py`
-(allowlist `fieldkit/proc_allow.yaml`, one reason per entry).
+`fieldkit hog consoles [--reap] [--scan-repo REPO] [--json]` groups every conhost/OpenConsole by its parent process, detects orphaned/idle non-interactive `powershell`/`pwsh`/`cmd` shells (dead creator, no children, >= 60 s old), and exits 1 when a Python process running `fieldkit` owns a console host. `--reap` stops empty hosts, idle orphan shells, and terminal floods (20+ visible windows with no live children, >= 60 s old) by PID; `hog watch` reaps floods and orphan shells every 5 minutes. `--scan-repo` runs `fieldkit.no_console` across Python, Rust, and Go sources. The prevention is `fieldkit/proc.py` (DETACHED_PROCESS plus redirected streams), Rust `#[cfg(windows)]` creation_flags helpers, Go `SysProcAttr` helpers, and the CI gate `tests/test_no_console_spawn.py` (allowlist `fieldkit/proc_allow.yaml`, one reason per entry).

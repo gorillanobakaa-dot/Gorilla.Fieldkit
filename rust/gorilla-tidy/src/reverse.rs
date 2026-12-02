@@ -33,6 +33,7 @@ pub fn applies(dir: &Path, base: &str, tip: &str, release: &str) -> Result<bool>
     };
     if !cmd()
         .args(["read-tree", release])
+        .stdin(Stdio::null())
         .output()
         .map_err(|e| e.to_string())?
         .status
