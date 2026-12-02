@@ -133,7 +133,7 @@ def test_ide_loopback_create_pin_verify_idempotency_and_non_loopback_refusal(tmp
         # Verify CreateConversation + UpdateConversation(pinned=True) + GetConversation
         create_call = next(c for c in ls.calls if c["path"].endswith("/CreateConversation"))
         assert create_call["body"]["projectId"] == "proj-42"
-        assert create_call["body"]["model"] == "gemini-4-neon-medium"
+        assert create_call["body"]["model"] == "pro"
         assert create_call["body"]["prompt"][0]["text"].startswith("/goal\n\n")
         assert create_call["csrf"] == "secret-csrf-token"
 
