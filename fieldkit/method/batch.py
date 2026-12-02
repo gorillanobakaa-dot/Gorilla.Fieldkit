@@ -90,8 +90,8 @@ class BatchGH(train.GH):
         return (int(m.group(1)) if m else None), (err or out).strip()[-300:]
 
     def auto_merge(self, n, head, base="main"):
-        from .ship import REQUIRED_CONTEXTS
-        if not set(REQUIRED_CONTEXTS) <= self.required_checks(base):      # --auto would merge without them
+        from .ship import expected_contexts
+        if not set(expected_contexts(self.slug)) <= self.required_checks(base):      # --auto would merge without them
             return False, "auto-merge not enabled: the base does not require both OS checks"
         rc, out, err = self._gh("pr", "merge", str(n), "-R", self.slug, "--auto", "--merge", "--match-head-commit", head)
         return rc == 0, (out + err).strip()[-300:]
