@@ -22,7 +22,7 @@ stages:
   - id: test
     run: {cmd: [cargo, test, --release, --offline, --locked, -q], cwd: "{src}/rust/gorilla-tidy"}
     timeout: 1800
-    inputs: ["{src}/rust/gorilla-tidy/src/**/*.rs"]
+    inputs: ["{src}/rust/gorilla-tidy/src/**/*.rs", "{src}/rust/gorilla-tidy/state-noise.txt", "{src}/rust/gorilla-audit/src/json.rs"]
     uses: [config, toolchain, inputs]
     needs: []
     bucket: tests
@@ -30,7 +30,7 @@ stages:
   - id: build
     run: {cmd: [cargo, build, --release, --offline, --locked], cwd: "{src}/rust/gorilla-tidy"}
     timeout: 1800
-    inputs: ["{src}/rust/gorilla-tidy/src/**/*.rs"]
+    inputs: ["{src}/rust/gorilla-tidy/src/**/*.rs", "{src}/rust/gorilla-tidy/state-noise.txt", "{src}/rust/gorilla-audit/src/json.rs"]
     outputs: ["{src}/rust/gorilla-tidy/target/release/gorilla-tidy{exe}"]
     uses: [config, toolchain, inputs]
     needs: []
