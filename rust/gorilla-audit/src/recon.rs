@@ -14,8 +14,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::Stdio;
 
+use crate::proc;
 use crate::triage::{doc_refs, index_repo, refs_present};
 use crate::{disp, git, js};
 
@@ -52,7 +53,12 @@ pub(crate) fn slug_of(url: &str) -> Option<String> {
 }
 
 fn gh(args: &[&str]) -> Result<String, String> {
-    let out = Command::new("gh").args(args).env("GH_PROMPT_DISABLED", "1").env("GH_NO_UPDATE_NOTIFIER", "1").output()
+    let out = proc::command("gh")
+        .args(args)
+        .stdin(Stdio::null())
+        .env("GH_PROMPT_DISABLED", "1")
+        .env("GH_NO_UPDATE_NOTIFIER", "1")
+        .output()
         .map_err(|e| format!("gh not runnable: {e}"))?;
     if out.status.success() {
         Ok(String::from_utf8_lossy(&out.stdout).to_string())

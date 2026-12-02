@@ -6530,7 +6530,8 @@ tools:
   entry: [python, -m, fieldkit, hog, consoles]
   path: ${FIELDKIT}/fieldkit/hog/consoles.py
   inputs:
-    - {name: reap, flag: --reap, type: flag, required: false, help: "stop the empty console hosts (no child, creator gone, older than 10 min), by PID"}
+    - {name: reap, flag: --reap, type: flag, required: false, help: "stop empty console hosts, idle orphan shells, and terminal floods (60s+ old), by PID"}
+    - {name: scan_repo, flag: --scan-repo, type: path, required: false, help: "run the cross-language static no-console gate (Python, Rust, Go) on a repo"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, processes]
   safety: safe

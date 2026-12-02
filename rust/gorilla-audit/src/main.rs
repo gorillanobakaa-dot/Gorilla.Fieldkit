@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode};
+use std::process::{ExitCode, Stdio};
 use std::time::UNIX_EPOCH;
 
 mod recon;
@@ -18,6 +18,7 @@ mod verdict;
 mod sweep;
 mod json;
 mod inflate;
+mod proc;
 mod sqlite;
 mod reader;
 mod sessions;
@@ -266,12 +267,12 @@ fn inventory_human(inv: &Inventory) {
 // ---------- git (read-only, local) ----------
 
 pub(crate) fn git(repo: &Path, args: &[&str]) -> Option<String> {
-    let mut c = Command::new("git");
+    let mut c = proc::command("git");
     // read-only observation: no optional index locks, no fsmonitor, no hooks
     c.arg("-C").arg(repo);
     c.args(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-c", "color.ui=never"]);
     c.args(args);
-    c.env("GIT_OPTIONAL_LOCKS", "0").env("GIT_TERMINAL_PROMPT", "0");
+    c.stdin(Stdio::null()).env("GIT_OPTIONAL_LOCKS", "0").env("GIT_TERMINAL_PROMPT", "0");
     let out = c.output().ok()?;
     if !out.status.success() {
         return None;
@@ -431,7 +432,7 @@ fn profile_json() -> String {
 }
 
 pub(crate) fn tool_version(cmd: &str) -> Option<String> {
-    let out = Command::new(cmd).arg("--version").output().ok()?;
+    let out = proc::command(cmd).arg("--version").stdin(Stdio::null()).output().ok()?;
     if !out.status.success() {
         return None;
     }

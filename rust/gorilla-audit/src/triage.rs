@@ -14,9 +14,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
-use crate::{disp, git, js, SKIP_DIRS};
+use crate::{disp, git, js, proc, SKIP_DIRS};
 
 const DOC_EXT: &[&str] = &["md", "txt", "rst"];
 const PATCH_EXT: &[&str] = &["patch", "diff"];
@@ -61,7 +61,7 @@ fn list_files(root: &Path, out: &mut Vec<(PathBuf, u64)>) {
 /// Git blob ids of every file, two ways (raw bytes, and CRLF normalised to LF) so a Windows copy of a committed
 /// file still matches.
 fn blob_ids(files: &[PathBuf], crlf: bool) -> Vec<String> {
-    let mut c = Command::new("git");
+    let mut c = proc::command("git");
     if crlf {
         c.args(["-c", "core.autocrlf=true", "-c", "core.safecrlf=false", "hash-object", "--stdin-paths"]);
     } else {
@@ -110,7 +110,7 @@ pub(crate) fn index_repo(repo: &Path) -> Option<RepoIndex> {
 
 /// Which of the blob ids exist anywhere in the repository's object store (committed at some point, any branch).
 fn in_history(repo: &Path, ids: &BTreeSet<String>) -> BTreeSet<String> {
-    let mut c = Command::new("git");
+    let mut c = proc::command("git");
     c.arg("-C").arg(repo).args(["cat-file", "--batch-check"]);
     c.env("GIT_OPTIONAL_LOCKS", "0").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     let Ok(mut ch) = c.spawn() else { return BTreeSet::new() };
