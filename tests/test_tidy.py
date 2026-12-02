@@ -1,6 +1,9 @@
 from types import SimpleNamespace
+import json
 
-from fieldkit.tidy import actions, cli, inventory
+import pytest
+
+from fieldkit.tidy import actions, cli, inventory, ports
 
 
 def row(item, kind, state=""):
@@ -52,3 +55,34 @@ def test_missing_inventory_prevents_every_mutation(tmp_path):
     data = {"open":["NOT VERIFIED: remote inaccessible"]}
     assert "parked" in actions.apply(tmp_path,data,[{"op":"recycle-tree"}])[0]
     assert not (tmp_path / "state").exists()
+
+
+def test_port_receipt_only_for_the_tested_merge(tmp_path, monkeypatch):
+    release, tip, merge = ("a" * 40, "b" * 40, "c" * 40)
+    run = dict(status="completed", conclusion="failure", headSha=merge, url="run/17",
+               jobs=[dict(name="build", conclusion="success", url="jobs/1"),
+                     dict(name="permissions", conclusion="failure", url="jobs/2")])
+    parents = [tip, release]
+
+    def evidence(repo, args):
+        if args[:2] == ["gh", "repo"]:
+            return "example/repo"
+        if args[:2] == ["gh", "run"]:
+            return json.dumps(run)
+        if args[:2] == ["gh", "api"]:
+            return json.dumps(parents)
+        if args[:2] == ["git", "diff"]:
+            return "permissions.py\0"
+        assert args[:2] == ["git", "rev-parse"]
+        return str(tmp_path)
+
+    monkeypatch.setattr(ports, "call", evidence)
+    with pytest.raises(inventory.Unverified):
+        ports.record(tmp_path, 17, release, "build", "permissions")
+    parents.reverse()
+    ports.record(tmp_path, 17, release, "build", "permissions")
+    receipt = json.loads((tmp_path / f"fieldkit/tidy/ports/{tip}-{release}.json").read_text())
+    assert receipt["merge"] == merge and receipt["files"] == ["permissions.py"]
+    run["jobs"][1]["conclusion"] = "cancelled"
+    with pytest.raises(inventory.Unverified):
+        ports.record(tmp_path, 17, release, "build", "permissions")

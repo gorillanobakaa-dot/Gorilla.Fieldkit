@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 from fieldkit import proc
@@ -51,8 +52,11 @@ def plan(data):
                 continue
             classified = recycle.classify(p, t.get("branch", ""), tip, t.get("dirty", []), kind in PROVEN,
                                          0, 0, [], data.get("slug"))
+            branch = t.get("branch", "")
+            if branch == "refs/heads/main" or branch.removeprefix("refs/heads/") in pulls:
+                continue
             if classified["verdict"] == "merged" and "locked" not in t and not r["state"].startswith("HISTORICAL"):
-                actions.append(dict(action, op="recycle-tree", path=p))
+                actions.append(dict(action, op="recycle-tree", path=p, branch=branch))
             elif not t.get("branch"):
                 findings.append(f"{kind} detached worktree {p}: {r['state']}")
             continue
@@ -188,7 +192,7 @@ def ship_branch(repo, a):
         return pr["url"]
     finally:
         if not a["path"]:
-            # git refuses removal when files or an unfinished merge need to be preserved.
+            clean(path, current(path, "HEAD"), ignored=True)
             call(repo, ["git","worktree","remove",str(path)])
             fk(repo,"size","recycle",str(folder))
 
@@ -228,13 +232,40 @@ def execute(repo, a):
         call(repo, ["git", "update-ref", f"refs/tidy/recovery/{tip}", tip])
     if op == "recycle-tree":
         clean(path, tip, ignored=True)
-        if path.resolve() in (repo.resolve(), Path.cwd().resolve()) or not (path / ".git").is_file():
+        if (any(p.resolve().is_relative_to(path.resolve()) for p in (repo, Path.cwd()))
+                or path.is_symlink() or os.path.realpath(path) != os.path.abspath(path)
+                or not (path / ".git").is_file()):
             raise Unverified("protected checkout")
-        output = fk(repo,"size","recycle",str(path))
-        call(repo, ["git","worktree","remove",str(path)])
+        # Move the registered checkout to a unique sibling. A writer recreating the old
+        # pathname cannot cause the recycler to consume that new directory.
+        held = path.with_name(f".tidy-{uuid.uuid4().hex}")
+        journal(repo, {"op":"hold-worktree", "path":str(held), "original":str(path),
+                       "restore":f'git worktree move "{held}" "{path}"'})
+        call(repo, ["git", "worktree", "move", str(path), str(held)])
+        if call(held, ["git", "symbolic-ref", "-q", "HEAD"], allowed=(0, 1)).strip() != a["branch"]:
+            raise Unverified(f"checkout changed; retained at {held}")
+        clean(held, tip, ignored=True)
+        output = fk(repo, "size", "recycle", str(held))
+        if held.exists() or held.is_symlink():
+            raise Unverified(f"recycling not confirmed at {held}")
+        call(repo, ["git","worktree","remove",str(held)])
         return output
     if op == "recycle-branch":
-        return call(repo, ["git","branch","-d","--",a["name"]])
+        if list(tree_paths(repo, a["name"])):
+            raise Unverified("branch still checked out")
+        held = f"tidy-recovery/{uuid.uuid4().hex}"
+        journal(repo, {"op":"hold-branch", "branch":held, "original":a["name"],
+                       "restore":f"git branch -m -- {held} {a['name']}"})
+        call(repo, ["git", "branch", "-m", "--", a["name"], held])
+        if current(repo, f"refs/heads/{held}") != tip or list(tree_paths(repo, held)):
+            raise Unverified(f"branch changed; retained as {held}")
+        try:
+            return call(repo, ["git","branch","-d","--",held])
+        except Unverified:
+            # A safe delete may refuse a squash merge. Restore the original branch name
+            # without overwriting a branch created concurrently under that name.
+            call(repo, ["git", "branch", "-m", "--", held, a["name"]])
+            raise
     if op == "prune-remote":
         return fk(repo,"ship","prune","--only-branch",a["name"],"--expect-head",tip)
     raise Unverified(f"unknown action {op}")

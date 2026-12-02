@@ -9,7 +9,7 @@ from pathlib import Path
 from fieldkit.lifecycle import board
 from fieldkit.method import shiptags
 from fieldkit.peers import link
-from . import actions, inventory
+from . import actions, inventory, ports
 
 
 def headline(issues):
@@ -56,6 +56,9 @@ def inspect(repo, a):
         data = inventory.snapshot(repo)
     else:
         data = inventory.full(repo, a.ref, a.claims)
+        if a.port_run is not None:
+            ports.record(repo, a.port_run, data["proof"].get("release"), a.build_job, a.release_test_job)
+            data["proof"] = inventory.proof(repo, a.ref, a.claims)
         if a.verify_features:
             feature_hints(repo, data["proof"])
         planned, issues = actions.plan(data)
@@ -92,12 +95,14 @@ def one(repo, a):
     return after
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(prog="fieldkit tidy")
+def configure(ap):
     ap.add_argument("command", choices=("status","prove","plan","run","verify"))
     ap.add_argument("--repo", default=".")
     ap.add_argument("--ref")
     ap.add_argument("--claims")
+    ap.add_argument("--port-run", type=int, help="import a completed trial merge CI run as parking evidence")
+    ap.add_argument("--build-job", help="exact CI job name for the trial build")
+    ap.add_argument("--release-test-job", help="exact CI job name running the published release tests")
     ap.add_argument("--verify-features", action="store_true")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--quiet", action="store_true")
@@ -105,7 +110,14 @@ def main(argv=None):
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="perform eligible planned actions")
     mode.add_argument("--dry-run", action="store_true", help="print planned actions without changing checkouts")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="fieldkit tidy")
+    configure(ap)
     a = ap.parse_args(argv)
+    if a.port_run is not None and (a.command != "prove" or a.all):
+        ap.error("--port-run requires prove on one repository")
     if a.apply and a.command != "run":
         ap.error("--apply requires run")
     if a.apply and a.ref:
