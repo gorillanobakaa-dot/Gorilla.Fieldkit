@@ -327,7 +327,7 @@ def scan_worktree(root, edited=None, only_edited=False, now=None, gh=None, alive
     return out
 
 
-def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, gh_open=None):
+def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, gh_open=None, *, keeper=False):
     """-> every finding. session = a transcript path (scope to what it touched), repos = extra repository roots."""
     from ..core import sync
     if parked is None:
@@ -342,7 +342,7 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, g
         roots_scope, edited = session_scope(session)
     repo_list = list(sync.repos(extra=repos or ()))
     open_branches = None
-    if session is None and repo_list:
+    if keeper and session is None and repo_list:
         open_branches = (gh_open or _gh_open_prs)(repo_list[0])
     gh_fn = gh
     if gh_fn is None and session is None and open_branches is not None:
@@ -356,7 +356,7 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, g
         seen.add(key)
         if roots_scope is not None and wt.resolve() not in roots_scope:
             continue
-        if session is None and _should_skip_keeper(wt, now_val, open_branches):
+        if keeper and session is None and _should_skip_keeper(wt, now_val, open_branches):
             skipped += 1
             continue
         checked += 1
@@ -365,7 +365,7 @@ def scan(repos=None, session=None, now=None, gh=None, alive=None, parked=None, g
             found += scan_worktree(wt, edited, only, now_val, gh_fn, alive, parked)
         except Exception:  # noqa: BLE001 - one broken worktree never hides the others
             continue
-    if session is None:
+    if keeper:
         print(f"keeper: checked {checked}, skipped {skipped} worktrees")
     return found
 
