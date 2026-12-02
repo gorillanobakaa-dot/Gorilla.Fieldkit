@@ -276,6 +276,14 @@ def _waiting_prs(run, repo):
 REQUIRED_CONTEXTS = ("test (ubuntu-latest)", "test (windows-latest)")
 
 
+def expected_contexts(slug):
+    """Exact required job names for both platforms, including repository overrides."""
+    from ..core.sync import os_jobs
+    named = os_jobs(slug)
+    return tuple(job for os_name, default in zip(("ubuntu", "windows"), REQUIRED_CONTEXTS)
+                 for job in (named.get(os_name) or (default,)))
+
+
 def required_contexts(rules, classic=None):
     """The one parser of a base's required checks. rules: the JSON list of repos/{owner}/{repo}/rules/branches/{base}
     (or ruleset rules); classic: the JSON of .../branches/{base}/protection/required_status_checks.
@@ -309,7 +317,9 @@ def unrequired(run, repo, base):
         rules = json.loads(out or "[]")
     except ValueError:
         return None, f"not JSON: {out[:200]}"
-    missing = missing_contexts(rules)
+    from .shiprelease import repo_slug
+    wanted = expected_contexts(repo_slug(repo))
+    missing = missing_contexts(rules, wanted)
     if not missing:
         return missing, ""
     # 2026-11-29: classic branch protection counts too (Gorilla.Opencode requires both OS checks there, not by a ruleset)
@@ -319,7 +329,7 @@ def unrequired(run, repo, base):
     except ValueError:
         classic = None
     have = required_contexts(rules, classic if isinstance(classic, dict) else None)
-    return [c for c in REQUIRED_CONTEXTS if c not in have], ""
+    return [c for c in wanted if c not in have], ""
 
 
 def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=None, inbox=_inbox_add,

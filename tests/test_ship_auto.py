@@ -234,3 +234,18 @@ def test_a_proof_anchor_that_no_longer_holds_is_found(tmp_path, monkeypatch):
     monkeypatch.setattr(L, "entries", lambda data: [("HARD LINES", "", {})])
     monkeypatch.setattr(L, "proof_findings", lambda rid, e, root: [{"rule": rid, "evidence": "anchor gone"}])
     assert ship.stale_proofs(tmp_path) == ["HARD LINES: anchor gone"]
+
+
+def test_repository_job_mapping_applies_to_both_protection_sources(tmp_path, monkeypatch):
+    from fieldkit.core import sync
+    from fieldkit.method import shiprelease
+
+    config = tmp_path / "jobs.yaml"
+    config.write_text("example/project:\n  ubuntu: [build-test]\n  windows: [build-test-windows]\n")
+    monkeypatch.setattr(sync, "OS_JOBS_FILE", config)
+    monkeypatch.setattr(shiprelease, "repo_slug", lambda repo: "example/project")
+    linux = [{"type": "required_status_checks", "parameters": {
+        "required_status_checks": [{"context": "build-test"}]}}]
+    assert ship.unrequired(Gh(rules=linux), ".", "main")[0] == ["build-test-windows"]
+    assert ship.unrequired(Gh(rules=linux, classic={"contexts": ["build-test-windows"]}), ".", "main") == ([], "")
+    assert ship.unrequired(Gh(), ".", "main")[0] == ["build-test", "build-test-windows"]
