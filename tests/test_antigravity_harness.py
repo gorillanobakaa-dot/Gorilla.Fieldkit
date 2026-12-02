@@ -112,3 +112,227 @@ def test_export_delegates_to_session_review_with_default_antigravity_source(monk
 
     assert harness.run_export(["abc123", "--out", "out.md"]) == 0
     assert seen["argv"] == ["export", "abc123", "--out", "out.md", "--source", "antigravity"]
+
+
+def test_delete_with_backup_exports_before_deleting_and_fails_closed(tmp_path):
+    order = []
+
+    def fake_export(cid, out_path):
+        order.append(("export", cid, str(out_path)))
+        out_path.write_text("# exported\n", encoding="utf-8")
+        return 0
+
+    def fake_post(url, body, csrf, timeout=15.0):
+        order.append(("post", url, body))
+        return {}
+
+    res = harness.delete_conversations(
+        ["conv-1"],
+        confirm=True,
+        backup=True,
+        backup_dir=tmp_path / "backups",
+        env=_env(),
+        http_post=fake_post,
+        exporter=fake_export,
+        now=1700000000.0,
+    )
+    assert res["ok"] is True
+    assert order[0][0] == "export"
+    assert order[0][1] == "conv-1"
+    assert order[1][0] == "post"
+    assert order[1][1].endswith("/DeleteConversation")
+    assert Path(res["backups"]["conv-1"]).is_file()
+
+    # Fail-closed: export failure aborts DeleteConversation
+    deleted_calls = []
+
+    def bad_export(cid, out_path):
+        return 1
+
+    def track_post(url, body, csrf, timeout=15.0):
+        deleted_calls.append((url, body))
+        return {}
+
+    with pytest.raises(RuntimeError, match="backup export failed"):
+        harness.delete_conversations(
+            ["conv-2"],
+            confirm=True,
+            backup=True,
+            backup_dir=tmp_path / "backups",
+            env=_env(),
+            http_post=track_post,
+            exporter=bad_export,
+        )
+    assert deleted_calls == []
+
+
+def test_dispatch_validates_quota_and_delegates_to_task_and_peer(tmp_path, monkeypatch):
+    brief = tmp_path / "brief.md"
+    brief.write_text("PLAN ITEM: I50\nDispatch this test job.\n", encoding="utf-8")
+
+    from fieldkit.autopilot import hardlines
+
+    monkeypatch.setattr(hardlines, "STOP_FILE", tmp_path / "NO_STOP")
+
+    class FakeModelsOK:
+        @staticmethod
+        def agent_availability(agent, probe=True):
+            return True, "available"
+
+        @staticmethod
+        def validate_agent_choice(**kw):
+            return {
+                "ok": True,
+                "agent": kw["agent"],
+                "model": kw["model"],
+                "thinking": kw["thinking"],
+                "why": "allowed",
+            }
+
+    seen = []
+
+    def fake_task_start(bp, **kw):
+        seen.append((bp, kw))
+        return {"id": "T-20261202-001", "status": "started", "on": kw.get("on") or "here", "how": "autopilot runbook"}
+
+    dry = harness.dispatch_task(
+        str(brief),
+        agent="codex",
+        model="gpt-5.6-luna",
+        thinking="medium",
+        dry_run=True,
+        models_mod=FakeModelsOK,
+        task_starter=fake_task_start,
+    )
+    assert dry["ok"] is True and dry["dry_run"] is True and seen == []
+
+    res = harness.dispatch_task(
+        str(brief),
+        agent="codex",
+        model="gpt-5.6-luna",
+        thinking="medium",
+        on="vaio",
+        models_mod=FakeModelsOK,
+        task_starter=fake_task_start,
+    )
+    assert res["ok"] is True and res["id"] == "T-20261202-001"
+    assert seen[0][1]["agent"] == "codex" and seen[0][1]["on"] == "vaio"
+
+    # Fail-closed when quota-blocked
+    class FakeModelsBlocked:
+        @staticmethod
+        def agent_availability(agent, probe=True):
+            return False, "agent claude is blocked until 2026-12-03 00:00 (quota limit)"
+
+    with pytest.raises(ValueError, match="REFUSED: agent claude is blocked"):
+        harness.dispatch_task(
+            str(brief),
+            agent="claude",
+            model="sonnet",
+            thinking="medium",
+            models_mod=FakeModelsBlocked,
+            task_starter=fake_task_start,
+        )
+
+    # Unsupported agent is refused
+    with pytest.raises(ValueError, match="unsupported dispatch agent"):
+        harness.dispatch_task(str(brief), agent="unknown-bot", models_mod=FakeModelsOK)
+
+
+def test_sweep_classifies_archives_and_revives_idle_sessions():
+    calls = []
+    now_ts = 1764691200.0  # 2025-12-02T16:00:00Z
+
+    def fake_post(url, body, csrf, timeout=15.0):
+        calls.append((url, body))
+        if url.endswith("/ListConversations"):
+            return {
+                "conversations": [
+                    {
+                        "id": "caller-1",
+                        "annotations": {"title": "Active Caller", "pinned": True, "archived": False},
+                        "state": {"runState": "RUN_STATE_RUNNING", "updateTime": "2025-12-02T15:59:00Z"},
+                        "metadata": {"projectId": "proj-1"},
+                    },
+                    {
+                        "id": "conv-rot",
+                        "annotations": {"title": "Heavy Monster", "pinned": False, "archived": False},
+                        "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-02T15:50:00Z"},
+                        "metadata": {"projectId": "proj-1"},
+                    },
+                    {
+                        "id": "conv-stale",
+                        "annotations": {"title": "Old Idle", "pinned": False, "archived": False},
+                        "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-01T10:00:00Z"},
+                        "metadata": {"projectId": "proj-1"},
+                    },
+                ]
+            }
+        if url.endswith("/CreateConversation"):
+            return {"conversation": {"id": "conv-fresh"}}
+        return {}
+
+    def fake_rotate(hours=168.0):
+        return [{"session": "conv-rot", "level": "ROTATE", "context_last": 310000}]
+
+    res = harness.sweep_sessions(
+        archive_done=True,
+        revive_id="conv-rot",
+        env=_env("caller-1"),
+        http_post=fake_post,
+        rotate_checker=fake_rotate,
+        now=now_ts,
+    )
+    by_id = {r["id"]: r for r in res["sessions"]}
+    assert by_id["caller-1"]["sweep_status"] == "caller"
+    assert by_id["conv-rot"]["sweep_status"] == "rotate-idle"
+    assert by_id["conv-stale"]["sweep_status"] == "stale-idle"
+    assert res["candidates"] == 2
+    assert {a["id"] for a in res["archived"]} == {"conv-rot", "conv-stale"}
+    assert res["revived"]["sessions"][0]["id"] == "conv-fresh"
+    assert any(u.endswith("/UpdateConversation") and b["conversationId"] == "conv-stale" for u, b in calls)
+
+
+def test_watchdog_detects_silent_pinned_sessions_and_exits_3(monkeypatch, capsys):
+    now_ts = 1764691200.0  # 2025-12-02T16:00:00Z
+
+    def fake_post(url, body, csrf, timeout=15.0):
+        return {
+            "conversations": [
+                {
+                    "id": "caller-1",
+                    "annotations": {"title": "Caller", "pinned": True, "archived": False},
+                    "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-02T15:00:00Z"},
+                },
+                {
+                    "id": "pinned-silent",
+                    "annotations": {"title": "Stuck Worker", "pinned": True, "archived": False},
+                    "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-02T15:30:00Z"},
+                },
+                {
+                    "id": "pinned-recent",
+                    "annotations": {"title": "Recent Pinned", "pinned": True, "archived": False},
+                    "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-02T15:55:00Z"},
+                },
+                {
+                    "id": "unpinned-idle",
+                    "annotations": {"title": "Unpinned", "pinned": False, "archived": False},
+                    "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-02T15:00:00Z"},
+                },
+            ]
+        }
+
+    res = harness.watchdog_sessions(minutes=15.0, env=_env("caller-1"), http_post=fake_post, now=now_ts)
+    assert res["ok"] is False
+    assert res["silent_count"] == 1
+    assert res["silent"][0]["id"] == "pinned-silent"
+    assert res["silent"][0]["idle_minutes"] == 30.0
+    assert any("fieldkit antigravity sweep --revive pinned-silent" in c for c in res["silent"][0]["follow_up"])
+
+    monkeypatch.setattr(harness, "watchdog_sessions", lambda **kw: res)
+    assert harness.main("watchdog", ["--minutes", "15"]) == 3
+    out = capsys.readouterr().out
+    assert "SILENT PINNED: pinned-silent" in out
+
+    monkeypatch.setattr(harness, "watchdog_sessions", lambda **kw: {"ok": True, "threshold_minutes": 15.0, "checked": 4, "silent_count": 0, "silent": []})
+    assert harness.main("watchdog", ["--minutes", "15"]) == 0

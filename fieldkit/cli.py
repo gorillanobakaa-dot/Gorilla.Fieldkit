@@ -2032,7 +2032,7 @@ def build_parser():
                        ("idle", "idle report --since 24h: the gaps where work was open and nothing acted "
                                 "(fieldkit/lifecycle/idle.py)"),
                        ("handoff", "find a saved session and prepare a cross-provider handoff"),
-                       ("antigravity", "talk to Antigravity sessions: sessions, send, stream, listen, station (antigravity/bridge.py); config checks by the Rust agy-tools: check, doors, migrate-workflows (antigravity/__init__.py)"),
+                       ("antigravity", "Antigravity Harness: sidebar admin (list, archive, delete [--backup], pin, start-session, dispatch, sweep, watchdog, audit, skills, export), session bridge (sessions, send, stream, listen, station), and config checks (check, doors, migrate-workflows) (fieldkit/lifecycle/antigravity_harness.py, fieldkit/antigravity)"),
                        ("pool", "plan Zero's session pool: keep, recycle idle sessions into a reserve, archive extras, "
                                 "top up; exact app-tool calls in order (fieldkit/lifecycle/pool.py)"),
                        ("sessions", "finished / idle agent sessions with their RAM and CPU for archiving; the done "
