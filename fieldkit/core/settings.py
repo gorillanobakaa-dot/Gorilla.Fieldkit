@@ -99,6 +99,8 @@ def expand(value, local=None, strict=True):
             return str(_documents())
         if kind == "FIELDKIT":
             return str(ROOT)
+        if kind == "EXE":
+            return ".exe" if os.name == "nt" else ""   # the program suffix of this system
         if kind == "ENV":
             if arg in os.environ:
                 return os.environ[arg]

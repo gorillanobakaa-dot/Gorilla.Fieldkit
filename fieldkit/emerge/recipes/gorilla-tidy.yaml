@@ -5,7 +5,6 @@ description: >-
 baseline_minutes: 2
 vars:
   src: "${FIELDKIT}"
-  exe: ""                           # Windows: --var exe=.exe
 sources:
   - {id: src, git: "{src}", track: tree}
 config:
@@ -31,14 +30,14 @@ stages:
     run: {cmd: [cargo, build, --release, --offline, --locked], cwd: "{src}/rust/gorilla-tidy"}
     timeout: 1800
     inputs: ["{src}/rust/gorilla-tidy/src/**/*.rs", "{src}/rust/gorilla-tidy/state-noise.txt", "{src}/rust/gorilla-audit/src/json.rs"]
-    outputs: ["{src}/rust/gorilla-tidy/target/release/gorilla-tidy{exe}"]
+    outputs: ["{src}/rust/gorilla-tidy/target/release/gorilla-tidy${EXE}"]
     uses: [config, toolchain, inputs]
     needs: []
 
   - id: checksums
     run:
       python: "fieldkit.emerge.stages:sha256sums"
-      args: {files: ["{src}/rust/gorilla-tidy/target/release/gorilla-tidy{exe}"],
+      args: {files: ["{src}/rust/gorilla-tidy/target/release/gorilla-tidy${EXE}"],
              out: "{src}/rust/gorilla-tidy/target/release/SHA256SUMS"}
     outputs: ["{src}/rust/gorilla-tidy/target/release/SHA256SUMS"]
     uses: []
@@ -54,10 +53,10 @@ stages:
   - id: repro
     run: {cmd: [cargo, build, --release, --offline, --locked, --target-dir, "{src}/rust/gorilla-tidy/target-emerge-repro"], cwd: "{src}/rust/gorilla-tidy"}
     timeout: 1800
-    outputs: ["{src}/rust/gorilla-tidy/target-emerge-repro/release/gorilla-tidy{exe}"]
+    outputs: ["{src}/rust/gorilla-tidy/target-emerge-repro/release/gorilla-tidy${EXE}"]
     verify:
       - python: {target: "fieldkit.emerge.stages:same_bytes",
-                 args: {a: "{src}/rust/gorilla-tidy/target/release/gorilla-tidy{exe}", b: "{src}/rust/gorilla-tidy/target-emerge-repro/release/gorilla-tidy{exe}"}}
+                 args: {a: "{src}/rust/gorilla-tidy/target/release/gorilla-tidy${EXE}", b: "{src}/rust/gorilla-tidy/target-emerge-repro/release/gorilla-tidy${EXE}"}}
     uses: [config, toolchain]
     needs: [build]
     tier: release
