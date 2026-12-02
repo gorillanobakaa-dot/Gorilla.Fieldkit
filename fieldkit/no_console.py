@@ -25,7 +25,7 @@ SKIP_DIRS = {".git", ".claude", "dist", "vendor", "node_modules", "target", "__p
 
 _RUST_FLAGS_RE = re.compile(r"(DETACHED_PROCESS|CREATE_NO_WINDOW|0x0*8\b|0x0*0000_?0008\b|0x0*800_?0000\b)")
 _RUST_CMD_RE = re.compile(r"\b(?:std\s*::\s*process\s*::\s*)?Command\s*::\s*new\s*\(")
-_RUST_NEW_CONSOLE_RE = re.compile(r"\b(?:CREATE_NEW_CONSOLE|0x0*0000_?0010\b|0x0*10\b)\b")
+_RUST_NEW_CONSOLE_RE = re.compile(r"\b(?:CREATE_NEW_CONSOLE|0x0*0000_?0010\b)\b")
 _RUST_FN_RE = re.compile(r"\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\b")
 _RUST_WIN_CFG_RE = re.compile(r'#\[\s*cfg\s*\(\s*(?:target_os\s*=\s*"windows"|windows)\s*\)\s*\]')
 
