@@ -38,6 +38,11 @@ projects:
     seen: recipe
     path: rust/gorilla-audit (in this repository)
     builds: {lang: rust, outputs: [gorilla-audit, SHA256SUMS]}
+  gorilla-tidy:
+    recipe: gorilla-tidy
+    seen: recipe
+    path: rust/gorilla-tidy (in this repository)
+    builds: {lang: rust, outputs: [gorilla-tidy, SHA256SUMS]}
   gorilla-size:
     recipe: gorilla-size
     seen: recipe

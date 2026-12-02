@@ -664,6 +664,117 @@ def start_session(
     return {"ok": True, "session_mode": session_mode, "argv": argv, **rot_rec}
 
 
+def open_side_sessions(
+    titles: list[str],
+    *,
+    prompt: str = "",
+    exact_title: bool = False,
+    model: str | None = None,
+    session_mode: str = "1",
+    project_id: str | None = None,
+    pin: bool = True,
+    replace_ids: list[str] | None = None,
+    delete_old: bool = False,
+    tags: list[str] | None = None,
+    env: dict | None = None,
+    http_post=None,
+    now: float | None = None,
+) -> dict:
+    """Open one or more fresh, visible Antigravity IDE sidebar sessions without rotating the caller.
+
+    Optionally retires inactive/full-context sessions via `--replace` (archives and unpins by default,
+    or deletes via `DeleteConversation` when `delete_old=True`), replacing them with fresh 0-context sessions.
+    """
+    e = os.environ if env is None else env
+    ls_addr = str(e.get("ANTIGRAVITY_LS_ADDRESS") or "").strip()
+    csrf = str(e.get("ANTIGRAVITY_CSRF_TOKEN") or "").strip()
+    if not ls_addr or not csrf:
+        raise ValueError("IDE side sessions require ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN")
+    host, port = validate_ls_address(ls_addr)
+    base_url = f"http://{host}:{port}/product.v1.ConversationService"
+    post = http_post or _http_post_json
+
+    clean_titles = [str(t or "").strip() for t in (titles or []) if str(t or "").strip()]
+    if not clean_titles:
+        raise ValueError("open_side_sessions requires at least one non-empty --title")
+
+    caller_id = str(e.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip()
+    clean_replace = [str(r or "").strip() for r in (replace_ids or []) if str(r or "").strip()]
+    for rid in clean_replace:
+        if caller_id and rid == caller_id:
+            raise ValueError(f"refusing to replace the active caller conversation {rid!r}")
+
+    chosen_model = resolve_model(model, env=e)
+    proj = str(project_id or e.get("ANTIGRAVITY_PROJECT_ID") or "").strip()
+    probe_id = clean_replace[0] if clean_replace else caller_id
+    if not proj and probe_id:
+        try:
+            info = post(f"{base_url}/GetConversation", {"conversationId": probe_id}, csrf)
+            md = (info.get("conversation") or info).get("metadata") or {}
+            proj = str(md.get("projectId") or "").strip()
+        except Exception:  # noqa: BLE001
+            pass
+
+    session_tags = list(tags) if tags else ["fieldkit-side", "economy"]
+    prompt_text = str(prompt or "").strip()
+    opened: list[dict] = []
+    for raw_title in clean_titles:
+        final_title = raw_title if exact_title else _numbered_title(raw_title, now=now)
+        create_body: dict = {
+            "title": final_title,
+            "model": _ide_model(chosen_model),
+            "tags": session_tags,
+        }
+        if proj:
+            create_body["projectId"] = proj
+        if prompt_text:
+            create_body["prompt"] = [{"text": prompt_text}]
+        created = post(f"{base_url}/CreateConversation", create_body, csrf)
+        conv_obj = created.get("conversation") or created
+        new_id = str(conv_obj.get("id") or conv_obj.get("conversationId") or "").strip()
+        if not new_id:
+            raise RuntimeError(f"CreateConversation returned no conversation id: {created}")
+        post(
+            f"{base_url}/UpdateConversation",
+            {"conversationId": new_id, "annotations": {"title": final_title, "pinned": bool(pin)}},
+            csrf,
+        )
+        _write_successor_mode(new_id, session_mode, chosen_model)
+        opened.append(
+            {
+                "id": new_id,
+                "title": final_title,
+                "model": chosen_model,
+                "pinned": bool(pin),
+                "idle": not bool(prompt_text),
+                "project_id": proj,
+            }
+        )
+
+    retired: list[dict] = []
+    for rid in clean_replace:
+        if delete_old:
+            post(f"{base_url}/DeleteConversation", {"conversationId": rid}, csrf)
+            retired.append({"id": rid, "action": "deleted"})
+        else:
+            post(
+                f"{base_url}/UpdateConversation",
+                {"conversationId": rid, "annotations": {"archived": True, "pinned": False}},
+                csrf,
+            )
+            retired.append({"id": rid, "action": "archived"})
+
+    return {
+        "ok": True,
+        "surface": "ide",
+        "mode": "side",
+        "model": chosen_model,
+        "session_mode": session_mode,
+        "sessions": opened,
+        "retired": retired,
+    }
+
+
 def format_started_line(res: dict) -> str:
     """Format the mandatory final STARTED status line."""
     surface = res.get("surface") or "cli"
@@ -677,7 +788,12 @@ def format_started_line(res: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit antigravity start-session")
-    ap.add_argument("--title", required=True)
+    ap.add_argument("--title", action="append", required=True)
+    ap.add_argument("--side", action="store_true", help="Open fresh visible IDE sidebar session(s) without rotating caller")
+    ap.add_argument("--exact-title", action="store_true", help="Keep --title verbatim in --side mode (no machine/seq prefix)")
+    ap.add_argument("--prompt", default="", help="Optional initial prompt for --side mode (omit for idle 0-context session)")
+    ap.add_argument("--replace", action="append", dest="replace_ids", default=[], help="Retire old IDE conversation ID(s) when opening fresh 0-context --side session(s)")
+    ap.add_argument("--delete-old", action="store_true", help="With --replace, permanently delete old conversation instead of archiving it")
     ap.add_argument("--brief", dest="brief_path")
     ap.add_argument("--session", dest="session_id")
     ap.add_argument("--transcript", dest="transcript_path")
@@ -695,23 +811,36 @@ def main(argv=None) -> int:
     ap.add_argument("--json", action="store_true", dest="as_json")
     a = ap.parse_args(argv)
     try:
-        res = start_session(
-            a.title,
-            brief_path=a.brief_path,
-            session_id=a.session_id,
-            transcript_path=a.transcript_path,
-            done=a.done,
-            next_=a.next_,
-            not_verified=a.not_verified,
-            job_id=a.job_id,
-            plan_file=a.plan_file,
-            model=a.model,
-            session_mode=a.session_mode,
-            surface=a.surface,
-            project_id=a.project_id,
-            cwd=a.cwd,
-            pin=not a.no_pin,
-        )
+        if a.side:
+            res = open_side_sessions(
+                a.title,
+                prompt=a.prompt,
+                exact_title=a.exact_title,
+                model=a.model,
+                session_mode=a.session_mode,
+                project_id=a.project_id,
+                pin=not a.no_pin,
+                replace_ids=a.replace_ids,
+                delete_old=a.delete_old,
+            )
+        else:
+            res = start_session(
+                a.title[0],
+                brief_path=a.brief_path,
+                session_id=a.session_id,
+                transcript_path=a.transcript_path,
+                done=a.done,
+                next_=a.next_,
+                not_verified=a.not_verified,
+                job_id=a.job_id,
+                plan_file=a.plan_file,
+                model=a.model,
+                session_mode=a.session_mode,
+                surface=a.surface,
+                project_id=a.project_id,
+                cwd=a.cwd,
+                pin=not a.no_pin,
+            )
     except Exception as e:  # noqa: BLE001
         if a.as_json:
             print(json.dumps({"ok": False, "error": str(e)}))
@@ -720,6 +849,15 @@ def main(argv=None) -> int:
         return 1
     if a.as_json:
         print(json.dumps(res, ensure_ascii=False))
+    elif res.get("mode") == "side":
+        for s in res.get("sessions") or []:
+            state_lbl = "idle" if s.get("idle") else "running"
+            print(
+                f"ANTIGRAVITY SIDE SESSION OPENED (ide): id={s['id']} "
+                f"model={s['model']} pinned={s['pinned']} state={state_lbl} title={s['title']}"
+            )
+        for r in res.get("retired") or []:
+            print(f"RETIRED OLD SESSION: id={r['id']} action={r['action']}")
     elif res.get("already_launched"):
         print(f"ALREADY LAUNCHED: {res.get('message') or 'successor already reserved'}")
         if res.get("note"):

@@ -1,110 +1,26 @@
-"""No fieldkit code starts a child process except through fieldkit.proc (owner order 2026-11-22).
+"""No fieldkit code (Python, Rust, or Go) starts a child process except through the repo's no-console helper.
 
 On Windows a console program started by a console-less parent (a hook, a watcher) gets its own conhost.exe; 60,000
-piled up. fieldkit.proc adds DETACHED_PROCESS when the streams are redirected. A raw subprocess call outside it fails
-here, unless fieldkit/proc_allow.yaml lists it with a reason."""
-import ast
+piled up. fieldkit.proc / Rust proc helpers / Go SysProcAttr add DETACHED_PROCESS (or CREATE_NO_WINDOW for shells/shims)
+when streams are redirected. A raw process start outside them fails here unless fieldkit/proc_allow.yaml lists it
+with a reason."""
 import subprocess
 import sys
 from pathlib import Path
 
-import pytest
+from fieldkit import no_console
 
 ROOT = Path(__file__).resolve().parent.parent
-SUB_FNS = {"run", "Popen", "check_output", "check_call", "call", "getoutput", "getstatusoutput"}
-OS_FNS = {"system", "startfile"}
-SKIP_OS = {"startfile"}  # opens a document in its viewer; creates no console
-
-
-WT_NAMES = {"wt", "wt.exe", "windowsterminal", "windowsterminal.exe"}
-
-
-def _new_console_ref(node):
-    """True for a node that asks Windows for a visible console window of its own: the name or attribute
-    CREATE_NEW_CONSOLE (also as getattr's string), or a Windows Terminal launch (wt.exe as argv[0]). 2026-11-23: one
-    Windows Terminal held 802 windows; a window of its own is allowed only where proc_allow.yaml says why."""
-    if isinstance(node, ast.Name) and node.id == "CREATE_NEW_CONSOLE":
-        return True
-    if isinstance(node, ast.Attribute) and node.attr == "CREATE_NEW_CONSOLE":
-        return True
-    if isinstance(node, ast.Constant) and node.value == "CREATE_NEW_CONSOLE":
-        return True
-    if isinstance(node, (ast.List, ast.Tuple)) and node.elts and isinstance(node.elts[0], ast.Constant):
-        v = str(node.elts[0].value).replace("\\", "/").rsplit("/", 1)[-1].lower()
-        return v in WT_NAMES
-    return False
-
-
-def scan_source(src, rel):
-    """-> [(key, lineno)] for every raw process-starting call in one module's source (pure)."""
-    tree = ast.parse(src)
-    mods, froms = {}, {}
-    for n in ast.walk(tree):
-        if isinstance(n, ast.Import):
-            for a in n.names:
-                if a.name in ("subprocess", "os"):
-                    mods[a.asname or a.name] = a.name
-        elif isinstance(n, ast.ImportFrom) and n.module in ("subprocess", "os"):
-            for a in n.names:
-                froms[a.asname or a.name] = (n.module, a.name)
-    hits = []
-    call_funcs = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
-    # `run is subprocess.run` only compares which function a caller passed; it starts nothing
-    compared = {id(o) for n in ast.walk(tree) if isinstance(n, ast.Compare)
-                and all(isinstance(op, (ast.Is, ast.IsNot)) for op in n.ops) for o in [n.left, *n.comparators]}
-
-    def walk(node, fn):
-        for ch in ast.iter_child_nodes(node):
-            name = ch.name if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef)) else fn
-            if isinstance(ch, ast.Call):
-                f, callee = ch.func, None
-                if isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id in mods:
-                    m = mods[f.value.id]
-                    if (m == "subprocess" and f.attr in SUB_FNS) or (m == "os" and f.attr in OS_FNS - SKIP_OS):
-                        callee = f"{m}.{f.attr}"
-                elif isinstance(f, ast.Name) and f.id in froms:
-                    m, a = froms[f.id]
-                    if (m == "subprocess" and a in SUB_FNS) or (m == "os" and a in OS_FNS - SKIP_OS):
-                        callee = f"{m}.{a}"
-                if callee:
-                    hits.append((f"{rel}:{fn}:{callee}", ch.lineno))
-            if (isinstance(ch, ast.Attribute) and id(ch) not in call_funcs and id(ch) not in compared and isinstance(ch.value, ast.Name)
-                    and mods.get(ch.value.id) == "subprocess" and ch.attr in SUB_FNS):
-                # `run=subprocess.run` as a default or argument starts the same raw child later (A5, 2026-11-23)
-                hits.append((f"{rel}:{fn}:subprocess.{ch.attr}", ch.lineno))
-            if _new_console_ref(ch):
-                hits.append((f"{rel}:{fn}:CREATE_NEW_CONSOLE", ch.lineno))
-            walk(ch, name)
-
-    walk(tree, "<module>")
-    return hits
-
-
-def load_allow(path):
-    import yaml
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
-    return {k: v for k, v in (data.get("allow") or {}).items() if str(v or "").strip()}
-
-
-def scan_tree(root, allow):
-    """-> (new hits, stale allow keys)."""
-    new, seen = [], set()
-    for p in sorted((root / "fieldkit").rglob("*.py")):
-        rel = p.relative_to(root).as_posix()
-        if rel == "fieldkit/proc.py":
-            continue
-        for key, line in scan_source(p.read_text(encoding="utf-8-sig"), rel):
-            seen.add(key)
-            if key not in allow:
-                new.append(f"{key} (line {line})")
-    return new, sorted(set(allow) - seen)
+scan_source = no_console.scan_python_source
+load_allow = no_console.load_allow
+scan_tree = no_console.scan_tree
 
 
 def test_no_raw_subprocess_in_fieldkit():
     new, stale = scan_tree(ROOT, load_allow(ROOT / "fieldkit" / "proc_allow.yaml"))
-    assert not new, ("raw process start outside fieldkit.proc; use `from fieldkit import proc as fkproc` "
-                     "(fkproc.run/Popen/check_output) or add KEY: REASON to fieldkit/proc_allow.yaml:\n  "
-                     + "\n  ".join(new))
+    assert not new, ("raw process start outside no-console helpers; route Python through fieldkit.proc, "
+                     "Rust through #[cfg(windows)] creation_flags helper, Go through SysProcAttr helper, "
+                     "or add KEY: REASON to fieldkit/proc_allow.yaml:\n  " + "\n  ".join(new))
     assert not stale, "stale proc_allow.yaml entries (no longer called): " + ", ".join(stale)
 
 
@@ -115,17 +31,18 @@ def test_scan_can_fail(tmp_path):
                               "def f():\n    sp.run(['x'])\n    Popen(['y'])\n    os.system('z')\n    os.startfile('d')\n",
                               encoding="utf-8")
     (pkg / "proc.py").write_text("import subprocess\nsubprocess.run(['ok'])\n", encoding="utf-8")
-    new, _ = scan_tree(tmp_path, {})
+    new, _ = scan_tree(tmp_path, {}, languages=("python",))
     assert [n.split(" ")[0] for n in new] == ["fieldkit/a.py:f:subprocess.run", "fieldkit/a.py:f:subprocess.Popen",
                                               "fieldkit/a.py:f:os.system"]
     (pkg / "b.py").write_text("import subprocess\ndef g():\n    x = subprocess.CREATE_NEW_CONSOLE\n"
                               "    y = getattr(subprocess, 'CREATE_NEW_CONSOLE', 16)\n    z = ['wt.exe', '-w', '0']\n",
                               encoding="utf-8")
-    new_b = [n.split(" ")[0] for n in scan_tree(tmp_path, {})[0] if n.startswith("fieldkit/b.py")]
+    new_b = [n.split(" ")[0] for n in scan_tree(tmp_path, {}, languages=("python",))[0] if n.startswith("fieldkit/b.py")]
     assert new_b == ["fieldkit/b.py:g:CREATE_NEW_CONSOLE"] * 3
     (pkg / "b.py").unlink()
     new, stale = scan_tree(tmp_path, {"fieldkit/a.py:f:subprocess.run": "r", "fieldkit/a.py:f:subprocess.Popen": "r",
-                                      "fieldkit/a.py:f:os.system": "r", "fieldkit/gone.py:g:os.system": "r"})
+                                      "fieldkit/a.py:f:os.system": "r", "fieldkit/gone.py:g:os.system": "r"},
+                           languages=("python",))
     assert not new and stale == ["fieldkit/gone.py:g:os.system"]
 
 
@@ -133,6 +50,73 @@ def test_allow_entry_without_reason_is_ignored(tmp_path):
     f = tmp_path / "allow.yaml"
     f.write_text("allow:\n  'a.py:f:os.system': ''\n  'b.py:f:os.system': because\n", encoding="utf-8")
     assert list(load_allow(f)) == ["b.py:f:os.system"]
+
+
+def test_rust_gate_catches_raw_command_and_accepts_helper(tmp_path):
+    src_dir = tmp_path / "rust" / "demo" / "src"
+    src_dir.mkdir(parents=True)
+    (src_dir / "proc.rs").write_text(
+        "const DETACHED_PROCESS: u32 = 0x0000_0008;\n"
+        "const CREATE_NO_WINDOW: u32 = 0x0800_0000;\n"
+        "pub fn command(p: &str) -> std::process::Command {\n"
+        "    let mut c = std::process::Command::new(p);\n"
+        "    #[cfg(windows)]\n"
+        "    c.creation_flags(DETACHED_PROCESS);\n"
+        "    c\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (src_dir / "bad.rs").write_text(
+        "use std::process::Command;\n"
+        "fn run_git() {\n"
+        "    // Command::new(\"ignored\") in comment\n"
+        "    let _ = Command::new(\"git\").output();\n"
+        "}\n"
+        "fn fake_helper(p: &str) -> Command { Command::new(p) }\n"
+        "#[cfg(test)]\n"
+        "mod tests {\n"
+        "    #[test] fn ok_in_test() { let _ = super::Command::new(\"git\"); }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    new, stale = scan_tree(tmp_path, {"rust/demo/src/gone.rs:x:Command::new": "old"}, languages=("rust",))
+    assert [n.split(" ")[0] for n in new] == [
+        "rust/demo/src/bad.rs:run_git:Command::new",
+        "rust/demo/src/bad.rs:fake_helper:Command::new",
+    ]
+    assert stale == ["rust/demo/src/gone.rs:x:Command::new"]
+
+
+def test_go_gate_catches_bare_exec_and_accepts_sysproc_helper(tmp_path):
+    (tmp_path / "win.go").write_text(
+        "package demo\n"
+        "import (\"context\"; \"os/exec\"; \"syscall\")\n"
+        "func hideConsole(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true} }\n"
+        "func goodDirect() {\n"
+        "    cmd := exec.Command(\"git\", \"status\")\n"
+        "    cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}\n"
+        "}\n"
+        "func goodHelper(ctx context.Context) {\n"
+        "    cmd := exec.CommandContext(ctx, \"git\", \"status\")\n"
+        "    hideConsole(cmd)\n"
+        "}\n"
+        "func mixed() {\n"
+        "    cmd := exec.Command(\"git\", \"status\")\n"
+        "    hideConsole(cmd)\n"
+        "    _ = exec.Command(\"taskkill\", \"/F\").Run()\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "posix_unix.go").write_text(
+        "//go:build !windows\npackage demo\nimport \"os/exec\"\nfunc unixOnly() { _ = exec.Command(\"ls\").Run() }\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "win_test.go").write_text(
+        "package demo\nimport \"os/exec\"\nfunc TestX() { _ = exec.Command(\"git\").Run() }\n",
+        encoding="utf-8",
+    )
+    new, _ = scan_tree(tmp_path, {}, languages=("go",))
+    assert [n.split(" ")[0] for n in new] == ["win.go:mixed:exec.Command"]
 
 
 def test_proc_flags(monkeypatch):

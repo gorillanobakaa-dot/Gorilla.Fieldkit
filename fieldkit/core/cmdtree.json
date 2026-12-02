@@ -2014,6 +2014,7 @@
       "--help": 0,
       "--json": 0,
       "--reap": 0,
+      "--scan-repo": 1,
       "-h": 0
      },
      "open": false,

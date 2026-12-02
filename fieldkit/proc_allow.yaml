@@ -36,3 +36,6 @@ allow:
   "fieldkit/core/nowindow.py:install:subprocess.Popen": >-
     Wraps the Popen class itself (patches __init__) so a child of a console-less process starts with
     CREATE_NO_WINDOW; starts no child here. fkproc.Popen is a function, so the class must be named.
+  "rust/gorilla-audit/src/deps.rs:execute:Command::new": >-
+    Runs package-manager installs (elevated PowerShell UAC, winget, sudo apt/dnf/pacman) only after
+    stdin().is_terminal() and an explicit typed "yes" at a real user terminal.
