@@ -8274,14 +8274,19 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity.start-session
-  title: "Launch a visible Antigravity IDE left-sidebar session (pinned via ConversationService loopback) or visible agy CLI window, with atomic Economy-mode rotation handover"
+  title: "Launch visible Antigravity IDE left-sidebar sessions (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window"
   harness: lifecycle
   entry: [python, -m, fieldkit, antigravity, start-session]
   path: ${FIELDKIT}/fieldkit/antigravity/session_start.py
   inputs:
-    - {name: title, flag: --title, type: str, required: true, help: "Job title (auto-prefixed with machine tag and sequence number)"}
-    - {name: done, flag: --done, type: str, required: false, help: "Completed work with evidence/commits"}
-    - {name: next, flag: --next, type: str, required: false, help: "Remaining work to finish the plan"}
+    - {name: title, flag: --title, type: str, required: true, help: "Job title (repeatable with --side; auto-prefixed unless --exact-title)"}
+    - {name: side, flag: --side, type: flag, required: false, help: "Open fresh visible IDE sidebar session(s) without rotating or stopping the caller"}
+    - {name: exact_title, flag: --exact-title, type: flag, required: false, help: "Keep --title verbatim in --side mode"}
+    - {name: prompt, flag: --prompt, type: str, required: false, help: "Optional initial prompt in --side mode (omit for idle 0-context session)"}
+    - {name: replace, flag: --replace, type: str, required: false, help: "Retire old full-context IDE conversation ID (archived+unpinned, or deleted with --delete-old) and replace with fresh 0-context session"}
+    - {name: delete_old, flag: --delete-old, type: flag, required: false, help: "With --replace, permanently delete the old conversation instead of archiving it"}
+    - {name: done, flag: --done, type: str, required: false, help: "Completed work with evidence/commits (rotation mode)"}
+    - {name: next, flag: --next, type: str, required: false, help: "Remaining work to finish the plan (rotation mode)"}
     - {name: not_verified, flag: --not-verified, type: str, required: false, help: "What has not been verified yet"}
     - {name: brief, flag: --brief, type: path, required: false, help: "Optional pre-written handover brief path"}
     - {name: plan_file, flag: --plan-file, type: path, required: false, help: "Original approved Markdown plan (auto-inherited across rotations)"}
