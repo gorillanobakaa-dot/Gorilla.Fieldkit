@@ -16,7 +16,7 @@ def test_tidy_and_subcommand_cards_are_valid_and_discoverable():
         assert cid in by_id, cid
         problems, _ = cardcheck.check_card(by_id[cid])
         assert not problems, (cid, problems)
-    rows = registry.load()["tools"]
+    rows = registry.load()
     for query in ("drift", "stale branches", "local vs github", "unmerged", "cleanup", "sync repo",
                   "what is not in the release"):
         hits = [t["id"] for t in cli.tools_find(query.split(), rows)]
