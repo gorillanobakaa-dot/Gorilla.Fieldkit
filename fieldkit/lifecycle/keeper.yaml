@@ -20,6 +20,9 @@ rules:
   permanence:             # UNPUSHED or UNMERGED work older than this: said in the room for Zero (fieldkit permanence check)
     enabled: true
     stale_after_h: 2
+  tidy:                   # repository drift check (fieldkit tidy status) every 2 h: tells Zero when anything is stale
+    enabled: true
+    every_h: 2
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
     enabled: true              # a headless job with the situation as its brief once the finding is this old
     headless_after_min: 45

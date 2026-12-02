@@ -4216,6 +4216,61 @@
    "tidy"
   ]
  },
+ "tidy plan": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "tidy-plan"
+  ]
+ },
+ "tidy prove": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "tidy-prove"
+  ]
+ },
+ "tidy run": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "tidy-run"
+  ]
+ },
+ "tidy status": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "tidy-status"
+  ]
+ },
+ "tidy verify": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "tidy-verify"
+  ]
+ },
  "token-audit": {
   "platforms": [
    "darwin",

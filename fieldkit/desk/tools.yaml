@@ -8487,11 +8487,103 @@ tools:
   notes: "Search terms: local vs github, cleanup, sync repo, what is not in the release. Use status for a read-only inventory, prove for release evidence and plan to preview actions."
   harness: desk
   path: ${FIELDKIT}/fieldkit/tidy/cli.py
+  skill: skills/fieldkit-tidy/SKILL.md
   entry: [python, -m, fieldkit, tidy]
   inputs:
     - {name: command, flag: null, type: str, required: true, choices: [status, prove, plan, run, verify], help: "Inspect, prove, plan, apply or verify repository work"}
   effects: [git, network, writes-files, processes]
   safety: irreversible
+  platforms: [windows, linux, darwin]
+  headline: "TIDY OK or TIDY N open, followed by NEXT"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
+  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
+
+
+- id: tidy-status
+  title: Read-only repository drift and stale branch inventory within a 10 s budget
+  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
+  harness: desk
+  path: ${FIELDKIT}/fieldkit/tidy/cli.py
+  entry: [python, -m, fieldkit, tidy, status]
+  inputs:
+    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to inspect (default: .)"}
+    - {name: all, flag: --all, type: flag, required: false, help: "Inspect every non-archived owner repository"}
+    - {name: quiet, flag: --quiet, type: flag, required: false, help: "Print only the headline and NEXT line"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
+  effects: [reads-files, network]
+  safety: read-only
+  platforms: [windows, linux, darwin]
+  headline: "TIDY OK or TIDY N open, followed by NEXT"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
+  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
+
+- id: tidy-prove
+  title: Prove whether every local branch, worktree and dirty change is already in the published GitHub release
+  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
+  harness: desk
+  path: ${FIELDKIT}/fieldkit/tidy/cli.py
+  entry: [python, -m, fieldkit, tidy, prove]
+  inputs:
+    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to inspect (default: .)"}
+    - {name: ref, flag: --ref, type: str, required: false, help: "Release tag or ref to compare against"}
+    - {name: claims, flag: --claims, type: str, required: false, help: "File with statements to verify as CONFIRMED, REFUTED or NOT VERIFIED"}
+    - {name: verify_features, flag: --verify-features, type: flag, required: false, help: "Check whether added Go, Rust or Python identifiers appear in the release tree"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
+  effects: [reads-files, network]
+  safety: read-only
+  platforms: [windows, linux, darwin]
+  headline: "TIDY OK or TIDY N open, followed by NEXT"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
+  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
+
+- id: tidy-plan
+  title: Preview proven reconciliation actions (fast-forward, ship, recycle, prune, park briefs) without mutating checkouts
+  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
+  harness: desk
+  path: ${FIELDKIT}/fieldkit/tidy/cli.py
+  entry: [python, -m, fieldkit, tidy, plan]
+  inputs:
+    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to plan (default: .)"}
+    - {name: all, flag: --all, type: flag, required: false, help: "Plan across every non-archived owner repository"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
+  effects: [reads-files, network]
+  safety: read-only
+  platforms: [windows, linux, darwin]
+  headline: "TIDY OK or TIDY N open, followed by NEXT"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
+  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
+
+- id: tidy-run
+  title: Reconcile proven repository drift with journaled restore lines (dry-run by default; --apply executes)
+  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
+  harness: desk
+  path: ${FIELDKIT}/fieldkit/tidy/cli.py
+  entry: [python, -m, fieldkit, tidy, run]
+  inputs:
+    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to reconcile (default: .)"}
+    - {name: apply, flag: --apply, type: flag, required: false, help: "Execute eligible planned actions"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "Preview actions without changing checkouts"}
+    - {name: all, flag: --all, type: flag, required: false, help: "Run across every non-archived owner repository"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
+  effects: [reads-files, writes-files, git, network, processes]
+  safety: irreversible
+  platforms: [windows, linux, darwin]
+  headline: "TIDY OK or TIDY N open, followed by NEXT"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
+  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
+
+- id: tidy-verify
+  title: Verify that local checkouts match origin/main and the latest published release with zero unproven drift
+  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
+  harness: desk
+  path: ${FIELDKIT}/fieldkit/tidy/cli.py
+  entry: [python, -m, fieldkit, tidy, verify]
+  inputs:
+    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to verify (default: .)"}
+    - {name: all, flag: --all, type: flag, required: false, help: "Verify every non-archived owner repository"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
+  effects: [reads-files, network]
+  safety: read-only
   platforms: [windows, linux, darwin]
   headline: "TIDY OK or TIDY N open, followed by NEXT"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]

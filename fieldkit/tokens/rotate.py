@@ -989,6 +989,18 @@ def permanence_reasons(transcript):
         return []
 
 
+def tidy_status_note(cwd=None):
+    """Run `fieldkit tidy status --quiet` for the ending session's checkout. Returns the headline if open, else ''."""
+    if not cwd:
+        return ""
+    try:
+        from ..lifecycle import permanence
+        line = permanence.tidy_status_quiet(cwd)
+        return line if line and line != "TIDY OK" else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _in_background(fn, *args):
     """-> a future of fn(*args), run on one thread; the caller takes its result()."""
     from concurrent.futures import ThreadPoolExecutor
@@ -1013,6 +1025,9 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
             warn = keeper.stop_guard()
             if warn:
                 print(warn, file=sys.stderr)
+            tidy_note = tidy_status_note(call.get("cwd"))
+            if tidy_note:
+                print(tidy_note, file=sys.stderr)
         if not call.get("stop_hook_active") and tp:     # the auto-report to Zero (an order holder only; Zero exempt)
             from ..zero import autoreport
             autoreport.report(call)

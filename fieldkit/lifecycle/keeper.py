@@ -574,9 +574,45 @@ def rule_permanence(p, cfg, st, ctx):
     return []
 
 
+def rule_tidy(p, cfg, st, ctx):
+    """Run `fieldkit tidy status` every every_h hours and tell Zero when anything is stale. Never mutates."""
+    every_s = float(cfg.get("every_h", 2)) * 3600
+    last = float((st.get("done") or {}).get("tidy_status_at") or 0)
+    if last and (ctx["now"] - last) < every_s:
+        return []
+    st.setdefault("done", {})["tidy_status_at"] = ctx["now"]
+    fn = getattr(p, "tidy_status", None)
+    if fn:
+        reports = fn()
+    else:
+        from ..core import sync
+        from ..tidy import cli as tidy_cli, inventory as tidy_inv
+        reports = []
+        for repo in sync.repos():
+            try:
+                data = tidy_inv.snapshot(repo)
+                reports.append({"repo": str(repo), "verdict": tidy_cli.headline(data["open"]), "open": data["open"]})
+            except Exception as exc:  # noqa: BLE001
+                reports.append({"repo": str(repo), "verdict": "TIDY 1 open", "open": [f"NOT VERIFIED: {exc}"]})
+    for rep in reports or []:
+        verdict = rep.get("verdict") or ""
+        if verdict and verdict != "TIDY OK":
+            repo_path = str(rep.get("repo") or p.repo)
+            name = Path(repo_path).name
+            detail = "; ".join((rep.get("open") or [])[:3])
+            ctx["wake"].append({
+                "key": f"tidy:{name}",
+                "state": "STALE",
+                "line": f"{verdict} in {name}: {detail}" if detail else f"{verdict} in {name}",
+                "next": f'fieldkit tidy plan --repo "{repo_path}"',
+            })
+    return []
+
+
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
-         "queue_start": rule_queue_start, "silent_child": rule_silent_child, "permanence": rule_permanence, "wake": rule_wake}
+         "queue_start": rule_queue_start, "silent_child": rule_silent_child, "permanence": rule_permanence,
+         "tidy": rule_tidy, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):
