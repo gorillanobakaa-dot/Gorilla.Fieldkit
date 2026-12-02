@@ -3523,12 +3523,9 @@ def main(argv=None):
     if args[:1] == ["handoff"]:
         from . import handoff
         return handoff.main(args[1:])
-    if args[:1] == ["antigravity"]:                   # config checks (Rust agy-tools) or the session bridge
-        if args[1:2] in (["check"], ["doors"], ["migrate-workflows"], ["start-session"]):
-            from . import antigravity
-            return antigravity.main(args[1:])
-        from .antigravity import bridge
-        return bridge.main(args[1:])
+    if args[:1] == ["antigravity"]:                   # Antigravity Harness: sidebar, audit, export, agy-tools, bridge
+        from . import antigravity
+        return antigravity.main(args[1:])
     if args[:1] == ["pool"]:                          # Zero's session pool: keep / recycle / archive / start (lifecycle/pool.py)
         from .lifecycle import pool
         return pool.main(args[1:])
