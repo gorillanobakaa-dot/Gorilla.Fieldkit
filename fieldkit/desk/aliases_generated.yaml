@@ -928,6 +928,12 @@ aliases:
   thermal-prove: {does: run prove in thermal, run: thermal prove}
   thermal-status: {does: show the current state of thermal, run: thermal status}
   thermal-watch: {does: watch thermal and print changes, run: thermal watch}
+  tidy: {does: prove and reconcile repository drift, run: tidy}
+  tidy-plan: {does: 'show what tidy would do, without doing it', run: tidy plan}
+  tidy-prove: {does: run prove in tidy, run: tidy prove}
+  tidy-run: {does: run tidy now, run: tidy run}
+  tidy-status: {does: show the current state of tidy, run: tidy status}
+  tidy-verify: {does: check that tidy really holds, run: tidy verify}
   token-audit: {does: where the tokens of Claude Code sessions went, run: token-audit}
   tool-repair: {does: small repair and check tools, run: repair}
   tools-check: {does: check tools and report problems, run: tools check}

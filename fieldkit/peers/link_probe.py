@@ -234,7 +234,20 @@ def _claude_settings_set(arg=None, home=None, **_):
     return _claude_settings(None, home=home)
 
 
-PROBES = {"claude-settings-set": _claude_settings_set, "claude-health": _claude_health, "claude-settings": _claude_settings, "clean-slate-audit": _clean_slate, "choice": _choice, "install-verify": _install_verify, "agents": _agents, "where": _where, "disk": _disk, "temps": _temps, "load": _load, "versions": _versions,
+def _tidy_status(arg=None, **_):
+    from ..method.shiptags import find_local
+    from ..tidy.cli import headline
+    from ..tidy.inventory import snapshot
+    if not isinstance(arg, str) or not re.fullmatch(r"[\w.-]+/[\w.-]+", arg):
+        raise ValueError("tidy-status requires an owner/repository name")
+    path = find_local(arg)
+    if path is None:
+        raise ValueError("no local checkout on this peer")
+    line = headline(snapshot(path)["open"])
+    return [line], {"headline": line}
+
+
+PROBES = {"tidy-status": _tidy_status, "claude-settings-set": _claude_settings_set, "claude-health": _claude_health, "claude-settings": _claude_settings, "clean-slate-audit": _clean_slate, "choice": _choice, "install-verify": _install_verify, "agents": _agents, "where": _where, "disk": _disk, "temps": _temps, "load": _load, "versions": _versions,
           "sessions": _sessions, "antigravity-sessions": _antigravity_sessions}
 
 

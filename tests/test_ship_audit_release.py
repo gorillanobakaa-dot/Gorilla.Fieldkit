@@ -222,3 +222,16 @@ def test_prune_deletes_nothing_when_github_is_unreadable(tmp_path, monkeypatch):
     r = sr.prune(w, gh=lambda args, timeout=60: (None, "gh hidden"))
     assert not r["ok"] and r["deleted"] == [] and r["rows"][0]["check"] == "github"
     assert "refs/heads/open-pr" in _g(w, "ls-remote", "origin")
+
+
+def test_targeted_prune_never_deletes_another_remote_or_local_branch(tmp_path):
+    w = _origin_and_clone(tmp_path)
+    for name in ("one", "two"):
+        _branch_on_origin(w, name, merge=True)
+    log = tmp_path / "prune.jsonl"
+    gh = lambda args, timeout=60: ("", "")
+    assert not sr.prune(w, gh=gh, log=log, only=("one", "0"*40))["ok"]
+    sha = _g(w, "rev-parse", "one").strip()
+    assert sr.prune(w, gh=gh, log=log, only=("one", sha))["deleted"] == ["one"]
+    assert "refs/heads/two" in _g(w, "ls-remote", "origin")
+    assert _g(w, "rev-parse", "one").strip() == sha

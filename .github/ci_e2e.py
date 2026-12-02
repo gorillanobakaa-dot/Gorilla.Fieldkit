@@ -15,6 +15,7 @@ TRIGGERS = {
         "fieldkit/lifecycle/pool*", "fieldkit/lifecycle/choice*", "fieldkit/core/prepare*", "fieldkit/once.py",
     ),
     "e2e_l15": (
+        "fieldkit/tidy/**", "rust/gorilla-tidy/**", "fieldkit/emerge/recipes/gorilla-tidy.yaml",
         "fieldkit/buildh/installertest.py", "fieldkit/buildh/cli.py", "fieldkit/lifecycle/keeper.py",
         "fieldkit/lifecycle/onestart.py", "fieldkit/lifecycle/permanence.py", "fieldkit/parity.py",
         "fieldkit/rules.py", "fieldkit/rules_song.py", "fieldkit/rules_lint.py", "fieldkit/method/batch.py",

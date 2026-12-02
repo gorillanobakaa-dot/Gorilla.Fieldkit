@@ -5842,6 +5842,7 @@
     "--auto": 0,
     "--base": 1,
     "--body-file": 1,
+    "--expect-head": 1,
     "--fix-local": 0,
     "--help": 0,
     "--hold": 0,
@@ -5850,6 +5851,7 @@
     "--json": 0,
     "--message-file": 1,
     "--offline": 0,
+    "--only-branch": 1,
     "--paths": 1,
     "--release": 1,
     "--repo": 1,
@@ -6335,6 +6337,33 @@
     "--stop": 0,
     "--target": 1,
     "--until-pid": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "tidy": {
+   "c": [
+    "plan",
+    "prove",
+    "run",
+    "status",
+    "verify"
+   ],
+   "f": {
+    "--all": 0,
+    "--apply": 0,
+    "--build-job": 1,
+    "--claims": 1,
+    "--dry-run": 0,
+    "--help": 0,
+    "--json": 0,
+    "--port-run": 1,
+    "--quiet": 0,
+    "--ref": 1,
+    "--release-test-job": 1,
+    "--repo": 1,
+    "--verify-features": 0,
     "-h": 0
    },
    "open": false,

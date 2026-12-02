@@ -1904,6 +1904,8 @@ def build_parser():
                         help="two-way agent bridge in Economy mode: ask, doctor")
     ag.add_argument("args", nargs=argparse.REMAINDER)
     ag.set_defaults(fn=cmd_agents)
+    from .tidy.cli import configure as configure_tidy
+    configure_tidy(sub.add_parser("tidy", help="prove and reconcile repository drift"))
     au = sub.add_parser("audit", add_help=False,
                         help="every audit: requests, ci, claims, supervisor, slate, tokens; and gorilla-audit (md, sessions, deps, "
                              "folder and Git audits; same as the short `ga` (fieldkit audit --help)")
@@ -3363,6 +3365,9 @@ def main(argv=None):
     routed = crossos.handle(args, main)
     if routed is not None:
         return routed
+    if args[:1] == ["tidy"]:
+        from .tidy import cli as tidy
+        return tidy.main(args[1:])
     if args[:1] == ["audit"]:                         # gorilla-audit has its own parser: every argument goes to it
         from . import auditall
         return auditall.main(args[1:])
