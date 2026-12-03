@@ -3356,7 +3356,7 @@ def main(argv=None):
     from .core import asuser
     asuser.adopt()                                   # under sudo: act for the invoking user (P27), files chowned back at exit
     args = sys.argv[1:] if argv is None else list(argv)
-    if args and args[0] in ("--version", "-version", "-V", "-v", "version") and all(x == "--json" for x in args[1:]):
+    if args and args[0] in ("--version", "-version", "-V", "-v", "version", "-release", "--release") and all(x == "--json" for x in args[1:]):
         if "--json" in args[1:]:
             print(json.dumps({"program": "fieldkit", "version": __version__,
                               "root": str(Path(__file__).resolve().parent.parent)}))

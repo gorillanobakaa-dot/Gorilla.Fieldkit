@@ -230,7 +230,7 @@ def listing(aliases):
     return out
 
 
-VERSION_ARGS = ("--version", "-version", "-V", "-v", "version")
+VERSION_ARGS = ("--version", "-version", "-V", "-v", "version", "-release", "--release")
 
 
 def main(argv=None, run=fkproc.run):
