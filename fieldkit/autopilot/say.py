@@ -1,6 +1,7 @@
 """What a tool-router refusal says: one line on what happened, then the ONE exact command to copy (I-41, plan items
 P18 and P44, owner 2026-12-01). The same text for a person and for a small local model: no choices, no paragraphs.
-The command is built from the refused command when that is unambiguous, otherwise it is the route's own example.
+A command is printed only when it is built from the refused command (or tool input), or is complete with no
+invented argument. Otherwise the refusal says in words what to do: an example is never printed as a command (F1).
 Also the safe reads the router runs itself instead of refusing. Nothing here decides what is refused.
 """
 import os
@@ -34,6 +35,20 @@ WHAT = {
 READ_LIMIT = 256 * 1024
 CAT_BYTES = 64 * 1024
 
+#: route examples that are whole commands with nothing invented in them: safe to print for any call of the route
+COMPLETE = {FK + tail for tail in (" ship push --auto", " tidy prove", " icons cache", " agent describe nettriage")}
+
+#: route -> what to do when no faithful command can be built. A route not listed says its own `use`.
+DO = {
+    "recursive-file-search": "use fieldkit size find, giving the folder you meant after --paths and the file name "
+                             "pattern after --name",
+    "text-search-in-tree": "use fieldkit agent run pfind, giving your search text as --input query= and the folder as "
+                           "--input paths=",
+    "static-file-read": "use fieldkit size find with --head, --tail or --lines and the one file you meant",
+    "heavy-work-outside-the-guard": "run the heavy program on its own, from its project folder, with fieldkit guard -- "
+                                    "in front of it",
+}
+
 _WORD = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|<>]+")
 
 
@@ -58,7 +73,7 @@ def _last_path(command):
 
 
 def exact_command(route, command, example):
-    """-> the one command to copy for this refusal."""
+    """-> the one command to copy for this refusal, or None when there is no faithful one."""
     name, command = route, (command or "").strip()
     path = _last_path(command) if command else None
     if name == "static-file-read" and path:
@@ -91,14 +106,19 @@ def exact_command(route, command, example):
         return f"{FK} ship push"
     if name == "unknown-fieldkit-command":
         verb = re.search(r"fieldkit\s+([\w-]+)", command)
-        return f"{FK} tools find {verb[1] if verb else 'WORDS'}"
-    return example
+        return f"{FK} tools find {verb[1]}" if verb else None
+    return example if example in COMPLETE else None
 
 
 def line(r, command=""):
-    """-> the refusal: `TOOL ROUTER: what (route). Copy this:` and the command (capture/distill.py reads the first line)."""
+    """-> the refusal: `TOOL ROUTER: what (route).` then the command to copy, or what to do in words
+    (capture/distill.py reads the first line). r["command"]: already built from a tool's own inputs."""
     what = WHAT.get(r["route"]) or re.split(r"(?<=\w)[.:;(]\s", r["use"])[0].strip()
-    return f"TOOL ROUTER: {what} ({r['route']}). Copy this:\n  {exact_command(r['route'], command, r['example'])}"
+    exact = r.get("command") or exact_command(r["route"], command, r["example"])
+    if exact:
+        return f"TOOL ROUTER: {what} ({r['route']}). Copy this:\n  {exact}"
+    todo = " ".join(DO.get(r["route"], r["use"]).split())
+    return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:\n  {todo}"
 
 
 def _secret(path):

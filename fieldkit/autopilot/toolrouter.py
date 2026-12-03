@@ -863,12 +863,12 @@ def verdict(call):
     if tool in {"grep", "search_file_content", "grep_search", "git_grep"}:
         from . import say
         pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
-        return _deny(message(dict(PFIND_ROUTE, example=f"{FK} agent run pfind --input query={pattern} "
+        return _deny(message(dict(PFIND_ROUTE, command=f"{FK} agent run pfind --input query={pattern} "
                                                       "--input content=true") if pattern else PFIND_ROUTE))
     if tool in {"glob", "find_by_name", "list_directory", "list_dir"}:
         from . import say
         pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
-        return _deny(message(dict(SIZE_FIND_ROUTE, example=f"{FK} size find --name {pattern} --paths .")
+        return _deny(message(dict(SIZE_FIND_ROUTE, command=f"{FK} size find --name {pattern} --paths .")
                              if pattern else SIZE_FIND_ROUTE))
     if tool in {"read", "read_file", "view_file"}:
         from . import say
@@ -876,7 +876,7 @@ def verdict(call):
         if say.read_is_safe(ti):                 # P44: a bounded read is the answer itself, not a refusal
             return None
         path = say.quote(str(ti.get("file_path") or ti.get("path") or ""))
-        return _deny(message(dict(READ_ROUTE, example=f"{FK} size find --head 200 {path}") if path else READ_ROUTE))
+        return _deny(message(dict(READ_ROUTE, command=f"{FK} size find --head 200 {path}") if path else READ_ROUTE))
     if tool in ("agent", "task", "invoke_subagent", "run_workflow", "swarm"):
         return _mode_spawn(call)
     if tool not in ("bash", "powershell", "exec_command", "run_shell_command", "run_command"):
