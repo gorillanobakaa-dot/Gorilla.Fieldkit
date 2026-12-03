@@ -235,3 +235,23 @@ def test_targeted_prune_never_deletes_another_remote_or_local_branch(tmp_path):
     assert sr.prune(w, gh=gh, log=log, only=("one", sha))["deleted"] == ["one"]
     assert "refs/heads/two" in _g(w, "ls-remote", "origin")
     assert _g(w, "rev-parse", "one").strip() == sha
+
+
+def test_release_accepts_detached_origin_main_and_skipped_or_neutral_ci(tmp_path):
+    w = _origin_and_clone(tmp_path)
+
+    def gh(args, timeout=60):
+        if args[0] == "api":
+            return "test\tcompleted\tsuccess\noptional\tcompleted\tskipped\nadvisory\tcompleted\tneutral\n", ""
+        return "[]", ""
+
+    _g(w, "checkout", "-q", "--detach", "HEAD~1")
+    behind = sr.release("v0.2.0", w, gh=gh, wait=0)
+    assert not behind["ok"] and behind["rows"][-1]["check"] == "checkout"
+    assert "NOT equal to origin/main" in behind["rows"][-1]["say"]
+
+    _g(w, "checkout", "-q", "--detach", "origin/main")
+    r = sr.release("v0.2.0", w, gh=gh, wait=0)
+    rows = {x["check"]: x for x in r["rows"]}
+    assert rows["checkout"]["state"] == "OK" and "(detached)" in rows["checkout"]["say"]
+    assert rows["ci"]["state"] == "OK"
