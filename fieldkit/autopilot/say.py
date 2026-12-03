@@ -116,11 +116,9 @@ def line(r, command=""):
     what = WHAT.get(r["route"]) or re.split(r"(?<=\w)[.:;(]\s", r["use"])[0].strip()
     exact = r.get("command") or exact_command(r["route"], command, r["example"])
     if exact:
-        return f"TOOL ROUTER: {what} ({r['route']}). Copy this:
-  {exact}"
+        return f"TOOL ROUTER: {what} ({r['route']}). Copy this:\n  {exact}"
     todo = " ".join(DO.get(r["route"], r["use"]).split())
-    return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:
-  {todo}"
+    return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:\n  {todo}"
 
 
 def _secret(path):
