@@ -168,7 +168,7 @@ def test_delete_with_backup_exports_before_deleting_and_fails_closed(tmp_path):
 
 def test_dispatch_validates_quota_and_delegates_to_task_and_peer(tmp_path, monkeypatch):
     brief = tmp_path / "brief.md"
-    brief.write_text("PLAN ITEM: I50\nDispatch this test job.\n", encoding="utf-8")
+    brief.write_text("PLAN ITEM: O3\nDispatch this test job.\n", encoding="utf-8")
 
     from fieldkit.autopilot import hardlines
 
