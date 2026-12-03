@@ -137,9 +137,14 @@ def test_ide_loopback_create_pin_verify_idempotency_and_non_loopback_refusal(tmp
         assert create_call["body"]["prompt"][0]["text"].startswith("/goal\n\n")
         assert create_call["csrf"] == "secret-csrf-token"
 
-        upd_call = next(c for c in ls.calls if c["path"].endswith("/UpdateConversation"))
-        assert upd_call["body"]["conversationId"] == "conv-succ-999"
-        assert upd_call["body"]["annotations"]["pinned"] is True
+        upd_calls = [c for c in ls.calls if c["path"].endswith("/UpdateConversation")]
+        upd_new = next(c for c in upd_calls if c["body"]["conversationId"] == "conv-succ-999")
+        assert upd_new["body"]["annotations"]["pinned"] is True
+        upd_old = next(c for c in upd_calls if c["body"]["conversationId"] == old_id)
+        assert upd_old["body"]["annotations"]["pinned"] is False
+        assert upd_old["body"]["annotations"]["title"].startswith("[SUPERSEDED -> ")
+        assert "archived" not in upd_old["body"]["annotations"]
+        assert "superseded" in upd_old["body"]["annotations"]["tags"]
 
         # Verify Economy mode pre-written + agent choice + rotated mark
         mrec = sessionmode.current("conv-succ-999")
@@ -267,11 +272,17 @@ def test_hooks_v2_249k_255k_305k_deny_terminate_and_stop(tmp_path):
     st = agy_hooks.stop_hook({"conversationId": conv, "transcriptPath": str(tp), "continuationActive": False}, home=home)
     assert st.get("decision") == "continue"
 
-    # Once rotated marker is written, PostInvocation returns terminate and Stop returns {}
-    session_start._mark_rotated(conv, {"old_session": conv, "successor": "conv-next-2"})
-    assert agy_hooks.post_invocation({"conversationId": conv, "transcriptPath": str(tp)}, state_file=sfile, home=home) == {
-        "terminationBehavior": "terminate"
-    }
+    # Once rotated marker is written, PreInvocation and PostInvocation return terminate + visible successor markdown, and Stop returns {}
+    session_start._mark_rotated(
+        conv,
+        {"old_session": conv, "successor": "conv-next-2", "title": "[L15-WIN] #22 17:08 Successor Job", "at": "2026-12-02 17:08:25"},
+    )
+    post_res = agy_hooks.post_invocation({"conversationId": conv, "transcriptPath": str(tp)}, state_file=sfile, home=home)
+    assert post_res["terminationBehavior"] == "terminate"
+    post_md = post_res["injectSteps"][0]["systemMessage"]["metadata"]["user_markdown"]
+    assert "superseded" in post_md.lower() and "#22 17:08 Successor Job" in post_md and "conv-nex" in post_md
+    pre_res = agy_hooks.pre_invocation({"conversationId": conv, "transcriptPath": str(tp)}, state_file=sfile, home=home)
+    assert pre_res == post_res
     assert agy_hooks.stop_hook({"conversationId": conv, "transcriptPath": str(tp), "continuationActive": False}, home=home) == {}
 
 

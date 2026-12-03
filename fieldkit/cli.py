@@ -2032,7 +2032,7 @@ def build_parser():
                        ("idle", "idle report --since 24h: the gaps where work was open and nothing acted "
                                 "(fieldkit/lifecycle/idle.py)"),
                        ("handoff", "find a saved session and prepare a cross-provider handoff"),
-                       ("antigravity", "talk to Antigravity sessions: sessions, send, stream, listen, station (antigravity/bridge.py); config checks by the Rust agy-tools: check, doors, migrate-workflows (antigravity/__init__.py)"),
+                       ("antigravity", "Antigravity Harness: sidebar admin (list, archive, delete [--backup], pin, start-session, dispatch, sweep, watchdog, audit, skills, export), session bridge (sessions, send, stream, listen, station), and config checks (check, doors, migrate-workflows) (fieldkit/lifecycle/antigravity_harness.py, fieldkit/antigravity)"),
                        ("pool", "plan Zero's session pool: keep, recycle idle sessions into a reserve, archive extras, "
                                 "top up; exact app-tool calls in order (fieldkit/lifecycle/pool.py)"),
                        ("sessions", "finished / idle agent sessions with their RAM and CPU for archiving; the done "
@@ -3523,12 +3523,9 @@ def main(argv=None):
     if args[:1] == ["handoff"]:
         from . import handoff
         return handoff.main(args[1:])
-    if args[:1] == ["antigravity"]:                   # config checks (Rust agy-tools) or the session bridge
-        if args[1:2] in (["check"], ["doors"], ["migrate-workflows"], ["start-session"]):
-            from . import antigravity
-            return antigravity.main(args[1:])
-        from .antigravity import bridge
-        return bridge.main(args[1:])
+    if args[:1] == ["antigravity"]:                   # Antigravity Harness: sidebar, audit, export, agy-tools, bridge
+        from . import antigravity
+        return antigravity.main(args[1:])
     if args[:1] == ["pool"]:                          # Zero's session pool: keep / recycle / archive / start (lifecycle/pool.py)
         from .lifecycle import pool
         return pool.main(args[1:])

@@ -213,11 +213,47 @@ def _inject_response(w: dict) -> dict:
     }
 
 
+def _rotated_terminate_response(rot: dict) -> dict:
+    """Build a visible inline handover message + immediate terminate for a rotated/superseded session."""
+    title = str((rot or {}).get("title") or "").strip()
+    succ = str((rot or {}).get("successor") or "").strip()
+    where = str((rot or {}).get("where") or "").strip()
+    at = str((rot or {}).get("at") or "").strip()
+    short_id = succ[:8] if succ else ""
+    if title and short_id:
+        target = f"**{title}** (`{short_id}`)"
+    elif title:
+        target = f"**{title}**"
+    elif succ:
+        target = f"`{succ}`"
+    else:
+        target = "the successor session"
+    when = f" ({at})" if at else ""
+    where_note = f" ({where})" if where and title not in where else ""
+    md = (
+        f"**Session superseded / rotated{when}.**\n\n"
+        f"Work continues in {target}{where_note} in the left sidebar. "
+        "Open that session to continue — this old session is locked to avoid extra token spend."
+    )
+    return {
+        "injectSteps": [
+            {
+                "systemMessage": {
+                    "systemMessage": "",
+                    "metadata": {"user_markdown": md},
+                }
+            }
+        ],
+        "terminationBehavior": "terminate",
+    }
+
+
 def pre_invocation(payload: dict, state_file: Path | None = None, home=None, cfg: dict | None = None) -> dict:
-    """Antigravity `PreInvocation`: terminates rotated sessions, injects 250k WARN once, or 300k auto-rotate order."""
+    """Antigravity `PreInvocation`: terminates rotated sessions with a visible successor pointer, injects 250k WARN once, or 300k auto-rotate order."""
     conv = str((payload or {}).get("conversationId") or "").strip()
-    if conv and _is_rotated(conv):
-        return {"terminationBehavior": "terminate"}
+    rot = _is_rotated(conv) if conv else None
+    if rot:
+        return _rotated_terminate_response(rot)
     sfile = Path(state_file) if state_file else (config_dir(home) / "hooks" / "context-warn-state.json")
     st = _load_state(sfile)
     w = context_status(payload, home=home, cfg=cfg)
@@ -238,10 +274,11 @@ def pre_invocation(payload: dict, state_file: Path | None = None, home=None, cfg
 
 
 def post_invocation(payload: dict, state_file: Path | None = None, home=None, cfg: dict | None = None) -> dict:
-    """Antigravity `PostInvocation`: immediately terminates once successor is verified, else injects 250k WARN / 300k ROTATE."""
+    """Antigravity `PostInvocation`: immediately terminates with a visible successor pointer once rotated, else injects 250k WARN / 300k ROTATE."""
     conv = str((payload or {}).get("conversationId") or "").strip()
-    if conv and _is_rotated(conv):
-        return {"terminationBehavior": "terminate"}
+    rot = _is_rotated(conv) if conv else None
+    if rot:
+        return _rotated_terminate_response(rot)
     return pre_invocation(payload, state_file=state_file, home=home, cfg=cfg)
 
 

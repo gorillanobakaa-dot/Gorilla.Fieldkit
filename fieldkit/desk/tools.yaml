@@ -8221,8 +8221,8 @@ tools:
   notes: "Owner order 2026-11-15 after a day of fixes by many sessions. ENDCHECK covered only open PRs without a ci-wait. Hooks: Stop (tokens/rotate.py, blocks once), tool router (refuses archive_session on UNCOMMITTED or UNPUSHED), keeper rule permanence (stale after 2 h, said in the room). All fail open. Mutation plan tests/permanence_mutations.yaml."
 
 - id: antigravity-check
-  title: "Validate an agent config file (hooks.json, mcp_config.json, a plugin folder, skills.json) with the Rust agy-tools"
-  harness: skills
+  title: "Antigravity Harness: validate an agent config file (hooks.json, mcp_config.json, a plugin folder, skills.json) via `fieldkit antigravity check` with the Rust agy-tools"
+  harness: lifecycle
   skill: skills/fieldkit-skills/SKILL.md
   entry: [python, -m, fieldkit, antigravity, check]
   path: ${FIELDKIT}/fieldkit/antigravity/__init__.py
@@ -8239,8 +8239,8 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity-doors
-  title: "List every MCP server the Claude, Codex, Gemini and Antigravity configs can start or reach: remote URLs, legacy /sse, plain http, missing binaries"
-  harness: skills
+  title: "Antigravity Harness: list every MCP server the Claude, Codex, Gemini and Antigravity configs can start or reach via `fieldkit antigravity doors` (remote URLs, legacy /sse, plain http, missing binaries)"
+  harness: lifecycle
   skill: skills/fieldkit-skills/SKILL.md
   entry: [python, -m, fieldkit, antigravity, doors]
   path: ${FIELDKIT}/fieldkit/antigravity/__init__.py
@@ -8267,6 +8267,8 @@ tools:
     - {name: apply, flag: --apply, type: bool, required: false, help: "do the migration (default is a preview)"}
   effects: [reads-files, writes-files, processes]
   safety: reversible
+  headline: "ANTIGRAVITY HARNESS: migrate workflows via `fieldkit antigravity migrate-workflows`."
+  notes: "Part of Antigravity Harness (`fieldkit antigravity`)."
   output: own
   exits: {1: agy-tools-not-built-run-emerge, 3: findings}
   platforms: [windows, linux]
@@ -8275,7 +8277,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity.start-session
-  title: "Launch visible Antigravity IDE left-sidebar sessions (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window"
+  title: "Antigravity Harness: launch visible Antigravity IDE left-sidebar sessions via `fieldkit antigravity start-session` (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window"
   harness: lifecycle
   entry: [python, -m, fieldkit, antigravity, start-session]
   path: ${FIELDKIT}/fieldkit/antigravity/session_start.py
@@ -8304,8 +8306,24 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_rotate_300k.py"]
   skill: skills/fieldkit-lifecycle/SKILL.md
 
+- id: antigravity-harness
+  title: "Antigravity Harness (IDE + agy CLI) via `fieldkit antigravity`: list, archive, delete (--confirm --backup), pin, audit Economy bloat with customization:// links, park/unpark user skills, export Markdown, dispatch briefs to coding agents locally or --on peer, sweep idle 300k/stale sessions, and watchdog silent pinned sessions"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, antigravity]
+  path: ${FIELDKIT}/fieldkit/lifecycle/antigravity_harness.py
+  inputs:
+    - {name: command, flag: "", type: str, required: true, choices: [list, archive, delete, pin, audit, skills, export, dispatch, sweep, watchdog], help: "list | archive | delete (--confirm --backup) | pin | audit (--economy) | skills (list|park|unpark) | export | dispatch | sweep (--archive-done|--revive ID) | watchdog"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable JSON output"}
+  effects: [reads-files, writes-files, processes, network]
+  safety: reversible
+  headline: "ANTIGRAVITY HARNESS: sidebar list/archive/delete(--backup)/pin, dispatch, sweep, watchdog, Economy bloat audit, skill parking, or session export."
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-antigravity-linux, windows: e2e-antigravity-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_harness.py"]
+  skill: skills/fieldkit-lifecycle/SKILL.md
+
 - id: antigravity-bridge
-  title: "Talk to Antigravity coding sessions from Fieldkit: list them, send a message, follow a stream, check one in on Zero's net as antigravity:NAME; replies are fenced as untrusted data, and the bridge only ever binds loopback or the cable (Windows and Linux)"
+  title: "Antigravity Harness: talk to Antigravity coding sessions via `fieldkit antigravity` (sessions, send, stream, listen, station, bind-check); replies are fenced as untrusted data, and the bridge only ever binds loopback or the cable (Windows and Linux)"
   harness: lifecycle
   entry: [python, -m, fieldkit, antigravity]
   path: ${FIELDKIT}/fieldkit/antigravity/bridge.py
@@ -8313,7 +8331,7 @@ tools:
     - {name: command, flag: "", type: str, required: false, help: "sessions | send | stream | station | bind-check"}
   effects: [reads-files, network]
   safety: safe
-  headline: "ANTIGRAVITY: sessions list (source, id), or a fenced reply; NEXT names the follow-up."
+  headline: "ANTIGRAVITY HARNESS: sessions list (source, id), or a fenced reply; NEXT names the follow-up."
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-antigravity-linux, windows: e2e-antigravity-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity_bridge.py"]

@@ -50,13 +50,7 @@ aliases:
   agent-undo: {does: run undo in agent, run: agent undo}
   agents-ask: {does: run ask in agents, run: agents ask}
   agents-doctor: {does: run doctor in agents, run: agents doctor}
-  antigravity: {does: talk to Antigravity sessions, run: antigravity}
-  antigravity-bind-check: {does: 'run bind check in antigravity: is this a bind address the bridge allows', run: antigravity bind-check}
-  antigravity-listen: {does: wait as ear for cable/Zero traffic, run: antigravity listen}
-  antigravity-send: {does: send a antigravity message, run: antigravity send}
-  antigravity-sessions: {does: 'run sessions in antigravity: the session bridge', run: antigravity sessions}
-  antigravity-station: {does: 'check an Antigravity session in as antigravity:NAME', run: antigravity station}
-  antigravity-stream: {does: 'run stream in antigravity: NDJSON in on stdin, fenced out', run: antigravity stream}
+  antigravity: {does: Antigravity Harness, run: antigravity}
   app: {does: 'find and start any program by name on Windows, Linux and macOS', run: app}
   app-find: {does: find app entries by words, run: app find}
   app-install: {does: 'a program is installed, purged or verified on Linux and Windows', run: install}

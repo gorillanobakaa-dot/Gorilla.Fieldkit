@@ -424,6 +424,71 @@ def launch_visible_argv(
     return argv, kw
 
 
+def _compact_successor_label(successor_title: str, successor_id: str) -> str:
+    """Build a short sidebar-friendly label for the successor session (e.g. `#22 17:08`)."""
+    t = str(successor_title or "").strip()
+    m = re.search(r"(#\d+\s+\d{2}:\d{2})\b", t)
+    if m:
+        return m.group(1)
+    # Strip leading [MACHINE] tag if present
+    t = re.sub(r"^\[[^\]]+\]\s*", "", t).strip()
+    if t:
+        if len(t) <= 32:
+            return t
+        cut = t[:32].rsplit(" ", 1)[0].strip()
+        return cut or t[:32].strip()
+    sid = str(successor_id or "").strip()
+    return sid[:12] if sid else "successor"
+
+
+def _superseded_title(old_title: str, successor_title: str, successor_id: str) -> str:
+    """Prefix a rotated session's sidebar title so it is visibly marked obsolete/superseded."""
+    clean_old = re.sub(
+        r"^\[(?:SUPERSEDED|ROTATED|OBSOLETE)(?:\s*->\s*(?:\[[^\]]*\]|[^\]])*)?\]\s*",
+        "",
+        str(old_title or "").strip(),
+        flags=re.I,
+    )
+    if not clean_old:
+        clean_old = "Rotated session"
+    label = _compact_successor_label(successor_title, successor_id)
+    out = f"[SUPERSEDED -> {label}] {clean_old}"
+    return out[:140].rstrip()
+
+
+def _mark_old_conversation_superseded(
+    base_url: str,
+    csrf: str,
+    post,
+    old_id: str,
+    old_info: dict | None,
+    successor_title: str,
+    successor_id: str,
+) -> None:
+    """Rename and unpin the rotated predecessor in the IDE sidebar (never deletes or auto-archives)."""
+    if not old_id:
+        return
+    try:
+        conv_data = (old_info or {}).get("conversation") or (old_info or {})
+        ann = conv_data.get("annotations") or {}
+        st = conv_data.get("state") or {}
+        old_title = str(ann.get("title") or st.get("summary") or old_id[:8]).strip()
+        new_title = _superseded_title(old_title, successor_title, successor_id)
+        user_tags = list(ann.get("tags") or [])
+        if "superseded" not in user_tags:
+            user_tags.append("superseded")
+        post(
+            f"{base_url}/UpdateConversation",
+            {
+                "conversationId": old_id,
+                "annotations": {"title": new_title, "pinned": False, "tags": user_tags},
+            },
+            csrf,
+        )
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def start_session(
     title: str,
     *,
@@ -545,14 +610,13 @@ def start_session(
         post = http_post or _http_post_json
 
         proj = str(project_id or e.get("ANTIGRAVITY_PROJECT_ID") or "").strip()
-        old_tags: list[str] = []
+        old_info: dict = {}
         if old_id:
             try:
-                old_info = post(f"{base_url}/GetConversation", {"conversationId": old_id}, csrf)
+                old_info = post(f"{base_url}/GetConversation", {"conversationId": old_id}, csrf) or {}
                 md = (old_info.get("conversation") or old_info).get("metadata") or {}
                 if not proj:
                     proj = str(md.get("projectId") or "").strip()
-                old_tags = list((old_info.get("conversation") or old_info).get("tags") or md.get("tags") or [])
             except Exception:  # noqa: BLE001
                 pass
 
@@ -594,16 +658,8 @@ def start_session(
         if run_state not in ("RUN_STATE_RUNNING", "RUN_STATE_IDLE"):
             raise RuntimeError(f"successor conversation {new_id} is not running (runState={run_state})")
 
-        # Unpin intermediate rotated predecessor (never owner's original chat)
-        if old_id and "fieldkit-rotate" in old_tags:
-            try:
-                post(
-                    f"{base_url}/UpdateConversation",
-                    {"conversationId": old_id, "annotations": {"pinned": False}},
-                    csrf,
-                )
-            except Exception:  # noqa: BLE001
-                pass
+        # Mark rotated predecessor clearly as [SUPERSEDED -> ...] and unpin in sidebar
+        _mark_old_conversation_superseded(base_url, csrf, post, old_id, old_info, numbered, new_id)
 
         _write_successor_mode(new_id, session_mode, chosen_model)
         rot_rec = {
@@ -644,6 +700,15 @@ def start_session(
         raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
 
     new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
+    if old_id and ls_addr and csrf:
+        try:
+            host, port = validate_ls_address(ls_addr)
+            base_url = f"http://{host}:{port}/product.v1.ConversationService"
+            post = http_post or _http_post_json
+            cli_old_info = post(f"{base_url}/GetConversation", {"conversationId": old_id}, csrf) or {}
+            _mark_old_conversation_superseded(base_url, csrf, post, old_id, cli_old_info, numbered, new_id)
+        except Exception:  # noqa: BLE001
+            pass
     _write_successor_mode(new_id, session_mode, chosen_model)
     rot_rec = {
         "old_session": old_id,

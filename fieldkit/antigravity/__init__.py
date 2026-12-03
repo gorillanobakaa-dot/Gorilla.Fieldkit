@@ -115,6 +115,9 @@ def main(args):
     if cmd == "start-session":
         from . import session_start
         return session_start.main(rest)
+    from ..lifecycle import antigravity_harness as harness
+    if cmd in harness.HARNESS_VERBS:
+        return harness.main(cmd, rest)
     if cmd in BRIDGE_VERBS:
         return run_bridge(cmd, rest)
     print(f"unknown antigravity command: {cmd}", file=sys.stderr)
