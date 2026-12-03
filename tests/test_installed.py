@@ -173,3 +173,30 @@ def test_locate_cached_runs_python_once_a_day(repos, tmp_path):
     assert len(calls) == 1
     inst.locate_cached(env, now=1000 + inst.LOCATE_TTL + 1, run=run)
     assert len(calls) == 2
+
+
+def test_sync_also_updates_sibling_fieldkit_installed_and_precompiles_pyc(repos):
+    _, work, tree, advance = repos
+    (work / "fieldkit").mkdir()
+    (work / "fieldkit" / "__init__.py").write_text('__version__ = "0.1.0"\n', encoding="utf-8")
+    git(work, "add", ".")
+    git(work, "commit", "-qm", "add pkg")
+    git(work, "push", "-q", "origin", "HEAD:main")
+    git(tree, "fetch", "-q", "origin", "main")
+    git(tree, "checkout", "-q", "--detach", "origin/main")
+
+    sib = tree.parent / "Fieldkit-installed"
+    git(tree, "worktree", "add", "-q", "--detach", str(sib), "HEAD")
+
+    (work / "fieldkit" / "mod.py").write_text("X = 42\n", encoding="utf-8")
+    git(work, "add", ".")
+    git(work, "commit", "-qm", "add mod")
+    git(work, "push", "-q", "origin", "HEAD:main")
+
+    row = inst.sync(tree, run=FakeRun())
+    assert row["ok"]
+    assert git(tree, "rev-parse", "HEAD") == git(tree, "rev-parse", "origin/main")
+    assert git(sib, "rev-parse", "HEAD") == git(tree, "rev-parse", "HEAD")
+    assert "Fieldkit-installed moved" in row["why"]
+    assert list((tree / "fieldkit" / "__pycache__").glob("mod.*.pyc"))
+    assert list((sib / "fieldkit" / "__pycache__").glob("mod.*.pyc"))
