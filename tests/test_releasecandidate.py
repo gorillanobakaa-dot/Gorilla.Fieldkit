@@ -271,7 +271,7 @@ def test_promote_retries_draft_confirmation_on_github_eventual_consistency(tmp_p
             if endpoint == "releases/99":
                 return {"id": 99, "tag_name": "v1.0", "name": "Release 1.0", "body": notes, "draft": not self.promoted, "prerelease": False, "assets": []}
             if endpoint == "releases/latest":
-                return {"tag_name": "v1.0", "html_url": "https://example.invalid/releases/tag/v1.0"}
+                return {"id": 99, "tag_name": "v1.0", "html_url": "https://example.invalid/releases/tag/v1.0", "assets": []}
             raise AssertionError(endpoint)
 
     gh = EventualGH()
@@ -286,4 +286,4 @@ def test_promote_retries_draft_confirmation_on_github_eventual_consistency(tmp_p
     )
     assert gh.created and gh.promoted
     assert waits == [2, 2]
-    assert out["html_url"].endswith("/v1.0")
+    assert out.endswith("/v1.0")
