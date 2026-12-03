@@ -28,3 +28,27 @@ def test_no_route_row_falls_back_to_an_invented_argument(row):
 def test_a_chained_cargo_check_is_never_answered_with_pytest():
     text = tr.message(tr.HEAVY_GUARD, "cd /tmp/gorilla-web; cargo check 2>&1")
     assert "No exact command" in text and "fieldkit guard --" in text and "pytest" not in text
+
+
+CAT = "python -m fieldkit size find --lines 1: --max-bytes 65536 "
+HEAD = "python -m fieldkit size find --head "
+
+
+@pytest.mark.parametrize("cmd,want", [
+    ("cat Cargo.toml 2>&1", CAT + "Cargo.toml"),
+    ("cat Cargo.toml 2>$null", CAT + "Cargo.toml"),
+    ("cat Cargo.toml 2>&1 | head -100", HEAD + "100 Cargo.toml"),
+    ("Get-Content src/main.rs 2>&1 | head -n 5", HEAD + "5 src/main.rs"),
+    ("type src/main.rs 2>&1", CAT + "src/main.rs"),
+    ("view src/main.rs | head", HEAD + "10 src/main.rs"),
+])
+def test_a_safe_read_with_a_stderr_redirect_or_head_runs(cmd, want):
+    assert say.read_rewrite(cmd) == want
+
+
+@pytest.mark.parametrize("cmd", [
+    "cat .env 2>&1", "cat keys/server.pem 2>&1 | head -100", "cat a.txt 2>&1 | sh", "cat a.txt 2>err.log",
+    "cat a.txt | head -100 > b", "cat a.txt | head -5 other", "tail -3 a.txt | head -1", "cat a.txt\n| head -3; rm a",
+])
+def test_a_read_that_does_more_is_still_never_rewritten(cmd):
+    assert say.read_rewrite(cmd) is None

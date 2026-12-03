@@ -126,14 +126,25 @@ def _secret(path):
     return bool(hardlines.CREDENTIAL.search("/" + path.replace("\\", "/")))
 
 
+#: a stderr redirect that changes nothing about what is read
+_ERR = r"(?:[ \t]+2>(?:&1|\$null|[ \t]*/dev/null))?"
+_READ = re.compile(r"\s*(cat|head|tail|type|view|Get-Content|gc)((?:\s+-(?:n\s*)?\d+|\s+-(?:TotalCount|Tail)\s+\d+)?)"
+                   r"\s+(\"[^\"\n]*\"|'[^'\n]*'|[\w./\\:~+@-]+)" + _ERR +
+                   r"(?:[ \t]*\|[ \t]*head(?![\w-])((?:[ \t]+-(?:n[ \t]*)?\d+)?)" + _ERR + r")?\s*", re.I)
+
+
 def read_rewrite(command):
     """-> the harness command that shows what a one-file cat / head / tail / Get-Content asked for, or None (then the
-    refusal stands). Never for a credential file, a pipe, a redirect, a glob, a variable or more than one file."""
-    m = re.fullmatch(r"\s*(cat|head|tail|Get-Content|gc)((?:\s+-(?:n\s*)?\d+|\s+-(?:TotalCount|Tail)\s+\d+)?)"
-                     r"\s+(\"[^\"\n]*\"|'[^'\n]*'|[\w./\\:~+@-]+)\s*", command or "", re.I)
+    refusal stands). A trailing `2>&1` / `2>$null`, and `| head -N` after a whole-file read, are accepted (F5). Never
+    for a credential file, another pipe or redirect, a glob, a variable or more than one file."""
+    m = _READ.fullmatch(command or "")
     if not m:
         return None
-    verb, option, path = m[1].lower(), m[2], _bare(m[3])
+    verb, option, path, piped = m[1].lower(), m[2], _bare(m[3]), m[4]
+    if piped is not None:
+        if verb in ("head", "tail") or option:
+            return None                       # two limits: no single faithful read
+        verb, option = "head", piped
     if path.startswith(("-", "~", "/proc/", "/sys/", "/dev/")) or re.search(r"[*?\[\]]", path):
         return None
     if _secret(path) or not quote(path):
