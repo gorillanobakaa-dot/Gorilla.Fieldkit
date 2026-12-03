@@ -157,3 +157,39 @@ def test_side_sessions_replace_archives_or_deletes_old_and_refuses_caller(tmp_pa
     # Replacing the active caller is refused fail-closed
     with pytest.raises(ValueError, match="refusing to replace the active caller"):
         ss.open_side_sessions(["Bad"], replace_ids=["caller-active"], env=env, http_post=fake_post)
+
+
+def test_ide_start_propagates_environment_id_unarchives_and_verifies_sidebar_listing(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
+    calls = []
+
+    def fake_post(url, body, csrf, timeout=15.0):
+        calls.append((url, body))
+        if url.endswith("/GetConversation") and body.get("conversationId") == "old-conv":
+            return {"conversation": {"id": "old-conv", "metadata": {"projectId": "proj-1", "environmentId": "env-win"}}}
+        if url.endswith("/CreateConversation"):
+            return {"conversation": {"id": "new-conv"}}
+        if url.endswith("/GetConversation") and body.get("conversationId") == "new-conv":
+            return {"conversation": {"id": "new-conv", "metadata": {"projectId": "proj-1", "environmentId": "env-win"}, "state": {"runState": "RUN_STATE_RUNNING"}}}
+        if url.endswith("/ListConversations"):
+            return {"conversations": [{"id": "new-conv", "metadata": {"projectId": "proj-1"}}]}
+        return {}
+
+    res = ss.start_session(
+        "[L15-WIN] Sidebar visibility test",
+        session_id="old-conv",
+        done="step 1",
+        next_="step 2",
+        surface="ide",
+        env={"ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:43210", "ANTIGRAVITY_CSRF_TOKEN": "tok", "ANTIGRAVITY_CONVERSATION_ID": "old-conv"},
+        http_post=fake_post,
+    )
+    create = next(body for url, body in calls if url.endswith("/CreateConversation"))
+    assert create["projectId"] == "proj-1"
+    assert create["environmentId"] == "env-win"
+    upd_new = next(body for url, body in calls if url.endswith("/UpdateConversation") and body.get("conversationId") == "new-conv")
+    assert upd_new["annotations"]["archived"] is False
+    assert upd_new["annotations"]["pinned"] is True
+    assert res["project_id"] == "proj-1"
+    assert res["environment_id"] == "env-win"
+    assert res["visible_in_sidebar"] is True

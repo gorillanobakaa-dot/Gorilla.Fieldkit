@@ -230,17 +230,16 @@ def _rotated_terminate_response(rot: dict) -> dict:
         target = "the successor session"
     when = f" ({at})" if at else ""
     where_note = f" ({where})" if where and title not in where else ""
-    md = (
-        f"**Session superseded / rotated{when}.**\n\n"
+    msg = (
+        f"Session superseded / rotated{when}. "
         f"Work continues in {target}{where_note} in the left sidebar. "
         "Open that session to continue — this old session is locked to avoid extra token spend."
     )
     return {
         "injectSteps": [
             {
-                "systemMessage": {
-                    "systemMessage": "",
-                    "metadata": {"user_markdown": md},
+                "errorMessage": {
+                    "userMessage": msg,
                 }
             }
         ],

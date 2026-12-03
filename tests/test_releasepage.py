@@ -33,6 +33,8 @@ Think of it as a receipt from a till: the shopkeeper does not write it by hand.
 # this line starts with a hash and is NOT a heading
 product install
 ```
+
+*Auto-generated plain-language release notes.*
 """
 
 DEVELOPER = """# v1.2.3: technical title
@@ -40,6 +42,8 @@ DEVELOPER = """# v1.2.3: technical title
 ## Summary
 
 Root cause, fix, scope.
+
+*Auto-generated DITA-structured technical release notes.*
 """
 
 OPENING = """# Product 1.2.3
@@ -228,3 +232,18 @@ def test_every_real_card_has_a_row_and_a_card_without_one_is_refused(tmp_path):
                    encoding="utf-8")
     with pytest.raises(ValueError):
         RP.tool_table(tmp_path)
+
+
+def test_hand_written_tracks_without_dual_track_are_refused():
+    hand_layman = "# v0.10.26, in plain language\n\n## Why this release exists\n\nShort hand-written summary.\n"
+    hand_dev = "# v0.10.26, for developers\n\n## Summary\n\nShort hand-written dev summary.\n"
+    page = RP.compose(OPENING, hand_layman, hand_dev)
+    findings = RP.check(page, hand_layman, hand_dev)
+    joined = "\n".join(findings)
+    assert "plain-language track was not rendered by dual_track.py" in joined
+    assert "lacks a 'How to install' section" in joined
+    assert "developer track was not rendered by dual_track.py" in joined
+    # Also caught when checking the composed page alone without --layman/--developer flags
+    page_only = "\n".join(RP.check(page))
+    assert "plain-language track was not rendered by dual_track.py" in page_only
+    assert "developer track was not rendered by dual_track.py" in page_only

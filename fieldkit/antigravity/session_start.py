@@ -610,6 +610,7 @@ def start_session(
         post = http_post or _http_post_json
 
         proj = str(project_id or e.get("ANTIGRAVITY_PROJECT_ID") or "").strip()
+        env_id = str(e.get("ANTIGRAVITY_ENVIRONMENT_ID") or "").strip()
         old_info: dict = {}
         if old_id:
             try:
@@ -617,6 +618,8 @@ def start_session(
                 md = (old_info.get("conversation") or old_info).get("metadata") or {}
                 if not proj:
                     proj = str(md.get("projectId") or "").strip()
+                if not env_id:
+                    env_id = str(md.get("environmentId") or "").strip()
             except Exception:  # noqa: BLE001
                 pass
 
@@ -631,6 +634,8 @@ def start_session(
         }
         if proj:
             create_body["projectId"] = proj
+            if env_id:
+                create_body["environmentId"] = env_id
         try:
             created = post(f"{base_url}/CreateConversation", create_body, csrf)
         except Exception:
@@ -644,19 +649,37 @@ def start_session(
                 rotate.release_launch(job_id, note_path)
             raise RuntimeError(f"CreateConversation returned no conversation id: {created}")
 
-        # Pin at top of left sidebar
+        # Pin at top of left sidebar (explicitly unarchived so it is always visible)
         post(
             f"{base_url}/UpdateConversation",
-            {"conversationId": new_id, "annotations": {"title": numbered, "pinned": bool(pin)}},
+            {"conversationId": new_id, "annotations": {"title": numbered, "pinned": bool(pin), "archived": False}},
             csrf,
         )
 
-        # Verify alive
+        # Verify alive and visible in the workspace sidebar list
         check = post(f"{base_url}/GetConversation", {"conversationId": new_id}, csrf)
-        state_obj = (check.get("conversation") or check).get("state") or check.get("state") or {}
+        check_conv = check.get("conversation") or check
+        check_md = check_conv.get("metadata") or {}
+        actual_proj = str(check_md.get("projectId") or proj).strip()
+        actual_env = str(check_md.get("environmentId") or env_id).strip()
+        state_obj = check_conv.get("state") or check.get("state") or {}
         run_state = str(state_obj.get("runState") or "RUN_STATE_RUNNING")
         if run_state not in ("RUN_STATE_RUNNING", "RUN_STATE_IDLE"):
             raise RuntimeError(f"successor conversation {new_id} is not running (runState={run_state})")
+
+        visible_in_sidebar = None
+        try:
+            list_req: dict = {"pageSize": 50, "includeArchived": False}
+            if actual_proj:
+                list_req["projectId"] = actual_proj
+            listed = post(f"{base_url}/ListConversations", list_req, csrf) or {}
+            if isinstance(listed, dict) and "conversations" in listed:
+                visible_in_sidebar = any(
+                    str((c or {}).get("id") or (c or {}).get("conversationId") or "") == new_id
+                    for c in (listed.get("conversations") or [])
+                )
+        except Exception:  # noqa: BLE001
+            visible_in_sidebar = None
 
         # Mark rotated predecessor clearly as [SUPERSEDED -> ...] and unpin in sidebar
         _mark_old_conversation_superseded(base_url, csrf, post, old_id, old_info, numbered, new_id)
@@ -674,6 +697,9 @@ def start_session(
             "job_id": job_id or "",
             "scope_plan": str(scope_plan or ""),
             "surface": "ide",
+            "project_id": actual_proj,
+            "environment_id": actual_env,
+            "visible_in_sidebar": visible_in_sidebar,
             "pinned": bool(pin),
             "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now or time.time())),
         }
@@ -771,12 +797,16 @@ def open_side_sessions(
 
     chosen_model = resolve_model(model, env=e)
     proj = str(project_id or e.get("ANTIGRAVITY_PROJECT_ID") or "").strip()
+    env_id = str(e.get("ANTIGRAVITY_ENVIRONMENT_ID") or "").strip()
     probe_id = clean_replace[0] if clean_replace else caller_id
-    if not proj and probe_id:
+    if (not proj or not env_id) and probe_id:
         try:
             info = post(f"{base_url}/GetConversation", {"conversationId": probe_id}, csrf)
             md = (info.get("conversation") or info).get("metadata") or {}
-            proj = str(md.get("projectId") or "").strip()
+            if not proj:
+                proj = str(md.get("projectId") or "").strip()
+            if not env_id:
+                env_id = str(md.get("environmentId") or "").strip()
         except Exception:  # noqa: BLE001
             pass
 
@@ -792,6 +822,8 @@ def open_side_sessions(
         }
         if proj:
             create_body["projectId"] = proj
+            if env_id:
+                create_body["environmentId"] = env_id
         if prompt_text:
             create_body["prompt"] = [{"text": prompt_text}]
         created = post(f"{base_url}/CreateConversation", create_body, csrf)
@@ -801,7 +833,7 @@ def open_side_sessions(
             raise RuntimeError(f"CreateConversation returned no conversation id: {created}")
         post(
             f"{base_url}/UpdateConversation",
-            {"conversationId": new_id, "annotations": {"title": final_title, "pinned": bool(pin)}},
+            {"conversationId": new_id, "annotations": {"title": final_title, "pinned": bool(pin), "archived": False}},
             csrf,
         )
         _write_successor_mode(new_id, session_mode, chosen_model)

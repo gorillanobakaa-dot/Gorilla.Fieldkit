@@ -272,15 +272,17 @@ def test_hooks_v2_249k_255k_305k_deny_terminate_and_stop(tmp_path):
     st = agy_hooks.stop_hook({"conversationId": conv, "transcriptPath": str(tp), "continuationActive": False}, home=home)
     assert st.get("decision") == "continue"
 
-    # Once rotated marker is written, PreInvocation and PostInvocation return terminate + visible successor markdown, and Stop returns {}
+    # Once rotated marker is written, PreInvocation and PostInvocation return terminate + errorMessage.userMessage, and Stop returns {}
     session_start._mark_rotated(
         conv,
         {"old_session": conv, "successor": "conv-next-2", "title": "[L15-WIN] #22 17:08 Successor Job", "at": "2026-12-02 17:08:25"},
     )
     post_res = agy_hooks.post_invocation({"conversationId": conv, "transcriptPath": str(tp)}, state_file=sfile, home=home)
     assert post_res["terminationBehavior"] == "terminate"
-    post_md = post_res["injectSteps"][0]["systemMessage"]["metadata"]["user_markdown"]
-    assert "superseded" in post_md.lower() and "#22 17:08 Successor Job" in post_md and "conv-nex" in post_md
+    step = post_res["injectSteps"][0]
+    assert "errorMessage" in step and "systemMessage" not in step
+    post_msg = step["errorMessage"]["userMessage"]
+    assert "superseded" in post_msg.lower() and "#22 17:08 Successor Job" in post_msg and "conv-nex" in post_msg
     pre_res = agy_hooks.pre_invocation({"conversationId": conv, "transcriptPath": str(tp)}, state_file=sfile, home=home)
     assert pre_res == post_res
     assert agy_hooks.stop_hook({"conversationId": conv, "transcriptPath": str(tp), "continuationActive": False}, home=home) == {}
