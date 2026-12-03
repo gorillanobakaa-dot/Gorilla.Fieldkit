@@ -283,6 +283,19 @@ def _mark_rotated(old_id: str, record: dict) -> Path | None:
     return p
 
 
+def _read_rotated_record(path: Path) -> dict | None:
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) and d.get("successor") else None
+    except (OSError, ValueError):
+        return None
+
+
+def _id_prefix_match(a: str, b: str) -> bool:
+    al, bl = a.lower(), b.lower()
+    return min(len(al), len(bl)) >= 8 and (al.startswith(bl) or bl.startswith(al))
+
+
 def is_rotated(conversation_id: str) -> dict | None:
     """Return the rotation record if `conversation_id` has already spawned a verified successor, else None."""
     from ..tokens import rotate
@@ -291,14 +304,57 @@ def is_rotated(conversation_id: str) -> dict | None:
     if not oid or oid == "?":
         return None
     clean = re.sub(r"[^A-Za-z0-9._-]", "_", oid)[:80]
-    p = rotate.state_dir() / "rotated" / f"{clean}.json"
-    if not p.is_file():
+    rdir = rotate.state_dir() / "rotated"
+    exact = _read_rotated_record(rdir / f"{clean}.json")
+    if exact is not None:
+        return exact
+    if len(clean) < 8 or not rdir.is_dir():
         return None
-    try:
-        d = json.loads(p.read_text(encoding="utf-8"))
-        return d if isinstance(d, dict) and d.get("successor") else None
-    except (OSError, ValueError):
-        return None
+    short = _read_rotated_record(rdir / f"{clean[:8]}.json")
+    if short is not None:
+        rec_old = str(short.get("old_session") or "").strip()
+        if not rec_old or _id_prefix_match(clean, rec_old):
+            return short
+    for cand in sorted(rdir.glob("*.json")):
+        if not _id_prefix_match(clean, cand.stem):
+            continue
+        rec = _read_rotated_record(cand)
+        if rec is None:
+            continue
+        rec_old = str(rec.get("old_session") or "").strip()
+        if not rec_old or _id_prefix_match(clean, rec_old):
+            return rec
+    return None
+
+
+def _resolve_full_old_id(
+    old_id: str,
+    *,
+    transcript_path: str | None = None,
+    row_session: str | None = None,
+    env: dict | None = None,
+) -> str:
+    """Upgrade a missing or short-prefix conversation ID to its full UUID when available."""
+    cur = str(old_id or "").strip()
+    candidates: list[str] = []
+    if env:
+        candidates.append(str(env.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip())
+    if row_session:
+        candidates.append(str(row_session).strip())
+    if transcript_path:
+        tp = Path(transcript_path)
+        if tp.name == "transcript.jsonl" and len(tp.parents) >= 3 and tp.parents[1].name == ".system_generated":
+            candidates.append(tp.parents[2].name)
+        elif tp.suffix == ".db":
+            candidates.append(tp.stem)
+    for cand in candidates:
+        if not cand or cand == "?":
+            continue
+        if not cur:
+            cur = cand
+        elif cand.lower().startswith(cur.lower()) and len(cand) > len(cur):
+            cur = cand
+    return cur
 
 
 def _supports_effort(model: str) -> bool:
@@ -464,16 +520,17 @@ def _mark_old_conversation_superseded(
     old_info: dict | None,
     successor_title: str,
     successor_id: str,
-) -> None:
-    """Rename and unpin the rotated predecessor in the IDE sidebar (never deletes or auto-archives)."""
+    fallback_title: str = "",
+) -> dict:
+    """Rename and unpin the rotated predecessor in the IDE sidebar; return old and superseded sidebar titles."""
     if not old_id:
-        return
+        return {}
+    conv_data = (old_info or {}).get("conversation") or (old_info or {})
+    ann = conv_data.get("annotations") or {}
+    st = conv_data.get("state") or {}
+    old_title = str(ann.get("title") or st.get("summary") or fallback_title or old_id[:8]).strip()
+    new_title = _superseded_title(old_title, successor_title, successor_id)
     try:
-        conv_data = (old_info or {}).get("conversation") or (old_info or {})
-        ann = conv_data.get("annotations") or {}
-        st = conv_data.get("state") or {}
-        old_title = str(ann.get("title") or st.get("summary") or old_id[:8]).strip()
-        new_title = _superseded_title(old_title, successor_title, successor_id)
         user_tags = list(ann.get("tags") or [])
         if "superseded" not in user_tags:
             user_tags.append("superseded")
@@ -487,6 +544,7 @@ def _mark_old_conversation_superseded(
         )
     except Exception:  # noqa: BLE001
         pass
+    return {"old_title": old_title, "superseded_title": new_title}
 
 
 def start_session(
@@ -516,7 +574,11 @@ def start_session(
     from ..tokens import rotate, session_cost as sc
 
     e = os.environ if env is None else env
-    old_id = str(session_id or e.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip()
+    old_id = _resolve_full_old_id(
+        str(session_id or e.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip(),
+        transcript_path=transcript_path,
+        env=e,
+    )
     numbered = _numbered_title(title, now=now)
     chosen_model = resolve_model(model, session_id=old_id, transcript_path=transcript_path, env=e)
 
@@ -525,6 +587,7 @@ def start_session(
     scope_plan = None
     brief_text = ""
     reserved = False
+    ho_old_title = ""
     if brief_path:
         bp = Path(brief_path)
         if not bp.is_file():
@@ -566,8 +629,13 @@ def start_session(
             note_path = ho["note"]
             job_id = ho.get("job_id") or job_id
             scope_plan = ho.get("scope_plan") or plan_file
-            if not old_id and ho.get("row"):
-                old_id = ho["row"].get("session") or ""
+            ho_old_title = str((ho.get("row") or {}).get("title") or "").strip()
+            old_id = _resolve_full_old_id(
+                old_id,
+                transcript_path=transcript_path,
+                row_session=(ho.get("row") or {}).get("session"),
+                env=e,
+            )
             if job_id and note_path:
                 if not rotate.reserve_launch(job_id, note_path):
                     return {
@@ -682,11 +750,22 @@ def start_session(
             visible_in_sidebar = None
 
         # Mark rotated predecessor clearly as [SUPERSEDED -> ...] and unpin in sidebar
-        _mark_old_conversation_superseded(base_url, csrf, post, old_id, old_info, numbered, new_id)
+        sup = _mark_old_conversation_superseded(
+            base_url, csrf, post, old_id, old_info, numbered, new_id, fallback_title=ho_old_title
+        )
+        old_title = str(sup.get("old_title") or ho_old_title or "").strip()
+        superseded_title = str(sup.get("superseded_title") or "").strip()
+        close_label = superseded_title or old_title or (old_id[:8] if old_id else "current tab")
+        close_tab_hint = (
+            f"Close tab: {close_label} ({old_id[:8]})" if old_id else f"Close tab: {close_label}"
+        )
 
         _write_successor_mode(new_id, session_mode, chosen_model)
         rot_rec = {
             "old_session": old_id,
+            "old_title": old_title,
+            "superseded_title": superseded_title,
+            "close_tab_hint": close_tab_hint,
             "successor": new_id,
             "pid": None,
             "model": chosen_model,
@@ -726,18 +805,30 @@ def start_session(
         raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
 
     new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
+    sup: dict = {}
     if old_id and ls_addr and csrf:
         try:
             host, port = validate_ls_address(ls_addr)
             base_url = f"http://{host}:{port}/product.v1.ConversationService"
             post = http_post or _http_post_json
             cli_old_info = post(f"{base_url}/GetConversation", {"conversationId": old_id}, csrf) or {}
-            _mark_old_conversation_superseded(base_url, csrf, post, old_id, cli_old_info, numbered, new_id)
+            sup = _mark_old_conversation_superseded(
+                base_url, csrf, post, old_id, cli_old_info, numbered, new_id, fallback_title=ho_old_title
+            )
         except Exception:  # noqa: BLE001
             pass
+    old_title = str(sup.get("old_title") or ho_old_title or "").strip()
+    superseded_title = str(sup.get("superseded_title") or (_superseded_title(old_title, numbered, new_id) if old_title else "")).strip()
+    close_label = superseded_title or old_title or (old_id[:8] if old_id else "current tab")
+    close_tab_hint = (
+        f"Close tab: {close_label} ({old_id[:8]})" if old_id else f"Close tab: {close_label}"
+    )
     _write_successor_mode(new_id, session_mode, chosen_model)
     rot_rec = {
         "old_session": old_id,
+        "old_title": old_title,
+        "superseded_title": superseded_title,
+        "close_tab_hint": close_tab_hint,
         "successor": new_id,
         "pid": getattr(proc, "pid", None),
         "model": chosen_model,
@@ -969,6 +1060,8 @@ def main(argv=None) -> int:
         if res.get("surface") == "ide":
             print(f"IDE conversation id: {res.get('successor')}")
             print(f"open Antigravity > Agent panel > conversation {res.get('title')}")
+        if res.get("close_tab_hint"):
+            print(res["close_tab_hint"])
         if res.get("note"):
             print(f"NOTE: {res['note']}")
         print("NEXT: stop this rotated session immediately; the successor is running.")
