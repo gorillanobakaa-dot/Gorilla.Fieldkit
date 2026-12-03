@@ -19,21 +19,109 @@ This is the complete explanation, not a summary of one. Nothing below is behind 
 
 ### Why this release exists
 
-Managing multiple Antigravity IDE sessions by hand left rotated sessions sitting in the left sidebar without a clear label, and when the rotation guard stopped follow-up turns it did so silently without telling you which new session took over. At the same time, Windows background tools needed stronger protection against flashing console windows and orphaned shell processes. Version v0.10.26 brings the complete Antigravity Harness and cross-language no-console hardening into one release.
+Managing multiple Antigravity IDE sessions by hand left rotated sessions sitting in the left sidebar under their original titles, making it hard to tell which conversation was active and which had already handed over its work. At the same time, Windows background tools needed stronger protection against flashing console windows and orphaned shell processes. Fieldkit v0.10.26 combines three merged pull requests (PR #821, PR #822, and PR #823) into one release that unifies Antigravity session administration, marks rotated sessions visibly without deleting or hiding them, adds zero-context side sessions, and enforces Windows no-console child process rules across Python, Rust, and Go.
 
 ### What you will notice
 
-**Complete Antigravity Harness & visible superseded session markers (PR #823)**
-- Before: Listing, archiving, pinning, exporting, sweeping, or auditing Antigravity IDE sidebar sessions required ad-hoc calls, and already-rotated sessions stayed in the sidebar under their original title and silently terminated follow-up prompts.
-- After: `fieldkit antigravity` provides unified commands (`list`, `archive`, `delete --confirm --backup`, `pin`, `audit`, `skills`, `export`, `dispatch`, `sweep`, `mark-superseded`, `watchdog`). On rotation, the old session is unpinned and renamed `[SUPERSEDED -> <successor>] <old title>` (never auto-archived, so you can still review it), and both `PostInvocation` and `PreInvocation` display a clear inline message naming the active successor in the left sidebar.
+**Unified Antigravity Harness and visible superseded markers (PR #823)**
+- Before: Listing, archiving, pinning, exporting, sweeping, or auditing Antigravity IDE sidebar sessions required ad-hoc calls, and rotated sessions stayed pinned under their original title.
+- After:  The `fieldkit antigravity` command provides `list`, `archive`, `delete --confirm --backup`, `pin`, `audit`, `skills`, `export`, `dispatch`, `sweep`, `mark-superseded`, and `watchdog`. On rotation, the predecessor session is unpinned and renamed `[SUPERSEDED -> <successor>] <old title>` while remaining visible in the sidebar so you can still review it.
+- Affects: Anyone managing Antigravity IDE sessions on Windows, Linux, or macOS.
 
 **Fresh zero-context IDE side sessions (`--side` and `--replace`, PR #822)**
-- Before: Opening a clean side session in the Antigravity IDE sidebar or retiring a full-context session required manual UI steps.
-- After: `fieldkit antigravity start-session --side` opens one or more fresh 0-context IDE sidebar sessions without rotating the caller, and `--replace` cleanly retires old sessions (archiving by default, or deleting with `--delete-old`).
+- Before: Opening a clean side session in the Antigravity IDE sidebar or retiring a full-context session required manual UI clicks.
+- After:  Running `fieldkit antigravity start-session --side` opens one or more fresh zero-context sidebar sessions without rotating your current session, and `--replace` retires old inactive sessions (archiving by default, or deleting with `--delete-old`).
+- Affects: Users who run parallel tasks in Antigravity IDE and want clean sessions with zero carried-over context.
 
 **Cross-language no-console gate and `hog consoles` hardening (PR #821)**
-- Before: Rust helper crates (`gorilla-tidy`, `gorilla-audit`, `agy-tools`) and background shells on Windows could still spawn visible console windows or leave orphaned `powershell`/`pwsh`/`cmd` processes behind.
-- After: Rust child spawns use `DETACHED_PROCESS` with `CREATE_NO_WINDOW` fallback for shell/shim invocations and null stdin; `fieldkit/no_console.py` enforces no-console rules across Python, Rust, and Go; and `fieldkit hog consoles` detects and reaps flood and orphan shell processes safely.
+- Before: Windows Rust helper tools (`gorilla-tidy`, `gorilla-audit`, `agy-tools`) and background shells could still flash visible console windows or leave orphaned `powershell`, `pwsh`, or `cmd` processes behind.
+- After:  Rust child spawns use `DETACHED_PROCESS` with `CREATE_NO_WINDOW` fallback for shell and shim calls plus null standard input, `fieldkit/no_console.py` scans Python, Rust, and Go codebases for bare console spawns, and `fieldkit hog consoles` detects and reaps flood and orphan shell processes.
+- Affects: Windows users running Fieldkit background helpers and automated builds.
+
+### Deliberately not done
+
+- **Auto-archiving rotated Antigravity sessions** — Rotated sessions stay unpinned and visibly renamed `[SUPERSEDED -> ...]` in the sidebar so you can inspect their history and archive them yourself when ready.
+- **Opening the Antigravity bridge to non-loopback network addresses** — ConversationService calls remain restricted to loopback (`127.0.0.1` / `::1`) to prevent remote access to local sessions.
+
+### Privacy and security
+
+Fieldkit runs locally on your computer and sends zero telemetry, analytics, or crash reports. All Antigravity `ConversationService` requests validate loopback addresses (`127.0.0.1` or `::1`) fail-closed and never log or write `ANTIGRAVITY_CSRF_TOKEN` to disk. Before release, the repository passes `fieldkit privacy scan` with zero personal data findings.
+
+### How to install
+
+**Before you start:**
+- A computer running Windows 10/11, Linux, or macOS with Python 3.11 or newer installed.
+- Git installed (or the release source archive downloaded from GitHub).
+
+**Step 1:** Open a terminal (PowerShell on Windows, Terminal on Linux or macOS) and move into your Fieldkit folder, or clone it if this is a new install.
+```
+git clone https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit.git Fieldkit
+cd Fieldkit
+```
+✓ The prompt shows you are inside the `Fieldkit` folder and `git status` completes with zero errors.
+
+**Step 2:** Fetch tags and check out release `v0.10.26`.
+```
+git fetch --tags origin
+git checkout v0.10.26
+```
+✓ Git confirms HEAD is at tag `v0.10.26`.
+
+**Step 3:** Verify that Fieldkit loads cleanly and reports version `0.10.26`.
+```
+python -m fieldkit --version
+```
+✓ The command prints `0.10.26` and exits with status 0.
+
+**Step 4:** Check your machine prerequisites and installed tools.
+```
+python -m fieldkit doctor
+```
+✓ Doctor lists the checked dependencies and prints zero blocking errors.
+
+**To go back:** To return to the previous release, run `git checkout v0.10.25` inside your `Fieldkit` folder.
+
+### If something goes wrong
+
+**`fieldkit antigravity list` reports that `ANTIGRAVITY_LS_ADDRESS` or `ANTIGRAVITY_CSRF_TOKEN` is missing.**
+The Antigravity IDE language server environment variables are only exported inside an Antigravity IDE session shell.
+What to do: Run the command from inside an Antigravity IDE terminal or pass `--surface cli` for `start-session`.
+Status: Expected behavior by design.
+
+**`fieldkit hog consoles` reports flood or orphan shells on Windows.**
+A background script or older tool spawned a detached shell that stayed alive without a parent process.
+What to do: Run `python -m fieldkit hog consoles` to inspect the list, then run `python -m fieldkit hog consoles --reap` to clean up verified orphan shells.
+Status: Handled in v0.10.26.
+
+### Common questions
+
+**Q: Does marking a session as `[SUPERSEDED -> ...]` delete my chat history?**
+A: No. Fieldkit only renames the sidebar title, unpins the old session, and adds the `superseded` tag. Your full transcript stays intact until you choose to archive or delete it.
+
+**Q: Do I need Rust installed to use Fieldkit v0.10.26?**
+A: Only if you rebuild the optional Rust helper crates (`gorilla-tidy`, `gorilla-audit`, `agy-tools`) with `fieldkit emerge`. All Python Fieldkit commands work with Python alone.
+
+### Bottom line
+
+Upgrade to Fieldkit v0.10.26 if you manage Antigravity IDE sessions from the command line, want rotated sessions visibly labeled instead of looking active, or run Windows background helpers and want console-window flashes prevented.
+
+### Claim sources
+
+| Claim | Basis | Evidence |
+|-------|-------|----------|
+| Fieldkit v0.10.26 combines PR #821, PR #822, and PR #823 into one release | 📄 stated in input | Merge pull request #823, Merge pull request #822, and release v0.10.26 commit history between v0.10.25 and v0.10.26 |
+| Unpinning and renaming rotated sessions without auto-archiving improves reviewability for users | 🤖 model inference | *(none — model judgment)* |
+
+
+---
+**How to verify this document:**
+`📄 stated in input` — the model's phrasing of something your source text said.
+Find the matching line in the original to verify.
+`🤖 model inference` — the model's own judgment or synthesis. Treat as opinion,
+not measurement. Re-run on the same input and check whether specific numbers
+stay consistent between runs.
+
+*Auto-generated plain-language release notes.*
 
 ---
 
@@ -577,20 +665,94 @@ Written for someone who will audit, fork or change the code. It covers the same 
 
 ### Summary
 
-Covers `v0.10.25..origin/main`, pull requests 821, 822, and 823: delivers the unified Antigravity Harness (`fieldkit/lifecycle/antigravity_harness.py`), visible `[SUPERSEDED -> ...]` sidebar renaming and inline `user_markdown` handover notices on rotated-session termination, IDE `--side`/`--replace` session creation, Rust `DETACHED_PROCESS` spawn hardening, the Python/Rust/Go no-console gate, and `hog consoles` flood/orphan reaping.
+Covers `v0.10.25..v0.10.26` (PR #821, PR #822, PR #823, and PR #824). Delivers the unified Antigravity Harness (`fieldkit/lifecycle/antigravity_harness.py`), visible `[SUPERSEDED -> ...]` sidebar renaming and unpinning on rotation (`fieldkit/antigravity/session_start.py`), rotated-session termination notices (`fieldkit/antigravity/hooks.py`), fresh zero-context IDE side sessions (`--side` / `--replace`), cross-language Python/Rust/Go no-console spawn enforcement (`fieldkit/no_console.py`), Rust `DETACHED_PROCESS` spawn hardening, and `fieldkit hog consoles` flood/orphan reaping.
 
 ### Known alternatives considered
 
-- Auto-archiving rotated sessions in `start_session()`: rejected so the owner can keep rotated conversations visible in the sidebar for inspection and archive them manually; instead, rotated sessions are renamed `[SUPERSEDED -> ...]` and unpinned.
+Auto-archiving rotated conversations inside `start_session()` was considered and rejected so operators retain sidebar visibility for post-rotation inspection and archive manually. Using `CREATE_NO_WINDOW` alone for all Rust child spawns was replaced with `DETACHED_PROCESS` (`0x0000_0008`) plus `CREATE_NO_WINDOW` fallback for shell and shim invocations.
 
 ### Architecture impact
 
-- `fieldkit/lifecycle/antigravity_harness.py`: adds loopback-validated `ConversationService` administration (`list`, `archive`, `delete --confirm --backup`, `pin`, `audit`, `skills`, `export`, `dispatch`, `sweep`, `mark-superseded`, `watchdog`), consolidating Antigravity tool cards and updating `fieldkit/cli.py`, `fieldkit/desk/tools.yaml`, and `aliases_generated.yaml`.
-- `fieldkit/antigravity/session_start.py`: adds `open_side_sessions()` (`--side`, `--replace`, `--delete-old`) and `_mark_old_conversation_superseded()` so every IDE/CLI rotation renames the predecessor to `[SUPERSEDED -> <successor>]`, unpins it, and adds the `superseded` tag without auto-archiving.
-- `fieldkit/antigravity/hooks.py`: updates `pre_invocation()` and `post_invocation()` to return `_rotated_terminate_response(rot)` with `injectSteps` (`systemMessage.metadata.user_markdown`) alongside `"terminationBehavior": "terminate"`, surfacing the successor title and ID inline at zero extra model tokens.
-- `rust/gorilla-tidy/`, `rust/gorilla-audit/`, `rust/agy-tools/`: switches Windows child process spawning to `DETACHED_PROCESS` (`0x0000_0008`) with `CREATE_NO_WINDOW` fallback for shell/shim calls and `Stdio::null()`.
-- `fieldkit/no_console.py`, `fieldkit/hog/consoles.py`, `fieldkit/emerge/inventory.yaml`: adds cross-language Python/Rust/Go no-console scanning, registers `gorilla-tidy` in `inventory.yaml`, and hardens `hog consoles` with 60s flood reap and orphan shell detection.
+Consolidates Antigravity `ConversationService` administration into `fieldkit/lifecycle/antigravity_harness.py`, updates `fieldkit/cli.py`, `fieldkit/desk/tools.yaml`, and `fieldkit/desk/aliases_generated.yaml` (521 published tool cards), extends `fieldkit/antigravity/session_start.py` with `open_side_sessions()` and `_mark_old_conversation_superseded()`, adds cross-language scanning in `fieldkit/no_console.py`, and registers `gorilla-tidy` in `fieldkit/emerge/inventory.yaml`.
 
-### Tests
+### Toolchain
 
-Covered on Linux and Windows CI by `tests/test_antigravity_harness.py`, `tests/test_antigravity_rotate_300k.py`, `tests/test_antigravity_session_start_ide.py`, `tests/test_no_console_spawn.py`, `tests/test_hog_consoles.py`, and `tests/test_alias_coverage.py`.
+```
+Python 3.12 (pytest CI on Linux and Windows), Rust/Cargo (gorilla-tidy, gorilla-audit, agy-tools), GitHub Actions CI
+```
+
+### Resource deltas
+
+No additional runtime memory overhead; adds 599+ lines in `fieldkit/lifecycle/antigravity_harness.py` and unit tests across six test modules.
+
+### Code changes
+
+| File | Change | Old Behavior | New Behavior |
+|------|--------|--------------|--------------|
+| `fieldkit/lifecycle/antigravity_harness.py` | Added unified Antigravity Harness commands (`list`, `archive`, `delete --confirm --backup`, `pin`, `audit`, `skills`, `export`, `dispatch`, `sweep`, `mark-superseded`, `watchdog`) | Antigravity sidebar administration required ad-hoc HTTP calls and separate scripts. | Single loopback-validated CLI module handles session lifecycle, Economy audit, skill parking, backup-first delete, and superseded marking. |
+| `fieldkit/antigravity/session_start.py` | Added `open_side_sessions()` (`--side`, `--replace`, `--delete-old`) and `_mark_old_conversation_superseded()` | Rotated sessions kept their original title and pinned state; side sessions required manual UI creation. | Rotation unpins and renames predecessors to `[SUPERSEDED -> <successor>]` with tag `superseded` without auto-archiving; `--side` opens fresh zero-context IDE sessions. |
+| `fieldkit/antigravity/hooks.py` | Added `_rotated_terminate_response()` in `pre_invocation()` and `post_invocation()` | Post-rotation termination returned empty output without naming the successor session. | Returns `injectSteps` with the successor title and short ID alongside `terminationBehavior: terminate`. |
+| `fieldkit/no_console.py` | Extended no-console static gate to Python, Rust, and Go sources | Static checks only guarded Python subprocess calls. | Detects bare Windows console spawns in Python, Rust (`Command::new`), and Go (`exec.Command` / `exec.CommandContext`) with `proc_allow.yaml` allowlisting. |
+| `fieldkit/hog/consoles.py` | Added 60s flood detection and orphan shell reaping | Only reported empty console windows. | Detects and reaps shell floods and orphaned `powershell`/`pwsh`/`cmd` processes safely. |
+
+### Subsystem changes
+
+**ANTIGRAVITY:** Unified harness CLI, loopback-only `ConversationService` validation, `[SUPERSEDED -> ...]` renaming, `--side`/`--replace` session launching, and card consolidation in `fieldkit/desk/tools.yaml`.
+
+**WINDOWS-NO-CONSOLE:** Rust helper crates (`rust/gorilla-tidy/`, `rust/gorilla-audit/`, `rust/agy-tools/`) use `DETACHED_PROCESS` with `CREATE_NO_WINDOW` fallback and `Stdio::null()`; `fieldkit/no_console.py` enforces rules across Python, Rust, and Go.
+
+### Test coverage
+
+- **Added:** Added unit tests in `tests/test_antigravity_harness.py`, `tests/test_antigravity_rotate_300k.py`, `tests/test_antigravity_session_start_ide.py`, `tests/test_no_console_spawn.py`, `tests/test_hog_consoles.py`, and `tests/test_alias_coverage.py`.
+- **Removed:** None.
+- **Notes:** Verified green on GitHub Actions Linux and Windows CI matrices for PR #821, PR #822, PR #823, and PR #824.
+
+### Security posture
+
+All `ConversationService` HTTP calls pass through `validate_ls_address()` which enforces strict loopback (`127.0.0.1` / `::1`) fail-closed. `ANTIGRAVITY_CSRF_TOKEN` is transmitted only in the loopback HTTP header and never written to logs or disk. `fieldkit privacy scan` passes with zero findings.
+
+### Deployment
+
+**Prerequisites:**
+- Python 3.11+ and Git installed.
+- Optional: Rust toolchain (`cargo`) if rebuilding `gorilla-tidy` via `fieldkit emerge`.
+
+```bash
+# Fetch and check out tag v0.10.26
+git fetch --tags origin && git checkout v0.10.26
+# Expected: HEAD is now at f8523cac
+# Verify Fieldkit version and no-console gate
+python -m fieldkit --version && python -m fieldkit.no_console
+# Expected: 0.10.26 and 0 finding(s)
+# Verify Windows console hygiene (Windows only)
+python -m fieldkit hog consoles
+# Expected: PASS (empty: 0, terminal windows: 0, floods: 0, orphan shells: 0)
+```
+
+**Rollback:**
+  1. Check out the previous release tag.
+     `git checkout v0.10.25`
+
+### Known issues
+
+**[medium]** PreInvocation hook with `systemMessage` + `terminationBehavior: terminate` does not block new user prompts on rotated sessions in Antigravity IDE. (deferred to v0.10.27)
+- Cause: Antigravity's `PreInvocation` contract requires `errorMessage.userMessage` paired with `terminationBehavior: terminate`.
+- Remedy: Upgrade to v0.10.27 once released, which switches `_rotated_terminate_response()` to `errorMessage.userMessage`.
+
+### Claim sources
+
+| Claim | Basis | Evidence |
+|-------|-------|----------|
+| PR #821, PR #822, PR #823, and PR #824 are included in v0.10.26 | 📄 stated in input | git log v0.10.25..v0.10.26 merge commits #822, #823, #824 |
+| No additional runtime memory overhead is introduced by the CLI harness module | 🤖 model inference | *(none — model judgment)* |
+
+
+---
+**How to verify this document:**
+`📄 stated in input` — the model's phrasing of something your source text said.
+Find the matching line in the original to verify.
+`🤖 model inference` — the model's own judgment or synthesis. Treat as opinion,
+not measurement. Re-run on the same input and check whether specific numbers
+stay consistent between runs.
+
+*Auto-generated DITA-structured technical release notes.*

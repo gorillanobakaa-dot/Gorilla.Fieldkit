@@ -57,6 +57,9 @@ LAYMAN_MARK = "<!-- plain-language track: in full, on this page -->"
 DEVELOPER_MARK = "<!-- developer track: in full, on this page -->"
 TOOLS_BEGIN, TOOLS_END = "<!-- tools:begin (generated from fieldkit/desk/tools.yaml) -->", "<!-- tools:end -->"
 CARDS = Path("fieldkit") / "desk" / "tools.yaml"   # the published cards only; local/tools.yaml is private
+DUAL_TRACK_LAYMAN_MARK = "*Auto-generated plain-language release notes.*"
+DUAL_TRACK_DEVELOPER_MARK = "*Auto-generated DITA-structured technical release notes.*"
+LAYMAN_INSTALL_RE = re.compile(r"(?im)^#{2,4}\s+how to install\b")
 
 _LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)")
 _IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)\s]+)\)")
@@ -160,13 +163,40 @@ def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def check(page: str, layman_md: str = "", developer_md: str = "", tools: str = "") -> list:
+def check_dual_track(page: str = "", layman_md: str = "", developer_md: str = "") -> list:
+    """Require both tracks to come from dual_track.py (including the plain-language How to install section)."""
+    findings = []
+    lay_src = layman_md if layman_md else page
+    dev_src = developer_md if developer_md else page
+    if lay_src:
+        if DUAL_TRACK_LAYMAN_MARK not in lay_src:
+            findings.append(
+                f"the plain-language track was not rendered by dual_track.py "
+                f"(missing {DUAL_TRACK_LAYMAN_MARK!r}): run `dual_track.py release prep` and `release render --validate`"
+            )
+        if not LAYMAN_INSTALL_RE.search(lay_src):
+            findings.append(
+                "the plain-language track lacks a 'How to install' section: "
+                "fill install_task in dual_track.py so non-technical readers have step-by-step install instructions"
+            )
+    if dev_src and DUAL_TRACK_DEVELOPER_MARK not in dev_src:
+        findings.append(
+            f"the developer track was not rendered by dual_track.py "
+            f"(missing {DUAL_TRACK_DEVELOPER_MARK!r}): run `dual_track.py release prep` and `release render --validate`"
+        )
+    return findings
+
+
+def check(page: str, layman_md: str = "", developer_md: str = "", tools: str = "",
+          require_dual_track: bool = True) -> list:
     """Every reason the page must not be published. Empty means none found. `tools`: the generated table that must
     be on the page whole (a hand-edited or missing row is refused)."""
     page = page.replace("\r\n", "\n")
     findings = []
     if tools.strip() and _norm(tools) not in _norm(page):
         findings.append("the tool table generated from the cards is not on the page whole: compose it again")
+    if require_dual_track:
+        findings.extend(check_dual_track(page=page, layman_md=layman_md, developer_md=developer_md))
 
     # 1. The opening answers the reader's three questions, near the top.
     lines = page.split("\n")
