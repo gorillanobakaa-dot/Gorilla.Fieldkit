@@ -875,7 +875,10 @@ def verdict(call):
         ti = call.get("tool_input") or {}
         if say.read_is_safe(ti):                 # P44: a bounded read is the answer itself, not a refusal
             return None
-        path = say.quote(str(ti.get("file_path") or ti.get("path") or ""))
+        asked = str(ti.get("file_path") or ti.get("path") or "")
+        if why := say.missing(asked, call.get("cwd") or ""):          # F6: the wrong path is the problem, say so
+            return _deny(why)
+        path = say.quote(asked)
         return _deny(message(dict(READ_ROUTE, command=f"{FK} size find --head 200 {path}") if path else READ_ROUTE))
     if tool in ("agent", "task", "invoke_subagent", "run_workflow", "swarm"):
         return _mode_spawn(call)
@@ -893,6 +896,10 @@ def verdict(call):
     if not r:
         return None
     command = ti.get("command", "")
+    if r == READ_ROUTE:
+        from . import say
+        if why := say.missing_read(command, call.get("cwd") or ""):
+            return _deny(why)
     if fixed := search_rewrite(command, r):
         return _allow(fixed, r["route"], ti)
     fix = rewrite(command, call.get("cwd") or "") if tool == "bash" else None

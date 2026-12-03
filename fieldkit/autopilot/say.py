@@ -4,6 +4,7 @@ A command is printed only when it is built from the refused command (or tool inp
 invented argument. Otherwise the refusal says in words what to do: an example is never printed as a command (F1).
 Also the safe reads the router runs itself instead of refusing. Nothing here decides what is refused.
 """
+import difflib
 import os
 import re
 
@@ -158,6 +159,67 @@ def read_rewrite(command):
         how = f"--lines 1: --max-bytes {CAT_BYTES}"
     # forward slashes: Git Bash eats a bare backslash, PowerShell accepts either
     return f"{FK} size find {how} {quote(path.replace(chr(92), '/'))}"
+
+
+def _local(path, cwd):
+    """-> the path on this computer, or None when its meaning depends on the shell (a Git Bash /tmp on Windows)."""
+    if os.name == "nt" and path.startswith("/"):
+        drive = re.match(r"/([A-Za-z])/(.*)", path)
+        if not drive:
+            return None
+        path = f"{drive[1]}:/{drive[2]}"
+    return os.path.normpath(os.path.join(cwd or os.getcwd(), path))
+
+
+def close_paths(full, most=3, budget=3000):
+    """-> existing files whose name is close to the missing one, looked for near its nearest existing folder (bounded:
+    two levels, `budget` entries, no hidden or build folders, never a credential file)."""
+    base = os.path.dirname(full)
+    while not os.path.isdir(base) and os.path.dirname(base) != base:
+        base = os.path.dirname(base)
+    wide = os.path.dirname(base) == base or os.path.normcase(base) == os.path.normcase(os.path.expanduser("~"))
+    want, found, seen = os.path.basename(full).lower(), {}, 0
+    queue = [(base, 0)] + ([] if wide else [(os.path.dirname(base), 1)])
+    while queue and seen < budget:
+        folder, depth = queue.pop(0)
+        try:
+            with os.scandir(folder) as entries:
+                for e in entries:
+                    seen += 1
+                    if seen > budget:
+                        break
+                    if e.is_dir(follow_symlinks=False):
+                        if depth < (0 if wide else 2) and not e.name.startswith(".") and e.name not in ("node_modules", "target"):
+                            queue.append((e.path, depth + 1))
+                        continue
+                    score = difflib.SequenceMatcher(None, want, e.name.lower()).ratio()
+                    if score >= 0.6 and not _secret(e.path):
+                        found[e.path] = score
+        except OSError:
+            continue
+    best = sorted(found, key=lambda p: (-found[p], len(p), p))[:most]
+    return [p.replace("\\", "/") for p in best]
+
+
+def missing(path, cwd=""):
+    """-> the refusal for a read of a file that does not exist (F6), or None when it exists, is a credential path or
+    cannot be judged here."""
+    full = path and not re.search(r"[*?\n]", path) and not _secret(path) and _local(path, cwd)
+    if not full or os.path.exists(full):
+        return None
+    near = close_paths(full)
+    hint = ("Close existing paths: " + " ; ".join(near) + ". Read the one you meant." if near
+            else "No file with a close name was found near it. List its folder to find the right path.")
+    shown = full.replace("\\", "/")
+    return (f"TOOL ROUTER: that file does not exist (static-file-read). No exact command for this call. Do this:\n"
+            f"  {shown} does not exist. {hint}")
+
+
+def missing_read(command, cwd=""):
+    """-> missing() for a one-file read command that read_rewrite understands, else None."""
+    if not read_rewrite(command):
+        return None
+    return missing(_bare(_READ.fullmatch(command)[3]), cwd)
 
 
 def read_is_safe(tool_input):

@@ -52,3 +52,27 @@ def test_a_safe_read_with_a_stderr_redirect_or_head_runs(cmd, want):
 ])
 def test_a_read_that_does_more_is_still_never_rewritten(cmd):
     assert say.read_rewrite(cmd) is None
+
+
+def _why(tool, tool_input, cwd):
+    out = tr.verdict({"tool_name": tool, "tool_input": tool_input, "cwd": str(cwd)})
+    return out["hookSpecificOutput"]
+
+
+@pytest.mark.parametrize("tool,key,value", [
+    ("view_file", "path", "Gorilla.Web/Gorilla.Web_Plan.md"),
+    ("Bash", "command", "cat Gorilla.Web/Gorilla.Web_Plan.md 2>&1"),
+])
+def test_a_missing_file_is_named_as_missing_with_the_close_paths(tmp_path, tool, key, value):
+    (tmp_path / "Gorilla.Web").mkdir()
+    (tmp_path / "Gorilla.Web_Implementation_Plan.md").write_text("x", encoding="utf-8")
+    out = _why(tool, {key: value}, tmp_path)
+    why = out["permissionDecisionReason"]
+    assert out["permissionDecision"] == "deny" and "does not exist" in why
+    assert "/Gorilla.Web_Implementation_Plan.md" in why and "size find" not in why
+
+
+def test_a_missing_credential_path_gets_no_listing(tmp_path):
+    assert say.missing(".env", str(tmp_path)) is None
+    (tmp_path / "server.pem").write_text("x", encoding="utf-8")
+    assert "server.pem" not in (say.missing("server.pemx", str(tmp_path)) or "")
