@@ -75,7 +75,8 @@ def test_a_missing_file_is_named_as_missing_with_the_close_paths(tmp_path, tool,
 def test_a_missing_credential_path_gets_no_listing(tmp_path):
     assert say.missing(".env", str(tmp_path)) is None
     (tmp_path / "server.pem").write_text("x", encoding="utf-8")
-    assert "server.pem" not in (say.missing("server.pemx", str(tmp_path)) or "")
+    why = say.missing("server.txt", str(tmp_path))       # close enough in name to be listed, were it not filtered
+    assert "does not exist" in why and "server.pem" not in why
 
 
 F = "python -m fieldkit size find "
