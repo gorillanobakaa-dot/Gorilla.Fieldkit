@@ -76,3 +76,43 @@ def test_a_missing_credential_path_gets_no_listing(tmp_path):
     assert say.missing(".env", str(tmp_path)) is None
     (tmp_path / "server.pem").write_text("x", encoding="utf-8")
     assert "server.pem" not in (say.missing("server.pemx", str(tmp_path)) or "")
+
+
+F = "python -m fieldkit size find "
+P = "python -m fieldkit agent run pfind "
+
+
+@pytest.mark.parametrize("cmd,want", [
+    ("ls -R", F + "--paths ."),
+    ("ls -laR /tmp/gorilla-web", F + "--paths /tmp/gorilla-web"),
+    ("cd /tmp/gorilla-web && find . -type f 2>&1 | head -50", F + "--type f --paths /tmp/gorilla-web"),
+    ("find src -maxdepth 2 -type d", F + '--type d --exclude "*/*/*" --paths src'),
+    ("Get-ChildItem -Path src -Recurse -Filter *.rs", F + '--name "*.rs" --paths src'),
+    ("Get-ChildItem C:\\x\\y -Recurse -File | Select-Object FullName", F + "--type f --paths C:/x/y"),
+    ("gci src -Depth 1", F + '--exclude "*/*/*" --paths src'),
+    ("grep -rn TODO src/net", P + "--input query=TODO --input paths=src/net --input content=true"),
+    ('grep -rn --include="*.rs" main crates', P + "--input query=main --input paths=crates --input ext=rs --input content=true"),
+    ("Get-ChildItem src -Recurse -Filter *.rs | Select-String main",
+     P + "--input query=main --input paths=src --input ext=rs --input content=true"),
+])
+def test_a_search_replacement_keeps_pattern_folder_depth_and_type(cmd, want):
+    assert say.search_command(cmd) == want
+
+
+@pytest.mark.parametrize("cmd", [
+    "find . -type f -exec rm {} ;", "find . -name a -delete", "grep -rv x src", "ls -R > out", "find . -newer a",
+    "Get-ChildItem -Recurse | Remove-Item", "grep -r $SECRET .", "ls -R; rm x",
+])
+def test_a_search_that_cannot_be_carried_over_gets_words(cmd):
+    assert say.search_command(cmd) is None
+
+
+@pytest.mark.parametrize("tool,ti,want", [
+    ("Grep", {"pattern": "main", "path": "src", "glob": "*.rs"},
+     P + "--input query=main --input paths=src --input ext=rs --input content=true"),
+    ("Glob", {"pattern": "src/**/*.ts", "path": "web"}, F + '--name "*.ts" --paths web/src'),
+    ("list_dir", {"DirectoryPath": "src"}, F + '--exclude "*/*" --paths src'),
+])
+def test_a_refused_search_tool_keeps_its_inputs(tool, ti, want):
+    why = tr.verdict({"tool_name": tool, "tool_input": ti})["hookSpecificOutput"]["permissionDecisionReason"]
+    assert why.splitlines()[1].strip() == want

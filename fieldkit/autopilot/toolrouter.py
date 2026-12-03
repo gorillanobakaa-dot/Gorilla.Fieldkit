@@ -860,16 +860,12 @@ def verdict(call):
     tool = (call.get("tool_name") or "").lower()
     if os.getenv("FIELDKIT_AUDIT_ONLY") == "1" and tool not in AUDIT_TOOLS:
         return _deny("Audit mode permits only the fixed clean_slate_audit tool.")
-    if tool in {"grep", "search_file_content", "grep_search", "git_grep"}:
+    texts = {"grep", "search_file_content", "grep_search", "git_grep"}
+    if tool in texts | {"glob", "find_by_name", "list_directory", "list_dir"}:
         from . import say
-        pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
-        return _deny(message(dict(PFIND_ROUTE, command=f"{FK} agent run pfind --input query={pattern} "
-                                                      "--input content=true") if pattern else PFIND_ROUTE))
-    if tool in {"glob", "find_by_name", "list_directory", "list_dir"}:
-        from . import say
-        pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
-        return _deny(message(dict(SIZE_FIND_ROUTE, command=f"{FK} size find --name {pattern} --paths .")
-                             if pattern else SIZE_FIND_ROUTE))
+        route_ = PFIND_ROUTE if tool in texts else SIZE_FIND_ROUTE
+        built = say.tool_search(tool, call.get("tool_input") or {})     # F3: its own pattern and folder
+        return _deny(message(dict(route_, command=built) if built else route_))
     if tool in {"read", "read_file", "view_file"}:
         from . import say
         ti = call.get("tool_input") or {}

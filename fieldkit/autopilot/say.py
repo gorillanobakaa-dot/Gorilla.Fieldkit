@@ -73,6 +73,268 @@ def _last_path(command):
     return quote(_bare(words[-1]))
 
 
+# -- F3 (2026-12-03): the replacement for a search or a listing keeps its pattern, folder, depth and type. Anything it
+#    cannot carry over gives no command at all (the refusal then says what to do in words).
+_TOKEN = re.compile(r"""(?P<noise>2>&1|2>[ \t]*(?:/dev/null|\$null))|(?P<gap>[ \t\r]+)|(?P<op>&&|\|\||[;|&\n<>])|"""
+                    r"""(?P<word>(?:"[^"\n]*"|'[^'\n]*'|[^\s;&|<>"'])+)""")
+_WRAP = re.compile(r"\s*(?:bash|sh|powershell|pwsh)(?:\.exe)?(?:\s+-NoProfile)?\s+(?:-c|-lc|-Command)\s+([\"'])(.*)\1\s*",
+                   re.S | re.I)
+_EXT = re.compile(r"(?:\*\*/)?\*\.(\w+)")
+
+
+def _pipeline(command):
+    """-> (the folder the leading `cd`s lead to, [words of each piped part]) of the one non-cd statement, or None."""
+    statements, pos = [[[]]], 0
+    while pos < len(command):
+        m = _TOKEN.match(command, pos)
+        if not m:
+            return None
+        pos = m.end()
+        if m["word"]:
+            statements[-1][-1].append(re.sub(r"\"([^\"]*)\"|'([^']*)'", lambda q: q[1] if q[1] is not None else q[2],
+                                             m["word"]))
+        elif m["op"] == "|":
+            statements[-1].append([])
+        elif m["op"] in ("<", ">", "&", "||"):
+            return None
+        elif m["op"]:
+            statements.append([[]])
+    folder, rest = "", []
+    for st in (s for s in statements if s != [[]]):
+        if not rest and len(st) == 1 and st[0][0].lower() in ("cd", "pushd", "set-location") and len(st[0]) == 2:
+            folder = _join(folder, st[0][1])
+        else:
+            rest.append(st)
+    return (folder, rest[0]) if len(rest) == 1 and all(rest[0]) else None
+
+
+def _join(folder, path):
+    path = path.replace("\\", "/")
+    if not folder or re.match(r"/|~|\$|[A-Za-z]:", path):
+        return path
+    return folder if path in (".", "./") else f"{folder.rstrip('/')}/{path}"
+
+
+def _word(text):
+    return f'"{text}"' if "\\" in text and quote(text) == text else quote(text)
+
+
+def _find_command(paths, name=None, kind=None, depth=None, ext=None):
+    parts = [FK, "size find"]
+    for flag, value in (("--name", name), ("--type", kind), ("--ext", ext),
+                        ("--exclude", None if depth is None else "/".join("*" * (depth + 1)))):
+        if value is not None:
+            parts += [flag, _word(value)]
+    parts += ["--paths"] + [_word(p) for p in paths or ["."]]
+    return None if None in parts else " ".join(parts)
+
+
+def _pfind_command(pattern, paths, ext=None):
+    if not pattern or len(paths) > 1:
+        return None
+    parts = [f"{FK} agent run pfind"]
+    for key, value in (("query", pattern), ("paths", paths[0] if paths else None), ("ext", ext)):
+        if value is not None:
+            if _word(value) is None:
+                return None
+            parts.append(f"--input {key}={_word(value)}")
+    return " ".join(parts + ["--input content=true"])
+
+
+def _unix_find(args):
+    paths, i = [], 0
+    while i < len(args) and not args[i].startswith(("-", "!", "(")):
+        paths.append(args[i])
+        i += 1
+    got = {}
+    while i < len(args):
+        flag = args[i]
+        if flag == "-print":
+            i += 1
+            continue
+        key = {"-name": "name", "-iname": "name", "-type": "kind", "-maxdepth": "depth"}.get(flag)
+        if not key or key in got or i + 1 >= len(args):
+            return None
+        got[key] = args[i + 1]
+        i += 2
+    if got.get("kind", "f") not in ("f", "d", "l") or not got.get("depth", "1").isdigit() or got.get("depth") == "0":
+        return None
+    if "depth" in got:
+        got["depth"] = int(got["depth"])
+    return {"paths": paths, **got}
+
+
+def _ps_list(args):
+    got, free, recurse, i = {}, [], False, 0
+    while i < len(args):
+        a = args[i].lower()
+        if a in ("-recurse", "-r", "-s"):
+            recurse = True
+        elif a in ("-file", "-directory"):
+            got["kind"] = "f" if a == "-file" else "d"
+        elif a in ("-force", "-name"):
+            pass
+        elif a in ("-path", "-literalpath", "-filter", "-include", "-depth", "-erroraction", "-ea") and i + 1 < len(args):
+            value, i = args[i + 1], i + 1
+            if a in ("-path", "-literalpath"):
+                free.insert(0, value)
+            elif a in ("-filter", "-include"):
+                if "name" in got or "," in value:
+                    return None
+                got["name"] = value
+            elif a == "-depth":
+                if not value.isdigit():
+                    return None
+                got["depth"], recurse = int(value) + 1, True
+        elif a.startswith("-"):
+            return None
+        else:
+            free.append(args[i])
+        i += 1
+    if len(free) > 1 and "name" not in got:
+        got["name"] = free.pop(1)
+    if len(free) > 1 or any("," in p for p in free):
+        return None
+    if not recurse:
+        got["depth"] = 1
+    return {"paths": free, **got}
+
+
+def _listing(words):
+    """-> the filters of one find / ls / Get-ChildItem / rg --files part, or None."""
+    verb, args = re.sub(r"\.exe$", "", words[0].lower()), words[1:]
+    if verb == "find":
+        return _unix_find(args)
+    if verb == "ls" and all(re.fullmatch(r"-[alhAF1R]+|--recursive", a) for a in args if a.startswith("-")):
+        flags = [a for a in args if a.startswith("-")]
+        deep = any(a == "--recursive" or "R" in a for a in flags)
+        return {"paths": [a for a in args if not a.startswith("-")], **({} if deep else {"depth": 1})}
+    if verb in ("get-childitem", "gci", "ls", "dir"):
+        return _ps_list(args)
+    if verb == "rg" and "--files" in args:
+        rest = [a for a in args if a != "--files"]
+        return None if any(a.startswith("-") for a in rest) else {"paths": rest, "kind": "f"}
+    if verb == "where" and len(args) == 3 and args[0].lower() == "/r":
+        return {"paths": [args[1]], "name": args[2], "kind": "f"}
+    return None
+
+
+def _text_search(words):
+    """-> (pattern, paths, ext) of one grep / rg / findstr / Select-String part, or None."""
+    verb, args = re.sub(r"\.exe$", "", words[0].lower()), words[1:]
+    pattern, free, ext, i = None, [], None, 0
+    while i < len(args):
+        a, low = args[i], args[i].lower()
+        value = args[i + 1] if i + 1 < len(args) else None
+        if verb in ("select-string", "sls"):
+            if low in ("-pattern", "-path", "-literalpath") and value is not None:
+                if low == "-pattern":
+                    pattern = value
+                else:
+                    free.append(value)
+                i += 1
+            elif low in ("-simplematch", "-casesensitive"):
+                pass
+            elif a.startswith("-"):
+                return None
+            elif pattern is None:
+                pattern = a
+            else:
+                free.append(a)
+        elif verb == "findstr" and re.fullmatch(r"/[sinrlp]", low):
+            pass
+        elif a.startswith("--include=") or (a in ("-g", "--glob") and value is not None):
+            glob = a.split("=", 1)[1] if "=" in a else value
+            i += 0 if "=" in a else 1
+            m = _EXT.fullmatch(glob)
+            if not m or ext:
+                return None
+            ext = m[1]
+        elif a == "-e" and value is not None and pattern is None:
+            pattern, i = value, i + 1
+        elif re.fullmatch(r"-[rRniHIEFSPslw]+|--recursive|--line-number|--ignore-case", a):
+            pass
+        elif a.startswith("-"):
+            return None
+        elif pattern is None:
+            pattern = a
+        else:
+            free.append(a)
+        i += 1
+    if len(free) == 1:                                      # dir/*.py: the folder and the extension
+        head, _, tail = free[0].replace("\\", "/").rpartition("/")
+        if (m := _EXT.fullmatch(tail)) and not ext:
+            ext, free = m[1], [head] if head else []
+    return None if pattern is None or any("*" in p for p in free) else (pattern, free, ext)
+
+
+def search_command(command):
+    """-> the harness command doing what a refused search or listing asked, or None when it cannot be carried over."""
+    if wrapped := _WRAP.fullmatch(command):
+        command = wrapped[2]
+    parsed = _pipeline(command)
+    if not parsed:
+        return None
+    folder, parts = parsed
+    first, tail = parts[0], parts[1:]
+    text = tail.pop(0) if tail and tail[0][0].lower() in ("select-string", "sls") else None
+    for extra in tail:                                      # only what shortens or tidies the output may be dropped
+        if not (extra[0].lower() in ("head", "sort") or [w.lower() for w in extra] == ["select-object", "fullname"]):
+            return None
+    verb = re.sub(r"\.exe$", "", first[0].lower())
+    if verb in ("grep", "egrep", "fgrep", "ag", "findstr", "select-string", "sls") or (verb == "rg" and "--files" not in first):
+        found = None if text else _text_search(first)
+        if not found:
+            return None
+        pattern, paths, ext = found
+    else:
+        listed = _listing(first)
+        if listed is None:
+            return None
+        paths = [_join(folder, p) for p in listed.pop("paths")] or ([folder] if folder else [])
+        if not text:
+            return _find_command(paths, **listed)
+        found = _text_search(text)
+        if not found or found[1] or listed.get("depth") or listed.get("kind") == "d":
+            return None
+        pattern, ext = found[0], found[2]
+        if "name" in listed:
+            m = _EXT.fullmatch(listed["name"])
+            if not m:
+                return None
+            ext = m[1]
+        return _pfind_command(pattern, paths, ext)
+    paths = [_join(folder, p) for p in paths] or ([folder] if folder else [])
+    return _pfind_command(pattern, paths, ext)
+
+
+def tool_search(tool, ti):
+    """-> the command for a refused built-in grep / glob / list tool call, from its own inputs, or None."""
+    def get(*keys):
+        return next((str(ti[k]) for k in keys if ti.get(k)), "")
+    pattern = get("pattern", "Pattern", "query", "Query")
+    path = get("path", "Path", "dir_path", "DirectoryPath", "SearchDirectory", "SearchPath").replace("\\", "/")
+    if tool in ("grep", "search_file_content", "grep_search", "git_grep"):
+        glob, ext = get("glob", "include", "Includes"), get("type") or None
+        if glob:
+            m = _EXT.fullmatch(glob)
+            if not m or ext:
+                return None
+            ext = m[1]
+        return _pfind_command(pattern, [path] if path else [], ext)
+    if tool in ("list_directory", "list_dir"):
+        return _find_command([path or "."], depth=1)
+    if not pattern:
+        return None
+    head, _, name = pattern.replace("\\", "/").rpartition("/")
+    head = re.sub(r"(?:^|/)\*\*$", "", head)
+    if "*" in head or "{" in pattern:
+        return None
+    if head:
+        path = _join(path, head)
+    return _find_command([path or "."], name=name)
+
+
 def exact_command(route, command, example):
     """-> the one command to copy for this refusal, or None when there is no faithful one."""
     name, command = route, (command or "").strip()
@@ -89,18 +351,8 @@ def exact_command(route, command, example):
         pr = re.search(r"\b(?:checks|view)\s+(\d+)\b", command)
         if pr:
             return f"{FK} ship ci-wait {pr[1]}"
-    if name == "recursive-file-search":
-        m = re.search(r"(?:-i?name|-Filter|--include)[\s=]+(\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|]+)", command, re.I)
-        if m and quote(_bare(m[1])):
-            root = re.match(r"\s*(?:find|Get-ChildItem|gci|dir|ls)\s+(?!-)(\"[^\"\n]*\"|'[^'\n]*'|[^\s;&|/][^\s;&|]*|\.)",
-                            command, re.I)
-            where = quote(_bare(root[1])) if root else None
-            return f"{FK} size find --name {quote(_bare(m[1]))} --paths {where or '.'}"
-    if name == "text-search-in-tree":
-        m = re.search(r"(?:grep|rg|findstr|Select-String|sls)\b(?:\s+[-/]\S+)*\s+(\"[^\"\n]*\"|'[^'\n]*'|[\w.]+)",
-                      command)
-        if m and quote(_bare(m[1])):
-            return f"{FK} agent run pfind --input query={quote(_bare(m[1]))} --input content=true"
+    if name in ("recursive-file-search", "text-search-in-tree") and command:
+        return search_command(command)
     if name == "heavy-work-outside-the-guard" and command and not re.search(r"[;&|\n]", command):
         return f"{FK} guard -- {command}"
     if name == "git-push-by-hand":
