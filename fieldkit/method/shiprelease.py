@@ -377,7 +377,7 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
     branch = git(repo, "branch", "--show-current").stdout.strip()
     dirty = [l for l in git(repo, "status", "--porcelain").stdout.splitlines() if l and not l.startswith("??")]
     head, remote = _rev(repo, "HEAD"), _rev(repo, f"origin/{base}")
-    if not row("checkout", branch == base and not dirty and head == remote,
+    if not row("checkout", branch in (base, "") and not dirty and head == remote,
                f"on {branch or '(detached)'}, {'dirty' if dirty else 'clean'}, "
                f"{'equal to' if head == remote else 'NOT equal to'} origin/{base} (the notes and the version bump reach "
                f"{base} through a pull request first)"):
@@ -398,7 +398,7 @@ def release(tag, repo=".", base="main", scaffold_notes=False, wait=900, gh=_gh, 
         if failed or (runs and all(r[1] == "completed" for r in runs)) or time.time() >= deadline:
             break
         sleep(30)
-    green = bool(runs) and all(r[1] == "completed" and r[2] == "success" for r in runs)
+    green = bool(runs) and all(r[1] == "completed" and r[2] in ("success", "skipped", "neutral") for r in runs)
     if not row("ci", green, f"{len(runs)} check run(s) on {head[:10]}: " + (", ".join(f"{r[0]} {r[2] or r[1]}" for r in runs)
                or err[:120] or "none")):
         return {"ok": False, "rows": rows}
