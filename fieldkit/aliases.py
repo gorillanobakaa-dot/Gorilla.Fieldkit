@@ -230,8 +230,13 @@ def listing(aliases):
     return out
 
 
+VERSION_ARGS = ("--version", "-version", "-V", "-v", "version")
+
+
 def main(argv=None, run=fkproc.run):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in VERSION_ARGS:
+        return _main(argv, run)
     # `fk NAME` runs a child that limits itself; only fk's own pages are limited here
     if argv and argv[0] not in MANUAL and argv[0] not in FRONT and not argv[0].startswith("-"):
         return _main(argv, run)
@@ -241,6 +246,13 @@ def main(argv=None, run=fkproc.run):
 
 
 def _main(argv, run):
+    if argv and argv[0] in VERSION_ARGS and all(x == "--json" for x in argv[1:]):
+        from . import __version__
+        if "--json" in argv[1:]:
+            print(json.dumps({"program": "fieldkit", "version": __version__, "root": str(ROOT)}))
+        else:
+            print(f"fieldkit {__version__}")
+        return 0
     if argv and argv[0] in MANUAL:
         from .man import main as man
         return man(argv[1:])

@@ -1789,7 +1789,7 @@ METHODS = {
 
 def build_parser():
     ap = argparse.ArgumentParser(prog="fieldkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", action="version", version=f"fieldkit {__version__}")
+    ap.add_argument("-V", "-v", "--version", action="version", version=f"fieldkit {__version__}")
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", help="machine-readable output")
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
@@ -3356,6 +3356,13 @@ def main(argv=None):
     from .core import asuser
     asuser.adopt()                                   # under sudo: act for the invoking user (P27), files chowned back at exit
     args = sys.argv[1:] if argv is None else list(argv)
+    if args and args[0] in ("--version", "-version", "-V", "-v", "version") and all(x == "--json" for x in args[1:]):
+        if "--json" in args[1:]:
+            print(json.dumps({"program": "fieldkit", "version": __version__,
+                              "root": str(Path(__file__).resolve().parent.parent)}))
+        else:
+            print(f"fieldkit {__version__}")
+        return 0
     from . import front
     front.say_first(args)                            # on a person's screen only: what this command is and does
     # The platform gate (2026-10-20), never a refusal since P9 (2026-11-11): a command whose card names another

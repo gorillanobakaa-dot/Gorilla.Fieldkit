@@ -66,3 +66,20 @@ def test_the_list_and_json_show_every_full_command(monkeypatch, capsys):
     assert A.main([]) == 0 and "fieldkit doctor --lean" in capsys.readouterr().out
     assert A.main(["--json"]) == 0
     assert json.loads(capsys.readouterr().out) == {"ready": {"run": "fieldkit doctor --lean", "does": "complete?"}}
+
+
+@pytest.mark.parametrize("flag", ["--version", "-version", "-V", "-v", "version"])
+def test_fk_and_fieldkit_version_flags(flag, capsys):
+    from fieldkit import __version__, cli
+
+    assert A.main([flag]) == 0
+    assert capsys.readouterr().out.strip() == f"fieldkit {__version__}"
+    assert A.main([flag, "--json"]) == 0
+    fk_data = json.loads(capsys.readouterr().out)
+    assert fk_data["program"] == "fieldkit" and fk_data["version"] == __version__ and fk_data["root"]
+
+    assert cli.main([flag]) == 0
+    assert capsys.readouterr().out.strip() == f"fieldkit {__version__}"
+    assert cli.main([flag, "--json"]) == 0
+    cli_data = json.loads(capsys.readouterr().out)
+    assert cli_data["program"] == "fieldkit" and cli_data["version"] == __version__ and cli_data["root"]
