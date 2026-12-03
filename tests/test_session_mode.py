@@ -69,6 +69,33 @@ def test_explore_needs_haiku():
     assert tr.verdict(_agent(subagent_type="Explore", model="haiku")) is None
 
 
+def test_economy_allows_a_capped_haiku_explore():
+    for _ in range(sm.ECONOMY_SEARCHES):
+        assert tr.verdict(_agent(subagent_type="Explore", model="haiku")) is None
+    out = tr.verdict(_agent(subagent_type="Explore", model="haiku"))
+    assert _denied(out) and "are used" in out["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize("ti", [{"subagent_type": "Explore", "model": "sonnet"},
+                                {"subagent_type": "general-purpose", "model": "haiku"},
+                                {"subagent_type": "fork", "model": "haiku"}])
+def test_economy_refuses_every_other_sub_agent(ti):
+    assert _denied(tr.verdict(_agent(**ti)))
+
+
+def test_economy_refusal_names_the_allowed_search():
+    why = tr.verdict(_agent())["hookSpecificOutput"]["permissionDecisionReason"]
+    assert 'subagent_type "Explore", model "haiku"' in why
+
+
+def test_economy_allows_antigravity_research_on_flash_lite_only():
+    def call(model):
+        return {"conversationId": "agy3", "tool_name": "invoke_subagent",
+                "tool_input": {"TypeName": "research", "Model": model}}
+    assert _denied(tr.verdict(call("flash")))
+    assert tr.verdict(call("flash_lite")) is None
+
+
 def test_grep_is_refused_and_names_pfind():
     out = tr.verdict({"session_id": "s1", "tool_name": "Grep", "tool_input": {"pattern": "x"}})
     assert _denied(out) and "pfind" in out["hookSpecificOutput"]["permissionDecisionReason"]

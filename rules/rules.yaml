@@ -153,9 +153,9 @@ core:
   enforced_by:
   - fieldkit/autopilot/toolrouter.py (Agent/Task spawns checked against the session mode; Grep/Glob refused)
   - fieldkit/lifecycle/sessionmode.py
-  owner: 2026-11-22
+  owner: 2026-11-22; cheap read/search sub-agent in Economy 2026-12-03
   text: |-
-    SUB-AGENTS. Economy mode: none; search via `fieldkit size find`.
+    SUB-AGENTS. Economy mode: only Explore on haiku to read/search (3); else `fieldkit size find`.
 - id: DONE
   subject: ending a job
   audience: all
