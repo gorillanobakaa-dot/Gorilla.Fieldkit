@@ -793,7 +793,7 @@ def _no_card(call):
 
 
 def _mode_spawn(call):
-    """An Agent/Task spawn is checked against the session's mode (fieldkit/lifecycle/sessionmode.py): Economy 0, Time-
+    """An Agent/Task spawn is checked against the session's mode (fieldkit/lifecycle/sessionmode.py): Economy cheap searches only, Time-
     Sensitive 6, Fast 1000; an Explore search runs on Haiku only. Fails CLOSED to Economy when the mode cannot be read:
     an unreadable state must not open the gate (owner O4, 2026-11-22)."""
     try:

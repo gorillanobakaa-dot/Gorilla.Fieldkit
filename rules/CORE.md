@@ -36,7 +36,7 @@ SHORT SESSIONS. On ROTATE (`fieldkit rotate check`), run `fieldkit rotate handov
 
 USE THE HARNESS. Run `fieldkit tools find WORDS` first; find commands with `fk what WORDS` / `fk man NAME`, never by reading source; new scripts go in Documents/Scripts/<Tool>/ with README.
 
-SUB-AGENTS. Economy mode: none; search via `fieldkit size find`.
+SUB-AGENTS. Economy mode: only Explore on haiku to read/search (3); else `fieldkit size find`.
 
 DONE. Follow DONE PROTOCOL below. Keep state/ untracked (except plan-named docs); new features pass
 `fieldkit integration check`.
