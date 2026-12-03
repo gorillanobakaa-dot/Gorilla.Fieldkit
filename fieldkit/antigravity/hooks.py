@@ -390,15 +390,17 @@ def stop_hook(
     _export_for_review(payload, home)
     if bool((payload or {}).get("continuationActive")):
         return {}
+    tp = str((payload or {}).get("transcriptPath") or "").strip()
     w = context_status(payload, home=home, cfg=cfg)
     if w and w["level"] == "ROTATE":
+        block_key = conv or tp
         sfile = Path(state_file) if state_file else (config_dir(home) / "hooks" / "context-warn-state.json")
         st = _load_state(sfile)
-        rec = st.get(conv) or {}
-        if conv and int(rec.get("stop_rotate_blocks") or 0) >= 1:
+        rec = st.get(block_key) or {}
+        if block_key and int(rec.get("stop_rotate_blocks") or 0) >= 1:
             return {}
-        if conv:
-            st[conv] = {
+        if block_key:
+            st[block_key] = {
                 **rec,
                 "stop_rotate_blocks": int(rec.get("stop_rotate_blocks") or 0) + 1,
                 "context": w["context"],
@@ -413,7 +415,6 @@ def stop_hook(
                 "Economy-mode successor before stopping!"
             ),
         }
-    tp = str((payload or {}).get("transcriptPath") or "").strip()
     if tp and Path(tp).is_file() and asks_owner_to_run(_last_answer(tp)):
         return {"decision": "continue", "reason": (
             "RUN IT YOURSELF: your answer asks the owner to run a command. Run it now and report the result. Only a "
