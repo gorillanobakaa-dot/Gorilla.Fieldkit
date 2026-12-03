@@ -619,7 +619,7 @@ def toolroute(payload):
         r = toolrouter.route(cmd)
     except Exception:  # noqa: BLE001
         return None
-    return ("deny", toolrouter.message(r)) if r else None
+    return ("deny", toolrouter.message(r, cmd)) if r else None
 
 
 def _context_check(payload, ctx_state_path=None):
