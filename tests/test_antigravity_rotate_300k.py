@@ -275,7 +275,14 @@ def test_hooks_v2_249k_255k_305k_deny_terminate_and_stop(tmp_path):
     # Once rotated marker is written, PreInvocation and PostInvocation return terminate + errorMessage.userMessage, and Stop returns {}
     session_start._mark_rotated(
         conv,
-        {"old_session": conv, "successor": "conv-next-2", "title": "[L15-WIN] #22 17:08 Successor Job", "at": "2026-12-02 17:08:25"},
+        {
+            "old_session": conv,
+            "old_title": "[L15-WIN] #21 16:41 Old Sidebar Chat",
+            "superseded_title": "[SUPERSEDED -> #22 17:08] [L15-WIN] #21 16:41 Old Sidebar Chat",
+            "successor": "conv-next-2",
+            "title": "[L15-WIN] #22 17:08 Successor Job",
+            "at": "2026-12-02 17:08:25",
+        },
     )
     post_res = agy_hooks.post_invocation({"conversationId": conv, "transcriptPath": str(tp)}, state_file=sfile, home=home)
     assert post_res["terminationBehavior"] == "terminate"
@@ -283,6 +290,7 @@ def test_hooks_v2_249k_255k_305k_deny_terminate_and_stop(tmp_path):
     assert "errorMessage" in step and "systemMessage" not in step
     post_msg = step["errorMessage"]["userMessage"]
     assert "superseded" in post_msg.lower() and "#22 17:08 Successor Job" in post_msg and "conv-nex" in post_msg
+    assert "Close tab" in post_msg and "[SUPERSEDED -> #22 17:08] [L15-WIN] #21 16:41 Old Sidebar Chat" in post_msg and "conv-hoo" in post_msg
     pre_res = agy_hooks.pre_invocation({"conversationId": conv, "transcriptPath": str(tp)}, state_file=sfile, home=home)
     assert pre_res == post_res
     assert agy_hooks.stop_hook({"conversationId": conv, "transcriptPath": str(tp), "continuationActive": False}, home=home) == {}
@@ -301,3 +309,54 @@ def test_mcp_tool_and_sessionmode_research_rule(tmp_path):
     good = sessionmode.spawn_refusal({"session_id": "s-ts", "tool_name": "invoke_subagent",
                                       "tool_input": {"TypeName": "research", "Model": "flash_lite"}})
     assert good is None
+
+
+def test_short_prefix_rotation_marker_and_stop_hook_loop_breaker(tmp_path):
+    home = tmp_path / "home"
+    full_id = "ac9ef97a-f3d0-4f80-9497-f24f3d5cc4d9"
+    short_id = "ac9ef97a"
+    sfile = tmp_path / "ctx-state.json"
+    tp = _make_transcript(home, full_id, tokens=305_000, cwd=str(tmp_path))
+
+    # Stop hook at >=300k nudges at most once, then breaks loop if still unrotated
+    payload = {"conversationId": full_id, "transcriptPath": str(tp), "continuationActive": False}
+    first_stop = agy_hooks.stop_hook(payload, home=home, state_file=sfile)
+    assert first_stop.get("decision") == "continue"
+    second_stop = agy_hooks.stop_hook(payload, home=home, state_file=sfile)
+    assert second_stop == {}
+
+    # A legacy short-prefix marker (rotated/ac9ef97a.json) matches the full UUID across all hooks
+    session_start._mark_rotated(
+        short_id,
+        {"old_session": short_id, "successor": "f17a1dd4-2acd-448f-a192-84395277aad5", "title": "[L15-WIN] #20 03:27 Next"},
+    )
+    rot = session_start.is_rotated(full_id)
+    assert rot and rot["successor"] == "f17a1dd4-2acd-448f-a192-84395277aad5"
+    pre = agy_hooks.pre_invocation(payload, state_file=sfile, home=home)
+    assert pre.get("terminationBehavior") == "terminate"
+    assert agy_hooks.stop_hook(payload, home=home, state_file=sfile) == {}
+
+    # Passing a short-prefix session_id to start_session upgrades old_session to the full UUID from transcript/row
+    ls = _MockLS(new_id="conv-succ-full", project_id="proj-42")
+    try:
+        full_2 = "bb112233-4455-6677-8899-aabbccddeeff"
+        tp2 = _make_transcript(home, full_2, tokens=305_000, cwd=str(tmp_path))
+        res = session_start.start_session(
+            "Upgrade short id",
+            session_id="bb112233",
+            transcript_path=str(tp2),
+            done="Did A",
+            next_="Do B",
+            env={"ANTIGRAVITY_LS_ADDRESS": ls.address, "ANTIGRAVITY_CSRF_TOKEN": "tok"},
+        )
+        assert res["old_session"] == full_2
+        assert res["old_title"] == "bb112233"
+        assert res["superseded_title"].startswith("[SUPERSEDED -> ")
+        assert "Close tab:" in res["close_tab_hint"] and res["superseded_title"] in res["close_tab_hint"]
+        assert (rotate.state_dir() / "rotated" / f"{full_2}.json").is_file()
+        assert any(
+            c["path"].endswith("/UpdateConversation") and c["body"]["conversationId"] == full_2
+            for c in ls.calls
+        )
+    finally:
+        ls.close()

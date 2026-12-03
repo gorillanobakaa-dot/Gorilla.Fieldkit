@@ -156,7 +156,8 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
         "Immediately: 1) commit or leave clean state on your worktree branch (`git status` / `git add` / `git commit`), "
         "2) call `antigravity_start_session` (or `python -m fieldkit antigravity start-session --title ... --done ... "
         "--next ... --not-verified ... --plan-file ... --job-id ...`) to spawn the visible Economy-mode successor in the "
-        "left sidebar, 3) output one concise handover confirmation line and stop."
+        "left sidebar, 3) output one concise handover confirmation line naming BOTH the chat sidebar title to close "
+        "(plus short ID) and the new successor chat sidebar title (plus short ID), and stop."
     )
     reason = (
         f"ROTATE LIMIT REACHED ({ctx_k}k >= {rot_k}k tokens): non-handover tools are locked. "
@@ -217,6 +218,9 @@ def _rotated_terminate_response(rot: dict) -> dict:
     """Build a visible inline handover message + immediate terminate for a rotated/superseded session."""
     title = str((rot or {}).get("title") or "").strip()
     succ = str((rot or {}).get("successor") or "").strip()
+    old_title = str((rot or {}).get("superseded_title") or (rot or {}).get("old_title") or "").strip()
+    old_sess = str((rot or {}).get("old_session") or "").strip()
+    old_short = old_sess[:8] if old_sess else ""
     where = str((rot or {}).get("where") or "").strip()
     at = str((rot or {}).get("at") or "").strip()
     short_id = succ[:8] if succ else ""
@@ -228,10 +232,19 @@ def _rotated_terminate_response(rot: dict) -> dict:
         target = f"`{succ}`"
     else:
         target = "the successor session"
+    if old_title and old_short:
+        close_part = f"Close tab **{old_title}** (`{old_short}`). "
+    elif old_title:
+        close_part = f"Close tab **{old_title}**. "
+    elif old_short:
+        close_part = f"Close this tab (`{old_short}`). "
+    else:
+        close_part = ""
     when = f" ({at})" if at else ""
     where_note = f" ({where})" if where and title not in where else ""
     msg = (
         f"Session superseded / rotated{when}. "
+        f"{close_part}"
         f"Work continues in {target}{where_note} in the left sidebar. "
         "Open that session to continue — this old session is locked to avoid extra token spend."
     )
@@ -362,7 +375,14 @@ def _last_answer(transcript: str) -> str:
         return ""
 
 
-def stop_hook(payload: dict, home=None, cfg: dict | None = None, state_fn=None, alive=None) -> dict:
+def stop_hook(
+    payload: dict,
+    home=None,
+    cfg: dict | None = None,
+    state_fn=None,
+    alive=None,
+    state_file: Path | None = None,
+) -> dict:
     """Antigravity `Stop` hook: prevents silent exit at >=300k without spawning a successor, and runs PR endcheck."""
     conv = str((payload or {}).get("conversationId") or "").strip()
     if conv and _is_rotated(conv):
@@ -372,6 +392,19 @@ def stop_hook(payload: dict, home=None, cfg: dict | None = None, state_fn=None, 
         return {}
     w = context_status(payload, home=home, cfg=cfg)
     if w and w["level"] == "ROTATE":
+        sfile = Path(state_file) if state_file else (config_dir(home) / "hooks" / "context-warn-state.json")
+        st = _load_state(sfile)
+        rec = st.get(conv) or {}
+        if conv and int(rec.get("stop_rotate_blocks") or 0) >= 1:
+            return {}
+        if conv:
+            st[conv] = {
+                **rec,
+                "stop_rotate_blocks": int(rec.get("stop_rotate_blocks") or 0) + 1,
+                "context": w["context"],
+                "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+            _save_state(sfile, st)
         return {
             "decision": "continue",
             "reason": (
