@@ -8,7 +8,8 @@
     fieldkit antigravity skills list|park|unpark [--name NAME ...] [--root PATH] [--json]
     fieldkit antigravity export [ARGS...]   (delegates to fieldkit session-review, defaulting --source antigravity)
     fieldkit antigravity dispatch [BRIEF] [--agent A] [--model M] [--thinking L] [--on PEER] [--dry-run] [--json]
-    fieldkit antigravity sweep [ID ...] [--archive-done] [--revive ID] [--hours N] [--stale-hours N] [--json]
+    fieldkit antigravity sweep [ID ...] [--mark-superseded] [--archive-done] [--revive ID] [--hours N] [--stale-hours N] [--json]
+    fieldkit antigravity mark-superseded [--dry-run] [--limit N] [--json]
     fieldkit antigravity watchdog [--minutes N] [--json]
 
 Security (THREAT MODEL):
@@ -46,6 +47,7 @@ HARNESS_VERBS = (
     "export",
     "dispatch",
     "sweep",
+    "mark-superseded",
     "watchdog",
 )
 DISPATCH_AGENTS = ("claude", "codex", "kiro", "gorilla-opencode", "agy", "antigravity")
@@ -104,18 +106,84 @@ def list_conversations(
         st = c.get("state") or {}
         md = c.get("metadata") or {}
         title = str(ann.get("title") or st.get("summary") or "").strip()
+        cid = str(c.get("id") or "")
+        rot = session_start.is_rotated(cid) if cid else None
         rows.append(
             {
-                "id": str(c.get("id") or ""),
+                "id": cid,
                 "title": title,
                 "run_state": str(st.get("runState") or ""),
                 "pinned": bool(ann.get("pinned")),
                 "archived": bool(ann.get("archived")),
                 "update_time": str(st.get("updateTime") or ""),
                 "project_id": str(md.get("projectId") or ""),
+                "tags": list(ann.get("tags") or []),
+                "rotated": bool(rot),
+                "successor": str((rot or {}).get("successor") or ""),
+                "successor_title": str((rot or {}).get("title") or ""),
             }
         )
     return {"ok": True, "count": len(rows), "conversations": rows}
+
+
+def mark_superseded_conversations(
+    *,
+    limit: int = 50,
+    dry_run: bool = False,
+    env: dict | None = None,
+    http_post=None,
+) -> dict:
+    """Mark rotated IDE sidebar conversations as `[SUPERSEDED -> ...]` and unpin them (never auto-archives)."""
+    e = os.environ if env is None else env
+    base, csrf = _ls_endpoint(e)
+    post = http_post or session_start._http_post_json
+    listed = list_conversations(include_archived=False, limit=limit, env=e, http_post=post)
+    marked: list[dict] = []
+    skipped: list[dict] = []
+    for c in listed["conversations"]:
+        if not c.get("rotated"):
+            continue
+        cid = c["id"]
+        old_title = c["title"] or cid[:8]
+        succ_id = c.get("successor") or ""
+        succ_title = c.get("successor_title") or ""
+        new_title = session_start._superseded_title(old_title, succ_title, succ_id)
+        tags = list(c.get("tags") or [])
+        needs_tag = "superseded" not in tags
+        needs_rename = old_title != new_title
+        needs_unpin = bool(c.get("pinned"))
+        if not (needs_rename or needs_unpin or needs_tag):
+            skipped.append({"id": cid, "title": old_title, "reason": "already-marked"})
+            continue
+        if needs_tag:
+            tags.append("superseded")
+        if not dry_run:
+            post(
+                f"{base}/product.v1.ConversationService/UpdateConversation",
+                {
+                    "conversationId": cid,
+                    "annotations": {"title": new_title, "pinned": False, "tags": tags},
+                },
+                csrf,
+            )
+        marked.append(
+            {
+                "id": cid,
+                "old_title": old_title,
+                "new_title": new_title,
+                "successor": succ_id,
+                "successor_title": succ_title,
+                "dry_run": bool(dry_run),
+            }
+        )
+    return {
+        "ok": True,
+        "dry_run": bool(dry_run),
+        "checked": listed["count"],
+        "marked_count": len(marked),
+        "marked": marked,
+        "skipped": skipped,
+    }
 
 
 def _check_not_caller(ids: list[str], env: dict | None = None) -> list[str]:
@@ -645,6 +713,7 @@ def sweep_sessions(
     limit: int = 50,
     hours: float = 168.0,
     stale_hours: float = 24.0,
+    mark_superseded: bool = False,
     archive_done: bool = False,
     revive_id: str | None = None,
     title: str | None = None,
@@ -686,6 +755,8 @@ def sweep_sessions(
             status = "caller"
         elif c["archived"]:
             status = "archived"
+        elif c.get("rotated"):
+            status = "superseded"
         elif not is_idle:
             status = "running"
         elif is_rotate:
@@ -697,7 +768,7 @@ def sweep_sessions(
         else:
             status = "idle"
 
-        actionable = (not is_caller) and (not c["archived"]) and status in ("rotate-idle", "stale-idle")
+        actionable = (not is_caller) and (not c["archived"]) and status in ("superseded", "rotate-idle", "stale-idle")
         row = {
             **c,
             "level": level,
@@ -727,6 +798,10 @@ def sweep_sessions(
             now=now_ts,
         )
 
+    marked_superseded: list[dict] = []
+    if mark_superseded:
+        marked_superseded = mark_superseded_conversations(limit=limit, env=e, http_post=http_post)["marked"]
+
     archived: list[dict] = []
     if archive_done:
         targets = _check_not_caller(ids, env=e) if ids else [r["id"] for r in rows if r["actionable"]]
@@ -738,6 +813,7 @@ def sweep_sessions(
         "count": len(rows),
         "candidates": sum(1 for r in rows if r["actionable"]),
         "sessions": rows,
+        "marked_superseded": marked_superseded,
         "archived": archived,
         "revived": revived,
     }
@@ -825,8 +901,26 @@ def main(cmd: str, rest: list[str]) -> int:
             for r in res["conversations"]:
                 pin_s = "pinned" if r["pinned"] else "-"
                 arch_s = " archived" if r["archived"] else ""
-                print(f"{r['id']} | {r['run_state']:<17} | {pin_s:<6}{arch_s} | {r['title']}")
-            print("NEXT: fieldkit antigravity archive ID  or  fieldkit antigravity delete ID --confirm")
+                rot_s = f" -> {r['successor'][:8]}" if r.get("rotated") and r.get("successor") else (" rotated" if r.get("rotated") else "")
+                print(f"{r['id']} | {r['run_state']:<17} | {pin_s:<6}{arch_s}{rot_s} | {r['title']}")
+            print("NEXT: fieldkit antigravity mark-superseded  or  fieldkit antigravity archive ID")
+        return 0
+
+    if cmd == "mark-superseded":
+        ap = argparse.ArgumentParser(prog="fieldkit antigravity mark-superseded")
+        ap.add_argument("--limit", type=int, default=50)
+        ap.add_argument("--dry-run", action="store_true", help="Preview sidebar renames without calling UpdateConversation")
+        ap.add_argument("--json", action="store_true", dest="as_json")
+        a = ap.parse_args(rest)
+        res = mark_superseded_conversations(limit=a.limit, dry_run=a.dry_run)
+        if a.as_json:
+            print(json.dumps(res, ensure_ascii=False))
+        else:
+            verb = "WOULD MARK" if a.dry_run else "MARKED"
+            for m in res["marked"]:
+                print(f"{verb}: {m['id']} -> {m['new_title']}")
+            if not res["marked"]:
+                print(f"ANTIGRAVITY SIDEBAR OK: 0 unmarked rotated session(s) (checked {res['checked']}, skipped {len(res['skipped'])})")
         return 0
 
     if cmd == "archive":
@@ -991,6 +1085,7 @@ def main(cmd: str, rest: list[str]) -> int:
         ap.add_argument("--limit", type=int, default=50)
         ap.add_argument("--hours", type=float, default=168.0)
         ap.add_argument("--stale-hours", type=float, default=24.0)
+        ap.add_argument("--mark-superseded", action="store_true", help="Rename rotated sessions to [SUPERSEDED -> ...] and unpin without archiving")
         ap.add_argument("--archive-done", action="store_true", help="Archive finished/ROTATE/stale idle sessions")
         ap.add_argument("--revive", dest="revive_id", help="Retire ID and open a fresh 0-context sidebar successor")
         ap.add_argument("--title", help="Optional title override when using --revive")
@@ -1003,6 +1098,7 @@ def main(cmd: str, rest: list[str]) -> int:
             limit=a.limit,
             hours=a.hours,
             stale_hours=a.stale_hours,
+            mark_superseded=a.mark_superseded,
             archive_done=a.archive_done,
             revive_id=a.revive_id,
             title=a.title,

@@ -336,3 +336,53 @@ def test_watchdog_detects_silent_pinned_sessions_and_exits_3(monkeypatch, capsys
 
     monkeypatch.setattr(harness, "watchdog_sessions", lambda **kw: {"ok": True, "threshold_minutes": 15.0, "checked": 4, "silent_count": 0, "silent": []})
     assert harness.main("watchdog", ["--minutes", "15"]) == 0
+
+
+def test_mark_superseded_renames_unpins_without_archiving_and_is_idempotent(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
+    from fieldkit.antigravity import session_start
+
+    session_start._mark_rotated(
+        "old-rot-1",
+        {"old_session": "old-rot-1", "successor": "new-succ-2", "title": "[L15-WIN] #22 17:08 Next Job"},
+    )
+    convs = [
+        {
+            "id": "old-rot-1",
+            "annotations": {"title": "Fix Antigravity Start-Session Error", "pinned": True, "tags": []},
+            "state": {"runState": "RUN_STATE_IDLE"},
+        },
+        {
+            "id": "new-succ-2",
+            "annotations": {"title": "[L15-WIN] #22 17:08 Next Job", "pinned": True, "tags": []},
+            "state": {"runState": "RUN_STATE_RUNNING"},
+        },
+    ]
+    updates = []
+
+    def fake_post(url, body, csrf, timeout=15.0):
+        if url.endswith("/ListConversations"):
+            return {"conversations": convs}
+        if url.endswith("/UpdateConversation"):
+            updates.append(body)
+            for c in convs:
+                if c["id"] == body["conversationId"]:
+                    c["annotations"].update(body["annotations"])
+            return {"ok": True}
+        return {}
+
+    env = {"ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:43210", "ANTIGRAVITY_CSRF_TOKEN": "tok"}
+    res = harness.mark_superseded_conversations(env=env, http_post=fake_post)
+    assert res["ok"] and res["marked_count"] == 1
+    assert updates[0]["conversationId"] == "old-rot-1"
+    ann = updates[0]["annotations"]
+    assert ann["title"] == "[SUPERSEDED -> #22 17:08] Fix Antigravity Start-Session Error"
+    assert ann["pinned"] is False
+    assert "archived" not in ann
+    assert "superseded" in ann["tags"]
+
+    # Second run is idempotent (0 updates)
+    updates.clear()
+    res2 = harness.mark_superseded_conversations(env=env, http_post=fake_post)
+    assert res2["ok"] and res2["marked_count"] == 0 and len(res2["skipped"]) == 1
+    assert not updates
