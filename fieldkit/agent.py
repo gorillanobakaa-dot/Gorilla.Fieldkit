@@ -512,6 +512,15 @@ def run(tool_id, inputs=None, mode="apply", approve=False, cards=None, timeout=6
 
     r = runner.run(build_argv(card, ins), name=f"run-{tool_id}", timeout=timeout)
     out = r.stdout + r.stderr
+    if tool_id == "pfind" and r.returncode == 1 and not r.stderr.strip():
+        try:
+            result = json.loads(r.stdout)
+        except ValueError:
+            result = None
+        if isinstance(result, dict) and result.get("matched") == 0 and result.get("results") == []:
+            roots = ins.get("paths") or [str(Path.cwd())]
+            rec.update(ok=True, output=out, verify=[], verified=None)
+            return _journal(rec, "DONE", ["No matches in " + ", ".join(map(str, roots))], card)
     meaning = (card.get("exits") or {}).get(r.returncode)
     if meaning:                                         # an answer the tool gives by exit code, not a failure
         rec.update(ok=True, output=out[-32000:], full_output=out, verify=[], verified=None, exit_meaning=meaning)
