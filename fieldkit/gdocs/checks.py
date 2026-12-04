@@ -255,6 +255,12 @@ def check_command(cmd, parser=None):
     if name not in sp.choices:
         return f"no subcommand '{name}' (have: {', '.join(sorted(sp.choices))})"
     p = sp.choices[name]
+    from .. import cli as _cli
+    if name in _cli.METHODS:
+        from ..core import cmdtree as _cmdtree
+        captured = _cmdtree._capture([name, "--help"])
+        if captured is not None:
+            p = captured
     rest = toks[1:]
     opts = dict(p._option_string_actions)
     words_ = [t for t in rest if not t.startswith("-")]
