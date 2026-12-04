@@ -387,9 +387,9 @@ def _render_call(rep: dict) -> list[str]:
     return lines
 
 
-def _build_parser() -> argparse.ArgumentParser:
+def _build_parser(prog: str = "fieldkit mcp-remote") -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
-        prog="fieldkit mcp-remote",
+        prog=prog,
         description=(
             "Speak MCP (JSON-RPC 2.0 over Streamable HTTP / SSE) to any remote HTTP MCP server "
             "without adding it to your IDE or agent config. Use `inspect` to list server info and "
@@ -437,8 +437,8 @@ def _build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-def main(argv=None) -> int:
-    ap = _build_parser()
+def main(argv=None, prog: str = "fieldkit mcp-remote") -> int:
+    ap = _build_parser(prog=prog)
     ns = ap.parse_args(argv)
 
     url_err = _validate_url(ns.url, allow_http=ns.allow_http)
@@ -459,7 +459,8 @@ def main(argv=None) -> int:
             include_resources=ns.resources or ns.all,
             include_prompts=ns.prompts or ns.all,
         )
-        return emit(rep, ns.json, _render_inspect(rep))
+        emit(rep, ns.json, _render_inspect(rep))
+        return 0 if rep["ok"] else 3
 
     # call
     args_dict: dict = {}
@@ -488,7 +489,8 @@ def main(argv=None) -> int:
         extra_headers=headers,
         dry_run=ns.dry_run,
     )
-    return emit(rep, ns.json, _render_call(rep))
+    emit(rep, ns.json, _render_call(rep))
+    return 0 if rep["ok"] else 3
 
 
 if __name__ == "__main__":
