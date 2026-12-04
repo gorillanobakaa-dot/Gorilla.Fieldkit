@@ -132,8 +132,8 @@ and docs/groups.yaml (entry by entry; `install` if it says NEEDS). A conflict le
 the same entry: resolve that entry only, then `python -m fieldkit.core.platform_gate --write`.
 
 ## MCP servers
-`fieldkit mcp-probe [--call NAME --args JSON] -- SERVER COMMAND` - handshake as mcp-go does (2024-11-05), the tool
-list and what it costs per turn, one call with its _meta labels, stray stdout named.
+- **Local stdio servers**: `fieldkit mcp-probe [--call NAME --args JSON] -- SERVER COMMAND` - handshake as mcp-go does (2024-11-05), the tool list and what it costs per turn, one call with its _meta labels, stray stdout named.
+- **Remote HTTP / Streamable HTTP (JSON or SSE) servers**: `fieldkit mcp-remote inspect URL [--all] [--json]` and `fieldkit mcp-remote call URL TOOL [--arg k=v ...] [--args JSON] [--dry-run] [--bearer-env VAR]` (short aliases: `fk mcp-inspect URL`, `fk mcp-call URL TOOL`). Originally built for one-shot remote MCP portal exercises (e.g., application unlock endpoints like `/external/mcp`) without permanently adding an untrusted remote server to an IDE or agent config. Use it whenever a site or service exposes a remote HTTP MCP endpoint to inspect server info, tool schemas, and token cost first, validate arguments with `--dry-run`, or run a one-shot tool call. Refuses plain `http://` to non-localhost hosts unless `--allow-http` is passed; reads bearer tokens from `--bearer-env VAR` so secrets stay out of shell history.
 
 ## A repository you have not read
 `fieldkit survey PATH ...` - languages by lines, build files, test counts, licence, CI, big files, privacy findings,

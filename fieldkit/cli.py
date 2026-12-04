@@ -37,6 +37,7 @@
     fieldkit release check releases/X.yaml       published == tested, and every claim proven (no --force)
     fieldkit release prove releases/X.yaml       run the tag's tests HERE; record evidence for this platform
     fieldkit mcp                                 the agent interface over MCP (LM Studio, Gorilla OpenCode, Claude)
+    fieldkit mcp-remote inspect|call URL ...     speak MCP to any remote HTTP / SSE server (inspect tools, one-shot call, --dry-run)
     fieldkit cards list [--level L] | show ID    the contract of every tool, with its trust level
     fieldkit readiness [--write-docs]            how much of the collection an agent can rely on
     fieldkit sweep [--run-tests]                 the weekly walk through the scratch folders: what is not in the harness yet
@@ -1763,6 +1764,7 @@ METHODS = {
     "merge-driver": ("mergedriver", "cards and generated indexes merged entry by entry, so two branches adding cards "
                                     "never conflict (check | install)"),
     "mcp-probe": ("mcp_probe", "speak MCP to a server as a client does: handshake, tools and their size, one call"),
+    "mcp-remote": ("mcp_remote", "speak MCP to any remote HTTP/SSE server: inspect tools or run one-shot calls without installing it"),
     "i18n": ("i18n", "translation tables: complete, unique per language, every used string covered; disjoint word lists"),
     "ship": ("ship", "the git side of shipping: status, sync a squash-merged branch (merge -s ours), push, "
                      "merge into main only under a project mandate; never forces"),

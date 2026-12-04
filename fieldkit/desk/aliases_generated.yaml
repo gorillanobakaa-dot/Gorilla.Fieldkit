@@ -545,6 +545,8 @@ aliases:
   mcp: {does: serve the agent interface over MCP, run: mcp}
   mcp-eval: {does: a model answers evaluation questions through an MCP server, run: mcp-eval}
   mcp-probe: {does: speak MCP to a server as a client does, run: mcp-probe}
+  mcp-remote: {does: speak MCP to any remote HTTP/SSE server, run: mcp-remote}
+  mcp-remote-list: {does: list the mcp remote entries, run: mcp-remote list}
   merge-driver: {does: 'cards and generated indexes merged entry by entry, so two branches adding cards never', run: merge-driver}
   metrics: {does: long-horizon proof from the harness's own records, run: metrics}
   modelcatalog: {does: 'verify a client''s model ids, headers and catalogue against the backend''s real reply', run: modelcatalog}

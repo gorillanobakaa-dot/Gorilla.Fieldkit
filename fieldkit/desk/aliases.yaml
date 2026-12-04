@@ -43,6 +43,10 @@ aliases:
   # the cable link's aliases (link, tell, inbox, listen, relay, same-tools, clock, ...) live on feat/agent-link,
   # where `fieldkit peers link` is; they join this file when the two branches meet in main
 
+  # remote HTTP MCP servers (one-shot inspect and call without installing into IDE/agent config)
+  mcp-inspect:  {run: "mcp-remote inspect {url}", does: "inspect a remote HTTP MCP server: handshake and list tools"}
+  mcp-call:     {run: "mcp-remote call {url} {tool}", does: "call a tool on a remote HTTP MCP server (use --dry-run to preview)"}
+
   # an old Mac on the network
   mac:          {run: "mac doctor {mac}", does: "can this computer reach the Mac?"}
   mac-info:     {run: "mac info {mac}", does: "what the Mac is: model, memory, macOS, disk"}
