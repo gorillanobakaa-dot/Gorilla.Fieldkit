@@ -56,6 +56,16 @@ def test_read_only_runs_directly():
     assert rec["status"] == "DONE" and "hi" in rec["output"] and rec["answer"][-1].startswith("NEXT:")
 
 
+@pytest.mark.parametrize("output,ok", [('{"matched":0,"results":[]}', True), ("search failed", False)])
+def test_pfind_empty_search_requires_a_valid_result(tmp_path, output, ok):
+    card = _card(id="pfind", entry=[PY, "-c", f"import sys; print({output!r}); sys.exit(1)"],
+                 inputs=[{"name": "paths", "type": "list", "flag": None}])
+    rec = agent.run("pfind", {"paths": [str(tmp_path)]}, cards=[card])
+    assert rec["ok"] is ok
+    if ok:
+        assert f"No matches in {tmp_path}" in rec["answer"]
+
+
 def test_irreversible_needs_approval(tmp_path):
     c = _card(safety="irreversible")
     with pytest.raises(agent.Refused, match="approve=true"):
