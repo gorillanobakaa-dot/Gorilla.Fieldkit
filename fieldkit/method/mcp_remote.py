@@ -396,6 +396,17 @@ def _build_parser(prog: str = "fieldkit mcp-remote") -> argparse.ArgumentParser:
             "tools first, then `call` (with `--dry-run` to preview) to invoke a tool."
         ),
         epilog=(
+            "Options (accepted by inspect and call):\n"
+            "  --protocol VER        MCP protocol version (default: 2025-03-26)\n"
+            "  --timeout SECS        HTTP timeout in seconds (default: 20)\n"
+            "  --header 'Name: Val'  extra HTTP header (repeatable; never echoed)\n"
+            "  --bearer-env VAR      read Authorization Bearer token from env var VAR\n"
+            "  --allow-http          allow plain http:// to non-localhost hosts\n"
+            "  --args JSON           (call) tool arguments as a JSON object\n"
+            "  --arg KEY=VALUE       (call) single argument (repeatable; merged over --args)\n"
+            "  --dry-run             (call) validate tool and required args via tools/list only\n"
+            "  --resources/--prompts/--all  (inspect) also list resources and/or prompts\n"
+            "  --json                machine-readable JSON output\n\n"
             "Examples:\n"
             "  fieldkit mcp-remote inspect https://example.org/mcp\n"
             "  fieldkit mcp-remote call https://example.org/mcp unlock_application --arg unlock_code=\"a b c\" --dry-run\n"

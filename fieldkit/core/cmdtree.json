@@ -3303,8 +3303,63 @@
     "--help": 0,
     "-h": 0
    },
-   "open": true,
-   "v": {}
+   "open": false,
+   "v": {
+    "call": {
+     "c": [],
+     "f": {
+      "--allow-http": 0,
+      "--arg": 1,
+      "--args": 1,
+      "--bearer-env": 1,
+      "--dry-run": 0,
+      "--header": 1,
+      "--help": 0,
+      "--json": 0,
+      "--protocol": 1,
+      "--timeout": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "inspect": {
+     "c": [],
+     "f": {
+      "--all": 0,
+      "--allow-http": 0,
+      "--bearer-env": 1,
+      "--header": 1,
+      "--help": 0,
+      "--json": 0,
+      "--prompts": 0,
+      "--protocol": 1,
+      "--resources": 0,
+      "--timeout": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "list": {
+     "c": [],
+     "f": {
+      "--all": 0,
+      "--allow-http": 0,
+      "--bearer-env": 1,
+      "--header": 1,
+      "--help": 0,
+      "--json": 0,
+      "--prompts": 0,
+      "--protocol": 1,
+      "--resources": 0,
+      "--timeout": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
   },
   "merge-driver": {
    "c": [],
