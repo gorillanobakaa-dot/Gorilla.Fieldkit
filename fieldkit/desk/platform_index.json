@@ -2531,6 +2531,16 @@
    "mcp-probe"
   ]
  },
+ "mcp-remote": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "mcp-remote"
+  ]
+ },
  "merge-driver": {
   "platforms": [
    "darwin",

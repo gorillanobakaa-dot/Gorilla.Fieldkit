@@ -977,3 +977,30 @@ jobs:
       - run: python -m pip install -e .
       - run: python -m fieldkit agents doctor --json
       - run: python -m fieldkit agents ask --to agy --dry-run --json "smoke check"
+
+  e2e-mcp-remote-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-mcp-remote-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit compileonce build
+      - run: python -m fieldkit compileonce check
+      - run: python .github/e2e/mcp_remote.py
+  e2e-mcp-remote-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-mcp-remote-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit compileonce build
+      - run: python -m fieldkit compileonce check
+      - run: python .github/e2e/mcp_remote.py

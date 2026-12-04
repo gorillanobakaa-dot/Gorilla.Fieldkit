@@ -5980,6 +5980,32 @@ tools:
   exits: {3: "the server does not speak the protocol"}
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_methods.py", -k, probe]
+
+- id: mcp-remote
+  title: Speak MCP to any remote HTTP/SSE server - inspect tools, resources, prompts, or run one-shot calls with dry-run preview without installing the server permanently
+  harness: method
+  entry: [python, -m, fieldkit, mcp-remote]
+  path: ${FIELDKIT}/fieldkit/method/mcp_remote.py
+  notes: "Origin: built for one-shot remote MCP portals (such as application unlock flows like /external/mcp) without permanently adding untrusted servers to IDE/agent configs. Future uses: inspect any remote Streamable HTTP (JSON or SSE) MCP server's info, tool schemas, and token footprint; validate arguments with --dry-run; or execute one-shot remote tool calls with --arg k=v, --args JSON, custom headers, or --bearer-env VAR. Refuses plain http:// to non-localhost hosts unless --allow-http is passed. Aliases: fk mcp-inspect URL, fk mcp-call URL TOOL."
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "inspect (alias: list) or call"}
+    - {name: url, flag: null, type: str, required: true, help: "remote MCP endpoint URL (https://...)"}
+    - {name: tool, flag: null, type: str, required: false, help: "tool name for `call`"}
+    - {name: arg, flag: --arg, type: str, required: false, help: "repeatable key=value argument for `call`"}
+    - {name: args, flag: --args, type: str, required: false, help: "JSON object of arguments for `call`"}
+    - {name: dry_run, flag: --dry-run, type: bool, required: false, help: "verify tool and required args via tools/list without invoking tools/call"}
+    - {name: bearer_env, flag: --bearer-env, type: str, required: false, help: "env var holding Authorization Bearer token"}
+    - {name: header, flag: --header, type: str, required: false, help: "repeatable 'Name: Value' HTTP header"}
+    - {name: protocol, flag: --protocol, type: str, required: false, help: "MCP protocol version (2025-03-26)"}
+    - {name: timeout, flag: --timeout, type: float, required: false, help: "HTTP timeout in seconds (20)"}
+    - {name: allow_http, flag: --allow-http, type: bool, required: false, help: "allow plain http:// to non-localhost hosts"}
+  effects: [network]
+  safety: read-write
+  output: third-party
+  exits: {2: "invalid URL, bad JSON/args, missing bearer env, or refused plain http://", 3: "HTTP, network, protocol, or tool isError failure"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-mcp-remote-linux, windows: e2e-mcp-remote-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_mcp_remote.py"]
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Starts the server process and stops it. Without --call only initialize and tools/list are sent; --call runs that tool, whose effects are the server's. Exit 2 bad input."
 
