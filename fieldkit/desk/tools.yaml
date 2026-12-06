@@ -662,6 +662,22 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_leakgate_runs.py"]
 
+# --- Find with Fieldkit (fieldkit find): one search over tools, commands, recipes and skills (2026-12-06) ---
+- id: fieldkit-find
+  title: Say what you want to do, in your own words or misspelt, and see the tool, command, recipe or skill for it
+  notes: "With no words it asks, one question at a time. It explains what it found and never runs it. --json gives a model at most three results in under 512 bytes. A phrase people use that finds nothing: add it to fieldkit/desk/goals.yaml. Files: fieldkit size find."
+  harness: desk
+  entry: [python, -m, fieldkit, find]
+  path: ${FIELDKIT}/fieldkit/desk/finder.py
+  inputs:
+    - {name: words, flag: null, type: list, required: true, help: "what you want to do, e.g. my computer gets too hot"}
+  effects: [reads-files]
+  safety: read-only
+  platforms: [windows, linux]
+  exits: {1: "error or not built"}
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_desk_finder.py"]
+  e2e: {linux: e2e-fieldkit-find-linux, windows: e2e-fieldkit-find-windows}
+
 # --- Gorilla Audit (fieldkit audit / ga): files to Markdown, sessions, dependencies, read-only audits (2026-11-29) ---
 - id: gorilla-audit
   title: Every audit (requests, ci, claims, supervisor, git evidence), any file or YouTube link to Markdown, one AI session as Markdown, and which tools (yt-dlp, whisper, ffmpeg, git, gh) are missing with an approved install plan

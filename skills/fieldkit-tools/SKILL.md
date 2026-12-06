@@ -80,6 +80,11 @@ Read the code of such a tool instead of running it.
 
 `fieldkit trashmenu build|install-admin|register|status` builds, trusts (elevated, via the elevate tool) and registers the signed sparse package that puts "Empty with Gorilla Trash..." in the first menu. Windows only.
 
+## Find by what you want to do
+
+`fieldkit find WORDS` searches tools, commands, recipes and skills at once, in plain words, with misspellings corrected;
+`fieldkit find --json WORDS` is the short form for a model, `fieldkit find --show ID` explains one result. It runs nothing.
+
 ## Any file or AI session to Markdown, dependencies (gorilla-audit)
 
 `fieldkit audit md FILE` (or `ga md FILE` after `gorilla-audit install`) turns any file to Markdown;

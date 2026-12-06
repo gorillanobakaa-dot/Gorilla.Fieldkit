@@ -1,0 +1,17 @@
+# What a person says when they need a tool, in their own words. `fieldkit find` searches these with the tool's name.
+# Add a phrase when somebody searched for something Fieldkit has and did not find it. English and Romanian.
+goals:
+  thermal-monitor: [my computer gets too hot, keep my laptop cool, cpu temperature, the fan is loud, calculatorul se incinge]
+  lmstudio-log: [why is my local model slow, lm studio log, modelul local merge greu]
+  models-menu: [choose an llm, which llm or ai model to use, ce model sa folosesc]
+  gorilla-size: [what takes up space, disk is full, biggest folders, ce ocupa loc pe disc]
+  gorilla-size-dupes: [find duplicate files, same file twice, fisiere duplicate]
+  gorilla-size-find: [find a file, search text in files, caut un fisier]
+  gorilla-size-recycle: [delete a file, delete safely, put in the recycle bin, sterg un fisier]
+  office-deliver: [word file safe to send, check a document before sending it, trimit un document word]
+  hog: [my computer is slow, what uses my memory, calculatorul merge greu]
+  wifi-doctor: [my internet is slow, wifi keeps dropping, wifi merge prost]
+  image-ocr: [read the text in a picture, text from a screenshot, text din poza]
+  privacy-scan: [check for passwords before publishing, is anything personal in here]
+  sitrep: [status report, where are we, what happened, unde am ramas]
+  sync: [are my computers up to date, sincronizez calculatoarele]

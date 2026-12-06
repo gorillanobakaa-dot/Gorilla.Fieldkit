@@ -1908,6 +1908,16 @@
    "explain"
   ]
  },
+ "find": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "fieldkit-find"
+  ]
+ },
  "firefox": {
   "platforms": [
    "linux",
