@@ -790,6 +790,10 @@ aliases:
   rotate-rule: {does: 'run rule in rotate: the rule for agents with no hook', run: rotate rule}
   rotate-successor: {does: run successor in rotate, run: rotate successor}
   rotate-takeover: {does: run takeover in rotate, run: rotate takeover}
+  roundup: {does: read every open desktop session from disk, run: roundup}
+  roundup-handover: {does: 'run handover in roundup: one brief file per open session', run: roundup handover}
+  roundup-retire: {does: 'run retire in roundup: which sessions have a brief and are idle', run: roundup retire}
+  roundup-sitreps: {does: 'read every open session from disk, brief it, list the ones to archive;', run: roundup sitreps}
   route: {does: solo or multiplayer and the model router, run: route}
   rules: {does: the one core, run: rules}
   rules-build: {does: write rules/CORE.md from rules/rules.yaml, run: rules build}
