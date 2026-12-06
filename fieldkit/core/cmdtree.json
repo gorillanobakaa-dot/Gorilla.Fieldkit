@@ -5501,6 +5501,24 @@
     }
    }
   },
+  "roundup": {
+   "c": [
+    "handover",
+    "retire",
+    "sitreps"
+   ],
+   "f": {
+    "--all": 0,
+    "--help": 0,
+    "--hours": 1,
+    "--json": 0,
+    "--out": 1,
+    "--source": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "route": {
    "c": [],
    "f": {

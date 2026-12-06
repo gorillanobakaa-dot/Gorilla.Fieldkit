@@ -1,0 +1,12 @@
+[package]
+name = "gorilla-hook"
+version = "0.1.0"
+edition = "2021"
+description = "Thin Rust client for the resident hook server (fieldkit/hookd): same wire protocol as hookd/client.py, std only, falls back to the Python client"
+license = "MIT"
+
+[profile.release]
+opt-level = "s"
+strip = true
+lto = true
+panic = "abort"

@@ -7385,6 +7385,28 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Plan R3, 2026-10-28: 58 of 75 sessions ($703) left no Board row with their id. A row counts when a PLAN.md table line names the session id's first 8 characters, or the job or task id in its first message (fieldkit task report rows). Claude Code transcripts on this computer; the other computer through fieldkit friction (kind board, over the cable) and fieldkit sessions sweep there. The Zero handover writes the old Zero's row (zero/net.py _board_row_of). Append-only to PLAN.md; appends a row only when none names the session."
 
+- id: roundup
+  title: "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)"
+  harness: core
+  entry: [python, -m, fieldkit, roundup]
+  path: ${FIELDKIT}/fieldkit/lifecycle/roundup.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [sitreps, handover, retire], help: "sitreps: read all open sessions; handover: write the briefs; retire: list the ones ready to archive"}
+    - {name: all, flag: --all, type: flag, required: false, help: "sitreps: include archived sessions"}
+    - {name: out, flag: --out, type: str, required: false, help: "handover: the folder for the briefs (default state/roundup/<time>)"}
+    - {name: source, flag: --source, type: str, required: false, help: "one provider: claude-code, codex, antigravity, gorilla-opencode, generic, ibm-bob (default all)"}
+    - {name: hours, flag: --hours, type: str, required: false, help: "how far back non-desktop providers look (default 72)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "retire: no handover folder yet", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-roundup-linux, windows: e2e-roundup-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_roundup.py"]
+  skill: skills/fieldkit-sitrep/SKILL.md
+  notes: "Owner 2026-12-06: a coordinator messaged nine sessions for sitreps; each re-read its full context and the 5-hour limit lost 20% (idle sessions cost nothing, waking them does). Reads desktop.sessions() records and the transcripts under ~/.claude/projects; sends nothing and writes only under state/roundup/. Archiving stays with archive_session behind the sitrep, permanence and nested gates."
+
 - id: task
   title: "Headless tasking - start a job from a brief file with no click on any coding agent (antigravity, agy, codex, gorilla-opencode, claude) with a specific model and thinking level (or prompts 'WHICH CODING AGENT, WHICH MODEL WITH WHICH REASONING LEVEL WOULD YOU LIKE TO START?' if unspecified); enforces per-agent quota guards"
   harness: core
@@ -8510,21 +8532,22 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
 
 - id: hookd
-  title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing
+  title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing; "rust" puts the Rust client (rust/gorilla-hook) in front of it, only after a proof that every verdict equals the Python hook's
   harness: core
   entry: [python, -m, fieldkit.hookd.switch]
   path: ${FIELDKIT}/fieldkit/hookd/switch.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "on, off or status"}
+    - {name: action, flag: null, type: str, required: true, help: "on, off, status, rust (the Rust client, only after the proof passes) or proof (the proof alone)"}
     - {name: settings, flag: --settings, type: str, required: false, help: "Claude Code settings file (default ~/.claude/settings.json)"}
+    - {name: binary, flag: --binary, type: str, required: false, help: "the Rust client (default rust/gorilla-hook/target/release/gorilla-hook, built by fieldkit emerge run gorilla-hook)"}
   effects: [reads-files, writes-files]
   safety: reversible
   output: own
-  exits: {0: "done", 1: "no client file, nothing changed", 2: "bad usage"}
+  exits: {0: "done", 1: "no client file or no Rust binary, nothing changed", 2: "bad usage", 3: "the proof found a differing verdict, nothing changed"}
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-hookd-linux, windows: e2e-hookd-windows}
   notes: 'undo with: python -m fieldkit.hookd.switch off; the settings file before a change is kept beside it as settings.json.before-hookd'
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py", "${FIELDKIT}/tests/test_hook_rust_parity.py"]
 
 - id: economy
   title: Deterministic agent economy enforcer (policy, check, apply, strip, restore, guard)
@@ -8658,3 +8681,23 @@ tools:
   headline: "TIDY OK or TIDY N open, followed by NEXT"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
   e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
+- id: sessions-hidden
+  title: "Find hidden desktop sessions (running or waiting with no title, idle Remote Control, no transcript, orphaned) and print the lawful way to close each: the app's stop_session, a checked sitrep for the archive gate, archive_session; writes nothing into the app's records"
+  harness: core
+  entry: [python, -m, fieldkit, sessions, hidden]
+  path: ${FIELDKIT}/fieldkit/lifecycle/hidden.py
+  inputs:
+    - {name: days, flag: --days, type: str, required: false, help: "Remote Control sessions idle longer than this many days are hidden (default 7)"}
+    - {name: visible, flag: --visible, type: str, required: false, help: "JSON list of the ids the app shows (from list_sessions), to test absence from the sidebar"}
+    - {name: stop, flag: --stop, type: flag, required: false, help: "print the app action that interrupts each live hidden session (never signals a process Fieldkit did not start)"}
+    - {name: sitrep, flag: --sitrep, type: str, required: false, help: "write and record a checked report for this hidden session id"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "hidden sessions found", 3: "a sitrep failed its check", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-hidden-linux, windows: e2e-hidden-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hidden.py"]
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Owner 2026-12-06: an untitled Remote Control session was running and needs_input but not in the sidebar, and archive_session refused it (sitrep gate). Reads the app's session records, the claude CLI process list and the transcript tail only; never writes claude-code-sessions (hardlines.py)."
