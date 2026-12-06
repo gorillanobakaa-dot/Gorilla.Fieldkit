@@ -549,11 +549,11 @@ def summarize_tests(output, keep=12):
             "failures": fail_lines}
 
 
-def _checked(ctx, name, cmd, timeout):
+def _checked(ctx, name, cmd, timeout, env=None):
     src = _src(ctx)
     go = _go(ctx, src)
     fp = fingerprint(src)
-    r = _run(ctx, [go] + cmd, src, f"go-{name}", timeout=timeout)
+    r = _run(ctx, [go] + cmd, src, f"go-{name}", env=env, timeout=timeout)
     out = r.stdout + r.stderr
     rec = {"ok": r.ok, "fingerprint": fp, "log": r.log, "seconds": round(r.seconds, 1), "command": "go " + " ".join(cmd)}
     if name == "test":
@@ -630,7 +630,24 @@ def stage_test(ctx, mode="all"):
     if mode == "github-main":
         return _opencode_ci_tests(ctx)
     cmd = ["test", "./...", "-count=1", "-timeout", "45m"] + (["-short"] if mode == "short" else [])
-    return _checked(ctx, "test", cmd, 3 * 3600)
+    # the find tests must search with the pfind this source embeds: a stale pfind on PATH (a native build older than
+    # the flags find.go passes) fails them with "unrecognized arguments: --max-columns" (2026-12-06)
+    pf = Path(_src(ctx)) / "internal" / "llm" / "tools" / "pfind.py"
+    env = _clean_room_env()
+    if pf.is_file():
+        env["GORILLA_PFIND"] = str(pf)
+    return _checked(ctx, "test", cmd, 3 * 3600, env=env)
+
+
+def _clean_room_env():
+    """The tests run as CI runs them: no Fieldkit hard-lines gate (it would refuse the tests' own bash/view calls) and
+    no `ga` on PATH (it would convert the PDFs the tests expect to be refused or OCR'd). 2026-12-06."""
+    env = {"GORILLA_FIELDKIT_DIR": str(Path(tempfile.gettempdir()) / "no-fieldkit-here"), "GORILLA_HARDLINES_CMD": ""}
+    names = ("ga", "ga.exe", "ga.cmd", "ga.bat", "gorilla-audit", "gorilla-audit.exe", "gorilla-audit.cmd")
+    keep = [d for d in os.environ.get("PATH", "").split(os.pathsep)
+            if d and not any((Path(d) / n).exists() for n in names)]
+    env["PATH"] = os.pathsep.join(keep)
+    return env
 
 
 def verify_test(ctx, mode="all"):

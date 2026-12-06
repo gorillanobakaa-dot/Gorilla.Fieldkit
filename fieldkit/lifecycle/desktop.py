@@ -79,6 +79,7 @@ def sessions(dirs=None):
                 "archived": bool(d.get("isArchived")) or sid in arch,
                 "mode": d.get("permissionMode") or "",
                 "last": (d.get("lastActivityAt") or 0) / 1000.0,
+                "created": (d.get("createdAt") or 0) / 1000.0,
                 "awaiting": d.get("interruptedAwaitingPerson"),
                 "remote": bool(d.get("bridgeSessionIds")),
                 "prs": [{"url": x.get("url") or "", "state": (x.get("state") or "").upper(),

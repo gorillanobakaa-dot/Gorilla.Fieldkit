@@ -3601,6 +3601,16 @@
    "rotate"
   ]
  },
+ "roundup": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "roundup"
+  ]
+ },
  "route": {
   "platforms": [
    "darwin",
@@ -3675,6 +3685,16 @@
   "why": "",
   "ids": [
    "sessions"
+  ]
+ },
+ "sessions hidden": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "sessions-hidden"
   ]
  },
  "sessions tag": {
