@@ -205,6 +205,9 @@ class Ports:
     def comment(self, n, body):
         return self.gh().comment(n, body)
 
+    def rerun_failed(self, sha):
+        return self.gh().rerun_failed(sha)
+
     def batch_alive(self, pid):
         from ..method import ci_wake
         return ci_wake.pid_alive(pid)
@@ -362,8 +365,17 @@ def rule_batch_join(p, cfg, st, ctx):
             continue
         from ..method import strikes
         st["done"][key] = ctx["stamp"]
-        ok, _ = p.comment(n, batchwatch.red_note(n, head, strikes.failed_tests(p.failed_log(head))))
+        log = p.failed_log(head)
+        if strikes.infra(log) and hasattr(p, "rerun_failed"):   # a runner/infrastructure red (flaky): re-run its failed jobs once
+            ok, ids, msg = p.rerun_failed(head)
+            out.append(_act("batch_join", key, f"PR {n} red at {head[:8]} by infrastructure ({strikes.infra(log)[:60]}): failed jobs re-run once" +
+                            ("" if ok else f" (FAILED {msg[:80]})"), ok))
+            continue
+        ok, _ = p.comment(n, batchwatch.red_note(n, head, strikes.failed_tests(log)))
         out.append(_act("batch_join", key, f"PR {n} is red at {head[:8]}: not batched, its failing tests were posted on the PR", ok))
+        ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
+                            "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
+                            "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
     for pr in waiting if hasattr(p, "stuck_runs") else []:   # a stuck run is re-run once per head
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
@@ -769,6 +781,7 @@ def tick(p=None, cfg=None, now=None, dry=False):
         for k in ctx["retry"]:
             st["done"].pop(k, None)
         open_ = is_open(p, cfg, led, prs, st) or any(k not in st["woken"] for k in st["wake"])
+        st["ticked"], st["open"] = now, bool(open_)          # the hook's pulse and watchdog read these (hook_tick)
         timer = ""
         if not open_ and not gh_err:
             timer = p.timer_off()
@@ -797,6 +810,58 @@ def last_actions(n=10):
     except OSError:
         return []
     return [json.loads(x) for x in lines if x.strip().startswith("{")]
+
+
+# ---- the loop that cannot die: every agent's hook runs a due tick and restarts a dead timer -----------------------------
+
+DUE_S = 300          # a tick is due when the last one is this old
+DEAD_S = 1800        # the timer counts as dead when nothing ticked for this long while work is open
+
+
+def hook_tick(now=None, spawn=None, port=None):
+    """Called by every session's hook (rotate hook_line: prompt, Stop, mid-turn). Cheap: one small file read.
+    1. last tick >= DUE_S ago (or never): run `keeper tick --scheduled` detached, at most once per DUE_S (marker),
+       so the loop runs with no timer and no agent deciding.
+    2. WATCHDOG: last tick >= DEAD_S ago while the last tick saw open work: the timer is restarted (install) once per
+       DEAD_S, and the returned line is loud. -> a line for the session, or ''. Never raises."""
+    if os.environ.get("FIELDKIT_KEEPER_HOOK") == "off" or os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("FIELDKIT_JOB_DIR"):
+        return ""
+    try:
+        now = time.time() if now is None else now
+        st = load_state()
+        last = float(st.get("ticked") or 0)
+        if last and now - last < DUE_S:
+            return ""
+        mark = state_dir() / "hook-spawn.json"
+        try:
+            spawned = float(json.loads(mark.read_text(encoding="utf-8")).get("at") or 0)
+        except (OSError, ValueError, TypeError):
+            spawned = 0.0
+        line = ""
+        if not spawned or now - spawned >= DUE_S:
+            mark.write_text(json.dumps({"at": now}), encoding="utf-8")
+            argv = [sys.executable, "-m", "fieldkit", "keeper", "tick", "--scheduled"]
+            if spawn:
+                spawn(argv)
+            else:
+                kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+                if os.name == "nt":
+                    kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000
+                else:
+                    kw["start_new_session"] = True
+                fkproc.Popen(argv, **kw)
+            if last and now - last >= DEAD_S and st.get("open"):
+                p = port or Ports()
+                dead = f"{int((now - last) / 60)} min"
+                why = "timer ACTIVE but silent" if p.timer_state() else "timer OFF"
+                res = p.timer_on()
+                line = (f"KEEPER WATCHDOG: no keeper tick for {dead} while PRs/jobs are open ({why}); timer restart: {res}; "
+                        "a tick was started from this hook. Check `fieldkit keeper status`.")
+                with contextlib.suppress(Exception):
+                    (port or Ports()).room("keeper", line[:300])
+        return line
+    except Exception:  # noqa: BLE001 - a hook never breaks the session
+        return ""
 
 
 # ---- Zero's own guard: a Stop hook ------------------------------------------------------------------------------------

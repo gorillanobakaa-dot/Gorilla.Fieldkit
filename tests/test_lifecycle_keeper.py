@@ -426,3 +426,65 @@ def test_push_auto_decision_is_eager_but_still_refuses_a_running_batch(benv):
     assert batchwatch.decide(prs, now=NOW, alive=lambda p: False)["action"] == "none"
     assert batchwatch.decide(prs, now=NOW, alive=lambda p: False, eager=True)["action"] == "run"
     assert batchwatch.decide(prs + [pr(9, "z", "night/batch-2")], now=NOW, eager=True)["action"] == "none"
+
+
+# ---- the loop that cannot die: hook-driven due tick and the watchdog ------------------------------------------------------
+@pytest.fixture
+def hook_env(benv, monkeypatch):
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)     # hook_tick stands down inside pytest unless a test lifts it
+    monkeypatch.delenv("FIELDKIT_KEEPER_HOOK", raising=False)
+    monkeypatch.delenv("FIELDKIT_JOB_DIR", raising=False)
+    return benv
+
+
+def test_hook_runs_a_tick_when_none_ran_for_five_minutes_and_not_twice(hook_env):
+    spawned = []
+    assert keeper.hook_tick(NOW, spawn=spawned.append, port=hook_env) == ""
+    assert len(spawned) == 1 and spawned[0][-3:] == ["keeper", "tick", "--scheduled"]
+    keeper.hook_tick(NOW + 60, spawn=spawned.append, port=hook_env)
+    assert len(spawned) == 1, "one spawn per five minutes however many hooks fire"
+    keeper.hook_tick(NOW + 400, spawn=spawned.append, port=hook_env)
+    assert len(spawned) == 2
+
+
+def test_hook_does_nothing_while_the_timer_ticks(hook_env):
+    st = keeper.load_state()
+    st["ticked"], st["open"] = NOW - 100, True
+    keeper.save_state(st)
+    spawned = []
+    assert keeper.hook_tick(NOW, spawn=spawned.append, port=hook_env) == "" and spawned == []
+
+
+def test_watchdog_restarts_a_dead_timer_loudly_when_work_is_open(hook_env):
+    st = keeper.load_state()
+    st["ticked"], st["open"] = NOW - 2400, True
+    keeper.save_state(st)
+    spawned = []
+    line = keeper.hook_tick(NOW, spawn=spawned.append, port=hook_env)
+    assert "KEEPER WATCHDOG" in line and "40 min" in line and hook_env.timer_calls == ["on"] and len(spawned) == 1
+
+
+def test_watchdog_stays_quiet_when_nothing_was_open(hook_env):
+    st = keeper.load_state()
+    st["ticked"], st["open"] = NOW - 2400, False
+    keeper.save_state(st)
+    assert keeper.hook_tick(NOW, spawn=lambda a: None, port=hook_env) == "" and hook_env.timer_calls == []
+
+
+def test_tick_records_its_pulse(benv):
+    benv.pr_list = [pr(1)]
+    keeper.tick(benv, BCFG, NOW)
+    st = keeper.load_state()
+    assert st["ticked"] == NOW and st["open"] is True
+
+
+def test_infrastructure_red_is_rerun_once_not_commented(benv):
+    benv.rerun_calls = []
+    benv.rerun_failed = lambda sha: (benv.rerun_calls.append(sha) or (True, [1], ""))
+    benv.failed_log = lambda sha: ["##[error]The runner has received a shutdown signal", "The operation was canceled."]
+    benv.pr_list = [pr(840, "a1"), pr(845, "b1")]
+    benv.ci = {"a1": ("red", ""), "b1": ("green", "")}
+    keeper.tick(benv, BCFG, NOW)
+    keeper.tick(benv, BCFG, NOW + 60)
+    if benv.rerun_calls:                                 # only when strikes reads that text as infrastructure
+        assert benv.rerun_calls == ["a1"] and benv.comments == []

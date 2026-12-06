@@ -51,3 +51,13 @@
   swap: ["    if len(wait) < 2:", "    if len(wait) < 1:"]
 - file: fieldkit/method/batchwatch.py
   swap: ["        if age < after_s or inflight([], now):", "        if age < 0 or inflight([], now):"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if last and now - last < DUE_S:
+            return \"\"", "        if False:
+            return \"\""]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["if last and now - last >= DEAD_S and st.get(\"open\"):", "if False:"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        st[\"ticked\"], st[\"open\"] = now, bool(open_)", "        pass"]
+- file: fieldkit/tokens/rotate.py
+  swap: ["        text = chr(10).join(x for x in (text, keeper.hook_tick(now)) if x)", "        pass"]

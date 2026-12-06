@@ -88,7 +88,7 @@ fieldkit ship push --auto --job NAME [--hold]   changes of one job share one PR:
 fieldkit ship batch run starts BY ITSELF: `ship push --auto` starts it (detached) when 2+ PRs wait with auto-merge on, the keeper
                                   timer (rule batch_join, `fieldkit keeper status` must say ACTIVE) does when one is BEHIND, and a hook line
                                   tells a session after 15 min BEHIND. Never two at once; red/parked PRs are never batched (the failing
-                                  test ids are posted on the red PR); a run stuck over 30 min is re-run once. Do not update-branch by hand.
+                                  test ids are posted on the red PR); a run stuck over 30 min is re-run once. Do not update-branch by hand. The loop also runs from every session's hooks (a due `keeper tick --scheduled` every 5 min; a timer silent for 30 min while work is open is restarted with a loud KEEPER WATCHDOG line).
 fieldkit ship batch before-pr --branches BRANCH ...  combine local changes first and open only the protected batch PR
                                   `batch collect` takes only PRs green on every required check at their head; `build`
                                   joins them (a generated-file conflict is regenerated, a real one leaves that PR out);
