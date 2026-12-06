@@ -8513,21 +8513,22 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
 
 - id: hookd
-  title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing
+  title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing; "rust" puts the Rust client (rust/gorilla-hook) in front of it, only after a proof that every verdict equals the Python hook's
   harness: core
   entry: [python, -m, fieldkit.hookd.switch]
   path: ${FIELDKIT}/fieldkit/hookd/switch.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "on, off or status"}
+    - {name: action, flag: null, type: str, required: true, help: "on, off, status, rust (the Rust client, only after the proof passes) or proof (the proof alone)"}
     - {name: settings, flag: --settings, type: str, required: false, help: "Claude Code settings file (default ~/.claude/settings.json)"}
+    - {name: binary, flag: --binary, type: str, required: false, help: "the Rust client (default rust/gorilla-hook/target/release/gorilla-hook, built by fieldkit emerge run gorilla-hook)"}
   effects: [reads-files, writes-files]
   safety: reversible
   output: own
-  exits: {0: "done", 1: "no client file, nothing changed", 2: "bad usage"}
+  exits: {0: "done", 1: "no client file or no Rust binary, nothing changed", 2: "bad usage", 3: "the proof found a differing verdict, nothing changed"}
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-hookd-linux, windows: e2e-hookd-windows}
   notes: 'undo with: python -m fieldkit.hookd.switch off; the settings file before a change is kept beside it as settings.json.before-hookd'
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py", "${FIELDKIT}/tests/test_hook_rust_parity.py"]
 
 - id: economy
   title: Deterministic agent economy enforcer (policy, check, apply, strip, restore, guard)
