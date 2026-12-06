@@ -120,3 +120,7 @@
 - file: fieldkit/tokens/rotate.py
   swap: ["        if rotate_stop.permanent_zero(sid):", "        if False:"]
   why: "owner 2026-11-09: the permanent Zero gets no ROTATE/BUDGET line"
+- file: fieldkit/tokens/rotate_stop.py
+  swap: ["    if not row[\"calls\"] and size > NEW_MAX_BYTES:", "    if False:"]
+- file: fieldkit/tokens/rotate_stop.py
+  swap: ["if mark.exists() else _measure_new(tp, mark)", "if mark.exists() else \"OK\""]

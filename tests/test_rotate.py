@@ -684,6 +684,22 @@ def test_p24_handover_with_no_net_open_proceeds_and_says_so(tmp_path):
     assert not r["report"]["sent"] and "no net open" in r["report"]["why"] and Path(r["note"]).is_file()
 
 
+def test_stop_measures_a_session_that_has_no_mark_yet(tmp_path, monkeypatch):
+    """F12 (owner, 2026-12-06): a new session is measured, not blocked; a long one is still stopped; a long transcript
+    nobody can read is still unknown."""
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
+    monkeypatch.delenv("FIELDKIT_ROTATE", raising=False)
+    monkeypatch.delenv("FIELDKIT_JOB_DIR", raising=False)
+    new = write(tmp_path / "projects" / "proj" / "new.jsonl", [line("user", message={"content": "hello"})])
+    assert rotate.stop_refusal(pre(str(new), "Bash", command="make")) is None
+    assert json.loads((tmp_path / "rot" / "said" / "new.json").read_text(encoding="utf-8"))["level"] == "OK"
+    big = monster(tmp_path, read=1_900_000)
+    assert "over the ROTATE line" in rotate.stop_refusal(pre(str(big), "Bash", command="make"))
+    odd = tmp_path / "odd.jsonl"
+    odd.write_text('{"other": "format"}\n' * 20_000, encoding="utf-8")
+    assert "unknown state" in rotate.stop_refusal(pre(str(odd), "Bash", command="make"))
+
+
 def test_stop_fails_closed_without_a_mark_and_blocks_every_tool_at_rotate(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
     monkeypatch.delenv("FIELDKIT_ROTATE", raising=False)
