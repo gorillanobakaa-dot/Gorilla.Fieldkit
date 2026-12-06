@@ -521,6 +521,17 @@ def warn_line(row):
 
 
 def hook_line(call, event, now=None):
+    """The rotation line plus, when PRs have waited BEHIND main over 15 minutes, the exact batch command (never raises)."""
+    text = _hook_line_core(call, event, now)
+    try:
+        if os.environ.get("FIELDKIT_ROTATE") != "off" and event in ("UserPromptSubmit", "SessionStart"):
+            from ..method import batchwatch
+            text = chr(10).join(x for x in (text, batchwatch.hook_line(now)) if x)
+    except Exception:  # noqa: BLE001
+        pass
+    return text
+
+def _hook_line_core(call, event, now=None):
     """-> text for the session's context, or "". ROTATE: at every prompt and once mid-turn when first crossed;
     WARN: once when first crossed. Inside an autopilot job the budget hook enforces it instead. Never raises."""
     try:

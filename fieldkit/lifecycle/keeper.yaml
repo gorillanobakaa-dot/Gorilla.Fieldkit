@@ -3,6 +3,10 @@
 every_min: 5
 hours: 24                 # an ended task older than this is history, not work to restart
 rules:
+  batch_join:             # 2+ PRs with auto-merge on and one BEHIND main: ONE `fieldkit ship batch run` (never while one runs)
+    enabled: true
+    stuck_after_min: 30   # a run in progress this long is cancelled and re-run once per head
+    again_after_min: 30   # the same set of PR heads is not started again within this time
   behind_update:          # a PR with auto-merge on, CI green and BEHIND main: GitHub's update-branch (once per head)
     enabled: true
   red_fix:                # a PR red by its OWN fault (strikes), not parked: one fix job per (branch, head) from a generated brief

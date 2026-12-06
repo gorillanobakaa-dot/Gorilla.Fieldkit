@@ -316,3 +316,113 @@ def test_keeper_skip_merged_check_can_fail(tmp_path):
     git(wt_active, "add", "-A")
     git(wt_active, "commit", "-qm", "active")
     assert pm._should_skip_keeper(wt_active, now=NOW, open_branches={"feat/active"}) is False
+
+
+# ---- batch_join (2026-12-06): 2+ PRs waiting, one BEHIND -> ONE `ship batch run`, by itself ---------------------------
+from fieldkit.method import batchwatch  # noqa: E402
+
+BCFG = {"every_min": 5, "hours": 24, "rules": dict(CFG["rules"], batch_join={"enabled": True, "stuck_after_min": 30, "again_after_min": 30})}
+
+
+class BFake(Fake):
+    def __init__(self, tmp):
+        super().__init__(tmp)
+        self.batches, self.comments, self.stuck, self.reran, self.alive_pids = [], [], {}, [], set()
+
+    def batch_alive(self, pid): return pid in self.alive_pids
+    def batch_start(self): self.batches.append(1); return {"ok": True, "pid": 4242}
+    def comment(self, n, body): self.comments.append((n, body)); return True, ""
+    def stuck_runs(self, pr): return self.stuck.get(pr["number"], [])
+    def rerun(self, ids): self.reran.append(list(ids)); return True, ""
+
+
+@pytest.fixture
+def benv(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    return BFake(tmp_path)
+
+
+def test_two_waiting_one_behind_starts_one_batch_not_one_update_branch_each(benv):
+    benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="BEHIND"), pr(843, "c1", state="CLEAN")]
+    benv.ci = {"a1": ("green", ""), "b1": ("green", ""), "c1": ("green", "")}
+    r = keeper.tick(benv, BCFG, NOW)
+    assert benv.batches == [1] and any(a["rule"] == "batch_join" and "ship batch run" in a["what"] for a in r["actions"])
+    assert benv.updated == [], "the batch joins them: no one-by-one update-branch (it restarts every CI)"
+
+
+def test_one_waiting_pr_is_not_a_batch(benv):
+    benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="BEHIND", auto=False)]
+    benv.ci = {"a1": ("green", "")}
+    keeper.tick(benv, BCFG, NOW)
+    assert benv.batches == [] and benv.updated == [(840, "a1")], "alone it still gets the old update-branch"
+
+
+def test_never_a_second_batch_while_one_is_in_flight(benv):
+    benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="BEHIND"), pr(900, "z", "night/batch-1", state="CLEAN")]
+    benv.ci = {"a1": ("green", ""), "b1": ("green", "")}
+    keeper.tick(benv, BCFG, NOW)
+    assert benv.batches == []
+    benv.pr_list = benv.pr_list[:2]                      # the batch PR is gone, but our own marker's process lives
+    (keeper.state_dir() / "batch-inflight.json").write_text(json.dumps({"pid": 7, "at": NOW - 60}), encoding="utf-8")
+    benv.alive_pids = {7}
+    keeper.tick(benv, BCFG, NOW + 300)
+    assert benv.batches == []
+
+
+def test_same_set_of_heads_is_not_started_again_within_the_cooldown(benv):
+    benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="BEHIND")]
+    benv.ci = {"a1": ("green", ""), "b1": ("green", "")}
+    keeper.tick(benv, BCFG, NOW)
+    keeper.tick(benv, BCFG, NOW + 300)
+    assert benv.batches == [1]
+    keeper.tick(benv, BCFG, NOW + 2000)
+    assert benv.batches == [1, 1]
+
+
+def test_parked_branch_never_counts_toward_a_batch(benv):
+    benv.pr_list = [pr(840, "a1", "fix/a", state="BEHIND"), pr(845, "b1", "fix/b", state="BEHIND")]
+    benv.ci = {"a1": ("green", ""), "b1": ("green", "")}
+    benv.parked_set = {"fix/b"}
+    keeper.tick(benv, BCFG, NOW)
+    assert benv.batches == []
+
+
+def test_red_pr_is_told_its_failing_tests_once_and_never_batched(benv):
+    benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="BEHIND")]
+    benv.ci = {"a1": ("red", ""), "b1": ("green", "")}
+    keeper.tick(benv, BCFG, NOW)
+    keeper.tick(benv, BCFG, NOW + 60)
+    assert len(benv.comments) == 1 and benv.comments[0][0] == 840 and "tests/test_a.py::test_one" in benv.comments[0][1]
+
+
+def test_stuck_run_is_rerun_once_per_head(benv):
+    benv.pr_list = [pr(840, "a1"), pr(845, "b1")]
+    benv.ci = {"a1": ("pending", ""), "b1": ("pending", "")}
+    benv.stuck = {840: [11, 12]}
+    keeper.tick(benv, BCFG, NOW)
+    keeper.tick(benv, BCFG, NOW + 300)
+    assert benv.reran == [[11, 12]]
+
+
+def test_dry_run_says_what_the_batch_rule_would_do(benv):
+    benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="CLEAN")]
+    r = keeper.tick(benv, BCFG, NOW, dry=True)
+    assert any("batch_join would RUN" in f for f in r["findings"]) and benv.batches == []
+
+
+def test_hook_line_names_the_command_after_fifteen_minutes_only(benv):
+    prs = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="CLEAN")]
+    assert batchwatch.observe(prs, now=NOW) == NOW
+    assert batchwatch.hook_line(NOW + 600) == ""
+    line = batchwatch.hook_line(NOW + 1000)
+    assert "fieldkit ship batch run" in line and "840" in line
+    batchwatch.observe([pr(845, "b1")], now=NOW + 1100)  # nothing BEHIND any more: forgotten
+    assert batchwatch.hook_line(NOW + 2000) == ""
+
+
+def test_push_auto_decision_is_eager_but_still_refuses_a_running_batch(benv):
+    prs = [pr(840, "a1"), pr(845, "b1")]                 # both CLEAN: just pushed, not BEHIND yet
+    assert batchwatch.decide(prs, now=NOW, alive=lambda p: False)["action"] == "none"
+    assert batchwatch.decide(prs, now=NOW, alive=lambda p: False, eager=True)["action"] == "run"
+    assert batchwatch.decide(prs + [pr(9, "z", "night/batch-2")], now=NOW, eager=True)["action"] == "none"

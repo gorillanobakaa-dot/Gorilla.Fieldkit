@@ -85,6 +85,10 @@ fieldkit cmd check TEXT|--file F   a command is checked before it is given: ever
 fieldkit ship batch run           many ready PRs, one branch (night/batch-STAMP), one CI, one merge (SOP for 100 machines):
 fieldkit ship push --auto --job NAME [--hold]   changes of one job share one PR: --hold on each ready branch,
                                   then without --hold on the last; a conflicting branch is left out and named
+fieldkit ship batch run starts BY ITSELF: `ship push --auto` starts it (detached) when 2+ PRs wait with auto-merge on, the keeper
+                                  timer (rule batch_join, `fieldkit keeper status` must say ACTIVE) does when one is BEHIND, and a hook line
+                                  tells a session after 15 min BEHIND. Never two at once; red/parked PRs are never batched (the failing
+                                  test ids are posted on the red PR); a run stuck over 30 min is re-run once. Do not update-branch by hand.
 fieldkit ship batch before-pr --branches BRANCH ...  combine local changes first and open only the protected batch PR
                                   `batch collect` takes only PRs green on every required check at their head; `build`
                                   joins them (a generated-file conflict is regenerated, a real one leaves that PR out);

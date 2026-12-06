@@ -37,3 +37,17 @@
   swap: ["if rep.get(\"status\") == \"done\":\n            continue", "if False:\n            continue"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["if f[\"key\"].startswith((\"rotating:\", \"silent:\")):", "if False:"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["    if d[\"action\"] != \"run\":
+        return out", "    if False:
+        return out"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if n in ctx.get(\"batch_hold\", ()):", "        if False:"]
+- file: fieldkit/method/batchwatch.py
+  swap: ["    if busy:
+        return dict(rep, action=\"none\"", "    if False:
+        return dict(rep, action=\"none\""]
+- file: fieldkit/method/batchwatch.py
+  swap: ["    if len(wait) < 2:", "    if len(wait) < 1:"]
+- file: fieldkit/method/batchwatch.py
+  swap: ["        if age < after_s or inflight([], now):", "        if age < 0 or inflight([], now):"]

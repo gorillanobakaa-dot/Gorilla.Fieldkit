@@ -15,6 +15,9 @@ The keeper is a deterministic pass, no model, idempotent, started by a timer (sy
 LaunchAgent: fieldkit/zero/schedule.py) while anything is open. The rules are DATA (keeper.yaml), the code is the port
 of each one:
 
+    batch_join      2+ PRs with auto-merge on, one BEHIND main, no batch in flight -> `fieldkit ship batch run` (detached;
+                    method/batchwatch.py decides, `ship push --auto` and the hook line use the same decision); a red PR
+                    is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     behind_update   PR with auto-merge on, CI green, BEHIND main        -> GitHub update-branch, once per head
     red_fix         PR red by its OWN fault (strikes), under the strikes ladder -> one fix job per (branch, head), brief
                                                                             generated from the failing test names
@@ -176,6 +179,40 @@ class Ports:
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
 
+    # the batch (rule batch_join)
+    def stuck_runs(self, pr):
+        """-> ids of runs of this PR's CURRENT head in progress or queued for over 30 min."""
+        from ..method import batchwatch
+        g = self.gh()
+        runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
+                       "databaseId,status,createdAt,headSha") or []
+        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]])
+
+    def rerun(self, ids):
+        """Cancel the stuck runs, then re-run their failed (cancelled) jobs. -> (ok, text)."""
+        g, bad = self.gh(), []
+        for i in ids:
+            g._gh("run", "cancel", str(i), "-R", g.slug)
+            for _ in range(6):                            # a cancel takes a moment to land
+                if (g._json("run", "view", str(i), "-R", g.slug, "--json", "status") or {}).get("status") == "completed":
+                    break
+                time.sleep(5)
+            rc, _, err = g._gh("run", "rerun", str(i), "-R", g.slug, "--failed")
+            if rc:
+                bad.append(f"{i}: {err.strip()[:100]}")
+        return not bad, "; ".join(bad)
+
+    def comment(self, n, body):
+        return self.gh().comment(n, body)
+
+    def batch_alive(self, pid):
+        from ..method import ci_wake
+        return ci_wake.pid_alive(pid)
+
+    def batch_start(self):
+        from ..method import batchwatch
+        return batchwatch.start(self.repo)
+
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
 
@@ -305,11 +342,59 @@ def _act(rule, key, what, ok=True):
     return {"rule": rule, "key": key, "what": what, "ok": ok}
 
 
+def rule_batch_join(p, cfg, st, ctx):
+    """2+ PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
+    auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
+    flight; parked branches never; a red PR is told its failing test ids once per head (batch collect leaves it out); a
+    run stuck over stuck_after_min is cancelled and re-run once per head."""
+    from ..method import batchwatch
+    out, prs, now = [], ctx["prs"], ctx["now"]
+    alive = getattr(p, "batch_alive", None)
+    d = batchwatch.decide(prs, parked=p.parked, now=now, alive=alive)
+    with contextlib.suppress(Exception):
+        batchwatch.observe(prs, parked=p.parked, now=now)
+    ctx["batch_hold"] = set(d["behind"]) if len(d["waiting"]) >= 2 else set()
+    waiting = batchwatch.waiting_of(prs, p.parked)
+    for pr in waiting:                                   # a red PR goes back to its own session, never into a batch
+        n, head = pr["number"], pr["headRefOid"]
+        key = f"batchred:{n}:{head}"
+        if key in st["done"] or ctx["ci"](head)[0] != "red" or not hasattr(p, "comment"):
+            continue
+        from ..method import strikes
+        st["done"][key] = ctx["stamp"]
+        ok, _ = p.comment(n, batchwatch.red_note(n, head, strikes.failed_tests(p.failed_log(head))))
+        out.append(_act("batch_join", key, f"PR {n} is red at {head[:8]}: not batched, its failing tests were posted on the PR", ok))
+    for pr in waiting if hasattr(p, "stuck_runs") else []:   # a stuck run is re-run once per head
+        key = f"stuck:{pr['number']}:{pr['headRefOid']}"
+        if key in st["done"]:
+            continue
+        ids = p.stuck_runs(pr)
+        if ids:
+            st["done"][key] = ctx["stamp"]
+            ok, msg = p.rerun(ids)
+            out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} stuck over "
+                            f"{int(cfg.get('stuck_after_min', batchwatch.STUCK_AFTER_MIN))} min: cancelled and re-run once" +
+                            ("" if ok else f" (FAILED {msg[:80]})"), ok))
+    if d["action"] != "run":
+        return out
+    sig = ",".join(f"{x['number']}@{x['headRefOid'][:8]}" for x in sorted(waiting, key=lambda x: x["number"]))
+    last = st.setdefault("batch_last", {})
+    if last.get("sig") == sig and now - float(last.get("at") or 0) < float(cfg.get("again_after_min", 30)) * 60:
+        return out                                       # this very set was tried a moment ago (CI still pending): wait
+    st["batch_last"] = {"sig": sig, "at": now}
+    r = p.batch_start()
+    out.append(_act("batch_join", "batch:" + sig, f"{d['why']}: `fieldkit ship batch run` " +
+                    (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok"))))
+    return out
+
+
 def rule_behind_update(p, cfg, st, ctx):
     out = []
     for pr in ctx["prs"]:
         n, head = pr["number"], pr["headRefOid"]
         if pr.get("isDraft") or pr.get("mergeStateStatus") != "BEHIND" or not pr.get("autoMergeRequest"):
+            continue
+        if n in ctx.get("batch_hold", ()):               # 2+ wait: the batch joins them, one update-branch each would restart every CI
             continue
         key = f"behind:{n}:{head}"
         if key in st["done"] or ctx["ci"](head)[0] != "green":
@@ -610,7 +695,7 @@ def rule_tidy(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "permanence": rule_permanence,
          "tidy": rule_tidy, "wake": rule_wake}
 
@@ -664,8 +749,15 @@ def tick(p=None, cfg=None, now=None, dry=False):
         ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
                "retry": [], "actions": [], "watch": watched, "dry": dry}
         if dry:
+            found = [f["line"] for f in watched]
+            if (cfg["rules"].get("batch_join") or {}).get("enabled"):
+                from ..method import batchwatch          # a dry run says what the batch rule WOULD do (it once said "nothing to move on")
+                d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None))
+                if len(d["waiting"]) >= 2:
+                    found.append(f"batch_join would {'RUN `fieldkit ship batch run`' if d['action'] == 'run' else 'wait'}: {d['why']} "
+                                 f"(waiting {d['waiting']}, BEHIND {d['behind']})")
             return {"actions": [], "open": is_open(p, cfg, led, prs, st), "timer": "", "held": True, "dry": True,
-                    "findings": [f["line"] for f in watched], "gh": gh_err}
+                    "findings": found, "gh": gh_err}
         for name, fn in RULES.items():
             rc = cfg["rules"].get(name) or {}
             if not rc.get("enabled"):
@@ -753,7 +845,7 @@ def main(argv=None):
     if a.json:
         print(json.dumps(r, indent=1, ensure_ascii=False))
     elif r["actions"] or not a.scheduled:
-        print("\n".join(f"keeper {x['rule']}: {x['what']}" for x in r["actions"]) or
+        print("\n".join([f"keeper {x['rule']}: {x['what']}" for x in r["actions"]] + [f"keeper: {x}" for x in r.get("findings") or []]) or
               ("keeper: " + ("open work, nothing to move on" if r["open"] else "nothing open")))
         print("NEXT: fieldkit keeper status")
     return 3 if any(not x["ok"] for x in r["actions"]) else 0
