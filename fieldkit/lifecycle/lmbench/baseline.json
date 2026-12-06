@@ -1,0 +1,213 @@
+{
+  "identifier": "@local:qwen4-l15-trial14",
+  "importedTimeStamp": 1796496796318,
+  "name": "Qwen4 Trial 14 | L15 | Vulkan 78%, Q8 KV, doar text | 4K",
+  "operation": {
+    "fields": [
+      {
+        "key": "llm.prediction.temperature",
+        "value": 0
+      },
+      {
+        "key": "llm.prediction.topKSampling",
+        "value": 20
+      },
+      {
+        "key": "llm.prediction.repeatPenalty",
+        "value": {
+          "checked": false,
+          "value": 1.0
+        }
+      },
+      {
+        "key": "llm.prediction.llama.presencePenalty",
+        "value": {
+          "checked": false,
+          "value": 0.0
+        }
+      },
+      {
+        "key": "llm.prediction.topPSampling",
+        "value": {
+          "checked": true,
+          "value": 0.95
+        }
+      },
+      {
+        "key": "llm.prediction.minPSampling",
+        "value": {
+          "checked": false,
+          "value": 0.05
+        }
+      },
+      {
+        "key": "llm.prediction.maxPredictedTokens",
+        "value": {
+          "checked": false,
+          "value": 8192
+        }
+      },
+      {
+        "key": "llm.prediction.contextOverflowPolicy",
+        "value": "stopAtLimit"
+      },
+      {
+        "key": "llm.prediction.stopStrings",
+        "value": []
+      },
+      {
+        "key": "llm.prediction.reasoning.budgetTokens",
+        "value": {
+          "checked": false,
+          "value": 4096
+        }
+      },
+      {
+        "key": "llm.prediction.reasoning.enableThinking",
+        "value": false
+      },
+      {
+        "key": "llm.prediction.llama.cpuThreads",
+        "value": 10
+      }
+    ]
+  },
+  "load": {
+    "fields": [
+      {
+        "key": "llm.load.contextLength",
+        "value": 4096
+      },
+      {
+        "key": "llm.load.llama.autoFit",
+        "value": false
+      },
+      {
+        "key": "llm.load.llama.acceleration.offloadRatio",
+        "value": 0.78
+      },
+      {
+        "key": "llm.load.offloadKVCacheToGpu",
+        "value": true
+      },
+      {
+        "key": "llm.load.llama.cpuThreadPoolSize",
+        "value": 10
+      },
+      {
+        "key": "llm.load.llama.evalBatchSize",
+        "value": 512
+      },
+      {
+        "key": "llm.load.llama.physicalBatchSize",
+        "value": 128
+      },
+      {
+        "key": "llm.load.numParallelSessions",
+        "value": 1
+      },
+      {
+        "key": "llm.load.useUnifiedKvCache",
+        "value": true
+      },
+      {
+        "key": "llm.load.llama.contextCheckpoints",
+        "value": 4
+      },
+      {
+        "key": "llm.load.llama.reasoningBudgetMessage",
+        "value": "Thinking budget reached. Give the answer or next tool call now."
+      },
+      {
+        "key": "llm.load.llama.ropeFrequencyBase",
+        "value": {
+          "checked": false,
+          "value": 10000000
+        }
+      },
+      {
+        "key": "llm.load.llama.ropeFrequencyScale",
+        "value": {
+          "checked": false,
+          "value": 1
+        }
+      },
+      {
+        "key": "llm.load.llama.flashAttention",
+        "value": true
+      },
+      {
+        "key": "llm.load.llama.kCacheQuantizationType",
+        "value": {
+          "checked": true,
+          "value": "q8_0"
+        }
+      },
+      {
+        "key": "llm.load.llama.vCacheQuantizationType",
+        "value": {
+          "checked": true,
+          "value": "q8_0"
+        }
+      },
+      {
+        "key": "llm.load.llama.tryMmap",
+        "value": true
+      },
+      {
+        "key": "llm.load.llama.keepModelInMemory",
+        "value": false
+      },
+      {
+        "key": "llm.load.seed",
+        "value": {
+          "checked": false,
+          "value": -1
+        }
+      },
+      {
+        "key": "llm.load.numExperts",
+        "value": 8
+      },
+      {
+        "key": "llm.load.numCpuExpertLayersRatio",
+        "value": "off"
+      },
+      {
+        "key": "llm.load.llama.tryDirectIO",
+        "value": false
+      },
+      {
+        "key": "llm.load.lazyMode",
+        "value": "off"
+      },
+      {
+        "key": "llm.load.moeCacheMiB",
+        "value": 0
+      },
+      {
+        "key": "llm.load.speculativeDecoding.draftMtp",
+        "value": false
+      },
+      {
+        "key": "llm.load.speculativeDecoding.draftMtpSidecar",
+        "value": false
+      },
+      {
+        "key": "llm.load.speculativeDecoding.draftSimple",
+        "value": false
+      },
+      {
+        "key": "llm.load.llama.argumentsOverride",
+        "value": {
+          "enabled": true,
+          "disabledParameters": [
+            "--mmproj"
+          ],
+          "overrideParameters": [],
+          "excludeAllConfig": false
+        }
+      }
+    ]
+  }
+}

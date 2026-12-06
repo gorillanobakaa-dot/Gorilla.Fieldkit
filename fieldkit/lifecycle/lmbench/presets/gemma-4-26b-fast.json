@@ -1,0 +1,84 @@
+{
+ "identifier": "@local:fieldkit-gemma-4-26b-fast",
+ "importedTimeStamp": 0,
+ "load": {
+  "fields": [
+   {
+    "key": "llm.load.contextLength",
+    "value": 4096
+   },
+   {
+    "key": "llm.load.llama.autoFit",
+    "value": false
+   },
+   {
+    "key": "llm.load.llama.acceleration.offloadRatio",
+    "value": 0.78
+   },
+   {
+    "key": "llm.load.offloadKVCacheToGpu",
+    "value": true
+   },
+   {
+    "key": "llm.load.llama.cpuThreadPoolSize",
+    "value": 10
+   },
+   {
+    "key": "llm.load.llama.evalBatchSize",
+    "value": 512
+   },
+   {
+    "key": "llm.load.llama.physicalBatchSize",
+    "value": 128
+   },
+   {
+    "key": "llm.load.numParallelSessions",
+    "value": 1
+   },
+   {
+    "key": "llm.load.llama.tryMmap",
+    "value": true
+   },
+   {
+    "key": "llm.load.llama.keepModelInMemory",
+    "value": false
+   },
+   {
+    "key": "llm.load.speculativeDecoding.draftMtp",
+    "value": false
+   },
+   {
+    "key": "llm.load.speculativeDecoding.draftSimple",
+    "value": false
+   },
+   {
+    "key": "llm.load.llama.argumentsOverride",
+    "value": {
+     "disabledParameters": [
+      "--mmproj"
+     ],
+     "enabled": true,
+     "excludeAllConfig": false,
+     "overrideParameters": []
+    }
+   }
+  ]
+ },
+ "name": "Gemma 4 26B A4B IT Q4_K_M - fastest measured, context 4096, 11.1 tokens/s",
+ "operation": {
+  "fields": [
+   {
+    "key": "llm.prediction.temperature",
+    "value": 0
+   },
+   {
+    "key": "llm.prediction.llama.cpuThreads",
+    "value": 10
+   },
+   {
+    "key": "llm.prediction.reasoning.enableThinking",
+    "value": false
+   }
+  ]
+ }
+}

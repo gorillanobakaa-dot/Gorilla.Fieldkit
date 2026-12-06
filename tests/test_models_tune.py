@@ -49,7 +49,12 @@ def test_hybrid_attention_pays_for_fewer_layers():
 
 
 def test_threads_are_the_performance_cores():
-    assert t.pick_threads(host(), R) == 2
+    assert t.pick_threads(host(cpu={"logical": 32, "physical": 24, "performance": 8, "efficiency": 16}), R) == 8
+
+
+def test_too_few_performance_cores_means_all_physical_cores():
+    assert t.pick_threads(host(), R) == 10
+    assert "physical" in t.decide(host(), info())["why"]["threads"]
 
 
 def test_threads_without_core_types_are_all_cores():
@@ -272,7 +277,7 @@ def test_command_end_to_end_on_a_synthetic_gguf(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(t, "probe_host", lambda: host())
     assert t.main(["tune", str(f), "--json"]) == 0
     out = json.loads(capsys.readouterr().out.split("NEXT:")[0])
-    assert out["settings"]["context"] == 32768 and out["settings"]["threads"] == 2 and out["applied"] is False
+    assert out["settings"]["context"] == 32768 and out["settings"]["threads"] == 10 and out["applied"] is False
 
 
 def test_a_gpu_that_shares_system_ram_is_not_offloaded_to_whatever_it_reports():
@@ -300,9 +305,9 @@ def test_a_measured_model_gets_the_measured_settings():
 
 
 def test_another_model_or_another_machine_keeps_the_rules():
-    assert t.decide(host(), info(), name="pub/repo/other")["settings"]["threads"] == 2
+    assert t.decide(host(), info(), name="pub/repo/other")["settings"]["gpu"] == 0
     other = host(gpus=[{"name": "UHD", "vendor": "intel", "vram_gb": 0.0, "free_gb": None, "shared": True}])
-    assert t.decide(other, info(), name=GEMMA)["settings"]["threads"] == 2
+    assert t.decide(other, info(), name=GEMMA)["settings"]["gpu"] == 0
     cores = host(cpu={"model": "x", "logical": 12, "physical": 8, "performance": 4, "efficiency": 4})
     assert t.decide(cores, info(), name=GEMMA)["settings"]["gpu"] == 0
 

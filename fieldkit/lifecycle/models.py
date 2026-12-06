@@ -789,6 +789,9 @@ def main(argv=None):
     if argv[:1] == ["tune"]:                         # P22: host analysis, right load settings, lms load
         from . import tune
         return tune.main(argv)
+    if argv[:1] in (["bench"], ["preset"]):          # measure a local model; LM Studio presets
+        from . import lmbench
+        return lmbench.main(argv)
     if argv[:1] in (["menu"], ["status"], ["ask-choice"], ["remember"]):   # P39: the live four-level menu
         from . import choice
         return choice.main(argv[1:] if argv[0] != "remember" else argv)
@@ -836,6 +839,8 @@ def main(argv=None):
               "models gguf FILE|URL: before loading a local model, dense or MoE and the expected speed (P21)\n"
               "models tune MODEL [--apply]: analyse this machine and the GGUF, pick the load settings, load through lms (P22)\n"
               "              models tune --record MODEL --first-word S --tps N | --report | --host\n"
+              "models bench plan|run [--model KEY]: try load settings in LM Studio, measure them, keep the winner for models tune\n"
+              "models preset list|show|keys|blank|check|make|load: LM Studio presets, with every setting it has\n"
               "models bandwidth [--measure]: this machine's memory bandwidth")
         return 2
     try:

@@ -3,6 +3,8 @@
 goals:
   thermal-monitor: [my computer gets too hot, keep my laptop cool, cpu temperature, the fan is loud, calculatorul se incinge]
   lmstudio-log: [why is my local model slow, lm studio log, modelul local merge greu]
+  models-bench: [test a local model, benchmark a model on my computer, best settings for a local model, testez un model local]
+  models-preset: [lm studio preset, lm studio profile, all lm studio settings, profil lm studio]
   models-menu: [choose an llm, which llm or ai model to use, ce model sa folosesc]
   gorilla-size: [what takes up space, disk is full, biggest folders, ce ocupa loc pe disc]
   gorilla-size-dupes: [find duplicate files, same file twice, fisiere duplicate]

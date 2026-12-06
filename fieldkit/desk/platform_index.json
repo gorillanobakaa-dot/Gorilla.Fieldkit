@@ -2593,6 +2593,17 @@
    "modelcatalog"
   ]
  },
+ "models bench": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "models-bench"
+  ]
+ },
  "models gguf": {
   "platforms": [
    "darwin",
@@ -2613,6 +2624,17 @@
   "why": "",
   "ids": [
    "models-menu"
+  ]
+ },
+ "models preset": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "models-preset"
   ]
  },
  "models remember": {

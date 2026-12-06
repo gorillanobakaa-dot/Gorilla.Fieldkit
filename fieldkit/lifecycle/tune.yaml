@@ -7,6 +7,9 @@ context:
 threads:
   # performance cores only: the efficiency cores slow a memory-bound decode (every thread waits for the slowest)
   use: performance_cores
+  # with fewer performance cores than this, all physical cores. Measured 2026-12-06, 2 performance + 8 efficiency cores, Gemma 4
+  # 26B without the GPU: 4.7 tokens/s on 2 threads, 6.4 on 8 and on 10. Not measured on other processors: `models bench run`.
+  min_performance: 4
   fallback: physical_cores
 gpu:
   min_vram_gb: 2.0        # below this an integrated GPU is not worth offloading to

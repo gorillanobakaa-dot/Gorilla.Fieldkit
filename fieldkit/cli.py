@@ -2025,8 +2025,9 @@ def build_parser():
                        ("models", "the cost guard's ledger: expensive model starts and refusals per device and day "
                                   "(models report); models gguf FILE|URL: dense or MoE, active parameters and the expected "
                                   "tokens/s on this machine before a local model is loaded; models tune MODEL [--apply]: "
-                                  "the load settings that suit this host, loaded through lms "
-                                  "(fieldkit/lifecycle/models.py, gguf.py, tune.py)"),
+                                  "the load settings that suit this host, loaded through lms; models bench run: measure "
+                                  "them; models preset: LM Studio presets "
+                                  "(fieldkit/lifecycle/models.py, gguf.py, tune.py, lmbench/)"),
                        ("task", "start a job from a brief with no click: headless autopilot here, the peer's link "
                                 "listener with --on; status, report (fieldkit/lifecycle)"),
                        ("keeper", "work never waits for a model turn: a timer-run pass updates BEHIND PRs, starts one fix job for "
