@@ -757,6 +757,18 @@ def _permanence(call):
         return None
 
 
+def _fanout(call):
+    """send_message to a third different session in 15 minutes is refused: read them with `fieldkit roundup` instead
+    (fieldkit/lifecycle/roundup.py, I-51). Only send_message loads it (hook speed). Fails open."""
+    if not str(call.get("tool_name") or "").endswith("send_message"):
+        return None
+    try:
+        from ..lifecycle import roundup
+        return roundup.fanout_refusal(call)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _sitrep(call):
     """archive_session is refused until the session showed a checked sitrep (fieldkit/lifecycle/sitrepgate.py, owner
     2026-11-25). Only archive_session loads it (hook speed). Fails CLOSED."""
@@ -854,7 +866,7 @@ def verdict(call):
     if deny:
         return deny
     stop = (_no_card(call) or _model_guard(call) or _nested(call) or _permanence(call) or _retire(call)
-            or _sitrep(call) or _rotate_stop(call) or _breaker(call))
+            or _fanout(call) or _sitrep(call) or _rotate_stop(call) or _breaker(call))
     if stop:
         return _deny(stop)
     tool = (call.get("tool_name") or "").lower()

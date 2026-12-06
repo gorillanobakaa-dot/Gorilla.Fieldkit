@@ -7366,6 +7366,26 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Plan R3, 2026-10-28: 58 of 75 sessions ($703) left no Board row with their id. A row counts when a PLAN.md table line names the session id's first 8 characters, or the job or task id in its first message (fieldkit task report rows). Claude Code transcripts on this computer; the other computer through fieldkit friction (kind board, over the cable) and fieldkit sessions sweep there. The Zero handover writes the old Zero's row (zero/net.py _board_row_of). Append-only to PLAN.md; appends a row only when none names the session."
 
+- id: roundup
+  title: "Roundup of open desktop sessions without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)"
+  harness: core
+  entry: [python, -m, fieldkit, roundup]
+  path: ${FIELDKIT}/fieldkit/lifecycle/roundup.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [sitreps, handover, retire], help: "sitreps: read all open sessions; handover: write the briefs; retire: list the ones ready to archive"}
+    - {name: all, flag: --all, type: flag, required: false, help: "sitreps: include archived sessions"}
+    - {name: out, flag: --out, type: str, required: false, help: "handover: the folder for the briefs (default state/roundup/<time>)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "retire: no handover folder yet", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-roundup-linux, windows: e2e-roundup-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_roundup.py"]
+  skill: skills/fieldkit-sitrep/SKILL.md
+  notes: "Owner 2026-12-06: a coordinator messaged nine sessions for sitreps; each re-read its full context and the 5-hour limit lost 20% (idle sessions cost nothing, waking them does). Reads desktop.sessions() records and the transcripts under ~/.claude/projects; sends nothing and writes only under state/roundup/. Archiving stays with archive_session behind the sitrep, permanence and nested gates."
+
 - id: task
   title: "Headless tasking - start a job from a brief file with no click on any coding agent (antigravity, agy, codex, gorilla-opencode, claude) with a specific model and thinking level (or prompts 'WHICH CODING AGENT, WHICH MODEL WITH WHICH REASONING LEVEL WOULD YOU LIKE TO START?' if unspecified); enforces per-agent quota guards"
   harness: core
