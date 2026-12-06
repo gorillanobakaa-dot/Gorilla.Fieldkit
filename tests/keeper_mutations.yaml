@@ -61,3 +61,5 @@
   swap: ["        st[\"ticked\"], st[\"open\"] = now, bool(open_)", "        pass"]
 - file: fieldkit/tokens/rotate.py
   swap: ["        text = chr(10).join(x for x in (text, keeper.hook_tick(now)) if x)", "        pass"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["                if not p.timer_state():", "                if False:"]

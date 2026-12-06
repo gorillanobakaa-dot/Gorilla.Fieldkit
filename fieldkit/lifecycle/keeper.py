@@ -786,6 +786,13 @@ def tick(p=None, cfg=None, now=None, dry=False):
         if not open_ and not gh_err:
             timer = p.timer_off()
             ctx["actions"].append(_act("timer", "off", f"nothing open: timer {timer}"))
+        elif open_:
+            # the tick that found nothing open removed the timer; a tick from a session hook that finds new work puts it
+            # back, else the loop stops when that session goes quiet (2026-12-06: timer OFF, PRs BEHIND for hours)
+            with contextlib.suppress(Exception):
+                if not p.timer_state():
+                    timer = p.timer_on()
+                    ctx["actions"].append(_act("timer", "on", f"open work and no timer: timer {timer}"))
         save_state(st)
         journal(p, ctx["actions"], now)
         if gh_err:
