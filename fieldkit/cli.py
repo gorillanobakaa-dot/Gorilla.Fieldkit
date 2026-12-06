@@ -1908,6 +1908,9 @@ def build_parser():
     ag.set_defaults(fn=cmd_agents)
     from .tidy.cli import configure as configure_tidy
     configure_tidy(sub.add_parser("tidy", help="prove and reconcile repository drift"))
+    fi = sub.add_parser("find", add_help=False,
+                        help="say what you want to do, in your own words, and see what Fieldkit has for it (files: size find)")
+    fi.add_argument("args", nargs=argparse.REMAINDER)
     au = sub.add_parser("audit", add_help=False,
                         help="every audit: requests, ci, claims, supervisor, slate, tokens; and gorilla-audit (md, sessions, deps, "
                              "folder and Git audits; same as the short `ga` (fieldkit audit --help)")
@@ -3380,6 +3383,9 @@ def main(argv=None):
     if args[:1] == ["tidy"]:
         from .tidy import cli as tidy
         return tidy.main(args[1:])
+    if args[:1] == ["find"]:                          # every word after it is the person's own: no option parsing here
+        from .desk import finder
+        return finder.main(args[1:])
     if args[:1] == ["audit"]:                         # gorilla-audit has its own parser: every argument goes to it
         from . import auditall
         return auditall.main(args[1:])
