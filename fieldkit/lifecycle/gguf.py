@@ -282,6 +282,18 @@ def estimate_tps(bytes_per_token, gbps):
     return gbps * 1e9 / bytes_per_token
 
 
+def kv_heads_total(kv, arch):
+    """The KV heads of every layer whose cache grows with the context, added up, when the file lists them per layer; else
+    None. A layer with 0 heads has no cache, and a sliding-window layer keeps only its window."""
+    heads = kv.get(f"{arch}.attention.head_count_kv")
+    if not isinstance(heads, (list, tuple)) or not heads:
+        return None
+    window = kv.get(f"{arch}.attention.sliding_window_pattern")
+    if not isinstance(window, (list, tuple)) or len(window) != len(heads):
+        window = [False] * len(heads)
+    return sum(int(h) for h, w in zip(heads, window) if not w) or None
+
+
 def analyze(hdr, gbps=None):
     kv, ts = hdr["kv"], hdr["tensors"]
     cls = classify(kv, ts)
@@ -299,7 +311,7 @@ def analyze(hdr, gbps=None):
         "tensor_types": types, "tensors": len(ts),
         "bits_per_weight": round(sz["tensor_bytes"] * 8 / sz["total_params"], 2) if sz["total_params"] else None,
         "heads_kv": _kv_int(kv, f"{arch}.attention.head_count_kv"), "heads": _kv_int(kv, f"{arch}.attention.head_count"),
-        "key_length": _kv_int(kv, f"{arch}.attention.key_length"),
+        "kv_heads_total": kv_heads_total(kv, arch), "key_length": _kv_int(kv, f"{arch}.attention.key_length"),
         "attention_interval": _kv_int(kv, f"{arch}.full_attention_interval"),
         "mtp_tensors": sum(1 for t in ts if is_mtp_tensor(t["name"])),
         "vision_file": arch == "clip" or any(k.startswith("clip.vision") for k in kv),
