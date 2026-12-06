@@ -263,6 +263,16 @@ def _own_reds(run, repo, branch, pr, runs, base, runner=None):
     return len(strikes.load()["strikes"].get(branch, {}).get("rounds", []))
 
 
+def _waiting_rows(run, repo):
+    """Open PR rows (best effort: any gh trouble -> [])."""
+    try:
+        ok, out, _ = _gh(run, repo, "pr", "list", "--state", "open", "--limit", "100", "--json",
+                         "number,isDraft,autoMergeRequest,headRefName,mergeStateStatus")
+        rows = json.loads(out or "[]") if ok else []
+        return [r for r in rows if isinstance(r, dict)]
+    except Exception:
+        return []
+
 def _waiting_prs(run, repo):
     """Open PRs with auto-merge on (best effort: any gh trouble -> 0, the hint is only a hint)."""
     try:
@@ -332,7 +342,11 @@ def unrequired(run, repo, base):
     return [c for c in wanted if c not in have], ""
 
 
-def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=None, inbox=_inbox_add,
+def _batch_start(repo):
+    from . import batchwatch
+    return batchwatch.start(repo)
+
+def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=None, inbox=_inbox_add, batch_start=None,
          counter=None):
     """push, then the branch's PR (found or created), then auto-merge on for the pushed commit. The push stands whatever
     gh says. Exit 3 for PARKED (2+ commits of the branch red on CI): no auto-merge, a note in the owner's inbox."""
@@ -422,10 +436,24 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     if not ok:
         return fail("gh pr merge --auto", err)
     nxt = f"GitHub merges {pr['url']} when both checks pass on {sha[:12]}; nothing more to do"
-    waiting = _waiting_prs(run, repo)
-    if waiting >= 2:                                    # P9: many PRs wait on a serial merge: one batch is the way
+    rows = _waiting_rows(run, repo)
+    waiting = sum(1 for r in rows if r.get("autoMergeRequest") and not r.get("isDraft"))
+    if waiting >= 2:                                    # many PRs wait on a serial merge: one batch is the way, and it starts itself
         nxt += (f". {waiting} PRs wait with auto-merge on; each merge makes the others BEHIND: "
                 f"`fieldkit ship batch run` joins them into one branch, one CI, one merge")
+        starter = batch_start if batch_start is not None else (_batch_start if run is fkproc.run else None)
+        if starter:                                     # the same decision as the keeper rule; the mandate door is ship push inside the batch
+            try:
+                from . import batchwatch, strikes
+                d = batchwatch.decide(rows, parked=strikes.parked_for, eager=True)
+                if d["action"] == "run":
+                    r = starter(repo)
+                    nxt += (f". STARTED by itself: `fieldkit ship batch run` (pid {r.get('pid')}); `fieldkit ship batch status` shows it"
+                            if r.get("ok") else f". Batch NOT started ({r.get('error')}): run `fieldkit ship batch run`")
+                else:
+                    nxt += f". Batch not started: {d['why']}"
+            except Exception:  # noqa: BLE001 - the hint above still stands
+                pass
     return dict(rep, ok=True, auto=True, said=f"{st.get('said', 'pushed')}; {pr['url']} auto-merge on", next=nxt)
 
 
