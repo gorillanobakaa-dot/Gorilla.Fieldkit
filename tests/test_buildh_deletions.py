@@ -4,7 +4,16 @@
   - the manifest is owned by export: rewritten from the record, removed when nothing is deleted any more"""
 import subprocess
 
+import pytest
+
 from fieldkit.buildh import export, task
+
+
+@pytest.fixture(autouse=True)
+def _own_state(tmp_path, monkeypatch):
+    # export keeps STATE/<task>/exported-deletions.json; two tests use task "t", so two xdist workers on the one real
+    # state folder replaced each other's record and the manifest stayed (PR 845, Windows shard 8, 2026-12-06)
+    monkeypatch.setattr(task, "STATE", tmp_path / "state")
 
 
 def _git(w, *a):
