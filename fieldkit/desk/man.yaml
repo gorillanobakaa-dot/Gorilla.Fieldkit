@@ -22,6 +22,71 @@ pages:
       next: fieldkit audit doctor
     see:
     - fieldkit ciaudit
+  slate:
+    examples:
+    - args:
+      - slate
+      - --show
+      out: 'slate = every folder where agents left scripts: counts and full paths on one screen (full command: fieldkit
+        capture slate)'
+    errors:
+    - when: 'slate: no folder N'
+      next: fk slate
+    see:
+    - fk slate-wipe
+    - fk lesson-start
+  slate-wipe:
+    examples:
+    - args:
+      - slate-wipe
+      - --show
+      out: 'slate-wipe = preview, then (with --apply, you type WIPE) move agents'' scratch to the Recycle Bin (full
+        command: fieldkit capture slate --wipe)'
+    errors:
+    - when: 'REFUSED: the wipe is the owner''s: run it yourself at a PowerShell prompt (an agent is refused)'
+      next: fk slate-wipe
+    see:
+    - fk slate
+    - fk lesson-start
+  lesson-start:
+    examples:
+    - args:
+      - lesson-start
+      - my-project
+      - teach the build
+      - --show
+      out: 'lesson-start = start recording a lesson after the slate is clean (full command: fieldkit capture start
+        --project my-project --lesson ''teach the build'')'
+    errors:
+    - when: 'capture start: --project NAME and --lesson WHY are required'
+      next: fk man lesson-start
+    see:
+    - fk lesson-state
+    - fk lesson-stop
+  lesson-stop:
+    examples:
+    - args:
+      - lesson-stop
+      - --show
+      out: 'lesson-stop = stop the lesson and distill what was recorded (full command: fieldkit capture off --distill)'
+    errors:
+    - when: no lesson is recording
+      next: fk lesson-state
+    see:
+    - fk lesson-state
+    - fk slate
+  lesson-state:
+    examples:
+    - args:
+      - lesson-state
+      - --show
+      out: 'lesson-state = is a lesson recording, for which lesson, until when (full command: fieldkit capture state)'
+    errors:
+    - when: the lesson has expired
+      next: fk man lesson-start
+    see:
+    - fk lesson-start
+    - fk lesson-stop
   push:
     folder: the worktree of the branch you want to send
     examples:

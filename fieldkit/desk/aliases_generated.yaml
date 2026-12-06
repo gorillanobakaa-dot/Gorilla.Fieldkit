@@ -215,14 +215,11 @@ aliases:
   capture-find: {does: find capture entries by words, run: capture find}
   capture-hook: {does: 'run hook in capture: zero-loss capture of what agents make and run', run: capture hook}
   capture-ledger: {does: 'run ledger in capture: every item and its state', run: capture ledger}
-  capture-off: {does: 'run off in capture: hooks out, periodic scan disabled', run: capture off}
   capture-on: {does: capture only while teaching one lesson, run: capture on}
   capture-project: {does: 'run project in capture: firefox | kernel | opencode', run: capture project}
   capture-requests: {does: 'run requests in capture: how much of the noisy `problem` the clean `request` recovers', run: capture requests}
   capture-scan: {does: scan for capture findings, run: capture scan}
   capture-self-test: {does: test that capture itself works, run: capture self-test}
-  capture-start: {does: start capture, run: capture start}
-  capture-state: {does: 'run state in capture: on / off / expired, the lesson, hooks and schedule found', run: capture state}
   capture-status: {does: show the current state of capture, run: capture status}
   capture-verify: {does: check that capture really holds, run: capture verify}
   capture-weaktest: {does: 'run weaktest in capture: P18 stage 6', run: capture weaktest}

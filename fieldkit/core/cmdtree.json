@@ -892,6 +892,18 @@
      "open": false,
      "v": {}
     },
+    "slate": {
+     "c": [],
+     "f": {
+      "--apply": 0,
+      "--help": 0,
+      "--json": 0,
+      "--wipe": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "start": {
      "c": [],
      "f": {

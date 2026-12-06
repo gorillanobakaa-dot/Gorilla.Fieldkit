@@ -1637,6 +1637,16 @@
    "harness-opencode"
   ]
  },
+ "capture slate": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "capture-slate"
+  ]
+ },
  "ci": {
   "platforms": [
    "darwin",
