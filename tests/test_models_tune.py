@@ -283,3 +283,48 @@ def test_a_gpu_that_shares_system_ram_is_not_offloaded_to_whatever_it_reports():
 def test_battery_is_warned_about_and_mains_is_not():
     assert any("battery" in w for w in t.decide(dict(host(), on_battery=True), info())["warnings"])
     assert not any("battery" in w for w in t.decide(dict(host(), on_battery=False), info())["warnings"])
+
+
+# ---- what a benchmark found goes before the rules ------------------------------------------------------------------------
+
+GEMMA = "lmstudio-community/gemma-4-26B-A4B-it-GGUF/gemma-4-26B-A4B-it-Q4_K_M"
+
+
+def test_a_measured_model_gets_the_measured_settings():
+    p = t.decide(host(), info(mtp_tensors=3), name=GEMMA)
+    s = p["settings"]
+    assert (s["gpu"], s["threads"], s["mtp"]) == (0.78, 10, False) and "11.1 tokens/s" in p["why"]["gpu"]
+    load = {f["key"]: f["value"] for f in t.default_fields(s, R)["load"]["fields"]}
+    assert load["llm.load.llama.physicalBatchSize"] == 128 and load["llm.load.offloadKVCacheToGpu"] is True
+    assert s["expected_ram_gb"] >= 28                    # an integrated GPU's share is system RAM
+
+
+def test_another_model_or_another_machine_keeps_the_rules():
+    assert t.decide(host(), info(), name="pub/repo/other")["settings"]["threads"] == 2
+    other = host(gpus=[{"name": "UHD", "vendor": "intel", "vram_gb": 0.0, "free_gb": None, "shared": True}])
+    assert t.decide(other, info(), name=GEMMA)["settings"]["threads"] == 2
+    cores = host(cpu={"model": "x", "logical": 12, "physical": 8, "performance": 4, "efficiency": 4})
+    assert t.decide(cores, info(), name=GEMMA)["settings"]["gpu"] == 0
+
+
+def test_the_measured_gpu_share_needs_free_ram_and_a_context_near_the_measured_one():
+    p = t.decide(host(ram_free_gb=42.9), info(), name=GEMMA)
+    assert p["settings"]["gpu"] == 0 and p["settings"]["threads"] == 10 and "43 GB free" in p["why"]["gpu"]
+    assert t.decide(host(ram_free_gb=43.0), info(), name=GEMMA)["settings"]["gpu"] == 0.78
+    p = t.decide(host(), info(tensor_bytes=2 ** 30), wanted_ctx=65536, name=GEMMA)
+    assert p["settings"]["context"] == 65536 and p["settings"]["gpu"] == 0 and "not used above" in p["why"]["gpu"]
+
+
+def test_a_model_that_was_faster_without_the_gpu_stays_without_it():
+    p = t.decide(host(), info(), name="x/LFM2.5-24B-A2B-QAD-Q2_K_L")
+    assert p["settings"]["gpu"] == 0 and p["settings"]["threads"] == 8 and "slower" in p["why"]["gpu"]
+
+
+def test_heads_listed_per_layer_count_only_the_layers_whose_cache_grows():
+    """Gemma 4 and LFM2.5 list them: counted as every head of every layer, a 32k context was cut to 7k and 21k."""
+    from fieldkit.lifecycle import gguf
+    a = "x.attention."
+    assert gguf.kv_heads_total({a + "head_count_kv": [8, 8, 2], a + "sliding_window_pattern": [True, True, False]}, "x") == 2
+    assert gguf.kv_heads_total({a + "head_count_kv": [0, 0, 8, 0]}, "x") == 8
+    assert gguf.kv_heads_total({a + "head_count_kv": 4}, "x") is None
+    assert t.kv_bytes_per_token(info(kv_heads_total=10, key_length=512)) == 2 * 10 * 512 * 2

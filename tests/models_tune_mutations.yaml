@@ -55,3 +55,13 @@
   - '    if base in ps0.lower() or model_key.lower() in ps0.lower():'
   - '    if False:'
   why: a model lms ps already lists is never loaded a second time
+- file: fieldkit/lifecycle/tune.py
+  swap:
+  - '    elif row["gpu"] and host["ram_free_gb"] < need:'
+  - '    elif False:'
+  why: the measured GPU share is not used when it would leave too little RAM
+- file: fieldkit/lifecycle/tune.py
+  swap:
+  - '    if row["gpu"] and s["context"] > m["up_to_context"]:'
+  - '    if False:'
+  why: the measured GPU share is not used at a context far from the measured one
