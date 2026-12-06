@@ -55,7 +55,17 @@ MIN_SHOT = 10_000
 
 
 def release_file(project):
-    return settings.ROOT / "local" / "releases" / f"{project}.yaml"
+    """local/ is git-ignored, so a worktree has none: fall back to the main checkout's release file."""
+    here = settings.ROOT / "local" / "releases" / f"{project}.yaml"
+    if here.is_file():
+        return here
+    try:
+        common = fkproc.run(["git", "-C", str(settings.ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return here
+    main = Path(common).parent / "local" / "releases" / f"{project}.yaml" if common else here
+    return main if main.is_file() else here
 
 
 def _fill(value, d):

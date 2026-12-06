@@ -25,10 +25,21 @@ def call(repo, args, timeout=120, allowed=(0,), **kwargs):
     return result.stdout
 
 
+def _main_checkouts(root):
+    """A worktree has no rust/ build of its own: emerge builds in the main checkout, the parent of the git common dir."""
+    try:
+        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root,
+                                capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    main = Path(common).parent if common else root
+    return [] if main == root else [main / "rust/gorilla-tidy/target/release"]
+
+
 def binary():
     name = "gorilla-tidy.exe" if os.name == "nt" else "gorilla-tidy"
     root = Path(__file__).resolve().parents[2]
-    folders = [root / "rust/gorilla-tidy/target/release", Path.home() / ".local/bin"]
+    folders = [root / "rust/gorilla-tidy/target/release", *_main_checkouts(root), Path.home() / ".local/bin"]
     if os.environ.get("LOCALAPPDATA"):
         folders.append(Path(os.environ["LOCALAPPDATA"]) / "Fieldkit/bin")
     for folder in folders:
