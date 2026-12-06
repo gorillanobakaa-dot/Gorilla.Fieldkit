@@ -824,8 +824,9 @@ def hook_tick(now=None, spawn=None, port=None):
        so the loop runs with no timer and no agent deciding.
     2. WATCHDOG: last tick >= DEAD_S ago while the last tick saw open work: the timer is restarted (install) once per
        DEAD_S, and the returned line is loud. -> a line for the session, or ''. Never raises."""
-    if os.environ.get("FIELDKIT_KEEPER_HOOK") == "off" or os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get("FIELDKIT_JOB_DIR"):
-        return ""
+    flag = os.environ.get("FIELDKIT_KEEPER_HOOK")
+    if flag == "off" or os.environ.get("FIELDKIT_JOB_DIR") or (os.environ.get("PYTEST_CURRENT_TEST") and flag != "on"):
+        return ""                                        # inside pytest only a test that sets FIELDKIT_KEEPER_HOOK=on runs it
     try:
         now = time.time() if now is None else now
         st = load_state()

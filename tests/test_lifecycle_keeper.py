@@ -431,8 +431,8 @@ def test_push_auto_decision_is_eager_but_still_refuses_a_running_batch(benv):
 # ---- the loop that cannot die: hook-driven due tick and the watchdog ------------------------------------------------------
 @pytest.fixture
 def hook_env(benv, monkeypatch):
-    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)     # hook_tick stands down inside pytest unless a test lifts it
-    monkeypatch.delenv("FIELDKIT_KEEPER_HOOK", raising=False)
+    monkeypatch.setenv("FIELDKIT_KEEPER_HOOK", "on")             # hook_tick stands down inside pytest unless a test says "on"
+                                                                 # (pytest sets PYTEST_CURRENT_TEST again for every phase: deleting it does not hold)
     monkeypatch.delenv("FIELDKIT_JOB_DIR", raising=False)
     return benv
 
