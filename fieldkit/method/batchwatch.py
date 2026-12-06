@@ -66,14 +66,15 @@ def inflight(prs, now=None, alive=None):
     return ""
 
 
-def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False):
+def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, green=None):
+    """green(head sha) -> bool: count only the PRs `batch collect` would take (it refuses a red or pending one)."""
     now = time.time() if now is None else now
-    wait = waiting_of(prs, parked)
+    wait = [p for p in waiting_of(prs, parked) if green is None or green(p.get("headRefOid"))]
     nums = sorted(p["number"] for p in wait)
     behind = sorted(p["number"] for p in wait if p.get("mergeStateStatus") == "BEHIND")
     rep = {"waiting": nums, "behind": behind}
     if len(wait) < 2:
-        return dict(rep, action="none", why=f"{len(wait)} PR(s) wait with auto-merge on: nothing to join")
+        return dict(rep, action="none", why=f"{len(wait)} {'' if green is None else 'green '}PR(s) wait with auto-merge on: nothing to join")
     if not behind and not eager:
         return dict(rep, action="none", why="none of them is BEHIND main yet")
     busy = inflight(prs, now, alive)

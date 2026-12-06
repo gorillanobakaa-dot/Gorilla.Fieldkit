@@ -63,3 +63,7 @@
   swap: ["        text = chr(10).join(x for x in (text, keeper.hook_tick(now)) if x)", "        pass"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["                if not p.timer_state():", "                if False:"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["alive=alive, green=lambda sha: ctx[\"ci\"](sha)[0] == \"green\")", "alive=alive)"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: [" if x[\"number\"] in d[\"waiting\"])", ")"]

@@ -381,6 +381,23 @@ def test_same_set_of_heads_is_not_started_again_within_the_cooldown(benv):
     assert benv.batches == [1, 1]
 
 
+def test_one_green_pr_among_red_and_pending_ones_is_updated_alone_not_held_for_a_batch(benv):
+    """2026-12-06, PRs 849 (red), 850 (green, BEHIND), 851 (pending): a batch of one was started, did nothing, and held 850."""
+    benv.pr_list = [pr(849, "a1", state="BEHIND"), pr(850, "b1", state="BEHIND"), pr(851, "c1", state="BEHIND")]
+    benv.ci = {"a1": ("red", ""), "b1": ("green", ""), "c1": ("pending", "")}
+    keeper.tick(benv, BCFG, NOW)
+    assert benv.batches == [] and benv.updated == [(850, "b1")]
+
+
+def test_a_pr_turning_green_starts_the_batch_inside_the_cooldown(benv):
+    benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="BEHIND"), pr(846, "c1", state="BEHIND")]
+    benv.ci = {"a1": ("green", ""), "b1": ("green", ""), "c1": ("pending", "")}
+    keeper.tick(benv, BCFG, NOW)
+    benv.ci["c1"] = ("green", "")
+    keeper.tick(benv, BCFG, NOW + 300)
+    assert benv.batches == [1, 1], "same heads, but one more PR can be joined now"
+
+
 def test_parked_branch_never_counts_toward_a_batch(benv):
     benv.pr_list = [pr(840, "a1", "fix/a", state="BEHIND"), pr(845, "b1", "fix/b", state="BEHIND")]
     benv.ci = {"a1": ("green", ""), "b1": ("green", "")}
@@ -408,6 +425,7 @@ def test_stuck_run_is_rerun_once_per_head(benv):
 
 def test_dry_run_says_what_the_batch_rule_would_do(benv):
     benv.pr_list = [pr(840, "a1", state="BEHIND"), pr(845, "b1", state="CLEAN")]
+    benv.ci = {"a1": ("green", ""), "b1": ("green", "")}
     r = keeper.tick(benv, BCFG, NOW, dry=True)
     assert any("batch_join would RUN" in f for f in r["findings"]) and benv.batches == []
 
