@@ -249,3 +249,11 @@ def test_repository_job_mapping_applies_to_both_protection_sources(tmp_path, mon
     assert ship.unrequired(Gh(rules=linux), ".", "main")[0] == ["build-test-windows"]
     assert ship.unrequired(Gh(rules=linux, classic={"contexts": ["build-test-windows"]}), ".", "main") == ([], "")
     assert ship.unrequired(Gh(), ".", "main")[0] == ["build-test", "build-test-windows"]
+
+
+def test_a_waiting_pr_switches_the_keeper_timer_on_and_a_failed_install_is_said():
+    calls = []
+    r, _ = go(Gh(prs=[{"number": 7, "url": URL}]), timer_start=lambda: calls.append(1) or "installed")
+    assert r["ok"] and calls == [1] and "Keeper timer NOT on" not in r["next"]
+    r, _ = go(Gh(prs=[{"number": 7, "url": URL}]), timer_start=lambda: "ERROR OSError: no schtasks")
+    assert r["ok"] and r["auto"] and "Keeper timer NOT on" in r["next"] and "fieldkit keeper install" in r["next"]

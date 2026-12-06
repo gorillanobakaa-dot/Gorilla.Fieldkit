@@ -346,8 +346,14 @@ def _batch_start(repo):
     from . import batchwatch
     return batchwatch.start(repo)
 
+
+def _timer_start():
+    from ..lifecycle import keeper
+    return keeper.ensure_timer()
+
+
 def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=None, inbox=_inbox_add, batch_start=None,
-         counter=None):
+         counter=None, timer_start=None):
     """push, then the branch's PR (found or created), then auto-merge on for the pushed commit. The push stands whatever
     gh says. Exit 3 for PARKED (2+ commits of the branch red on CI): no auto-merge, a note in the owner's inbox."""
     st = (pusher or push)(repo, base)
@@ -436,6 +442,14 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     if not ok:
         return fail("gh pr merge --auto", err)
     nxt = f"GitHub merges {pr['url']} when both checks pass on {sha[:12]}; nothing more to do"
+    timer = timer_start if timer_start is not None else (_timer_start if run is fkproc.run else None)
+    if timer:                                           # a PR now waits on GitHub: the keeper timer runs until nothing is open
+        try:
+            said = timer()
+            if str(said).startswith("ERROR"):
+                nxt += f". Keeper timer NOT on ({said}): run `fieldkit keeper install`"
+        except Exception as e:  # noqa: BLE001 - the push and the PR stand
+            nxt += f". Keeper timer NOT on ({type(e).__name__}): run `fieldkit keeper install`"
     rows = _waiting_rows(run, repo)
     waiting = sum(1 for r in rows if r.get("autoMergeRequest") and not r.get("isDraft"))
     if waiting >= 2:                                    # many PRs wait on a serial merge: one batch is the way, and it starts itself
