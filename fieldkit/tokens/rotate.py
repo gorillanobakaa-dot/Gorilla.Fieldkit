@@ -521,6 +521,22 @@ def warn_line(row):
 
 
 def hook_line(call, event, now=None):
+    """The rotation line plus, when PRs have waited BEHIND main over 15 minutes, the exact batch command (never raises)."""
+    text = _hook_line_core(call, event, now)
+    try:                                                 # the keeper loop also runs from every hook (due tick + watchdog)
+        from ..lifecycle import keeper
+        text = chr(10).join(x for x in (text, keeper.hook_tick(now)) if x)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if os.environ.get("FIELDKIT_ROTATE") != "off" and event in ("UserPromptSubmit", "SessionStart"):
+            from ..method import batchwatch
+            text = chr(10).join(x for x in (text, batchwatch.hook_line(now)) if x)
+    except Exception:  # noqa: BLE001
+        pass
+    return text
+
+def _hook_line_core(call, event, now=None):
     """-> text for the session's context, or "". ROTATE: at every prompt and once mid-turn when first crossed;
     WARN: once when first crossed. Inside an autopilot job the budget hook enforces it instead. Never raises."""
     try:
@@ -1043,6 +1059,9 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
             warn = keeper.stop_guard()
             if warn:
                 print(warn, file=sys.stderr)
+            pulse = keeper.hook_tick()                   # a due tick runs from this hook; a dead timer is restarted, loudly
+            if pulse:
+                print(pulse, file=sys.stderr)
             tidy_note = tidy_status_note(call.get("cwd"))
             if tidy_note:
                 print(tidy_note, file=sys.stderr)
