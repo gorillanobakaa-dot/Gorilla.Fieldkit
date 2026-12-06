@@ -144,7 +144,7 @@ def test_a_failed_call_of_the_small_model_session_runs_or_gets_its_own_command(c
         return
     assert out, "the router let through a call it answers"
     for word in EXAMPLES:
-        assert word in call["input"] or word not in why, (word, why)
+        assert word in call["input"] or word not in why.replace(tmp_path.as_posix(), ""), (word, why)   # pytest names its own folder
     if "does not exist" in why:                          # a read of a file this machine does not have
         assert want == "read"
     elif call.get("gives"):
