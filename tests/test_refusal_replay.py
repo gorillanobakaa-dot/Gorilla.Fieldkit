@@ -1,6 +1,10 @@
 """Replay of refused calls from session 646b6edb (findings H1-H5, 2026-12-03): a refusal carries a command built
 from the call, or says in words what to do. It never prints an example as a command."""
+import sys
+from pathlib import Path
+
 import pytest
+import yaml
 
 from fieldkit.autopilot import say, toolrouter as tr
 
@@ -119,3 +123,31 @@ def test_a_search_that_cannot_be_carried_over_gets_words(cmd):
 def test_a_refused_search_tool_keeps_its_inputs(tool, ti, want):
     why = tr.verdict({"tool_name": tool, "tool_input": ti})["hookSpecificOutput"]["permissionDecisionReason"]
     assert why.splitlines()[1].strip() == want
+
+CALLS = yaml.safe_load((Path(__file__).parent / "fixtures" / "replay_small_model.yaml").read_text(encoding="utf-8"))
+
+def test_the_replay_holds_every_failed_call_of_the_session():
+    assert len(CALLS) == 44 and {c["want"] for c in CALLS} == {"runs", "guard", "read", "search", "words"}
+
+@pytest.mark.parametrize("call", CALLS, ids=[f"{i}-{c['want']}" for i, c in enumerate(CALLS, 1)])
+def test_a_failed_call_of_the_small_model_session_runs_or_gets_its_own_command(call, tmp_path):
+    """Plan "Proof: replay test": the call runs, or its answer is built from the same folder and program, or it is words."""
+    key = "command" if call["tool"] == "bash" else "file_path"
+    v = tr.verdict({"tool_name": "Bash" if call["tool"] == "bash" else call["tool"], "tool_input": {key: call["input"]}, "cwd": str(tmp_path)})
+    out = (v or {}).get("hookSpecificOutput") or {}
+    why, new = out.get("permissionDecisionReason") or "", (out.get("updatedInput") or {}).get("command")
+    want = call["want"]
+    if want == "guard" and sys.platform != "win32":
+        want = "runs"                                    # the guard is the Windows laptop's
+    if want == "runs":
+        assert not out, out
+        return
+    assert out, "the router let through a call it answers"
+    for word in EXAMPLES:
+        assert word in call["input"] or word not in why.replace(tmp_path.as_posix(), ""), (word, why)   # pytest names its own folder
+    if "does not exist" in why:                          # a read of a file this machine does not have
+        assert want == "read"
+    elif call.get("gives"):
+        assert (new or why.splitlines()[1].strip()) == call["gives"]
+    else:
+        assert "Do this:" in why and "Copy this" not in why
