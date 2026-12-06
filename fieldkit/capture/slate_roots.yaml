@@ -9,6 +9,7 @@ roots:
   - {agent: Claude Code,         path: "~/.claude/shell-snapshots",          wipe: true}
   - {agent: Gemini CLI,          path: "~/.gemini/tmp",                      wipe: true}
   - {agent: Antigravity,         path: "~/.gemini/antigravity/scratch",      wipe: true}
+  - {agent: Antigravity,         path: "~/.gemini/antigravity/brain/*/scratch", wipe: true}
   - {agent: Kiro,                path: "~/.kiro/crew/scratch",               wipe: true}
   - {agent: Gorilla OpenCode,    path: "~/AppData/Local/gorilla-opencode/tmp",   wipe: true, only: windows}
   - {agent: Gorilla OpenCode,    path: "~/.local/share/gorilla-opencode/tmp",    wipe: true, only: linux}

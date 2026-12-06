@@ -12,6 +12,7 @@ git checkouts with uncommitted changes. Everything else goes to the Recycle Bin,
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -135,21 +136,64 @@ def detail(row):
     return lines, items
 
 
-def _dirty_git(path):
-    """A checkout with uncommitted work, anywhere in the item's first two levels: never recycled."""
-    found = []
-    for base in (Path(path), *[c for c in children(path) if c.is_dir()]):
-        if (base / ".git").exists():
+def _git(path, *args):
+    try:
+        r = subprocess.run(["git", "-C", str(path), *args], capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return 1, ""
+
+
+def _enc(path):
+    """How Claude Code names a session's folder under ~/.claude/projects: every non-alphanumeric becomes '-'."""
+    return re.sub(r"[^A-Za-z0-9]", "-", str(path))
+
+
+def session_folders(hours=48):
+    """Encoded working folders of Claude Code sessions with a transcript touched in the last `hours` (open or just closed)."""
+    home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects"
+    cutoff = time.time() - hours * 3600
+    out = []
+    try:
+        for d in home.iterdir():
             try:
-                r = subprocess.run(["git", "-C", str(base), "status", "--porcelain"], capture_output=True, text=True, timeout=60)
-                if r.returncode or r.stdout.strip():
-                    found.append(str(base))
-            except (OSError, subprocess.SubprocessError):
-                found.append(str(base))
-    return found
+                if d.is_dir() and any(f.stat().st_mtime >= cutoff for f in d.glob("*.jsonl")):
+                    out.append(d.name)
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return out
 
 
-def plan(rows):
+def protect(path, sessions=None):
+    """Why this item must not be wiped: a project of the owner's, not scratch. None = plain scratch."""
+    item = Path(path)
+    enc = _enc(item)
+    for d in (session_folders() if sessions is None else sessions):
+        if d == enc or d.startswith(enc + "-"):
+            return "working folder of a recent session (a Claude Code transcript there is under 48 h old)"
+    if item.is_dir():
+        for base in (item, *[c for c in children(item) if c.is_dir()]):
+            git = base / ".git"
+            if git.is_file():
+                return f"linked git worktree: {base}"
+            if not git.is_dir():
+                continue
+            code, out = _git(base, "status", "--porcelain")
+            if (code or out) and not (base != item and item.name.startswith("fk-all-")):
+                return f"git checkout with uncommitted changes: {base}"
+            if base == item:
+                code, remotes = _git(base, "remote")
+                if remotes:
+                    return f"project clone with a remote ({remotes.split()[0]}): {base}"
+                code, unpushed = _git(base, "log", "--branches", "--not", "--remotes", "-1", "--format=%H")
+                if unpushed:
+                    return f"git repo with commits that exist nowhere else: {base}"
+    return None
+
+
+def plan(rows, sessions=None):
     """-> (go, keep): items to recycle and items kept with the reason."""
     go, keep = [], []
     for r in rows:
@@ -160,15 +204,15 @@ def plan(rows):
             item = {"agent": r["agent"], "path": str(c), **m}
             if time.time() - m["newest"] < RECENT_SECONDS:
                 keep.append({**item, "reason": "touched in the last hour: a session may be using it"})
-            elif dirty := _dirty_git(c):
-                keep.append({**item, "reason": "git checkout with uncommitted changes: " + dirty[0]})
+            elif why := protect(c, sessions):
+                keep.append({**item, "reason": why})
             else:
                 go.append(item)
     return go, keep
 
 
-def wipe(rows, apply, recycle=cleanslate.recycle, real=None):
-    go, keep = plan(rows)
+def wipe(rows, apply, recycle=cleanslate.recycle, real=None, sessions=None):
+    go, keep = plan(rows, sessions)
     out = {"go": go, "keep": keep, "recycled": [], "failed": [], "applied": False}
     if not apply:
         return out
