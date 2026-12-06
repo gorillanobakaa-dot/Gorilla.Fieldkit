@@ -1,5 +1,6 @@
 """Replay of refused calls from session 646b6edb (findings H1-H5, 2026-12-03): a refusal carries a command built
 from the call, or says in words what to do. It never prints an example as a command."""
+import re
 import sys
 from pathlib import Path
 
@@ -143,8 +144,10 @@ def test_a_failed_call_of_the_small_model_session_runs_or_gets_its_own_command(c
         assert not out, out
         return
     assert out, "the router let through a call it answers"
+    # A missing file is answered with close paths that exist: under the temporary folder those are other tests' files.
+    said = re.sub(r"\S*pytest-of-\S*", "", why.replace(tmp_path.as_posix(), ""))
     for word in EXAMPLES:
-        assert word in call["input"] or word not in why.replace(tmp_path.as_posix(), ""), (word, why)   # pytest names its own folder
+        assert word in call["input"] or word not in said, (word, why)
     if "does not exist" in why:                          # a read of a file this machine does not have
         assert want == "read"
     elif call.get("gives"):
