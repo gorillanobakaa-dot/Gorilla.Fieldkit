@@ -23,6 +23,8 @@
                                                  finished / idle desktop sessions with their measured RAM and CPU,
                                                  for the command post to archive; exit 1 when one is to archive;
                                                  a finished one without its Board row says so
+    fieldkit sessions hidden [--stop|--sitrep ID] [--json]   desktop sessions the owner cannot see or stop: why, last
+                                                 words, the exact next step; writes nothing into the app's records
     fieldkit roundup sitreps|handover|retire     read every open session from disk, brief it, list the ones to archive;
                                                  wakes nobody
     fieldkit board check|add [SESSION ... | --missing] [--date D]
@@ -257,6 +259,9 @@ def main(argv=None, prog="fieldkit sessions"):
     if argv[:1] == ["roundup"]:                   # read the open sessions without waking them (I-51)
         from . import roundup
         return roundup.main(argv[1:])
+    if argv[:1] == ["hidden"]:                    # sessions the owner cannot see or stop (lifecycle/hidden.py)
+        from . import hidden
+        return hidden.main(argv[1:])
     if argv[:1] == ["board"]:                     # every finished session leaves its Board row (plan R3)
         from . import board
         return board.main(argv[1:])

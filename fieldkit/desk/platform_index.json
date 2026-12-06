@@ -3687,6 +3687,16 @@
    "sessions"
   ]
  },
+ "sessions hidden": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "sessions-hidden"
+  ]
+ },
  "sessions tag": {
   "platforms": [
    "darwin",

@@ -8662,3 +8662,23 @@ tools:
   headline: "TIDY OK or TIDY N open, followed by NEXT"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
   e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
+- id: sessions-hidden
+  title: "Find hidden desktop sessions (running or waiting with no title, idle Remote Control, no transcript, orphaned) and print the lawful way to close each: the app's stop_session, a checked sitrep for the archive gate, archive_session; writes nothing into the app's records"
+  harness: core
+  entry: [python, -m, fieldkit, sessions, hidden]
+  path: ${FIELDKIT}/fieldkit/lifecycle/hidden.py
+  inputs:
+    - {name: days, flag: --days, type: str, required: false, help: "Remote Control sessions idle longer than this many days are hidden (default 7)"}
+    - {name: visible, flag: --visible, type: str, required: false, help: "JSON list of the ids the app shows (from list_sessions), to test absence from the sidebar"}
+    - {name: stop, flag: --stop, type: flag, required: false, help: "print the app action that interrupts each live hidden session (never signals a process Fieldkit did not start)"}
+    - {name: sitrep, flag: --sitrep, type: str, required: false, help: "write and record a checked report for this hidden session id"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "hidden sessions found", 3: "a sitrep failed its check", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-hidden-linux, windows: e2e-hidden-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hidden.py"]
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Owner 2026-12-06: an untitled Remote Control session was running and needs_input but not in the sidebar, and archive_session refused it (sitrep gate). Reads the app's session records, the claude CLI process list and the transcript tail only; never writes claude-code-sessions (hardlines.py)."

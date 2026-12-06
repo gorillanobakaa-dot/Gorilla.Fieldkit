@@ -305,6 +305,25 @@ def fanout_refusal(call, now=None):
     return None
 
 
+def hidden_rows(source="all"):
+    """The hidden desktop sessions (lifecycle/hidden.py), listed FIRST in the roundup. Never raises."""
+    if source not in ("all", "claude-code"):
+        return []
+    try:
+        from . import hidden
+        return hidden.summary_rows()
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def hidden_section(rows):
+    if not rows:
+        return ""
+    out = [f"# HIDDEN sessions first: {len(rows)} the owner cannot see or stop (fieldkit sessions hidden)", ""]
+    out += [f"- {x['id'][:22]} {x['state']}, idle {x['idle_days']}d: {'; '.join(x['why'])}" for x in rows]
+    return "\n".join(out) + "\n\n"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit roundup", description=__doc__.split("\n\n")[0])
     ap.add_argument("action", choices=["sitreps", "handover", "retire"])
@@ -321,7 +340,11 @@ def main(argv=None):
         pass
     if a.action == "sitreps":
         rows = gather(include_archived=a.all, source=a.source, hours=a.hours)
-        print(json.dumps(rows, indent=1) if a.json else render(rows))
+        hid = hidden_rows(a.source)
+        if a.json:
+            print(json.dumps(rows, indent=1))
+        else:
+            print(hidden_section(hid) + render(rows))
         print(f"NEXT: fieldkit roundup handover   ({len(rows)} sessions read, none woken)")
         return 0
     if a.action == "handover":
