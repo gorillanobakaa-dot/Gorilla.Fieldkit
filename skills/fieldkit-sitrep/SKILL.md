@@ -85,3 +85,10 @@ inference are the ones to argue with, in `rules.yaml`, not in the code.
 `sitrep check` records its result for this session. `archive_session` is refused until a passing report was
 checked after the last code change, in the same turn, and your last chat message shows it (headline or body).
 A later failing check revokes an earlier pass (`fieldkit/lifecycle/sitrepgate.py`, owner 2026-11-25).
+
+## A status of OTHER sessions: read them, never message them
+
+Messaging a session wakes it to re-read its whole context; nine at once cost 20% of the 5-hour limit (owner,
+2026-12-06). Run `python -m fieldkit roundup sitreps` (reads the app's records and transcripts, wakes nobody), then
+`roundup handover` (one brief per session plus FINISHER.md for ONE fresh session), then `roundup retire` (the quiet
+briefed ones, ready to archive). The tool router refuses a send_message to a third session in 15 minutes.

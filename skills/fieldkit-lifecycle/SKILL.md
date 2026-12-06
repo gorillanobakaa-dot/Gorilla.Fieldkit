@@ -119,6 +119,25 @@ FINISHED (no open PR, idle) -> `archive_session ID` (Remote Control on: `set_rem
 IDLE (open PR) -> kept until the PR closes. The command post (Zero in NET.yaml) is never listed.
 `fieldkit hog check` shows one row: "idle agent sessions holding N GB".
 
+## Hidden sessions: the app runs them, the owner cannot see or stop them
+
+```
+fieldkit sessions hidden [--days 7] [--visible FILE] [--json]   list: id, age, state, pid, why, last words, next step
+fieldkit sessions hidden --stop                                  the app action that interrupts each live one
+fieldkit sessions hidden --sitrep ID                             a checked report from the transcript, for the gate
+```
+
+Hidden = not archived and (a) running or needs_input with no title, (b) Remote Control and idle over N days, (c) no
+transcript on disk, (d) nested under an archived or missing parent, (e) absent from the sidebar list you pass with
+`--visible` (ids from `list_sessions`; the sidebar itself is in the app's memory). `fieldkit roundup sitreps` lists
+them first; the prompt hook names a hidden LIVE one once a day. Closing one, lawful only: `stop_session ID` (the
+app's own interrupt; Fieldkit never signals a process it did not start), `set_remote_control` off, `--sitrep ID`
+(records a checked report under state/lifecycle/sitrep/), then `archive_session` once that session shows the report
+as its last message (`send_message` it the report path), or the owner's button. Fieldkit never writes the app's
+session records. The app's Settings -> Code "Archive inactive sessions" (`auto_archive_inactive_days`, account
+setting, now Never) archives quiet sessions by itself but never a running one, so it does not catch a stuck live one;
+it is the owner's to switch on.
+
 ## When your own job is done
 
 `fieldkit sessions protocol` prints the done protocol every brief ends with: tests + mutate + telemetry scan,

@@ -96,6 +96,14 @@ core:
   owner: 2026-10-30
   text: |-
     WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
+- id: ROUNDUP
+  subject: roundup
+  audience: all
+  enforced_by:
+  - fieldkit/lifecycle/roundup.py (sitreps, handover, retire read from disk; the tool router refuses a send_message to a third session in 15 minutes)
+  owner: 2026-12-06
+  text: |-
+    ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
 - id: MODELS
   subject: models
   audience: all

@@ -1,0 +1,91 @@
+"""I-52: the Rust hook client (rust/gorilla-hook) gives exactly the verdicts of the Python hook, on Windows and Linux.
+
+The decision is made once, in Python (the resident server runs toolrouter.hook); Rust is a faster client of that server.
+These tests build the binary through its recipe, replay the whole corpus through both implementations and fail on any
+differing verdict, on any call the server did not answer, and on a route row with no corpus case."""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from fieldkit.autopilot import toolrouter
+from fieldkit.hookd import rustproof, switch
+
+ROOT = Path(__file__).resolve().parents[1]
+EXE = ".exe" if os.name == "nt" else ""
+
+
+@pytest.fixture(scope="module")
+def binary():
+    subprocess.run([sys.executable, "-m", "fieldkit", "emerge", "run", "gorilla-hook", "--only", "build", "--no-fix",
+                    "--local", "--var", f"src={ROOT}", "--var", f"exe={EXE}"], cwd=ROOT, check=True)
+    path = rustproof.binary_path(ROOT)
+    assert path.is_file(), path
+    return path
+
+
+def test_every_route_row_has_a_corpus_case():
+    """A new route in Python must come with a case that it refuses, so the Rust client is proven on it too."""
+    data = json.loads(rustproof.CORPUS.read_text(encoding="utf-8"))
+    missing = []
+    for name, *_ in toolrouter.ROUTES:
+        cases = data["routes"].get(name) or []
+        if not any((toolrouter.route(c, shell="Bash") or {}).get("route") == name for c in cases):
+            missing.append(name)
+    assert not missing, f"add a refused command per route to fieldkit/hookd/proof_corpus.json: {missing}"
+
+
+def test_corpus_has_refusals_and_passes():
+    calls = rustproof.corpus()
+    assert len(calls) > 200
+    with_route = sum(1 for c in calls if c["tool_name"] in rustproof.SHELLS
+                     and toolrouter.route((c["tool_input"] or {}).get("command", ""), shell=c["tool_name"]))
+    assert with_route > 40 and with_route < len(calls) - 40
+
+
+def test_rust_client_and_python_hook_give_the_same_verdicts(binary):
+    rep = rustproof.prove(binary)
+    shown = [(i, c["tool_name"], c["tool_input"], r, g) for i, c, r, g in rep["differing"][:5]]
+    assert not rep["differing"], f"differing verdicts: {shown}"
+    assert rep["warm"] == rep["calls"], "every call must reach the server, or the proof proves the fallback only"
+    assert not rep["fallback_differing"] and rep["fallback_warm"] == 0
+    assert rep["calls"] > 200
+
+
+def test_the_proof_catches_a_client_that_allows_everything(tmp_path, monkeypatch):
+    """The check must be able to fail: a client that passes every call differs on every refused one."""
+    fake = tmp_path / "fake"
+    fake.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(rustproof, "Server", type("S", (), {"__init__": lambda s, *a: None, "__enter__": lambda s: s,
+                                                             "__exit__": lambda s, *a: None}))
+    monkeypatch.setattr(rustproof, "run_rust", lambda b, calls, env, module="": ([[0, "pass"]] * len(calls), len(calls)))
+    rep = rustproof.prove(fake, rustproof.corpus(60), fallback_sample=0)
+    assert rep["differing"], "an allow-everything client must differ from the Python hook"
+    assert all(r[1] == "decision" for _, _, r, _ in rep["differing"])
+
+
+def test_compare_flags_one_flipped_verdict():
+    calls = [{"n": 1}, {"n": 2}]
+    same = [[0, "pass"], [0, "decision", "{}"]]
+    assert rustproof.compare(calls, same, list(same)) == []
+    assert [d[0] for d in rustproof.compare(calls, same, [[0, "pass"], [0, "pass"]])] == [1]
+    with pytest.raises(ValueError):
+        rustproof.compare(calls, same, same[:1])
+
+
+def test_switch_moves_between_python_client_and_rust_client_and_back():
+    m = "fieldkit.autopilot.toolrouter"
+    direct = f'"C:\\py\\pythonw.exe" -m {m} --hook'
+    client, rust = "C:/fk/hookd/client.py", "C:/fk/gorilla-hook.exe"
+    thin = switch.convert(direct, True, client)
+    fast = switch.convert(direct, True, client, rust)
+    assert thin == f'"C:\\py\\pythonw.exe" -S "{client}" {m} --hook'
+    assert fast == f'"{rust}" --python "C:\\py\\pythonw.exe" --client "{client}" {m} --hook'
+    assert switch.convert(fast, True, client, rust) == fast
+    assert switch.convert(fast, True, client) == thin
+    assert switch.convert(thin, True, client, rust) == fast
+    assert switch.convert(fast, False) == direct and switch.convert(thin, False) == direct
+    assert switch.convert("echo hi", True, client, rust) == "echo hi"

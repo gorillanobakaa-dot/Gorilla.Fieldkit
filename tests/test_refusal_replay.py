@@ -27,7 +27,9 @@ def test_no_route_row_falls_back_to_an_invented_argument(row):
 
 def test_a_chained_cargo_check_is_never_answered_with_pytest():
     text = tr.message(tr.HEAVY_GUARD, "cd /tmp/gorilla-web; cargo check 2>&1")
-    assert "No exact command" in text and "fieldkit guard --" in text and "pytest" not in text
+    # F2: the cd stays the working folder, only the heavy statement is wrapped, never an example command
+    assert text.splitlines()[1].strip() == "cd /tmp/gorilla-web; python -m fieldkit guard -- cargo check"
+    assert "pytest" not in text
 
 
 CAT = "python -m fieldkit size find --lines 1: --max-bytes 65536 "

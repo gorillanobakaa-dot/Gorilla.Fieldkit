@@ -37,6 +37,7 @@
     fieldkit release check releases/X.yaml       published == tested, and every claim proven (no --force)
     fieldkit release prove releases/X.yaml       run the tag's tests HERE; record evidence for this platform
     fieldkit mcp                                 the agent interface over MCP (LM Studio, Gorilla OpenCode, Claude)
+    fieldkit mcp-remote inspect|call URL ...     speak MCP to any remote HTTP / SSE server (inspect tools, one-shot call, --dry-run)
     fieldkit cards list [--level L] | show ID    the contract of every tool, with its trust level
     fieldkit readiness [--write-docs]            how much of the collection an agent can rely on
     fieldkit sweep [--run-tests]                 the weekly walk through the scratch folders: what is not in the harness yet
@@ -1763,6 +1764,7 @@ METHODS = {
     "merge-driver": ("mergedriver", "cards and generated indexes merged entry by entry, so two branches adding cards "
                                     "never conflict (check | install)"),
     "mcp-probe": ("mcp_probe", "speak MCP to a server as a client does: handshake, tools and their size, one call"),
+    "mcp-remote": ("mcp_remote", "speak MCP to any remote HTTP/SSE server: inspect tools or run one-shot calls without installing it"),
     "i18n": ("i18n", "translation tables: complete, unique per language, every used string covered; disjoint word lists"),
     "ship": ("ship", "the git side of shipping: status, sync a squash-merged branch (merge -s ours), push, "
                      "merge into main only under a project mandate; never forces"),
@@ -2042,7 +2044,10 @@ def build_parser():
                                    "with tag, OS, address, last seen; `machine reach`: each device of household.yaml by its "
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
                        ("board", "every finished session has its Board row in PLAN.md: check (with / all today), "
-                                 "add from the transcript, no model (fieldkit/lifecycle/board.py)")):
+                                 "add from the transcript, no model (fieldkit/lifecycle/board.py)"),
+                       ("roundup", "read every open desktop session from disk (sitreps), write one brief each plus a "
+                                   "finisher brief (handover), list the ones ready to archive (retire); wakes "
+                                   "nobody, no model (fieldkit/lifecycle/roundup.py)")):
         sub.add_parser(name, add_help=False, help=text).add_argument("args", nargs=argparse.REMAINDER)
     pr = sub.add_parser("prepare", add_help=False,
                         help="before a job starts: find every missing tool and dependency from the requirements table, "
@@ -3515,7 +3520,7 @@ def main(argv=None):
     if args[:1] == ["models"]:                        # the cost guard's ledger (fieldkit/lifecycle/models.py)
         from .lifecycle import models
         return models.main(args[1:])
-    if args[:1] in (["friction"], ["task"], ["sessions"], ["board"]):   # zero friction; every session's Board row
+    if args[:1] in (["friction"], ["task"], ["sessions"], ["board"], ["roundup"]):   # zero friction; every session's Board row
         from . import lifecycle
         return lifecycle.main(args if args[0] != "sessions" else args[1:])
     if args[:1] == ["keeper"]:                        # P9: work never waits for a model turn (lifecycle/keeper.py)

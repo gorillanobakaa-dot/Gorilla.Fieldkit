@@ -71,9 +71,12 @@ def all_py(pkg=None):
 def files_of(group, pkg=None):
     """The group's files (relative POSIX paths), matched against the real tree."""
     rels = all_py(pkg)
+    excludes = group.get("exclude") or []
     out = []
     for pat in group["sources"]:
-        out += [r for r in rels if _match(r, pat) and r not in out]
+        for r in rels:
+            if _match(r, pat) and r not in out and not any(_match(r, ex) for ex in excludes):
+                out.append(r)
     return sorted(out)
 
 

@@ -244,3 +244,35 @@ pages:
       - --show
       out: 'mac-text = the text in a Terminal window on the Mac (full command: fieldkit mac screen-text my-mac --tty
         /dev/ttys001)'
+  mcp-inspect:
+    examples:
+    - args:
+      - mcp-inspect
+      - https://example.org/mcp
+      - --show
+      out: 'mcp-inspect = inspect a remote HTTP MCP server: handshake and list tools (full command: fieldkit mcp-remote
+        inspect https://example.org/mcp)'
+    errors:
+    - when: refusing plain http:// to non-local host
+      next: use https:// or pass --allow-http explicitly
+    see:
+    - fk mcp-call
+    - fieldkit mcp-probe --help
+  mcp-call:
+    examples:
+    - args:
+      - mcp-call
+      - https://example.org/mcp
+      - unlock_application
+      - --arg
+      - unlock_code=demo
+      - --dry-run
+      - --show
+      out: 'mcp-call = call a tool on a remote HTTP MCP server (use --dry-run to preview) (full command: fieldkit
+        mcp-remote call https://example.org/mcp unlock_application --arg unlock_code=demo --dry-run)'
+    errors:
+    - when: tool not found or missing required argument
+      next: fk mcp-inspect URL
+    see:
+    - fk mcp-inspect
+    - fieldkit mcp-probe --help

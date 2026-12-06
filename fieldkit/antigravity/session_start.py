@@ -388,7 +388,9 @@ def _ps_quote(s: str) -> str:
     """Quote a string for PowerShell without literal newlines on the command line."""
     text = str(s).replace("\r\n", "\n").replace("\r", "\n")
     parts = ["'" + part.replace("'", "''") + "'" for part in text.split("\n")]
-    return ' + "`n" + '.join(parts)
+    joined = ' + "`n" + '.join(parts)
+    # comma binds tighter than + in a PowerShell array: parenthesize so a multi-line arg stays ONE element
+    return f"({joined})" if len(parts) > 1 else joined
 
 
 def _window_title(title: str) -> str:
