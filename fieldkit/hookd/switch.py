@@ -1,5 +1,9 @@
-"""python -m fieldkit.hookd.switch on|off|status [--settings FILE]: point Claude Code's tool-call and prompt hooks at
-the thin client, or back to `-m`. Only those two commands change; the file before the change is kept beside it."""
+"""python -m fieldkit.hookd.switch on|off|status|rust|proof [--settings FILE] [--binary PATH]: point Claude Code's
+tool-call and prompt hooks at the thin client, or back to `-m`. Only those two commands change; the file before the
+change is kept beside it.
+  rust   the same hooks through the Rust client (rust/gorilla-hook), only after the proof passes: every call of the
+         corpus gives the same verdict through the Python hook and the Rust client (the Python client stays its fallback)
+  proof  run that proof alone (fieldkit/hookd/rustproof.py); exit 3 on any difference"""
 import json
 import re
 import sys
@@ -10,27 +14,32 @@ from .client import HOOKS
 CLIENT = Path(__file__).resolve().with_name("client.py")
 
 
-def convert(command, on, client=CLIENT):
-    """-> the command for the wanted state; any other command is returned as it is."""
+def convert(command, on, client=CLIENT, rust=None):
+    """-> the command for the wanted state; any other command is returned as it is. `rust`: the path of the Rust client,
+    which then starts the hook (`"RUST" --python "PY" --client "CLIENT" MODULE --hook`); without it the Python client."""
     for module in HOOKS:
         tail = re.escape(module) + r"\s+--hook$"
         direct = re.match(r'^("[^"]+")\s+-m\s+' + tail, command)
         thin = re.match(r'^("[^"]+")\s+-S\s+"[^"]*client\.py"\s+' + tail, command)
-        if on and (direct or thin):
-            return f'{(direct or thin)[1]} -S "{client}" {module} --hook'
-        if not on and thin:
-            return f"{thin[1]} -m {module} --hook"
+        fast = re.match(r'^"[^"]*gorilla-hook(?:\.exe)?"\s+--python\s+("[^"]+")\s+--client\s+"[^"]*client\.py"\s+' + tail, command)
+        python = (direct or thin or fast)
+        if on and python and rust:
+            return f'"{rust}" --python {python[1]} --client "{client}" {module} --hook'
+        if on and python:
+            return f'{python[1]} -S "{client}" {module} --hook'
+        if not on and (thin or fast):
+            return f"{(thin or fast)[1]} -m {module} --hook"
     return command
 
 
-def apply(settings, on, client=CLIENT):
+def apply(settings, on, client=CLIENT, rust=None):
     """-> the number of commands changed."""
     text = settings.read_text(encoding="utf-8")
     data = json.loads(text)
     changed = 0
     for groups in (data.get("hooks") or {}).values():
         for h in (h for g in groups for h in g.get("hooks", [])):
-            new = convert(h.get("command") or "", on, client)
+            new = convert(h.get("command") or "", on, client, rust)
             if new != h.get("command"):
                 h["command"], changed = new, changed + 1
     if changed:
@@ -49,12 +58,35 @@ def main(argv=None):
     if argv in (["-h"], ["--help"]):
         print(__doc__)
         return 0
-    if argv not in (["on"], ["off"], ["status"]):
+    binary = None
+    if "--binary" in argv:
+        i = argv.index("--binary")
+        binary = Path(argv[i + 1])
+        del argv[i:i + 2]
+    if argv not in (["on"], ["off"], ["status"], ["rust"], ["proof"]):
         print(__doc__)
         return 2
     if argv == ["status"]:
-        n = settings.read_text(encoding="utf-8").count("client.py")
-        print(f"{n} hook command(s) use the thin client in {settings}")
+        text = settings.read_text(encoding="utf-8")
+        print(f"{text.count('client.py')} hook command(s) use the thin client, {text.count('gorilla-hook')} of them through "
+              f"the Rust client, in {settings}")
+        return 0
+    if argv in (["rust"], ["proof"]):
+        from . import rustproof
+        binary = binary or rustproof.binary_path()
+        try:
+            code = rustproof.main(["--binary", str(binary)])
+        except (OSError, RuntimeError) as e:
+            print(f"the proof could not run: {e}")
+            return 1
+        if argv == ["proof"] or code:
+            print("NEXT: nothing changed" if code else "NEXT: fieldkit hookd rust (switches the hooks only after this proof)")
+            return code
+        if not CLIENT.is_file():
+            print(f"no client at {CLIENT}: nothing changed")
+            return 1
+        print(f"{apply(settings, True, CLIENT, binary)} hook command(s) changed in {settings}")
+        print("NEXT: undo with: fieldkit hookd on (the Python client) or fieldkit hookd off")
         return 0
     if argv == ["on"] and not CLIENT.is_file():
         print(f"no client at {CLIENT}: nothing changed")
