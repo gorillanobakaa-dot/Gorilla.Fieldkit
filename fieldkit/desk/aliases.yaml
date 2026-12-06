@@ -25,6 +25,13 @@ aliases:
   sitrep:       {run: "sitrep", does: "the status report"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
 
+  # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
+  slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
+  slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
+  lesson-start: {run: "capture start --project {project} --lesson {why}", does: "start recording a lesson after the slate is clean"}
+  lesson-stop:  {run: "capture off --distill", does: "stop the lesson and distill what was recorded"}
+  lesson-state: {run: "capture state", does: "is a lesson recording, for which lesson, until when"}
+
   # this computer
   machine:      {run: "doctor --probe", does: "what this computer is, easy install"}
   ready:        {run: "doctor --lean", does: "is the small, core install complete?"}

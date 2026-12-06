@@ -408,6 +408,11 @@ def main(argv=None):
     audit.add_argument("--json", action="store_true", help="machine-readable report")
     audit.add_argument("--device", help="audit this configured household peer instead of this computer")
     audit.add_argument("--via", choices=("auto", "cable", "ssh", "both"), help="transport choice for this remote audit")
+    slate = sub.add_parser("slate", help="every folder where agents leave scripts: counts, absolute paths, and the wipe")
+    slate.add_argument("number", nargs="?", type=int, help="show what is inside folder N")
+    slate.add_argument("--wipe", action="store_true", help="preview moving the agents' scratch to the Recycle Bin")
+    slate.add_argument("--apply", action="store_true", help="with --wipe: do it (a person types WIPE at a real terminal)")
+    slate.add_argument("--json", action="store_true")
     clean = sub.add_parser("clean", help="inventory temp and session stores and preview scratch retention")
     clean.add_argument("--apply", action="store_true", help="recycle eligible scratch while capture is off")
     clean.add_argument("--retire-sessions", action="store_true",
@@ -477,6 +482,9 @@ def main(argv=None):
     for k in list(selftest.TESTS) + [x.replace("-", "_") for x in LATER_FLAGS]:
         t.add_argument("--" + k.replace("_", "-"), dest=k, action="store_true")
     a = ap.parse_args(argv)
+    if a.action == "slate":
+        from . import slate
+        return slate.cmd(a)
     if a.action == "audit":
         from . import audit
         return audit.cmd(a)

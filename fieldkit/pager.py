@@ -22,7 +22,7 @@ KEEP = re.compile(r"^\s*(NEXT:|Copy this|COPY THIS|runs:|REFUSED|FAILED|BLOCKER|
 COPY = re.compile(r"^\s*(Copy this|COPY THIS)")
 #: words in the arguments after which the output is read by a machine, or must appear while the command still runs
 WHOLE = {"--json", "--hook", "--stop-hook", "hook", "completion", "merge-driver", "mcp", "serve", "primer", "trim",
-         "watch", "ci-wait", "wait"}
+         "watch", "ci-wait", "wait", "slate"}
 MORE = "-- Enter/Space = next page, b = back, q = stop --"
 FOOT = "-- page {}/{}: Enter next · b back · q stop · or type your answer (a, f, 1,3 a) --"
 
