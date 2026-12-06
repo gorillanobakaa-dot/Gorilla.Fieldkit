@@ -549,11 +549,11 @@ def summarize_tests(output, keep=12):
             "failures": fail_lines}
 
 
-def _checked(ctx, name, cmd, timeout):
+def _checked(ctx, name, cmd, timeout, env=None):
     src = _src(ctx)
     go = _go(ctx, src)
     fp = fingerprint(src)
-    r = _run(ctx, [go] + cmd, src, f"go-{name}", timeout=timeout)
+    r = _run(ctx, [go] + cmd, src, f"go-{name}", env=env, timeout=timeout)
     out = r.stdout + r.stderr
     rec = {"ok": r.ok, "fingerprint": fp, "log": r.log, "seconds": round(r.seconds, 1), "command": "go " + " ".join(cmd)}
     if name == "test":
@@ -630,7 +630,10 @@ def stage_test(ctx, mode="all"):
     if mode == "github-main":
         return _opencode_ci_tests(ctx)
     cmd = ["test", "./...", "-count=1", "-timeout", "45m"] + (["-short"] if mode == "short" else [])
-    return _checked(ctx, "test", cmd, 3 * 3600)
+    # the find tests must search with the pfind this source embeds: a stale pfind on PATH (a native build older than
+    # the flags find.go passes) fails them with "unrecognized arguments: --max-columns" (2026-12-06)
+    pf = Path(_src(ctx)) / "internal" / "llm" / "tools" / "pfind.py"
+    return _checked(ctx, "test", cmd, 3 * 3600, env={"GORILLA_PFIND": str(pf)} if pf.is_file() else None)
 
 
 def verify_test(ctx, mode="all"):
