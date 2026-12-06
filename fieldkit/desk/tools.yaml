@@ -6273,14 +6273,14 @@ tools:
   entry: [python, -m, fieldkit, capture, slate]
   path: ${FIELDKIT}/fieldkit/capture/slate.py
   inputs:
-    - {name: number, type: positional, required: false, help: "show what is inside folder N"}
+    - {name: number, flag: null, type: int, required: false, help: "show what is inside folder N"}
     - {name: wipe, flag: --wipe, type: flag, required: false, help: "preview the wipe"}
     - {name: apply, flag: --apply, type: flag, required: false, help: "with --wipe: do it; a person types WIPE"}
     - {name: json, flag: --json, type: flag, required: false, help: "machine-readable"}
-  effects: [reads-files, recycles-files]
+  effects: [reads-files, writes-files, deletes-files]
   safety: confirm
   output: own
-  exits: {0: "done", 2: "bad arguments", 3: "refused or an item failed"}
+  exits: {0: "done", 1: "the wipe was not confirmed", 2: "bad arguments", 3: "refused or an item failed"}
   platforms: [windows, linux]
   e2e: {windows: e2e-capture-slate-windows, linux: e2e-capture-slate-linux}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/capture/test_slate.py"]
