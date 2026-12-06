@@ -489,3 +489,16 @@ def test_infrastructure_red_is_rerun_once_not_commented(benv):
     keeper.tick(benv, BCFG, NOW + 60)
     if benv.rerun_calls:                                 # only when strikes reads that text as infrastructure
         assert benv.rerun_calls == ["a1"] and benv.comments == []
+
+
+def test_a_tick_that_finds_open_work_puts_a_removed_timer_back(benv):
+    r = keeper.tick(benv, CFG, NOW)
+    assert benv.timer_calls == ["off"] and not r["open"]                 # nothing open: the timer goes
+    benv.timer_calls.clear()
+    benv.pr_list = [pr(3, "p1", state="CLEAN")]
+    r = keeper.tick(benv, CFG, NOW + 300)
+    assert r["open"] and benv.timer_calls == ["on"] and any(a["rule"] == "timer" and a["key"] == "on" for a in r["actions"])
+    benv.timer_calls.clear()
+    benv.timer_state = lambda: True
+    keeper.tick(benv, CFG, NOW + 600)
+    assert benv.timer_calls == []                                         # already on: left alone
