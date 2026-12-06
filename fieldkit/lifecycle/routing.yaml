@@ -22,6 +22,8 @@ park_at: fable                # a job whose risk needs this rung is parked in th
 #   5a Economy (zero sub-agents per node), 5b Time-Sensitive (max 6 per node), 5c Fast (max 1000).
 # Owner change 2026-12-03: Economy also allows read/search sub-agents on the cheapest model (sessionmode.py,
 # ECONOMY_SEARCHES per session); the cap of 0 below covers every other sub-agent.
+# Owner change 2026-12-06: in Claude Code the limit is on sub-agents RUNNING at once (Economy 1, or 2 with
+# `--second-search` after the owner says so; Time-Sensitive 2; Fast 4) and 1 USD of Economy searches per job: subslots.py.
 # Economy is the default (no answer = Economy), enforced by the PreToolUse hook before the model's first turn.
 # `fieldkit route choose --session-mode CODE` writes state/mode/<session>.json with these caps; the hook reads that file.
 session_modes:

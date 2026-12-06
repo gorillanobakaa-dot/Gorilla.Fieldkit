@@ -363,10 +363,10 @@ def session_caps(data=None):
     return dict((d.get("session_modes") or {}).get("caps") or {})
 
 
-def set_session_mode(code, session, data=None):
+def set_session_mode(code, session, data=None, **kw):
     """The owner's answer to 'How would you like this session to be run?': writes state/mode/<session>.json. -> the record."""
     from . import sessionmode
-    rec = sessionmode.write(session, code, session_caps(data))
+    rec = sessionmode.write(session, code, session_caps(data), **kw)
     log({"action": "session-mode", "session": session, "mode": rec["mode"], "cap": rec["cap"]})
     return rec
 
@@ -453,15 +453,20 @@ def main(argv=None):
     if cmd == "choose" and "--session-mode" in argv:
         it = iter(argv[1:])
         code = sid = None
+        kw = {}
         for a in it:
             if a == "--session-mode":
                 code = next(it, None)
+            elif a == "--second-search":             # the owner opens the second Economy search slot for this session
+                kw["second_search"] = True
+            elif a == "--search-spent":              # what the rotated session's searches cost: the job's limit goes on
+                kw["search_spent"] = next(it, None)
             elif a == "--session":
                 sid = next(it, None)
         from . import sessionmode
         sid = sid or sessionmode.session_id({})
         try:
-            rec = set_session_mode(code or "", sid, d)
+            rec = set_session_mode(code or "", sid, d, **kw)
         except ValueError as e:
             print(f"ERROR  {e}")
             return 2
