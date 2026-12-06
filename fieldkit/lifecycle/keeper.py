@@ -346,14 +346,14 @@ def _act(rule, key, what, ok=True):
 
 
 def rule_batch_join(p, cfg, st, ctx):
-    """2+ PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
+    """2+ green PRs wait with auto-merge on and one is BEHIND main: ONE `fieldkit ship batch run` (collect, build, one PR,
     auto-merge, wait) instead of one update-branch and one CI per PR (docs/METHODS.md 45, 46). Never while a batch is in
     flight; parked branches never; a red PR is told its failing test ids once per head (batch collect leaves it out); a
     run stuck over stuck_after_min is cancelled and re-run once per head."""
     from ..method import batchwatch
     out, prs, now = [], ctx["prs"], ctx["now"]
     alive = getattr(p, "batch_alive", None)
-    d = batchwatch.decide(prs, parked=p.parked, now=now, alive=alive)
+    d = batchwatch.decide(prs, parked=p.parked, now=now, alive=alive, green=lambda sha: ctx["ci"](sha)[0] == "green")
     with contextlib.suppress(Exception):
         batchwatch.observe(prs, parked=p.parked, now=now)
     ctx["batch_hold"] = set(d["behind"]) if len(d["waiting"]) >= 2 else set()
@@ -389,10 +389,10 @@ def rule_batch_join(p, cfg, st, ctx):
                             ("" if ok else f" (FAILED {msg[:80]})"), ok))
     if d["action"] != "run":
         return out
-    sig = ",".join(f"{x['number']}@{x['headRefOid'][:8]}" for x in sorted(waiting, key=lambda x: x["number"]))
+    sig = ",".join(f"{x['number']}@{x['headRefOid'][:8]}" for x in sorted(waiting, key=lambda x: x["number"]) if x["number"] in d["waiting"])
     last = st.setdefault("batch_last", {})
     if last.get("sig") == sig and now - float(last.get("at") or 0) < float(cfg.get("again_after_min", 30)) * 60:
-        return out                                       # this very set was tried a moment ago (CI still pending): wait
+        return out                                       # this very green set was tried a moment ago: wait (a PR turning green makes a new set)
     st["batch_last"] = {"sig": sig, "at": now}
     r = p.batch_start()
     out.append(_act("batch_join", "batch:" + sig, f"{d['why']}: `fieldkit ship batch run` " +
@@ -764,8 +764,8 @@ def tick(p=None, cfg=None, now=None, dry=False):
             found = [f["line"] for f in watched]
             if (cfg["rules"].get("batch_join") or {}).get("enabled"):
                 from ..method import batchwatch          # a dry run says what the batch rule WOULD do (it once said "nothing to move on")
-                d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None))
-                if len(d["waiting"]) >= 2:
+                d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None), green=lambda sha: ci(sha)[0] == "green")
+                if len(batchwatch.waiting_of(prs, p.parked)) >= 2:
                     found.append(f"batch_join would {'RUN `fieldkit ship batch run`' if d['action'] == 'run' else 'wait'}: {d['why']} "
                                  f"(waiting {d['waiting']}, BEHIND {d['behind']})")
             return {"actions": [], "open": is_open(p, cfg, led, prs, st), "timer": "", "held": True, "dry": True,
