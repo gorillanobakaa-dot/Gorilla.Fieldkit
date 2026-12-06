@@ -329,6 +329,7 @@ class BFake(Fake):
         super().__init__(tmp)
         self.batches, self.comments, self.stuck, self.reran, self.alive_pids = [], [], {}, [], set()
 
+    def timer_state(self): return False
     def batch_alive(self, pid): return pid in self.alive_pids
     def batch_start(self): self.batches.append(1); return {"ok": True, "pid": 4242}
     def comment(self, n, body): self.comments.append((n, body)); return True, ""

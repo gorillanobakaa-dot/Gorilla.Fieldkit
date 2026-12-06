@@ -850,11 +850,15 @@ def hook_tick(now=None, spawn=None, port=None):
                     kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000
                 else:
                     kw["start_new_session"] = True
-                fkproc.Popen(argv, **kw)
+                from ..core import procs
+                procs.record(fkproc.Popen(argv, **kw).pid, "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
             if last and now - last >= DEAD_S and st.get("open"):
                 p = port or Ports()
                 dead = f"{int((now - last) / 60)} min"
-                why = "timer ACTIVE but silent" if p.timer_state() else "timer OFF"
+                try:
+                    why = "timer ACTIVE but silent" if p.timer_state() else "timer OFF"
+                except Exception:  # noqa: BLE001 - the restart below is what matters
+                    why = "timer state unreadable"
                 res = p.timer_on()
                 line = (f"KEEPER WATCHDOG: no keeper tick for {dead} while PRs/jobs are open ({why}); timer restart: {res}; "
                         "a tick was started from this hook. Check `fieldkit keeper status`.")

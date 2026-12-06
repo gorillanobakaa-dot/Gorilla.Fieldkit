@@ -23,6 +23,7 @@ ship push inside it) and writes the marker. A PR whose own CI is red is never ba
 the reason, and tell_red() posts the failing test ids on that PR once per head so its owner session reads them.
 stuck() finds runs in progress longer than stuck_after_min; the caller cancels and re-runs them once per head.
 """
+import contextlib
 import json
 import os
 import subprocess
@@ -100,6 +101,9 @@ def start(repo, spawn=None, now=None):
             else:
                 kw["start_new_session"] = True
             pid = fkproc.Popen(argv, **kw).pid
+            with contextlib.suppress(Exception):
+                from ..core import procs
+                procs.record(pid, "batch-run", "fieldkit ship batch run started by the keeper / ship push --auto")
         (_dir() / "batch-inflight.json").write_text(json.dumps({"pid": pid, "at": now, "repo": str(repo)}), encoding="utf-8")
         return {"ok": True, "pid": pid}
     except Exception as e:  # noqa: BLE001 - a courtesy start never breaks the caller
