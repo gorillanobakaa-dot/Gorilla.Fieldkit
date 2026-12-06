@@ -569,7 +569,11 @@ def _hook_line_core(call, event, now=None):
             text = rotation_done_line(row, owner) if budget.handed_over(sid) else next_step(row, tp, owner)
         elif row["level"] == "WARN" and changed:
             text = warn_line(row)
-        return "\n".join(x for x in (text, bud, *wakes) if x)      # the verdict first: the hook's contract
+        hid = ""
+        if prompt:
+            from ..lifecycle import hidden                # a hidden live desktop session, named once a day
+            hid = hidden.hook_line(now)
+        return "\n".join(x for x in (text, bud, *wakes, hid) if x)      # the verdict first: the hook's contract
     except Exception:  # noqa: BLE001 - a courtesy line must never break the session's hook
         return ""
 
