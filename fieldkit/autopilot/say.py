@@ -335,6 +335,20 @@ def tool_search(tool, ti):
     return _find_command([path or "."], name=name)
 
 
+def heavy_command(command):
+    """F2: a chain like `cd X; <heavy> 2>&1` -> `cd X; fieldkit guard -- <heavy>`: keep the leading `cd`s as the
+    working folder, wrap only the one heavy statement, drop a trailing `2>&1`. None when the chain is not that simple."""
+    command = re.sub(r"\s*2>&1\s*$", "", command.strip())
+    pieces = [p for p in re.split(r"\s*(?:;|&&|\n)\s*", command) if p]
+    if not pieces:
+        return None
+    *cds, heavy = pieces
+    if re.search(r"[|&<>]", heavy) or any(
+            not re.fullmatch(r"(?:cd|pushd|set-location)\s+\S[^|&<>]*", c, re.I) for c in cds):
+        return None
+    return "; ".join(cds + [f"{FK} guard -- {heavy}"])
+
+
 def exact_command(route, command, example):
     """-> the one command to copy for this refusal, or None when there is no faithful one."""
     name, command = route, (command or "").strip()
@@ -353,8 +367,8 @@ def exact_command(route, command, example):
             return f"{FK} ship ci-wait {pr[1]}"
     if name in ("recursive-file-search", "text-search-in-tree") and command:
         return search_command(command)
-    if name == "heavy-work-outside-the-guard" and command and not re.search(r"[;&|\n]", command):
-        return f"{FK} guard -- {command}"
+    if name == "heavy-work-outside-the-guard" and command:
+        return heavy_command(command)
     if name == "git-push-by-hand":
         return f"{FK} ship push"
     if name == "unknown-fieldkit-command":
