@@ -633,7 +633,21 @@ def stage_test(ctx, mode="all"):
     # the find tests must search with the pfind this source embeds: a stale pfind on PATH (a native build older than
     # the flags find.go passes) fails them with "unrecognized arguments: --max-columns" (2026-12-06)
     pf = Path(_src(ctx)) / "internal" / "llm" / "tools" / "pfind.py"
-    return _checked(ctx, "test", cmd, 3 * 3600, env={"GORILLA_PFIND": str(pf)} if pf.is_file() else None)
+    env = _clean_room_env()
+    if pf.is_file():
+        env["GORILLA_PFIND"] = str(pf)
+    return _checked(ctx, "test", cmd, 3 * 3600, env=env)
+
+
+def _clean_room_env():
+    """The tests run as CI runs them: no Fieldkit hard-lines gate (it would refuse the tests' own bash/view calls) and
+    no `ga` on PATH (it would convert the PDFs the tests expect to be refused or OCR'd). 2026-12-06."""
+    env = {"GORILLA_FIELDKIT_DIR": str(Path(tempfile.gettempdir()) / "no-fieldkit-here"), "GORILLA_HARDLINES_CMD": ""}
+    names = ("ga", "ga.exe", "ga.cmd", "ga.bat", "gorilla-audit", "gorilla-audit.exe", "gorilla-audit.cmd")
+    keep = [d for d in os.environ.get("PATH", "").split(os.pathsep)
+            if d and not any((Path(d) / n).exists() for n in names)]
+    env["PATH"] = os.pathsep.join(keep)
+    return env
 
 
 def verify_test(ctx, mode="all"):
