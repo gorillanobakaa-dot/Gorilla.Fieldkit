@@ -731,9 +731,17 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     written = plan.is_file()                           # a missing PLAN.md is reported
     from ..lifecycle import sessionmode               # F0.6: the caps travel with the work, never reset by a rotation
     mode = sessionmode.current(row["session"])
+    spent = float(mode.get("search_spent") or 0)
+    if row.get("source") == "claude-code" and mode.get("speed") == "economy":
+        from ..lifecycle import subslots
+        try:
+            spent += subslots.spent(row["path"])
+        except Exception:  # noqa: BLE001 - an unreadable bill is a used-up one: the successor starts no search
+            spent = subslots.JOB_USD
     brief += (f"\nSESSION MODE {mode['mode']} ({mode.get('speed')}, cap {mode.get('cap')}"
               f"{' per node' if mode.get('per_node') else ''}), inherited from the rotated session: your first step is "
-              f"`python -m fieldkit route choose --session-mode {mode['mode']}`; no sub-agents past that cap.\n")
+              f"`python -m fieldkit route choose --session-mode {mode['mode']}{f' --search-spent {spent:.2f}' if spent else ''}`; "
+              "no sub-agents past that cap.\n")
     record = {"at": stamp, "session": row["session"], "title": title, "level": row["level"],
               "note": str(note), "plan_written": written, "session_mode": mode,
               "done": done, "next": next_, "not_verified": not_verified or "-", **work}

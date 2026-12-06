@@ -13,6 +13,10 @@ Owner change 2026-12-03: in the Economy modes (1, 4a, 5a) a read/search sub-agen
 (Claude Code Explore on Haiku, Antigravity research on flash_lite), at most ECONOMY_SEARCHES per session: reading many
 files on the session's own model costs more. Every other sub-agent is still refused there.
 
+Owner change 2026-12-06 (subslots.py): in a Claude Code session the limit is on sub-agents RUNNING at once (Economy 1,
+Time-Sensitive 2, Fast 4) and the Economy searches of one job cost at most 1 USD; ECONOMY_SEARCHES stays for the products
+whose running sub-agents cannot be read. The caps on starts (6, 1000) stay as they are.
+
 Economy is the default: no mode file means Economy, cap 0, before the model's first turn. The choice is one file per
 session, state/mode/<session>.json, written by `fieldkit route choose --session-mode CODE`. The file carries the caps,
 so the PreToolUse hook (fieldkit/autopilot/toolrouter.py) reads one small JSON and needs no yaml and no lifecycle
@@ -108,8 +112,15 @@ def asked(sid):
     return _path(sid).exists()
 
 
-def write(sid, code, caps=None):
+def write(sid, code, caps=None, second_search=False, search_spent=0.0):
+    """second_search: the owner opened the second Economy search slot. search_spent: USD the job's earlier sessions spent
+    on searches; choosing a mode again never lowers it."""
     rec = record(code, caps)
+    before = max(float(search_spent or 0), float(current(sid).get("search_spent") or 0))
+    if before > 0:
+        rec["search_spent"] = round(before, 4)
+    if second_search:
+        rec["second_search"] = True
     p = _path(sid)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(rec), encoding="utf-8")
@@ -198,6 +209,12 @@ def spawn_refusal(call):
     economy = rec.get("speed") == "economy"
     tool = str(call.get("tool_name") or "").strip().lower()
     cheap = CHEAP_SEARCH.get(kind)
+    from . import subslots
+    live = tool in ("agent", "task") and subslots.known(call)
+    if economy and cheap and cheap in model and live:
+        why = subslots.admit(call, rec, _path(sid, ".running.json"))
+        return why and (f"SESSION MODE {rec['mode']} (economy): {why}. Until then do the work yourself with "
+                        "`python -m fieldkit size find`.")
     if economy and cheap and cheap in model and tool in ("agent", "task", "invoke_subagent"):
         used = spawned(sid, ".searches")
         if used < ECONOMY_SEARCHES:
@@ -214,5 +231,8 @@ def spawn_refusal(call):
                 "the harness tools (pfind for text, `fieldkit size find` for files). Only the owner changes the mode: "
                 "`python -m fieldkit route choose --session-mode 2|3|4a|4b|4c|5a|5b|5c` after they say so; never raise it "
                 "yourself.")
+    why = subslots.admit(call, rec, _path(sid, ".running.json")) if live else None
+    if why:
+        return f"SESSION MODE {rec['mode']} ({rec['speed']}): {why}."
     count_spawn(sid, want)
     return None
