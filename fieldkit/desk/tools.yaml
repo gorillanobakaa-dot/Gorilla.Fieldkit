@@ -7367,7 +7367,7 @@ tools:
   notes: "Plan R3, 2026-10-28: 58 of 75 sessions ($703) left no Board row with their id. A row counts when a PLAN.md table line names the session id's first 8 characters, or the job or task id in its first message (fieldkit task report rows). Claude Code transcripts on this computer; the other computer through fieldkit friction (kind board, over the cable) and fieldkit sessions sweep there. The Zero handover writes the old Zero's row (zero/net.py _board_row_of). Append-only to PLAN.md; appends a row only when none names the session."
 
 - id: roundup
-  title: "Roundup of open desktop sessions without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)"
+  title: "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)"
   harness: core
   entry: [python, -m, fieldkit, roundup]
   path: ${FIELDKIT}/fieldkit/lifecycle/roundup.py
@@ -7375,6 +7375,8 @@ tools:
     - {name: action, flag: null, type: str, required: true, choices: [sitreps, handover, retire], help: "sitreps: read all open sessions; handover: write the briefs; retire: list the ones ready to archive"}
     - {name: all, flag: --all, type: flag, required: false, help: "sitreps: include archived sessions"}
     - {name: out, flag: --out, type: str, required: false, help: "handover: the folder for the briefs (default state/roundup/<time>)"}
+    - {name: source, flag: --source, type: str, required: false, help: "one provider: claude-code, codex, antigravity, gorilla-opencode, generic, ibm-bob (default all)"}
+    - {name: hours, flag: --hours, type: str, required: false, help: "how far back non-desktop providers look (default 72)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
   effects: [reads-files, writes-files]
   safety: reversible
