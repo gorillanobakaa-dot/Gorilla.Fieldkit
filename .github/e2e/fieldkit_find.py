@@ -92,6 +92,13 @@ os.environ["FIELDKIT_LANG"] = "ro"
 assert ids("calculatoru", "e", "pre", "cladd")[:1] == ["tool:thermal-monitor"], ids("calculatoru", "e", "pre", "cladd")
 assert ids("vreau", "sa", "coc", "o", "prajitura", "maine") == [], ids("vreau", "sa", "coc", "o", "prajitura", "maine")
 os.environ["FIELDKIT_LANG"] = "en"
+# A Romanian screen has no English row where a Romanian sentence exists (tester, 2026-12-07).
+os.environ["FIELDKIT_LANG"] = "ro"
+back = find(typed="retele wifi din jur
+0
+")
+assert "rețelele Wi-Fi din jur" in back and "Show wifi networks" not in back, back
+os.environ["FIELDKIT_LANG"] = "en"
 # The same jobs in every language, with the screens in English and then in that language.
 for code, words, want in (
         ("ro", "laptopul e fierbinte", "tool:thermal-monitor"), ("ro", "curat discul", "tool:gorilla-size"),

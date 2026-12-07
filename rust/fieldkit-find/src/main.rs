@@ -41,7 +41,10 @@ fn label(index: &Index, record: &Record) -> String {
         None if record.summary.is_empty() => &record.name,
         None => &record.summary,
     };
-    let said = record.labels.get(index.speaks().0).unwrap_or_else(described).trim_end_matches('.');
+    // On a screen in another language, its sentence comes before the English name (tester, 2026-12-07).
+    let code = index.speaks().0;
+    let spoken = || (code != "en").then(|| record.labels.get(&format!("does.{code}"))).flatten();
+    let said = record.labels.get(code).or_else(spoken).unwrap_or_else(described).trim_end_matches('.');
     let mut letters = said.chars();
     let said: String = letters.next().into_iter().flat_map(char::to_uppercase).chain(letters).collect();
     if said.chars().count() <= 90 {
