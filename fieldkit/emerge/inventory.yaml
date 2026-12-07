@@ -38,6 +38,11 @@ projects:
     seen: recipe
     path: rust/fieldkit-find (in this repository)
     builds: {lang: rust, outputs: [fieldkit-find, SHA256SUMS]}
+  fieldkit-find-opencode:
+    recipe: fieldkit-find-opencode
+    seen: recipe
+    path: rust/fieldkit-find (in this repository), written into a Gorilla OpenCode checkout
+    builds: {lang: rust, outputs: [find.wasm, find.tsv, catalogue.json]}
   gorilla-audit:
     recipe: gorilla-audit
     seen: recipe
