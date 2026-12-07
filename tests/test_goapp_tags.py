@@ -2,7 +2,7 @@
 without its toolbox (2026-10-27): `go version -m` on the published exe listed no -tags, because the pipeline passed
 none, and a git_ref clone does not hold the git-ignored helpers the tag embeds.
 
-What is held: the Gorilla OpenCode preset builds the Windows exe with -tags toolbox and pins the helpers; tags are
+What is held: the Gorilla OpenCode preset builds every system with -tags toolbox and pins the helpers; tags are
 per target; every pinned helper must be present with its bytes before anything is built; a git_ref clone gets the
 git-ignored folder copied in and stays clean; verify_build reads the tags from the binary itself.
 """
@@ -18,12 +18,12 @@ from fieldkit.core.pipeline import Context, Pipeline
 from tests.test_goapp import HAS_GO, PIPE, _module, _pipeline
 
 
-def test_the_gorilla_opencode_preset_builds_windows_with_the_toolbox():
+def test_the_gorilla_opencode_preset_builds_every_system_with_the_toolbox():
     p = Pipeline.load(PIPE.parent / "gorilla-opencode.yaml", state_dir="/tmp/x-unused", strict=False)
     ctx = Context(p)
-    assert goapp.target_tags(ctx, "windows", "amd64") == "toolbox"
-    assert goapp.target_tags(ctx, "linux", "amd64") == ""
-    assert p.vars["embed_dirs"] == "internal/toolbox/bin/windows-amd64"
+    for goos in ("windows", "linux", "darwin"):
+        assert goapp.target_tags(ctx, goos, "amd64") == "toolbox"
+        assert f"internal/toolbox/bin/{goos}-amd64" in p.vars["embed_dirs"].split(",")
     assert p.vars["embed_sums"] == "internal/toolbox/SHA256SUMS" and p.vars["embed_root"] == "internal/toolbox/bin"
 
 
@@ -148,7 +148,7 @@ def test_seed_folder_fills_pinned_helpers_the_checkout_lacks_and_skips_unpinned(
     (seed / "sg.exe").write_bytes(b"not pinned")
     v["embed_seed"] = str(seed)
     seeds = goapp._seed_files(src, v)
-    assert list(seeds) == ["a.exe.gz"]
+    assert list(seeds) == ["windows-amd64/a.exe.gz"]
     dest = tmp_path / "clone"
     (dest / "bin").mkdir(parents=True)
     subprocess.run(["git", "init", "-q", str(dest)], check=True)
@@ -158,3 +158,35 @@ def test_seed_folder_fills_pinned_helpers_the_checkout_lacks_and_skips_unpinned(
     assert not (dest / "bin" / "windows-amd64" / "sg.exe.gz").exists()
     with pytest.raises(ValueError):                         # no seed, nothing in the checkout: still refused
         goapp.copy_embeds(src, dest, v["embed_dirs"])
+
+
+def test_linux_and_mac_helpers_of_the_same_name_come_from_their_own_folder(tmp_path):
+    src = _module(tmp_path)
+    data = {"linux-amd64": b"L", "darwin-amd64": b"M"}
+    (src / "SUMS").write_text("".join(f"{hashlib.sha256(d).hexdigest()}  {p}/sd\n" for p, d in data.items()),
+                              encoding="utf-8")
+    for plat, d in data.items():
+        (tmp_path / plat).mkdir()
+        (tmp_path / plat / "sd").write_bytes(d)
+    v = {"embed_sums": "SUMS", "embed_dirs": "bin/linux-amd64,bin/darwin-amd64",
+         "embed_seed": ", ".join(f"{p}={tmp_path / p}" for p in data)}
+    dest = tmp_path / "clone"
+    (dest / "bin").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(dest)], check=True)
+    (dest / ".gitignore").write_text("bin/*/\n")
+    goapp.copy_embeds(src, dest, v["embed_dirs"], seeds=goapp._seed_files(src, v))
+    for plat, d in data.items():
+        assert gzip.decompress((dest / "bin" / plat / "sd.gz").read_bytes()) == d
+
+
+def test_one_fetch_fills_the_missing_helpers_of_every_system(tmp_path):
+    src = _module(tmp_path)
+    (src / "SUMS").write_text("".join(f"{hashlib.sha256(p.encode()).hexdigest()}  {p}-amd64/rg\n"
+                                      for p in ("linux", "darwin")), encoding="utf-8")
+    (src / "fetch.sh").write_text('echo x >> "$(dirname "$0")/ran"\nfor p in linux darwin; do mkdir -p "$1/$p-amd64"; '
+                                  'printf $p > "$1/$p-amd64/rg"; done\n', newline="\n")
+    ctx = Context(_pipeline(tmp_path, src, tags="toolbox", embed_sums="SUMS", embed_root="bin", embed_fetch="fetch.sh",
+                            embed_dirs="bin/linux-amd64,bin/darwin-amd64"))
+    assert goapp.ready_embeds(ctx, src, "linux", "amd64") == (1, [])
+    assert goapp.ready_embeds(ctx, src, "darwin", "amd64") == (1, [])
+    assert (src / "ran").read_text().split() == ["x"]

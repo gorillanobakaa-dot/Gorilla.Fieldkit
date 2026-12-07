@@ -112,40 +112,44 @@ def target_tags(ctx, goos, goarch):
 
 
 def _seed_files(src, v):
-    """vars.embed_seed: comma-separated folders outside the module holding built helpers (`name` or `name.gz`). Only
-    the names the pin list (vars.embed_sums) has for the embed folder are taken, so an unpinned file there (sg.exe) is
-    never embedded. -> {file name in the embed folder, with .gz: path}. Nothing set: {}. (2026-11-01: the source-built
-    Windows helpers are git-ignored and live in the toolbox build folder, not in the module)"""
+    """vars.embed_seed: comma-separated folders outside the module holding built helpers (`name` or `name.gz`), each
+    `<os>-<arch>=FOLDER`, or FOLDER alone for every platform of vars.embed_dirs. Linux and Mac helpers have the same
+    names, so a folder of one must say so. Only the names the pin list (vars.embed_sums) has for that platform are
+    taken, so an unpinned file there (sg.exe) is never embedded. -> {"<os>-<arch>/<name>.gz": path}. Nothing set: {}.
+    (2026-11-01: the source-built helpers are git-ignored and live outside the module)"""
     sums = (v.get("embed_sums") or "").strip()
-    seeds = [Path(settings.expand(d.strip())).expanduser() for d in (v.get("embed_seed") or "").split(",") if d.strip()]
+    seeds = []
+    for entry in (d.strip() for d in (v.get("embed_seed") or "").split(",") if d.strip()):
+        m = re.match(r"([a-z0-9]+-[a-z0-9]+)=(.+)", entry)
+        seeds.append((m.group(1) if m else "", Path(settings.expand(m.group(2) if m else entry)).expanduser()))
     if not sums or not seeds or not (Path(src) / sums).is_file():
         return {}
-    plats = {Path(d.strip()).name + "/" for d in (v.get("embed_dirs") or "").split(",") if d.strip()}
-    pinned = set()
+    plats = {Path(d.strip()).name for d in (v.get("embed_dirs") or "").split(",") if d.strip()}
+    out = {}
     for line in (Path(src) / sums).read_text(encoding="utf-8").splitlines():
         parts = line.split()
-        if len(parts) == 2 and not line.lstrip().startswith("#") and any(parts[1].startswith(p) for p in plats):
-            pinned.add(parts[1].split("/", 1)[1])
-    out = {}
-    for d in seeds:
-        for name in sorted(pinned):
-            for cand in (name + ".gz", name):
-                if name + ".gz" not in out and (d / cand).is_file():
-                    out[name + ".gz"] = d / cand
+        if len(parts) != 2 or line.lstrip().startswith("#") or parts[1].split("/", 1)[0] not in plats:
+            continue
+        plat, name = parts[1].split("/", 1)
+        found = next((d / c for only, d in seeds if only in ("", plat) for c in (name + ".gz", name)
+                      if (d / c).is_file()), None)
+        if found:
+            out[f"{plat}/{name}.gz"] = found
     return out
 
 
 def copy_embeds(repo, dest, dirs, seeds=None):
     """Copy each folder of `dirs` (comma-separated, relative to the module) from the source checkout into the clone.
     They must be git-ignored there (else the clone is no longer clean and go records vcs.modified=true: refused) and
-    must hold files (an empty one is what made v0.1.155: refused). `seeds` ({name.gz: path}, see _seed_files) fills
-    the names the checkout lacks, gzipped; check_embeds still proves every byte against the pins. Raises ValueError."""
+    must hold files (an empty one is what made v0.1.155: refused). `seeds` (see _seed_files) fills the names
+    of that platform the checkout lacks, gzipped; check_embeds still proves every byte against the pins. Raises ValueError."""
     for rel in (d.strip() for d in dirs.split(",") if d.strip()):
         a, b = Path(repo) / rel, Path(dest) / rel
         files = sorted(p for p in a.rglob("*") if p.is_file()) if a.is_dir() else []
         have = {p.name for p in files}
-        for name, path in sorted((seeds or {}).items()):
-            if name not in have and name[:-3] not in have:
+        for key, path in sorted((seeds or {}).items()):
+            plat, name = key.split("/", 1)
+            if plat == a.name and name not in have and name[:-3] not in have:
                 b.mkdir(parents=True, exist_ok=True)
                 data = path.read_bytes()
                 (b / name).write_bytes(data if path.suffix == ".gz" else gzip.compress(data, 9, mtime=0))
@@ -212,6 +216,8 @@ def fetch_missing_embeds(ctx, src, goos, goarch, problems):
     releases, each checked against the pins) fills the pinned helpers `problems` reports missing, gzipped into the
     embed folder (2026-11-01: the official-release helpers 7za, ffmpeg, ffprobe, cwebp, avifenc, oxipng are not built
     here, so a clean machine had only the seven built ones). Only "missing" is fetched; wrong bytes stay a failure.
+    The script brings every platform at once, so the missing helpers of the others in vars.embed_dirs are kept too and
+    nothing is downloaded a second time.
     -> the problems that remain."""
     import gzip
     script = (ctx.vars.get("embed_fetch") or "").strip()
@@ -233,11 +239,13 @@ def fetch_missing_embeds(ctx, src, goos, goarch, problems):
                            timeout=1800, env=env, cwd=str(tmp))
         if r.returncode != 0:
             return [f"{script} failed ({r.returncode}): " + (r.stderr or r.stdout).strip()[-300:]] + problems
-        for rel in missing:
-            got = tmp / rel
-            if not got.is_file():
+        plats = {Path(d.strip()).name for d in (ctx.vars.get("embed_dirs") or "").split(",") if d.strip()}
+        pinned = [p[1] for p in (l.split() for l in (Path(src) / ctx.vars["embed_sums"]).read_text(
+            encoding="utf-8").splitlines()) if len(p) == 2 and p[1].split("/", 1)[0] in plats]
+        for rel in sorted({*missing, *pinned}):
+            got, dest = tmp / rel, Path(src) / root / (rel + ".gz")
+            if not got.is_file() or dest.is_file() or dest.with_name(dest.name[:-3]).is_file():
                 continue
-            dest = Path(src) / root / (rel + ".gz")
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(gzip.compress(got.read_bytes(), 9, mtime=0))
     finally:
@@ -683,6 +691,15 @@ def _sha(p):
     return h.hexdigest()
 
 
+def ready_embeds(ctx, src, goos, goarch):
+    """The pinned helpers of one target, the missing ones fetched. -> (count checked, problems)."""
+    n, problems = check_embeds(ctx, src, goos, goarch)
+    if problems:
+        problems = fetch_missing_embeds(ctx, src, goos, goarch, problems)
+        n = check_embeds(ctx, src, goos, goarch)[0]
+    return n, problems
+
+
 def stage_build(ctx):
     src = _src(ctx)
     go = _go(ctx, src)
@@ -698,7 +715,14 @@ def stage_build(ctx):
                                        "and git still calls the tree clean. Build with --var git_ref=HEAD (a clean "
                                        "clone) or re-check out the tree"}
     fp = fingerprint(src)
-    built = []
+    built, embeds = [], {}
+    # the Mac program is built by a later stage, but its helpers are part of this record (embed_digest)
+    mac = [("darwin", "amd64")] if (v.get("mac_script") or "").strip() else []
+    for goos, goarch in dict.fromkeys([*_targets(ctx), *mac]):
+        embeds[goos, goarch], problems = ready_embeds(ctx, src, goos, goarch)
+        if problems:
+            return {"ok": False, "detail": f"{goos}/{goarch} not built, embedded files wrong: "
+                                           + "; ".join(problems[:5])}
     # every compile runs guarded: the fan must be cooling, and the governor keeps the CPU near thermal.build_target
     from ..thermal import buildguard
     say = getattr(ctx, "say", None) or (lambda m: print(m, file=sys.stderr))
@@ -707,13 +731,6 @@ def stage_build(ctx):
             for goos, goarch in _targets(ctx):
                 f = out / _file_name(ctx, version, goos, goarch)
                 tags = target_tags(ctx, goos, goarch)
-                embedded, problems = check_embeds(ctx, src, goos, goarch)
-                if problems:
-                    problems = fetch_missing_embeds(ctx, src, goos, goarch, problems)
-                    embedded = check_embeds(ctx, src, goos, goarch)[0]
-                if problems:
-                    return {"ok": False, "detail": f"{goos}/{goarch} not built, embedded files wrong: "
-                                                   + "; ".join(problems[:5])}
                 cmd = [go, "build", "-trimpath"] + (["-tags", tags] if tags else []) + \
                       ["-ldflags", ld, "-o", str(f), v.get("main") or "."]
                 r = _run(ctx, cmd, src, f"go-build-{goos}-{goarch}",
@@ -722,7 +739,7 @@ def stage_build(ctx):
                     first = [l for l in (r.stderr + r.stdout).splitlines() if l.strip()][:6]
                     return {"ok": False, "detail": f"{goos}/{goarch} failed: " + " | ".join(first)[:400], "log": r.log}
                 built.append({"target": f"{goos}/{goarch}", "file": str(f), "sha256": _sha(f), "bytes": f.stat().st_size,
-                              "tags": tags, "embedded": embedded})
+                              "tags": tags, "embedded": embeds[goos, goarch]})
     except buildguard.BuildRefused as e:
         return {"ok": False, "detail": f"not built: {e}"}
     rec = {"ok": True, "version": version, "go": (_load(ctx, src, "toolchain") or {}).get("have"), "ldflags": ld,
@@ -758,8 +775,7 @@ def verify_build(ctx):
         if (b.get("tags") or "") != want:
             return {"ok": False, "detail": f"{b['target']} was built with tags {b.get('tags')!r}, asked for {want!r}"}
         # what go itself recorded in the binary, not what this record says (v0.1.155: no -tags in `go version -m`)
-        got = next((l.split("=", 1)[1] for l in _buildinfo(go, b["file"]) if l.startswith("build\t-tags=")
-                    or l.startswith("build -tags=")), "") if go else None
+        got = built_tags(go, b["file"]) if go else None
         if go and got != want:
             return {"ok": False, "detail": f"`go version -m {Path(b['file']).name}` records -tags={got!r}, "
                                            f"asked for {want!r}"}
@@ -847,6 +863,11 @@ def verify_repro(ctx):
             {x["sha256"] for x in rp["results"]} != {b["sha256"] for b in rec["built"]}:
         return {"ok": False, "detail": "the build changed since it was reproduced"}
     return {"ok": bool(rp.get("ok")), "detail": rp["detail"]}
+
+
+def built_tags(go, f):
+    """The -tags go recorded in the program itself ('' for none)."""
+    return next((l.split("=", 1)[1] for l in _buildinfo(go, f) if l.startswith(("build\t-tags=", "build -tags="))), "")
 
 
 def _buildinfo(go, f):
@@ -1016,8 +1037,8 @@ def mac_go(ctx, src):
 
 
 def stage_mac(ctx):
-    """vars.mac_script: the project's legacy-Mac build script (empty: skipped). Its output is checked to be a
-    64-bit Mach-O binary built by the go of vars.mac_go."""
+    """vars.mac_script: the project's legacy-Mac build script (empty: skipped), with the tags of darwin/amd64 in TAGS.
+    Its output is checked to be a 64-bit Mach-O binary built by the go of vars.mac_go with those tags."""
     src = _src(ctx)
     v = ctx.vars
     script = (v.get("mac_script") or "").strip()
@@ -1035,8 +1056,12 @@ def stage_mac(ctx):
         go, gover = mac_go(ctx, src)
     except ValueError as e:
         return {"ok": False, "detail": str(e)}
+    tags = target_tags(ctx, "darwin", "amd64")
+    embedded, problems = check_embeds(ctx, src, "darwin", "amd64")
+    if problems:
+        return {"ok": False, "detail": "the Mac program is not built, embedded files wrong: " + "; ".join(problems[:5])}
     # the script calls `go` from PATH: the chosen one goes first
-    env = {"VERSION": _plain(version), "PATH": str(Path(go).parent) + os.pathsep + os.environ.get("PATH", "")}
+    env = {"VERSION": _plain(version), "TAGS": tags, "PATH": str(Path(go).parent) + os.pathsep + os.environ.get("PATH", "")}
     from ..thermal import buildguard
     say = getattr(ctx, "say", None) or (lambda m: print(m, file=sys.stderr))
     try:
@@ -1051,8 +1076,12 @@ def stage_mac(ctx):
         return {"ok": False, "detail": f"{f.name} is not a 64-bit Mach-O binary"}
     if v.get("mac_go") and gover and f"go{gover}".encode() not in f.read_bytes():
         return {"ok": False, "detail": f"{f.name} does not carry go{gover} in its build info: built by another go"}
+    got = built_tags(go, f) if tags else ""
+    if got != tags:
+        return {"ok": False, "detail": f"`go version -m {f.name}` records -tags={got!r}, asked for {tags!r}: "
+                                       f"{script} does not pass TAGS to go build"}
     rec = {"ok": True, "version": version, "file": str(f), "sha256": _sha(f), "bytes": f.stat().st_size,
-           "go": gover, "detail": f"{f.name} ({f.stat().st_size:,} bytes, go {gover})", "package": [],
+           "tags": tags, "embedded": embedded, "go": gover, "detail": f"{f.name} ({f.stat().st_size:,} bytes, go {gover})", "package": [],
            "commit": source_commit(src)}
     # the installer's folder (Install/Undo .command, the .tar.gz it checks, SHA256SUMS, a .zip for the release page),
     # by the project's own packager (the Windows side's build_mac_legacy_package.py, 2026-10-23 PR #3)
@@ -1100,6 +1129,8 @@ def verify_mac(ctx):
     why = stale(rec, src, f.name)
     if why:
         return {"ok": False, "detail": why}
+    if (rec.get("tags") or "") != target_tags(ctx, "darwin", "amd64"):
+        return {"ok": False, "detail": f"{f.name} was built with tags {rec.get('tags') or ''!r}: run the mac stage again"}
     cur = source_commit(src)
     if cur:
         try:
