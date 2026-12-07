@@ -1,5 +1,5 @@
 """End to end: test and build gorilla-audit, then drive it only through `fieldkit audit` (help, md, deps,
-sessions on a made-up Gorilla OpenCode database)."""
+sessions on a made-up Gorilla OpenCode database, a whole audit that is stopped and continued)."""
 import json
 import os
 import pathlib
@@ -9,6 +9,8 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from fieldkit.desk import audit  # noqa: E402
 subprocess.run(["cargo", "test", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 subprocess.run(["cargo", "build", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 
@@ -100,4 +102,33 @@ with tempfile.TemporaryDirectory() as d:
     assert got == {"ahead": 1, "behind": 1, "staged": 1, "untracked": 1, "stashes": 1, "worktrees": 2,
                    "local_branches": 2}, got
     assert snapshot() == before, "the audit changed the source repository"
+    # The whole audit: stopped in the middle, continued, and the same proof as a run that was not stopped.
+    plans, runs = d / "plans", d / "runs"
+    plans.mkdir()
+    (plans / "plan.md").write_text("# Plan\n- [x] wrote `no_such_function_anywhere` already\n- [ ] add `theirs` to the list\n",
+                                   encoding="utf-8")
+    args = ["audit", str(plans), "--repo", str(work), "--offline", "--since", "2020-01-01", "--format", "json", "--out", str(runs)]
+    assert fk(*args[:-1], str(plans / "runs")).returncode == 2, "--out inside the audited folder"
+    assert fk(*args, "--dry-run").returncode == 0 and not runs.exists(), "a dry run writes nothing"
+    exe = audit.find_binary()
+    p = subprocess.Popen([exe, *args], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+    while "4/14" not in p.stderr.readline():
+        assert p.poll() is None, "it ended before stage 4"
+    p.kill()
+    p.communicate()
+    run = next(runs.iterdir())
+    assert fk("report", str(run)).returncode == 1, "a stopped run has no report"
+    r = fk("resume", str(run), "--format", "json")
+    said = json.loads(r.stdout)
+    assert r.returncode == 3 and said["state"] == "completed" and said["covers"] == "partial", said
+    assert {"inventory", "repositories"} <= set(said["used_again"]), said
+    proof = (run / "proof.json").read_bytes()
+    assert json.loads(fk(*args, "--fresh").stdout)["used_again"] == [] and (run / "proof.json").read_bytes() == proof, "same input, same proof"
+    rules = {json.loads(line)["rule"] for line in fk("evidence", str(run), "--limit", "99").stdout.splitlines()}
+    assert {"uncommitted", "unpublished", "stash", "claimed-but-absent"} <= rules, rules
+    assert "Not checked" in fk("report", str(run)).stdout, "what was not checked is in the report"
+    with (run / "audit-human.md").open("a", encoding="utf-8") as f:
+        f.write("all is well\n")
+    assert fk("report", str(run)).returncode == 1, "a report that somebody changed"
+    assert snapshot() == before and [x.name for x in plans.iterdir()] == ["plan.md"], "the audit changed what it read"
 print("E2E gorilla-audit: PASS")

@@ -1,0 +1,198 @@
+//! The files of a finished run: one for a person, one for a developer, the rest for programs. Everything here is put
+//! together from the stages, so nothing in a report was written by a model, and the same stages give the same bytes.
+
+use std::fs;
+use std::path::Path;
+
+use crate::js;
+use crate::json::Json;
+use crate::run::{count, priority, sha256};
+
+/// What to do about a finding. The audit only says it; it never does it.
+fn step(rule: &str) -> &'static str {
+    match rule {
+        "conflict" => "Open the files with a conflict, choose what stays, then commit.",
+        "unfinished-operation" => "Finish the merge, rebase or cherry-pick, or abort it.",
+        "uncommitted" => "Look at the changes and commit them on a branch.",
+        "untracked" => "Add the files to Git, or to .gitignore if they are not work.",
+        "commit-without-branch" => "Make a branch at this commit, or Git can delete it later.",
+        "stash" => "Look at the stash and put it on a branch if it is still needed.",
+        "no-remote" => "Keep a copy somewhere else: a remote repository or a bundle.",
+        "unpublished" => "Push the branch, or write down why it stays here.",
+        "merged-branch" => "Compare the branch with the main branch, then remove it if nothing is missing.",
+        "diverged" => "Fetch, compare both sides, then merge. Do not force a push.",
+        "failed-pull-request" | "failed-check" => "Read the failed check and repair it.",
+        "no-check" => "Push the commit so that the checks run, or run the tests.",
+        "conflict-marker" => "Remove the marker and choose what stays.",
+        "possible-secret" => "Look at the line. If the secret is real, replace it where it was made, then remove it here.",
+        "left-to-do" => "Read the lines and finish them, or write them in the plan.",
+        "not-built-in" => "Do what the Fieldkit check says in the evidence.",
+        "missing-dependency" => "Bring back the folder, or correct the path.",
+        "claimed-but-absent" => "Look for the work. If it is not there, take away the tick and do it.",
+        "not-started" | "part-done" => "Do the work, or correct the name in the plan.",
+        _ => "Look at the evidence.",
+    }
+}
+
+fn ndjson(rows: &[Json]) -> String {
+    rows.iter().map(|r| r.dump() + "\n").collect()
+}
+
+/// Text from a document or a path inside Markdown: one line, and nothing in it is a link, a tag or a table.
+fn plain(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '\n' | '\r' | '\t' => out.push(' '),
+            '<' => out.push_str("&lt;"),
+            '[' | ']' | '|' | '*' | '`' => out.extend(['\\', c]),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+const LEVELS: [&str; 4] =
+    ["P0: do this first", "P1: work can be lost, or something is broken", "P2: not finished", "P3: look when there is time"];
+
+/// What was not checked, one line for each stage that did not finish all its work.
+pub fn missed(stages: &[Json]) -> Vec<String> {
+    let short = stages.iter().filter(|s| !["done", "not-applicable"].contains(&s.get("status").s()));
+    short.map(|s| format!("{}: {}", s.get("name").s(), s.get("reason").s())).collect()
+}
+
+fn human(stages: &[Json], findings: &[Json]) -> String {
+    const SHOWN: usize = 25;
+    let counts = count(findings);
+    let scope = stages[0].get("data");
+    let mut s = format!("# Audit of {}\n\n", plain(scope.get("path").s()));
+    s += &match findings.len() {
+        0 => "**Nothing to repair was found in what was checked.**\n\n".to_string(),
+        n => format!("**{n} things to look at.** {} are urgent (P0 and P1).\n\n", counts[0] + counts[1]),
+    };
+    s += &format!(
+        "- Files: {}\n- Repositories: {}\n- From: {}\n- AI models used: none\n- Tests run by this audit: none\n\n",
+        stages[1].at("data.files").dump(), stages[2].at("data.repositories").arr().len(), scope.get("first_day").s()
+    );
+    for (level, title) in LEVELS.iter().enumerate() {
+        let rows: Vec<&Json> = findings.iter().filter(|f| priority(f) == level).collect();
+        if rows.is_empty() {
+            continue;
+        }
+        s += &format!("## {title} ({})\n\n", rows.len());
+        for f in rows.iter().take(SHOWN) {
+            s += &format!(
+                "- **{}**: {}\n  - Where: {}\n  - Do: {}\n", plain(f.get("project").s()), plain(f.get("what").s()),
+                plain(f.get("evidence").s()), step(f.get("rule").s())
+            );
+        }
+        if rows.len() > SHOWN {
+            s += &format!("- And {} more, in findings.ndjson.\n", rows.len() - SHOWN);
+        }
+        s.push('\n');
+    }
+    let people = stages[10].at("data.needs_a_person").arr().len();
+    let missed = missed(stages);
+    if !missed.is_empty() || people > 0 {
+        s += "## Not checked\n\nThis is not a pass. Nobody knows yet.\n\n";
+        s.extend(missed.iter().map(|m| format!("- {}\n", plain(m))));
+        if people > 0 {
+            s += &format!("- {people} lines in the plans name no code, so a person must check them (requirements.ndjson).\n");
+        }
+    }
+    s
+}
+
+fn technical(stages: &[Json], findings: &[Json]) -> String {
+    let mut s = String::from("# Audit: technical report\n\nMade from the stage records only. Model calls: 0.\n\n## Stages\n\n");
+    s += "| Stage | Status | Findings | Reason | SHA-256 of the record |\n|-|-|-|-|-|\n";
+    for stage in stages {
+        s += &format!(
+            "| {} | {} | {} | {} | {} |\n", stage.get("name").s(), stage.get("status").s(), stage.get("findings").arr().len(),
+            plain(stage.get("reason").s()), stage.get("digest").s()
+        );
+    }
+    s += "\n## Scope\n\n```json\n";
+    s += &stages[0].get("data").pretty();
+    s += "\n```\n\n## Repositories\n\n| Path | Why it was read | Checkouts | Branches |\n|-|-|-|-|\n";
+    for (repo, local) in stages[2].at("data.repositories").arr().iter().zip(stages[3].at("data.repositories").arr()) {
+        s += &format!(
+            "| {} | {} | {} | {} |\n", plain(repo.get("path").s()), repo.get("why").s(), repo.get("checkouts").arr().len(),
+            local.get("branches").arr().len()
+        );
+    }
+    s += "\n## Requirements against the code\n\nA name that is in the code is not a test: nothing here is marked as verified.\n\n";
+    if let Json::Obj(counts) = stages[6].at("data.counts") {
+        s.extend(counts.iter().map(|(status, n)| format!("- {status}: {}\n", n.dump())));
+    }
+    s += "\n## Findings\n\n| ID | Priority | Rule | Project | What | Evidence |\n|-|-|-|-|-|-|\n";
+    for f in findings {
+        let cell = |k: &str| plain(f.get(k).s());
+        s += &format!(
+            "| {} | P{} | {} | {} | {} | {} |\n", cell("id"), priority(f), cell("rule"), cell("project"), cell("what"), cell("evidence")
+        );
+    }
+    s
+}
+
+type Write = dyn Fn(&Path, &str) -> Result<(), String>;
+
+/// Writes every file of the run and gives back their names and digests. `before`: the 13 stages before the report.
+pub fn write_all(dir: &Path, before: &[Json], write: &Write) -> Result<Vec<(String, String)>, String> {
+    let findings = before[12].at("data.findings").arr();
+    let plan = findings.iter().enumerate().map(|(n, f)| {
+        format!(
+            "{{\"order\":{},\"finding\":{},\"priority\":{},\"project\":{},\"do\":{},\"done_by_the_audit\":false}}",
+            n + 1, js(f.get("id").s()), priority(f), js(f.get("project").s()), js(step(f.get("rule").s()))
+        )
+    });
+    let stages = before.iter().map(|s| {
+        format!(
+            "{{\"name\":{},\"status\":{},\"reason\":{},\"digest\":{}}}",
+            js(s.get("name").s()), js(s.get("status").s()), js(s.get("reason").s()), js(s.get("digest").s())
+        )
+    });
+    let data = |stage: usize| before[stage - 1].get("data").dump();
+    let files = [
+        ("manifest.json", format!("{{\"scope\":{},\"stages\":[{}]}}\n", data(1), stages.collect::<Vec<_>>().join(","))),
+        ("requirements.ndjson", ndjson(before[6].at("data.requirements").arr())),
+        ("findings.ndjson", ndjson(findings)),
+        ("timeline.ndjson", ndjson(before[5].at("data.events").arr())),
+        (
+            "repository-state.json",
+            format!("{{\"found\":{},\"local\":{},\"remote\":{},\"links\":{}}}\n", data(3), data(4), data(5), data(10)),
+        ),
+        ("verification.json", data(12) + "\n"),
+        ("recovery-plan.json", format!("{{\"steps\":[{}]}}\n", plan.collect::<Vec<_>>().join(","))),
+        ("audit-human.md", human(before, findings)),
+        ("audit-technical.md", technical(before, findings)),
+    ];
+    let mut made = Vec::new();
+    for (name, text) in files {
+        write(&dir.join(name), &text)?;
+        made.push((name.to_string(), sha256(text.as_bytes())));
+    }
+    let sources = fs::read(dir.join("sources.ndjson")).map_err(|e| format!("sources.ndjson: {e}"))?;
+    made.push(("sources.ndjson".into(), sha256(&sources)));
+    made.sort();
+    let rows: Vec<String> = made.iter().map(|(name, digest)| format!("{}:{}", js(name), js(digest))).collect();
+    let proof = format!("{{\"version\":{},\"model_calls\":0,\"sha256\":{{{}}}}}\n", js(env!("CARGO_PKG_VERSION")), rows.join(","));
+    write(&dir.join("proof.json"), &proof)?;
+    Ok(made)
+}
+
+/// The files that are missing or are not as the run wrote them.
+pub fn changed(dir: &Path, last: &Json) -> Vec<String> {
+    let same = |f: &&Json| fs::read(dir.join(f.get("name").s())).is_ok_and(|bytes| sha256(&bytes) == f.get("sha256").s());
+    last.at("data.files").arr().iter().filter(|f| !same(f)).map(|f| f.get("name").s().to_string()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_from_outside_stays_text() {
+        assert_eq!(plain("a|b\n<img> [x](http://y) `c`"), "a\\|b &lt;img> \\[x\\](http://y) \\`c\\`");
+    }
+}

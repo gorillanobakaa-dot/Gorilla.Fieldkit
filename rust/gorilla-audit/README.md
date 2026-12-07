@@ -1,6 +1,6 @@
 # gorilla-audit
 
-Read-only, deterministic folder and git audit (slices P1-P4 of the Gorilla.Audit proposal). No model calls; only `remote` reads the network (git ls-remote and the gh CLI), and `--offline` turns that off.
+Read-only, deterministic folder and git audit (slices P1-P4 of the Gorilla.Audit proposal). No model calls; only `audit`, `verdict` and `remote` read the network (git ls-remote and the gh CLI), and `--offline` turns that off.
 
 Build only through emerge:
 
@@ -13,11 +13,54 @@ Commands:
 - `profile`, `doctor`: environment facts.
 - `say "read this" PATH`: plain phrase mapped to a command.
 
-Later-phase commands (`audit`, `review`, `report`, ...) are refused with exit 2, never faked.
+`review` is refused with exit 2, never faked: it is not built.
 
 Git runs with `GIT_OPTIONAL_LOCKS=0`, fsmonitor off and hooks disabled, so nothing in the audited repo changes.
 Exit codes: 0 fine, 1 error, 2 usage, 3 findings (unpushed, no upstream, diverged, conflicted, detached).
 Add `--format json` for sorted JSON.
+
+## audit (the whole audit, one command)
+
+`gorilla-audit audit PATH [--repo R ...] [--repos-under D] [--since 7d] [--offline] [--out DIR] [--fresh] [--dry-run]`
+runs 14 stages, always in this order, with no model:
+
+1. `initialize`: what is audited, from which day, and the versions of the tools.
+2. `inventory`: every file with its size and time. Links are not followed.
+3. `repositories`: the ones in the folder, the ones asked for, and the ones a document names by a path. Checkouts of one
+   repository are one row.
+4. `local-git`: conflicts, changes without a commit, stashes, commits that no branch has, commits that are on no remote.
+5. `remote-git`: the branches and pull requests on GitHub.
+6. `chronology`: commits, changed documents and dated lines in one timeline.
+7. `requirements`: the lines of the plans, against the code they name.
+8. `review`: added lines with a conflict marker, something that looks like a secret (only its kind is written), or
+   something left to do. This stage is always `partial`, because no tool looks at how the code works.
+9. `fieldkit`: `fieldkit integration check` for the repositories that carry Fieldkit tools.
+10. `cross-project`: dependencies on another folder that is not there (Cargo, Go, npm).
+11. `reconciliation`: lines ticked as done whose code is missing, and lines that are not done.
+12. `verification`: the check results of exactly the current commit. The audit runs no tests.
+13. `resolve`: one list of findings, P0 to P3. A branch whose pull request was merged is P3.
+14. `report`: the files below.
+
+The run is kept in `%LOCALAPPDATA%\gorilla-audit\runs` (Linux and Mac: `~/.local/state/gorilla-audit/runs`) or in `--out`,
+which must be outside the audited folder and outside every repository. Files: `audit-human.md` (plain words),
+`audit-technical.md`, `findings.ndjson`, `requirements.ndjson`, `timeline.ndjson`, `sources.ndjson`,
+`repository-state.json`, `verification.json`, `recovery-plan.json`, `manifest.json`, `performance.json`, and `proof.json`
+with the SHA-256 of the others (not of the times). The same input gives the same proof.
+
+A stage is written before the next one starts. `resume [RUN]` continues a stopped run and uses again every stage whose
+input is the same and whose file is whole. `audit` again looks anew at files, repositories and GitHub. `status [RUN]`
+shows the runs or the stages, `report [RUN]` the report, and `evidence [RUN] [--finding F-..] [--limit N]` the findings.
+`report` and `evidence` refuse a report that somebody changed. This finds accidents; it is not a signature.
+
+Who acts and who learns: `git` and `gh` ask GitHub with the sign-in that is already on the computer, so GitHub sees which
+repositories are asked for. `--offline` asks nobody. Nothing is sent anywhere else. Text from documents and commits is
+shortened and redacted before it is kept, but paths stay as they are: read a report before you give it to somebody.
+
+Exit 0 means that everything was checked and nothing was found. Because of stage 8, an audit that reads code ends with 3.
+Not checked is written as not checked.
+
+Not built: calibration and the resource broker, the model gateway, adapters for other documentation and code review
+tools, the distributed backend, a release.
 
 ## triage (admin: what to keep, what to recycle)
 
@@ -87,12 +130,12 @@ BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those 
 | Phase | In this engine | Reused from Fieldkit, not rebuilt | Gap |
 |-|-|-|-|
 | P0 discovery | `profile`, `doctor`, `deps` | `fieldkit tools find` | licence and interface record per linked repository; pinned revisions |
-| P1 scanner | `read`, `explain`, `sweep` | `fieldkit size` | persistent checkpoints, shared host profile |
+| P1 scanner | `read`, `explain`, `sweep`, `audit` (checkpoints) | `fieldkit size` | shared host profile |
 | P2 broker | none | `fieldkit guard`, the governor | I/O backends, calibration, benchmarks |
 | P3 git evidence | `git`, `remote` | `fieldkit ship audit` | stash and remote-failure fixtures |
-| P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | timeline, review adapters |
-| P5 reconciliation | none | the documentation generator | report adapter, model gateway, budget refusal |
+| P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | review adapters |
+| P5 reconciliation | `audit`, `report`, `evidence` | the documentation generator | adapter for that generator, model gateway, budget refusal |
 | P6 integration | emerge recipe `gorilla-audit`, `install` | `fieldkit ship gh-release` | release (held), hooks and cards |
 | P7, P8 | none | none | pilot; distributed backend |
 
-`audit`, `review`, `status`, `resume`, `report` and `evidence` exit 2: they are not built.
+`review` exits 2: it is not built.

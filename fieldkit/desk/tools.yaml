@@ -681,12 +681,12 @@ tools:
 # --- Gorilla Audit (fieldkit audit / ga): files to Markdown, sessions, dependencies, read-only audits (2026-11-29) ---
 - id: gorilla-audit
   title: Every audit (requests, ci, claims, supervisor, git evidence), any file or YouTube link to Markdown, one AI session as Markdown, and which tools (yt-dlp, whisper, ffmpeg, git, gh) are missing with an approved install plan
-  notes: "Short forms: ga md FILE, ga s export ID, ga deps plan PATH then ga deps install PLAN_ID (one typed yes; UAC on Windows with --machine, sudo on Linux). ga CMD --help shows examples. gorilla-audit install puts ga on PATH."
+  notes: "The whole audit of a folder: fieldkit audit audit PATH (14 stages, no AI model, changes nothing), then fieldkit audit report; resume continues one that was stopped. Short forms: ga md FILE, ga s export ID, ga deps plan PATH then ga deps install PLAN_ID (one typed yes; UAC on Windows with --machine, sudo on Linux). ga CMD --help shows examples. gorilla-audit install puts ga on PATH."
   harness: desk
   entry: [python, -m, fieldkit, audit, --format, json]
   path: ${FIELDKIT}/fieldkit/desk/audit.py
   inputs:
-    - {name: command, flag: null, type: list, required: true, help: "requests --days N | ci | claims | supervisor | slate | tokens | md PATH | s find|export ID | deps scan|check|plan|install|list | read|explain|git PATH"}
+    - {name: command, flag: null, type: list, required: true, help: "requests --days N | ci | claims | supervisor | slate | tokens | md PATH | s find|export ID | deps scan|check|plan|install|list | read|explain|git PATH | audit PATH [--repo R] [--offline] | status|resume|report|evidence [RUN]"}
   effects: [reads-files, processes]
   safety: changes
   platforms: [windows, linux]
