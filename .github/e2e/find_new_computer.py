@@ -18,7 +18,8 @@ with tempfile.TemporaryDirectory(prefix="new computer ", ignore_cleanup_errors=T
     alone.mkdir()
     subprocess.run(["git", "archive", "--format=zip", "--prefix=Gorilla.Fieldkit-main/", "-o", archive, "HEAD"], cwd=ROOT, check=True)
     # A person's computer has no Rust, and nothing of this runner's checkout on its path.
-    os.environ["PATH"] = os.pathsep.join(p for p in os.environ["PATH"].split(os.pathsep) if "cargo" not in p.lower())
+    os.environ["PATH"] = os.pathsep.join(p for p in os.environ["PATH"].split(os.pathsep)
+                                         if not shutil.which("cargo", path=p))
     assert shutil.which("cargo") is None, shutil.which("cargo")
     for name in ("PYTHONPATH", "FIELDKIT_SKIP_PIP", "CARGO_HOME"):
         os.environ.pop(name, None)

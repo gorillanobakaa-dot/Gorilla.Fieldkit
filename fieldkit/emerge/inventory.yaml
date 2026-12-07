@@ -43,6 +43,11 @@ projects:
     seen: recipe
     path: rust/fieldkit-find (in this repository), written into a Gorilla OpenCode checkout
     builds: {lang: rust, outputs: [find.wasm, find.tsv, catalogue.json]}
+  fieldkit-find-packaged:
+    recipe: fieldkit-find-packaged
+    seen: recipe
+    path: rust/fieldkit-find (in this repository), the programs CI built from it, written into fieldkit/desk/find_bin
+    builds: {lang: rust, outputs: [find_bin programs, manifest.json]}
   opencode-pfind-linux:
     recipe: opencode-pfind-linux
     seen: recipe
