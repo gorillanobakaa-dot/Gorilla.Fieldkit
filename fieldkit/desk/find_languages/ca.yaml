@@ -38,25 +38,25 @@ topics:
   "Build, fix and publish software": "Crear, arreglar i publicar programes"
   "What is going on": "Què està passant"
 goals:
-  thermal-monitor: ["el meu ordinador s’escalfa massa", "el portàtil crema", "el ventilador fa soroll", "temperatura del processador"]
+  thermal-monitor: ["el meu ordinador s’escalfa massa", "el portàtil crema", "el ventilador fa soroll", "temperatura del processador", "l’ordinador està massa calent", "el portàtil està calent", "se sobreescalfa", "el portàtil s’escalfa", "calent escalfa crema bull ordinador portàtil pc"]
   lmstudio-log: ["per què va lent el meu model local", "el model local és lent"]
   models-bench: ["provar un model local", "comparar models al meu ordinador"]
   models-preset: ["perfil de LM Studio", "configuració de LM Studio"]
   models-menu: ["triar un model d’IA", "quin model fer servir"]
   models-tune: ["fer que un model local arrenqui més de pressa", "millor configuració per a un model local"]
-  gorilla-size: ["què ocupa espai al disc", "el disc és ple", "netejar el disc", "carpetes més grosses"]
+  gorilla-size: ["què ocupa espai al disc", "el disc és ple", "netejar el disc", "carpetes més grosses", "no em queda espai al disc", "no tinc espai", "el disc dur està ple", "ple espai lloc"]
   gorilla-size-dupes: ["trobar fitxers duplicats", "el mateix fitxer dues vegades"]
-  gorilla-size-find: ["cercar un fitxer a l’ordinador", "buscar un fitxer", "cercar text en fitxers"]
+  gorilla-size-find: ["cercar un fitxer a l’ordinador", "buscar un fitxer", "cercar text en fitxers", "no trobo un fitxer", "he perdut un fitxer", "on és el meu document", "on he posat el fitxer", "busco trobo perdut foto imatge document fitxer desat"]
   gorilla-size-recycle: ["esborrar un fitxer", "eliminar un fitxer", "moure fitxers a la paperera"]
   gorilla-size-free: ["quant espai lliure em queda", "espai lliure al disc"]
   office-deliver: ["enviar un document de Word amb seguretat", "revisar un document abans d’enviar-lo"]
   office-read: ["llegir un PDF", "obrir un document com a text"]
   office-convert: ["convertir un document", "de PDF a text"]
   fieldkit-backup: ["fer una còpia de seguretat"]
-  hog: ["el meu ordinador va lent", "què fa servir la memòria"]
+  hog: ["el meu ordinador va lent", "què fa servir la memòria", "el portàtil va molt lent", "l’ordinador es queda bloquejat", "l’ordinador és molt lent", "lent lenta a poc a poc bloquejat triga ordinador portàtil pc"]
   power-investigate: ["per què s’ha apagat l’ordinador", "l’ordinador s’ha reiniciat sol"]
-  wifi-doctor: ["el meu internet va lent", "el wifi es talla"]
-  laptop-sound: ["el so és massa baix", "no hi ha so"]
+  wifi-doctor: ["el meu internet va lent", "el wifi es talla", "el wifi no funciona", "no tinc internet", "internet no funciona", "el wifi es desconnecta", "wifi internet connexió cau desconnecta"]
+  laptop-sound: ["el so és massa baix", "no hi ha so", "no se sent res", "no sento res", "el so no funciona", "el portàtil no té so", "so àudio altaveus sent sonen mut ordinador portàtil pc"]
   update-check: ["què cal actualitzar", "programes antics"]
   web-search: ["cercar a internet", "buscar a internet"]
   web-fetch: ["llegir una pàgina web", "desar el text d’una pàgina"]
@@ -74,4 +74,4 @@ goals:
   orchestrate-load: ["com d’ocupats estan els meus ordinadors"]
 # Words that say nothing about the job, written without accents.
 little: >-
-  ajuda al als amb aquest aquesta com d del dels el els em en era es esta fer gracies ha hi ho i jo l les li mes meu meva molt necessito no o per pero perque pots puc quan que qui s se sense si soc son sota teva tinc tu una vull
+  ajuda al als amb aquest aquesta aquests ara avui com d del dels el els em en era es esta fer gracies ha hi ho i jo l les li massa mes meu meva molt necessito no o per pero perque pots puc quan que qui s se sense si soc son sota tant teva tinc tu una vull

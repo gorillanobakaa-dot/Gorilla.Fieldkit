@@ -38,25 +38,25 @@ topics:
   "Build, fix and publish software": "Créer, réparer et publier des logiciels"
   "What is going on": "Ce qui se passe"
 goals:
-  thermal-monitor: ["mon ordinateur chauffe trop", "mon portable est brûlant", "le ventilateur fait du bruit", "température du processeur"]
+  thermal-monitor: ["mon ordinateur chauffe trop", "mon portable est brûlant", "le ventilateur fait du bruit", "température du processeur", "mon ordinateur est trop chaud", "mon portable est chaud", "il surchauffe", "mon portable chauffe", "chaud chauffe brûlant surchauffe brûle ordinateur portable pc"]
   lmstudio-log: ["pourquoi mon modèle local est lent", "le modèle local est lent"]
   models-bench: ["tester un modèle local", "comparer des modèles sur mon ordinateur"]
   models-preset: ["profil LM Studio", "réglages LM Studio"]
   models-menu: ["choisir un modèle d’IA", "quel modèle utiliser"]
   models-tune: ["faire démarrer un modèle local plus vite", "meilleurs réglages pour un modèle local"]
-  gorilla-size: ["ce qui prend de la place sur mon disque", "le disque est plein", "nettoyer le disque", "plus gros dossiers"]
+  gorilla-size: ["ce qui prend de la place sur mon disque", "le disque est plein", "nettoyer le disque", "plus gros dossiers", "je n’ai plus de place sur le disque", "je n’ai plus d’espace", "mon disque dur est plein", "plein place espace"]
   gorilla-size-dupes: ["trouver les fichiers en double", "fichiers dupliqués"]
-  gorilla-size-find: ["chercher un fichier sur mon ordinateur", "trouver un fichier", "chercher du texte dans des fichiers"]
+  gorilla-size-find: ["chercher un fichier sur mon ordinateur", "trouver un fichier", "chercher du texte dans des fichiers", "je ne trouve pas un fichier", "j’ai perdu un fichier", "où est mon document", "où ai-je mis mon fichier", "cherche trouve perdu photo image document fichier enregistré"]
   gorilla-size-recycle: ["supprimer un fichier", "effacer un fichier", "mettre des fichiers à la corbeille"]
   gorilla-size-free: ["combien de place libre il me reste", "espace libre sur le disque"]
   office-deliver: ["envoyer un document Word sans risque", "vérifier un document avant de l’envoyer"]
   office-read: ["lire un PDF", "ouvrir un document en texte"]
   office-convert: ["convertir un document", "PDF en texte"]
   fieldkit-backup: ["faire une sauvegarde", "copie de sécurité"]
-  hog: ["mon ordinateur est lent", "mon ordinateur rame", "ce qui utilise la mémoire"]
+  hog: ["mon ordinateur est lent", "mon ordinateur rame", "ce qui utilise la mémoire", "mon portable est très lent", "mon ordinateur est bloqué", "mon PC est lent", "lent lente rame longtemps bloqué ordinateur portable pc"]
   power-investigate: ["pourquoi mon ordinateur s’est éteint", "l’ordinateur a redémarré tout seul"]
-  wifi-doctor: ["mon internet est lent", "le wifi coupe sans arrêt"]
-  laptop-sound: ["le son est trop faible", "pas de son"]
+  wifi-doctor: ["mon internet est lent", "le wifi coupe sans arrêt", "le wifi ne marche pas", "je n’ai pas internet", "internet ne fonctionne pas", "le wifi se déconnecte", "plus d’internet", "wifi internet connexion coupe déconnecte"]
+  laptop-sound: ["le son est trop faible", "pas de son", "je n’entends rien", "on n’entend rien", "le son ne marche pas", "plus de son", "son audio haut-parleurs entend muet ordinateur portable pc"]
   update-check: ["ce qui doit être mis à jour", "vieux programmes", "mises à jour"]
   web-search: ["chercher sur internet"]
   web-fetch: ["lire une page web", "garder le texte d’une page"]
@@ -74,4 +74,4 @@ goals:
   orchestrate-load: ["à quel point mes ordinateurs sont occupés"]
 # Words that say nothing about the job, written without accents.
 little: >-
-  ai aide au aux avec besoin ce cela ces cet cette comment d dans des du elle en est et etre faire fait il j je l les leur lui mais merci mes moi mon n ne nous ou par pas peut peux plus pour pourquoi qu que quel quelle qui quoi s sa sans se ses si sur ta te tout trop tu une veux voudrais vous y
+  a ai aide au aujourd autant aux avec besoin ce cela ces cet cette comment d dans des du elle en est et etre faire fait hui il j je l les leur lui maintenant mais merci mes moi mon n ne nous ou par pas peut peux plus pour pourquoi qu que quel quelle qui quoi s sa sans se ses si suis sur ta te tout tres trop tu une veux voudrais vous vraiment y

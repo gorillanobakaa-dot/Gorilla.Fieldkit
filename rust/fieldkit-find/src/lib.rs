@@ -166,6 +166,10 @@ const LITTLE_WORDS: &[&str] = &[
     "your",
 ];
 
+/// The same for English alone: in another language they may say something ("so" is "sound" in Catalan).
+const ENGLISH_LITTLE_WORDS: &str =
+    "are been did does had has have its now really so there today too very was were when where";
+
 fn deletes(word: &[char]) -> impl Iterator<Item = String> + '_ {
     (0..word.len()).map(|drop_at| word[..drop_at].iter().chain(&word[drop_at + 1..]).collect())
 }
@@ -305,7 +309,7 @@ impl Index {
             topics: Vec::new(),
             ids: HashMap::new(),
             languages: Vec::new(),
-            layers: vec![Layer::default()],
+            layers: vec![Layer { little: tokens(ENGLISH_LITTLE_WORDS).collect(), ..Layer::default() }],
             language: 0,
         };
         let mut seen = BTreeSet::new();
@@ -492,7 +496,8 @@ impl Index {
 
     fn best(&self, query: &str, kind: Option<&str>) -> (Fit, Search<'_>) {
         // One word that had to be corrected is not somebody's whole phrase: "Bild" is German, not a misspelt "build".
-        let rank = |fit: Fit| (fit.0 && (fit.2 || fit.1 > 1), fit.1, fit.2);
+        // And a word that was corrected does not count more than one that was right as typed.
+        let rank = |fit: Fit| (fit.0 && (fit.2 || fit.1 > 1), fit.1.saturating_sub(u16::from(!fit.2)), fit.2);
         let mut best = self.view(self.language).search(query, kind);
         let others = (0..self.layers.len()).filter(|layer| *layer != self.language);
         for layer in others.filter(|layer| *layer == 0 || self.layers[*layer].touches(query)) {
@@ -637,7 +642,10 @@ impl<'a> View<'a> {
         let phrase_only = guess || (fit.0 && words.len() > 1);
         touched.retain(|id| scores[*id].0 > 0 || (!phrase_only && scores[*id].1 >= best.1));
         let order = |a: &usize, b: &usize| {
-            scores[*b].cmp(&scores[*a]).then_with(|| self.records[*a].id.cmp(&self.records[*b].id))
+            // Between equals, what somebody described in plain words in other languages too, then the name.
+            let (one, other) = (&self.records[*a], &self.records[*b]);
+            let described = one.labels.is_empty().cmp(&other.labels.is_empty());
+            scores[*b].cmp(&scores[*a]).then(described).then_with(|| one.id.cmp(&other.id))
         };
         if touched.len() > LIMIT {
             touched.select_nth_unstable_by(LIMIT - 1, order);
@@ -875,6 +883,21 @@ topic:0\ttopic\tMy computer\t\t\ttool:fan\tde=Mein Computer
             }
             assert!(index.search("zzzzqqqq", None).hits.is_empty());
         }
+    }
+
+    #[test]
+    fn what_was_described_in_plain_words_comes_before_a_bare_command() {
+        let index = Index::open(
+            "FIELDKIT-FIND\t2
+lang:ca\tlang\tCatalà\t\t\t
+command:a wifi\tcommand\twifi devices\tx\t\tx
+tool:wifi\ttool\twifi\tx\tthe wifi is slow\tx\tca=no hi ha so",
+        )
+        .unwrap();
+        let first = |query: &str| index.search(query, None).hits.first().map(|r| r.id.as_str());
+        assert_eq!(first("my wifi is broken"), Some("tool:wifi"));
+        // "so" is nothing in English and "sound" in Catalan.
+        assert_eq!(first("so"), Some("tool:wifi"));
     }
 
     #[test]
