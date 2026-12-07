@@ -100,10 +100,11 @@ def install(ctx=None) -> dict:
     return {"ok": True, "installed": str(folder / EXE)}
 
 def speed(ctx=None, src: str = "") -> dict:
-    """Time the searches inside one program on this computer's list, and on 8 and 40 copies of it."""
-    r = fkproc.run(["cargo", "run", "--release", "--offline", "--locked", "-q", "--example", "speed", "--", str(snapshot()), "8", "40"],
+    """Time the searches and measure the memory inside one program: on this computer's list, and on 70 and 700 copies of
+    it (about 100,000 and 1,000,000 records), one search at a time and eight at once."""
+    r = fkproc.run(["cargo", "run", "--release", "--offline", "--locked", "-q", "--example", "speed", "--", str(snapshot()), "70", "700"],
                    cwd=Path(src or findlist.ROOT) / "rust" / "fieldkit-find", capture_output=True, text=True, encoding="utf-8",
-                   timeout=900)
+                   timeout=1700)
     print(r.stdout or r.stderr)
     return {"ok": r.returncode == 0, "detail": (r.stdout or r.stderr).strip()[-600:]}
 
