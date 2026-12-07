@@ -1,0 +1,77 @@
+# `fieldkit find` in Galego. The first phrase of a goal is what it is called on the screen.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: "Galego"
+reviewed: false
+say:
+  title: "Busca con Fieldkit"
+  ask: "Que queres facer?"
+  example: "Podes escribir, por exemplo: o meu ordenador quéntase demasiado"
+  see: "Ver que podo facer"
+  about: "De que se trata?"
+  more: "Máis"
+  back: "Atrás"
+  leave: "Saír"
+  prompt: "Escribe o que queres ou escolle un número:"
+  heading: "Para «{typed}»:"
+  corrected: "Para «{typed}» busquei «{found}»:"
+  nothing: "Non atopei nada parecido a «{typed}». Proba con outras palabras ou preme Intro para ver o que hai."
+  wrong: "Ese número non está na pantalla."
+  page: "A súa páxina:"
+  read: "Ler como se usa"
+  closed: "A explicación non se abriu aquí. Escribe:"
+  language: "Lingua"
+  maybe: "Para «{typed}», querías dicir «{found}»?"
+  none: "Non atopei nada parecido. Proba con outras palabras ou escribe: fieldkit find"
+  type: "Escribe:"
+  needs: "Precisa:"
+  add: "Podes engadir:"
+  value: "un valor"
+  reads: "Só le."
+  changes: "Pode cambiar cousas neste ordenador."
+  english: "As explicacións de abaixo están en inglés."
+topics:
+  "Files and documents": "Ficheiros e documentos"
+  "My computer": "O meu ordenador"
+  "Search the web": "Buscar en internet"
+  "Pictures, sound and video": "Imaxes, son e vídeo"
+  "AI models on this computer": "Modelos de IA neste ordenador"
+  "Build, fix and publish software": "Crear, arranxar e publicar programas"
+  "What is going on": "Que está a pasar"
+goals:
+  thermal-monitor: ["o meu ordenador quéntase demasiado", "o portátil está moi quente", "o ventilador fai ruído", "temperatura do procesador"]
+  lmstudio-log: ["por que vai lento o meu modelo local", "o modelo local é lento"]
+  models-bench: ["probar un modelo local", "comparar modelos no meu ordenador"]
+  models-preset: ["perfil de LM Studio", "axustes de LM Studio"]
+  models-menu: ["escoller un modelo de IA", "que modelo usar"]
+  models-tune: ["facer que un modelo local arrinque máis rápido", "mellores axustes para un modelo local"]
+  gorilla-size: ["que ocupa espazo no disco", "o disco está cheo", "limpar o disco", "cartafoles máis grandes"]
+  gorilla-size-dupes: ["atopar ficheiros duplicados", "o mesmo ficheiro dúas veces"]
+  gorilla-size-find: ["buscar un ficheiro no ordenador", "atopar un ficheiro", "buscar texto en ficheiros"]
+  gorilla-size-recycle: ["borrar un ficheiro", "eliminar un ficheiro", "mover ficheiros ao lixo"]
+  gorilla-size-free: ["canto espazo libre me queda", "espazo libre no disco"]
+  office-deliver: ["enviar un documento de Word con seguridade", "revisar un documento antes de envialo"]
+  office-read: ["ler un PDF", "abrir un documento como texto"]
+  office-convert: ["converter un documento", "de PDF a texto"]
+  fieldkit-backup: ["facer unha copia de seguridade"]
+  hog: ["o meu ordenador vai lento", "que usa a memoria"]
+  power-investigate: ["por que se apagou o meu ordenador", "o ordenador reiniciouse só"]
+  wifi-doctor: ["o meu internet vai lento", "a wifi córtase"]
+  laptop-sound: ["o son está moi baixo", "non hai son"]
+  update-check: ["que hai que actualizar", "programas antigos"]
+  web-search: ["buscar en internet"]
+  web-fetch: ["ler unha páxina web", "gardar o texto dunha páxina"]
+  web-browsers: ["que navegadores teño"]
+  image-ocr: ["ler o texto dunha imaxe", "texto dunha captura de pantalla"]
+  videokit: ["editar un vídeo do móbil", "cortar un vídeo"]
+  fieldkit-icons: ["as iconas vense borrosas"]
+  triage: ["por que fallou a compilación", "erro ao compilar"]
+  ship: ["traballar con GitHub", "subir o meu traballo a GitHub"]
+  privacy-scan: ["buscar contrasinais antes de publicar", "hai algo persoal aquí"]
+  release-verify: ["comprobar unha versión publicada"]
+  sitrep: ["onde estamos e que falta", "informe de estado"]
+  sync: ["sincronizar os meus ordenadores", "os meus ordenadores están ao día"]
+  peers-list: ["que sesións de IA están abertas"]
+  orchestrate-load: ["canto traballan agora os meus ordenadores"]
+# Words that say nothing about the job, written without accents.
+little: >-
+  algo ao aos as axuda co coa como con da das do dos dun dunha e el en era esta este eu facer hai mais me meu mina moi na no non nos os ou para pero podo por porque preciso que quero se sen si son sua teno un unha

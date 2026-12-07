@@ -1,5 +1,6 @@
 # What a person says when they need a tool, in their own words. `fieldkit find` searches these with the tool's name.
-# Add a phrase when somebody searched for something Fieldkit has and did not find it. English and Romanian.
+# Add a phrase when somebody searched for something Fieldkit has and did not find it. English and Romanian;
+# the other languages, and the Romanian screens, are in find_languages/.
 # The first phrase is also what the tool is called on the screen. A key is a tool id, or "command:WORDS" for a command without a card.
 goals:
   thermal-monitor: [my computer gets too hot, keep my laptop cool, cpu temperature, the fan is loud, calculatorul se incinge, laptopul e fierbinte]
@@ -31,6 +32,53 @@ goals:
   videokit: [edit a phone video, cut a video, editez un film]
   "command:tools list": [tool list, list of tools, every tool, lista de unelte]
   sync: [are my computers up to date, sincronizez calculatoarele]
+
+  gorilla-size-free: [how much free space is left, free disk space]
+  update-check: [what needs an update, old programs]
+  web-browsers: [which browsers do I have]
+  fieldkit-icons: [my icons are blurry, fix blurry icons]
+  models-tune: [start a local model faster, tune a local model]
+  triage: [why did my build fail, what does this build error mean]
+  release-verify: [check a published release]
+  peers-list: [which ai sessions are running]
+  orchestrate-load: [how busy are my computers]
+
+# What it does, in one or two short sentences without technical words. A person reads this before anything else.
+does:
+  hog: "Shows what slows this computer down: programs that use too much memory, processor or disk."
+  thermal-monitor: "Shows how hot the computer is and how fast the fan turns."
+  power-investigate: "Looks for the reason the computer turned off or restarted by itself."
+  wifi-doctor: "Checks the Wi-Fi connection and says what is wrong with it."
+  laptop-sound: "Checks the sound of the laptop and helps when it is too low."
+  gorilla-size-free: "Shows how much free space each disk has."
+  update-check: "Shows which programs here are older than the newest version, and how to update them."
+  gorilla-size-find: "Finds files by their name or by the text inside them."
+  gorilla-size: "Shows which folders and files take up the most space."
+  gorilla-size-recycle: "Moves files to the recycle bin. You can bring them back from there."
+  gorilla-size-dupes: "Finds files that are exactly the same, so that you can keep only one."
+  office-read: "Shows the text of a PDF or an office document."
+  office-convert: "Turns a document into another kind of file, for example a PDF into text."
+  office-deliver: "Checks a document before you send it, so that nothing private is left inside."
+  fieldkit-backup: "Makes a backup of the Fieldkit folder and checks that it is complete. It does not copy your other files."
+  web-search: "Searches the internet and shows a short list of pages."
+  web-fetch: "Shows the text of a web page, without the rest of the page."
+  web-browsers: "Lists the web browsers on this computer and their versions."
+  image-ocr: "Reads the words in a picture and gives them to you as text."
+  videokit: "Cuts and repairs videos made with a phone."
+  fieldkit-icons: "Repairs icons that look blurry or old, and makes sharp ones."
+  models-menu: "Shows the AI models you can use and helps you choose one."
+  lmstudio-log: "Shows what LM Studio did and where a local model loses time."
+  models-bench: "Tests how fast and how good a local AI model is on this computer."
+  models-preset: "Makes and checks settings for LM Studio."
+  models-tune: "Chooses good settings for a local AI model on this computer, and says why."
+  triage: "Reads the messages of a failed build and says what went wrong."
+  ship: "Sends your work to GitHub step by step, with checks before each step."
+  privacy-scan: "Looks for passwords and personal details in your files before you publish them."
+  release-verify: "Downloads a version published on GitHub and checks that its files are right."
+  sitrep: "Checks a short status report: what was done, what is going on, what is left."
+  sync: "Compares your computers with GitHub and says which one is behind."
+  peers-list: "Lists the AI sessions open on this computer that can take a message."
+  orchestrate-load: "Shows how busy each of your computers is."
 
 # The shelves of "See things I can do" in `fieldkit find`: a plain label, then the tools on it, most useful first.
 topics:

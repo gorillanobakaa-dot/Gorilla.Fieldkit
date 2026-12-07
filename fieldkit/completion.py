@@ -39,6 +39,9 @@ def candidates(words, tree=None, aliases=None):
             return []
         done = [w for w in aliases[done[0]]["run"].split() if "{" not in w] + done[1:]
         found = ["--show", "--help"]
+    if done[:1] == ["find"] and current and not current.startswith("-"):         # a person's own words, not a command
+        from fieldkit.desk import finder
+        return finder.complete([current])
     node = tree
     for w in done:
         node = node.get("v", {}).get(w, node)

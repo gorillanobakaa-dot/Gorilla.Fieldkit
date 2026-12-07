@@ -1,10 +1,12 @@
 """End to end: test and build fieldkit-find, then use it only through `fieldkit find`, on the real list."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+os.environ["FIELDKIT_LANG"] = "en"
 for verb in ("test", "build"):
     subprocess.run(["cargo", verb, "--release", "--offline", "--locked"], cwd=ROOT / "rust" / "fieldkit-find", check=True)
 
@@ -54,4 +56,21 @@ assert "What do you want to do?" in guided and "1. My computer gets too hot" in 
 assert "Its page: fieldkit cards show thermal-monitor" in guided and "Type:  " in guided, guided
 shelf = find(typed="1\n2\n1\n0\n")                # numbers only: things I can do, My computer, the first one
 assert "2. My computer" in shelf and "Its page: fieldkit cards show hog" in shelf, shelf
+# The same jobs in every language, with the screens in English and then in that language.
+for code, words, want in (
+        ("ro", "laptopul e fierbinte", "tool:thermal-monitor"), ("ro", "curat discul", "tool:gorilla-size"),
+        ("es", "mi computadora esta lenta", "tool:hog"), ("es", "borrar un archivo", "tool:gorilla-size-recycle"),
+        ("pt", "o meu computador esta lento", "tool:hog"), ("pt", "arquivos duplicados", "tool:gorilla-size-dupes"),
+        ("fr", "mon ordinateur rame", "tool:hog"), ("fr", "je veux suprimer un fichier", "tool:gorilla-size-recycle"),
+        ("it", "il portatile scotta, la ventola fa rumore", "tool:thermal-monitor"), ("it", "leggere un pdf", "tool:office-read"),
+        ("ca", "el meu ordinador va lent", "tool:hog"), ("gl", "facer unha copia de seguridade", "tool:fieldkit-backup"),
+        ("de", "mein rechner ist langsam", "tool:hog"), ("de", "doppelte dateien", "tool:gorilla-size-dupes"),
+        ("ru", "компьютер тормозит", "tool:hog"), ("ru", "удалить файлы", "tool:gorilla-size-recycle"),
+        ("ru", "rjvgm.nth njhvjpbn", "tool:hog")):
+    for screens in ("en", code):
+        os.environ["FIELDKIT_LANG"] = screens
+        assert want in ids(*words.split())[:1], (screens, words, want, ids(*words.split()))
+    back = find(typed="1\n2\n1\n1\n0\n")                # numbers only: things I can do, My computer, the first one, read it
+    assert "fieldkit cards show hog" in back and "What do you want to do?" not in back, back
+os.environ["FIELDKIT_LANG"] = "en"
 print("E2E fieldkit-find: PASS")

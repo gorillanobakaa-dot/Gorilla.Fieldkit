@@ -1,0 +1,113 @@
+# `fieldkit find` in Română. The first phrase of a goal is what it is called on the screen.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: "Română"
+reviewed: false
+say:
+  title: "Caută cu Fieldkit"
+  ask: "Ce vrei să faci?"
+  example: "Poți scrie, de exemplu: calculatorul se încinge"
+  see: "Arată-mi ce pot face"
+  about: "Despre ce este vorba?"
+  more: "Mai multe"
+  back: "Înapoi"
+  leave: "Ieșire"
+  prompt: "Scrie ce vrei sau alege un număr:"
+  heading: "Pentru „{typed}”:"
+  corrected: "Pentru „{typed}” am căutat „{found}”:"
+  nothing: "Nu am găsit nimic apropiat de „{typed}”. Încearcă alte cuvinte sau apasă Enter ca să vezi ce există."
+  wrong: "Numărul acesta nu este pe ecran."
+  page: "Pagina ei:"
+  read: "Citește cum se folosește"
+  closed: "Explicația nu s-a deschis aici. Scrie:"
+  language: "Limba"
+  maybe: "Pentru „{typed}”, ai vrut să scrii „{found}”?"
+  none: "Nu am găsit nimic apropiat. Încearcă alte cuvinte sau scrie: fieldkit find"
+  type: "Scrie:"
+  needs: "Are nevoie de:"
+  add: "Poți adăuga:"
+  value: "o valoare"
+  reads: "Doar citește."
+  changes: "Poate schimba lucruri pe acest calculator."
+  english: "Explicațiile de mai jos sunt în engleză."
+topics:
+  "Files and documents": "Fișiere și documente"
+  "My computer": "Calculatorul meu"
+  "Search the web": "Caută pe internet"
+  "Pictures, sound and video": "Poze, sunet și video"
+  "AI models on this computer": "Modele AI pe acest calculator"
+  "Build, fix and publish software": "Construiește, repară și publică programe"
+  "What is going on": "Ce se întâmplă acum"
+goals:
+  thermal-monitor: ["calculatorul se încinge", "laptopul e fierbinte", "ventilatorul face zgomot", "temperatura procesorului"]
+  lmstudio-log: ["de ce merge greu modelul local", "modelul local e lent"]
+  models-bench: ["testez un model local", "compar modele pe calculatorul meu"]
+  models-preset: ["profil pentru LM Studio", "setări LM Studio"]
+  models-menu: ["aleg un model AI", "ce model să folosesc"]
+  models-tune: ["fac un model local să pornească mai repede", "setări bune pentru modelul local"]
+  gorilla-size: ["ce ocupă loc pe disc", "discul e plin", "curăț discul", "cele mai mari foldere"]
+  gorilla-size-dupes: ["găsesc fișiere duplicate", "același fișier de două ori"]
+  gorilla-size-find: ["caut un fișier pe calculator", "caut un text în fișiere"]
+  gorilla-size-recycle: ["șterg un fișier", "mut fișiere la coșul de gunoi"]
+  gorilla-size-free: ["cât spațiu liber mai am", "spațiu liber pe disc"]
+  office-deliver: ["trimit un document Word în siguranță", "verific un document înainte să îl trimit"]
+  office-read: ["citesc un PDF", "deschid un document ca text"]
+  office-convert: ["transform un document", "PDF în text"]
+  fieldkit-backup: ["fac o copie de siguranță"]
+  hog: ["calculatorul merge greu", "ce îmi încetinește calculatorul", "ce folosește memoria"]
+  power-investigate: ["de ce s-a închis singur calculatorul", "calculatorul s-a repornit singur"]
+  wifi-doctor: ["internetul merge greu", "wifi-ul se tot întrerupe"]
+  laptop-sound: ["sunetul e prea încet", "nu am sunet"]
+  update-check: ["ce trebuie actualizat", "programe vechi"]
+  web-search: ["caut pe internet"]
+  web-fetch: ["citesc o pagină web", "salvez textul unei pagini"]
+  web-browsers: ["ce browsere am instalate"]
+  image-ocr: ["citesc textul dintr-o poză", "text dintr-o captură de ecran"]
+  videokit: ["editez un film", "tai un video de pe telefon"]
+  fieldkit-icons: ["pictogramele sunt neclare", "iconițe neclare"]
+  triage: ["de ce nu a mers construirea programului", "eroare la compilare"]
+  ship: ["lucrez cu GitHub", "pun munca mea pe GitHub"]
+  privacy-scan: ["caut parole înainte să public", "există ceva personal aici"]
+  release-verify: ["verific o versiune publicată"]
+  sitrep: ["unde am rămas", "raport de stare", "ce mai e de făcut"]
+  sync: ["sincronizez calculatoarele", "calculatoarele mele sunt la zi"]
+  peers-list: ["ce sesiuni AI rulează acum"]
+  orchestrate-load: ["cât de ocupate sunt calculatoarele mele"]
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Arată ce încetinește calculatorul: programele care folosesc prea multă memorie, prea mult procesor sau disc."
+  thermal-monitor: "Arată cât de fierbinte este calculatorul și cât de repede se învârte ventilatorul."
+  power-investigate: "Caută motivul pentru care calculatorul s-a oprit sau a repornit singur."
+  wifi-doctor: "Verifică legătura Wi-Fi și spune ce nu merge la ea."
+  laptop-sound: "Verifică sunetul laptopului și ajută când este prea încet."
+  gorilla-size-free: "Arată cât spațiu liber are fiecare disc."
+  update-check: "Arată ce programe de aici sunt mai vechi decât ultima versiune și cum le actualizezi."
+  gorilla-size-find: "Găsește fișiere după nume sau după textul din ele."
+  gorilla-size: "Arată ce foldere și fișiere ocupă cel mai mult loc."
+  gorilla-size-recycle: "Mută fișiere la coșul de gunoi. De acolo le poți aduce înapoi."
+  gorilla-size-dupes: "Găsește fișiere identice, ca să poți păstra doar unul."
+  office-read: "Arată textul dintr-un PDF sau dintr-un document."
+  office-convert: "Transformă un document în alt fel de fișier, de exemplu un PDF în text."
+  office-deliver: "Verifică un document înainte să îl trimiți, ca să nu rămână ceva privat în el."
+  fieldkit-backup: "Face o copie de siguranță a folderului Fieldkit și verifică dacă e completă. Nu copiază celelalte fișiere ale tale."
+  web-search: "Caută pe internet și arată o listă scurtă de pagini."
+  web-fetch: "Arată textul unei pagini web, fără restul paginii."
+  web-browsers: "Arată browserele de pe acest calculator și versiunile lor."
+  image-ocr: "Citește cuvintele dintr-o poză și ți le dă ca text."
+  videokit: "Taie și repară filme făcute cu telefonul."
+  fieldkit-icons: "Repară pictogramele neclare sau vechi și face unele clare."
+  models-menu: "Arată modelele AI pe care le poți folosi și te ajută să alegi unul."
+  lmstudio-log: "Arată ce a făcut LM Studio și unde pierde timp un model local."
+  models-bench: "Testează cât de rapid și cât de bun este un model AI local pe acest calculator."
+  models-preset: "Face și verifică setări pentru LM Studio."
+  models-tune: "Alege setări bune pentru un model AI local pe acest calculator și spune de ce."
+  triage: "Citește mesajele unei construiri care a eșuat și spune ce nu a mers."
+  ship: "Trimite munca ta pe GitHub pas cu pas, cu verificări înainte de fiecare pas."
+  privacy-scan: "Caută parole și date personale în fișiere înainte să le publici."
+  release-verify: "Descarcă o versiune publicată pe GitHub și verifică dacă fișierele ei sunt corecte."
+  sitrep: "Verifică un raport scurt: ce s-a făcut, ce se întâmplă acum, ce a rămas."
+  sync: "Compară calculatoarele tale cu GitHub și spune care a rămas în urmă."
+  peers-list: "Arată sesiunile AI deschise pe acest calculator care pot primi un mesaj."
+  orchestrate-load: "Arată cât de ocupat este fiecare calculator al tău."
+# Words that say nothing about the job, written without accents.
+little: >-
+  ajuta as asta avea cand ceva ci cineva cât daca dar doresc ea ei el face facem fie foarte il isi lui mai multumesc nu pot prea rog sau sunt te trebuie tu

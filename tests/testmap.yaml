@@ -31,6 +31,7 @@
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py]}
 - {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}
 - {glob: "fieldkit/desk/goals.yaml", tests: [tests/test_desk_finder.py]}
+- {glob: "fieldkit/desk/find_languages/*.yaml", tests: [tests/test_desk_finder.py]}
 - {glob: "rust/gorilla-tidy/**", tests: [tests/test_tidy_proof.py]}
 - {glob: "rust/gorilla-hook/**", tests: [tests/test_hook_rust_parity.py]}
 - {glob: "fieldkit/emerge/recipes/gorilla-hook.yaml", tests: [tests/test_hook_rust_parity.py]}

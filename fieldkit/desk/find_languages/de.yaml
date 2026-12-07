@@ -1,0 +1,77 @@
+# `fieldkit find` in Deutsch. The first phrase of a goal is what it is called on the screen.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: "Deutsch"
+reviewed: false
+say:
+  title: "Suchen mit Fieldkit"
+  ask: "Was möchten Sie tun?"
+  example: "Sie können zum Beispiel schreiben: mein Computer wird zu heiß"
+  see: "Zeigen, was ich tun kann"
+  about: "Worum geht es?"
+  more: "Mehr"
+  back: "Zurück"
+  leave: "Beenden"
+  prompt: "Schreiben Sie, was Sie möchten, oder wählen Sie eine Nummer:"
+  heading: "Für „{typed}“:"
+  corrected: "Für „{typed}“ habe ich „{found}“ gesucht:"
+  nothing: "Ich habe nichts Ähnliches wie „{typed}“ gefunden. Versuchen Sie andere Wörter oder drücken Sie die Eingabetaste, um sich umzusehen."
+  wrong: "Diese Nummer ist nicht auf dem Bildschirm."
+  page: "Die Seite dazu:"
+  read: "Lesen, wie man es benutzt"
+  closed: "Die Erklärung ließ sich hier nicht öffnen. Geben Sie ein:"
+  language: "Sprache"
+  maybe: "Meinten Sie mit „{typed}“ vielleicht „{found}“?"
+  none: "Ich habe nichts Ähnliches gefunden. Versuchen Sie andere Wörter oder geben Sie ein: fieldkit find"
+  type: "Geben Sie ein:"
+  needs: "Nötig ist:"
+  add: "Sie können ergänzen:"
+  value: "ein Wert"
+  reads: "Es liest nur."
+  changes: "Es kann Dinge auf diesem Computer ändern."
+  english: "Die Erklärungen unten sind auf Englisch."
+topics:
+  "Files and documents": "Dateien und Dokumente"
+  "My computer": "Mein Computer"
+  "Search the web": "Im Internet suchen"
+  "Pictures, sound and video": "Bilder, Ton und Video"
+  "AI models on this computer": "KI-Modelle auf diesem Computer"
+  "Build, fix and publish software": "Programme bauen, reparieren und veröffentlichen"
+  "What is going on": "Was gerade los ist"
+goals:
+  thermal-monitor: ["mein Computer wird zu heiß", "der Laptop ist heiß", "der Lüfter ist laut", "Temperatur des Prozessors"]
+  lmstudio-log: ["warum ist mein lokales Modell langsam", "das lokale Modell ist langsam"]
+  models-bench: ["ein lokales Modell testen", "Modelle auf meinem Computer vergleichen"]
+  models-preset: ["Profil für LM Studio", "Einstellungen für LM Studio"]
+  models-menu: ["ein KI-Modell auswählen", "welches Modell soll ich nehmen"]
+  models-tune: ["ein lokales Modell schneller starten", "beste Einstellungen für ein lokales Modell"]
+  gorilla-size: ["was belegt Platz auf der Festplatte", "die Festplatte ist voll", "Festplatte aufräumen", "größte Ordner", "Speicherplatz"]
+  gorilla-size-dupes: ["doppelte Dateien finden", "dieselbe Datei zweimal"]
+  gorilla-size-find: ["eine Datei auf dem Computer suchen", "Datei finden", "Text in Dateien suchen"]
+  gorilla-size-recycle: ["eine Datei löschen", "Dateien in den Papierkorb verschieben"]
+  gorilla-size-free: ["wie viel freier Platz ist übrig", "freier Speicherplatz"]
+  office-deliver: ["ein Word-Dokument sicher verschicken", "ein Dokument vor dem Senden prüfen"]
+  office-read: ["ein PDF lesen", "ein Dokument als Text öffnen"]
+  office-convert: ["ein Dokument umwandeln", "PDF in Text"]
+  fieldkit-backup: ["eine Sicherungskopie machen", "Datensicherung"]
+  hog: ["mein Computer ist langsam", "mein Rechner ist langsam", "was braucht so viel Arbeitsspeicher"]
+  power-investigate: ["warum ging mein Computer aus", "der Rechner hat sich selbst neu gestartet"]
+  wifi-doctor: ["mein Internet ist langsam", "das WLAN bricht ab"]
+  laptop-sound: ["der Ton ist zu leise", "kein Ton"]
+  update-check: ["was muss aktualisiert werden", "alte Programme", "Updates"]
+  web-search: ["im Internet suchen"]
+  web-fetch: ["eine Webseite lesen", "den Text einer Seite speichern"]
+  web-browsers: ["welche Browser sind installiert"]
+  image-ocr: ["den Text in einem Bild lesen", "Text aus einem Bildschirmfoto"]
+  videokit: ["ein Handyvideo bearbeiten", "ein Video schneiden"]
+  fieldkit-icons: ["die Symbole sind unscharf"]
+  triage: ["warum ist der Build fehlgeschlagen", "Fehler beim Kompilieren"]
+  ship: ["mit GitHub arbeiten", "meine Arbeit auf GitHub hochladen"]
+  privacy-scan: ["vor dem Veröffentlichen nach Passwörtern suchen", "ist hier etwas Persönliches"]
+  release-verify: ["eine veröffentlichte Version prüfen"]
+  sitrep: ["wo stehen wir und was fehlt noch", "Statusbericht"]
+  sync: ["meine Computer abgleichen", "sind meine Computer auf dem neuesten Stand"]
+  peers-list: ["welche KI-Sitzungen laufen"]
+  orchestrate-load: ["wie ausgelastet sind meine Computer"]
+# Words that say nothing about the job, written without accents.
+little: >-
+  aber als am an auch auf aus bei beim bin bitte brauche das dass dem den der des die diese dieser du ein eine einem einen einer er es etwas fur haben hat hier hilfe ich ihr im in ist kann kein keine man mein meine meinem meinen mich mir mit mochte muss nach nicht noch nur oder schon sehr sein sich sie sind so soll um und uns vom von vor warum was welche wenn wer wie will wir wird wo zu zum zur

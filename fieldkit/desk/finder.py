@@ -18,6 +18,8 @@ fieldkit find WORDS           up to three results
 fieldkit find --json WORDS    the same as one short JSON line (under 512 bytes), for a model or a script
 fieldkit find --show ID       one result in full, with the command that explains it
 fieldkit find --read ID       how to use it, as a short page
+fieldkit find --shortcut      a "Find with Fieldkit" shortcut on the desktop and in the menu (--check, --remove)
+Languages: the system's, or the one chosen on the first screen; FIELDKIT_LANG=ro for once
 To search files: fieldkit size find"""
 
 
@@ -25,6 +27,45 @@ def home() -> Path:
     if sys.platform == "win32" and os.environ.get("LOCALAPPDATA"):
         return Path(os.environ["LOCALAPPDATA"]) / "Fieldkit"
     return Path.home() / ".cache" / "fieldkit"
+
+
+def language() -> str:
+    """The language of the screens: FIELDKIT_LANG, else the one chosen before, else the system's."""
+    if os.environ.get("FIELDKIT_LANG"):
+        return os.environ["FIELDKIT_LANG"]
+    try:
+        chosen = (home() / "find-language").read_text(encoding="utf-8").strip()
+    except (OSError, ValueError):
+        chosen = ""
+    if chosen:
+        return chosen
+    if sys.platform == "win32":
+        import ctypes
+        import locale
+        return locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "en")
+    said = next((os.environ[k] for k in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(k)), "")
+    if sys.platform == "darwin" and said.split(".")[0] in ("", "C", "POSIX"):       # a Mac says it in its settings
+        try:
+            r = fkproc.run(["defaults", "read", "-g", "AppleLocale"], capture_output=True, text=True, timeout=5)
+            said = r.stdout.strip()
+        except OSError:
+            pass
+    return said or "en"
+
+
+def snapshot() -> Path:
+    """The number is the format's: an older Fieldkit on this computer keeps its own list."""
+    return findlist.fresh(home() / "fieldkit-find-2.tsv")
+
+
+def complete(words: list[str]) -> list[str]:
+    """What the last word may become, for Tab; nothing when the program is not built here."""
+    exe = find_binary()
+    if exe is None:
+        return []
+    r = fkproc.run([str(exe), "--snapshot", str(snapshot()), "--lang", language(), "--complete", *words[-1:]],
+                   capture_output=True, text=True, encoding="utf-8", timeout=15)
+    return r.stdout.split() if r.returncode == 0 else []
 
 
 def find_binary() -> Path | None:
@@ -50,9 +91,11 @@ def install(ctx=None) -> dict:
     return {"ok": True, "installed": str(folder / EXE)}
 
 def carried(records: dict, catalogue: dict) -> dict:
-    """What Gorilla OpenCode may point a model at: a tool only when the catalogue has it (reviewed), and no menu shelves."""
+    """What Gorilla OpenCode may point a model at: a tool only when the catalogue has it (reviewed), and nothing of the
+    menus. Its search (`offer`) does not use the other languages, so they are left out too."""
     reviewed = {f"tool:{tool['id']}" for tool in catalogue["tools"]}
-    return {key: row for key, row in records.items() if row[1] != "topic" and (row[1] != "tool" or key in reviewed)}
+    return {key: row[:6] for key, row in records.items()
+            if row[1] not in ("topic", "lang") and (row[1] != "tool" or key in reviewed)}
 
 
 def carry(ctx=None, opencode: str = "") -> dict:
@@ -75,36 +118,44 @@ def search(words: list[str]) -> list[str] | None:
     exe = find_binary()
     if exe is None:
         return None
-    snapshot = findlist.fresh(home() / "fieldkit-find.tsv")
-    r = fkproc.run([str(exe), "--snapshot", str(snapshot), "--compact", *words], capture_output=True, text=True,
+    r = fkproc.run([str(exe), "--snapshot", str(snapshot()), "--compact", *words], capture_output=True, text=True,
                    encoding="utf-8", timeout=15)
     return [x["id"] for x in json.loads(r.stdout)["results"]] if r.returncode == 0 else None
 
-def page(card: dict) -> str:
-    """How to use one tool, for a person: what it does, what to type, what it needs, what it changes."""
+def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
+    """How to use one tool, for a person: what it does, what to type, what it needs, what it changes. The help of each
+    input exists in English only, and the page says so in another language."""
+    spoken = spoken or {}
+    say = {"type": "Type:", "needs": "It needs:", "add": "You can add:", "value": "a value", "reads": "It only reads.",
+           "changes": "It can change things on this computer.", "english": "", **(spoken.get("say") or {})}
+    label = ((spoken.get("goals") or {}).get(card["id"]) or [""])[0]
     entry = list(card.get("entry") or [])
     if entry[:3] == ["python", "-m", "fieldkit"]:
         entry = ["fieldkit", *(part for part in entry[3:] if part != "--json")]
     inputs = card.get("inputs") or []
     need = [i for i in inputs if i.get("required")]
     typed = " ".join([*entry, *(f"{i['flag'] + ' ' if i.get('flag') else ''}{i['name'].upper()}" for i in need)])
-    out = [str(card.get("title") or card["id"]), "", f"Type:  {typed or 'fieldkit cards show ' + card['id']}"]
+    plain = (spoken.get("does") or {}).get(card["id"]) or plain
+    out = [*([label[:1].upper() + label[1:], ""] if label else []), plain or str(card.get("title") or card["id"]), "", f"{say['type']}  {typed or 'fieldkit cards show ' + card['id']}"]
+    if inputs and say["english"]:
+        out += ["", say["english"]]
     if need:
-        out += ["", "It needs:"] + [f"  {i['name'].upper()}: {i.get('help') or 'a value'}" for i in need]
+        out += ["", say["needs"]] + [f"  {i['name'].upper()}: {i.get('help') or say['value']}" for i in need]
     more = [i for i in inputs if not i.get("required")]
     if more:
-        out += ["", "You can add:"] + [f"  {i.get('flag') or i['name'].upper()}: {i.get('help') or 'a value'}" for i in more[:6]]
+        out += ["", say["add"]] + [f"  {i.get('flag') or i['name'].upper()}: {i.get('help') or say['value']}" for i in more[:6]]
         if len(more) > 6:
             out.append(f"  and {len(more) - 6} more: fieldkit cards show {card['id']}")
-    return "\n".join([*out, "", "It only reads." if card.get("safety") == "read-only" else "It can change things on this computer."])
+    return "\n".join([*out, "", say["reads"] if card.get("safety") == "read-only" else say["changes"]])
 
-def read(record_id: str) -> int:
+def read(record_id: str, code: str = "") -> int:
     kind, _, name = record_id.partition(":")
     if kind == "tool":
         card = next((t for t in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]
                      if t["id"] == name), None)
         if card:
-            print(page(card))
+            said = findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml").get("does") or {}
+            print(page(card, findlist.languages().get(code), said.get(name, "")))
             return 0
     row = findlist.export().get(record_id)
     words = row[5].split() if row else []
@@ -118,8 +169,17 @@ def main(argv: list[str]) -> int:
     if argv[:1] in (["--help"], ["-h"]):
         print(HELP)
         return 0
-    if argv[:1] == ["--read"] and len(argv) == 2:
-        return read(argv[1])
+    if argv[:1] == ["--read"] and len(argv) in (2, 3):
+        return read(*argv[1:])
+    if argv[:1] == ["--shortcut"]:
+        from fieldkit.academic import shortcut
+        do = {(): shortcut.make, ("--check",): shortcut.check, ("--remove",): shortcut.remove}.get(tuple(argv[1:]))
+        if do is None:
+            print(HELP, file=sys.stderr)
+            return 2
+        said = do(link=shortcut.FIND)
+        print("\n".join(f"{k}: {v}" for k, v in said.items() if k != "ok"))
+        return 0 if said["ok"] else 1
     exe = find_binary()
     if exe is None:
         print("The search program is not built here.\nNEXT: python -m fieldkit emerge run fieldkit-find"
@@ -129,8 +189,8 @@ def main(argv: list[str]) -> int:
         option = {"--json": "--compact", "--show": "--inspect", "--stdio": "--stdio"}.get(argv[0])
         argv = [option, *argv[1:]] if option else ["--words", *(argv[1:] if argv[0] == "--" else argv)]
     else:
-        argv = ["--python", sys.executable]
-    snapshot = findlist.fresh(home() / "fieldkit-find.tsv")
+        argv = []
     sys.stdout.flush()
-    return fkproc.call([str(exe), "--snapshot", str(snapshot), *argv], stdin=sys.stdin, stdout=sys.stdout,
+    return fkproc.call([str(exe), "--snapshot", str(snapshot()), "--python", sys.executable, "--lang", language(),
+                        "--lang-file", str(home() / "find-language"), *argv], stdin=sys.stdin, stdout=sys.stdout,
                        stderr=sys.stderr)

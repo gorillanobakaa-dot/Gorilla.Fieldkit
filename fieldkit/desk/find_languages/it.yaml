@@ -1,0 +1,77 @@
+# `fieldkit find` in Italiano. The first phrase of a goal is what it is called on the screen.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: "Italiano"
+reviewed: false
+say:
+  title: "Cerca con Fieldkit"
+  ask: "Che cosa vuoi fare?"
+  example: "Puoi scrivere, per esempio: il mio computer si scalda troppo"
+  see: "Vedi che cosa posso fare"
+  about: "Di che cosa si tratta?"
+  more: "Altro"
+  back: "Indietro"
+  leave: "Esci"
+  prompt: "Scrivi che cosa vuoi o scegli un numero:"
+  heading: "Per «{typed}»:"
+  corrected: "Per «{typed}» ho cercato «{found}»:"
+  nothing: "Non ho trovato nulla di simile a «{typed}». Prova con altre parole o premi Invio per vedere che cosa c’è."
+  wrong: "Quel numero non è sullo schermo."
+  page: "La sua pagina:"
+  read: "Leggi come si usa"
+  closed: "La spiegazione non si è aperta qui. Scrivi:"
+  language: "Lingua"
+  maybe: "Per «{typed}», volevi dire «{found}»?"
+  none: "Non ho trovato nulla di simile. Prova con altre parole o scrivi: fieldkit find"
+  type: "Scrivi:"
+  needs: "Serve:"
+  add: "Puoi aggiungere:"
+  value: "un valore"
+  reads: "Legge soltanto."
+  changes: "Può cambiare cose su questo computer."
+  english: "Le spiegazioni qui sotto sono in inglese."
+topics:
+  "Files and documents": "File e documenti"
+  "My computer": "Il mio computer"
+  "Search the web": "Cerca su internet"
+  "Pictures, sound and video": "Immagini, suono e video"
+  "AI models on this computer": "Modelli di IA su questo computer"
+  "Build, fix and publish software": "Creare, riparare e pubblicare programmi"
+  "What is going on": "Che cosa succede"
+goals:
+  thermal-monitor: ["il mio computer si scalda troppo", "il portatile è bollente", "la ventola fa rumore", "temperatura del processore"]
+  lmstudio-log: ["perché il mio modello locale è lento", "il modello locale è lento"]
+  models-bench: ["provare un modello locale", "confrontare modelli sul mio computer"]
+  models-preset: ["profilo di LM Studio", "impostazioni di LM Studio"]
+  models-menu: ["scegliere un modello di IA", "quale modello usare"]
+  models-tune: ["far partire più in fretta un modello locale", "impostazioni migliori per un modello locale"]
+  gorilla-size: ["che cosa occupa spazio sul disco", "il disco è pieno", "pulire il disco", "cartelle più grandi"]
+  gorilla-size-dupes: ["trovare file doppi", "file duplicati"]
+  gorilla-size-find: ["cercare un file sul computer", "trovare un file", "cercare testo nei file"]
+  gorilla-size-recycle: ["cancellare un file", "eliminare un file", "spostare file nel cestino"]
+  gorilla-size-free: ["quanto spazio libero ho", "spazio libero sul disco"]
+  office-deliver: ["inviare un documento Word in sicurezza", "controllare un documento prima di inviarlo"]
+  office-read: ["leggere un PDF", "aprire un documento come testo"]
+  office-convert: ["convertire un documento", "da PDF a testo"]
+  fieldkit-backup: ["fare una copia di sicurezza", "backup"]
+  hog: ["il mio computer è lento", "che cosa usa la memoria"]
+  power-investigate: ["perché il computer si è spento", "il computer si è riavviato da solo"]
+  wifi-doctor: ["il mio internet è lento", "il wifi cade sempre"]
+  laptop-sound: ["il suono è troppo basso", "non si sente l’audio"]
+  update-check: ["che cosa va aggiornato", "programmi vecchi", "aggiornamenti"]
+  web-search: ["cercare su internet"]
+  web-fetch: ["leggere una pagina web", "salvare il testo di una pagina"]
+  web-browsers: ["quali browser ho installato"]
+  image-ocr: ["leggere il testo in un’immagine", "testo da una schermata"]
+  videokit: ["montare un video del telefono", "tagliare un video"]
+  fieldkit-icons: ["le icone sono sfocate"]
+  triage: ["perché la compilazione è fallita", "errore di compilazione"]
+  ship: ["lavorare con GitHub", "mandare il mio lavoro su GitHub"]
+  privacy-scan: ["cercare password prima di pubblicare", "c’è qualcosa di personale qui"]
+  release-verify: ["controllare una versione pubblicata"]
+  sitrep: ["a che punto siamo e che cosa manca", "rapporto sullo stato"]
+  sync: ["sincronizzare i miei computer", "i miei computer sono aggiornati"]
+  peers-list: ["quali sessioni di IA sono aperte"]
+  orchestrate-load: ["quanto sono occupati i miei computer"]
+# Words that say nothing about the job, written without accents.
+little: >-
+  ad aiuto al alla che chi ci come con cosa cui da dal dei del della delle di dove ed era fare gli grazie ha ho i il io lo loro mi mia mie miei mio ne nei nel nella no noi non per perche piu posso puo qui se sei serve si sono su sul sulla tu uno voglio vorrei
