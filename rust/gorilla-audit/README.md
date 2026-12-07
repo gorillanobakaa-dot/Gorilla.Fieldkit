@@ -109,6 +109,32 @@ The rule for release notes was added after the first of the new runs on this rep
 
 Of the 729, 410 are "missing dependency". Not repaired: that check reads third-party folders; test workspaces under other names count as projects; copies of notes under `state/` count as plans; the folders a document names are all audited; the run is slow. "Unchanged" was not proven for this run: other sessions and this work committed to the repository while it ran. Not checked: the other 689, and what the audit may have missed.
 
+### Last measurement (2026-12-07, after the repairs)
+
+`Fieldkit`, a fresh clone: 210 findings in 155 s (before: 729 in 1,410 s). The clone was unchanged afterwards. The audit
+also read the working copy of the same repository that a document names, so some findings appear twice, and that copy
+was in use, so it was not proven unchanged. A random sample of 40, checked by hand:
+
+| Findings | Checked | Right and useful | True but noise | Wrong |
+|---|---|---|---|---|
+| commits on no remote | 5 | 4 | 1 (a snapshot kept on purpose) | 0 |
+| merged branch with local commits | 2 | 0 | 2 | 0 |
+| new lines that say something is left to do | 2 | 0 | 0 | 2 (a list of the words, test data) |
+| plans against code | 6 | 0 | 0 | 6 (a manual or a release note read as a requirement) |
+| review toolkit | 24 | 0 | 8 | 16 (safe code, test data) |
+| tool logs not in a commit | 1 | 0 | 0 | 1 (the file is in a commit) |
+| total | 40 | 4 | 11 | 25 |
+
+`Gorilla.Web`, a fresh clone, unchanged afterwards: 1 finding in 6 s, a possible secret that is test data (wrong).
+
+**What the report can be trusted for.** The state of Git (commits on no remote, changes not in a commit, stashes,
+unfinished operations) was right in every sample of every repository; check whether a branch is still wanted. Do not act
+on the findings about plans, documents or code review without looking: in a repository with many documents and tools
+most of them were wrong. A short or empty report does not show that a repository is clean.
+
+Windows on this laptop while counting every 20 ms: build, a 45-file run with the review tool, and both runs above
+(1,400 and 99 processes) opened no console window.
+
 ## audit (the whole audit, one command)
 
 `gorilla-audit audit PATH [--repo R ...] [--repos-under D] [--since 7d] [--offline] [--out DIR] [--fresh] [--dry-run]`
