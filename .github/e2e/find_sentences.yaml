@@ -269,3 +269,78 @@ unseen:
     gl: "os altofalantes non funcionan"
     de: "die Lautsprecher gehen nicht"
     ru: "не работают динамики"
+# Other everyday jobs (2026-12-07), English and Romanian: written before their words were added to goals.yaml, and
+# not copied from. The same author wrote both. Before: 5 of 48 first; after: 36 of 48.
+unseen_other:
+  voice-say:
+    en: "can the computer read this out loud"
+    ro: "poate calculatorul să citească cu voce tare"
+  network-connect:
+    en: "get me back on my wifi"
+    ro: "conectează-mă la rețeaua mea"
+  wifi-scan:
+    en: "which wireless networks are near me"
+    ro: "ce rețele fără fir sunt în jurul meu"
+  wifi-channels:
+    en: "the neighbours crowd my wifi channel"
+    ro: "vecinii îmi aglomerează canalul wifi"
+  win11-onedrive:
+    en: "I want OneDrive to stop bothering me"
+    ro: "vreau să scap de onedrive"
+  win11-copilot:
+    en: "switch off the Copilot thing"
+    ro: "cum dezactivez copilot"
+  win11-recommendations:
+    en: "there are adverts in my start menu"
+    ro: "îmi apar reclame în meniul start"
+  win11-visual-effects:
+    en: "stop the moving animations in Windows"
+    ro: "oprește animațiile din windows"
+  win11-app-debloat:
+    en: "get rid of the junk apps that came with the laptop"
+    ro: "scoate aplicațiile inutile venite cu laptopul"
+  take-ownership:
+    en: "Windows says I am not allowed to open this folder"
+    ro: "windows nu mă lasă să deschid un dosar"
+  wintrace:
+    en: "I think someone hacked my computer"
+    ro: "cred că mi-a intrat cineva în calculator"
+  telemetry:
+    en: "is this program spying on me"
+    ro: "programul ăsta mă spionează"
+  office-scrub:
+    en: "take my name out of this document"
+    ro: "scoate-mi numele din document"
+  office-check:
+    en: "is this spreadsheet file broken"
+    ro: "e stricat fișierul acesta de birou"
+  photokit:
+    en: "sort out my holiday photos"
+    ro: "aranjează pozele din vacanță"
+  watchdog:
+    en: "tell me when the internet drops"
+    ro: "anunță-mă când cade internetul"
+  net-route:
+    en: "am I online through the cable or the wifi"
+    ro: "sunt pe internet prin cablu sau wifi"
+  thermal-profile:
+    en: "make the fan quieter"
+    ro: "fă ventilatorul mai silențios"
+  win11-update-deferral:
+    en: "do not install the big Windows update yet"
+    ro: "nu vreau actualizarea mare de windows acum"
+  trashmenu:
+    en: "empty the recycle bin from the right click"
+    ro: "golesc coșul din clic dreapta"
+  voice-install:
+    en: "the speaking voice sounds like a robot"
+    ro: "vocea calculatorului sună ca un robot"
+  speaker-loudness-fix:
+    en: "make my laptop speakers louder"
+    ro: "fă difuzoarele mai tari"
+  wifi-card:
+    en: "what kind of wifi card is inside"
+    ro: "ce placă wifi am în laptop"
+  win11-xbox-services:
+    en: "I never play games, turn the Xbox stuff off"
+    ro: "nu mă joc, oprește tot ce ține de xbox"
