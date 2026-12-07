@@ -157,9 +157,14 @@ def export(root=ROOT):
         raise ValueError(f"goals.yaml, broad: no topic {', '.join(broad)}")
     explain(records, "en", {records_id(name): text for name, text in (said.get("does") or {}).items()})
     speak(records, languages(root))
+    # "Do it now" is offered only where the tool runs: the Wi-Fi check of Linux was offered on Windows and then refused.
+    from fieldkit.agent import platform_ok
+    systems = {t["id"]: t.get("platforms") for t in read_yaml(desk / "tools.yaml").get("tools") or []}
     for name in said.get("start") or {}:
         if f"tool:{name}" not in records:
             raise ValueError(f"goals.yaml, start: {name} is not in the list")
+        if not platform_ok(systems.get(name)):
+            continue
         row = records[f"tool:{name}"]
         if len(row) == 6:
             row.append({})

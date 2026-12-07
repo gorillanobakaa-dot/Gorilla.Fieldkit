@@ -272,6 +272,14 @@ def test_only_what_is_declared_can_be_started_and_it_only_looks_or_has_a_preview
         assert safe or name in {"update-check", "web-search", "web-fetch", "orchestrate-load"}, name
 
 
+def test_do_it_now_is_offered_only_where_the_tool_runs(monkeypatch):
+    from fieldkit import agent
+    monkeypatch.setattr(agent, "platform_ok", lambda platforms: not platforms or "windows" in platforms)
+    records = findlist.export()
+    offered = {k for k, row in records.items() if len(row) > 6 and "start" in row[6]}
+    assert "tool:wifi-channels" in offered and "tool:wifi-doctor" not in offered and "tool:update-check" not in offered
+
+
 def test_the_heat_is_said_in_one_plain_sentence(monkeypatch, capsys):
     from fieldkit import admission
     for degrees, want in ((50.4, "The processor is at 50 degrees. That is normal."), (91, "That is hot."), (None, "It did not work.")):
