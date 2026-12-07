@@ -51,7 +51,7 @@ stages:
     uses: []
     needs: [checksums]
 
-  # How long a search takes on the installed list and on lists 8 and 40 times as long (examples/speed.rs). It only tells.
+  # How long a search takes on the installed list and on lists of about 100,000 and 1,000,000 records (examples/speed.rs). It only tells.
   - id: speed
     run: {python: "fieldkit.desk.finder:speed", args: {src: "{src}"}}
     uses: []
