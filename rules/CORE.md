@@ -21,6 +21,9 @@ compile (`fieldkit compileonce`).
 
 TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says so. Windows heavy commands: `fieldkit guard --`.
 
+MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console,
+safe pace), never a loop that starts a program per file.
+
 TWO STRIKES. `fieldkit ship ci-wait` counts your own red CI runs and parks the branch; continue the rest.
 
 WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.

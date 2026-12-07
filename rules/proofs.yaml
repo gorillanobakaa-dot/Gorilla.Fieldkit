@@ -169,6 +169,29 @@ TESTS ONCE:
       full-suite skips by tree key only'
   - demand: one at a time (guard slot)
     why: the guard slot lives in fieldkit guard (admission); not mutated here
+MANY COMMANDS:
+  proofs:
+  - demand: a hand-typed loop that starts a program per file is refused, with the fieldkit many line to copy
+    test: tests/test_loops.py::test_loop_is_refused_with_the_line_to_copy
+    mutate:
+    - fieldkit/autopilot/toolrouter.py
+    - '            or loops.refusal(cmd))'
+    - '            or None)'
+  - demand: OpenCode and Kiro get the same refusal
+    test: tests/test_loops.py::test_the_other_agents_get_the_same_refusal
+    mutate:
+    - fieldkit/autopilot/shell_hook.py
+    - '"process-per-file-loop"}'
+    - '}'
+  - demand: new Fieldkit code that starts a program per item of a loop is found
+    test: tests/test_loop_gate.py::test_a_program_per_item_is_found
+    mutate:
+    - fieldkit/loop_gate.py
+    - 'names & _names(node.args[0])'
+    - 'False'
+  gaps:
+  - demand: a loop inside a script file that an agent wrote
+    why: the hook sees the command that starts the script, not its text; hog names the process while it runs
 TWO STRIKES:
   proofs:
   - demand: a branch that fails CI twice is PARKED (inbox note written)
