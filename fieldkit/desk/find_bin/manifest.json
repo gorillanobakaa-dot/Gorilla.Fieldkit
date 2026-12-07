@@ -1,0 +1,10 @@
+{
+ "source": "72ba1b15a679f570b30c088186a23c42100ff865fec226ef8a73974a95944003",
+ "built_by": "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/actions/runs/47821376566",
+ "files": {
+  "windows-x64/fieldkit-find.exe": "d2487c9dde91a3266f36ffb5bcd7c7c9f4f09f137a5e2ef9c82f258a67c9ebb8",
+  "linux-x64/fieldkit-find": "8fc2eb28b154e070ef9dbf932311b300716536d787dbea53c897786cd39a37d1",
+  "macos-x64/fieldkit-find": "39f89ca926a51867714a8cc961ad3ebc930cc0c9bb0e07fb0cd82acb11968cb9",
+  "macos-arm64/fieldkit-find": "e8d801b1e17c2c19aa00a88dcf2760fbd6aae446e5074aa714ece6d897aa4b41"
+ }
+}
