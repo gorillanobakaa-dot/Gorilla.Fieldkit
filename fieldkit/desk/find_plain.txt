@@ -1,0 +1,581 @@
+# One everyday sentence for what the search can show, in English and Romanian.
+# One line: ID|English.|Romanian.   No ; and no | inside a sentence. goals.yaml and find_languages/ro.yaml win.
+alias:antigravity|Works with the Antigravity coding program.|Lucrează cu programul de cod Antigravity.
+alias:rules|Shows the main rules every AI helper follows.|Arată regulile de bază ale ajutoarelor AI.
+alias:shot|Reads the numbers from a picture of the screen.|Citește numerele dintr-o poză a ecranului.
+build-recipe:agy-tools|Makes the small Antigravity helper programs.|Construiește micile programe ajutătoare pentru Antigravity.
+build-recipe:apple-superdrive-enabler|Checks the project that makes an Apple DVD drive work.|Verifică proiectul care face să meargă unitatea DVD Apple.
+build-recipe:black-gorilla-theme|Makes the dark Black Gorilla look for a Linux desktop.|Construiește aspectul întunecat Black Gorilla pentru Linux.
+build-recipe:code-review-toolkit|Checks the code review project.|Verifică proiectul pentru revizuit cod.
+build-recipe:debian-kernel|Builds the core of Linux as installable packages.|Construiește nucleul Linux ca pachete de instalat.
+build-recipe:dual-track-doc-generator|Checks the program that writes the guides.|Verifică programul care scrie ghidurile.
+build-recipe:fieldkit|Checks Fieldkit itself after a change.|Verifică Fieldkit după o modificare.
+build-recipe:fieldkit-find|Builds this search program.|Construiește acest program de căutare.
+build-recipe:fieldkit-find-opencode|Puts this search inside Gorilla OpenCode.|Pune această căutare în Gorilla OpenCode.
+build-recipe:fieldkit-find-packaged|Brings the ready search programs into Fieldkit.|Aduce în Fieldkit programele de căutare gata făcute.
+build-recipe:firefox-debian|Builds the Gorilla browser for Debian Linux.|Construiește navigatorul Gorilla pentru Debian Linux.
+build-recipe:firefox-windows|Builds the Gorilla browser for Windows.|Construiește navigatorul Gorilla pentru Windows.
+build-recipe:gorilla-audit|Builds the program that audits a folder.|Construiește programul care verifică un dosar.
+build-recipe:gorilla-hdmi-harness|Checks the tools for a TV or screen on HDMI.|Verifică uneltele pentru televizor sau ecran pe HDMI.
+build-recipe:gorilla-hook|Builds the guard that watches the AI helpers.|Construiește paznicul care supraveghează ajutoarele AI.
+build-recipe:gorilla-opencode|Builds every file of Gorilla OpenCode.|Construiește toate fișierele Gorilla OpenCode.
+build-recipe:gorilla-portable-network-hub|Builds the portable network program.|Construiește programul portabil de rețea.
+build-recipe:gorilla-size|Builds the program that shows what takes space.|Construiește programul care arată ce ocupă spațiu.
+build-recipe:gorilla-tidy|Builds the program that cleans up projects.|Construiește programul care face ordine în proiecte.
+build-recipe:gorilla-tpfancontrol|Builds the fan control program for ThinkPad laptops.|Construiește programul de control al ventilatorului ThinkPad.
+build-recipe:gorillanobakaa-dot|Checks the project of the public profile page.|Verifică proiectul paginii publice de profil.
+build-recipe:kernel-6.19.13-ultimate|Checks the stored Linux core release 6.19.13.|Verifică versiunea păstrată a nucleului Linux 6.19.13.
+build-recipe:kernel-7.0.5-release|Checks the stored Linux core release 7.0.5.|Verifică versiunea păstrată a nucleului Linux 7.0.5.
+build-recipe:kernel-7.0.9-unleashed|Checks the stored Linux core release 7.0.9.|Verifică versiunea păstrată a nucleului Linux 7.0.9.
+build-recipe:model-eval|Checks the program that grades AI models.|Verifică programul care notează modelele AI.
+build-recipe:opencode-pfind-linux|Builds the fast file search for Linux.|Construiește căutarea rapidă de fișiere pentru Linux.
+build-recipe:pfind|Checks the fast file search program.|Verifică programul de căutare rapidă de fișiere.
+build-recipe:respect-your-llms|Checks the project about treating AI models well.|Verifică proiectul despre folosirea cu grijă a modelelor AI.
+build-recipe:searchfox-tools|Checks the tools that search browser source code.|Verifică uneltele care caută în codul navigatorului.
+build-recipe:sensors-gorilla|Checks the program that reads temperatures on Linux.|Verifică programul care citește temperaturile pe Linux.
+build-recipe:speaker-loudness-fix|Checks the fix for quiet laptop speakers.|Verifică reparația pentru difuzoare prea încete.
+build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifică scripturile de îmbunătățire pentru Windows 11.
+pipeline:debian-kernel|Builds your own Linux core, step by step.|Construiește pas cu pas propriul nucleu Linux.
+pipeline:firefox-linux|Builds the Gorilla browser on Debian, step by step.|Construiește pas cu pas navigatorul Gorilla pe Debian.
+pipeline:firefox-windows|Builds the Gorilla browser on Windows, step by step.|Construiește pas cu pas navigatorul Gorilla pe Windows.
+pipeline:go-app|Builds a program written in the Go language.|Construiește un program scris în limbajul Go.
+pipeline:gorilla-documentation-ibm-style|Writes the guides for beginners and for programmers.|Scrie ghidurile pentru începători și pentru programatori.
+pipeline:gorilla-opencode|Builds Gorilla OpenCode the same way as its releases.|Construiește Gorilla OpenCode la fel ca versiunile publicate.
+pipeline:office-deliver|Makes a Word, Excel or PDF file safe to send.|Face un fișier Word, Excel sau PDF sigur de trimis.
+procedure:claude-code-on-macos-10-13|How to run Claude Code on an old Mac.|Cum rulezi Claude Code pe un Mac vechi.
+procedure:double-click-installer-for-mac|How to give a Mac user an installer to double-click.|Cum faci pentru Mac un instalator cu dublu clic.
+procedure:go-binary-for-macos-10-13|How to make a Go program start on an old Mac.|Cum faci un program Go să pornească pe un Mac vechi.
+procedure:inline-tui-debris-after-narrowing|How to fix leftover lines when a terminal window gets narrow.|Cum repari rândurile rămase când îngustezi fereastra terminalului.
+skill:fieldkit-academic|Helps a student with deadlines, writing and references.|Ajută un student cu termene, scris și referințe.
+skill:fieldkit-autopilot|Lets long work run on its own.|Lasă munca lungă să meargă singură.
+skill:fieldkit-build|Runs a long build in steps and says what went wrong.|Face o construire lungă pe pași și spune ce a mers prost.
+skill:fieldkit-career|Helps with your CV and looking for a job.|Ajută la CV și la căutarea unui loc de muncă.
+skill:fieldkit-emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
+skill:fieldkit-evidence|Collects research sources that can be checked.|Strânge surse de cercetare care se pot verifica.
+skill:fieldkit-find-skills|Finds the right instructions before a job.|Găsește instrucțiunile potrivite înaintea unei lucrări.
+skill:fieldkit-github|Sets up GitHub step by step and checks it.|Configurează GitHub pas cu pas și verifică.
+skill:fieldkit-gpudecode|Checks if your browser plays video on the graphics chip.|Verifică dacă navigatorul redă video pe placa grafică.
+skill:fieldkit-hog|Finds what eats memory, processor or disk and frees it safely.|Găsește ce consumă memorie, procesor sau disc și eliberează sigur.
+skill:fieldkit-icons|Repairs blurry icons on the desktop.|Repară pictogramele neclare de pe desktop.
+skill:fieldkit-installed|Keeps the installed Fieldkit up to date.|Ține Fieldkit instalat la zi.
+skill:fieldkit-lifecycle|Manages background jobs so they need no attention.|Se ocupă de lucrările de fundal ca să nu te deranjeze.
+skill:fieldkit-linux-leftovers|Finds and cleans leftovers on a Linux desktop, with undo.|Găsește și curăță resturi pe Linux, cu anulare.
+skill:fieldkit-macair-browser|Builds the Gorilla browser for old Intel Macs.|Construiește navigatorul Gorilla pentru Mac-uri Intel vechi.
+skill:fieldkit-machine-catchup|Brings the AI helper on another computer up to date.|Aduce la zi ajutorul AI de pe alt calculator.
+skill:fieldkit-methods|Explains how work is done here, as ready tools.|Explică cum se lucrează aici, prin unelte gata făcute.
+skill:fieldkit-net|Shows which AI helper is in charge and who answers.|Arată ce ajutor AI conduce și cine răspunde.
+skill:fieldkit-network|Helps with Wi-Fi, router and connection problems.|Ajută cu probleme de Wi-Fi, router și conexiune.
+skill:fieldkit-office|Reads, makes and cleans Word, Excel, PowerPoint and PDF files.|Citește, face și curăță fișiere Word, Excel, PowerPoint și PDF.
+skill:fieldkit-old-mac|Connects to an old Mac to help it.|Se conectează la un Mac vechi ca să îl ajute.
+skill:fieldkit-overhead|Shows where a job lost time.|Arată unde s-a pierdut timp într-o lucrare.
+skill:fieldkit-peers|Sends messages between AI helpers.|Trimite mesaje între ajutoarele AI.
+skill:fieldkit-profile-repair|Repairs Windows after your user folder was renamed.|Repară Windows după redenumirea dosarului de utilizator.
+skill:fieldkit-property-inventory|Compares your photos with a rented home inventory.|Compară pozele tale cu inventarul unei locuințe închiriate.
+skill:fieldkit-repair|Applies small fixes for errors that come back.|Aplică reparații mici pentru erori care se repetă.
+skill:fieldkit-scratch|Keeps test files in one throwaway place.|Ține fișierele de probă într-un loc de unică folosință.
+skill:fieldkit-screen-compare|Compares two screen pictures and shows the difference.|Compară două poze de ecran și arată diferența.
+skill:fieldkit-ship|Sends your work to GitHub safely.|Trimite munca ta pe GitHub în siguranță.
+skill:fieldkit-sitrep|Writes a short report of what was done and what is left.|Scrie un raport scurt: ce s-a făcut și ce a rămas.
+skill:fieldkit-size|Shows folder sizes and what takes the space.|Arată mărimea dosarelor și ce ocupă spațiul.
+skill:fieldkit-skills|Checks and installs instruction packs for AI helpers.|Verifică și instalează pachete de instrucțiuni pentru AI.
+skill:fieldkit-tidy|Compares local projects with GitHub without losing work.|Compară proiectele locale cu GitHub fără să pierzi nimic.
+skill:fieldkit-token-audit|Shows what the AI helpers cost.|Arată cât au costat ajutoarele AI.
+skill:fieldkit-tools|Finds a tool you already have for a job.|Găsește o unealtă pe care o ai deja pentru o treabă.
+skill:fieldkit-video-edit|Shortens, steadies and brightens a video, offline.|Scurtează, stabilizează și luminează un video, fără internet.
+skill:fieldkit-voice|Repairs the spoken warning voice on Linux.|Repară vocea care rostește avertismente pe Linux.
+skill:fieldkit-win11|Changes Windows 11 settings safely, with undo.|Schimbă setări Windows 11 în siguranță, cu anulare.
+skill:gorilla-documentation-ibm-style|Writes clear guides for beginners and programmers.|Scrie ghiduri clare pentru începători și programatori.
+tool:academic-accessed|Adds today's date to a web source you used.|Pune data de azi la o sursă web folosită.
+tool:academic-brief|Reads the assignment instructions and says what is asked.|Citește cerința temei și spune ce se cere.
+tool:academic-build|Makes the finished Word file, slides or poster.|Face documentul Word, prezentarea sau posterul final.
+tool:academic-check|Checks your work before you hand it in.|Verifică lucrarea înainte să o predai.
+tool:academic-countries|Shows the study rules for each of seven countries.|Arată regulile de studiu pentru șapte țări.
+tool:academic-dashes|Finds long dashes that may count against you.|Găsește liniile lungi care te pot dezavantaja.
+tool:academic-date|Finds the hand-in date in the instructions.|Găsește data de predare în cerință.
+tool:academic-extract|Reads all your study files so you can search them.|Citește fișierele de studiu ca să le poți căuta.
+tool:academic-finish|Adds your student number and page numbers to a Word file.|Adaugă numărul de student și numere de pagină în Word.
+tool:academic-init|Starts your student profile.|Creează profilul tău de student.
+tool:academic-language|Finds sentences in the wrong language or spelling.|Găsește propoziții în limba sau ortografia greșită.
+tool:academic-local|Copies assignments from cloud folders onto this computer.|Copiază temele din dosare cloud pe acest calculator.
+tool:academic-menu|Shows the student menu with numbers.|Arată meniul pentru studenți, cu numere.
+tool:academic-next|Shows days left and the next thing to do.|Arată zilele rămase și următorul pas.
+tool:academic-plagiarism|Finds text copied from your sources.|Găsește text copiat din surse.
+tool:academic-portfolio|Turns a portfolio draft into a Word document.|Face din ciorna de portofoliu un document Word.
+tool:academic-preflight|Checks that the student tools work here.|Verifică dacă uneltele de student merg aici.
+tool:academic-record|Keeps your marks and what markers keep saying.|Păstrează notele și observațiile care se repetă.
+tool:academic-refs|Checks that every citation is in the reference list.|Verifică dacă fiecare citare e în lista de referințe.
+tool:academic-search|Finds words in your study materials, with the page.|Găsește cuvinte în materiale, cu pagina.
+tool:academic-setup|Prepares a folder for a new assignment.|Pregătește un dosar pentru o temă nouă.
+tool:academic-shortcut|Puts a student menu shortcut on the desktop.|Pune pe desktop scurtătura meniului pentru studenți.
+tool:academic-structure|Shows which sections your document is missing.|Arată ce secțiuni lipsesc din document.
+tool:academic-style|Puts references in the style your school asks for.|Aranjează referințele în stilul cerut de școală.
+tool:academic-template|Makes an empty Word or slide template.|Face un șablon gol de Word sau prezentare.
+tool:academic-types|Lists the kinds of academic documents and their parts.|Listează tipurile de lucrări și părțile lor.
+tool:academic-words|Counts the words that are marked.|Numără cuvintele care se punctează.
+tool:accept|Tests Gorilla OpenCode with everyday jobs.|Testează Gorilla OpenCode cu treburi de zi cu zi.
+tool:admit|Lets only a few heavy jobs run at once.|Lasă doar câteva lucrări grele în același timp.
+tool:agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
+tool:agents|Lets one AI helper ask another.|Lasă un ajutor AI să întrebe altul.
+tool:antigravity-bridge|Talks to Antigravity coding sessions.|Vorbește cu sesiunile de cod Antigravity.
+tool:antigravity-check|Checks an Antigravity settings file.|Verifică un fișier de setări Antigravity.
+tool:antigravity-doors|Lists the outside connections your AI programs have.|Listează legăturile externe ale programelor AI.
+tool:antigravity-harness|Lists, saves or removes Antigravity sessions.|Listează, arhivează sau șterge sesiuni Antigravity.
+tool:antigravity-migrate-workflows|Moves old Antigravity instructions to the new place, with undo.|Mută instrucțiunile vechi Antigravity la locul nou, cu anulare.
+tool:antigravity.start-session|Opens a new Antigravity session you can see.|Deschide o sesiune Antigravity vizibilă.
+tool:app|Finds and starts a program by its name.|Găsește și pornește un program după nume.
+tool:appcapture|Records what a desktop program sends over the network.|Înregistrează ce trimite un program în rețea.
+tool:autoaccept|Accepts finished work only after its checks pass.|Acceptă o lucrare doar după ce trece verificările.
+tool:autopilot|Runs AI helpers on their own, within limits.|Pornește ajutoare AI singure, cu limite.
+tool:bh-about-pages|Opens and checks the browser's internal pages.|Deschide și verifică paginile interne ale navigatorului.
+tool:bh-about-registry|Lists the internal pages the browser can have.|Listează paginile interne posibile ale navigatorului.
+tool:bh-accept|The owner accepts waiting browser changes at once.|Proprietarul acceptă dintr-o dată modificările în așteptare.
+tool:bh-api-drift|Finds changes from Firefox that affect the Gorilla code.|Găsește schimbări din Firefox care afectează codul Gorilla.
+tool:bh-approve|The owner approves the planned steps before they run.|Proprietarul aprobă pașii planificați înainte să ruleze.
+tool:bh-archive-gap|Finds changes of the old patch set not carried over.|Găsește modificări vechi care nu au fost aduse.
+tool:bh-audit|Checks that the build supervisor was not tampered with.|Verifică dacă supraveghetorul construirii nu a fost umblat.
+tool:bh-awake|Keeps the computer awake until a job ends.|Ține calculatorul treaz până se termină o lucrare.
+tool:bh-binary-patches|Checks and restores changed pictures and icons.|Verifică și pune la loc imaginile și pictogramele modificate.
+tool:bh-brief|Shows one open decision in full.|Arată complet o decizie în așteptare.
+tool:bh-briefs|Shows all decisions that wait for the owner.|Arată toate deciziile care așteaptă proprietarul.
+tool:bh-build-gate|Checks that everything is ready before building.|Verifică dacă totul e gata înainte de construire.
+tool:bh-build-run|Builds the browser on Windows and watches it.|Construiește navigatorul pe Windows și urmărește.
+tool:bh-build-verify|Checks the built browser after building.|Verifică navigatorul după construire.
+tool:bh-calibrate|Proves that the checks catch broken packages.|Dovedește că verificările prind pachetele stricate.
+tool:bh-capture|Records all network traffic of the built browser.|Înregistrează tot traficul de rețea al navigatorului.
+tool:bh-carry|Notes that a hand change is already saved.|Notează că o modificare manuală e deja salvată.
+tool:bh-check-change|Checks every change to the source code.|Verifică fiecare modificare a codului.
+tool:bh-claims|Compares what is promised with what the browser does.|Compară ce se promite cu ce face navigatorul.
+tool:bh-clip-check|Finds cut-off text in the browser's windows.|Găsește text tăiat în ferestrele navigatorului.
+tool:bh-companions|Finds the missing half of a change after a build error.|Găsește jumătatea lipsă a unei modificări după o eroare.
+tool:bh-compare|Compares the result with one made by a person.|Compară rezultatul cu unul făcut de un om.
+tool:bh-creep|Finds new uses of parts that were removed on purpose.|Găsește folosiri noi ale părților scoase intenționat.
+tool:bh-decide|The owner writes their answer to a decision.|Proprietarul își scrie răspunsul la o decizie.
+tool:bh-decisions|Checks that the owner's product decisions are really applied.|Verifică dacă deciziile proprietarului sunt chiar aplicate.
+tool:bh-decode-test|Checks if the browser plays video on the graphics chip.|Verifică dacă navigatorul redă video pe placa grafică.
+tool:bh-deferred|Shows steps that were put aside, and why.|Arată pașii puși deoparte și de ce.
+tool:bh-describe|Explains one step of a job in full words.|Explică în cuvinte un pas al lucrării.
+tool:bh-drive|Lets a local AI model do a job step by step.|Lasă un model AI local să facă lucrarea pas cu pas.
+tool:bh-drop|Removes whole changes from a job and keeps a record.|Scoate modificări întregi dintr-o lucrare și notează.
+tool:bh-export-hand|Saves changes made by hand as patches.|Salvează ca patch-uri modificările făcute de mână.
+tool:bh-fluent-check|Checks the browser's translated texts.|Verifică textele traduse ale navigatorului.
+tool:bh-follow|Shows the progress of a running window as it happens.|Arată pe loc mersul unei lucrări din altă fereastră.
+tool:bh-herald|Says out loud what is happening in a long job.|Spune cu voce ce se întâmplă într-o lucrare lungă.
+tool:bh-hidden-pages-doc|Explains the browser's hidden pages one by one.|Explică pe rând paginile ascunse ale navigatorului.
+tool:bh-images|Counts the pictures inside the installed browser.|Numără imaginile din navigatorul instalat.
+tool:bh-install|Installs a checked browser build, with a backup first.|Instalează navigatorul verificat, după o copie de siguranță.
+tool:bh-latest|Finds the newest Firefox or Linux core release.|Găsește cea mai nouă versiune Firefox sau nucleu Linux.
+tool:bh-leakgate|Checks that the browser sends nothing it should not.|Verifică dacă navigatorul trimite ceva ce nu trebuie.
+tool:bh-leakgate-approve|The owner approves allowed network addresses.|Proprietarul aprobă adresele de rețea permise.
+tool:bh-leakgate-baseline|The owner saves a good network result as the reference.|Proprietarul salvează un rezultat bun de rețea ca reper.
+tool:bh-leakgate-ci|Runs the network leak check on GitHub.|Rulează pe GitHub verificarea scurgerilor de rețea.
+tool:bh-leakgate-context|Shows where each network address appears in the browser.|Arată unde apare fiecare adresă în navigator.
+tool:bh-leakgate-dispositions|The owner approves what to do about each finding.|Proprietarul aprobă ce se face cu fiecare constatare.
+tool:bh-leakgate-proposal|Turns reviewers' answers into a proposal to approve.|Face din răspunsurile verificatorilor o propunere de aprobat.
+tool:bh-leakgate-propose|Proposes allowed addresses from the last network check.|Propune adrese permise din ultima verificare de rețea.
+tool:bh-leakgate-rejudge|Judges the saved network evidence again.|Judecă din nou dovezile de rețea păstrate.
+tool:bh-leakgate-scope|Shows if recent changes could affect the network.|Arată dacă schimbările recente pot atinge rețeaua.
+tool:bh-leakgate-selftest|Checks if the leak check can run on this Linux computer.|Verifică dacă testul de scurgeri poate rula pe acest Linux.
+tool:bh-leakgate-status|Shows how far the network leak check got.|Arată unde a ajuns verificarea scurgerilor de rețea.
+tool:bh-leakgate-summary|Explains a network check result in plain words.|Explică simplu rezultatul unei verificări de rețea.
+tool:bh-lessons|Shows lessons from hand fixes that have no rule yet.|Arată lecțiile din reparații care încă nu au regulă.
+tool:bh-lists-refresh|Updates the browser's built-in security lists.|Actualizează listele de securitate din navigator.
+tool:bh-log|Shows the last events of a job.|Arată ultimele evenimente ale unei lucrări.
+tool:bh-loss-audit|Checks that no earlier change was lost.|Verifică să nu se fi pierdut vreo modificare veche.
+tool:bh-migrate|Controls the move to a new browser version, stage by stage.|Conduce trecerea la o versiune nouă, pe etape.
+tool:bh-netbench|Measures how fast the browser loads over a network.|Măsoară cât de repede încarcă navigatorul prin rețea.
+tool:bh-next|Hands out the next small job.|Dă următoarea sarcină mică.
+tool:bh-platform-steps|Shows what to do on this operating system.|Arată ce ai de făcut pe acest sistem.
+tool:bh-post-install|Checks the installed browser point by point.|Verifică punct cu punct navigatorul instalat.
+tool:bh-pref-bisect|Finds which setting makes video stutter.|Găsește ce setare face video-ul să sacadeze.
+tool:bh-preflight|Checks the computer is ready before a long job.|Verifică dacă calculatorul e gata înaintea unei lucrări lungi.
+tool:bh-probe|Tries a question or fix in a throwaway browser copy.|Încearcă o întrebare sau reparație într-o copie de probă.
+tool:bh-probe-compare|Compares two saved browser answers.|Compară două răspunsuri salvate ale navigatorului.
+tool:bh-profile-check|Shows which browser profile each launcher opens.|Arată ce profil deschide fiecare scurtătură a navigatorului.
+tool:bh-profile-diff|Compares your browser profile with a fresh one.|Compară profilul tău cu unul nou.
+tool:bh-profile-fresh|Moves your data into a clean browser profile.|Mută datele tale într-un profil curat.
+tool:bh-profile-keep|Finds which profile holds your saved passwords.|Găsește profilul care ține parolele salvate.
+tool:bh-proposals|Shows changes that wait for the owner.|Arată modificările care așteaptă proprietarul.
+tool:bh-rebase-set|Moves the set of changes onto a new release.|Mută setul de modificări pe o versiune nouă.
+tool:bh-record|Records a change made by a person.|Înregistrează o modificare făcută de un om.
+tool:bh-release-check|Says if this build is ready to publish.|Spune dacă versiunea e gata de publicat.
+tool:bh-release-cover|Checks the release page names every decision.|Verifică dacă pagina versiunii numește fiecare decizie.
+tool:bh-release-page|Puts together the text of a release page.|Alcătuiește textul paginii unei versiuni.
+tool:bh-release-roundtrip|Downloads the published browser, installs and checks it.|Descarcă versiunea publicată, o instalează și o verifică.
+tool:bh-release-shots|Takes the screen pictures for a release page.|Face pozele de ecran pentru pagina versiunii.
+tool:bh-repair|Repairs known errors from moving to a new version.|Repară erori cunoscute de la trecerea la versiune nouă.
+tool:bh-replay|Proves the public changes give exactly the built code.|Dovedește că modificările publice dau exact codul construit.
+tool:bh-report|Reports what happened in a whole AI run.|Raportează ce s-a întâmplat într-o rulare AI.
+tool:bh-repro|Builds again to prove the result is the same.|Construiește din nou ca să dovedească același rezultat.
+tool:bh-request|Lets an AI ask to skip or retry a step.|Lasă un AI să ceară sărirea sau reluarea unui pas.
+tool:bh-rewind|Undoes a step that passed but is wrong.|Anulează un pas trecut dar greșit.
+tool:bh-runbook|Runs a written list of steps.|Rulează o listă scrisă de pași.
+tool:bh-satellite|Tests the browser's slow connection mode.|Testează modul navigatorului pentru conexiune slabă.
+tool:bh-search-strip|Removes leftover icons of other search engines.|Scoate pictogramele rămase ale altor motoare de căutare.
+tool:bh-set-proof|Proves the changes apply on every system.|Dovedește că modificările se aplică pe fiecare sistem.
+tool:bh-snapshot|Saves everything changed in a built source folder.|Salvează tot ce s-a schimbat într-un cod construit.
+tool:bh-start|Plans the move of the browser to the newest version.|Planifică trecerea navigatorului la cea mai nouă versiune.
+tool:bh-stats|Counts builds, tries and stops of a job.|Numără construirile, încercările și opririle unei lucrări.
+tool:bh-status|Shows how far a job is.|Arată unde a ajuns o lucrare.
+tool:bh-stops|Sorts the runs that did not pass, and why.|Sortează rulările nereușite și de ce.
+tool:bh-submit|Checks the current change and keeps it or undoes it.|Verifică modificarea curentă și o păstrează sau anulează.
+tool:bh-symptom|Finds the ready tool for a problem you can see.|Găsește unealta pentru o problemă pe care o vezi.
+tool:bh-techniques|Checks that earlier fixes still work.|Verifică dacă reparațiile vechi încă țin.
+tool:bh-timebombs|Finds dates that would switch protections off later.|Găsește date care ar opri protecții mai târziu.
+tool:bh-truthbound|Checks that every change has an explanation.|Verifică dacă fiecare modificare are o explicație.
+tool:bh-ui-check|Checks that screens are readable and work.|Verifică dacă ecranele se citesc și merg.
+tool:bh-unblock|The owner unblocks a stuck step.|Proprietarul deblochează un pas oprit.
+tool:bh-vault|Looks after the untouched copies of the original code.|Păstrează copiile neatinse ale codului original.
+tool:bh-verify|Checks what the code really holds.|Verifică ce conține codul cu adevărat.
+tool:bh-visual|Checks that icons are sharp and pages are aligned.|Verifică pictogramele clare și paginile aliniate.
+tool:bh-watch|Shows problems of a running job as they appear.|Arată problemele unei lucrări pe măsură ce apar.
+tool:bh-weigh|Measures how much memory and processor a page uses.|Măsoară memoria și procesorul folosite de o pagină.
+tool:bh-whole-files|Checks that added files are all present.|Verifică dacă toate fișierele adăugate există.
+tool:bh-window|Runs a job in its own window that keeps going.|Rulează o lucrare în fereastra ei, care continuă singură.
+tool:bh-withdraw|Takes back a proposal, with a reason.|Retrage o propunere, cu motiv.
+tool:board|Notes each finished session on the project board.|Notează fiecare sesiune terminată pe tablă.
+tool:brace-parity-check|Finds missing brackets before a long build.|Găsește paranteze lipsă înaintea unei construiri lungi.
+tool:canary|Proves that a check can really fail.|Dovedește că o verificare poate chiar pica.
+tool:capture|Saves the scripts and commands an AI makes.|Salvează scripturile și comenzile făcute de un AI.
+tool:capture-clean|Shows temporary AI files that can be cleaned.|Arată fișierele temporare AI care se pot curăța.
+tool:capture-slate|Shows where AI helpers leave scripts, and clears them.|Arată unde lasă ajutoarele AI scripturi și le curăță.
+tool:catchup|Prepares what another computer needs to catch up.|Pregătește ce îi trebuie altui calculator ca să ajungă la zi.
+tool:ci|Records how long each test takes.|Notează cât durează fiecare test.
+tool:ciaudit|Measures where the automatic checks lose time.|Măsoară unde pierd timp verificările automate.
+tool:clean-slate-audit|Looks at throwaway folders without changing anything.|Se uită în dosarele temporare fără să schimbe nimic.
+tool:cmd|Checks a command before you are given it.|Verifică o comandă înainte să ți-o dea.
+tool:code-review|Looks for mistakes in program code.|Caută greșeli în codul unui program.
+tool:code-review-doctor|Shows which code checkers are missing and how to add them.|Arată ce verificatoare de cod lipsesc și cum se adaugă.
+tool:compileonce|Prepares Fieldkit's code so it starts faster.|Pregătește codul Fieldkit ca să pornească mai repede.
+tool:core-doctor|Shows what this computer still needs.|Arată ce îi mai trebuie acestui calculator.
+tool:cost|Shows what AI cost in one day.|Arată cât a costat AI într-o zi.
+tool:cost-firstcall|Measures what an AI session loads at the start.|Măsoară cât încarcă o sesiune AI la pornire.
+tool:cp1252-stdout-fix|Repairs a letter error that stops Python on Windows.|Repară o eroare de litere care oprește Python pe Windows.
+tool:debian-kernel-project|Holds the changes for your own Linux core.|Păstrează modificările pentru nucleul Linux propriu.
+tool:drift|Checks that a made file still matches its maker.|Verifică dacă un fișier generat mai corespunde.
+tool:dual-track-cleanup|Moves working files out of a finished guide folder.|Mută fișierele de lucru din dosarul unui ghid gata.
+tool:dual-track-code-render|Turns filled forms into finished guides and checks them.|Face ghiduri din formulare completate și le verifică.
+tool:dual-track-generator|Prepares a plain guide and a programmer guide.|Pregătește un ghid simplu și unul pentru programatori.
+tool:dual-track-precheck|Finds forgotten mistakes in code, offline.|Găsește greșeli uitate în cod, fără internet.
+tool:dual-track-release-prep|Prepares release notes from a list of changes.|Pregătește notele de versiune din lista de schimbări.
+tool:dual-track-release-render|Turns filled forms into release notes.|Face note de versiune din formulare completate.
+tool:dual-track-session-prep|Prepares documents about the work just done.|Pregătește documente despre munca abia făcută.
+tool:dual-track-session-render|Turns filled forms into work reports.|Face rapoarte de lucru din formulare completate.
+tool:economy|Keeps AI helpers within cheap limits.|Ține ajutoarele AI în limite ieftine.
+tool:emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
+tool:escalate|Tries a job cheaply first, then stronger if needed.|Încearcă întâi ieftin, apoi mai puternic dacă trebuie.
+tool:eta|Says how long a job will take.|Spune cât va dura o lucrare.
+tool:evidence-check|Checks every claim in a research.|Verifică fiecare afirmație dintr-o cercetare.
+tool:evidence-fetch|Saves web pages as proof.|Salvează pagini web ca dovadă.
+tool:evidence-import|Brings research findings in as records.|Aduce rezultatele cercetării ca înregistrări.
+tool:evidence-macho-extract|Shows what an old or new Mac program needs.|Arată de ce are nevoie un program de Mac.
+tool:evidence-render|Makes a report from checked research.|Face un raport din cercetarea verificată.
+tool:evidence-search|Searches free science and data sources.|Caută în surse științifice și de date gratuite.
+tool:evidence-show|Shows the saved copy of a web page.|Arată copia salvată a unei pagini web.
+tool:evidence-sources-check|Checks the list of research sources.|Verifică lista surselor de cercetare.
+tool:evidence-sources-find|Finds a research source for your subject.|Găsește o sursă de cercetare pentru subiectul tău.
+tool:evidence-sources-probe|Checks if research sources are still online.|Verifică dacă sursele de cercetare mai sunt online.
+tool:explain|Shows a written explanation, without using AI.|Arată o explicație scrisă, fără AI.
+tool:fieldkit-audio|Shows why sound is bad on Linux and how to fix it.|Arată de ce sună prost pe Linux și cum se repară.
+tool:fieldkit-backup-remind|Reminds you when your last backup is old.|Îți amintește când ultima copie de siguranță e veche.
+tool:fieldkit-backup-usb|Copies your backup to a USB stick and checks it.|Copiază backup-ul pe un stick USB și îl verifică.
+tool:fieldkit-cookbook|Loads what is known about a project.|Încarcă ce se știe despre un proiect.
+tool:fieldkit-cv|Checks your CV and writes it.|Îți verifică și scrie CV-ul.
+tool:fieldkit-find|Finds what can be done from your own words.|Găsește ce se poate face din cuvintele tale.
+tool:fieldkit-firefox|Shows how the browser build stands on each system.|Arată cum stă construirea navigatorului pe fiecare sistem.
+tool:fieldkit-firmware-check|Finds why a plugged-in device does not work.|Găsește de ce nu merge un dispozitiv conectat.
+tool:fieldkit-gtk-theme-check|Finds why Linux window looks go wrong.|Găsește de ce se strică aspectul ferestrelor pe Linux.
+tool:fieldkit-icons-cache|Shows why desktop icons look blurry.|Arată de ce pictogramele par neclare.
+tool:fieldkit-jobs|Searches UK jobs and prepares applications.|Caută joburi în Marea Britanie și pregătește aplicații.
+tool:fieldkit-leftovers|Finds leftovers of removed programs on Linux.|Găsește resturi de programe șterse pe Linux.
+tool:fieldkit-mac|Connects to an old Mac on your network.|Se conectează la un Mac vechi din rețea.
+tool:fieldkit-macair|Builds the browser for an old MacBook Air.|Construiește navigatorul pentru un MacBook Air vechi.
+tool:fk-aliases|Gives short names to long commands.|Dă nume scurte comenzilor lungi.
+tool:flaky|Explains a test that fails only sometimes.|Explică un test care pică doar uneori.
+tool:friction|Finds what makes work wait for a person.|Găsește ce face munca să aștepte un om.
+tool:github|Sets up GitHub for a beginner, step by step.|Configurează GitHub pentru începători, pas cu pas.
+tool:goal|Splits a big goal into small jobs and does them.|Împarte un scop mare în lucrări mici și le face.
+tool:gorilla-audit|Audits a folder, file or link.|Verifică amănunțit un dosar, fișier sau link.
+tool:gorilla-opencode-release-build|Makes all the download files of Gorilla OpenCode.|Face toate fișierele de descărcat Gorilla OpenCode.
+tool:gorilla-size-age|Lists files from newest or oldest.|Listează fișierele de la cele mai noi sau vechi.
+tool:gorilla-size-apply|Carries out a large move you already reviewed.|Execută o mutare mare pe care ai verificat-o.
+tool:gorilla-size-bench|Times two programs against each other.|Cronometrează două programe unul față de altul.
+tool:gorilla-size-compare|Shows what grew or vanished between two measurements.|Arată ce a crescut sau dispărut între două măsurători.
+tool:gorilla-size-copy|Copies files and checks every byte.|Copiază fișiere și verifică fiecare octet.
+tool:gorilla-size-empty|Finds empty folders and empty files.|Găsește dosare și fișiere goale.
+tool:gorilla-size-hash|Makes a fingerprint to prove a file is unchanged.|Face o amprentă care dovedește că fișierul e neschimbat.
+tool:gorilla-size-move|Moves files safely, with undo.|Mută fișiere în siguranță, cu anulare.
+tool:gorilla-size-profile|Shows how fast this computer can measure files.|Arată cât de repede măsoară acest calculator fișierele.
+tool:gorilla-size-reparse|Lists folder links and the broken ones.|Listează legăturile de dosare și pe cele stricate.
+tool:gorilla-size-trash|Shows the Recycle Bin and puts things back.|Arată Coșul de reciclare și pune lucrurile înapoi.
+tool:gorilla-size-types|Shows which kinds of files take the space.|Arată ce tipuri de fișiere ocupă spațiul.
+tool:gorilla-size-undo|Undoes a copy, move or delete.|Anulează o copiere, mutare sau ștergere.
+tool:gorilla-size-watch|Warns when a folder grows too fast.|Te anunță când un dosar crește prea repede.
+tool:gpudecode|Checks that video runs on the graphics chip.|Verifică dacă video-ul rulează pe placa grafică.
+tool:handoff|Finds a saved coding session and passes it on.|Găsește o sesiune salvată și o dă mai departe.
+tool:handover|Prepares a fix to give to someone else.|Pregătește o reparație de dat altcuiva.
+tool:harness-firefox|Shows the steps and tools for the Gorilla browser.|Arată pașii și uneltele pentru navigatorul Gorilla.
+tool:harness-kernel|Shows the steps and tools for the Linux core.|Arată pașii și uneltele pentru nucleul Linux.
+tool:harness-opencode|Shows the steps and tools for Gorilla OpenCode.|Arată pașii și uneltele pentru Gorilla OpenCode.
+tool:harvest-find|Finds your own script that does a job.|Găsește scriptul tău care face o treabă.
+tool:hdmi-diag|Checks why the laptop and TV do not connect.|Verifică de ce laptopul și televizorul nu se leagă.
+tool:hdmi-doctor|Checks if the TV tools can run here.|Verifică dacă uneltele pentru TV merg aici.
+tool:hdmi-fix|Connects the TV now.|Conectează televizorul acum.
+tool:hdmi-profile-list|Shows the best picture modes for the TV.|Arată cele mai bune moduri de imagine pentru TV.
+tool:hdmi-status|Says if the TV is connected right now.|Spune dacă televizorul e conectat acum.
+tool:hdmi-test-quick|Does a quick test of the TV connection.|Face un test rapid al legăturii cu televizorul.
+tool:hdmi-tv-info|Finds the TV on your network and shows details.|Găsește televizorul în rețea și arată detalii.
+tool:hdmi-tv-wake|Turns the TV on over the network.|Pornește televizorul prin rețea.
+tool:hdmi-tv-wifi-report|Shows why the TV cannot join your Wi-Fi.|Arată de ce televizorul nu intră pe Wi-Fi.
+tool:heal-round|Repairs a failing build one idea at a time.|Repară o construire care pică, câte o idee pe rând.
+tool:hog-churn|Counts how many processes the helpers start.|Numără câte procese pornesc ajutoarele.
+tool:hog-consoles|Shows which program owns each hidden console.|Arată ce program deține fiecare consolă ascunsă.
+tool:hookd|Keeps one helper running so checks are faster.|Ține un ajutor pornit ca verificările să fie rapide.
+tool:i18n|Checks that translations are complete.|Verifică dacă traducerile sunt complete.
+tool:ideas|Writes down an idea for later.|Notează o idee pentru mai târziu.
+tool:idle-report|Shows when work waited and nobody acted.|Arată când munca a așteptat și nimeni nu a făcut nimic.
+tool:image-accept|Checks the picture reading tools really work.|Verifică dacă uneltele de citit imagini chiar merg.
+tool:image-compare|Shows the differences between two pictures.|Arată diferențele dintre două poze.
+tool:image-doctor|Shows which picture tools are installed.|Arată ce unelte de imagini sunt instalate.
+tool:image-privacy|Finds and hides personal text in pictures.|Găsește și ascunde text personal din poze.
+tool:image-squash|Makes pictures smaller.|Micșorează pozele.
+tool:inbox|Shows what only the owner can do.|Arată ce poate face doar proprietarul.
+tool:install-preflight|Checks that an install can start safely.|Verifică dacă o instalare poate începe sigur.
+tool:install-ps1|Installs Fieldkit on Windows.|Instalează Fieldkit pe Windows.
+tool:install-sh|Installs Fieldkit on a Mac or Linux.|Instalează Fieldkit pe Mac sau Linux.
+tool:install-verify|Installs or removes a program and proves it.|Instalează sau șterge un program și dovedește.
+tool:installed|Keeps the installed Fieldkit up to date.|Ține Fieldkit instalat la zi.
+tool:installer-test|Tests the Windows installer for real.|Testează cu adevărat instalatorul Windows.
+tool:integration|Checks that a new feature is fully built in.|Verifică dacă o funcție nouă e complet integrată.
+tool:inventory|Counts what is in each project folder.|Numără ce se află în fiecare dosar de proiect.
+tool:keep-both|Settles a clash in a log by keeping both sides.|Rezolvă un conflict într-un jurnal păstrând ambele părți.
+tool:keeper-tick|Nudges waiting work forward on a timer.|Împinge lucrările în așteptare, la intervale.
+tool:laptop-alerts-say|Plays the three spoken warnings.|Redă cele trei avertismente vorbite.
+tool:laptop-cpu|Checks if the processor is stuck slow.|Verifică dacă procesorul e blocat lent.
+tool:laptop-rules|Keeps the AI rule files identical.|Ține identice fișierele de reguli AI.
+tool:laptop-video|Restores the NVIDIA settings program.|Readuce programul de setări NVIDIA.
+tool:laptop-volume|Reads or sets the sound volume.|Arată sau schimbă volumul sunetului.
+tool:leakgate-runs|Lists saved network checks.|Listează verificările de rețea păstrate.
+tool:lifecycle|Installs a program, removes it and finds what stayed.|Instalează, șterge și caută ce a rămas.
+tool:linkcheck|Sets up and checks a cable between two computers.|Pregătește și verifică un cablu între două calculatoare.
+tool:liveness|Shows whether long jobs are still alive.|Arată dacă lucrările lungi mai trăiesc.
+tool:longpath|Handles file paths that are too long.|Se descurcă cu căi de fișiere prea lungi.
+tool:machine|Gives this computer a short name tag.|Dă acestui calculator o etichetă scurtă.
+tool:mandate|Keeps the owner's one approval for a project.|Păstrează aprobarea unică a proprietarului pentru un proiect.
+tool:mandate-doctor|Checks that the approval is working here.|Verifică dacă aprobarea merge aici.
+tool:mandate-gate|Lets a push go only when it was approved.|Lasă trimiterea doar dacă a fost aprobată.
+tool:mandate-install-hooks|Installs the push guard in each project.|Instalează paznicul de trimitere în fiecare proiect.
+tool:mandate-prereqs|Lists what this computer must have allowed first.|Arată ce trebuie permis pe acest calculator.
+tool:mandate-receive|Installs an approval sent from your other computer.|Instalează aprobarea trimisă de la celălalt calculator.
+tool:mandate-renew|Renews an approval for a new period.|Reînnoiește o aprobare pentru o perioadă nouă.
+tool:mcp-eval|Grades a tool server by asking a model questions.|Notează un server de unelte punând întrebări unui model.
+tool:mcp-probe|Checks what a tool server offers.|Verifică ce oferă un server de unelte.
+tool:mcp-remote|Looks at a tool server on the internet.|Se uită la un server de unelte de pe internet.
+tool:merge-driver|Joins two people's additions without a clash.|Unește adăugările din două locuri fără conflict.
+tool:merge-train|Merges finished changes one after another.|Integrează pe rând modificările gata.
+tool:metrics|Shows how the helpers did over many days.|Arată cum au mers ajutoarele în multe zile.
+tool:missing-import-fix|Finds and adds missing import lines in Python.|Găsește și adaugă liniile de import lipsă în Python.
+tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI după cât de sincere sunt.
+tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
+tool:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
+tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
+tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
+tool:mutate|Breaks something on purpose to prove a test notices.|Strică intenționat ca să dovedească că testul observă.
+tool:net-antenna|Shows which antenna your mobile signal needs.|Arată de ce antenă are nevoie semnalul mobil.
+tool:net-route|Shows which connection the internet really uses.|Arată pe ce legătură merge de fapt internetul.
+tool:network|Helps with Wi-Fi, router and home network.|Ajută cu Wi-Fi, router și rețeaua de acasă.
+tool:network-connect|Turns Wi-Fi on and connects to a known network.|Pornește Wi-Fi și se conectează la o rețea știută.
+tool:network-diagnose|Finds why the Wi-Fi or network does not work.|Găsește de ce nu merge Wi-Fi sau rețeaua.
+tool:network-show|Shows your Wi-Fi, router and devices.|Arată Wi-Fi, routerul și dispozitivele.
+tool:next-step|Shows the one next thing to do in a build.|Arată următorul pas dintr-o construire.
+tool:night-pack|Prepares the owner's steps before a night run.|Pregătește pașii proprietarului înaintea nopții.
+tool:observe|Shows which program is holding a file or port.|Arată ce program ține un fișier sau un port.
+tool:office|Reads, makes, checks and cleans office files.|Citește, face, verifică și curăță fișiere de birou.
+tool:office-check|Checks a document is not broken before sending.|Verifică dacă documentul nu e stricat înainte de trimitere.
+tool:office-scrub|Removes names hidden inside a document.|Scoate numele ascunse într-un document.
+tool:once|Skips a command that already succeeded.|Sare peste o comandă care a reușit deja.
+tool:onestart|Asks the owner everything at the start of a long job.|Cere totul proprietarului la începutul unei lucrări lungi.
+tool:orchestrate|Shows your computers and what each is doing.|Arată calculatoarele tale și ce face fiecare.
+tool:orchestrate-job|Sends a job to another of your computers.|Trimite o lucrare pe alt calculator al tău.
+tool:orchestrate-offload|Runs the checks on an idle Linux computer.|Rulează verificările pe un Linux liber.
+tool:orchestrate-place|Runs tests where there is free room.|Rulează testele unde e loc liber.
+tool:orchestrate-session|Starts an AI job on another computer without clicks.|Pornește o lucrare AI pe alt calculator fără clicuri.
+tool:orchestrate-split|Shows what each of your computers can run.|Arată ce poate rula fiecare calculator.
+tool:overhead|Shows where a build lost time.|Arată unde a pierdut timp o construire.
+tool:parity|Checks your computers have the same versions.|Verifică dacă calculatoarele au aceleași versiuni.
+tool:parity-helpers|Checks the helper programs match on every system.|Verifică dacă ajutoarele sunt la fel pe fiecare sistem.
+tool:parity-installed|Compares the installed Gorilla OpenCode on two computers.|Compară Gorilla OpenCode instalat pe două calculatoare.
+tool:parity-os|Finds what works on only one system.|Găsește ce merge doar pe un sistem.
+tool:pdf-bbox-check|Finds overlapping boxes in a PDF form.|Găsește căsuțe suprapuse într-un formular PDF.
+tool:pdf-fillable-check|Counts the fields you can fill in a PDF.|Numără câmpurile completabile dintr-un PDF.
+tool:peers-link|Connects AI helpers on two computers by cable.|Leagă ajutoarele AI de pe două calculatoare prin cablu.
+tool:peers-link-agents|Shows which AI programs this computer has.|Arată ce programe AI are acest calculator.
+tool:peers-link-check|Checks common cable link problems first.|Verifică întâi problemele obișnuite ale legăturii prin cablu.
+tool:peers-link-find|Finds your other computer.|Găsește celălalt calculator al tău.
+tool:peers-link-heal|Finds why a device does not answer.|Găsește de ce un dispozitiv nu răspunde.
+tool:peers-link-keepalive|Keeps the cable link running by itself.|Ține legătura prin cablu pornită singură.
+tool:peers-link-probe|Asks the other computer simple read-only questions.|Întreabă celălalt calculator lucruri fără să schimbe nimic.
+tool:peers-link-relay|Waits for notes from the other computer.|Așteaptă mesaje de la celălalt calculator.
+tool:peers-link-rescue|Opens a spare door to reach the other computer.|Deschide o intrare de rezervă spre celălalt calculator.
+tool:peers-link-restart|Restarts the cable link on this computer.|Repornește legătura prin cablu pe acest calculator.
+tool:peers-link-setup|Sets up the cable link with one command.|Pregătește legătura prin cablu cu o comandă.
+tool:peers-link-startcheck|Checks before starting a job for the other computer.|Verifică înainte de a porni o lucrare pentru celălalt.
+tool:peers-link-toolset|Checks the tools needed for the cable link.|Verifică uneltele necesare legăturii prin cablu.
+tool:peers-link-verify-start|Waits for proof that a remote job finished.|Așteaptă dovada că lucrarea de la distanță s-a terminat.
+tool:peers-link-watchdog|Restarts the cable link when it stops.|Repornește legătura prin cablu când se oprește.
+tool:peers-send|Sends a short message to another AI session.|Trimite un mesaj scurt altei sesiuni AI.
+tool:peers-wait|Waits for messages from other sessions.|Așteaptă mesaje de la alte sesiuni.
+tool:permanence-check|Finds work that could be lost when a session ends.|Găsește munca ce s-ar putea pierde la închidere.
+tool:pfind|Searches files by name or content.|Caută fișiere după nume sau conținut.
+tool:photokit|Sorts and compares photos.|Sortează și compară fotografii.
+tool:pid-guarded-stop|Stops exactly the program you meant, nothing else.|Oprește exact programul dorit, nimic altceva.
+tool:pins|Checks that downloaded helpers cannot be swapped.|Verifică dacă ajutoarele descărcate nu pot fi înlocuite.
+tool:pipeline|Runs a long job in steps you can resume.|Rulează o lucrare lungă în pași ce se pot relua.
+tool:pipeline-plan|Shows what a long job would do, without doing it.|Arată ce ar face o lucrare lungă, fără să o facă.
+tool:plan|Shows where the project plan stands.|Arată unde a ajuns planul proiectului.
+tool:plan-row-insert|Adds one row to a table in a text file.|Adaugă un rând într-un tabel dintr-un fișier.
+tool:platform-check|Checks each tool says honestly where it works.|Verifică dacă fiecare unealtă spune corect unde merge.
+tool:pool-plan|Decides which AI sessions to keep or reuse.|Hotărăște ce sesiuni AI se păstrează sau refolosesc.
+tool:power-audit|Checks the computer can record who started a program.|Verifică dacă se poate afla cine a pornit un program.
+tool:power-drift|Checks the laptop did not fall asleep during work.|Verifică dacă laptopul nu a adormit în timpul lucrului.
+tool:power-incidents|Shows why the computer shut down or slept.|Arată de ce s-a închis sau a adormit calculatorul.
+tool:pptx-chart-check|Finds broken charts in a PowerPoint file.|Găsește grafice stricate într-un PowerPoint.
+tool:pptx-master-check|Finds a design fault in a PowerPoint file.|Găsește o problemă de design într-un PowerPoint.
+tool:pptx-schema-verdict|Says whether a PowerPoint error is serious.|Spune dacă o eroare PowerPoint e gravă.
+tool:pref-conflicts|Finds browser settings defined twice differently.|Găsește setări ale navigatorului definite diferit de două ori.
+tool:prefix-diff|Shows what changed between two AI requests.|Arată ce s-a schimbat între două cereri AI.
+tool:preflight|Guards the computer during heavy work.|Păzește calculatorul în timpul lucrărilor grele.
+tool:prepare|Finds everything a job needs before it starts.|Găsește tot ce trebuie înainte să înceapă o lucrare.
+tool:procs|Shows the processes Fieldkit started and stuck ones.|Arată procesele pornite de Fieldkit și pe cele blocate.
+tool:profilefix|Repairs a renamed Windows user folder or removes a program.|Repară un dosar de utilizator redenumit sau șterge un program.
+tool:ps-compat-check|Fixes PowerShell scripts that fail on older Windows.|Repară scripturi PowerShell care pică pe Windows mai vechi.
+tool:publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
+tool:pwsh-parent-chains|Shows who opened all those console windows.|Arată cine a deschis toate ferestrele de consolă.
+tool:pwsh-syntax-check|Finds mistakes in PowerShell scripts.|Găsește greșeli în scripturi PowerShell.
+tool:pycache-audit|Checks Python code is prepared in advance.|Verifică dacă codul Python e pregătit dinainte.
+tool:pycache-compare|Compares startup speed of two copies.|Compară viteza de pornire a două copii.
+tool:pycache-profile|Shows where Python spends its time.|Arată unde își petrece timpul Python.
+tool:pycache-warm|Prepares Python code so it starts faster.|Pregătește codul Python ca să pornească mai repede.
+tool:pyliterals|Finds wrong backslashes in Python text.|Găsește bare oblice greșite în text Python.
+tool:refcheck|Finds files that are named but missing.|Găsește fișiere pomenite care lipsesc.
+tool:refusals|Shows errors that keep coming back.|Arată erorile care tot revin.
+tool:regress|Compares test failures before and after a change.|Compară testele picate înainte și după o modificare.
+tool:release-check|Proves a published release is what was tested.|Dovedește că versiunea publicată e cea testată.
+tool:release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
+tool:release-page|Writes the whole page of a release.|Scrie toată pagina unei versiuni.
+tool:release-publish|Publishes a release after proving everything.|Publică o versiune după ce dovedește totul.
+tool:release-table|Makes the file table of a release page.|Face tabelul cu fișiere al paginii versiunii.
+tool:repro-compare|Compares two builds byte by byte.|Compară două construiri octet cu octet.
+tool:review|Shows everything waiting for the owner, in one go.|Arată tot ce așteaptă proprietarul, dintr-o dată.
+tool:room|Shows what other AI sessions did on shared things.|Arată ce au făcut alte sesiuni AI în comun.
+tool:rotate|Says when an AI session should be replaced.|Spune când o sesiune AI trebuie înlocuită.
+tool:roundup|Gathers all open AI sessions into one list.|Adună toate sesiunile AI deschise într-o listă.
+tool:route|Chooses how many helpers and which models.|Alege câte ajutoare și ce modele.
+tool:rules|Manages the rules every AI follows.|Administrează regulile urmate de fiecare AI.
+tool:rules-song|Checks all projects give AI the same instructions.|Verifică dacă toate proiectele dau AI aceleași instrucțiuni.
+tool:runbook|Runs a written procedure step by step.|Rulează o procedură scrisă pas cu pas.
+tool:scratch|Makes and cleans a throwaway test folder.|Face și curăță un dosar de probă.
+tool:searchfox|Searches the Firefox source code online.|Caută online în codul sursă Firefox.
+tool:searchfox-blast-radius|Shows which Firefox files mention a name.|Arată ce fișiere Firefox pomenesc un nume.
+tool:searchfox-deps|Shows what one Firefox file depends on.|Arată de ce depinde un fișier Firefox.
+tool:searchfox-file|Gives the web address of a Firefox file.|Dă adresa web a unui fișier Firefox.
+tool:searchfox-includers|Shows which Firefox files use a header.|Arată ce fișiere Firefox folosesc un antet.
+tool:searchfox-map|Shows where a Firefox class is made and used.|Arată unde e definită și folosită o clasă Firefox.
+tool:searchfox-svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifică dacă un desen Firefox e folosit undeva.
+tool:searchfox-symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
+tool:sensors-gorilla|Shows temperatures and other sensors on Linux.|Arată temperaturile și alți senzori pe Linux.
+tool:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
+tool:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
+tool:sessions|Shows finished sessions that still use memory.|Arată sesiunile terminate care încă ocupă memorie.
+tool:sessions-hidden|Finds AI sessions you cannot see.|Găsește sesiuni AI pe care nu le vezi.
+tool:sessions-tag|Checks each session title says which computer.|Verifică dacă titlul spune pe ce calculator e sesiunea.
+tool:ship-batch-build|Joins several changes into one.|Unește mai multe modificări într-una.
+tool:ship-batch-collect|Finds changes that can be merged together.|Găsește modificările care pot fi unite.
+tool:ship-batch-run|Merges many finished changes in one go.|Integrează multe modificări gata dintr-o dată.
+tool:ship-batch-select|Chooses the tests for joined changes.|Alege testele pentru modificările unite.
+tool:ship-batch-status|Shows how the joined merge is going.|Arată cum merge integrarea în grup.
+tool:ship-gh-release|Publishes a release on GitHub, fully checked.|Publică o versiune pe GitHub, complet verificată.
+tool:ship-push-tag|Sends one new version mark to GitHub.|Trimite pe GitHub un marcaj de versiune nou.
+tool:ship-tags|Sorts the version marks of a project.|Sortează marcajele de versiune ale unui proiect.
+tool:shot|Reads numbers from a screen picture.|Citește numere dintr-o poză de ecran.
+tool:shot-look|Compares two screen pictures like a person would.|Compară două poze de ecran ca un om.
+tool:shot-speedtest|Reads the internet speed from a picture.|Citește viteza internetului dintr-o poză.
+tool:shot-verdict|Says what is slowing your internet.|Spune ce îți încetinește internetul.
+tool:skill-frontmatter-check|Checks an instruction pack is well formed.|Verifică dacă un pachet de instrucțiuni e corect.
+tool:skill-package|Packs an instruction folder into one file.|Împachetează un dosar de instrucțiuni într-un fișier.
+tool:skill-sets|Chooses which instruction packs are listed.|Alege ce pachete de instrucțiuni se afișează.
+tool:skills|Lists and checks instruction packs.|Listează și verifică pachetele de instrucțiuni.
+tool:snapshot-diff|Shows what changed between two saved states.|Arată ce s-a schimbat între două stări salvate.
+tool:speaker-loudness-fix|Makes quiet laptop speakers louder, with undo.|Face difuzoarele laptopului mai tari, cu anulare.
+tool:speaker-loudness-status|Says if the louder sound fix is on.|Spune dacă amplificarea sunetului e pornită.
+tool:stranger|Tries your project the way a stranger would.|Încearcă proiectul ca un om străin.
+tool:strikes|Parks work that failed the checks twice.|Pune deoparte munca picată de două ori.
+tool:survey|Gives the facts about a code project.|Dă informațiile despre un proiect de cod.
+tool:take-drive-ownership|Takes ownership of a whole Windows drive.|Preia proprietatea unui disc întreg pe Windows.
+tool:take-ownership|Takes ownership of a Windows file or folder.|Preia proprietatea unui fișier sau dosar Windows.
+tool:task|Starts a job that runs without you.|Pornește o lucrare care merge fără tine.
+tool:teach|Shows every command a session ran, as a lesson.|Arată fiecare comandă dintr-o sesiune, ca lecție.
+tool:telemetry|Finds and removes spying and tracking code.|Găsește și scoate codul care urmărește utilizatorul.
+tool:terminal|Opens a terminal with a command ready for you.|Deschide un terminal cu o comandă pregătită.
+tool:testcost|Picks the cheapest tests that are enough.|Alege cele mai ieftine teste suficiente.
+tool:thermal-ensure|Makes sure the heat guard is running.|Se asigură că paznicul de temperatură merge.
+tool:thermal-profile|Shows or changes how the laptop cools.|Arată sau schimbă modul de răcire al laptopului.
+tool:thermal-profile-daemon|Adjusts the fan of a Sony VAIO by itself.|Reglează singur ventilatorul unui Sony VAIO.
+tool:tidy|Shows which work is not yet published.|Arată ce muncă nu e încă publicată.
+tool:tidy-plan|Shows what a cleanup would do.|Arată ce ar face o curățare.
+tool:tidy-prove|Proves whether local changes are already published.|Dovedește dacă modificările locale sunt deja publicate.
+tool:tidy-run|Cleans up projects, with a way back.|Face ordine în proiecte, cu cale de întoarcere.
+tool:tidy-status|Looks for old and forgotten work, read-only.|Caută muncă veche și uitată, fără modificări.
+tool:tidy-verify|Checks local copies match GitHub.|Verifică dacă copiile locale sunt ca pe GitHub.
+tool:token-audit|Shows where AI usage went.|Arată unde s-a dus consumul AI.
+tool:toolrouter|Steers AI to use the ready tools.|Îndrumă AI să folosească uneltele gata făcute.
+tool:tools-external|Reads another tool list without running it.|Citește altă listă de unelte fără să o ruleze.
+tool:tpfan-config-verify|Changes the fan control mode safely.|Schimbă în siguranță modul ventilatorului.
+tool:trashmenu|Adds an empty-the-bin choice to the right-click menu.|Adaugă golirea coșului în meniul de clic dreapta.
+tool:trim|Shortens long command output for an AI.|Scurtează textul lung al comenzilor pentru AI.
+tool:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
+tool:voice|Gives Linux a pleasant speaking voice.|Dă lui Linux o voce plăcută.
+tool:voice-clean|Removes unused voice files.|Șterge fișierele de voce nefolosite.
+tool:voice-doctor|Checks what speech needs on this computer.|Verifică ce îi trebuie vorbirii pe acest calculator.
+tool:voice-install|Installs a natural voice.|Instalează o voce naturală.
+tool:voice-say|Says one sentence out loud.|Rostește o propoziție cu voce tare.
+tool:wait|Waits until something happens.|Așteaptă până se întâmplă ceva.
+tool:watchdog|Keeps the laptop online or warns you.|Ține laptopul pe internet sau te anunță.
+tool:watchdog-install|Starts the internet guard when you log in.|Pornește paznicul de internet la autentificare.
+tool:watchdog-pause|Silences the internet alarm for a while.|Oprește un timp alarma de internet.
+tool:watchdog-status|Says if the laptop is online and on which network.|Spune dacă ești online și pe ce rețea.
+tool:watchdog-test|Plays the no-internet warning once.|Redă o dată avertismentul de lipsă internet.
+tool:web-doctor|Shows which browsers cannot be controlled and why.|Arată ce navigatoare nu pot fi controlate și de ce.
+tool:webtest|Starts a local website and tests it.|Pornește un site local și îl testează.
+tool:wifi|Finds why the Wi-Fi is slow.|Găsește de ce e lent Wi-Fi.
+tool:wifi-card|Shows what your Wi-Fi card can really do.|Arată ce poate de fapt placa ta Wi-Fi.
+tool:wifi-channels|Finds the least crowded Wi-Fi channel.|Găsește cel mai liber canal Wi-Fi.
+tool:wifi-scan|Lists the Wi-Fi networks around you.|Listează rețelele Wi-Fi din jur.
+tool:wifi-upgrade|Says if the Wi-Fi card can be replaced.|Spune dacă placa Wi-Fi se poate înlocui.
+tool:win11-app-debloat|Removes apps that came with Windows.|Șterge aplicațiile venite cu Windows.
+tool:win11-app-debloat-check|Shows which preinstalled apps are still there.|Arată ce aplicații preinstalate au rămas.
+tool:win11-copilot|Turns Copilot off.|Oprește Copilot.
+tool:win11-copilot-check|Shows if Copilot is on.|Arată dacă e pornit Copilot.
+tool:win11-fit|Shows which service changes are wrong for this computer.|Arată ce schimbări de servicii nu se potrivesc aici.
+tool:win11-modules|Checks the Windows improvement parts are complete.|Verifică dacă modulele pentru Windows sunt complete.
+tool:win11-oem|Shows who made this computer and its button services.|Arată producătorul și serviciile butoanelor.
+tool:win11-onedrive|Blocks OneDrive.|Blochează OneDrive.
+tool:win11-onedrive-check|Shows if OneDrive is blocked.|Arată dacă OneDrive e blocat.
+tool:win11-recommendations|Turns off Start menu ads and tips.|Oprește reclamele și sfaturile din meniul Start.
+tool:win11-recommendations-check|Shows if Start menu ads are on.|Arată dacă reclamele din Start sunt pornite.
+tool:win11-services|Turns off background services you do not need.|Oprește servicii de fundal inutile.
+tool:win11-services-check|Shows which background services are on.|Arată ce servicii de fundal sunt pornite.
+tool:win11-text-input-guard|Stops the stuck touch keyboard that eats the processor.|Oprește tastatura tactilă blocată care consumă procesorul.
+tool:win11-text-input-guard-check|Shows if the touch keyboard guard is on.|Arată dacă paznicul tastaturii tactile e activ.
+tool:win11-update-deferral|Delays big Windows updates for some months.|Amână câteva luni actualizările mari Windows.
+tool:win11-update-deferral-check|Shows if big updates are delayed.|Arată dacă actualizările mari sunt amânate.
+tool:win11-update-distribution|Stops sharing updates with other computers.|Oprește partajarea actualizărilor cu alte calculatoare.
+tool:win11-update-distribution-check|Shows if updates are shared with others.|Arată dacă actualizările se partajează.
+tool:win11-visual-effects|Turns off animations and see-through effects.|Oprește animațiile și efectele transparente.
+tool:win11-visual-effects-check|Shows if animations are on.|Arată dacă animațiile sunt pornite.
+tool:win11-xbox-services|Turns off the Xbox background services.|Oprește serviciile Xbox din fundal.
+tool:win11-xbox-services-check|Shows if Xbox services are on.|Arată dacă serviciile Xbox sunt pornite.
+tool:wintrace|Looks for signs that someone broke into this computer.|Caută semne că cineva a intrat în calculator.
+tool:worktree-classify-recycle|Sorts old project copies and recycles finished ones.|Sortează copiile vechi de proiect și le reciclează pe cele gata.
+tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
+tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
+tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.

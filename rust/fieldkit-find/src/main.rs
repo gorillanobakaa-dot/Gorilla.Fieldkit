@@ -32,10 +32,16 @@ fn inspect(record: &Record, output: &mut impl Write) -> io::Result<()> {
 
 /// What it does, in one line; the internal name only when there is nothing better.
 fn label(index: &Index, record: &Record) -> String {
-    // A tool with something people say for it is called that; the others are described.
-    let named = record.summary.is_empty() || (record.kind == "tool" && record.name.contains(' '));
-    let english = if named { &record.name } else { &record.summary };
-    let said = record.labels.get(index.speaks().0).unwrap_or(english);
+    // A tool with something people say for it is called that; the others are described, in the sentence written
+    // for people when there is one.
+    let named = record.kind == "tool" && record.name.contains(' ');
+    let described = || match plain(index, record) {
+        _ if named => &record.name,
+        Some(does) => does,
+        None if record.summary.is_empty() => &record.name,
+        None => &record.summary,
+    };
+    let said = record.labels.get(index.speaks().0).unwrap_or_else(described).trim_end_matches('.');
     let mut letters = said.chars();
     let said: String = letters.next().into_iter().flat_map(char::to_uppercase).chain(letters).collect();
     if said.chars().count() <= 90 {
@@ -138,6 +144,8 @@ fn guided(
             Screen::One(id) => {
                 let record = index.get(id).expect("shown before");
                 match plain(index, record) {
+                    // The row that led here was the sentence itself: it is not said twice.
+                    Some(does) if label(index, record) == does.trim_end_matches('.') => writeln!(output, "{does}\n")?,
                     Some(does) => writeln!(output, "{}\n\n{does}\n", label(index, record))?,
                     None => inspect(record, output)?,
                 }
@@ -430,7 +438,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         assert!(said.contains("2. Language: English") && said.contains("Ce vrei?") && said.contains("2. Limba (Language): Română"), "{said}");
         assert_eq!(kept, ["keep ro"]);
         let (said, _) = session_on(&list, "computer hot\n1\nromana\n0\n");
-        assert!(said.contains("\n\nIt cools.\n") && said.contains("Răcește calculatorul\n\nRăcește.\n"), "{said}");
+        assert!(said.contains("\nIt cools.\n\n1. ") && said.contains("Răcește calculatorul\n\nRăcește.\n"), "{said}");
         assert!(!said.contains("Cool the computer\nCool"), "{said}");
         let (said, kept) = session_on(&list, "computer hot\nromana\nenglish\n0\n");
         assert!(said.contains("Pentru „computer hot”:\n\n1. Răcește calculatorul\n"), "{said}");
