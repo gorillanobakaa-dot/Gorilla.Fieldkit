@@ -189,7 +189,7 @@ def ask():
     if not findstart.person() or finder.find_binary() is None:
         return 0
     say = {"can": "Find what I can do", "first": "Write what you want, or 1. Enter: leave.",
-           **((finder.findlist.languages().get(finder.language()[:2].lower()) or {}).get("menu") or {})}
+           **((finder.findlist.languages().get(re.split("[-_.]", finder.language())[0].lower()) or {}).get("menu") or {})}
     try:
         typed = input(f"\n1. {say['can']}\n\n{say['first']} ").strip()
     except (EOFError, KeyboardInterrupt):
