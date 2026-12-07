@@ -44,6 +44,8 @@ def flags(creationflags=0, platform=None):
 
 
 _installed = False
+# fieldkit.proc sets this when the process has a console that its children inherit: no console of their own then.
+shared = False
 
 
 def install(force=False, platform=None):
@@ -56,7 +58,7 @@ def install(force=False, platform=None):
 
     def init(self, *a, **kw):
         cf = kw.get("creationflags") or 0
-        if not cf & (0x00000010 | 0x00000008):        # CREATE_NEW_CONSOLE, DETACHED_PROCESS
+        if not shared and not cf & (0x00000010 | 0x00000008):        # CREATE_NEW_CONSOLE, DETACHED_PROCESS
             kw["creationflags"] = cf | NO_WINDOW
         real(self, *a, **kw)
 

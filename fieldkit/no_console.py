@@ -181,7 +181,7 @@ def _strip_comments_and_strings(src: str, *, rust: bool) -> str:
                     break
             continue
         if ch == "'":
-            if rust and i + 1 < n and src[i + 1].isalpha() and (i + 2 >= n or src[i + 2] != "'"):
+            if rust and i + 1 < n and (src[i + 1].isalpha() or src[i + 1] == "_") and (i + 2 >= n or src[i + 2] != "'"):
                 out.append(ch)
                 i += 1
                 continue
