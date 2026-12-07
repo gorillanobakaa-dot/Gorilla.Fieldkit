@@ -1,4 +1,6 @@
 //! Read-only discovery over a validated local capability snapshot.
+use std::borrow::Cow;
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
@@ -212,6 +214,23 @@ impl Layer {
         for (word, weight) in weights {
             self.words.entry(word).or_default().push((id, weight));
         }
+    }
+
+    /// Whether this layer can change the answer. A language that has none of the words, as they are or misspelt, says
+    /// the same as English, and most searches touch one or two languages.
+    fn touches(&self, query: &str) -> bool {
+        self.exact.contains_key(&key(query))
+            || tokens(query).any(|word| {
+                let chars: Vec<_> = word.chars().collect();
+                let longer = self.words.range(word.clone()..).next();
+                self.little.contains(&word)
+                    || longer.is_some_and(|(other, _)| other.starts_with(&word))
+                    || self.spellings.contains_key(&word)
+                    || deletes(&chars).any(|part| self.spellings.contains_key(&part) || self.words.contains_key(&part))
+                    || (2..=3).any(|cut| {
+                        chars.len() > cut && self.words.contains_key(&chars[..chars.len() - cut].iter().collect::<String>())
+                    })
+            })
     }
 
     fn finish(&mut self) {
@@ -432,7 +451,7 @@ impl Index {
                 .filter(|(named, word)| *named > 0 && word.chars().count() > 2)
                 .collect();
             // The words most things are called by first.
-            words.sort_by_key(|&(named, word)| (std::cmp::Reverse(named), word));
+            words.sort_by_key(|&(named, word)| (Reverse(named), word));
             for (_, word) in words {
                 if found.len() < LIMIT && !found.contains(&word) {
                     found.push(word);
@@ -475,7 +494,8 @@ impl Index {
         // One word that had to be corrected is not somebody's whole phrase: "Bild" is German, not a misspelt "build".
         let rank = |fit: Fit| (fit.0 && (fit.2 || fit.1 > 1), fit.1, fit.2);
         let mut best = self.view(self.language).search(query, kind);
-        for layer in (0..self.layers.len()).filter(|layer| *layer != self.language) {
+        let others = (0..self.layers.len()).filter(|layer| *layer != self.language);
+        for layer in others.filter(|layer| *layer == 0 || self.layers[*layer].touches(query)) {
             let other = self.view(layer).search(query, kind);
             if !other.1.hits.is_empty() && (best.1.hits.is_empty() || rank(other.0) > rank(best.0)) {
                 best = other;
@@ -532,20 +552,26 @@ impl<'a> View<'a> {
         self.layers().any(|layer| layer.words.contains_key(word))
     }
 
-    fn postings(&self, word: &str) -> BTreeMap<usize, u16> {
-        let mut all = BTreeMap::new();
-        for &(id, weight) in self.layers().filter_map(|layer| layer.words.get(word)).flatten() {
-            let kept = all.entry(id).or_insert(weight);
-            *kept = weight.max(*kept);
+    /// The things that have the word, each once, in the order of the list.
+    fn postings(&self, word: &str) -> Cow<'a, [(usize, u16)]> {
+        let mut lists = self.layers().filter_map(|layer| layer.words.get(word));
+        match (lists.next(), lists.next()) {
+            (None, _) => Cow::Borrowed(&[]),
+            (Some(one), None) => Cow::Borrowed(one),
+            (Some(one), Some(other)) => {
+                let mut all = [one.as_slice(), other].concat();
+                all.sort_unstable_by_key(|&(id, weight)| (id, Reverse(weight)));
+                all.dedup_by_key(|(id, _)| *id);
+                Cow::Owned(all)
+            }
         }
-        all
     }
 
     /// How many things have the word in their name.
     fn named(&self, word: &str, kind: Option<&str>) -> usize {
         let hits = self.postings(word);
         hits.iter()
-            .filter(|&(&id, &weight)| weight == 8 && kind.is_none_or(|k| k == self.records[id].kind))
+            .filter(|&&(id, weight)| weight == 8 && kind.is_none_or(|k| k == self.records[id].kind))
             .count()
     }
 
@@ -580,44 +606,45 @@ impl<'a> View<'a> {
     }
 
     fn rank(&self, query: &str, words: &BTreeSet<String>, kind: Option<&str>) -> (Fit, Vec<&'a Record>) {
-        let mut scores = HashMap::<usize, (u16, u16, u32)>::new();
+        let mut scores = vec![(0u16, 0u16, 0u32); self.records.len()];
+        let mut touched = Vec::new();
+        let mut note = |id: usize, phrase: u16, word: u16, value: u32| {
+            let score = &mut scores[id];
+            if *score == (0, 0, 0) {
+                touched.push(id);
+            }
+            *score = (score.0.max(phrase), score.1 + word, score.2 + value);
+        };
         for word in words {
             let postings = self.postings(word);
             if !postings.is_empty() {
                 let rarity = 512 / (1 + postings.len().ilog2());
-                for (id, weight) in postings {
-                    let score = scores.entry(id).or_default();
-                    score.1 += 1;
-                    score.2 += u32::from(weight) * rarity;
+                for &(id, weight) in postings.iter() {
+                    note(id, 0, 1, u32::from(weight) * rarity);
                 }
             }
         }
         let phrase = key(query);
         for id in self.layers().filter_map(|layer| layer.exact.get(&phrase)).flatten() {
-            scores.entry(*id).or_default().0 = 1;
+            note(*id, 1, 0, 0);
         }
-        let mut ranked: Vec<_> = scores
-            .into_iter()
-            .filter(|(id, _)| kind.is_none_or(|k| k == self.records[*id].kind))
-            .collect();
-        ranked.sort_unstable_by(|(a, sa), (b, sb)| {
-            sb.cmp(sa)
-                .then_with(|| self.records[*a].id.cmp(&self.records[*b].id))
-        });
-        let strongest = ranked.first().map_or(0, |(_, score)| score.1);
+        touched.retain(|id| kind.is_none_or(|k| k == self.records[*id].kind));
+        let best = touched.iter().map(|id| scores[*id]).max().unwrap_or_default();
         // One word out of three or more is a guess, and a wrong answer costs more than none.
-        if usize::from(strongest) * 2 < words.len() {
-            ranked.retain(|(_, score)| score.0 > 0);
-        }
-        let fit = (ranked.first().is_some_and(|(_, score)| score.0 > 0), strongest, true);
+        let guess = usize::from(best.1) * 2 < words.len();
+        let fit = (best.0 > 0, best.1, true);
         // Somebody's whole phrase is the answer; a long text that happens to have the same words is not.
-        let phrase_only = fit.0 && words.len() > 1;
-        let records = ranked
-            .into_iter()
-            .filter(|(_, score)| score.0 > 0 || (!phrase_only && score.1 >= strongest))
-            .take(LIMIT)
-            .map(|(id, _)| &self.records[id])
-            .collect();
+        let phrase_only = guess || (fit.0 && words.len() > 1);
+        touched.retain(|id| scores[*id].0 > 0 || (!phrase_only && scores[*id].1 >= best.1));
+        let order = |a: &usize, b: &usize| {
+            scores[*b].cmp(&scores[*a]).then_with(|| self.records[*a].id.cmp(&self.records[*b].id))
+        };
+        if touched.len() > LIMIT {
+            touched.select_nth_unstable_by(LIMIT - 1, order);
+            touched.truncate(LIMIT);
+        }
+        touched.sort_unstable_by(order);
+        let records = touched.into_iter().map(|id| &self.records[id]).collect();
         (fit, records)
     }
 

@@ -222,14 +222,20 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         None
     };
     // The language of the screens, and the file that remembers another choice.
-    let mut language = String::new();
+    // Opened on its own, without Fieldkit, it looks at what the system says.
+    let mut language = ["FIELDKIT_LANG", "LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|name| env::var(name).ok())
+        .find(|value| !value.is_empty())
+        .unwrap_or_default();
     let mut remember = None;
-    while let Some(option) = args.next_if(|a| a == "--lang" || a == "--lang-file") {
-        let value = args.next().ok_or("--lang and --lang-file need a value")?;
-        if option == "--lang" {
-            language = value;
-        } else {
-            remember = Some(PathBuf::from(value));
+    let mut kind = None;
+    while let Some(option) = args.next_if(|a| a == "--lang" || a == "--lang-file" || a == "--kind") {
+        let value = args.next().ok_or("--lang, --lang-file and --kind need a value")?;
+        match option.as_str() {
+            "--lang" => language = value,
+            "--kind" => kind = Some(value),
+            _ => remember = Some(PathBuf::from(value)),
         }
     }
     let file = File::open(snapshot)
@@ -261,7 +267,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some("--words") => {
             let query = args.collect::<Vec<_>>().join(" ");
-            let found = index.search(&query, None);
+            let found = index.search(&query, kind.as_deref());
             if let Some(correction) = &found.correction {
                 writeln!(output, "{}", fill(index.say("maybe"), &query, correction))?;
             }
@@ -280,7 +286,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             output,
             "{}",
             index
-                .search(&args.collect::<Vec<_>>().join(" "), None)
+                .search(&args.collect::<Vec<_>>().join(" "), kind.as_deref())
                 .compact_json()
         )?,
         // For the shells: what the last word may become, one per line.
@@ -302,7 +308,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some("--stdio") if args.next().is_none() => {
             while let Some(query) = line(&mut input)? {
-                writeln!(output, "{}", index.search(&query, None).compact_json())?;
+                writeln!(output, "{}", index.search(&query, kind.as_deref()).compact_json())?;
                 output.flush()?;
             }
         }

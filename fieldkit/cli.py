@@ -545,11 +545,10 @@ def cmd_tools(a):
         if not a.words:
             raise SystemExit("fieldkit tools find WORDS")
         known = registry.load()
-        rows = tools_find(a.words, known)[:15]
-        if not rows:                                 # misspelt, or said another way: ask the one search
-            from .desk import finder
-            found = [x[5:] for x in finder.search(a.words) or [] if x.startswith("tool:")]
-            rows = [t for name in found for t in known if t["id"] == name]
+        from .desk import finder                     # the one search first, then every card that has the words
+        found = [x[5:] for x in finder.search(a.words, "tool") or []]
+        rows = [t for name in found for t in known if t["id"] == name]
+        rows = (rows + [t for t in tools_find(a.words, known) if t["id"] not in found])[:15]
         _emit(rows, a.json, lambda rs: print("\n".join(f"{t['id']:<26} {t.get('title', '')}" for t in rs)
                                              + ("\n" if rs else "") + (f"NEXT: fieldkit cards show {rs[0]['id']}"
                                                                         if rs else "nothing matches: NEXT: fieldkit tools list --all")))

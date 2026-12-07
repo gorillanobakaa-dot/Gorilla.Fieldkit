@@ -152,6 +152,12 @@ def discover(goal, limit=5, include_drafts=False, cards=None, recipes=None):
             factor = 0.85 if level == "recipe" else (0.9 if online else 1.0)
             scored.append((score * factor + 0.01 * ORDER.get(level, 0), c, level))
     scored.sort(key=lambda x: (-x[0], x[1]["id"]))
+    if cards is None:                      # what the one search (`fieldkit find`) says comes first, if it may be offered
+        from .desk import finder
+        fits = {c["id"]: (0.0, c, level) for c, level in pool if level != "recipe"}
+        first = [fits[x[5:]] for x in finder.search(goal.split(), "tool") or [] if x[5:] in fits]
+        ahead = {c["id"] for _, c, _ in first}
+        scored = first + [row for row in scored if row[2] == "recipe" or row[1]["id"] not in ahead]
     out = []
     for _, c, lvl in scored[:limit]:
         if lvl == "recipe":

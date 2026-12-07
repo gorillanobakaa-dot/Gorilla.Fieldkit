@@ -1,11 +1,13 @@
 """End to end: test and build fieldkit-find, then use it only through `fieldkit find`, on the real list."""
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from fieldkit.desk import finder
+from fieldkit.desk import finder, findlist
 
 ROOT = Path(__file__).resolve().parents[2]
 os.environ["FIELDKIT_LANG"] = "en"
@@ -76,6 +78,20 @@ for code, words, want in (
     assert "fieldkit cards show hog" in back and "What do you want to do?" not in back, back
 os.environ["FIELDKIT_LANG"] = "en"
 assert "computer" in finder.complete(["comp"]), finder.complete(["comp"])
+# The other searches give the same first answer.
+for command, want in ((["tools", "find", "fna"], "thermal-monitor"), (["agent", "discover", "fna"], "thermal-monitor"),
+                      (["skills", "find", "what", "was", "done", "and", "what", "is", "left"], "fieldkit-sitrep")):
+    r = subprocess.run([sys.executable, "-m", "fieldkit", *command], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert want in r.stdout, (command, r.stdout, r.stderr)
+# Copied somewhere else, without Python, PATH or a home folder: the program and its list are enough.
+with tempfile.TemporaryDirectory(prefix="căutare ") as folder:
+    alone = Path(folder) / finder.EXE
+    shutil.copy2(ROOT / "rust" / "fieldkit-find" / "target" / "release" / finder.EXE, alone)
+    findlist.fresh(alone.with_name("fieldkit-find.tsv"))
+    bare = {k: v for k, v in os.environ.items() if k.upper() == "SYSTEMROOT"}
+    r = subprocess.run([alone], input="ordinateur lent\n1\n0\n", capture_output=True, text=True, encoding="utf-8", cwd=folder,
+                       env={**bare, "LANG": "fr_FR.UTF-8"}, timeout=60)
+    assert r.returncode == 0 and "fieldkit cards show hog" in r.stdout and "What do you want" not in r.stdout, (r.stdout, r.stderr)
 if os.environ.get("CI"):                                # never on somebody's own desktop
     made = find("--shortcut")
     assert "Find with Fieldkit" in made and "nothing to do" in find("--shortcut", "--check"), made
