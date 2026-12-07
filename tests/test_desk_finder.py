@@ -9,7 +9,7 @@ def test_the_list_holds_every_kind_and_only_well_formed_lines():
     rows = findlist.text(findlist.export()).splitlines()
     assert rows[0] == findlist.HEADER
     cells = [r.split("\t") for r in rows[1:]]
-    assert all(len(c) == 6 and c[0] == f"{c[1]}:{c[0].split(':', 1)[1]}" and c[2] for c in cells)
+    assert all(len(c) == 7 and c[0] == f"{c[1]}:{c[0].split(':', 1)[1]}" and c[2] for c in cells)
     assert len({c[0] for c in cells}) == len(cells)
     assert {"tool", "command", "procedure", "pipeline", "build-recipe", "skill"} <= {c[1] for c in cells}
 
@@ -29,7 +29,7 @@ def test_the_list_is_written_again_only_when_a_source_is_newer(tmp_path, monkeyp
     monkeypatch.setattr(findlist, "export", lambda root: calls.append(1) or {"tool:a": ["tool:a", "tool", "a", "s", {"a"}, "r"]})
     findlist.fresh(out)
     findlist.fresh(out)
-    assert len(calls) == 1 and out.read_text(encoding="utf-8") == findlist.HEADER + "\ntool:a\ttool\ta\ts\ta\tr\n"
+    assert len(calls) == 1 and out.read_text(encoding="utf-8") == findlist.HEADER + "\ntool:a\ttool\ta\ts\ta\tr\t\n"
     later = out.stat().st_mtime + 10
     os.utime(source, (later, later))
     findlist.fresh(out)
@@ -110,8 +110,78 @@ def test_words_reach_the_program_as_words(monkeypatch, tmp_path):
     monkeypatch.setattr(finder.fkproc, "call", lambda cmd, **kw: seen.append(cmd[3:]) or 0)
     for argv in ([], ["list", "--all"], ["--json", "a", "b"], ["--show", "tool:a"], ["--", "--json"]):
         assert finder.main(argv) == 0
-    assert seen[0] == ["--python", finder.sys.executable]
-    assert seen[1:] == [["--words", "list", "--all"], ["--compact", "a", "b"], ["--inspect", "tool:a"], ["--words", "--json"]]
+    assert seen[0][:2] == ["--python", finder.sys.executable] and seen[0][2] == "--lang" and len(seen[0]) == 6
+    assert [s[6:] for s in seen[1:]] == [["--words", "list", "--all"], ["--compact", "a", "b"], ["--inspect", "tool:a"], ["--words", "--json"]]
+
+
+def test_every_language_says_everything_and_names_only_what_exists(monkeypatch):
+    spoken = findlist.languages()
+    said = findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")
+    shelved = {name for names in said["topics"].values() for name in names}
+    assert {"ro", "es", "pt", "fr", "it", "ca", "gl", "de", "ru"} <= set(spoken)
+    for code, doc in spoken.items():
+        assert doc["say"].keys() == spoken["ro"]["say"].keys(), code
+        assert all(("{typed}" in doc["say"][k]) and ("{found}" in doc["say"][k]) for k in ("corrected", "maybe")), code
+        assert doc["topics"].keys() == said["topics"].keys() and shelved <= doc["goals"].keys(), code
+        assert not any(c in p for p in [*doc["say"].values(), *sum(doc["goals"].values(), [])] for c in "|\t"), code
+        assert not any(";" in p for p in sum(doc["goals"].values(), [])), code
+    rows = {r.split("\t")[0]: r.split("\t") for r in findlist.text(findlist.export()).splitlines()[1:]}
+    assert rows["lang:ro"][2] == "Română" and "back=Înapoi" in rows["lang:ro"][4].split("|")
+    assert "de=mein Computer ist langsam;" in rows["tool:hog"][6]
+    with pytest.raises(ValueError, match="no-such-tool"):
+        findlist.speak(findlist.export(), {"xx": {"name": "X", "say": {}, "goals": {"no-such-tool": ["x"]}}})
+
+
+def test_the_language_is_asked_for_then_chosen_then_the_system_s(monkeypatch, tmp_path):
+    monkeypatch.setattr(finder, "home", lambda: tmp_path)
+    monkeypatch.setattr(finder.sys, "platform", "linux")
+    monkeypatch.delenv("FIELDKIT_LANG", raising=False)
+    monkeypatch.delenv("LC_ALL", raising=False)
+    monkeypatch.delenv("LC_MESSAGES", raising=False)
+    monkeypatch.setenv("LANG", "fr_FR.UTF-8")
+    assert finder.language() == "fr_FR.UTF-8"
+    (tmp_path / "find-language").write_text("de", encoding="utf-8")
+    assert finder.language() == "de"
+    monkeypatch.setenv("FIELDKIT_LANG", "ro")
+    assert finder.language() == "ro"
+
+
+def test_a_page_in_another_language_says_what_is_still_english():
+    card = {"id": "hog", "title": "Does x", "safety": "read-only", "inputs": [{"name": "deep"}]}
+    said = finder.page(card, findlist.languages()["ro"], "Plain.")
+    assert said.startswith("Calculatorul merge greu\n\nArată ce") and "în engleză" in said and said.endswith("Doar citește.")
+    assert "Does x" not in said and finder.page(card, findlist.languages()["de"], "Plain.").split("\n")[2] == "Plain."
+
+
+def test_everything_on_a_shelf_is_explained_in_short_plain_sentences():
+    said = findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")
+    shelved = {name for names in said["topics"].values() for name in names}
+    for does in (said["does"], findlist.languages()["ro"]["does"]):
+        assert shelved <= does.keys()
+        assert all(len(s.split()) <= 20 for text in does.values() for s in text.split(". "))
+    with pytest.raises(ValueError, match="no-such"):
+        findlist.explain({}, "en", {"tool:no-such": "x"})
+
+
+def test_tab_completes_a_person_s_words_only_after_find(monkeypatch):
+    from fieldkit import completion
+    monkeypatch.setattr(finder, "complete", lambda words: [words[-1] + "!"])
+    tree = {"v": {"find": {}, "size": {"v": {"find": {}}}}}
+    assert completion.candidates(["fieldkit", "find", "my", "comp"], tree, {}) == ["comp!"]
+    assert completion.candidates(["fieldkit", "size", "fi"], tree, {}) == ["find"]
+
+
+def test_the_shortcut_opens_the_search_and_only_ours_is_removed(tmp_path, capsys):
+    from fieldkit.academic import shortcut
+    for system, name in (("linux", "fieldkit-find.desktop"), ("darwin", "Find with Fieldkit.command")):
+        home = tmp_path / system
+        assert shortcut.make(home, system, link=shortcut.FIND)["ok"]
+        made = home / "Desktop" / name
+        assert "-m fieldkit find" in made.read_text(encoding="utf-8")
+        assert shortcut.check(home, system, link=shortcut.FIND)["ok"]
+        made.write_text("another program", encoding="utf-8")
+        assert shortcut.remove(home, system, link=shortcut.FIND)["kept_not_ours"] == [str(made)]
+    assert finder.main(["--shortcut", "--what"]) == 2
 
 
 def test_opencode_is_given_only_reviewed_tools_and_no_shelves(tmp_path):
@@ -119,7 +189,7 @@ def test_opencode_is_given_only_reviewed_tools_and_no_shelves(tmp_path):
     tools = [r for r in records.values() if r[1] == "tool"]
     kept = finder.carried(records, {"tools": [{"id": "gorilla-size"}]})
     assert len(tools) > 1 and [k for k, r in kept.items() if r[1] == "tool"] == ["tool:gorilla-size"]
-    assert any(r[1] == "topic" for r in records.values()) and not any(r[1] == "topic" for r in kept.values())
+    assert any(r[1] == "topic" for r in records.values()) and not any(r[1] in ("topic", "lang") for r in kept.values())
     assert any(r[1] == "build-recipe" for r in kept.values())
     assert finder.carry(opencode=str(tmp_path))["ok"] is False
     assert finder.carry()["ok"] is False

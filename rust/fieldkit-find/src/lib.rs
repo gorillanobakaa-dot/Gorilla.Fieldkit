@@ -5,7 +5,7 @@ use std::fmt::Write;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 
-const HEADER: &str = "FIELDKIT-FIND\t1";
+const HEADER: &str = "FIELDKIT-FIND\t2";
 const MAX_SNAPSHOT: usize = 32 * 1024 * 1024;
 const MAX_QUERY: usize = 1024;
 const LIMIT: usize = 3;
@@ -22,6 +22,8 @@ pub struct Record {
     pub summary: String,
     pub aliases: Vec<String>,
     pub reference: String,
+    /// What it is called in each language that has a name for it.
+    pub labels: HashMap<String, String>,
 }
 
 pub struct Search<'a> {
@@ -32,6 +34,7 @@ pub struct Search<'a> {
 /// A shelf of the browse menu: a plain label and the IDs on it.
 pub struct Topic {
     pub label: String,
+    pub labels: HashMap<String, String>,
     pub ids: Vec<String>,
 }
 
@@ -39,16 +42,18 @@ pub struct Index {
     records: Vec<Record>,
     topics: Vec<Topic>,
     ids: HashMap<String, usize>,
-    exact: HashMap<String, Vec<usize>>,
-    words: BTreeMap<String, Vec<(usize, u16)>>,
-    spellings: HashMap<String, Vec<String>>,
+    languages: Vec<Language>,
+    /// English, then one per language.
+    layers: Vec<Layer>,
+    /// The layer of the screens' language.
+    language: usize,
 }
 
 fn tokens(value: &str) -> impl Iterator<Item = String> + '_ {
     value
         .split(|ch: char| !ch.is_alphanumeric())
         .filter(|part| !part.is_empty())
-        .map(|part| part.to_lowercase().chars().map(plain).collect())
+        .map(|part| part.to_lowercase().replace('ß', "ss").chars().map(plain).collect())
 }
 
 /// "fișier" and "fisier" are the same word: people type without the marks.
@@ -63,16 +68,13 @@ fn plain(ch: char) -> char {
         'ț' | 'ţ' => 't',
         'ç' => 'c',
         'ñ' => 'n',
+        'ё' => 'е',
         other => other,
     }
 }
 
 fn key(value: &str) -> String {
     tokens(value).collect::<Vec<_>>().join(" ")
-}
-
-fn meaningful(word: &str) -> bool {
-    !LITTLE_WORDS.contains(&word)
 }
 
 /// Words that say nothing about the job, in English and Romanian.
@@ -180,80 +182,17 @@ fn one_edit(a: &[char], b: &[char]) -> bool {
     }
 }
 
-impl Index {
-    pub fn open(text: &str) -> Result<Self, String> {
-        if text.len() > MAX_SNAPSHOT {
-            return Err("The search list is too large for this preview.".into());
-        }
-        let mut lines = text.lines();
-        if lines.next() != Some(HEADER) {
-            return Err("This search list uses a different format.".into());
-        }
-        let mut index = Self {
-            records: Vec::new(),
-            topics: Vec::new(),
-            ids: HashMap::new(),
-            exact: HashMap::new(),
-            words: BTreeMap::new(),
-            spellings: HashMap::new(),
-        };
-        for (offset, line) in lines.enumerate() {
-            let fields: Vec<_> = line.split('\t').collect();
-            let valid = fields.len() == 6
-                && fields[0]
-                    .split_once(':')
-                    .is_some_and(|(kind, name)| kind == fields[1] && !name.is_empty())
-                && !fields[2].is_empty()
-                && !line.chars().any(|ch| ch != '\t' && ch.is_control());
-            if !valid {
-                return Err(format!("Invalid search record on line {}.", offset + 2));
-            }
-            if index.ids.contains_key(fields[0]) {
-                return Err(format!("Duplicate search record on line {}.", offset + 2));
-            }
-            if fields[1] == "topic" {
-                index.topics.push(Topic {
-                    label: fields[2].into(),
-                    ids: fields[5].split('|').map(str::to_owned).collect(),
-                });
-                continue;
-            }
-            index.add(Record {
-                id: fields[0].into(),
-                kind: fields[1].into(),
-                name: fields[2].into(),
-                summary: fields[3].into(),
-                aliases: fields[4]
-                    .split('|')
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_owned)
-                    .collect(),
-                reference: fields[5].into(),
-            });
-        }
-        if index.records.is_empty() {
-            return Err("The search list is empty.".into());
-        }
-        for (word, hits) in &index.words {
-            let chars: Vec<_> = word.chars().collect();
-            if (2..=33).contains(&chars.len()) && hits.iter().any(|&(_, weight)| weight == 8) {
-                for signature in deletes(&chars).collect::<BTreeSet<_>>() {
-                    index
-                        .spellings
-                        .entry(signature)
-                        .or_default()
-                        .push(word.clone());
-                }
-            }
-        }
-        Ok(index)
-    }
+/// The words of one language. Layer 0 is English and what is in the list without a language.
+#[derive(Default)]
+struct Layer {
+    exact: HashMap<String, Vec<usize>>,
+    words: BTreeMap<String, Vec<(usize, u16)>>,
+    spellings: HashMap<String, Vec<String>>,
+    little: BTreeSet<String>,
+}
 
-    fn add(&mut self, record: Record) {
-        let id = self.records.len();
-        self.ids.insert(record.id.clone(), id);
-        let names =
-            std::iter::once(record.name.as_str()).chain(record.aliases.iter().map(String::as_str));
+impl Layer {
+    fn add(&mut self, id: usize, names: &[&str], summary: &str) {
         let mut weights = HashMap::new();
         for name in names {
             let phrase = key(name);
@@ -267,12 +206,172 @@ impl Index {
                 weights.insert(word, 8);
             }
         }
-        for word in tokens(&record.summary) {
+        for word in tokens(summary) {
             weights.entry(word).or_insert(2);
         }
         for (word, weight) in weights {
             self.words.entry(word).or_default().push((id, weight));
         }
+    }
+
+    fn finish(&mut self) {
+        for (word, hits) in &self.words {
+            let chars: Vec<_> = word.chars().collect();
+            if (2..=33).contains(&chars.len()) && hits.iter().any(|&(_, weight)| weight == 8) {
+                for signature in deletes(&chars).collect::<BTreeSet<_>>() {
+                    self.spellings.entry(signature).or_default().push(word.clone());
+                }
+            }
+        }
+    }
+}
+
+/// A language of the list: its code, its own name, and the words of the screens in it.
+pub struct Language {
+    pub code: String,
+    pub name: String,
+    say: HashMap<String, String>,
+}
+
+/// The screens in English: what a language does not say is said in English.
+const ENGLISH: &[(&str, &str)] = &[
+    ("title", "Find with Fieldkit"),
+    ("ask", "What do you want to do?"),
+    ("example", "You can write something like: my computer gets too hot"),
+    ("see", "See things I can do"),
+    ("about", "What is it about?"),
+    ("more", "More"),
+    ("back", "Back"),
+    ("leave", "Leave"),
+    ("prompt", "Write what you want, or choose a number:"),
+    ("heading", "For “{typed}”:"),
+    ("corrected", "For “{typed}” I looked for “{found}”:"),
+    ("nothing", "I found nothing close to “{typed}”. Try other words, or press Enter to look around."),
+    ("wrong", "That number is not on the screen."),
+    ("page", "Its page:"),
+    ("read", "Read how to use it"),
+    ("closed", "The explanation did not open here. Type:"),
+    ("language", "Language"),
+    ("maybe", "For “{typed}”, did you mean “{found}”?"),
+    ("none", "I couldn't find a close match. Try other words, or run: fieldkit find"),
+];
+
+/// The letters of a Russian keyboard on the keys of an English one, for words typed with the wrong one on.
+const KEYS: (&str, &str) = ("qwertyuiop[]asdfghjkl;'zxcvbnm,.`", "йцукенгшщзхъфывапролджэячсмитьбюё");
+
+fn other_keyboard(query: &str) -> Option<String> {
+    let english = query.chars().all(|ch| ch == ' ' || KEYS.0.contains(ch.to_ascii_lowercase()));
+    english.then(|| {
+        let lower = query.chars().map(|ch| ch.to_ascii_lowercase());
+        lower
+            .map(|ch| KEYS.0.chars().position(|k| k == ch).and_then(|at| KEYS.1.chars().nth(at)).unwrap_or(ch))
+            .collect()
+    })
+}
+
+/// How good an answer is: the whole phrase, then how many of its words, then nothing had to be corrected.
+type Fit = (bool, u16, bool);
+
+impl Index {
+    pub fn open(text: &str) -> Result<Self, String> {
+        if text.len() > MAX_SNAPSHOT {
+            return Err("The search list is too large for this preview.".into());
+        }
+        let mut lines = text.lines();
+        if !matches!(lines.next(), Some("FIELDKIT-FIND\t1" | HEADER)) {
+            return Err("This search list uses a different format.".into());
+        }
+        let mut index = Self {
+            records: Vec::new(),
+            topics: Vec::new(),
+            ids: HashMap::new(),
+            languages: Vec::new(),
+            layers: vec![Layer::default()],
+            language: 0,
+        };
+        let mut seen = BTreeSet::new();
+        let mut waiting = Vec::new();
+        for (offset, line) in lines.enumerate() {
+            let fields: Vec<_> = line.split('\t').collect();
+            let valid = (6..=7).contains(&fields.len())
+                && fields[0]
+                    .split_once(':')
+                    .is_some_and(|(kind, name)| kind == fields[1] && !name.is_empty())
+                && !fields[2].is_empty()
+                && !line.chars().any(|ch| ch != '\t' && ch.is_control());
+            if !valid {
+                return Err(format!("Invalid search record on line {}.", offset + 2));
+            }
+            if !seen.insert(fields[0]) {
+                return Err(format!("Duplicate search record on line {}.", offset + 2));
+            }
+            // "ro=first phrase;second|es=...": the first phrase is the label in that language.
+            let said: HashMap<String, Vec<String>> = fields
+                .get(6)
+                .into_iter()
+                .flat_map(|cell| cell.split('|'))
+                .filter_map(|part| part.split_once('='))
+                .map(|(code, phrases)| (code.to_owned(), phrases.split(';').map(str::to_owned).collect()))
+                .collect();
+            let labels = said.iter().map(|(code, phrases)| (code.clone(), phrases[0].clone())).collect();
+            match fields[1] {
+                "lang" => {
+                    index.languages.push(Language {
+                        code: fields[0]["lang:".len()..].into(),
+                        name: fields[2].into(),
+                        say: fields[4]
+                            .split('|')
+                            .filter_map(|part| part.split_once('='))
+                            .map(|(k, v)| (k.to_owned(), v.to_owned()))
+                            .collect(),
+                    });
+                    index.layers.push(Layer { little: tokens(fields[3]).collect(), ..Layer::default() });
+                }
+                "topic" => index.topics.push(Topic {
+                    label: fields[2].into(),
+                    labels,
+                    ids: fields[5].split('|').map(str::to_owned).collect(),
+                }),
+                _ => {
+                    index.add(Record {
+                        id: fields[0].into(),
+                        kind: fields[1].into(),
+                        name: fields[2].into(),
+                        summary: fields[3].into(),
+                        aliases: fields[4]
+                            .split('|')
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_owned)
+                            .collect(),
+                        reference: fields[5].into(),
+                        labels,
+                    });
+                    waiting.push((index.records.len() - 1, said));
+                }
+            }
+        }
+        if index.records.is_empty() {
+            return Err("The search list is empty.".into());
+        }
+        // After every line is read: a language may come after the records that use it.
+        for (id, said) in waiting {
+            for (at, language) in index.languages.iter().enumerate() {
+                if let Some(phrases) = said.get(&language.code) {
+                    let names: Vec<_> = phrases.iter().map(String::as_str).collect();
+                    index.layers[at + 1].add(id, &names, "");
+                }
+            }
+        }
+        index.layers.iter_mut().for_each(Layer::finish);
+        Ok(index)
+    }
+
+    fn add(&mut self, record: Record) {
+        let id = self.records.len();
+        self.ids.insert(record.id.clone(), id);
+        let names: Vec<_> =
+            std::iter::once(record.name.as_str()).chain(record.aliases.iter().map(String::as_str)).collect();
+        self.layers[0].add(id, &names, &record.summary);
         self.records.push(record);
     }
 
@@ -288,45 +387,175 @@ impl Index {
         topic.ids.iter().filter_map(|id| self.get(id)).collect()
     }
 
-    pub fn complete(&self, prefix: &str) -> Vec<&str> {
-        if prefix.len() > MAX_QUERY {
-            return Vec::new();
-        }
-        let prefix = key(prefix);
-        if prefix.is_empty() {
-            return Vec::new();
-        }
-        self.words
-            .range(prefix.clone()..)
-            .take_while(|(word, _)| word.starts_with(&prefix))
-            .filter(|(_, hits)| hits.iter().any(|&(_, weight)| weight == 8))
-            .take(LIMIT)
-            .map(|(word, _)| word.as_str())
-            .collect()
+    pub fn languages(&self) -> &[Language] {
+        &self.languages
     }
 
+    /// The language of the screens: a code ("pt", "pt-BR"), or English for one that is not here.
+    pub fn speak(&mut self, code: &str) {
+        let short = code.split(['-', '_', '.']).next().unwrap_or_default().to_lowercase();
+        self.language = self.languages.iter().position(|l| l.code == short).map_or(0, |at| at + 1);
+    }
+
+    /// The code of a language named in its own words, as typed: "francais", "English".
+    pub fn named_language(&self, typed: &str) -> Option<&str> {
+        let typed = key(typed);
+        let english = (typed == "english" && !self.languages.is_empty()).then_some("en");
+        english.or_else(|| self.languages.iter().find(|l| key(&l.name) == typed).map(|l| l.code.as_str()))
+    }
+
+    pub fn speaks(&self) -> (&str, &str) {
+        match self.language {
+            0 => ("en", "English"),
+            at => (&self.languages[at - 1].code, &self.languages[at - 1].name),
+        }
+    }
+
+    /// The words of a screen in the chosen language.
+    pub fn say(&self, what: &str) -> &str {
+        let chosen = self.language.checked_sub(1).and_then(|at| self.languages[at].say.get(what));
+        chosen.map(String::as_str).unwrap_or_else(|| ENGLISH.iter().find(|(k, _)| *k == what).map_or("", |(_, v)| v))
+    }
+
+    /// What starts with the last word typed, in the chosen language first: at most three words.
+    pub fn complete(&self, prefix: &str) -> Vec<&str> {
+        let prefix = key(prefix);
+        if prefix.is_empty() || prefix.len() > MAX_QUERY {
+            return Vec::new();
+        }
+        let mut found: Vec<&str> = Vec::new();
+        for layer in [self.language, 0] {
+            let words = self.layers[layer].words.range(prefix.clone()..);
+            let mut words: Vec<_> = words
+                .take_while(|(word, _)| word.starts_with(&prefix))
+                .map(|(word, hits)| (hits.iter().filter(|&&(_, weight)| weight == 8).count(), word.as_str()))
+                .filter(|(named, word)| *named > 0 && word.chars().count() > 2)
+                .collect();
+            // The words most things are called by first.
+            words.sort_by_key(|&(named, word)| (std::cmp::Reverse(named), word));
+            for (_, word) in words {
+                if found.len() < LIMIT && !found.contains(&word) {
+                    found.push(word);
+                }
+            }
+        }
+        found
+    }
+
+    fn view(&self, layer: usize) -> View<'_> {
+        View { records: &self.records, own: &self.layers[layer], base: (layer > 0).then(|| &self.layers[0]) }
+    }
+
+    /// The words may be in any language of the list, whatever the language of the screens. The language that knows most
+    /// of them answers; between equals, the one of the screens, then English.
     pub fn search(&self, query: &str, kind: Option<&str>) -> Search<'_> {
         if query.len() > MAX_QUERY {
-            return Search {
-                hits: Vec::new(),
-                correction: None,
-            };
+            return Search { hits: Vec::new(), correction: None };
         }
         if let Some(record) = self
             .get(query.trim())
             .filter(|r| kind.is_none_or(|k| k == r.kind))
         {
-            return Search {
-                hits: vec![record],
-                correction: None,
-            };
+            return Search { hits: vec![record], correction: None };
         }
-        let words: BTreeSet<_> = tokens(query).filter(|word| meaningful(word)).collect();
-        let hits = self.rank(query, &words, kind);
+        let best = self.best(query, kind);
+        if best.1.hits.is_empty() || (best.1.correction.is_some() && !best.0 .0) {
+            if let Some(other) = other_keyboard(query) {
+                let (fit, mut found) = self.best(&other, kind);
+                if !found.hits.is_empty() && fit.1 >= best.0 .1 {
+                    found.correction.get_or_insert(other);
+                    return found;
+                }
+            }
+        }
+        best.1
+    }
+
+    fn best(&self, query: &str, kind: Option<&str>) -> (Fit, Search<'_>) {
+        // One word that had to be corrected is not somebody's whole phrase: "Bild" is German, not a misspelt "build".
+        let rank = |fit: Fit| (fit.0 && (fit.2 || fit.1 > 1), fit.1, fit.2);
+        let mut best = self.view(self.language).search(query, kind);
+        for layer in (0..self.layers.len()).filter(|layer| *layer != self.language) {
+            let other = self.view(layer).search(query, kind);
+            if !other.1.hits.is_empty() && (best.1.hits.is_empty() || rank(other.0) > rank(best.0)) {
+                best = other;
+            }
+        }
+        best
+    }
+
+    /// What fits a message somebody wrote to a model, who did not ask for a tool: each sentence is searched on its own,
+    /// and a result counts only when a rare word of its name is in that sentence. Nothing is better than a guess here,
+    /// so only the words of the list without a language count.
+    pub fn offer(&self, message: &str) -> Vec<&Record> {
+        let mut found: Vec<&Record> = Vec::new();
+        if message.len() > MAX_MESSAGE {
+            return found;
+        }
+        let view = self.view(0);
+        let parts = message.split(['\n', '?', '!', ';']);
+        for sentence in parts.flat_map(|part| part.split(". ")) {
+            let (_, search) = view.search(sentence, None);
+            let said: BTreeSet<_> = tokens(search.correction.as_deref().unwrap_or(sentence))
+                .filter(|word| view.meaningful(word))
+                .collect();
+            for record in search.hits {
+                let names = std::iter::once(&record.name).chain(&record.aliases);
+                let named: BTreeSet<_> = names.flat_map(|name| tokens(name)).collect();
+                let rare = said.intersection(&named).any(|word| view.named(word, None) <= RARE);
+                if rare && found.len() < LIMIT && !found.iter().any(|r| r.id == record.id) {
+                    found.push(record);
+                }
+            }
+        }
+        found
+    }
+}
+
+/// One language over the words without a language, which every one of them shares ("firefox", "github").
+struct View<'a> {
+    records: &'a [Record],
+    own: &'a Layer,
+    base: Option<&'a Layer>,
+}
+
+impl<'a> View<'a> {
+    fn layers(&self) -> impl Iterator<Item = &'a Layer> {
+        std::iter::once(self.own).chain(self.base)
+    }
+
+    fn meaningful(&self, word: &str) -> bool {
+        !LITTLE_WORDS.contains(&word) && !self.own.little.contains(word)
+    }
+
+    fn known(&self, word: &str) -> bool {
+        self.layers().any(|layer| layer.words.contains_key(word))
+    }
+
+    fn postings(&self, word: &str) -> BTreeMap<usize, u16> {
+        let mut all = BTreeMap::new();
+        for &(id, weight) in self.layers().filter_map(|layer| layer.words.get(word)).flatten() {
+            let kept = all.entry(id).or_insert(weight);
+            *kept = weight.max(*kept);
+        }
+        all
+    }
+
+    /// How many things have the word in their name.
+    fn named(&self, word: &str, kind: Option<&str>) -> usize {
+        let hits = self.postings(word);
+        hits.iter()
+            .filter(|&(&id, &weight)| weight == 8 && kind.is_none_or(|k| k == self.records[id].kind))
+            .count()
+    }
+
+    fn search(&self, query: &str, kind: Option<&str>) -> (Fit, Search<'a>) {
+        let words: BTreeSet<_> = tokens(query).filter(|word| self.meaningful(word)).collect();
+        let (fit, hits) = self.rank(query, &words, kind);
         let corrected: Vec<_> = tokens(query)
             .enumerate()
             .map(|(position, word)| {
-                if position < 24 && words.contains(&word) && !self.words.contains_key(&word) {
+                if position < 24 && words.contains(&word) && !self.known(&word) {
                     self.spelling(&word, kind)
                         .or_else(|| self.other_ending(&word))
                         .unwrap_or(word)
@@ -340,66 +569,32 @@ impl Index {
         if let Some(phrase) = &correction {
             let corrected_words = corrected
                 .into_iter()
-                .filter(|word| meaningful(word))
+                .filter(|word| self.meaningful(word))
                 .collect();
-            let alternatives = self.rank(phrase, &corrected_words, kind);
+            let (fit, alternatives) = self.rank(phrase, &corrected_words, kind);
             if !alternatives.is_empty() {
-                return Search {
-                    hits: alternatives,
-                    correction,
-                };
+                return ((fit.0, fit.1, false), Search { hits: alternatives, correction });
             }
         }
-        Search {
-            hits,
-            correction: None,
-        }
+        (fit, Search { hits, correction: None })
     }
 
-    /// What fits a message somebody wrote to a model, who did not ask for a tool: each sentence is searched on its own,
-    /// and a result counts only when a rare word of its name is in that sentence. Nothing is better than a guess here.
-    pub fn offer(&self, message: &str) -> Vec<&Record> {
-        let mut found: Vec<&Record> = Vec::new();
-        if message.len() > MAX_MESSAGE {
-            return found;
-        }
-        let parts = message.split(['\n', '?', '!', ';']);
-        for sentence in parts.flat_map(|part| part.split(". ")) {
-            let search = self.search(sentence, None);
-            let said: BTreeSet<_> = tokens(search.correction.as_deref().unwrap_or(sentence))
-                .filter(|word| meaningful(word))
-                .collect();
-            for record in search.hits {
-                let names = std::iter::once(&record.name).chain(&record.aliases);
-                let named: BTreeSet<_> = names.flat_map(|name| tokens(name)).collect();
-                let rare = said.intersection(&named).any(|word| {
-                    let hits = &self.words[word];
-                    hits.iter().filter(|&&(_, weight)| weight == 8).count() <= RARE
-                });
-                if rare && found.len() < LIMIT && !found.iter().any(|r| r.id == record.id) {
-                    found.push(record);
-                }
-            }
-        }
-        found
-    }
-
-    fn rank(&self, query: &str, words: &BTreeSet<String>, kind: Option<&str>) -> Vec<&Record> {
+    fn rank(&self, query: &str, words: &BTreeSet<String>, kind: Option<&str>) -> (Fit, Vec<&'a Record>) {
         let mut scores = HashMap::<usize, (u16, u16, u32)>::new();
         for word in words {
-            if let Some(postings) = self.words.get(word) {
+            let postings = self.postings(word);
+            if !postings.is_empty() {
                 let rarity = 512 / (1 + postings.len().ilog2());
-                for &(id, weight) in postings {
+                for (id, weight) in postings {
                     let score = scores.entry(id).or_default();
                     score.1 += 1;
                     score.2 += u32::from(weight) * rarity;
                 }
             }
         }
-        if let Some(ids) = self.exact.get(&key(query)) {
-            for id in ids {
-                scores.entry(*id).or_default().0 = 1;
-            }
+        let phrase = key(query);
+        for id in self.layers().filter_map(|layer| layer.exact.get(&phrase)).flatten() {
+            scores.entry(*id).or_default().0 = 1;
         }
         let mut ranked: Vec<_> = scores
             .into_iter()
@@ -414,12 +609,16 @@ impl Index {
         if usize::from(strongest) * 2 < words.len() {
             ranked.retain(|(_, score)| score.0 > 0);
         }
-        ranked
+        let fit = (ranked.first().is_some_and(|(_, score)| score.0 > 0), strongest, true);
+        // Somebody's whole phrase is the answer; a long text that happens to have the same words is not.
+        let phrase_only = fit.0 && words.len() > 1;
+        let records = ranked
             .into_iter()
-            .filter(|(_, score)| score.0 > 0 || score.1 >= strongest)
+            .filter(|(_, score)| score.0 > 0 || (!phrase_only && score.1 >= strongest))
             .take(LIMIT)
             .map(|(id, _)| &self.records[id])
-            .collect()
+            .collect();
+        (fit, records)
     }
 
     /// The same word with another ending ("discul": disc, "duplicates": duplicate), at most three letters apart.
@@ -428,24 +627,21 @@ impl Index {
         if !(4..=32).contains(&length) {
             return None;
         }
-        let named = |w: &str| {
-            self.words.get(w).map_or(0, |hits| {
-                hits.iter().filter(|&&(_, weight)| weight == 8).count()
-            })
-        };
         let shorter = (1..=3)
             .filter(|cut| length - cut >= 4)
             .map(|cut| word.chars().take(length - cut).collect());
-        let longer = self
-            .words
-            .range(word.to_owned()..)
-            .map(|(other, _)| other)
-            .take_while(|other| other.starts_with(word))
-            .filter(|other| other.chars().count() <= length + 3)
-            .cloned();
+        let longer = self.layers().flat_map(|layer| {
+            layer
+                .words
+                .range(word.to_owned()..)
+                .map(|(other, _)| other)
+                .take_while(|other| other.starts_with(word))
+                .filter(|other| other.chars().count() <= length + 3)
+                .cloned()
+        });
         shorter
             .chain(longer)
-            .map(|other: String| (named(&other), other))
+            .map(|other: String| (self.named(&other, None), other))
             .filter(|(count, _)| *count > 0)
             .max_by(|(a, x), (b, y)| a.cmp(b).then_with(|| y.cmp(x)))
             .map(|(_, other)| other)
@@ -459,26 +655,20 @@ impl Index {
         let signatures = std::iter::once(word.to_owned()).chain(deletes(&input));
         let mut candidates = BTreeSet::new();
         for signature in signatures {
-            if self.words.contains_key(&signature) {
-                candidates.insert(signature.clone());
+            for layer in self.layers() {
+                if let Some(entries) = layer.spellings.get(&signature) {
+                    candidates.extend(entries.iter().take(32).cloned());
+                }
             }
-            if let Some(entries) = self.spellings.get(&signature) {
-                candidates.extend(entries.iter().take(32).cloned());
+            if self.known(&signature) {
+                candidates.insert(signature);
             }
         }
         // Two words one edit away ("windos": window, windows): the one more things are called by.
         candidates
             .into_iter()
             .filter(|candidate| one_edit(&input, &candidate.chars().collect::<Vec<_>>()))
-            .map(|candidate| {
-                let named = self.words[&candidate]
-                    .iter()
-                    .filter(|&&(id, weight)| {
-                        weight == 8 && kind.is_none_or(|k| k == self.records[id].kind)
-                    })
-                    .count();
-                (named, candidate)
-            })
+            .map(|candidate| (self.named(&candidate, kind), candidate))
             .filter(|(named, _)| *named > 0)
             .max_by(|(a, x), (b, y)| a.cmp(b).then_with(|| y.cmp(x)))
             .map(|(_, candidate)| candidate)
@@ -630,6 +820,55 @@ tool:thermal-monitor\ttool\tthermal-monitor\tTemperatures\tmy computer gets too 
         assert_eq!(shelf.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["tool:fan-test"]);
     }
 
+    const SPOKEN: &str = "FIELDKIT-FIND\t2
+lang:de\tlang\tDeutsch\tmein ist das zu\task=Was?|back=Zurück\t\t
+lang:ru\tlang\tРусский\tмой\task=Что?\t\t
+tool:fan\ttool\tfan\tTry the fan\tfan|computer hot\tx\tde=Computer ist heiß;Lüfter laut|ru=компьютер греется
+tool:ocr\ttool\tocr\tText in pictures\tread a picture\tx\tde=Bild lesen|ru=текст на картинке
+build-recipe:firefox\tbuild-recipe\tBuild firefox\tx\tfirefox|build\tx\t
+topic:0\ttopic\tMy computer\t\t\ttool:fan\tde=Mein Computer
+";
+
+    #[test]
+    fn any_language_finds_whatever_the_screens_speak() {
+        let mut index = Index::open(SPOKEN).unwrap();
+        for screens in ["en", "de_DE.UTF-8", "ru", "xx"] {
+            index.speak(screens);
+            let first = |query: &str| index.search(query, None).hits.first().map_or(String::new(), |r| r.id.clone());
+            for (query, want) in [
+                ("mein Computer ist heiss", "tool:fan"),
+                ("lufter", "tool:fan"),
+                ("Bild", "tool:ocr"),
+                ("компьютеры греются", "tool:fan"),
+                ("rjvgm.nth", "tool:fan"),
+                // A German word one letter from an English one does not take the place of the typing error.
+                ("bild firfox", "build-recipe:firefox"),
+            ] {
+                assert_eq!(first(query), want, "{query} with screens in {screens}");
+            }
+            assert!(index.search("zzzzqqqq", None).hits.is_empty());
+        }
+    }
+
+    #[test]
+    fn a_screen_without_words_in_a_language_is_in_english() {
+        let mut index = Index::open(SPOKEN).unwrap();
+        assert_eq!((index.speaks(), index.say("back")), (("en", "English"), "Back"));
+        index.speak("de");
+        assert_eq!((index.say("back"), index.say("leave")), ("Zurück", "Leave"));
+        assert_eq!(index.topics()[0].labels["de"], "Mein Computer");
+        assert_eq!((index.named_language("русский"), index.named_language("ENGLISH"), index.named_language("fan")), (Some("ru"), Some("en"), None));
+        assert_eq!(index.complete("bi"), ["bild"]);
+        assert_eq!(index.complete("fir"), ["firefox"]);
+    }
+
+    #[test]
+    fn a_message_to_a_model_is_matched_without_the_other_languages() {
+        let index = Index::open(SPOKEN).unwrap();
+        assert!(index.offer("das Bild an der Wand").is_empty());
+        assert_eq!(index.offer("my computer is hot").len(), 1);
+    }
+
     #[test]
     fn nothing_close_says_so_and_the_answer_stays_small() {
         let index = Index::open(LIST).unwrap();
@@ -642,7 +881,7 @@ tool:thermal-monitor\ttool\tthermal-monitor\tTemperatures\tmy computer gets too 
 
     #[test]
     fn a_broken_list_is_refused() {
-        for bad in ["", "FIELDKIT-FIND\t2\n", "FIELDKIT-FIND\t1\n", "FIELDKIT-FIND\t1\ntool:a\ttool\ta\n"] {
+        for bad in ["", "FIELDKIT-FIND\t3\n", "FIELDKIT-FIND\t1\n", "FIELDKIT-FIND\t1\ntool:a\ttool\ta\n"] {
             assert!(Index::open(bad).is_err(), "{bad:?}");
         }
         assert!(Index::open(&format!("{LIST}tool:fan-test\ttool\tx\tx\tx\tx\n")).is_err());

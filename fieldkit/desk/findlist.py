@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-HEADER = "FIELDKIT-FIND\t1"
+HEADER = "FIELDKIT-FIND\t2"
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -54,12 +54,51 @@ def commands(tree, path=()):
             yield (*path, name)
 
 
+def languages(root=ROOT):
+    """{code: one file of find_languages}, the Romance languages, German and Russian that are written so far."""
+    return {path.stem: read_yaml(path) for path in sorted((root / "fieldkit" / "desk" / "find_languages").glob("*.yaml"))}
+
+
+def explain(records, code, said):
+    """The plain sentence about a thing: `does.CODE` in the seventh cell."""
+    for record, text in said.items():
+        if record not in records or ";" in text or "|" in text:
+            raise ValueError(f"does, {code}: {record} is not in the list, or its sentence has a ; or a |")
+        if len(records[record]) == 6:
+            records[record].append({})
+        records[record][6][f"does.{code}"] = [clean(text)]
+
+
+def speak(records, spoken):
+    """Add what each language calls things: the seventh cell of a line, and a line for the language itself."""
+    for code, doc in spoken.items():
+        said = {records_id(name): phrases for name, phrases in (doc.get("goals") or {}).items()}
+        labels = {row[2]: key for key, row in records.items() if row[1] == "topic"}
+        gone = [name for name in said if name not in records] + [name for name in doc.get("topics") or {} if name not in labels]
+        if gone:
+            raise ValueError(f"find_languages/{code}.yaml names things that are not in the list: {', '.join(sorted(gone))}")
+        said.update({labels[name]: [label] for name, label in (doc.get("topics") or {}).items()})
+        said_does = {records_id(name): text for name, text in (doc.get("does") or {}).items()}
+        explain(records, code, said_does)
+        for record, phrases in said.items():
+            if len(records[record]) == 6:
+                records[record].append({})
+            records[record][6][code] = [clean(p) for p in phrases]
+    for code, doc in spoken.items():
+        add(records, "lang", code, doc["name"], doc.get("little"))
+        records[f"lang:{code}"][4] = {f"{k}={v}" for k, v in doc["say"].items()}
+
+
+def records_id(name):
+    return name if ":" in name else f"tool:{name}"
+
+
 def sources(root=ROOT):
     """Every file the list is made from: one newer than the list means the list is old."""
     package = root / "fieldkit"
     desk = package / "desk"
     return [*(desk / n for n in ("tools.yaml", "goals.yaml", "aliases.yaml", "aliases_generated.yaml", "recipes.yaml")),
-            package / "core" / "cmdtree.json", Path(__file__).resolve(),
+            package / "core" / "cmdtree.json", Path(__file__).resolve(), *sorted((desk / "find_languages").glob("*.yaml")),
             *sorted((package / "build" / "pipelines").glob("*.yaml")),
             *sorted((package / "emerge" / "recipes").glob("*.yaml")),
             *sorted((root / "skills").glob("*/SKILL.md"))]
@@ -100,6 +139,8 @@ def export(root=ROOT):
         if gone:
             raise ValueError(f"goals.yaml, topic {label}: not in the list: {', '.join(gone)}")
         add(records, "topic", str(number), label, "", "|".join(shelf))
+    explain(records, "en", {records_id(name): text for name, text in (said.get("does") or {}).items()})
+    speak(records, languages(root))
 
     aliases = {}
     for filename in ("aliases_generated.yaml", "aliases.yaml"):
@@ -150,8 +191,10 @@ def export(root=ROOT):
 def text(records):
     rows = [HEADER]
     for _, row in sorted(records.items()):
-        parts = list(row)
+        parts = list(row[:6])
+        said = row[6] if len(row) > 6 else {}
         parts[4] = "|".join(sorted(clean(alias).replace("|", " ") for alias in parts[4]))
+        parts.append("|".join(f"{code}={';'.join(phrases)}" for code, phrases in sorted(said.items())))
         rows.append("\t".join(clean(value) for value in parts))
     return "\n".join(rows) + "\n"
 
