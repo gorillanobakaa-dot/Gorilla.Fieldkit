@@ -164,6 +164,9 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
     plain = (spoken.get("does") or {}).get(card["id"]) or plain
     top = [*([label[:1].upper() + label[1:], ""] if label else []), plain or str(card.get("title") or card["id"])]
     from fieldkit.agent import platform_ok
+    how = findstart.starts().get(card.get("id")) or {}
+    if how.get(findstart.system()) or (how.get("answer") and platform_ok(card.get("platforms"))):
+        return "\n".join([*top, "", say["reads"]])       # Fieldkit answers it in plain words: nothing to type
     if not platform_ok(card.get("platforms")):                    # nothing to copy for what cannot run here
         names = {"windows": "Windows", "linux": "Linux", "darwin": "macOS"}
         made = ", ".join(names.get(s, s) for s in card["platforms"])

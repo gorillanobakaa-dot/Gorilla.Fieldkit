@@ -4,6 +4,15 @@ name: Asturianu
 reviewed: false
 say:
   nothere: "Esto nun funciona nesti ordenador. Ta fecho pa: {found}. Nun s'anició nada."
+  wnone: "Nun atopé una tarxeta Wi-Fi nesti ordenador."
+  woff: "El Wi-Fi ta apagáu. Enciéndilu."
+  wnot: "El Wi-Fi ta encesu, pero nun ta coneutáu a nenguna rede."
+  wconn: "El Wi-Fi ta coneutáu a: {found}"
+  wgood: "La señal ye bona: {found}%."
+  wweak: "La señal ye feble: {found}%. Avérate al router."
+  wnet: "Internet respuende."
+  wnonet: "Internet nun respuende. Apaga'l router, espera un minutu y enciéndilu."
+  wsafe: "Nun se camudó nada. Nun se lleó nenguna contraseña."
   nosteps: "Entá nun hai pasos escritos pa esto. Nun s'anició nada."
   technical: "Pa daquién que sabe d'ordenadores:"
   title: Gueta con Fieldkit

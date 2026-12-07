@@ -4,6 +4,15 @@ name: Occitan
 reviewed: false
 say:
   nothere: "Aquò fonciona pas sus aqueste ordenador. Es fach per : {found}. Res es pas estat aviat."
+  wnone: "Ai pas trobat de carta Wi-Fi dins aqueste ordenador."
+  woff: "Lo Wi-Fi es atudat. Alucatz-lo."
+  wnot: "Lo Wi-Fi es alucat, mas es connectat a cap de ret."
+  wconn: "Lo Wi-Fi es connectat a : {found}"
+  wgood: "Lo senhal es bon : {found}%."
+  wweak: "Lo senhal es feble : {found}%. Sarratz-vos del router."
+  wnet: "Internet respond."
+  wnonet: "Internet respond pas. Atudatz lo router, esperatz una minuta, alucatz-lo."
+  wsafe: "Res es pas estat cambiat. Cap de senhal secret es pas estat legit."
   nosteps: "I a pas encara d'etapas escritas per aquò. Res es pas estat aviat."
   technical: "Per qualqu'un que s'i coneis:"
   title: Recèrca amb Fieldkit

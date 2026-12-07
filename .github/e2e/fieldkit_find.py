@@ -113,7 +113,9 @@ for code, words, want in (
         os.environ["FIELDKIT_LANG"] = screens
         assert want in ids(*words.split())[:1], (screens, words, want, ids(*words.split()))
     back = find(typed="1\n2\n1\n2\n0\n")                # numbers only: things I can do, My computer, the first one, read it
-    assert "fieldkit hog" in back and "What do you want to do?" not in back, back
+    from fieldkit.desk import findlist      # hog is answered by Fieldkit itself: its page gives no command to type
+    reads = findlist.languages()[code]["say"]["reads"]
+    assert reads in back and "fieldkit hog" not in back and "What do you want to do?" not in back, back
 os.environ["FIELDKIT_LANG"] = "en"
 assert "computer" in finder.complete(["comp"]), finder.complete(["comp"])
 # The other searches give the same first answer. `agent discover` offers only what runs on this system.

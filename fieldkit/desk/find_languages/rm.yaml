@@ -4,6 +4,15 @@ name: Rumantsch
 reviewed: false
 say:
   nothere: "Quai na funcziuna betg sin quest computer. Igl è fatg per: {found}. Nagut n'è vegnì avià."
+  wnone: "Jau n'hai chattà nagina carta Wi-Fi en quest computer."
+  woff: "Il Wi-Fi è stizzà. Envida el."
+  wnot: "Il Wi-Fi è envidà, ma n'è collià cun nagina rait."
+  wconn: "Il Wi-Fi è collià cun: {found}"
+  wgood: "Il signal è bun: {found}%."
+  wweak: "Il signal è flaivel: {found}%. Va pli datiers dal router."
+  wnet: "L'internet respunda."
+  wnonet: "L'internet na respunda betg. Stizza il router, spetga ina minuta, envida el."
+  wsafe: "Nagut n'è vegnì midà. Nagin pled-clav n'è vegnì legì."
   nosteps: "Per quai n'èsi anc nagins pass scrits. Nagut n'è vegnì lantschà."
   technical: "Per insatgi che s'enclegia da computers:"
   title: Tschertga cun Fieldkit

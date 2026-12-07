@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import textwrap
 import warnings
 from pathlib import Path
@@ -22,7 +23,14 @@ SAY = {"file": "Which file? Write where it is, or drag it into this window. Ente
        "done": "Done.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
        "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
        "busy": "These programs use the most now. The last number is memory:",
-       "bin": "This would go to the recycle bin. You can bring it back from there:", "english": ""}
+       "bin": "This would go to the recycle bin. You can bring it back from there:",
+       "wnone": "I could not find a Wi-Fi card in this computer.", "woff": "Wi-Fi is switched off. Switch it on.",
+       "wnot": "Wi-Fi is on, but not connected to any network.", "wconn": "Wi-Fi is connected to: {found}",
+       "wgood": "The signal is good: {found}%.", "wweak": "The signal is weak: {found}%. Move closer to the router.",
+       "wnet": "The internet answers.",
+       "wnonet": "The internet does not answer. Switch the router off, wait a minute, switch it on.",
+       "wsafe": "Nothing was changed. No password was read.", "english": ""}
+WEAK = 55       # per cent of signal: below this, calls and videos start to stop
 HOT = 85        # degrees: above this a laptop slows itself down soon
 LINES = 60
 
@@ -107,6 +115,35 @@ def busy(say: dict) -> int:
     return 0
 
 
+def system() -> str:
+    return {"win32": "windows", "darwin": "darwin"}.get(sys.platform, "linux")
+
+
+def wifi(say: dict, radios=None, links=None) -> int:
+    """The Wi-Fi check in plain words, where the Linux one does not run. It only reads: the cards, what they are
+    connected to, and whether a well known address server answers (fieldkit/network/triage.py, PROBES)."""
+    if radios is None:
+        from fieldkit.network import radios as cards, triage
+        radios, links = cards.list_radios(), triage.gather_interfaces(test_links=True)
+    on = [r for r in radios if r.status.lower() not in ("disabled", "software off", "hard blocked", "not present")]
+    if not on:
+        tell(say["woff" if radios else "wnone"])
+    else:
+        # Windows may refuse to name the network (its location setting): an address on the card is still a connection.
+        names = {i.alias for i in links or () if i.status == "Up" and i.ipv4}
+        joined = next((r for r in on if r.connected_ssid), None) or next((r for r in on if r.name in names), None)
+        if joined is None:
+            tell(say["wnot"])
+        else:
+            tell(say["wconn"].replace("{found}", joined.connected_ssid or joined.name))
+            signal = re.search(r"signal (\d+)%", str(joined.link or ""))
+            if signal:
+                tell(say["wgood" if int(signal[1]) >= WEAK else "wweak"].replace("{found}", signal[1]))
+    tell(say["wnet" if any(i.internet for i in links or ()) else "wnonet"])
+    tell(say["wsafe"])
+    return 0
+
+
 def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
     from fieldkit import agent
     warnings.simplefilter("ignore")                         # about our code, not for the person
@@ -117,6 +154,9 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
         return 3
     say = {**SAY, **((findlist.languages().get(code) or {}).get("say") or {})}
     try:
+        if how.get(system()) == "wifi":
+            tell(say["wait"], flush=True)
+            return wifi(say)
         if how.get("ask"):                                    # never a question for a tool that cannot run here
             card = agent._find_card(name)
             refusal = agent.platform_refusal(card["id"], card.get("platforms"), card.get("platforms_why"))

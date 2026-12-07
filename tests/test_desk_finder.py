@@ -77,7 +77,8 @@ def test_a_page_says_what_to_type_what_it_needs_and_what_it_changes(capsys):
     assert "Type:  fieldkit x PATH\n" in said and "PATH: the folder" in said and "--deep: look deeper" in said
     assert said.endswith("It only reads.")
     assert finder.page({"id": "y"}).endswith("It can change things on this computer.")
-    assert finder.read("tool:hog") == 0 and "Type:  fieldkit hog" in capsys.readouterr().out
+    assert finder.read("tool:models-menu") == 0 and "Type:  fieldkit models menu" in capsys.readouterr().out
+    assert finder.read("tool:hog") == 0 and "Type:" not in capsys.readouterr().out     # Fieldkit answers it itself
 
 
 def test_reading_never_starts_what_was_found(monkeypatch, capsys):
@@ -172,7 +173,8 @@ def test_the_language_is_asked_for_then_chosen_then_the_system_s(monkeypatch, tm
     assert finder.language() == "ro"
 
 
-def test_a_page_in_another_language_says_what_is_still_english():
+def test_a_page_in_another_language_says_what_is_still_english(monkeypatch):
+    monkeypatch.setattr(finder.findstart, "starts", lambda: {})    # the page of a tool Fieldkit does not answer itself
     card = {"id": "hog", "title": "Does x", "safety": "read-only", "inputs": [{"name": "deep"}]}
     said = finder.page(card, findlist.languages()["ro"], "Plain.")
     assert said.startswith("Calculatorul merge greu\n\nArată ce") and "în engleză" in said and said.endswith("Doar citește.")
@@ -275,9 +277,16 @@ def test_only_what_is_declared_can_be_started_and_it_only_looks_or_has_a_preview
 def test_do_it_now_is_offered_only_where_the_tool_runs(monkeypatch):
     from fieldkit import agent
     monkeypatch.setattr(agent, "platform_ok", lambda platforms: not platforms or "windows" in platforms)
-    records = findlist.export()
-    offered = {k for k, row in records.items() if len(row) > 6 and "start" in row[6]}
-    assert "tool:wifi-channels" in offered and "tool:wifi-doctor" not in offered and "tool:update-check" not in offered
+    from fieldkit.desk import findstart
+
+    def offered(system):
+        monkeypatch.setattr(findstart, "system", lambda: system)
+        return {k for k, row in findlist.export().items() if len(row) > 6 and "start" in row[6]}
+
+    here = offered("windows")
+    assert "tool:wifi-channels" in here and "tool:update-check" not in here
+    # Linux-only, offered on Windows only because Fieldkit answers it there itself (goals.yaml start).
+    assert "tool:wifi-doctor" in here and "tool:wifi-doctor" not in offered("darwin")
 
 
 def test_the_heat_is_said_in_one_plain_sentence(monkeypatch, capsys):
@@ -346,4 +355,36 @@ def test_what_cannot_run_here_gives_no_command_and_a_narrow_window_keeps_words_w
     assert findstart.fit("1. one two three four five six") == "1. one two three\n   four five six"
     monkeypatch.delenv("FIELDKIT_WIDTH")
     assert findstart.fit("a " * 80) == "a " * 80
+
+
+def test_the_plain_wifi_check_says_what_it_sees_and_changes_nothing(capsys):
+    from types import SimpleNamespace as N
+
+    from fieldkit.desk import findstart
+    card = N(name="Wi-Fi", status="Up", connected_ssid="Casa", link="Casa, 5 GHz channel 36, signal 40%, tx 100")
+    link = N(alias="Wi-Fi", status="Up", ipv4="192.168.1.2", internet=False)
+    findstart.wifi(findstart.SAY, [card], [link])
+    said = capsys.readouterr().out
+    assert "connected to: Casa" in said and "weak: 40%" in said and "does not answer" in said, said
+    assert "No password was read." in said
+    findstart.wifi(findstart.SAY, [N(name="Wi-Fi", status="Software off", connected_ssid="", link="")], [])
+    assert "switched off" in capsys.readouterr().out
+    findstart.wifi(findstart.SAY, [], [])
+    assert "could not find a Wi-Fi card" in capsys.readouterr().out
+
+
+def test_on_windows_the_wifi_row_is_offered_and_its_page_gives_no_command(monkeypatch):
+    from fieldkit.desk import finder, findstart
+    monkeypatch.setattr(findstart, "system", lambda: "windows")
+    assert findstart.starts()["wifi-doctor"]["windows"] == "wifi"
+    said = finder.page({"id": "wifi-doctor", "entry": ["fieldkit", "wifi", "doctor"], "platforms": ["plan9"]})
+    assert "It only reads." in said and "Type:" not in said, said
+
+
+def test_a_tool_fieldkit_answers_itself_shows_no_command_to_type():
+    from fieldkit.desk import finder
+    card = {"id": "thermal-monitor", "entry": ["fieldkit", "thermal", "monitor"], "safety": "changes",
+            "inputs": [{"name": "until_pid", "flag": "--until-pid", "help": "stop when this process ends"}]}
+    said = finder.page(card)
+    assert "It only reads." in said and "Type:" not in said and "until-pid" not in said, said
 

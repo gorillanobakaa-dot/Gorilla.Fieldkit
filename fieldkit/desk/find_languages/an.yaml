@@ -4,6 +4,15 @@ name: Aragonés
 reviewed: false
 say:
   nothere: "Isto no funciona en iste ordinador. Ye feito ta: {found}. No s'ha encetau cosa."
+  wnone: "No he trobau garra tarcheta Wi-Fi en iste ordinador."
+  woff: "O Wi-Fi ye amortau. Enciende-lo."
+  wnot: "O Wi-Fi ye encendiu, pero no ye connectau a garra ret."
+  wconn: "O Wi-Fi ye connectau a: {found}"
+  wgood: "A sinyal ye buena: {found}%."
+  wweak: "A sinyal ye feble: {found}%. Amana-te a o router."
+  wnet: "Internet responde."
+  wnonet: "Internet no responde. Amorta o router, aspera un menuto y enciende-lo."
+  wsafe: "No s'ha cambiau cosa. No s'ha leyiu garra clau."
   nosteps: "Encara no bi ha pasos escritos pa isto. No s'ha encetau cosa."
   technical: "Pa belún que sabe d'ordinadors:"
   title: Busca con Fieldkit
