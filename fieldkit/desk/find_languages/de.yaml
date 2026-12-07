@@ -38,25 +38,25 @@ topics:
   "Build, fix and publish software": "Programme bauen, reparieren und veröffentlichen"
   "What is going on": "Was gerade los ist"
 goals:
-  thermal-monitor: ["mein Computer wird zu heiß", "der Laptop ist heiß", "der Lüfter ist laut", "Temperatur des Prozessors"]
+  thermal-monitor: ["mein Computer wird zu heiß", "der Laptop ist heiß", "der Lüfter ist laut", "Temperatur des Prozessors", "der Rechner ist zu warm", "der Laptop überhitzt", "der Laptop wird heiß", "heiß warm überhitzt glüht Computer Rechner Laptop PC"]
   lmstudio-log: ["warum ist mein lokales Modell langsam", "das lokale Modell ist langsam"]
   models-bench: ["ein lokales Modell testen", "Modelle auf meinem Computer vergleichen"]
   models-preset: ["Profil für LM Studio", "Einstellungen für LM Studio"]
   models-menu: ["ein KI-Modell auswählen", "welches Modell soll ich nehmen"]
   models-tune: ["ein lokales Modell schneller starten", "beste Einstellungen für ein lokales Modell"]
-  gorilla-size: ["was belegt Platz auf der Festplatte", "die Festplatte ist voll", "Festplatte aufräumen", "größte Ordner", "Speicherplatz"]
+  gorilla-size: ["was belegt Platz auf der Festplatte", "die Festplatte ist voll", "Festplatte aufräumen", "größte Ordner", "Speicherplatz", "kein Platz mehr auf der Festplatte", "kein Speicherplatz", "voll Platz Speicher"]
   gorilla-size-dupes: ["doppelte Dateien finden", "dieselbe Datei zweimal"]
-  gorilla-size-find: ["eine Datei auf dem Computer suchen", "Datei finden", "Text in Dateien suchen"]
+  gorilla-size-find: ["eine Datei auf dem Computer suchen", "Datei finden", "Text in Dateien suchen", "ich finde eine Datei nicht", "Datei verloren", "wo ist mein Dokument", "wo habe ich die Datei gespeichert", "suche finde verloren Foto Bild Dokument Datei gespeichert"]
   gorilla-size-recycle: ["eine Datei löschen", "Dateien in den Papierkorb verschieben"]
   gorilla-size-free: ["wie viel freier Platz ist übrig", "freier Speicherplatz"]
   office-deliver: ["ein Word-Dokument sicher verschicken", "ein Dokument vor dem Senden prüfen"]
   office-read: ["ein PDF lesen", "ein Dokument als Text öffnen"]
   office-convert: ["ein Dokument umwandeln", "PDF in Text"]
   fieldkit-backup: ["eine Sicherungskopie machen", "Datensicherung"]
-  hog: ["mein Computer ist langsam", "mein Rechner ist langsam", "was braucht so viel Arbeitsspeicher"]
+  hog: ["mein Computer ist langsam", "mein Rechner ist langsam", "was braucht so viel Arbeitsspeicher", "der Laptop ist sehr langsam", "der Computer hängt", "der PC ist langsam", "langsam lahm ewig hängt träge Computer Rechner Laptop PC"]
   power-investigate: ["warum ging mein Computer aus", "der Rechner hat sich selbst neu gestartet"]
-  wifi-doctor: ["mein Internet ist langsam", "das WLAN bricht ab"]
-  laptop-sound: ["der Ton ist zu leise", "kein Ton"]
+  wifi-doctor: ["mein Internet ist langsam", "das WLAN bricht ab", "das WLAN geht nicht", "ich habe kein Internet", "das Internet funktioniert nicht", "das Internet ist weg", "WLAN Internet Verbindung bricht getrennt"]
+  laptop-sound: ["der Ton ist zu leise", "kein Ton", "ich höre nichts", "man hört nichts", "der Ton geht nicht", "Ton Sound Lautsprecher höre stumm Computer Rechner Laptop PC"]
   update-check: ["was muss aktualisiert werden", "alte Programme", "Updates"]
   web-search: ["im Internet suchen"]
   web-fetch: ["eine Webseite lesen", "den Text einer Seite speichern"]
@@ -74,4 +74,4 @@ goals:
   orchestrate-load: ["wie ausgelastet sind meine Computer"]
 # Words that say nothing about the job, written without accents.
 little: >-
-  aber als am an auch auf aus bei beim bin bitte brauche das dass dem den der des die diese dieser du ein eine einem einen einer er es etwas fur haben hat hier hilfe ich ihr im in ist kann kein keine man mein meine meinem meinen mich mir mit mochte muss nach nicht noch nur oder schon sehr sein sich sie sind so soll um und uns vom von vor warum was welche wenn wer wie will wir wird wo zu zum zur
+  aber als am an auch auf aus bei beim bin bitte brauche das dass dem den der des die diese dieser du ein eine einem einen einer er es etwas fur ganz habe haben hat heute hier hilfe ich ihr im in ist jetzt kann kein keine man mein meine meinem meinen meiner mich mir mit mochte muss nach nicht noch nur oder schon sehr sein sich sie sind so soll um und uns vom von vor warum was welche wenn wer wie will wir wird wo zu zum zur

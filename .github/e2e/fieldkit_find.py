@@ -60,6 +60,14 @@ assert "What do you want to do?" in guided and "1. My computer gets too hot" in 
 assert "Its page: fieldkit cards show thermal-monitor" in guided and "Type:  " in guided, guided
 shelf = find(typed="1\n2\n1\n0\n")                # numbers only: things I can do, My computer, the first one
 assert "2. My computer" in shelf and "Its page: fieldkit cards show hog" in shelf, shelf
+# Everyday sentences: nearly all of those the words were written for, and most of those they were not.
+import yaml  # noqa: E402
+os.environ["FIELDKIT_LANG"] = "en"
+for name, tools in yaml.safe_load(ROOT.joinpath(".github/e2e/find_sentences.yaml").read_text(encoding="utf-8")).items():
+    said = [(tool, words) for tool, langs in tools.items() for words in langs.values()]
+    missed = [(words, tool) for tool, words in said if (finder.search(words.split()) or [])[:1] != ["tool:" + tool]]
+    print(f"sentences, {name}: {len(said) - len(missed)} of {len(said)}")
+    assert len(missed) <= (15 if name == "unseen" else 3), (name, missed)
 # The same jobs in every language, with the screens in English and then in that language.
 for code, words, want in (
         ("ro", "laptopul e fierbinte", "tool:thermal-monitor"), ("ro", "curat discul", "tool:gorilla-size"),

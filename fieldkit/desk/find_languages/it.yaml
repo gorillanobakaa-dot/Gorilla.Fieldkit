@@ -38,25 +38,25 @@ topics:
   "Build, fix and publish software": "Creare, riparare e pubblicare programmi"
   "What is going on": "Che cosa succede"
 goals:
-  thermal-monitor: ["il mio computer si scalda troppo", "il portatile è bollente", "la ventola fa rumore", "temperatura del processore"]
+  thermal-monitor: ["il mio computer si scalda troppo", "il portatile è bollente", "la ventola fa rumore", "temperatura del processore", "il computer è troppo caldo", "il portatile scotta", "si surriscalda", "il portatile si scalda", "caldo scalda bollente scotta brucia computer portatile pc"]
   lmstudio-log: ["perché il mio modello locale è lento", "il modello locale è lento"]
   models-bench: ["provare un modello locale", "confrontare modelli sul mio computer"]
   models-preset: ["profilo di LM Studio", "impostazioni di LM Studio"]
   models-menu: ["scegliere un modello di IA", "quale modello usare"]
   models-tune: ["far partire più in fretta un modello locale", "impostazioni migliori per un modello locale"]
-  gorilla-size: ["che cosa occupa spazio sul disco", "il disco è pieno", "pulire il disco", "cartelle più grandi"]
+  gorilla-size: ["che cosa occupa spazio sul disco", "il disco è pieno", "pulire il disco", "cartelle più grandi", "non ho più spazio sul disco", "non ho spazio", "il disco rigido è pieno", "pieno spazio posto"]
   gorilla-size-dupes: ["trovare file doppi", "file duplicati"]
-  gorilla-size-find: ["cercare un file sul computer", "trovare un file", "cercare testo nei file"]
+  gorilla-size-find: ["cercare un file sul computer", "trovare un file", "cercare testo nei file", "non trovo un file", "ho perso un file", "dov’è il mio documento", "dove ho messo il file", "cerco trovo perso foto immagine documento file salvato"]
   gorilla-size-recycle: ["cancellare un file", "eliminare un file", "spostare file nel cestino"]
   gorilla-size-free: ["quanto spazio libero ho", "spazio libero sul disco"]
   office-deliver: ["inviare un documento Word in sicurezza", "controllare un documento prima di inviarlo"]
   office-read: ["leggere un PDF", "aprire un documento come testo"]
   office-convert: ["convertire un documento", "da PDF a testo"]
   fieldkit-backup: ["fare una copia di sicurezza", "backup"]
-  hog: ["il mio computer è lento", "che cosa usa la memoria"]
+  hog: ["il mio computer è lento", "che cosa usa la memoria", "il portatile è molto lento", "il computer è lento", "il computer si blocca", "il computer è lentissimo", "lento lenta piano bloccato computer portatile pc"]
   power-investigate: ["perché il computer si è spento", "il computer si è riavviato da solo"]
-  wifi-doctor: ["il mio internet è lento", "il wifi cade sempre"]
-  laptop-sound: ["il suono è troppo basso", "non si sente l’audio"]
+  wifi-doctor: ["il mio internet è lento", "il wifi cade sempre", "il wifi non funziona", "non ho internet", "internet non funziona", "il wifi si disconnette", "wifi internet connessione cade disconnette"]
+  laptop-sound: ["il suono è troppo basso", "non si sente l’audio", "non si sente niente", "non sento niente", "l’audio non funziona", "non c’è audio", "non c’è suono", "suono audio casse altoparlanti sente sentono muto computer portatile pc"]
   update-check: ["che cosa va aggiornato", "programmi vecchi", "aggiornamenti"]
   web-search: ["cercare su internet"]
   web-fetch: ["leggere una pagina web", "salvare il testo di una pagina"]
@@ -74,4 +74,4 @@ goals:
   orchestrate-load: ["quanto sono occupati i miei computer"]
 # Words that say nothing about the job, written without accents.
 little: >-
-  ad aiuto al alla che chi ci come con cosa cui da dal dei del della delle di dove ed era fare gli grazie ha ho i il io lo loro mi mia mie miei mio ne nei nel nella no noi non per perche piu posso puo qui se sei serve si sono su sul sulla tu uno voglio vorrei
+  ad adesso aiuto al alla che chi ci come con cosa cosi cui da dal dei del della delle di dove e ed era fare gli grazie ha ho i il io lo loro mi mia mie miei mio molto ne nei nel nella no noi non oggi per perche piu posso puo questa questo qui se sei serve si sono su sul sulla tanto troppo tu uno voglio vorrei

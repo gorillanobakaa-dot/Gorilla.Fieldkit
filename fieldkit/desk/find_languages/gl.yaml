@@ -38,25 +38,25 @@ topics:
   "Build, fix and publish software": "Crear, arranxar e publicar programas"
   "What is going on": "Que está a pasar"
 goals:
-  thermal-monitor: ["o meu ordenador quéntase demasiado", "o portátil está moi quente", "o ventilador fai ruído", "temperatura do procesador"]
+  thermal-monitor: ["o meu ordenador quéntase demasiado", "o portátil está moi quente", "o ventilador fai ruído", "temperatura do procesador", "o ordenador está demasiado quente", "o portátil queima", "sobrequéntase", "o portátil quenta", "quente quenta arde ardendo queima ordenador portátil pc"]
   lmstudio-log: ["por que vai lento o meu modelo local", "o modelo local é lento"]
   models-bench: ["probar un modelo local", "comparar modelos no meu ordenador"]
   models-preset: ["perfil de LM Studio", "axustes de LM Studio"]
   models-menu: ["escoller un modelo de IA", "que modelo usar"]
   models-tune: ["facer que un modelo local arrinque máis rápido", "mellores axustes para un modelo local"]
-  gorilla-size: ["que ocupa espazo no disco", "o disco está cheo", "limpar o disco", "cartafoles máis grandes"]
+  gorilla-size: ["que ocupa espazo no disco", "o disco está cheo", "limpar o disco", "cartafoles máis grandes", "non me queda espazo no disco", "non teño espazo", "o disco duro está cheo", "cheo espazo sitio"]
   gorilla-size-dupes: ["atopar ficheiros duplicados", "o mesmo ficheiro dúas veces"]
-  gorilla-size-find: ["buscar un ficheiro no ordenador", "atopar un ficheiro", "buscar texto en ficheiros"]
+  gorilla-size-find: ["buscar un ficheiro no ordenador", "atopar un ficheiro", "buscar texto en ficheiros", "non atopo un ficheiro", "perdín un ficheiro", "onde está o meu documento", "onde puxen o ficheiro", "busco atopo perdín foto imaxe documento ficheiro gardado"]
   gorilla-size-recycle: ["borrar un ficheiro", "eliminar un ficheiro", "mover ficheiros ao lixo"]
   gorilla-size-free: ["canto espazo libre me queda", "espazo libre no disco"]
   office-deliver: ["enviar un documento de Word con seguridade", "revisar un documento antes de envialo"]
   office-read: ["ler un PDF", "abrir un documento como texto"]
   office-convert: ["converter un documento", "de PDF a texto"]
   fieldkit-backup: ["facer unha copia de seguridade"]
-  hog: ["o meu ordenador vai lento", "que usa a memoria"]
+  hog: ["o meu ordenador vai lento", "que usa a memoria", "o portátil vai moi lento", "o ordenador queda bloqueado", "o ordenador está lentísimo", "lento lenta amodo bloqueado tarda ordenador portátil pc"]
   power-investigate: ["por que se apagou o meu ordenador", "o ordenador reiniciouse só"]
-  wifi-doctor: ["o meu internet vai lento", "a wifi córtase"]
-  laptop-sound: ["o son está moi baixo", "non hai son"]
+  wifi-doctor: ["o meu internet vai lento", "a wifi córtase", "o wifi non funciona", "non teño internet", "internet non funciona", "o wifi desconéctase", "wifi internet conexión cae desconecta"]
+  laptop-sound: ["o son está moi baixo", "non hai son", "non se oe nada", "non oio nada", "o son non funciona", "o portátil non ten son", "son audio altofalantes oe soan mudo ordenador portátil pc"]
   update-check: ["que hai que actualizar", "programas antigos"]
   web-search: ["buscar en internet"]
   web-fetch: ["ler unha páxina web", "gardar o texto dunha páxina"]
@@ -74,4 +74,4 @@ goals:
   orchestrate-load: ["canto traballan agora os meus ordenadores"]
 # Words that say nothing about the job, written without accents.
 little: >-
-  algo ao aos as axuda co coa como con da das do dos dun dunha e el en era esta este eu facer hai mais me meu mina moi na no non nos os ou para pero podo por porque preciso que quero se sen si son sua teno un unha
+  agora algo ao aos as axuda co coa como con da das demasiado do dos dun dunha e el en era esta este eu facer hai hoxe mais me meu mina moi na no non nos os ou para pero podo por porque preciso que quero se sen si son sua tan tanto teno un unha

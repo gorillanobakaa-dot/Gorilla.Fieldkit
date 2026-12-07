@@ -38,25 +38,25 @@ topics:
   "Build, fix and publish software": "Crear, arreglar y publicar programas"
   "What is going on": "Qué está pasando"
 goals:
-  thermal-monitor: ["mi ordenador se calienta demasiado", "mi computadora está muy caliente", "el ventilador hace ruido", "temperatura del procesador"]
+  thermal-monitor: ["mi ordenador se calienta demasiado", "mi computadora está muy caliente", "el ventilador hace ruido", "temperatura del procesador", "mi ordenador está demasiado caliente", "el portátil quema", "se sobrecalienta", "el portátil se calienta", "caliente calienta arde quema ardiendo ordenador computadora portátil pc"]
   lmstudio-log: ["por qué va lento mi modelo local", "el modelo local es lento"]
   models-bench: ["probar un modelo local", "comparar modelos en mi ordenador"]
   models-preset: ["perfil de LM Studio", "ajustes de LM Studio"]
   models-menu: ["elegir un modelo de IA", "qué modelo usar"]
   models-tune: ["hacer que un modelo local arranque más rápido", "mejores ajustes para un modelo local"]
-  gorilla-size: ["qué ocupa espacio en mi disco", "el disco está lleno", "limpiar el disco", "carpetas más grandes"]
+  gorilla-size: ["qué ocupa espacio en mi disco", "el disco está lleno", "limpiar el disco", "carpetas más grandes", "no me queda espacio en el disco", "no tengo espacio", "el disco duro está lleno", "lleno espacio sitio"]
   gorilla-size-dupes: ["encontrar archivos duplicados", "el mismo archivo dos veces"]
-  gorilla-size-find: ["buscar un archivo en mi ordenador", "buscar texto en archivos"]
+  gorilla-size-find: ["buscar un archivo en mi ordenador", "buscar texto en archivos", "no encuentro un archivo", "he perdido un archivo", "dónde está mi documento", "dónde puse mi archivo", "busco encuentro perdido foto documento archivo guardado"]
   gorilla-size-recycle: ["borrar un archivo", "eliminar archivos", "mover archivos a la papelera"]
   gorilla-size-free: ["cuánto espacio libre me queda", "espacio libre en el disco"]
   office-deliver: ["enviar un documento de Word con seguridad", "revisar un documento antes de enviarlo"]
   office-read: ["leer un PDF", "abrir un documento como texto"]
   office-convert: ["convertir un documento", "pasar PDF a texto"]
   fieldkit-backup: ["hacer una copia de seguridad", "respaldo"]
-  hog: ["mi ordenador va lento", "mi computadora está lenta", "qué usa la memoria"]
+  hog: ["mi ordenador va lento", "mi computadora está lenta", "qué usa la memoria", "mi portátil va muy lento", "el ordenador se queda bloqueado", "el ordenador está lentísimo", "lento lenta tarda bloqueado despacio ordenador computadora portátil pc"]
   power-investigate: ["por qué se apagó mi ordenador", "la computadora se reinició sola"]
-  wifi-doctor: ["mi internet va lento", "el wifi se corta"]
-  laptop-sound: ["el sonido está muy bajo", "no hay sonido"]
+  wifi-doctor: ["mi internet va lento", "el wifi se corta", "no funciona el wifi", "no tengo internet", "el internet no funciona", "el wifi se desconecta", "wifi internet conexión cae desconecta"]
+  laptop-sound: ["el sonido está muy bajo", "no hay sonido", "no se oye nada", "no oigo nada", "el sonido no funciona", "no tiene sonido", "sonido altavoces oye suena suenan mudo ordenador computadora portátil pc"]
   update-check: ["qué hay que actualizar", "programas antiguos"]
   web-search: ["buscar en internet"]
   web-fetch: ["leer una página web", "guardar el texto de una página"]
@@ -74,4 +74,4 @@ goals:
   orchestrate-load: ["cuánto trabajan mis ordenadores ahora"]
 # Words that say nothing about the job, written without accents.
 little: >-
-  al algo ayuda como con cual cuando del donde el en era es esta este esto hacer hay hola las lo los mas me mis muy necesito no para pero por porque puedo que quiero se ser si sin su sus tengo tu una uno y ya yo
+  ahora al algo ayuda como con cual cuando del demasiado donde el en era es esta este esto estoy hacer hay hola hoy las le lo los mas me mis muy necesito no para pero por porque puedo que quiero se ser si sin su sus tan tanto te tengo tu una uno y ya yo
