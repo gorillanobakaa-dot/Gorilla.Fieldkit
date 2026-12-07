@@ -90,3 +90,42 @@ topics:
   AI models on this computer: [models-menu, lmstudio-log, models-bench, models-preset, models-tune]
   Build, fix and publish software: [triage, ship, privacy-scan, release-verify]
   What is going on: [sitrep, sync, peers-list, orchestrate-load]
+
+# One broad word opens its shelf instead of a guess ("LLM": which of these?). In every language, written as people write it.
+broad:
+  Files and documents: file files document documents pdf folder fisier fisiere fișier fișiere folderul dosar archivo archivos documento documentos ficheiro ficheiros fichier fichiers dossier cartella fitxer fitxers carpeta Datei Dateien Dokument Ordner файл файлы документ папка
+  My computer: computer laptop pc notebook calculator calculatorul laptopul ordenador computadora portatil computador ordinateur portatile ordinador Rechner компьютер ноутбук пк
+  Search the web: web online browser
+  AI models on this computer: llm llms ai model models slm modele modelo modelos modèle modèles modello modelli KI Modell Modelle ии модель модели
+  Build, fix and publish software: github build compile
+
+# What "Do it now" does on the screen of a result (fieldkit/desk/findstart.py). Only what is here can be started there.
+#   ask: one question per input (file, folder, words, address). inputs: always given.
+#   answer: a plain sentence made in findstart.py instead of the tool's own text.
+#   would: the one sentence that says what a change does, instead of the tool's own preview.
+#   looks: true = with these inputs the tool only reads, although its card can also change things.
+# A tool that changes something needs a preview on its card: it is shown, and a person has to write yes.
+start:
+  thermal-monitor: {answer: heat}
+  hog: {answer: busy}
+  gorilla-size-free: {}
+  gorilla-size: {ask: {paths: folder}}
+  gorilla-size-find: {ask: {name: words}, inputs: {paths: home}}
+  gorilla-size-dupes: {ask: {paths: folder}}
+  gorilla-size-recycle: {ask: {paths: file}, would: bin}
+  office-read: {ask: {file: file}}
+  office-deliver: {ask: {file: file}}
+  image-ocr: {ask: {paths: file}}
+  wifi-doctor: {}
+  laptop-sound: {inputs: {action: diagnose}, looks: true}
+  power-investigate: {looks: true}
+  update-check: {}
+  web-search: {ask: {query: words}}
+  web-fetch: {ask: {url: address}}
+  web-browsers: {}
+  lmstudio-log: {}
+  models-menu: {looks: true}
+  triage: {ask: {log: file}}
+  privacy-scan: {ask: {paths: folder}}
+  peers-list: {}
+  orchestrate-load: {}

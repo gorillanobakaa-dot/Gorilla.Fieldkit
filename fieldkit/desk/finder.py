@@ -1,6 +1,6 @@
 """fieldkit find [words]: say what you want to do and see what Fieldkit has for it. Runs the fieldkit-find program
-(rust/fieldkit-find) on a list made from Fieldkit's own metadata. It finds and explains; it never runs what it found.
-With no words it asks. Searching FILES is `fieldkit size find`."""
+(rust/fieldkit-find) on a list made from Fieldkit's own metadata. At a person's terminal it asks, explains, and starts a
+tool when told to (findstart.py); for a script or a model it only finds. Searching FILES is `fieldkit size find`."""
 from __future__ import annotations
 
 import json
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from fieldkit import proc as fkproc
-from fieldkit.desk import findlist
+from fieldkit.desk import findlist, findstart
 
 EXE = "fieldkit-find.exe" if sys.platform == "win32" else "fieldkit-find"
 HELP = """fieldkit find                 asks what you want to do, in your own words
@@ -19,6 +19,7 @@ fieldkit find WORDS           up to three results
 fieldkit find --json WORDS    the same as one short JSON line (under 512 bytes), for a model or a script
 fieldkit find --show ID       one result in full, with the command that explains it
 fieldkit find --read ID       how to use it, as a short page
+fieldkit find --start ID      does it: asks for what is missing, and for a yes before a change
 fieldkit find --shortcut      a "Find with Fieldkit" shortcut on the desktop and in the menu (--check, --remove)
 Languages: the system's, or the one chosen on the first screen; FIELDKIT_LANG=ro for once
 To search files: fieldkit size find"""
@@ -181,12 +182,22 @@ def read(record_id: str, code: str = "") -> int:
         return 0 if row else 3
     return fkproc.call([sys.executable, "-m", *words])
 
+def spoken(words: list[str]) -> int | None:
+    """Words typed straight after `fieldkit` or `fk` that are no command: at a person's terminal they are what the person
+    wants, and the search answers. None: not a person, or an option was typed, and the caller says what is wrong."""
+    if any(word.startswith("-") for word in words) or not findstart.person() or find_binary() is None:
+        return None
+    return main(["--", *words] if words else [])
+
+
 def main(argv: list[str]) -> int:
     if argv[:1] in (["--help"], ["-h"]):
         print(HELP)
         return 0
     if argv[:1] == ["--read"] and len(argv) in (2, 3):
         return read(*argv[1:])
+    if argv[:1] == ["--start"] and len(argv) in (2, 3):
+        return findstart.start(*argv[1:])
     if argv[:1] == ["--shortcut"]:
         from fieldkit.academic import shortcut
         do = {(): shortcut.make, ("--check",): shortcut.check, ("--remove",): shortcut.remove}.get(tuple(argv[1:]))
@@ -203,7 +214,9 @@ def main(argv: list[str]) -> int:
         return 1
     if argv:
         option = {"--json": "--compact", "--show": "--inspect", "--stdio": "--stdio"}.get(argv[0])
-        argv = [option, *argv[1:]] if option else ["--words", *(argv[1:] if argv[0] == "--" else argv)]
+        # A person goes on from the results by number; a script gets the text it always got.
+        words = "--guided" if findstart.person() else "--words"
+        argv = [option, *argv[1:]] if option else [words, *(argv[1:] if argv[0] == "--" else argv)]
     else:
         argv = []
     sys.stdout.flush()

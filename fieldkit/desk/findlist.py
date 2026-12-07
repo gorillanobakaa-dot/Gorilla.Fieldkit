@@ -133,14 +133,25 @@ def export(root=ROOT):
             targets[words] = {record}
     if goals:
         raise ValueError(f"goals.yaml names things that are not in the list: {', '.join(sorted(goals))}")
+    broad = dict(said.get("broad") or {})
     for number, (label, names) in enumerate((said.get("topics") or {}).items()):
         shelf = [f"tool:{name}" for name in names]
         gone = [record for record in shelf if record not in records]
         if gone:
             raise ValueError(f"goals.yaml, topic {label}: not in the list: {', '.join(gone)}")
-        add(records, "topic", str(number), label, "", "|".join(shelf))
+        row = records[add(records, "topic", str(number), label, "", "|".join(shelf))]
+        row[4] = set(str(broad.pop(label, "")).split())
+    if broad:
+        raise ValueError(f"goals.yaml, broad: no topic {', '.join(broad)}")
     explain(records, "en", {records_id(name): text for name, text in (said.get("does") or {}).items()})
     speak(records, languages(root))
+    for name in said.get("start") or {}:
+        if f"tool:{name}" not in records:
+            raise ValueError(f"goals.yaml, start: {name} is not in the list")
+        row = records[f"tool:{name}"]
+        if len(row) == 6:
+            row.append({})
+        row[6]["start"] = ["1"]
 
     aliases = {}
     for filename in ("aliases_generated.yaml", "aliases.yaml"):

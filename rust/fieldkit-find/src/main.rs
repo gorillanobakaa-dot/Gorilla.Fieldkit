@@ -64,16 +64,36 @@ enum Screen {
 
 const ROWS: usize = 3;
 
-/// The one place that opens an explanation and keeps the chosen language.
+fn looked_for(index: &Index, typed: String) -> Screen {
+    if let Some(topic) = index.broad(&typed) {
+        return Screen::Shelf(topic, 0);
+    }
+    let found = index.search(&typed, None);
+    let ids = found.hits.iter().map(|r| r.id.clone()).collect();
+    Screen::Results(typed, found.correction, ids, 0)
+}
+
+/// The one place that opens an explanation, starts a tool and keeps the chosen language.
 struct Host<'a> {
+    /// Asks for what is missing, and for a yes before anything changes (`fieldkit find --start`). None: opened without Fieldkit.
+    start: Option<&'a dyn Fn(&Record, &str)>,
     read: &'a dyn Fn(&Record, &str) -> bool,
     keep: &'a dyn Fn(&str),
 }
 
 /// One question at a time. A number picks what is on the screen, anything else is a new search, 0 leaves.
-/// Nothing that was found is run: "read" opens its own explanation.
-fn guided(index: &mut Index, input: &mut impl BufRead, output: &mut impl Write, host: &Host) -> io::Result<()> {
+/// Choosing a result only explains it. What was found is started by its own row, and Fieldkit asks before a change.
+fn guided(
+    index: &mut Index,
+    asked: &str,
+    input: &mut impl BufRead,
+    output: &mut impl Write,
+    host: &Host,
+) -> io::Result<()> {
     let mut trail = vec![Screen::Start];
+    if !asked.is_empty() {
+        trail.push(looked_for(index, asked.to_owned()));
+    }
     writeln!(output, "{}", index.say("title"))?;
     while let Some(screen) = trail.last().cloned() {
         writeln!(output)?;
@@ -121,7 +141,12 @@ fn guided(index: &mut Index, input: &mut impl BufRead, output: &mut impl Write, 
                     Some(does) => writeln!(output, "{}\n\n{does}\n", label(index, record))?,
                     None => inspect(record, output)?,
                 }
-                writeln!(output, "{} {}\n", index.say("page"), record.reference)?;
+                if plain(index, record).is_none() {
+                    writeln!(output)?;
+                }
+                if startable(record, host) {
+                    rows.push(index.say("start").into());
+                }
                 rows.push(index.say("read").into());
             }
         }
@@ -157,9 +182,7 @@ fn guided(index: &mut Index, input: &mut impl BufRead, output: &mut impl Write, 
                 (host.keep)(&code);
                 continue;
             }
-            let found = index.search(&typed, None);
-            let ids = found.hits.iter().map(|r| r.id.clone()).collect();
-            trail.push(Screen::Results(typed, found.correction, ids, 0));
+            trail.push(looked_for(index, typed));
             continue;
         };
         if number == 0 || number > rows.len() {
@@ -191,6 +214,10 @@ fn guided(index: &mut Index, input: &mut impl BufRead, output: &mut impl Write, 
                 let record = index.get(&id).expect("shown before");
                 writeln!(output)?;
                 output.flush()?;
+                if let Some(start) = host.start.filter(|_| number == 1 && startable(record, host)) {
+                    start(record, &code);
+                    continue;
+                }
                 if !(host.read)(record, &code) {
                     writeln!(output, "{} {}", index.say("closed"), record.reference)?;
                 }
@@ -200,6 +227,11 @@ fn guided(index: &mut Index, input: &mut impl BufRead, output: &mut impl Write, 
         trail.push(next);
     }
     Ok(())
+}
+
+/// Fieldkit says in the list which tools can be started from a screen (`start` in goals.yaml).
+fn startable(record: &Record, host: &Host) -> bool {
+    host.start.is_some() && record.labels.contains_key("start")
 }
 
 /// A program whose output this one reads: no console window of its own on Windows.
@@ -259,10 +291,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     index.speak(&language);
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
-    match args.next().as_deref() {
-        None => {
+    let option = args.next();
+    match option.as_deref() {
+        // With words: the same screens, with the first question already answered.
+        None | Some("--guided") => {
+            let asked = args.collect::<Vec<_>>().join(" ");
             let read = |record: &Record, code: &str| {
-                // Always this one command, with an ID from the list: what was found is never started from here.
                 let Some(python) = &python else { return false };
                 let page = command(python)
                     .args(["-m", "fieldkit", "find", "--read", &record.id, code])
@@ -277,7 +311,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     let _ = std::fs::write(path, code);
                 }
             };
-            guided(&mut index, &mut input, &mut output, &Host { read: &read, keep: &keep })?
+            // The questions are Fieldkit's: it has the screen and the keyboard until it is done.
+            let start = |record: &Record, code: &str| {
+                let python = python.as_deref().unwrap_or_default();
+                let tool = ["-m", "fieldkit", "find", "--start", &record.id, code];
+                let _ = Command::new(python).args(tool).env("FIELDKIT_QUIET", "1").status();
+            };
+            let start: Option<&dyn Fn(&Record, &str)> = if python.is_some() { Some(&start) } else { None };
+            guided(&mut index, &asked, &mut input, &mut output, &Host { start, read: &read, keep: &keep })?
         }
         Some("--words") => {
             let query = args.collect::<Vec<_>>().join(" ");
@@ -366,7 +407,9 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
             true
         };
         let keep = |code: &str| opened.borrow_mut().push(format!("keep {code}"));
-        guided(&mut index, &mut typed.as_bytes(), &mut output, &Host { read: &read, keep: &keep }).unwrap();
+        let start = |record: &Record, _: &str| opened.borrow_mut().push(format!("start {}", record.id));
+        let host = Host { start: Some(&start), read: &read, keep: &keep };
+        guided(&mut index, "", &mut typed.as_bytes(), &mut output, &host).unwrap();
         (String::from_utf8(output).unwrap(), opened.into_inner())
     }
 
@@ -396,6 +439,25 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
     }
 
     #[test]
+    fn only_its_own_row_starts_a_tool_and_only_one_that_the_list_allows() {
+        let list = LIST.replace("FIND\t1\n", "FIND\t2\n").replace("show a\n", "show a\tstart=1\n");
+        let (said, opened) = session_on(&list, "computer hot\n1\n1\n2\n3\n0\n");
+        assert_eq!(opened, ["start tool:a", "tool:a"], "{said}");
+        let (said, opened) = session_on(&list, "second\n1\n1\n0\n");
+        assert!(!said.contains("Do it now"), "{said}");
+        assert_eq!(opened, ["tool:b"]);
+    }
+
+    #[test]
+    fn a_broad_word_shows_its_shelf_and_more_words_search() {
+        let list = LIST.replace("My computer\t\t\t", "My computer\t\tlaptop pc\t");
+        let (said, _) = session_on(&list, "Laptop\n0\n");
+        assert!(said.contains("My computer:\n\n1. Cool the computer\n"), "{said}");
+        let (said, _) = session_on(&list, "laptop fourth\n0\n");
+        assert!(!said.contains("My computer:"), "{said}");
+    }
+
+    #[test]
     fn what_was_typed_is_never_read_as_a_place_to_fill() {
         assert_eq!(fill("a {typed} b {found}", "{found}", "x"), "a {found} b x");
     }
@@ -404,7 +466,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
     fn words_search_on_every_screen_and_a_wrong_number_changes_nothing() {
         let (said, opened) = session("computer hot\n9\n1\nlist --all\n0\n");
         assert!(said.contains("not on the screen") && opened.is_empty(), "{said}");
-        assert!(said.contains("Its page: fieldkit cards show a"), "{said}");
+        assert!(!said.contains("fieldkit cards"), "a command to copy: {said}");
         assert!(said.contains("nothing close to “list --all”"), "{said}");
     }
 }

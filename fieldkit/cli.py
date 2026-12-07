@@ -3654,15 +3654,24 @@ def main(argv=None):
         return mod.main(args[1:], prog=f"fieldkit {args[0]}")
     # key=value arguments are accepted after --flags too (2026-10-18: `probe ... --install-dir D file=a=b` was
     # refused as "unrecognized arguments", and the fast CSS loop looked broken); anything else unknown still fails
+    if not args:                                      # a person who typed only `fieldkit`: ask what they want
+        from .desk import finder
+        answered = finder.spoken([])
+        if answered is not None:
+            return answered
     _p = build_parser()
     if args and not args[0].startswith("-"):          # a mistyped verb: one short line and the nearest names, never
         _sub = next(x for x in _p._actions if getattr(x, "dest", None) == "cmd")   # argparse's wall of 200 verbs
         if args[0] not in _sub.choices:
+            from .desk import finder
+            answered = finder.spoken(args)            # "fieldkit my computer is too hot"
+            if answered is not None:
+                return answered
             import difflib
             near = difflib.get_close_matches(args[0], list(_sub.choices), n=4, cutoff=0.5)
             print(f"fieldkit: unknown command '{args[0]}'." + (f" Did you mean: {', '.join(near)}?" if near else ""),
                   file=sys.stderr)
-            print("NEXT: `fieldkit --help` lists every command; `fieldkit network help` shows the Wi-Fi and network "
+            print("NEXT: `fieldkit find WORDS` finds what you want in your own words; `fieldkit --help` lists every command; `fieldkit network help` shows the Wi-Fi and network "
                   "examples.", file=sys.stderr)
             return 2
     a, extra = _p.parse_known_args(argv)

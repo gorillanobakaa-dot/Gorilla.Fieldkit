@@ -279,7 +279,7 @@ def _main(argv, run):
     if not argv:
         from . import front
         print("\n".join(front.menu(aliases)))
-        return 0
+        return front.ask()
     if argv[0] in ("-h", "--help", "list", "--all"):
         if argv[:1] in (["-h"], ["--help"]):
             print(__doc__.split("\n\n")[1] + "\n")          # the usage lines: NAME, --show, --json
@@ -295,10 +295,17 @@ def _main(argv, run):
     name, rest = argv[0], argv[1:]
     show = "--show" in rest
     rest = [r for r in rest if r != "--show"]
+    from .desk import finder
+    # `fk find` looks for files. A sentence after it is no file: "fk find my computer is too hot".
+    sentence = name == "find" and len(rest) > 2 and not any(Path(r).exists() or set(r) & set("*?/\\") for r in rest)
+    if name not in aliases or sentence:
+        answered = None if show else finder.spoken(rest if sentence else [name, *rest])
+        if answered is not None:
+            return answered
     if name not in aliases:
         near = difflib.get_close_matches(name, list(aliases), n=3, cutoff=0.5)
         print(f"fk: no short name '{name}'." + (f" Did you mean: {', '.join(near)}?" if near else "") +
-              " (fk alone lists them all)")
+              " (fk alone lists them all; fk ask WORDS finds it in your own words)")
         return 2
     words, missing = expand(aliases[name], rest, defaults)
     full = "fieldkit " + shlex.join(words)

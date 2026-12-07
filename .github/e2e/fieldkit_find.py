@@ -57,9 +57,27 @@ assert "fieldkit cards show lmstudio-log" in find("--show", "tool:lmstudio-log")
 assert ids("bake", "a", "chocolate", "cake", "tomorrow") == [], ids("bake", "a", "chocolate", "cake", "tomorrow")
 guided = find(typed="my computer gets too hot\n1\n1\n0\n")
 assert "What do you want to do?" in guided and "1. My computer gets too hot" in guided, guided
-assert "Its page: fieldkit cards show thermal-monitor" in guided and "Type:  " in guided, guided
+assert "1. Do it now\n2. Read how to use it" in guided and "fieldkit cards show" not in guided, guided
 shelf = find(typed="1\n2\n1\n0\n")                # numbers only: things I can do, My computer, the first one
-assert "2. My computer" in shelf and "Its page: fieldkit cards show hog" in shelf, shelf
+assert "2. My computer" in shelf and "1. Do it now" in shelf and "fieldkit cards show" not in shelf, shelf
+assert "Which" not in find(typed="LLM\n0\n") and "AI models on this computer:" in find(typed="LLM\n0\n")
+# Started from its screen: the question, the answer, and no change without a person who writes yes.
+with tempfile.TemporaryDirectory() as home:
+    note = Path(home) / "a note.txt"
+    note.write_text("keep me", encoding="utf-8")
+    if shutil.which("gorilla-size"):
+        said = find("--start", "tool:gorilla-size-recycle", typed=f"{note}\nyes\n")
+        assert "Nothing was changed." in said and note.is_file(), said
+    assert "Which folder?" in find("--start", "tool:privacy-scan", typed=f"{home}\n")
+# The same at a real terminal, with no command but the sentence: found, started, answered, left.
+sys.path.insert(0, str(Path(__file__).parent))
+import at_terminal  # noqa: E402
+seen = at_terminal.screen([sys.executable, "-m", "fieldkit", "my", "computer", "is", "slow"], "1\n1\n0\n")
+assert "1. My computer is slow" in seen and "1. Do it now" in seen and "These programs use the most now" in seen, seen
+seen = at_terminal.screen([sys.executable, "-m", "fieldkit"], "0\n")
+assert "What do you want to do?" in seen, seen
+seen = at_terminal.screen([sys.executable, "-m", "fieldkit.aliases"], "my computer is slow\n0\n")
+assert "1. Find what I can do" in seen and "1. My computer is slow" in seen, seen
 # Everyday sentences: nearly all of those the words were written for, and most of those they were not.
 import yaml  # noqa: E402
 os.environ["FIELDKIT_LANG"] = "en"

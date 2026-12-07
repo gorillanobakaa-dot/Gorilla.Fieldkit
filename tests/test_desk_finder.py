@@ -125,6 +125,7 @@ def test_not_built_says_how_to_build(monkeypatch, capsys):
 
 def test_words_reach_the_program_as_words(monkeypatch, tmp_path):
     seen = []
+    monkeypatch.setattr(finder.findstart, "person", lambda: False)
     monkeypatch.setattr(finder, "find_binary", lambda: tmp_path / "f")
     monkeypatch.setattr(finder.findlist, "fresh", lambda out: tmp_path / "l.tsv")
     monkeypatch.setattr(finder.fkproc, "call", lambda cmd, **kw: seen.append(cmd[3:]) or 0)
@@ -132,6 +133,8 @@ def test_words_reach_the_program_as_words(monkeypatch, tmp_path):
         assert finder.main(argv) == 0
     assert seen[0][:2] == ["--python", finder.sys.executable] and seen[0][2] == "--lang" and len(seen[0]) == 6
     assert [s[6:] for s in seen[1:]] == [["--words", "list", "--all"], ["--compact", "a", "b"], ["--inspect", "tool:a"], ["--words", "--json"]]
+    monkeypatch.setattr(finder.findstart, "person", lambda: True)          # goes on by number instead of copying a command
+    assert finder.main(["a", "b"]) == 0 and seen[-1][6:] == ["--guided", "a", "b"]
 
 
 def test_every_language_says_everything_and_names_only_what_exists(monkeypatch):
@@ -213,3 +216,62 @@ def test_opencode_is_given_only_reviewed_tools_and_no_shelves(tmp_path):
     assert any(r[1] == "build-recipe" for r in kept.values())
     assert finder.carry(opencode=str(tmp_path))["ok"] is False
     assert finder.carry()["ok"] is False
+
+
+def test_a_sentence_after_fieldkit_or_fk_is_searched_for_a_person_only(monkeypatch, capsys, tmp_path):
+    from fieldkit import aliases, cli
+    asked = []
+    here = [True]
+    monkeypatch.setattr(finder, "find_binary", lambda: tmp_path / "f")
+    monkeypatch.setattr(finder.findstart, "person", lambda: here[0])
+    monkeypatch.setattr(finder, "main", lambda argv: asked.append(argv) or 0)
+    assert cli.main(["my", "computer", "is", "hot"]) == 0 and cli.main([]) == 0
+    assert aliases.main(["calculatorul", "e", "cald"]) == 0 and aliases.main(["find", "my", "lost", "thing"]) == 0
+    assert asked == [["--", "my", "computer", "is", "hot"], [], ["--", "calculatorul", "e", "cald"], ["--", "my", "lost", "thing"]]
+    here[0] = False                                          # a script or an agent still gets the error and its code
+    assert cli.main(["my", "computer", "is", "hot"]) == 2 and aliases.main(["calculatorul"]) == 2
+    assert len(asked) == 4 and "fieldkit find WORDS" in capsys.readouterr().err
+
+
+def test_a_change_needs_a_person_who_writes_yes(monkeypatch, tmp_path, capsys):
+    from fieldkit import agent
+    note = tmp_path / "a note.txt"
+    note.write_text("x", encoding="utf-8")
+    ran = []
+    monkeypatch.setattr(agent, "_find_card", lambda name: {"id": name, "entry": ["x", "--json"], "safety": "reversible", "modes": {"preview": ["+", "--plan"]}})
+    monkeypatch.setattr(agent, "run", lambda name, inputs, mode="apply", approve=False, cards=None: ran.append((mode, approve, inputs, cards[0]["entry"])) or {"ok": True, "output": "text"})
+
+    def go(*typed, person=True):
+        typed = iter(typed)
+        return finder.findstart.start("tool:gorilla-size-recycle", "ro", ask=lambda question: next(typed), at_keyboard=lambda: person)
+    for typed in (("",), (f'"{note}"', ""), (str(note), "yes"), (str(note), "nu")):
+        assert go(*typed) == 0
+    assert go(str(note), "da", person=False) == 0 and ran == []
+    assert go("no such file", str(note), " DA ") == 0
+    assert ran == [("apply", True, {"paths": str(note)}, ["x"])]
+    said = capsys.readouterr().out
+    assert "Nu s-a schimbat nimic." in said and "Nu găsesc" in said and "Gata." in said
+
+
+def test_only_what_is_declared_can_be_started_and_it_only_looks_or_has_a_preview(capsys):
+    from fieldkit import agent
+    assert finder.findstart.start("tool:ship") == 3 and finder.findstart.start("command:ship push") == 3
+    words = finder.findstart.SAY
+    for code, doc in findlist.languages().items():
+        assert words.keys() <= doc["say"].keys(), code
+    for name, how in finder.findstart.starts().items():
+        card = agent._find_card(name)
+        inputs = {i["name"] for i in card.get("inputs") or []}
+        assert {*(how.get("inputs") or {}), *(how.get("ask") or {})} <= inputs, name
+        assert set((how.get("ask") or {}).values()) <= words.keys(), name
+        # "reversible" without system effects is what agent.run starts without an approval: these look things up.
+        safe = card["safety"] == "read-only" or how.get("looks") or how.get("answer") or (card.get("modes") or {}).get("preview")
+        assert safe or name in {"update-check", "web-search", "web-fetch", "orchestrate-load"}, name
+
+
+def test_the_heat_is_said_in_one_plain_sentence(monkeypatch, capsys):
+    from fieldkit import admission
+    for degrees, want in ((50.4, "The processor is at 50 degrees. That is normal."), (91, "That is hot."), (None, "It did not work.")):
+        monkeypatch.setattr(admission, "temperature", lambda d=degrees: d)
+        finder.findstart.start("tool:thermal-monitor")
+        assert want in capsys.readouterr().out

@@ -48,6 +48,16 @@ def _is_shim(a) -> bool:
     return bool(exe) and os.path.exists(os.path.splitext(exe)[0] + ".shim")
 
 
+def _same(stream, ours) -> bool:
+    """`stream` writes where our own one does."""
+    if stream is None or ours is None:
+        return False
+    try:
+        return stream is ours or stream.fileno() == ours.fileno()
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
 def _prepare(kw: dict, args=()) -> dict:
     """kw plus the no-console flags on Windows; unchanged elsewhere or when the streams are inherited."""
     if sys.platform != "win32":
@@ -60,7 +70,8 @@ def _prepare(kw: dict, args=()) -> dict:
         return kw
     # Our own streams, handed on while a person's console is open (`fk inbox` in Windows PowerShell, 2026-12-01): a
     # detached child has no console, so a console handle is dead in it and every line it prints is lost.
-    if out is not None and out is sys.__stdout__ and err is sys.__stderr__ and _has_console():
+    # Also when the pager wrapped them: `fieldkit find` showed an empty screen in every Windows terminal (2026-12-07).
+    if _same(out, sys.__stdout__) and _same(err, sys.__stderr__) and _has_console():
         return kw
     kw = dict(kw)
     kw["creationflags"] = flags | (CREATE_NO_WINDOW if _needs_console(args, kw) else DETACHED_PROCESS)
