@@ -420,8 +420,12 @@ fn local_git(c: &Ctx) -> Out {
             shown.push(crate::repo_json(&state));
         }
         if !logs.is_empty() {
+            // The same file in two checkouts is one name and two files.
+            let files = logs.len();
+            logs.sort();
+            logs.dedup();
             let named: Vec<&str> = logs.iter().take(5).map(String::as_str).collect();
-            let what = format!("tool logs and test data that are not in a commit: {} ({})", logs.len(), named.join(", "));
+            let what = format!("tool logs and test data that are not in a commit: {files} ({})", named.join(", "));
             findings.push(finding("tool-logs", 3, name, &what, path));
         }
         let root = Path::new(path);
