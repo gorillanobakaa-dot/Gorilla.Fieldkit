@@ -1,0 +1,145 @@
+//! What is not somebody's unfinished work (found by the pilot of 2026-12-07). Whatever is left out is counted and
+//! named in the report with its reason: nothing disappears unseen. Folder names are matched whole.
+
+use std::collections::BTreeMap;
+
+use crate::js;
+
+fn parts(path: &str) -> Vec<String> {
+    path.replace('\\', "/").split('/').filter(|p| !p.is_empty()).map(str::to_lowercase).collect()
+}
+
+/// Why a document is not a plan. `path` is seen from the folder that is audited.
+pub fn not_a_plan(path: &str) -> Option<&'static str> {
+    const THIRD: &[&str] = &["vendor", "third_party", "third-party", "thirdparty", "node_modules", "site-packages"];
+    let parts = parts(path);
+    let (name, folders) = parts.split_last()?;
+    if folders.iter().any(|f| THIRD.contains(&f.as_str())) {
+        return Some("it is a document of third-party code");
+    }
+    if folders.iter().any(|f| f == "rule_docs") {
+        return Some("it is the text of review rules");
+    }
+    let stem = name.split('.').next().unwrap_or("");
+    ["changelog", "changes", "history"].contains(&stem).then_some("it is a changelog")
+}
+
+/// Why a repository that was only found (not named with --repo) is not a project.
+pub fn not_a_project(path: &str) -> Option<&'static str> {
+    let parts = parts(path);
+    if parts.iter().any(|p| ["dist", "build", "target", "out"].contains(&p.as_str())) {
+        return Some("it is a build copy");
+    }
+    parts.iter().any(|p| ["e2e", "testdata", "fixtures"].contains(&p.as_str())).then_some("it is test data")
+}
+
+/// A changed file that a tool writes by itself, or test data: shown together and lower, never dropped.
+pub fn is_log(path: &str) -> bool {
+    let parts = parts(path);
+    let Some((name, folders)) = parts.split_last() else { return false };
+    let under = |names: &[&str]| folders.iter().any(|f| names.contains(&f.as_str()));
+    name.ends_with(".log")
+        || (under(&["state", "logs"]) && (name.ends_with(".jsonl") || name.ends_with(".lock")))
+        || under(&["testdata", "fixtures"])
+}
+
+/// A reference in a plan as a name of code. None: a commit ID or a wildcard, which no file can contain as written.
+pub fn code_ref(text: &str) -> Option<String> {
+    let hex = (7..=40).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_hexdigit()) && text.bytes().any(|b| b.is_ascii_digit());
+    if hex || text.contains('*') {
+        return None;
+    }
+    // `file.go:185` names the file.
+    let name = match text.rsplit_once(':') {
+        Some((name, line)) if !name.is_empty() && !line.is_empty() && line.bytes().all(|b| b.is_ascii_digit()) => name,
+        _ => text,
+    };
+    Some(name.to_string())
+}
+
+/// Whether a plan line asks for something. A line that only describes is not missing code.
+pub fn asks(line: &str) -> bool {
+    const MODAL: &[&str] = &[" must ", " should ", " shall ", " needs to ", " need to ", " has to ", " trebuie "];
+    const VERBS: &[&str] = &[
+        "add", "create", "write", "wrote", "implement", "build", "make", "fix", "remove", "delete", "replace", "support",
+        "update", "wire", "register", "expose", "move", "rename", "check", "refuse", "show", "return", "read", "save",
+        "record", "test", "install", "ship", "use", "run", "keep", "stop", "print", "detect", "adaugă", "adauga",
+        "implementează", "implementeaza", "creează", "creeaza", "repară", "repara", "scrie", "șterge", "sterge", "mută", "muta",
+    ];
+    let low = line.to_lowercase().replace(['*', '`', '_'], "");
+    let body = low.trim().trim_start_matches(|c: char| c == '-' || c == '+' || c == '.' || c == ')' || c.is_ascii_digit()).trim_start();
+    if body.starts_with("[ ]") || body.starts_with("[x]") || MODAL.iter().any(|m| format!(" {body} ").contains(m)) {
+        return true;
+    }
+    let starts = |text: &str| text.split(|c: char| !c.is_alphabetic()).next().is_some_and(|w| VERBS.contains(&w));
+    starts(body) || body.split_once(": ").is_some_and(|(_, after)| starts(after.trim_start()))
+}
+
+/// What a stage left out: reason -> what.
+#[derive(Default)]
+pub struct LeftOut(BTreeMap<String, Vec<String>>);
+
+impl LeftOut {
+    pub fn add(&mut self, why: &str, what: &str) {
+        self.0.entry(why.to_string()).or_default().push(what.to_string());
+    }
+
+    /// A list for the stage's data; at most 20 are named, all are counted.
+    pub fn json(&self) -> String {
+        let rows: Vec<String> = self.0.iter().map(|(why, what)| {
+            let named: Vec<String> = what.iter().take(20).map(|w| js(w)).collect();
+            format!("{{\"why\":{},\"count\":{},\"named\":[{}]}}", js(why), what.len(), named.join(","))
+        }).collect();
+        format!("[{}]", rows.join(","))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn third_party_and_changelogs_are_not_plans_but_our_plan_is() {
+        for path in ["tools/x/vendor/libc/README.md", "a/CHANGELOG.md", "toolkit/rule_docs/rust.md", "HISTORY.txt"] {
+            assert!(not_a_plan(path).is_some(), "{path}");
+        }
+        for path in ["plans/release-plan.md", "docs/vendor.md", "docs/changes-to-make.md", "SECURITY.md"] {
+            assert!(not_a_plan(path).is_none(), "{path}");
+        }
+    }
+
+    #[test]
+    fn build_copies_and_test_data_are_not_projects_but_a_project_is() {
+        for path in ["dist/git-1/source-1", "x.Builds/e2e/run2/sample", "a/target/y", "tests/fixtures/repo"] {
+            assert!(not_a_project(path).is_some(), "{path}");
+        }
+        for path in ["Documents/Gorilla.firefox", "Documents/distribution", "Documents/builder", "work/samples-library"] {
+            assert!(not_a_project(path).is_none(), "{path}");
+        }
+    }
+
+    #[test]
+    fn logs_are_told_apart_from_work() {
+        for path in ["state/ship-commit/attempts.jsonl", "state/releasegate/slot-0.lock", "run.log", "x/testdata/a.json"] {
+            assert!(is_log(path), "{path}");
+        }
+        for path in ["config/versions.lock.json", "state/artifacts.json", "Cargo.lock", "src/log.rs", "data/events.jsonl"] {
+            assert!(!is_log(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn commit_ids_wildcards_and_descriptions_are_not_missing_code() {
+        assert_eq!((code_ref("af1de5e"), code_ref("HW_*")), (None, None));
+        assert_eq!(code_ref("coder.go:185").as_deref(), Some("coder.go"));
+        for name in ["refs_present", "cafebab", "deadbeef_name", "std::fs"] {
+            assert_eq!(code_ref(name).as_deref(), Some(name), "{name}");
+        }
+        for line in ["- [ ] add `x` to the router", "**In `coder.go:185`**: Add a Windows branch", "- the tool must read `x.toml`", "2. Implement `foo`"] {
+            assert!(asks(line), "{line}");
+        }
+        for line in ["- We audited our code (`internal/`) in", "- Runtime introspection in a hot path: `exist`", "- **Status** Proposed implementation"] {
+            assert!(!asks(line), "{line}");
+        }
+    }
+}

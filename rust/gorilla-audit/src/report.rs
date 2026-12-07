@@ -14,6 +14,7 @@ fn step(rule: &str) -> &'static str {
         "conflict" => "Open the files with a conflict, choose what stays, then commit.",
         "unfinished-operation" => "Finish the merge, rebase or cherry-pick, or abort it.",
         "uncommitted" => "Look at the changes and commit them on a branch.",
+        "tool-logs" => "Look once: commit what is work, and put the rest in .gitignore.",
         "untracked" => "Add the files to Git, or to .gitignore if they are not work.",
         "commit-without-branch" => "Make a branch at this commit, or Git can delete it later.",
         "stash" => "Look at the stash and put it on a branch if it is still needed.",
@@ -101,6 +102,7 @@ fn human(stages: &[Json], findings: &[Json]) -> String {
             s += &format!("- {people} lines in the plans name no code, so a person must check them (requirements.ndjson).\n");
         }
     }
+    s += &left_out_section(stages);
     s
 }
 
@@ -126,6 +128,7 @@ fn technical(stages: &[Json], findings: &[Json]) -> String {
     if let Json::Obj(counts) = stages[6].at("data.counts") {
         s.extend(counts.iter().map(|(status, n)| format!("- {status}: {}\n", n.dump())));
     }
+    s += &left_out_section(stages);
     s += "\n## Findings\n\n| ID | Priority | Rule | Project | What | Evidence |\n|-|-|-|-|-|-|\n";
     for f in findings {
         let cell = |k: &str| plain(f.get(k).s());
@@ -137,6 +140,26 @@ fn technical(stages: &[Json], findings: &[Json]) -> String {
 }
 
 type Write = dyn Fn(&Path, &str) -> Result<(), String>;
+
+/// Everything a stage left out, with its reason: (count, why, the first names).
+fn left_out(stages: &[Json]) -> Vec<(String, String, Vec<String>)> {
+    let rows = stages.iter().flat_map(|s| s.at("data.left_out").arr());
+    rows.map(|r| (r.get("count").dump(), r.get("why").s().to_string(), r.get("named").arr().iter().map(|n| n.s().to_string()).collect())).collect()
+}
+
+fn left_out_section(stages: &[Json]) -> String {
+    let rows = left_out(stages);
+    if rows.is_empty() {
+        return String::new();
+    }
+    let mut s = String::from("\n## Left out\n\n");
+    for (count, why, named) in rows {
+        let first: Vec<String> = named.iter().take(3).map(|n| plain(n)).collect();
+        s += &format!("- {count} left out, because {why}. For example: {}\n", first.join("; "));
+    }
+    s += "\nThe stage records name up to 20 of each.\n";
+    s
+}
 
 /// Writes every file of the run and gives back their names and digests. `before`: the 13 stages before the report.
 pub fn write_all(dir: &Path, before: &[Json], write: &Write) -> Result<Vec<(String, String)>, String> {
