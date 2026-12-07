@@ -46,7 +46,7 @@ say:
   reads: "Doar citește."
   changes: "Poate schimba lucruri pe acest calculator."
   english: "Explicațiile de mai jos sunt în engleză."
-menu: {can: "Găsește ce pot face", first: "Scrie ce vrei, sau 1. Enter: ieșire."}
+menu: {can: "Găsește ce pot face", first: "Scrie ce vrei, sau 1. Enter: ieșire.", names: "Arată numele scurte ale comenzilor", pick: "Scrie ce vrei sau alege un număr. Enter: ieșire."}
 topics:
   "Files and documents": "Fișiere și documente"
   "My computer": "Calculatorul meu"

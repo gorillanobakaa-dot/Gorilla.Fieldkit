@@ -128,3 +128,20 @@ def test_every_command_has_a_line_to_say():
     aliases = _all()
     said = {A.key(e["run"]) for e in aliases.values() if e.get("does")}
     assert not [c for c in A.commands(_tree()) if c not in said]
+
+
+def test_a_person_s_first_screen_is_find_and_fits_one_screen(monkeypatch, capsys):
+    from fieldkit.desk import finder, findstart
+    monkeypatch.setattr(findstart, "person", lambda: True)
+    monkeypatch.setattr(finder, "find_binary", lambda: "there")
+    monkeypatch.setattr(finder, "language", lambda: "en")
+    asked, ran = [], []
+    monkeypatch.setattr(finder, "main", lambda argv: ran.append(argv) or 0)
+    for typed in ("1", "my computer is slow", "0"):
+        monkeypatch.setattr("builtins.input", lambda text, typed=typed: asked.append(text) or typed)
+        assert A.main([]) == 0
+    assert ran == [[], ["--", "my", "computer", "is", "slow"]]
+    assert "1. Find what I can do" in asked[0] and len(asked[0].splitlines()) <= 8
+    assert "SEND WORK" not in capsys.readouterr().out
+    monkeypatch.setattr("builtins.input", lambda text: "2")
+    assert A.main([]) == 0 and "SEND WORK TO GITHUB" in capsys.readouterr().out

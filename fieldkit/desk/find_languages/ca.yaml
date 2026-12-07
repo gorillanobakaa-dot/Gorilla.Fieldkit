@@ -46,7 +46,7 @@ say:
   reads: "Només llegeix."
   changes: "Pot canviar coses en aquest ordinador."
   english: "Les explicacions de sota són en anglès."
-menu: {can: "Troba què puc fer", first: "Escriu què vols, o 1. Retorn: surt."}
+menu: {can: "Troba què puc fer", first: "Escriu què vols, o 1. Retorn: surt.", names: "Mostra els noms curts de les ordres", pick: "Escriu què vols o tria un número. Retorn: surt."}
 topics:
   "Files and documents": "Fitxers i documents"
   "My computer": "El meu ordinador"
