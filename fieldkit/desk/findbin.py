@@ -1,0 +1,111 @@
+"""The ready-made fieldkit-find programs that come with Fieldkit (find_bin/), for a computer without Rust.
+
+.github/workflows/find-binaries.yml builds them; `fieldkit emerge run fieldkit-find-packaged --var run=ID` brings them
+here and writes find_bin/manifest.json: the fingerprint of the Rust sources they were built from and a SHA-256 of each.
+A program is used only when both still match, and tests/test_desk_findbin.py fails when the sources changed."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+from fieldkit import proc as fkproc
+
+ROOT = Path(__file__).resolve().parents[2]
+CRATE = "rust/fieldkit-find"
+FOLDER = Path(__file__).with_name("find_bin")
+EXE = "fieldkit-find.exe" if sys.platform == "win32" else "fieldkit-find"
+PROGRAMS = ("windows-x64/fieldkit-find.exe", "linux-x64/fieldkit-find", "macos-x64/fieldkit-find",
+            "macos-arm64/fieldkit-find")
+
+def fingerprint(root: Path = ROOT) -> str:
+    """One SHA-256 over what the program is built from; line endings do not count."""
+    crate = Path(root) / CRATE
+    out = hashlib.sha256()
+    for path in [crate / "Cargo.toml", crate / "Cargo.lock", *sorted((crate / "src").rglob("*.rs"))]:
+        out.update(path.relative_to(crate).as_posix().encode() + b"\0")
+        out.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return out.hexdigest()
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+def here(system: str = "", machine: str = "") -> str:
+    """The program for this computer, or "" when none is made for it. Windows on ARM runs the x64 one."""
+    system, machine = system or sys.platform, (machine or platform.machine()).lower()
+    x64, arm = machine in ("amd64", "x86_64"), machine in ("arm64", "aarch64")
+    if system == "win32" and (x64 or arm):
+        return PROGRAMS[0]
+    if system.startswith("linux") and x64:
+        return PROGRAMS[1]
+    if system == "darwin" and (x64 or arm):
+        return PROGRAMS[2] if x64 else PROGRAMS[3]
+    return ""
+
+def manifest(folder: Path = FOLDER) -> dict:
+    try:
+        return json.loads((Path(folder) / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+def packaged(folder: Path = FOLDER, root: Path = ROOT, name: str | None = None) -> tuple[Path | None, str]:
+    """(the program for this computer, "") when its hash and its sources match, else (None, why not)."""
+    name = here() if name is None else name
+    if not name:
+        return None, "no ready program is made for this kind of computer"
+    known, path = manifest(folder), Path(folder) / name
+    if name not in (known.get("files") or {}) or not path.is_file():
+        return None, "no ready program came with this copy of Fieldkit"
+    if sha256(path) != known["files"][name]:
+        return None, f"the ready program is damaged or was changed ({path}); download Fieldkit again"
+    if known.get("source") != fingerprint(root):
+        return None, "the ready program was built from other sources than this copy has"
+    if sys.platform != "win32" and not os.access(path, os.X_OK):
+        try:                                                  # some unzip tools drop the permission to run
+            path.chmod(path.stat().st_mode | 0o755)
+        except OSError:
+            return None, f"this computer may not run {path}: chmod +x it"
+    return path, ""
+
+def store(downloaded: Path, folder: Path = FOLDER, root: Path = ROOT, run: str = "") -> dict:
+    """Copy the four programs out of the downloaded artifacts (one folder per name) and write the manifest."""
+    missing = [name for name in PROGRAMS if not (Path(downloaded) / name).is_file()]
+    if missing:
+        return {"ok": False, "detail": f"missing in the download: {', '.join(missing)}"}
+    files = {}
+    for name in PROGRAMS:
+        to = Path(folder) / name
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(Path(downloaded) / name, to)
+        files[name] = sha256(to)
+    (Path(folder) / "manifest.json").write_text(
+        json.dumps({"source": fingerprint(root), "built_by": run, "files": files}, indent=1) + "\n",
+        encoding="utf-8", newline="\n")
+    return {"ok": True, "detail": ", ".join(f"{n} {(Path(folder) / n).stat().st_size} bytes" for n in PROGRAMS)}
+
+def fetch(ctx=None, run: str = "", src: str = "") -> dict:
+    """Emerge stage: take the programs of one successful find-binaries run whose sources are this checkout's."""
+    root = Path(src or ROOT)
+    if not run.isdigit():
+        return {"ok": False, "detail": "name the run: --var run=ID (gh run list --workflow find-binaries.yml)"}
+    seen = fkproc.run(["gh", "run", "view", run, "--json", "conclusion,headSha,workflowName,url"], cwd=root,
+                      capture_output=True, text=True, encoding="utf-8", timeout=120)
+    if seen.returncode != 0:
+        return {"ok": False, "detail": seen.stderr.strip()[-300:]}
+    about = json.loads(seen.stdout)
+    if about["workflowName"] != "find-binaries" or about["conclusion"] != "success":
+        return {"ok": False, "detail": f"not a successful find-binaries run: {about['url']}"}
+    same = fkproc.run(["git", "diff", "--quiet", about["headSha"], "--", CRATE], cwd=root, timeout=60)
+    if same.returncode != 0:
+        return {"ok": False, "detail": f"that run was built from other sources than these ({about['headSha'][:10]})"}
+    with tempfile.TemporaryDirectory(prefix="find-bin-") as folder:
+        got = fkproc.run(["gh", "run", "download", run, "--dir", folder], cwd=root, capture_output=True, text=True,
+                         encoding="utf-8", timeout=600)
+        if got.returncode != 0:
+            return {"ok": False, "detail": got.stderr.strip()[-300:]}
+        return store(Path(folder), root / "fieldkit" / "desk" / "find_bin", root, about["url"])

@@ -1,0 +1,51 @@
+"""The ready-made search programs that come with Fieldkit (fieldkit/desk/findbin.py)."""
+from fieldkit.desk import findbin
+
+
+def test_the_programs_that_come_with_fieldkit_are_there_and_built_from_these_sources():
+    known = findbin.manifest()
+    assert known.get("source") == findbin.fingerprint(), (
+        "rust/fieldkit-find changed: take new programs from the find-binaries run of this branch with "
+        "`fieldkit emerge run fieldkit-find-packaged --var run=ID`")
+    assert sorted(known["files"]) == sorted(findbin.PROGRAMS)
+    for name, digest in known["files"].items():
+        assert findbin.sha256(findbin.FOLDER / name) == digest, name
+
+
+def _copy(tmp_path):
+    crate = tmp_path / findbin.CRATE
+    (crate / "src").mkdir(parents=True)
+    (crate / "Cargo.toml").write_text("[package]\n")
+    (crate / "Cargo.lock").write_text("")
+    (crate / "src" / "main.rs").write_bytes(b"fn main() {}\n")
+    got = tmp_path / "got"
+    for name in findbin.PROGRAMS:
+        (got / name).parent.mkdir(parents=True)
+        (got / name).write_bytes(name.encode())
+    folder = tmp_path / "find_bin"
+    assert findbin.store(got, folder, tmp_path)["ok"]
+    return folder
+
+
+def test_a_changed_program_or_changed_sources_are_not_used(tmp_path):
+    folder, name = _copy(tmp_path), findbin.PROGRAMS[1]
+    assert findbin.packaged(folder, tmp_path, name) == (folder / name, "")
+    source = tmp_path / findbin.CRATE / "src" / "main.rs"
+    source.write_bytes(b"fn main() {}\r\n")                                    # line endings do not count
+    assert findbin.packaged(folder, tmp_path, name)[0] == folder / name
+    source.write_bytes(b"fn main() { }\n")
+    assert findbin.packaged(folder, tmp_path, name)[0] is None
+    source.write_bytes(b"fn main() {}\n")
+    (folder / name).write_bytes(b"something else")
+    path, why = findbin.packaged(folder, tmp_path, name)
+    assert path is None and "damaged" in why
+
+
+def test_one_program_for_each_kind_of_computer(tmp_path):
+    assert findbin.here("win32", "AMD64") == "windows-x64/fieldkit-find.exe"
+    assert findbin.here("linux", "x86_64") == "linux-x64/fieldkit-find"
+    assert findbin.here("darwin", "x86_64") == "macos-x64/fieldkit-find"
+    assert findbin.here("darwin", "arm64") == "macos-arm64/fieldkit-find"
+    assert findbin.here("linux", "armv7l") == ""
+    assert findbin.store(tmp_path, tmp_path / "to", tmp_path)["ok"] is False
+    assert findbin.manifest(tmp_path / "absent") == {}

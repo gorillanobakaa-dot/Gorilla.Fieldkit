@@ -11,3 +11,5 @@ docs/groups.yaml merge=fieldkit-generated
 launchers/*.cmd text eol=crlf
 launchers/*.sh text eol=lf
 launchers/*.command text eol=lf
+# the ready-made search programs (fieldkit/desk/findbin.py)
+fieldkit/desk/find_bin/*/* binary
