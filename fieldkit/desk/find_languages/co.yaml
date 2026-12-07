@@ -48,7 +48,8 @@ say:
   english: E spiegazioni quì sottu sò in inglese.
 menu:
   can: Truvà ciò ch'o possu fà
-  first: 'Scrivite ciò chì vulete, o 1. Entrata: sorte.'
+  names: "Vede i nomi corti di i cumandi"
+  pick: "Scrivite ciò chì vulete o sceglite un numeru. Entrata: sorte."
 topics:
   Files and documents: Schedarii è ducumenti
   My computer: U mo urdinatore

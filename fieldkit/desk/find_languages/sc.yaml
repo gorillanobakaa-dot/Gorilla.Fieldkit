@@ -48,7 +48,8 @@ say:
   english: Sas ispiegatziones inoghe suta sunt in inglesu.
 menu:
   can: Agatare ite potzo fàghere
-  first: 'Iscrie ite boles, o 1. Intro: essire.'
+  names: "Bìdere sos nùmenes curtzos de sos cumandos"
+  pick: "Iscrie ite boles o sèbera unu nùmeru. Intro: essire."
 topics:
   Files and documents: Archìvios e documentos
   My computer: Su computer meu

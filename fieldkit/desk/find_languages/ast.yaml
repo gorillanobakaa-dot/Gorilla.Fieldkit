@@ -48,7 +48,8 @@ say:
   english: Les esplicaciones d'abaxo tán n'inglés.
 menu:
   can: Atopar lo que puedo facer
-  first: 'Escribi lo que quies, o 1. Intro: colar.'
+  names: "Ver los nomes curtios de les órdenes"
+  pick: "Escribi lo que quies o escueyi un númberu. Intro: colar."
 topics:
   Files and documents: Ficheros y documentos
   My computer: El mio ordenador

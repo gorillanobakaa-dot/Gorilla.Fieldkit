@@ -48,7 +48,8 @@ say:
   english: As explicacions d'abaixo son en anglés.
 menu:
   can: Trobar lo que puedo fer
-  first: 'Escribe lo que quiers, u 1. Intro: salir.'
+  names: "Veyer os nombres curtos d'as ordes"
+  pick: "Escribe lo que quiers u tría un numero. Intro: salir."
 topics:
   Files and documents: Fichers y documentos
   My computer: O mío ordinador

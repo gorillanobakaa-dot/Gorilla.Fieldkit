@@ -48,7 +48,8 @@ say:
   english: Las explicaziuns sutvart èn en englais.
 menu:
   can: Chattar tge che jau poss far
-  first: 'Scrivai tge che Vus vulais, u 1. Enter: bandunar.'
+  names: "Mussar ils nums curts dals cumonds"
+  pick: "Scrivai tge che Vus vulais u tscherni in numer. Enter: bandunar."
 topics:
   Files and documents: Datotecas e documents
   My computer: Mes computer

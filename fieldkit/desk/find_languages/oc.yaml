@@ -48,7 +48,8 @@ say:
   english: Las explicacions çaijós son en anglés.
 menu:
   can: Trobar çò que pòdi far
-  first: 'Escrivètz çò que voletz, o 1. Entrada: sortir.'
+  names: "Veire los noms corts de las comandas"
+  pick: "Escrivètz çò que voletz o causissètz un numèro. Entrada: sortir."
 topics:
   Files and documents: Fichièrs e documents
   My computer: Mon ordinador

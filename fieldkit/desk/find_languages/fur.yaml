@@ -48,7 +48,8 @@ say:
   english: Lis spiegazions chi sot a son par inglês.
 menu:
   can: Cjatâ ce che o pues fâ
-  first: 'Scrîf ce che tu vuelis, o 1. Invie: jessî.'
+  names: "Viodi i nons curts dai comants"
+  pick: "Scrîf ce che tu vuelis o sielç un numar. Invie: jessî."
 topics:
   Files and documents: Files e documents
   My computer: Il gno computer
