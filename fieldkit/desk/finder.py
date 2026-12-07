@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 from fieldkit import proc as fkproc
-from fieldkit.desk import findlist, findstart
+from fieldkit.desk import findbin, findlist, findstart
 
 EXE = "fieldkit-find.exe" if sys.platform == "win32" else "fieldkit-find"
 HELP = """fieldkit find                 asks what you want to do, in your own words
@@ -71,20 +71,26 @@ def complete(words: list[str]) -> list[str]:
 
 
 def find_binary() -> Path | None:
-    """This checkout's own build first: it belongs to this list's format."""
+    """This checkout's own build first, then the ready program that came with it (findbin: hash and sources checked),
+    then one installed on this computer."""
     built = findlist.ROOT / "rust" / "fieldkit-find" / "target" / "release" / EXE
     if built.is_file():
         return built
+    ready = findbin.packaged()[0]
+    if ready:
+        return ready
     hit = shutil.which("fieldkit-find")
     if hit:
         return Path(hit)
     installed = home() / "bin" / EXE if sys.platform == "win32" else Path.home() / ".local" / "bin" / EXE
     return installed if installed.is_file() else None
 
-
 def install(ctx=None) -> dict:
     """Copy this checkout's build to the folder every checkout looks in. The last stage of the emerge recipe."""
     built = findlist.ROOT / "rust" / "fieldkit-find" / "target" / "release" / EXE
+    built = built if built.is_file() else findbin.packaged()[0]
+    if built is None:
+        return {"ok": False, "detail": findbin.packaged()[1]}
     folder = home() / "bin" if sys.platform == "win32" else Path.home() / ".local" / "bin"
     folder.mkdir(parents=True, exist_ok=True)
     new = folder / (EXE + ".fieldkit-new")
@@ -209,7 +215,7 @@ def main(argv: list[str]) -> int:
         return 0 if said["ok"] else 1
     exe = find_binary()
     if exe is None:
-        print("The search program is not built here.\nNEXT: python -m fieldkit emerge run fieldkit-find"
+        print(f"The search cannot start: {findbin.packaged()[1]}.\nNEXT: python -m fieldkit emerge run fieldkit-find"
               + (" --var exe=.exe" if sys.platform == "win32" else ""), file=sys.stderr)
         return 1
     if argv:

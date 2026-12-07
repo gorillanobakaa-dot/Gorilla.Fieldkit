@@ -7,7 +7,8 @@ environment in the folder, only the lean packages, then `fieldkit doctor --lean`
 .DESCRIPTION
 The Windows twin of install.sh. Every download and every install is asked for first (y/N; anything
 but y is no, and no stops the script). Nothing is installed outside the target folder: no PATH change,
-no registry, no scheduled task, no shortcut. INSTALLED.txt in the folder lists every download and
+no registry, no scheduled task. The one thing outside it, asked for first, is the "Find with Fieldkit" shortcut
+on the desktop and in the Start menu. INSTALLED.txt in the folder lists every download and
 install with its size, and the step the script stopped at.
 
 Refused: a target folder that already has files, a target under OneDrive (synced to Microsoft's cloud)
@@ -353,6 +354,17 @@ for name in sys.argv[1:]:
     Write-Host "6. Written: $(Join-Path $Target 'INSTALLED.txt')"
     if (-not $Rules) { Write-Host "Optional AI agent rules: $vpy -m fieldkit rules install (from $Target)" }
     Write-Host "Run Fieldkit with: $vpy -m fieldkit (from $Target)"
+    $open = "To search for what you want to do, copy this line, paste it and press Enter: cd '$Target'; & '$vpy' -m fieldkit find"
+    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\academic\shortcut.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and
+        (Read-Answer 'Put "Find with Fieldkit" on your desktop and in the Start menu?')) {
+        Push-Location -LiteralPath $Target
+        try { & $vpy -m fieldkit find --shortcut | Out-Null; $made = $LASTEXITCODE -eq 0 } finally { Pop-Location }
+        if ($made) {
+            $open = 'To search for what you want to do, double-click "Find with Fieldkit" on your desktop.'
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: the shortcut Find with Fieldkit (desktop, Start menu). Remove: $vpy -m fieldkit find --shortcut --remove (from $Target)"
+        }
+    }
+    Write-Host $open
     exit 0
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

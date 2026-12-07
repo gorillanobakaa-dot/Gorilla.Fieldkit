@@ -16,7 +16,7 @@
 #     never into a folder that already has files in it
 #   3 runs the doctor's probe: the machine, and the way in (zip; lean when memory is under 8 GB or no compiler)
 #   4 makes a private Python environment in FOLDER/.venv and installs the lean set (PyYAML, psutil), or with
-#     --full every dependency; nothing is installed outside FOLDER
+#     --full every dependency; nothing is installed outside FOLDER (the "Find with Fieldkit" shortcut is asked for first)
 #   5 runs the doctor (--rules also installs AI agent rules into installed home config folders) and writes INSTALLED.txt
 # Exit 0 ready, 3 something to do (the last lines say what), 2 bad usage.
 set -u
@@ -184,6 +184,15 @@ say "The list of everything downloaded and installed: $SRC/INSTALLED.txt"
 if [ "$RC" = 0 ]; then
   [ "$RULES" = 0 ] && say "Optional AI agent rules: cd $SRC && $VPY -m fieldkit rules install"
   say "READY. Start with: $VPY -m fieldkit next"
+  OPEN="To search for what you want to do, copy this line, paste it and press Enter: cd '$SRC' && '$VPY' -m fieldkit find"
+  # a computer with no desktop folder (a server) gets no shortcut
+  if [ -f "$SRC/fieldkit/academic/shortcut.py" ] && [ "${FIELDKIT_SKIP_PIP:-0}" != 1 ] && [ -d "$HOME/Desktop" ]      && ask "Put \"Find with Fieldkit\" on your desktop?"; then
+    if (cd "$SRC" && "$VPY" -m fieldkit find --shortcut >/dev/null); then
+      OPEN="To search for what you want to do, double-click \"Find with Fieldkit\" on your desktop."
+      echo "added       the shortcut Find with Fieldkit (desktop, menu)        remove: cd $SRC && $VPY -m fieldkit find --shortcut --remove" >> "$SRC/INSTALLED.txt"
+    fi
+  fi
+  say "$OPEN"
 else
   say "NOT READY yet: the doctor's lines above say what is missing and the line that installs it."
 fi

@@ -129,3 +129,5 @@ if os.environ.get("CI"):                                # never on somebody's ow
         assert "What do you want to do?" in opened.stdout, (opened.stdout, opened.stderr)
     find("--shortcut", "--remove")
 print("E2E fieldkit-find: PASS")
+# And as a person gets it: the downloaded zip, the installer, no Rust (find_new_computer.py).
+subprocess.run([sys.executable, str(Path(__file__).with_name("find_new_computer.py"))], check=True)
