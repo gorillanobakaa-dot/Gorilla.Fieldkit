@@ -775,7 +775,11 @@ const WORK: [fn(&Ctx) -> Out; 14] = [
 // ---------- running them ----------
 
 pub fn run_id(s: &Scope) -> String {
-    let text = format!("{}\n{:?}\n{:?}\n{}\n{}\n{}", disp(&s.path), s.repos, s.repos_under, s.since, s.offline, s.max_depth);
+    // As they are written in the run, so that Windows paths with / and with \ are the same run.
+    let paths = |all: &[PathBuf]| all.iter().map(|p| disp(p)).collect::<Vec<_>>();
+    let text = format!(
+        "{}\n{:?}\n{:?}\n{}\n{}\n{}", disp(&s.path), paths(&s.repos), paths(&s.repos_under), s.since, s.offline, s.max_depth
+    );
     format!("A-{}", &sha256(text.as_bytes())[..10])
 }
 
@@ -1162,6 +1166,8 @@ mod tests {
         let state = temp("state");
         fs::write(root.join("plan.md"), "# Plan 2026-12-01\n- [x] wrote `no_such_function_here` already\n- [ ] make everything nicer for people\n").unwrap();
         let s = scope_at(&root);
+        let with = |repo: &str| run_id(&Scope { repos: vec![repo.into()], repos_under: vec![repo.into()], ..s.clone() });
+        assert_eq!(with("C:\\work\\a"), with("C:/work/a"));
         let first = execute(&state, &s, Mode::Audit, 6).unwrap();
         assert_eq!((first.stages.len(), outcome(&first.stages).0), (6, "stopped"));
         let rest = execute(&state, &scope_of(&state).unwrap(), Mode::Resume, 14).unwrap();
