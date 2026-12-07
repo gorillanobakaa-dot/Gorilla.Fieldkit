@@ -285,3 +285,25 @@ def test_what_is_found_is_said_in_everyday_english_and_romanian():
     assert all(0 < len(text.split()) <= 20 for said in lines.values() for text in said.values())
     for code in ("en", "ro"):
         assert records["tool:wifi"][6][f"does.{code}"] == [lines[code]["tool:wifi"]]
+
+
+def test_an_adopted_capture_is_found_through_its_reviewed_card(monkeypatch, tmp_path):
+    """Adoption writes a card into tools.yaml (fieldkit/capture/autoadopt.py), so the one list holds it. The captured
+    history itself is never a source."""
+    from fieldkit.capture import autoadopt
+    cdir = tmp_path / "rotate-the-logs"
+    cdir.mkdir()
+    (cdir / "card.yaml").write_text("- id: rotate-the-logs\n  title: Moves old log files aside\n", encoding="utf-8")
+    cards = findlist.yaml.safe_load(autoadopt._card_text(cdir, "rotate-the-logs"))
+    real = findlist.read_yaml
+
+    def with_the_card(path):
+        said = real(path)
+        if path.name == "tools.yaml":
+            said["tools"] += cards
+        return said
+
+    monkeypatch.setattr(findlist, "read_yaml", with_the_card)
+    row = findlist.export()["tool:rotate-the-logs"]
+    assert row[3] == "Moves old log files aside" and "capture adopted rotate-the-logs" in row[4]
+    assert not any("capture" in p.parts and "state" in p.parts for p in findlist.sources())
