@@ -165,6 +165,8 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
     top = [*([label[:1].upper() + label[1:], ""] if label else []), plain or str(card.get("title") or card["id"])]
     from fieldkit.agent import platform_ok
     if not platform_ok(card.get("platforms")):                    # nothing to copy for what cannot run here
+        if (findstart.starts().get(card.get("id")) or {}).get(findstart.system()):      # Fieldkit answers it here itself
+            return "\n".join([*top, "", say["reads"]])
         names = {"windows": "Windows", "linux": "Linux", "darwin": "macOS"}
         made = ", ".join(names.get(s, s) for s in card["platforms"])
         return "\n".join([*top, "", say["nothere"].replace("{found}", made)])

@@ -142,7 +142,8 @@ start:
   office-read: {ask: {file: file}}
   office-deliver: {ask: {file: file}}
   image-ocr: {ask: {paths: file}}
-  wifi-doctor: {}
+  # On Windows the tool does not run: Fieldkit answers with its own plain check (findstart.wifi).
+  wifi-doctor: {windows: wifi}
   laptop-sound: {inputs: {action: diagnose}, looks: true}
   power-investigate: {looks: true}
   update-check: {}

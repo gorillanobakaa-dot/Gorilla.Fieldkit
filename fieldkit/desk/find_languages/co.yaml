@@ -4,6 +4,15 @@ name: Corsu
 reviewed: false
 say:
   nothere: "Què ùn marchja micca nant'à st'urdinatore. Hè fattu per: {found}. Nunda hè statu lanciatu."
+  wnone: "Ùn aghju trovu carta Wi-Fi in st'urdinatore."
+  woff: "U Wi-Fi hè spentu. Accendilu."
+  wnot: "U Wi-Fi hè accesu, ma ùn hè cunnessu à nisuna reta."
+  wconn: "U Wi-Fi hè cunnessu à: {found}"
+  wgood: "U signale hè bonu: {found}%."
+  wweak: "U signale hè debule: {found}%. Avvicinati à u router."
+  wnet: "Internet risponde."
+  wnonet: "Internet ùn risponde. Spegni u router, aspetta un minutu è accendilu."
+  wsafe: "Nunda hè statu cambiatu. Nisuna parolla d'intesa hè stata letta."
   nosteps: "Ùn ci sò ancu passi scritti per questu. Nunda hè statu lanciatu."
   technical: "Per qualchissia chì cunnosce l'urdinatori:"
   title: Ricerca cù Fieldkit

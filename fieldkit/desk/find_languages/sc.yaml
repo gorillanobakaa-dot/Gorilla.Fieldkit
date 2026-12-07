@@ -4,6 +4,15 @@ name: Sardu
 reviewed: false
 say:
   nothere: "Custu non funtzionat in custu elaboradore. Est fatu pro: {found}. Nudda est istadu allutu."
+  wnone: "No apo agatadu un'ischeda Wi-Fi in custu elaboradore."
+  woff: "Su Wi-Fi est istudadu. Allùghelu."
+  wnot: "Su Wi-Fi est allutu, ma no est connètidu a peruna retze."
+  wconn: "Su Wi-Fi est connètidu a: {found}"
+  wgood: "Su sinnale est bonu: {found}%."
+  wweak: "Su sinnale est dèbile: {found}%. Acùrtzia·ti a su router."
+  wnet: "Internet rispondet."
+  wnonet: "Internet non rispondet. Istuda su router, iseta unu minutu e allughe·lu."
+  wsafe: "Nudda est istadu mudadu. Peruna crae est istada lèghida."
   nosteps: "Galu non b'at passos iscritos pro custu. Nudda est istadu aviadu."
   technical: "Pro chie s'intendet de computers:"
   title: Chirca cun Fieldkit

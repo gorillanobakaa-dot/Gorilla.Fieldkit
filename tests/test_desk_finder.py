@@ -347,3 +347,27 @@ def test_what_cannot_run_here_gives_no_command_and_a_narrow_window_keeps_words_w
     monkeypatch.delenv("FIELDKIT_WIDTH")
     assert findstart.fit("a " * 80) == "a " * 80
 
+
+def test_the_plain_wifi_check_says_what_it_sees_and_changes_nothing(capsys):
+    from types import SimpleNamespace as N
+
+    from fieldkit.desk import findstart
+    card = N(name="Wi-Fi", status="Up", connected_ssid="Casa", link="Casa, 5 GHz channel 36, signal 40%, tx 100")
+    link = N(alias="Wi-Fi", status="Up", ipv4="192.168.1.2", internet=False)
+    findstart.wifi(findstart.SAY, [card], [link])
+    said = capsys.readouterr().out
+    assert "connected to: Casa" in said and "weak: 40%" in said and "does not answer" in said, said
+    assert "No password was read." in said
+    findstart.wifi(findstart.SAY, [N(name="Wi-Fi", status="Software off", connected_ssid="", link="")], [])
+    assert "switched off" in capsys.readouterr().out
+    findstart.wifi(findstart.SAY, [], [])
+    assert "could not find a Wi-Fi card" in capsys.readouterr().out
+
+
+def test_on_windows_the_wifi_row_is_offered_and_its_page_gives_no_command(monkeypatch):
+    from fieldkit.desk import finder, findstart
+    monkeypatch.setattr(findstart, "system", lambda: "windows")
+    assert findstart.starts()["wifi-doctor"]["windows"] == "wifi"
+    said = finder.page({"id": "wifi-doctor", "entry": ["fieldkit", "wifi", "doctor"], "platforms": ["plan9"]})
+    assert "It only reads." in said and "Type:" not in said, said
+
