@@ -10,7 +10,7 @@
 //! It writes nothing in DIR or the repositories. `--plan FILE` writes the RECYCLE list, one path per line, for
 //! `fieldkit size recycle` (recycle bin, journal, undo); this binary never deletes.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{HashMap, BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -170,32 +170,44 @@ pub fn doc_refs(text: &str) -> BTreeSet<String> {
     out
 }
 
-/// Which of the references exist in the repositories: a path (or its basename) at HEAD, or the text in tracked files.
-pub(crate) fn refs_present(repos: &[RepoIndex], refs: &BTreeSet<String>) -> BTreeSet<String> {
-    let mut found = BTreeSet::new();
-    let mut texts = Vec::new();
+/// Which references each repository has: as a file or folder name at HEAD, else (5 characters or more) as text in a
+/// file. Names are matched in one pass over each repository's names, and each file content is searched once.
+pub(crate) fn refs_by_repo(repos: &[RepoIndex], refs: &BTreeSet<String>) -> Vec<BTreeSet<String>> {
+    let mut paths: HashMap<String, Vec<&String>> = HashMap::new(); // the reference as a path or the end of one
+    let mut bases: Vec<(String, &String)> = Vec::new();
     for r in refs {
         let low = r.to_lowercase().replace('\\', "/");
-        let base = low.rsplit('/').next().unwrap_or(&low).to_string();
-        // `cmd/` names a folder: some file is under it.
-        let folder = low.ends_with('/') && repos.iter().any(|ri| ri.names.iter().any(|n| n.starts_with(&low) || n.contains(&format!("/{low}"))));
-        if folder || repos.iter().any(|ri| ri.names.contains(&low) || ri.names.contains(&base) || ri.names.iter().any(|n| n.ends_with(&format!("/{}", low)))) {
-            found.insert(r.clone());
-        } else if r.len() >= 5 {
-            texts.push(r.clone());
+        bases.push((low.rsplit('/').next().unwrap_or(&low).to_string(), r));
+        paths.entry(low).or_default().push(r);
+    }
+    let texts: Vec<&str> = refs.iter().filter(|r| r.len() >= 5).map(String::as_str).collect();
+    let mut search = crate::textfind::Search::new(&texts);
+    repos.iter().map(|ri| {
+        let mut found: BTreeSet<String> = bases.iter().filter(|(b, _)| ri.names.contains(b)).map(|(_, r)| (*r).clone()).collect();
+        for name in &ri.names {
+            let starts = std::iter::once(0).chain(name.match_indices('/').map(|(at, _)| at + 1));
+            for from in starts {
+                let tail = &name[from..];
+                let folders = tail.match_indices('/').map(|(at, _)| &tail[..=at]); // `cmd/` names a folder
+                for key in std::iter::once(tail).chain(folders) {
+                    if let Some(hit) = paths.get(key) {
+                        found.extend(hit.iter().map(|r| (*r).clone()));
+                    }
+                }
+            }
         }
-    }
-    if texts.is_empty() {
-        return found;
-    }
-    let wanted: Vec<&str> = texts.iter().map(String::as_str).collect();
-    for ri in repos {
-        if let Some(seen) = crate::textfind::in_head(&ri.path, &wanted) {
-            found.extend(seen.into_iter().map(|n| texts[n].clone()));
+        if texts.iter().any(|text| !found.contains(*text)) {
+            if let Some(seen) = search.in_head(&ri.path) {
+                found.extend(seen.into_iter().map(|n| texts[n].to_string()));
+            }
         }
-    }
-    found.retain(|f| refs.contains(f));
-    found
+        found
+    }).collect()
+}
+
+/// The references that any of the repositories has.
+pub(crate) fn refs_present(repos: &[RepoIndex], refs: &BTreeSet<String>) -> BTreeSet<String> {
+    refs_by_repo(repos, refs).into_iter().flatten().collect()
 }
 
 pub fn triage(dir: &Path, repo_paths: &[PathBuf]) -> (Vec<Item>, Vec<String>) {
@@ -331,5 +343,39 @@ mod tests {
     fn patch_targets_lists_files() {
         let t = patch_targets("--- a/src/x.rs\n+++ b/src/x.rs\n@@\n");
         assert_eq!(t, vec!["src/x.rs".to_string()]);
+    }
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+
+    #[test]
+    fn each_repository_gets_its_own_answer_from_one_search() {
+        let root = std::env::temp_dir().join(format!("ga-search-{}", std::process::id()));
+        let make = |name: &str, files: &[(&str, &str)]| {
+            let repo = root.join(name);
+            fs::create_dir_all(repo.join("cmd")).unwrap();
+            for (file, text) in files {
+                fs::write(repo.join(file), text).unwrap();
+            }
+            let run = |args: &[&str]| {
+                let mut all = vec!["-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false"];
+                all.extend(args);
+                git(&repo, &all).unwrap_or_else(|| panic!("git {args:?}"))
+            };
+            run(&["init", "-q"]);
+            run(&["add", "."]);
+            run(&["commit", "-qm", "x"]);
+            index_repo(&repo).unwrap()
+        };
+        let one = make("one", &[("cmd/main.go", "shared_name")]);
+        let two = make("two", &[("copy.txt", "shared_name"), ("only.txt", "second_only")]);
+        let refs: BTreeSet<String> = ["shared_name", "second_only", "cmd/", "cmd/main.go", "main.go", "nowhere_at_all"].map(String::from).into();
+        let got = refs_by_repo(&[one, two], &refs);
+        let want = |names: &[&str]| names.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
+        assert_eq!(got[0], want(&["shared_name", "cmd/", "cmd/main.go", "main.go"]));
+        assert_eq!(got[1], want(&["shared_name", "second_only"]));
+        let _ = fs::remove_dir_all(&root);
     }
 }
