@@ -275,9 +275,16 @@ def test_only_what_is_declared_can_be_started_and_it_only_looks_or_has_a_preview
 def test_do_it_now_is_offered_only_where_the_tool_runs(monkeypatch):
     from fieldkit import agent
     monkeypatch.setattr(agent, "platform_ok", lambda platforms: not platforms or "windows" in platforms)
-    records = findlist.export()
-    offered = {k for k, row in records.items() if len(row) > 6 and "start" in row[6]}
-    assert "tool:wifi-channels" in offered and "tool:wifi-doctor" not in offered and "tool:update-check" not in offered
+    from fieldkit.desk import findstart
+
+    def offered(system):
+        monkeypatch.setattr(findstart, "system", lambda: system)
+        return {k for k, row in findlist.export().items() if len(row) > 6 and "start" in row[6]}
+
+    here = offered("windows")
+    assert "tool:wifi-channels" in here and "tool:update-check" not in here
+    # Linux-only, offered on Windows only because Fieldkit answers it there itself (goals.yaml start).
+    assert "tool:wifi-doctor" in here and "tool:wifi-doctor" not in offered("darwin")
 
 
 def test_the_heat_is_said_in_one_plain_sentence(monkeypatch, capsys):
