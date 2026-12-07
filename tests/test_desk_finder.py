@@ -88,6 +88,9 @@ def test_reading_never_starts_what_was_found(monkeypatch, capsys):
     monkeypatch.setattr(finder.findlist, "export", lambda: rows)
     assert [finder.read(k) for k in rows] == [0, 0, 0, 0] and finder.read("k:none") == 3
     assert [c[1:] for c in started] == [["-m", "fieldkit", "size", "find", "--help"]]
+    said = capsys.readouterr().out
+    assert "There are no written steps for this yet." in said and "For someone technical: fieldkit ship push" in said
+    assert "Its page" not in said
 
 
 def test_every_other_search_puts_the_one_search_first(monkeypatch, capsys):
