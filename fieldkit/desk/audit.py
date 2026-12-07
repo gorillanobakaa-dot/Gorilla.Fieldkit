@@ -39,4 +39,7 @@ def main(argv: list[str]) -> int:
         return 1
     sys.stdout.flush()
     # nowindow.prepare() starts children without a console: hand ours over so output and the typed yes reach it
-    return fkproc.call([str(exe), *argv], stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)
+    command = [str(exe), *(a for a in argv if a != "--guard")]
+    if "--guard" in argv:             # heat and memory are the guard's work; the program only limits its own workers
+        command = [sys.executable, "-m", "fieldkit", "guard", "--", *command]
+    return fkproc.call(command, stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)

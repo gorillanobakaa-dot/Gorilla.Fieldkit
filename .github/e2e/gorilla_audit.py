@@ -127,6 +127,22 @@ with tempfile.TemporaryDirectory() as d:
     rules = {json.loads(line)["rule"] for line in fk("evidence", str(run), "--limit", "99").stdout.splitlines()}
     assert {"uncommitted", "unpublished", "stash", "claimed-but-absent"} <= rules, rules
     assert "Not checked" in fk("report", str(run)).stdout, "what was not checked is in the report"
+    # P2: the same output whatever the number of workers; calibration reads only and is kept for this machine.
+    for jobs in ("1", "8"):
+        assert fk(*args, "--fresh", "--jobs", jobs).returncode == 3 and (run / "proof.json").read_bytes() == proof, jobs
+    own = d / "state"
+    saved = {k: os.environ.get(k) for k in ("LOCALAPPDATA", "XDG_STATE_HOME")}
+    os.environ["LOCALAPPDATA"] = os.environ["XDG_STATE_HOME"] = str(own)
+    assert json.loads(fk("profile", "show").stdout)["workers_from"] != "calibration"
+    measured = fk("profile", "calibrate", "--repo", str(work))
+    assert measured.returncode == 0, measured.stderr
+    shown = json.loads(fk("profile", "show").stdout)
+    assert shown["workers_from"] == "calibration" and shown["workers"] == json.loads(measured.stdout)["workers"], shown
+    assert json.loads(fk("profile", "show", "--jobs", "1").stdout)["workers"] == 1
+    assert not (own / "gorilla").exists(), "the shared profile is gorilla-size's: it is never written"
+    for key, value in saved.items():
+        os.environ.pop(key) if value is None else os.environ.__setitem__(key, value)
+    assert fk("profile", "calibrate", "--repo", str(plans)).returncode == 1, "not a repository: nothing measured"
     with (run / "audit-human.md").open("a", encoding="utf-8") as f:
         f.write("all is well\n")
     assert fk("report", str(run)).returncode == 1, "a report that somebody changed"

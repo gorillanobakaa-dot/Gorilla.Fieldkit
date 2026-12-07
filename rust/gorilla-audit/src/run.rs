@@ -155,11 +155,15 @@ pub fn window(since: &str, now: u64) -> Option<u64> {
     }
 }
 
-/// The same work for every item, on a few threads. The answers are in the order of the items.
+/// The same work for every item, with the host's one limit. The answers are in the order of the items.
 fn each<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    pool(items, crate::host::workers().0, work)
+}
+
+pub fn pool<T: Sync, R: Send>(items: &[T], workers: usize, work: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let next = AtomicUsize::new(0);
     let done = Mutex::new(Vec::with_capacity(items.len()));
-    let workers = std::thread::available_parallelism().map_or(2, |n| n.get()).min(8).min(items.len());
+    let workers = workers.max(1).min(items.len());
     std::thread::scope(|scope| {
         for _ in 0..workers {
             scope.spawn(|| loop {
