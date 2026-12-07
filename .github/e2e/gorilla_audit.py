@@ -1,6 +1,8 @@
 """End to end: test and build gorilla-audit, then drive it only through `fieldkit audit` (help, md, deps,
 sessions on a made-up Gorilla OpenCode database, a whole audit that is stopped and continued)."""
+import http.server
 import json
+import threading
 import os
 import pathlib
 import sqlite3
@@ -185,6 +187,40 @@ with tempfile.TemporaryDirectory() as d:
     seen = [f["evidence"].rsplit("/", 1)[1] for f in seen if f["rule"] == "review-tool"]
     assert seen == ["code.py:1"], seen
     assert snapshot() == before and not list(reviewed.rglob("copy")), "the copy is removed, the repository untouched"
+    # P5: the model gateway. Off unless asked for; a stand-in server on this computer; the budget refuses first.
+    run_path = next(reviewed.iterdir())
+    run_dir = str(run_path)
+    assert fk("review", run_dir).returncode == 2, "no endpoint, no request"
+    assert fk("review", run_dir, "--endpoint", "http://192.0.2.1:80", "--model", "m").returncode == 2
+    asked = []
+
+    class Model(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            asked.append(body)
+            ids = [json.loads(x)["id"] for x in body["messages"][1]["content"].splitlines()]
+            said = {"notes": [{"id": i, "note": "look"} for i in ids] + [{"id": "F-invented", "note": "x"}]}
+            out = json.dumps({"choices": [{"message": {"content": json.dumps(said)}}],
+                              "usage": {"prompt_tokens": 1, "completion_tokens": 1}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+        def log_message(self, *a):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    ask = ("review", run_dir, "--endpoint", f"http://127.0.0.1:{server.server_address[1]}", "--model", "stand-in")
+    r = fk(*ask, "--max-calls", "0")
+    assert r.returncode == 3 and not asked and "budget is used up" in r.stdout, (r.stdout, r.stderr)
+    r = fk(*ask)
+    assert asked and r.returncode == 0, (r.stdout, r.stderr)
+    said = json.loads((run_path / "model-review" / "review.json").read_text(encoding="utf-8"))
+    assert said["notes"] and "F-invented" not in [n["id"] for n in said["notes"]] and said["verified"] is False
+    assert fk("report", run_dir).returncode == 3 and snapshot() == before, "the report and the repository are as before"
+    server.shutdown()
     # A remote that does not answer: nothing is called the same, local only or clean, and the audit says what it missed.
     git(work, "remote", "set-url", "origin", str(d / "gone.git"))
     repo, states = remote_rows()

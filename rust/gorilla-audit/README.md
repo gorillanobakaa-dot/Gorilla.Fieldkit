@@ -1,6 +1,6 @@
 # gorilla-audit
 
-Read-only, deterministic folder and git audit (slices P1-P4 of the Gorilla.Audit proposal). No model calls; only `audit`, `verdict` and `remote` read the network (git ls-remote and the gh CLI), and `--offline` turns that off.
+Read-only, deterministic folder and git audit (slices P1-P4 of the Gorilla.Audit proposal). No model calls except `review`, when asked for; only `audit`, `verdict` and `remote` read the network (git ls-remote and the gh CLI), and `--offline` turns that off.
 
 Build only through emerge:
 
@@ -13,7 +13,7 @@ Commands:
 - `profile`, `doctor`: environment facts.
 - `say "read this" PATH`: plain phrase mapped to a command.
 
-`review` is refused with exit 2, never faked: it is not built.
+`review` is off unless asked for (see below).
 
 Git runs with `GIT_OPTIONAL_LOCKS=0`, fsmonitor off and hooks disabled, so nothing in the audited repo changes.
 Exit codes: 0 fine, 1 error, 2 usage, 3 findings (unpushed, no upstream, diverged, conflicted, detached).
@@ -38,6 +38,16 @@ faster here. Not measured: cold cache, reading and hashing large files, other ma
 
 * `fieldkit audit audit PATH --review-tools` (or `--review-tool code_review.py`): stage 8 copies the changed source files at HEAD into the run's folder and gives that copy to the review toolkit. No build file, manifest, hidden file or tool configuration is copied, so nothing of the audited project is started. At most 500 files of 1 MB and 200 findings, errors first; notes of severity `info` are only counted; what is left out is named and the stage is `partial`. The toolkit gets no model endpoint. Its findings (`review-tool`, P2 for an error, else P3) are candidates, not proof. Not the same as running it on the whole repository: a finding that needs the project's configuration is not seen.
 * `fieldkit audit docs RUN --out DIR`: a fixed mapping (`audit-docs/1`, no model) fills the two documents of the documentation generator Fieldkit carries, one in plain words and one for a developer. If it fails, exit 3 and the run's own reports stay as they are.
+
+## review (the model gateway, P5)
+
+`gorilla-audit review RUN --endpoint http://127.0.0.1:PORT --model NAME`. Nothing else calls a model, and this does not without both options.
+
+* Only a server on this computer (OpenAI-compatible, `/v1/chat/completions`). No cloud provider is built: a cloud address is refused.
+* Limits, defaults 12 requests, 24,000 input and 4,000 output tokens (`--max-calls`, `--max-input-tokens`, `--max-output-tokens`). The worst case is reserved before a request (one byte is counted as one token), and a request that does not fit is not made. No retry. Use above the reservation or a failed request stops it. Findings without a note are listed as unresolved. `dry-run` makes no request.
+* Sent: ID, rule, text and place of each finding, secrets redacted. No file content beyond what a finding quotes.
+* The text is data. The answer can only become a note on a finding that was sent; it changes no finding, priority or report, and nothing in it is run. The notes are in `model-review/review.json`, marked as written by a model and not verified.
+* Tested with a stand-in server. Not tried with a real model.
 
 ## audit (the whole audit, one command)
 
@@ -79,7 +89,7 @@ shortened and redacted before it is kept, but paths stay as they are: read a rep
 Exit 0 means that everything was checked and nothing was found. Because of stage 8, an audit that reads code ends with 3.
 Not checked is written as not checked.
 
-Not built: the model gateway, the distributed backend, a
+Not built: model modes other than a server on this computer, the distributed backend, a
 release.
 
 ## triage (admin: what to keep, what to recycle)
@@ -154,8 +164,8 @@ BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those 
 | P2 broker | `profile calibrate`, one worker limit, `--jobs` | `fieldkit guard`, the governor | no other I/O backend; no memory limit of its own |
 | P3 git evidence | `git`, `remote`; stash and remote-failure fixtures in CI | `fieldkit ship audit` | shallow, partial, bare and SHA-256 repositories have no fixture |
 | P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | adapter to the review toolkit (`--review-tool`); no other review adapter |
-| P5 reconciliation | `audit`, `report`, `evidence` | the documentation generator | adapter for that generator (`fieldkit audit docs`); model gateway, budget refusal |
+| P5 reconciliation | `audit`, `report`, `evidence` | the documentation generator | adapter for that generator (`fieldkit audit docs`); other model modes (`review` has a local one, with budget refusal) |
 | P6 integration | emerge recipe `gorilla-audit`, `install` | `fieldkit ship gh-release` | release (held), hooks and cards |
 | P7, P8 | none | none | pilot; distributed backend |
 
-`review` exits 2: it is not built.
+`review` needs `--endpoint` and `--model`; without them it exits 2.

@@ -186,7 +186,7 @@ fn list<T>(items: impl IntoIterator<Item = T>, show: impl Fn(T) -> String) -> St
 }
 
 /// Text taken out of a document or a commit: short, and without secrets, addresses or user names.
-fn quote(text: &str) -> String {
+pub(crate) fn quote(text: &str) -> String {
     redact::redact(&text.trim().chars().take(240).collect::<String>()).0
 }
 
@@ -1114,6 +1114,9 @@ pub fn command(cmd: &str, rest: &[String], o: &crate::Opts) -> Result<u8, (u8, S
     if !changed.is_empty() || last.get("status").s() != "done" {
         let what = format!("{} {}", last.get("reason").s(), changed.join(", "));
         return Err((1, format!("the report is not whole or was changed ({}). NEXT: gorilla-audit resume {}", what.trim(), disp(&dir))));
+    }
+    if cmd == "review" {
+        return crate::gateway::command(&dir, stages[12].at("data.findings").arr(), o, rest.iter().any(|r| r == "dry-run"));
     }
     let exit = outcome(&stages).3;
     if cmd == "report" {
