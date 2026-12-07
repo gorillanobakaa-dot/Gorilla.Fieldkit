@@ -1,7 +1,8 @@
 //! Where the words and the records of an open list are: built in memory from the text, or read from a prepared index
 //! (see `image.rs`). The ranking is the same code for both.
 use crate::Record;
-use std::collections::{BTreeMap, HashMap};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
 use std::sync::{Arc, OnceLock};
 
@@ -124,6 +125,25 @@ pub(crate) enum Words {
     },
     /// `spellings` holds the places of its words in `words`.
     Prepared { exact: Table, words: Table, spellings: Table },
+    /// Several parts as one, each with the place its first thing has among all of them.
+    Many(Vec<(u32, Words)>),
+}
+
+type Found<'a> = Box<dyn Iterator<Item = (&'a str, Cow<'a, [Posting]>)> + 'a>;
+
+/// The runs of the parts as one run, with each thing at its place among all of them.
+fn together<'a>(runs: impl Iterator<Item = (u32, Cow<'a, [Posting]>)>) -> Cow<'a, [Posting]> {
+    let mut all = Vec::new();
+    let mut first = None;
+    for (base, run) in runs {
+        if base == 0 && all.is_empty() && first.is_none() {
+            first = Some(run);
+            continue;
+        }
+        all.extend(first.take().iter().flat_map(|run| run.iter().copied()));
+        all.extend(run.iter().map(|hit| Posting { id: hit.id + base, weight: hit.weight }));
+    }
+    first.unwrap_or(Cow::Owned(all))
 }
 
 impl Default for Words {
@@ -133,32 +153,52 @@ impl Default for Words {
 }
 
 impl Words {
-    pub fn exact(&self, phrase: &str) -> &[u32] {
+    pub fn exact(&self, phrase: &str) -> Cow<'_, [u32]> {
         match self {
-            Words::Built { exact, .. } => exact.get(phrase).map_or(&[], Vec::as_slice),
-            Words::Prepared { exact, .. } => exact.find(phrase).map_or(&[], |at| exact.values(at)),
+            Words::Built { exact, .. } => Cow::Borrowed(exact.get(phrase).map_or(&[], Vec::as_slice)),
+            Words::Prepared { exact, .. } => Cow::Borrowed(exact.find(phrase).map_or(&[], |at| exact.values(at))),
+            Words::Many(parts) => Cow::Owned(
+                parts.iter().flat_map(|(base, part)| part.exact(phrase).iter().map(|id| id + base).collect::<Vec<_>>()).collect(),
+            ),
         }
     }
 
-    pub fn get(&self, word: &str) -> Option<&[Posting]> {
+    pub fn get(&self, word: &str) -> Option<Cow<'_, [Posting]>> {
         match self {
-            Words::Built { words, .. } => words.get(word).map(Vec::as_slice),
-            Words::Prepared { words, .. } => words.find(word).map(|at| words.postings(at)),
+            Words::Built { words, .. } => words.get(word).map(|hits| Cow::Borrowed(hits.as_slice())),
+            Words::Prepared { words, .. } => words.find(word).map(|at| Cow::Borrowed(words.postings(at))),
+            Words::Many(parts) => {
+                let mut found = parts.iter().filter_map(|(base, part)| part.get(word).map(|hits| (*base, hits))).peekable();
+                found.peek().is_some().then(|| together(found))
+            }
         }
     }
 
     pub fn has(&self, word: &str) -> bool {
-        self.get(word).is_some()
+        match self {
+            Words::Many(parts) => parts.iter().any(|(_, part)| part.has(word)),
+            _ => self.get(word).is_some(),
+        }
     }
 
     /// The words from `start` on, in order, with the things that have them.
-    pub fn from<'a>(&'a self, start: &str) -> Box<dyn Iterator<Item = (&'a str, &'a [Posting])> + 'a> {
+    pub fn from<'a>(&'a self, start: &str) -> Found<'a> {
         match self {
-            Words::Built { words, .. } => {
-                Box::new(words.range(start.to_owned()..).map(|(word, hits)| (word.as_str(), hits.as_slice())))
-            }
+            Words::Built { words, .. } => Box::new(
+                words.range(start.to_owned()..).map(|(word, hits)| (word.as_str(), Cow::Borrowed(hits.as_slice()))),
+            ),
             Words::Prepared { words, .. } => {
-                Box::new((words.from(start)..words.len()).map(|at| (words.text(at), words.postings(at))))
+                Box::new((words.from(start)..words.len()).map(|at| (words.text(at), Cow::Borrowed(words.postings(at)))))
+            }
+            Words::Many(parts) => {
+                let mut ahead: Vec<_> = parts.iter().map(|(base, part)| (*base, part.from(start).peekable())).collect();
+                Box::new(std::iter::from_fn(move || {
+                    let word: &'a str = ahead.iter_mut().filter_map(|(_, part)| part.peek().map(|(word, _)| *word)).min()?;
+                    let here = ahead.iter_mut().filter_map(|(base, part)| {
+                        part.next_if(|(other, _)| *other == word).map(|(_, hits)| (*base, hits))
+                    });
+                    Some((word, together(here)))
+                }))
             }
         }
     }
@@ -176,6 +216,10 @@ impl Words {
                 .take(most)
                 .map(|&word| words.text(word as usize))
                 .collect(),
+            Words::Many(parts) => {
+                let found: BTreeSet<_> = parts.iter().flat_map(|(_, part)| part.spelled(signature, most)).collect();
+                found.into_iter().take(most).collect()
+            }
         }
     }
 
@@ -183,6 +227,7 @@ impl Words {
         match self {
             Words::Built { spellings, .. } => spellings.contains_key(signature),
             Words::Prepared { spellings, .. } => spellings.find(signature).is_some(),
+            Words::Many(parts) => parts.iter().any(|(_, part)| part.has_spelled(signature)),
         }
     }
 }
@@ -193,6 +238,13 @@ pub(crate) enum Records {
     /// `lines`: the line of each record as written in the list. `about`: two numbers each, its kind and whether it is
     /// bare, then the place of its ID among all IDs in order. `ids`: the IDs in order, each with the place of its record. A record is read when it is first asked for.
     Prepared { lines: Table, about: Part<u32>, kinds: Vec<String>, ids: Table, read: Vec<OnceLock<Box<Record>>> },
+    /// Several parts as one, each with the place of its first thing.
+    Many(Vec<(usize, Records)>),
+}
+
+fn part(parts: &[(usize, Records)], at: usize) -> (&Records, usize) {
+    let (base, records) = &parts[parts.partition_point(|(base, _)| *base <= at) - 1];
+    (records, at - base)
 }
 
 impl Records {
@@ -200,6 +252,7 @@ impl Records {
         match self {
             Records::Built { records, .. } => records.len(),
             Records::Prepared { read, .. } => read.len(),
+            Records::Many(parts) => parts.iter().map(|(_, part)| part.len()).sum(),
         }
     }
 
@@ -207,6 +260,10 @@ impl Records {
         match self {
             Records::Built { records, .. } => &records[at],
             Records::Prepared { lines, read, .. } => read[at].get_or_init(|| Box::new(crate::record(lines.text(at)))),
+            Records::Many(parts) => {
+                let (records, at) = part(parts, at);
+                records.record(at)
+            }
         }
     }
 
@@ -217,6 +274,7 @@ impl Records {
                 let at = ids.values(ids.find(id)?).first().copied()? as usize;
                 (at < read.len()).then_some(at)
             }
+            Records::Many(parts) => parts.iter().find_map(|(base, part)| part.position(id).map(|at| at + base)),
         }
     }
 
@@ -227,6 +285,10 @@ impl Records {
                 let kind = about.slice().get(at * 2).map_or(0, |&packed| (packed >> 1) as usize);
                 kinds.get(kind).map_or("", String::as_str)
             }
+            Records::Many(parts) => {
+                let (records, at) = part(parts, at);
+                records.kind(at)
+            }
         }
     }
 
@@ -235,6 +297,10 @@ impl Records {
         match self {
             Records::Built { records, .. } => crate::bare(&records[at]),
             Records::Prepared { about, .. } => about.slice().get(at * 2).is_some_and(|&p| p & 1 == 1),
+            Records::Many(parts) => {
+                let (records, at) = part(parts, at);
+                records.bare(at)
+            }
         }
     }
 
@@ -243,6 +309,18 @@ impl Records {
         match self {
             Records::Built { records, .. } => records[a].id.cmp(&records[b].id),
             Records::Prepared { about, .. } => about.slice().get(a * 2 + 1).cmp(&about.slice().get(b * 2 + 1)),
+            Records::Many(_) => self.id(a).cmp(self.id(b)),
+        }
+    }
+
+    pub fn id(&self, at: usize) -> &[u8] {
+        match self {
+            Records::Built { records, .. } => records[at].id.as_bytes(),
+            Records::Prepared { lines, .. } => lines.key(at).split(|&byte| byte == b'\t').next().unwrap_or_default(),
+            Records::Many(parts) => {
+                let (records, at) = part(parts, at);
+                records.id(at)
+            }
         }
     }
 }

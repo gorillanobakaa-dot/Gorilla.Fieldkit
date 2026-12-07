@@ -151,6 +151,25 @@ pub fn open_file(list: &Path) -> Result<Index, String> {
     }
 }
 
+/// Open a list with the parts or layers the caller may see (`Index::join`). Only these files are read. The first
+/// must open; another one that cannot be read, or repeats a thing, is left out and named.
+pub fn open_files(first: &Path, more: &[PathBuf]) -> Result<(Index, Vec<PathBuf>), String> {
+    let mut parts = vec![open_file(first)?];
+    let (mut opened, mut left) = (Vec::new(), Vec::new());
+    for path in more {
+        match open_file(path) {
+            Ok(part) => {
+                parts.push(part);
+                opened.push(path);
+            }
+            Err(_) => left.push(path.clone()),
+        }
+    }
+    let (index, refused) = Index::join(parts);
+    left.extend(refused.iter().filter_map(|place| place.checked_sub(1)).map(|at| opened[at].clone()));
+    Ok((index.expect("the first is never refused"), left))
+}
+
 /// Write the prepared index of a list, unless a good one is there. Says whether it wrote one.
 pub fn prepare_file(list: &Path) -> Result<bool, String> {
     let before = stamp(list).map_err(|err| format!("Could not open the local search list: {err}"))?;
@@ -215,6 +234,38 @@ mod tests {
         fs::write(&second[0], b"damaged").unwrap();
         assert!(open_file(&list).unwrap().get("tool:size").is_some());
         assert_eq!(prepare_file(&list), Ok(true));
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_changed_part_rebuilds_only_its_own_index() {
+        let folder = std::env::temp_dir().join(format!("fieldkit-find-parts-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let (one, two) = (folder.join("one.tsv"), folder.join("two.tsv"));
+        fs::write(&one, LIST).unwrap();
+        fs::write(&two, "FIELDKIT-FIND\t1\ntool:size\ttool\tsize\tFolders\tdisk\tx\n").unwrap();
+        assert_eq!((prepare_file(&one), prepare_file(&two)), (Ok(true), Ok(true)));
+        let more = [two.clone()];
+        let (open, left) = open_files(&one, &more).unwrap();
+        assert!(left.is_empty() && open.get("tool:size").is_some());
+
+        fs::write(&two, "FIELDKIT-FIND\t1\ntool:heat\ttool\theat\tDegrees\thot\tx\n").unwrap();
+        assert_eq!((prepare_file(&one), prepare_file(&two)), (Ok(false), Ok(true)));
+        let (after, _) = open_files(&one, &more).unwrap();
+        assert!(after.get("tool:heat").is_some() && after.get("tool:size").is_none());
+        assert!(open.get("tool:size").is_some(), "a search that was open keeps what it had");
+        drop((open, after));
+
+        // A damaged index of one part: its text is read. A damaged part: the others still answer, and it is named.
+        for index in indexes(&folder) {
+            fs::write(index, b"damaged").unwrap();
+        }
+        assert!(open_files(&one, &more).unwrap().0.get("tool:heat").is_some());
+        fs::write(&two, "not a list").unwrap();
+        let (open, left) = open_files(&one, &more).unwrap();
+        assert!(open.get("tool:fan").is_some() && open.get("tool:heat").is_none());
+        assert_eq!(left, [two]);
+        drop(open);
         let _ = fs::remove_dir_all(&folder);
     }
 }

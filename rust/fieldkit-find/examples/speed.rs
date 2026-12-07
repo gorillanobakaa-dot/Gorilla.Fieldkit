@@ -1,7 +1,8 @@
 //! How long a search takes inside a program that keeps the list open, on the real list and on larger made-up ones:
 //! cargo run --release --example speed -- LIST [COPIES ...]
-//! Each size is measured twice in the same run: read from the text, and from its prepared index.
-use fieldkit_find::{open_file, prepare_file, Index};
+//! Each size is measured three times in the same run: read from the text, from its prepared index, and shared out
+//! over three lists, each with its own index.
+use fieldkit_find::{open_file, open_files, prepare_file, Index};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Instant;
@@ -64,7 +65,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let file = folder.join("list.tsv");
         std::fs::write(&file, &text)?;
         let mut answers = Vec::new();
-        for from in ["text", "index"] {
+        let shelf = |row: &str| row.starts_with("lang:") || row.starts_with("topic:");
+        let thirds: Vec<_> = (0..3).map(|at| folder.join(format!("part{at}.tsv"))).collect();
+        for (at, third) in thirds.iter().enumerate() {
+            let rows = text.lines().skip(1).enumerate().filter(|(n, row)| shelf(row) || n % 3 == at);
+            let rows: Vec<_> = rows.map(|(_, row)| row).collect();
+            std::fs::write(third, format!("{head}\n{}\n", rows.join("\n")))?;
+        }
+        for from in ["text", "index", "3 parts"] {
             let (mut prepared, mut size) = (0, 0);
             if from == "index" {
                 let started = Instant::now();
@@ -73,9 +81,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let all = std::fs::read_dir(&folder)?.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "idx"));
                 size = all.map(|e| e.metadata().map_or(0, |m| m.len())).sum::<u64>() / 1_000_000;
             }
+            if from == "3 parts" {
+                // What is rebuilt when one third changed.
+                let started = Instant::now();
+                prepare_file(&thirds[0])?;
+                prepared = started.elapsed().as_millis();
+                for third in &thirds[1..] {
+                    prepare_file(third)?;
+                }
+            }
             let before = HELD.load(Relaxed);
             let started = Instant::now();
-            let index = if from == "index" { open_file(&file)? } else { Index::open(&std::fs::read_to_string(&file)?)? };
+            let index = match from {
+                "index" => open_file(&file)?,
+                "text" => Index::open(&std::fs::read_to_string(&file)?)?,
+                _ => open_files(&thirds[0], &thirds[1..])?.0,
+            };
             let open = started.elapsed().as_micros() as f64 / 1000.0;
             let held = HELD.load(Relaxed).saturating_sub(before) / 1_000_000;
             answers.push(QUERIES.map(|query| index.search(query, None).compact_json()));
@@ -126,7 +147,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 slowest.1
             );
         }
-        assert!(answers[0] == answers[1], "the index answers otherwise than the text");
+        assert!(answers.iter().all(|other| *other == answers[0]), "the engines answer differently");
         std::fs::remove_dir_all(&folder)?;
     }
     Ok(())
