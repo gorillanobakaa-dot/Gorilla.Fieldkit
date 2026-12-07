@@ -19,6 +19,21 @@ Git runs with `GIT_OPTIONAL_LOCKS=0`, fsmonitor off and hooks disabled, so nothi
 Exit codes: 0 fine, 1 error, 2 usage, 3 findings (unpushed, no upstream, diverged, conflicted, detached).
 Add `--format json` for sorted JSON.
 
+## Host profile and parallel work (P2)
+
+`profile show` prints the machine, gorilla-size's `machine.json` (read, never written) and how many things run at once,
+with where the number comes from. `profile calibrate [--repo R]` times 64 read-only Git calls with 1, 2, 4, 8 and all
+logical CPUs, three rounds in changing order, and keeps the fewest workers within 5% of the best, for this machine
+only. `--jobs N` is a ceiling. `fieldkit audit ... --guard` runs the program under `fieldkit guard`, which watches heat
+and memory.
+
+Measured on one Windows laptop (i7-1255U, 12 logical CPUs) on 2026-12-07, warm cache, one repository: 64 Git calls
+took 1.91 s with 1 worker, 0.63 s with 8, 0.59 s with 12. The offline audit of that repository took 23.3 s with
+`--jobs 1` and 9.8 s calibrated (medians of 3), with the same proof in every run.
+
+No other I/O backend (overlapped reads, I/O rings, a parallel folder walk) was written or kept: none was shown to be
+faster here. Not measured: cold cache, reading and hashing large files, other machines.
+
 ## audit (the whole audit, one command)
 
 `gorilla-audit audit PATH [--repo R ...] [--repos-under D] [--since 7d] [--offline] [--out DIR] [--fresh] [--dry-run]`
@@ -59,8 +74,8 @@ shortened and redacted before it is kept, but paths stay as they are: read a rep
 Exit 0 means that everything was checked and nothing was found. Because of stage 8, an audit that reads code ends with 3.
 Not checked is written as not checked.
 
-Not built: calibration and the resource broker, the model gateway, adapters for other documentation and code review
-tools, the distributed backend, a release.
+Not built: the model gateway, adapters for other documentation and code review tools, the distributed backend, a
+release.
 
 ## triage (admin: what to keep, what to recycle)
 
@@ -130,8 +145,8 @@ BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those 
 | Phase | In this engine | Reused from Fieldkit, not rebuilt | Gap |
 |-|-|-|-|
 | P0 discovery | `profile`, `doctor`, `deps`, [LINKED.md](LINKED.md) | `fieldkit tools find` | candidates' interfaces not run |
-| P1 scanner | `read`, `explain`, `sweep`, `audit` (checkpoints) | `fieldkit size` | shared host profile |
-| P2 broker | none | `fieldkit guard`, the governor | I/O backends, calibration, benchmarks |
+| P1 scanner | `read`, `explain`, `sweep`, `audit` (checkpoints), shared host profile | `fieldkit size` | per-volume settings are not used |
+| P2 broker | `profile calibrate`, one worker limit, `--jobs` | `fieldkit guard`, the governor | no other I/O backend; no memory limit of its own |
 | P3 git evidence | `git`, `remote`; stash and remote-failure fixtures in CI | `fieldkit ship audit` | shallow, partial, bare and SHA-256 repositories have no fixture |
 | P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | review adapters |
 | P5 reconciliation | `audit`, `report`, `evidence` | the documentation generator | adapter for that generator, model gateway, budget refusal |
