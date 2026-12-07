@@ -69,6 +69,18 @@ def explain(records, code, said):
         records[record][6][f"does.{code}"] = [clean(text)]
 
 
+def plain_lines(root=ROOT):
+    """find_plain.txt as {code: {ID: sentence}}: the sentences for what nobody wrote one for elsewhere."""
+    said, path = {"en": {}, "ro": {}}, root / "fieldkit" / "desk" / "find_plain.txt"
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else ():
+        if line and not line.startswith("#"):
+            record, en, ro = line.split("|")                  # more or fewer cells is an error
+            if record in said["en"]:
+                raise ValueError(f"find_plain.txt names {record} twice")
+            said["en"][record], said["ro"][record] = en, ro
+    return said
+
+
 def speak(records, spoken):
     """Add what each language calls things: the seventh cell of a line, and a line for the language itself."""
     for code, doc in spoken.items():
@@ -97,7 +109,7 @@ def sources(root=ROOT):
     """Every file the list is made from: one newer than the list means the list is old."""
     package = root / "fieldkit"
     desk = package / "desk"
-    return [*(desk / n for n in ("tools.yaml", "goals.yaml", "aliases.yaml", "aliases_generated.yaml", "recipes.yaml")),
+    return [*(desk / n for n in ("tools.yaml", "goals.yaml", "find_plain.txt", "aliases.yaml", "aliases_generated.yaml", "recipes.yaml")),
             package / "core" / "cmdtree.json", Path(__file__).resolve(), *sorted((desk / "find_languages").glob("*.yaml")),
             *sorted((package / "build" / "pipelines").glob("*.yaml")),
             *sorted((package / "emerge" / "recipes").glob("*.yaml")),
@@ -196,6 +208,10 @@ def export(root=ROOT):
         meta = yaml.safe_load("\n".join(lines[1:end])) or {}
         name = meta.get("name") or path.parent.name
         add(records, "skill", name, name, meta.get("description"), f"fieldkit skills load {name}")
+    for code, said in plain_lines(root).items():
+        # Last, so every kind of thing is in the list; a sentence already written elsewhere stays.
+        explain(records, code, {record: text for record, text in said.items()
+                                if len(records.get(record, ())) < 7 or f"does.{code}" not in records[record][6]})
     return records
 
 

@@ -1,5 +1,5 @@
 # fieldkit-find: the search behind `fieldkit find` (rust/fieldkit-find, zero external crates): offline, read-only.
-# The list it searches is made by fieldkit/desk/findlist.py. Windows: --var exe=.exe
+# The list it searches is made by fieldkit/desk/findlist.py. the program suffix is automatic (${EXE}).
 name: fieldkit-find
 description: >-
   fieldkit-find (Rust, std only) from rust/fieldkit-find: cargo test, the release binary, SHA256SUMS pinning it, a telemetry
@@ -7,7 +7,7 @@ description: >-
 baseline_minutes: 2
 vars:
   src: "${FIELDKIT}"
-  exe: ""                           # Windows: --var exe=.exe
+  exe: "${EXE}"                     # ".exe" on Windows, empty elsewhere; --var exe=... overrides
 sources:
   - {id: src, git: "{src}", track: tree}
 config:

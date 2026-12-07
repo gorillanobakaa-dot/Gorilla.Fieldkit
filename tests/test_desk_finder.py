@@ -275,3 +275,13 @@ def test_the_heat_is_said_in_one_plain_sentence(monkeypatch, capsys):
         monkeypatch.setattr(admission, "temperature", lambda d=degrees: d)
         finder.findstart.start("tool:thermal-monitor")
         assert want in capsys.readouterr().out
+
+
+def test_what_is_found_is_said_in_everyday_english_and_romanian():
+    """Commands have no description anywhere yet; everything else that is new needs a line in find_plain.txt or goals."""
+    records = findlist.export()
+    lines = findlist.plain_lines()
+    assert set(lines["en"]) <= set(records) and set(lines["en"]) == set(lines["ro"]) and len(lines["en"]) > 500
+    assert all(0 < len(text.split()) <= 20 for said in lines.values() for text in said.values())
+    for code in ("en", "ro"):
+        assert records["tool:wifi"][6][f"does.{code}"] == [lines[code]["tool:wifi"]]

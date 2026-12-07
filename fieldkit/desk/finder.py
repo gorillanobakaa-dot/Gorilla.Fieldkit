@@ -177,8 +177,10 @@ def read(record_id: str, code: str = "") -> int:
         card = next((t for t in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]
                      if t["id"] == name), None)
         if card:
-            said = findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml").get("does") or {}
-            print(page(card, findlist.languages().get(code), said.get(name, "")))
+            row = findlist.export().get(record_id) or []
+            said = row[6] if len(row) > 6 else {}
+            plain = (said.get(f"does.{code}") or said.get("does.en") or [""])[0]
+            print(page(card, findlist.languages().get(code), plain))
             return 0
     row = findlist.export().get(record_id)
     words = row[5].split() if row else []
