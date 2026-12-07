@@ -21,7 +21,8 @@ pub fn not_a_plan(path: &str) -> Option<&'static str> {
         return Some("it is the text of review rules");
     }
     let stem = name.split('.').next().unwrap_or("");
-    ["changelog", "changes", "history"].contains(&stem).then_some("it is a changelog")
+    let log = ["changes", "history"].contains(&stem) || name.starts_with("changelog") || name.contains("release-notes");
+    (log || folders.iter().any(|f| f == "changelogs")).then_some("it is a changelog or release notes")
 }
 
 /// Why a repository that was only found (not named with --repo) is not a project.
@@ -100,10 +101,10 @@ mod tests {
 
     #[test]
     fn third_party_and_changelogs_are_not_plans_but_our_plan_is() {
-        for path in ["tools/x/vendor/libc/README.md", "a/CHANGELOG.md", "toolkit/rule_docs/rust.md", "HISTORY.txt"] {
+        for path in ["tools/x/vendor/libc/README.md", "a/CHANGELOG.md", "CHANGELOG_2026-07-22.md", "x/v1.2-release-notes.developer.md", "Changelogs/july.md", "toolkit/rule_docs/rust.md", "HISTORY.txt"] {
             assert!(not_a_plan(path).is_some(), "{path}");
         }
-        for path in ["plans/release-plan.md", "docs/vendor.md", "docs/changes-to-make.md", "SECURITY.md"] {
+        for path in ["plans/release-plan.md", "docs/vendor.md", "docs/changes-to-make.md", "plans/release plan.md", "docs/release-checklist.md", "SECURITY.md"] {
             assert!(not_a_plan(path).is_none(), "{path}");
         }
     }
