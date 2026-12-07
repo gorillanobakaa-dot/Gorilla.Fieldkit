@@ -149,3 +149,19 @@ fieldkit hog consoles --scan-repo DIR  run the cross-language static no-console 
 ```
 
 Hosts owned by claude.exe, bash.exe or Windows services are not ours and are not a failure.
+
+## Many commands or many files: one console (fieldkit many)
+
+Never start a process per file in a loop. On 2026-12-07 one such loop opened about 410 terminal windows.
+
+```
+fieldkit many LIST.txt                             one command per line; - reads stdin
+fieldkit many --files FILES.txt -- PROG {}         one command, many files, as few calls as fit
+fieldkit many --files FILES.txt --one -- PROG {}   PROG takes one file only
+fieldkit many ... --plan                           the calls, the workers and the ceilings; starts nothing
+```
+
+It picks how many run at once (cores, memory, heat, other heavy jobs) and lowers that during the run. It stops only what
+it started. Exit 0: all ended with 0. Exit 3: something failed; the summary names it and its output file. Exit 2:
+refused, nothing started. Heavy work: `fieldkit guard -- fieldkit many ...`. In Fieldkit's own code:
+`fieldkit.many.run(calls)`.

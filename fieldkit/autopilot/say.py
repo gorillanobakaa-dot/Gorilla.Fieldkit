@@ -29,6 +29,7 @@ WHAT = {
     "registry-edit-by-hand": "hand-made registry edit refused",
     "unknown-fieldkit-command": "no such fieldkit command",
     "tests-run-in-github-ci": "tests run in GitHub CI, not here",
+    "process-per-file-loop": "a program per file in a loop refused",
     "code-with-backslashes-in-a-heredoc": "the shell would mangle this heredoc",
 }
 
@@ -369,6 +370,9 @@ def exact_command(route, command, example):
         return search_command(command)
     if name == "heavy-work-outside-the-guard" and command:
         return heavy_command(command)
+    if name == "process-per-file-loop" and command:
+        from . import loops
+        return loops.exact(command)
     if name == "git-push-by-hand":
         return f"{FK} ship push"
     if name == "unknown-fieldkit-command":

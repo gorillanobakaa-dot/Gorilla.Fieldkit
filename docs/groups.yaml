@@ -165,6 +165,7 @@ groups:
       - review.py
       - lmstudio.py
       - man.py
+      - many.py
       - metrics.py
       - no_console.py
       - orchestrate.py

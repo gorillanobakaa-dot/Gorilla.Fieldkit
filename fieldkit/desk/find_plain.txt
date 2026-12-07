@@ -531,6 +531,7 @@ tool:toolrouter|Steers AI to use the ready tools.|Îndrumă AI să folosească u
 tool:tools-external|Reads another tool list without running it.|Citește altă listă de unelte fără să o ruleze.
 tool:tpfan-config-verify|Changes the fan control mode safely.|Schimbă în siguranță modul ventilatorului.
 tool:trashmenu|Adds an empty-the-bin choice to the right-click menu.|Adaugă golirea coșului în meniul de clic dreapta.
+tool:many|Runs many commands at once in one window, without overloading the computer.|Rulează mai multe comenzi deodată, într-o singură fereastră, fără să încarce prea tare calculatorul.
 tool:trim|Shortens long command output for an AI.|Scurtează textul lung al comenzilor pentru AI.
 tool:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
 tool:voice|Gives Linux a pleasant speaking voice.|Dă lui Linux o voce plăcută.

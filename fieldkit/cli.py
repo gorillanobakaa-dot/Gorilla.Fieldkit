@@ -46,6 +46,7 @@
     fieldkit once run|check|watch|forget|list    a command that already succeeded is not run or asked again (done:true JSON)
     fieldkit guard -- CMD ...                    any compile job with the fan check and the ~70 C build governor
     fieldkit admit [--kind K] -- CMD | suite | status   one machine-wide gate: at most N heavy jobs at once, the rest queue
+    fieldkit many LIST | --files LIST -- PROG {}   many commands in one console: workers, ceilings, one result each
     fieldkit liveness check [--act] [--json]     every harness long run: OK, STALLED or ORPHAN (exit 3); --act stops its own
     fieldkit appcapture start|show|stop|recycle|status APP   a desktop app's real requests via a local proxy, tokens redacted
     fieldkit modelcatalog verify --provider P ...  a client's model ids, headers, catalogue vs the backend's real reply (exit 3)
@@ -1957,6 +1958,9 @@ def build_parser():
                    help="one machine-wide gate for heavy jobs (suite, mutate, builds, go test): N at once, the rest "
                         "queue and never ask (fieldkit admit status)")
 
+    sub.add_parser("many", add_help=False,
+                   help="run many commands at once in one console, without overloading the computer: a list of "
+                        "commands, or one command and many files (fieldkit many --help)")
     pf = sub.add_parser("pfind", add_help=False, help="search locally with prepared pfind bytecode")
     pf.add_argument("args", nargs=argparse.REMAINDER)
     pf.set_defaults(_external_parser=True)
@@ -3467,6 +3471,9 @@ def main(argv=None):
     if args[:1] == ["admit"]:                         # the machine-wide gate for heavy jobs (fieldkit/admission.py)
         from . import admission
         return admission.main(args[1:])
+    if args[:1] == ["many"]:                          # many commands, one console, no overload (fieldkit/many.py)
+        from . import many
+        return many.main(args[1:])
     if args[:1] == ["orchestrate"]:                   # the boss's side of the household (fieldkit/orchestrate.py)
         from . import orchestrate
         return orchestrate.main(args[1:])

@@ -372,13 +372,30 @@ def pileup(facts, cfg):
     return out
 
 
+def scattered_consoles(facts, cfg):
+    """A live process whose children each opened a console of their own (2026-12-07: about 410 terminal windows from one
+    loop). pileup() sees only the direct children of one class; here the consoles below the children are added up."""
+    byid = {r[0]: r for r in facts.get("table") or []}
+    held = {}
+    for _, ppid, ctime, name, _ in byid.values():
+        owner = byid.get(ppid)
+        par = byid.get(owner[1]) if owner else None
+        if name.lower() in ("conhost.exe", "openconsole.exe") and par and par[2] <= owner[2] <= ctime \
+                and par[3].lower() != "services.exe":
+            held[par[0]] = held.get(par[0], 0) + 1
+    return [_f("consoles", "warn", f"{byid[pid][3]} {pid} started {n} programs that each opened a console of their own: "
+               "start them with fieldkit many (one console for all)", {"pid": pid, "name": byid[pid][3], "count": n})
+            for pid, n in sorted(held.items(), key=lambda kv: -kv[1]) if n > cfg["pileup_max_children"]]
+
+
 def evaluate(facts, history, registry, cfg, now=None):
     now = facts.get("t") if now is None else now
     crit = critical(facts, cfg)
     return (ram(facts, cfg) + commit(facts, cfg) + limits(facts, cfg) + lms_models(facts, cfg, now, crit)
             + ollama_models(facts, history, cfg, now, crit) + leaks(facts, history, cfg)
             + cpu_pinned(facts, history, cfg) + temp(facts, cfg) + disk(facts, cfg)
-            + orphans(facts, registry, cfg, now) + services(facts, registry, cfg) + pileup(facts, cfg))
+            + orphans(facts, registry, cfg, now) + services(facts, registry, cfg) + pileup(facts, cfg)
+            + scattered_consoles(facts, cfg))
 
 
 def summary(findings, now=None):
