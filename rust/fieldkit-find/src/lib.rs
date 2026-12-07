@@ -8,7 +8,12 @@ use std::fmt::Write;
 mod wasm;
 
 const HEADER: &str = "FIELDKIT-FIND\t2";
-const MAX_SNAPSHOT: usize = 32 * 1024 * 1024;
+/// The largest list that is read: above it the memory of the index is more than a person's computer should give.
+/// A 32-bit program (the module Gorilla OpenCode carries) has less to give.
+#[cfg(target_pointer_width = "64")]
+pub const MAX_SNAPSHOT: usize = 1024 * 1024 * 1024;
+#[cfg(not(target_pointer_width = "64"))]
+pub const MAX_SNAPSHOT: usize = 32 * 1024 * 1024;
 const MAX_QUERY: usize = 1024;
 const LIMIT: usize = 3;
 /// A word in the names of at most this many things says which one is meant.
@@ -299,7 +304,7 @@ type Fit = (bool, u16, bool);
 impl Index {
     pub fn open(text: &str) -> Result<Self, String> {
         if text.len() > MAX_SNAPSHOT {
-            return Err("The search list is too large for this preview.".into());
+            return Err("The search list is too large.".into());
         }
         let mut lines = text.lines();
         if !matches!(lines.next(), Some("FIELDKIT-FIND\t1" | HEADER)) {

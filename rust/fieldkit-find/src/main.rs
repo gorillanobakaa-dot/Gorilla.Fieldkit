@@ -1,11 +1,10 @@
-use fieldkit_find::{Index, Record};
+use fieldkit_find::{Index, Record, MAX_SNAPSHOT};
 use std::env;
 use std::fs::File;
 use std::io::{self, BufRead, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-const MAX_SNAPSHOT: u64 = 32 * 1024 * 1024;
 const MAX_LINE: u64 = 1026;
 
 fn line(input: &mut impl BufRead) -> io::Result<Option<String>> {
@@ -345,7 +344,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let file = File::open(snapshot)
         .map_err(|err| format!("Could not open the local search list: {err}"))?;
     let mut text = String::new();
-    file.take(MAX_SNAPSHOT + 1).read_to_string(&mut text)?;
+    file.take(MAX_SNAPSHOT as u64 + 1).read_to_string(&mut text)?;
     let mut index = Index::open(&text)?;
     index.speak(&language);
     let mut input = io::stdin().lock();
