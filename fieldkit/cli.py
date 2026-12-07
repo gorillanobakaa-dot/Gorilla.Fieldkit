@@ -3376,6 +3376,12 @@ def main(argv=None):
         else:
             print(f"fieldkit {__version__}")
         return 0
+    if len(args) > 1 and sys.stdin and sys.stdin.isatty():        # "fieldkit wifi merge prost" from a person
+        from .desk import finder
+        if finder.not_a_subcommand(args):
+            answered = finder.spoken(args)
+            if answered is not None:
+                return answered
     from . import front
     front.say_first(args)                            # on a person's screen only: what this command is and does
     # The platform gate (2026-10-20), never a refusal since P9 (2026-11-11): a command whose card names another

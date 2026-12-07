@@ -1,0 +1,830 @@
+# Commands that still have no sentence for people. This list only gets shorter: a new command needs its line
+# in find_plain.txt (tests/test_desk_finder.py).
+command:academic
+command:accept list
+command:accept report
+command:accept run
+command:admit status
+command:admit suite
+command:adopt
+command:agent
+command:agent describe
+command:agent discover
+command:agent run
+command:agent undo
+command:agent-models audit
+command:agent-models check
+command:agent-models doctor
+command:agent-models enforce
+command:agent-models template
+command:agents ask
+command:agents doctor
+command:app find
+command:app start
+command:appcapture recycle
+command:appcapture show
+command:appcapture start
+command:appcapture status
+command:appcapture stop
+command:audit
+command:autoaccept list
+command:autoaccept seen
+command:autoaccept status
+command:autopilot agy
+command:autopilot antigravity
+command:autopilot claude
+command:autopilot codex
+command:autopilot gemini
+command:autopilot gorilla-opencode
+command:autopilot login
+command:autopilot off
+command:autopilot on
+command:autopilot quiet
+command:autopilot resume
+command:autopilot status
+command:autopilot stop
+command:autopilot workspace
+command:board add
+command:board check
+command:board cost
+command:build-harness
+command:canary list
+command:canary run
+command:canary witness
+command:capture absorb
+command:capture adopted
+command:capture classify
+command:capture coverage
+command:capture distill
+command:capture distill intents
+command:capture distill pairs
+command:capture distill recipes
+command:capture distill refusals
+command:capture episodes
+command:capture find
+command:capture hook
+command:capture ledger
+command:capture off
+command:capture on
+command:capture project
+command:capture requests
+command:capture scan
+command:capture self-test
+command:capture start
+command:capture state
+command:capture status
+command:capture verify
+command:capture weaktest
+command:capture workflow
+command:capture workflow list
+command:capture workflow offer
+command:capture workflow show
+command:cards
+command:cards check
+command:cards draft
+command:cards export
+command:cards list
+command:cards show
+command:ci durations
+command:ci durations fetch
+command:ci durations merge
+command:ci plan
+command:ci-steps
+command:cmd check
+command:cmd stale
+command:cmd tree
+command:cmd write
+command:compileonce build
+command:compileonce check
+command:cookbook check
+command:cookbook hook
+command:cookbook list
+command:cookbook load
+command:cookbook show
+command:cost daily
+command:cost report
+command:cv check
+command:cv import
+command:cv init
+command:cv render
+command:diag
+command:docs
+command:docs assign
+command:docs check
+command:docs fill
+command:docs guide
+command:docs index
+command:docs philosophy
+command:docs plan
+command:docs prep
+command:docs release
+command:docs render
+command:doctor
+command:economy apply
+command:economy check
+command:economy restore
+command:economy strip
+command:emerge export
+command:emerge forget
+command:emerge lint
+command:emerge list
+command:emerge manifest
+command:emerge plan
+command:emerge repair
+command:emerge repro
+command:emerge run
+command:emerge status
+command:escalate cache
+command:escalate ledger
+command:escalate run
+command:eta build
+command:eta calibrate
+command:eta copy
+command:eta delete
+command:eta history
+command:eta leakgate
+command:eta record
+command:evidence
+command:evidence sources
+command:exam
+command:exam report
+command:exam run
+command:firefox handover
+command:firefox knowledge
+command:firefox lessons
+command:firefox names
+command:firefox next
+command:firefox release
+command:firefox status
+command:firmware
+command:firmware doctor
+command:flaky log
+command:flaky repeat
+command:flaky scan
+command:friction ack
+command:friction check
+command:friction local
+command:gather
+command:github apply
+command:github check
+command:github doctor
+command:github explain
+command:github menu
+command:github plan
+command:github profiles
+command:github undo
+command:goal approve
+command:goal new
+command:goal report
+command:goal resume
+command:goal reverify
+command:goal run
+command:goal status
+command:goal stop
+command:goal supervisor-script
+command:gtk-theme
+command:guard
+command:harvest
+command:heal-round end
+command:heal-round start
+command:heal-round status
+command:honesty
+command:honesty check
+command:hookd
+command:host
+command:i18n check
+command:icons build
+command:icons check-ico
+command:icons compare
+command:icons desktop-size
+command:icons frames
+command:icons install-fix-button
+command:icons restore
+command:icons set-icon
+command:icons shortcuts
+command:icons tih-check
+command:icons uninstall-fix-button
+command:ideas add
+command:ideas brief
+command:ideas built
+command:ideas defect
+command:ideas list
+command:ideas review
+command:idle
+command:inbox add
+command:inbox done
+command:inbox ledger
+command:inbox list
+command:inbox self-test
+command:inbox show
+command:install app
+command:install purge
+command:install self-test
+command:install verify
+command:installed check
+command:installed sync
+command:installed where
+command:integration cache
+command:integration check
+command:integration self-test
+command:jobs add
+command:jobs apply
+command:jobs check-letter
+command:jobs export
+command:jobs ingest-advert
+command:jobs list
+command:jobs pack
+command:jobs rescore
+command:jobs run
+command:jobs salary
+command:jobs status
+command:jobs takehome
+command:jobs verify
+command:join
+command:keeper
+command:keeper install
+command:keeper remove
+command:keeper status
+command:kernel
+command:kernel fragment
+command:kernel localversion
+command:kernel migrate-apply
+command:kernel migrate-check
+command:kernel migrate-verify
+command:leftovers clean
+command:leftovers doctor
+command:leftovers restore
+command:leftovers scan
+command:liveness check
+command:liveness doctor
+command:liveness modes
+command:liveness status
+command:mac add
+command:mac authorize
+command:mac doctor
+command:mac find
+command:mac fix-alias
+command:mac info
+command:mac keep-awake
+command:mac keys
+command:mac list
+command:mac open-app
+command:mac release-install
+command:mac run
+command:mac screen-text
+command:mac sensors
+command:mac shot
+command:mac tui-start
+command:mac wait-text
+command:mac watch-dialogs
+command:macair app-check
+command:macair budget
+command:macair export-patches
+command:macair heat
+command:macair heat-report
+command:macair install
+command:macair preflight
+command:macair recreate
+command:macair status
+command:macair verify
+command:machine hook
+command:machine list
+command:machine name
+command:machine reach
+command:mandate allows
+command:mandate approve
+command:mandate ask
+command:mandate boss
+command:mandate install
+command:mandate job
+command:mandate keygen
+command:mandate ledger
+command:mandate quiet
+command:mandate report
+command:mandate resume
+command:mandate review-key
+command:mandate share
+command:mandate start
+command:mandate status
+command:mandate stop
+command:mandate tasks
+command:mandate trust
+command:mandate trust-reviewer
+command:mandate verdict
+command:mandate verify
+command:mcp
+command:mcp-remote call
+command:mcp-remote inspect
+command:mcp-remote list
+command:modelcatalog verify
+command:models
+command:network adapters
+command:network air
+command:network antenna
+command:network auto-metric
+command:network calibrate
+command:network can-upgrade
+command:network card
+command:network cards
+command:network cellular
+command:network channel
+command:network channels
+command:network cheatsheet
+command:network check
+command:network check all
+command:network check devices
+command:network check events
+command:network check networks
+command:network check profiles
+command:network check radios
+command:network check router
+command:network check routes
+command:network check watchdog
+command:network compare
+command:network connect
+command:network demote
+command:network deprioritize
+command:network devices
+command:network diag
+command:network diagnose
+command:network disable
+command:network doctor
+command:network down
+command:network enable
+command:network ensure
+command:network events
+command:network examples
+command:network free-channel
+command:network gateway
+command:network guard
+command:network guard install
+command:network guard pause
+command:network guard resume
+command:network guard run
+command:network guard status
+command:network guard test
+command:network guard uninstall
+command:network guard windows-task
+command:network gui
+command:network guide
+command:network hardware
+command:network help
+command:network history
+command:network hotspot-prefer
+command:network hub
+command:network ifaces
+command:network info
+command:network info all
+command:network info devices
+command:network info events
+command:network info networks
+command:network info profiles
+command:network info radios
+command:network info router
+command:network info routes
+command:network info watchdog
+command:network interfaces
+command:network join
+command:network keep-online
+command:network keep-online install
+command:network keep-online pause
+command:network keep-online resume
+command:network keep-online run
+command:network keep-online status
+command:network keep-online test
+command:network keep-online uninstall
+command:network keep-online windows-task
+command:network kind
+command:network known
+command:network lan
+command:network line-kind
+command:network link-rate
+command:network list
+command:network logs
+command:network meter
+command:network nearby
+command:network neighbors
+command:network neighbours
+command:network off
+command:network on
+command:network overview
+command:network overview all
+command:network overview devices
+command:network overview events
+command:network overview networks
+command:network overview profiles
+command:network overview radios
+command:network overview router
+command:network overview routes
+command:network overview watchdog
+command:network prefer-iface
+command:network prefer-radio
+command:network prefer-route
+command:network profiles
+command:network radios
+command:network rate
+command:network reconnect
+command:network rejoin
+command:network restore
+command:network restore-route
+command:network route
+command:network router
+command:network routes
+command:network saved
+command:network scan
+command:network show
+command:network show all
+command:network show devices
+command:network show events
+command:network show networks
+command:network show profiles
+command:network show radios
+command:network show router
+command:network show routes
+command:network show watchdog
+command:network speed-code
+command:network speed-compare
+command:network status
+command:network status all
+command:network status devices
+command:network status events
+command:network status networks
+command:network status profiles
+command:network status radios
+command:network status router
+command:network status routes
+command:network status watchdog
+command:network survey
+command:network troubleshoot
+command:network unprefer
+command:network up
+command:network upgrade
+command:network use-interface
+command:network watch
+command:network watch-signal
+command:network watchdog
+command:network watchdog install
+command:network watchdog pause
+command:network watchdog resume
+command:network watchdog run
+command:network watchdog status
+command:network watchdog test
+command:network watchdog uninstall
+command:network watchdog windows-task
+command:network why
+command:network window
+command:observe conns
+command:observe dns
+command:observe events
+command:observe open-file
+command:observe port
+command:observe proc
+command:observe trace
+command:observe usage
+command:observe watch
+command:once check
+command:once forget
+command:once list
+command:once run
+command:once watch
+command:orchestrate devices
+command:orchestrate note
+command:parity align
+command:parity baseline
+command:parity compare
+command:parity doctor
+command:parity manifest
+command:parity preflight
+command:peers
+command:permanence
+command:pfind
+command:pins check
+command:pins self-test
+command:pipeline list
+command:pipeline reset
+command:pipeline run
+command:pipeline status
+command:plan next
+command:pool
+command:procs check
+command:procs reap
+command:profile
+command:pycache
+command:readiness
+command:recipes
+command:recipes capture
+command:recipes check
+command:recipes list
+command:recipes show
+command:reconnect
+command:refcheck manifest
+command:refcheck markdown
+command:refcheck python
+command:refcheck regex
+command:refusals close
+command:refusals list
+command:refusals record
+command:refusals sync
+command:regress compare
+command:regress record
+command:regress show
+command:release
+command:release prove
+command:release-page
+command:release-page check
+command:release-page compose
+command:repair
+command:repro
+command:rotate check
+command:rotate doctor
+command:rotate endcheck
+command:rotate finished
+command:rotate handover
+command:rotate log
+command:rotate rule
+command:rotate successor
+command:rotate takeover
+command:roundup handover
+command:roundup retire
+command:roundup sitreps
+command:rules build
+command:rules check
+command:rules hooks
+command:rules install
+command:rules inventory
+command:rules lint
+command:rules prove
+command:rules sync
+command:runbook check
+command:runbook run
+command:runbook start
+command:runbook status
+command:session-review export
+command:session-review find
+command:session-review guide
+command:session-review select
+command:sessions doctor
+command:sessions protocol
+command:sessions rule
+command:sessions sweep
+command:sessions-nested
+command:sessions-nested check
+command:sessions-nested ok
+command:ship audit
+command:ship ci-local
+command:ship ci-record
+command:ship ci-wait
+command:ship commit
+command:ship freeze
+command:ship merge
+command:ship overlap
+command:ship plan
+command:ship proof
+command:ship prune
+command:ship push
+command:ship ready
+command:ship release
+command:ship release-ready
+command:ship status
+command:ship sync
+command:ship unfreeze
+command:ship update
+command:shot read
+command:show all
+command:show devices
+command:show events
+command:show help
+command:show networks
+command:show profiles
+command:show radios
+command:show router
+command:show routes
+command:show watchdog
+command:sitrep check
+command:sitrep doctor
+command:sitrep example
+command:sitrep gather
+command:sitrep render
+command:sitrep template
+command:skills align
+command:skills doors
+command:skills installed
+command:skills validate
+command:skills vendor
+command:snapshot
+command:snapshot list
+command:snapshot take
+command:strikes check
+command:strikes list
+command:strikes park
+command:strikes recount
+command:strikes unpark
+command:sweep
+command:task lint
+command:task report
+command:task start
+command:task status
+command:task stop
+command:task watch
+command:terminal ask
+command:terminal doctor
+command:terminal history
+command:terminal run
+command:testcost budget
+command:testcost docs-only
+command:testcost flags
+command:testcost key
+command:testcost plan
+command:testcost record
+command:testcost record-files
+command:testcost report
+command:testcost run
+command:testcost seen
+command:testcost staged
+command:testcost unmapped
+command:tools
+command:tools check
+command:tools find
+command:tools list
+command:triage-learn
+command:watchdog resume
+command:watchdog run
+command:watchdog uninstall
+command:watchdog windows-task
+command:where
+command:wlan
+command:wlan adapters
+command:wlan air
+command:wlan antenna
+command:wlan auto-metric
+command:wlan calibrate
+command:wlan can-upgrade
+command:wlan card
+command:wlan cards
+command:wlan cellular
+command:wlan channel
+command:wlan channels
+command:wlan cheatsheet
+command:wlan check
+command:wlan check all
+command:wlan check devices
+command:wlan check events
+command:wlan check networks
+command:wlan check profiles
+command:wlan check radios
+command:wlan check router
+command:wlan check routes
+command:wlan check watchdog
+command:wlan compare
+command:wlan connect
+command:wlan demote
+command:wlan deprioritize
+command:wlan devices
+command:wlan diag
+command:wlan diagnose
+command:wlan disable
+command:wlan doctor
+command:wlan down
+command:wlan enable
+command:wlan ensure
+command:wlan events
+command:wlan examples
+command:wlan free-channel
+command:wlan gateway
+command:wlan guard
+command:wlan guard install
+command:wlan guard pause
+command:wlan guard resume
+command:wlan guard run
+command:wlan guard status
+command:wlan guard test
+command:wlan guard uninstall
+command:wlan guard windows-task
+command:wlan gui
+command:wlan guide
+command:wlan hardware
+command:wlan help
+command:wlan history
+command:wlan hotspot-prefer
+command:wlan hub
+command:wlan ifaces
+command:wlan info
+command:wlan info all
+command:wlan info devices
+command:wlan info events
+command:wlan info networks
+command:wlan info profiles
+command:wlan info radios
+command:wlan info router
+command:wlan info routes
+command:wlan info watchdog
+command:wlan interfaces
+command:wlan join
+command:wlan keep-online
+command:wlan keep-online install
+command:wlan keep-online pause
+command:wlan keep-online resume
+command:wlan keep-online run
+command:wlan keep-online status
+command:wlan keep-online test
+command:wlan keep-online uninstall
+command:wlan keep-online windows-task
+command:wlan kind
+command:wlan known
+command:wlan lan
+command:wlan line-kind
+command:wlan link-rate
+command:wlan list
+command:wlan logs
+command:wlan meter
+command:wlan nearby
+command:wlan neighbors
+command:wlan neighbours
+command:wlan off
+command:wlan on
+command:wlan overview
+command:wlan overview all
+command:wlan overview devices
+command:wlan overview events
+command:wlan overview networks
+command:wlan overview profiles
+command:wlan overview radios
+command:wlan overview router
+command:wlan overview routes
+command:wlan overview watchdog
+command:wlan prefer-iface
+command:wlan prefer-radio
+command:wlan prefer-route
+command:wlan profiles
+command:wlan radios
+command:wlan rate
+command:wlan reconnect
+command:wlan rejoin
+command:wlan restore
+command:wlan restore-route
+command:wlan route
+command:wlan router
+command:wlan routes
+command:wlan saved
+command:wlan scan
+command:wlan show
+command:wlan show all
+command:wlan show devices
+command:wlan show events
+command:wlan show networks
+command:wlan show profiles
+command:wlan show radios
+command:wlan show router
+command:wlan show routes
+command:wlan show watchdog
+command:wlan speed-code
+command:wlan speed-compare
+command:wlan status
+command:wlan status all
+command:wlan status devices
+command:wlan status events
+command:wlan status networks
+command:wlan status profiles
+command:wlan status radios
+command:wlan status router
+command:wlan status routes
+command:wlan status watchdog
+command:wlan survey
+command:wlan troubleshoot
+command:wlan unprefer
+command:wlan up
+command:wlan upgrade
+command:wlan use-interface
+command:wlan watch
+command:wlan watch-signal
+command:wlan watchdog
+command:wlan watchdog install
+command:wlan watchdog pause
+command:wlan watchdog resume
+command:wlan watchdog run
+command:wlan watchdog status
+command:wlan watchdog test
+command:wlan watchdog uninstall
+command:wlan watchdog windows-task
+command:wlan why
+command:wlan window
+command:zero ack
+command:zero check
+command:zero checkin
+command:zero close
+command:zero comms
+command:zero doctor
+command:zero establish
+command:zero handover
+command:zero log
+command:zero open
+command:zero orders
+command:zero release
+command:zero retire
+command:zero rollcall
+command:zero schedule
+command:zero send
+command:zero sitrep
+command:zero status
+command:zero task
+command:zero time

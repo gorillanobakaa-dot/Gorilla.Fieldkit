@@ -3,6 +3,7 @@
 name: Asturianu
 reviewed: false
 say:
+  nothere: "Esto nun funciona nesti ordenador. Ta fecho pa: {found}. Nun s'anició nada."
   nosteps: "Entá nun hai pasos escritos pa esto. Nun s'anició nada."
   technical: "Pa daquién que sabe d'ordenadores:"
   title: Gueta con Fieldkit

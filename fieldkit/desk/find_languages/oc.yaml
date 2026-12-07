@@ -3,6 +3,7 @@
 name: Occitan
 reviewed: false
 say:
+  nothere: "Aquò fonciona pas sus aqueste ordenador. Es fach per : {found}. Res es pas estat aviat."
   nosteps: "I a pas encara d'etapas escritas per aquò. Res es pas estat aviat."
   technical: "Per qualqu'un que s'i coneis:"
   title: Recèrca amb Fieldkit

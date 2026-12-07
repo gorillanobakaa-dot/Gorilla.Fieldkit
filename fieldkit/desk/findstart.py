@@ -5,6 +5,9 @@ The tool runs through agent.run, with its guards. Something that changes files i
 person at a real terminal wrote the word for yes: choosing it, pressing Enter or leaving changes nothing."""
 from __future__ import annotations
 
+import os
+import re
+import textwrap
 import warnings
 from pathlib import Path
 
@@ -24,6 +27,21 @@ HOT = 85        # degrees: above this a laptop slows itself down soon
 LINES = 60
 
 
+def fit(text: str) -> str:
+    """Lines no wider than the person's window, broken between words (FIELDKIT_WIDTH, set where the screens start)."""
+    wide = os.environ.get("FIELDKIT_WIDTH", "")
+    width = int(wide) if wide.isdigit() else 0
+    if width < 20:
+        return text
+    return "\n".join(textwrap.fill(line, width, subsequent_indent=" " * re.match(r"\s*(\d+\. )?", line).end(),
+                                   break_long_words=False, break_on_hyphens=False) if len(line) > width else line
+                     for line in text.split("\n"))
+
+
+def tell(*parts, **options) -> None:
+    print(fit(" ".join(str(part) for part in parts)), **options)
+
+
 def person() -> bool:
     from fieldkit.capture.cleanslate import real_terminal
     return real_terminal()
@@ -36,7 +54,7 @@ def starts() -> dict:
 def detail(kind: str, say: dict, ask) -> str | None:
     """One answer, or None to go back. A file or folder has to be there."""
     while True:
-        typed = ask(say[kind] + "\n> ").strip().strip("\"'").strip()
+        typed = ask(fit(say[kind]) + "\n> ").strip().strip("\"'").strip()
         if not typed:
             return str(Path.home()) if kind == "folder" else None
         if kind not in ("file", "folder"):
@@ -44,23 +62,23 @@ def detail(kind: str, say: dict, ask) -> str | None:
         path = Path(typed).expanduser()
         if path.is_file() if kind == "file" else path.is_dir():
             return str(path.absolute())
-        print(say["gone"])
+        tell(say["gone"])
 
 
 def show(said: str, say: dict) -> None:
     lines = said.strip().splitlines()
-    print("\n".join([*([say["english"], ""] if say["english"] and lines else []), *lines[:LINES]]))
+    tell("\n".join([*([say["english"], ""] if say["english"] and lines else []), *lines[:LINES]]))
     if len(lines) > LINES:
-        print(f"... +{len(lines) - LINES}")
+        tell(f"... +{len(lines) - LINES}")
 
 
 def heat(say: dict) -> int:
     from fieldkit import admission
     degrees = admission.temperature()
     if degrees is None:
-        print(say["failed"])
+        tell(say["failed"])
         return 1
-    print(say["heat"].replace("{found}", str(round(degrees))), say["hot" if degrees >= HOT else "cool"])
+    tell(say["heat"].replace("{found}", str(round(degrees))), say["hot" if degrees >= HOT else "cool"])
     return 0
 
 
@@ -83,9 +101,9 @@ def busy(say: dict) -> int:
         row[0] += max(0.0, spent - before.get(pid, spent)) / took
         row[1] += memory
     total = psutil.virtual_memory().total
-    print(say["busy"])
+    tell(say["busy"])
     for name, (cpu, memory) in sorted(use.items(), key=lambda r: -(r[1][0] + r[1][1] / total))[:5]:
-        print(f"  {name:<32} {cpu:>4.0%}  {memory / 2**30:>5.1f} GB")
+        tell(f"  {name:<32} {cpu:>4.0%}  {memory / 2**30:>5.1f} GB")
     return 0
 
 
@@ -95,7 +113,7 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
     name = record_id.removeprefix("tool:")
     how = starts().get(name)
     if how is None:
-        print("That cannot be started from here.")
+        tell("That cannot be started from here.")
         return 3
     say = {**SAY, **((findlist.languages().get(code) or {}).get("say") or {})}
     try:
@@ -112,7 +130,7 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
             if answer is None:
                 return 0
             inputs[key] = f"*{answer}*" if key == "name" else answer
-        print(say["wait"], flush=True)
+        tell(say["wait"], flush=True)
         if how.get("answer"):                                 # a plain sentence instead of the tool's own text
             return {"heat": heat, "busy": busy}[how["answer"]](say)
         card = dict(agent._find_card(name))
@@ -121,31 +139,31 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
             card["safety"] = "read-only"
         if card.get("safety") != "read-only" and (card.get("modes") or {}).get("preview"):
             if how.get("would"):                              # one plain sentence says all of it
-                print(say[how["would"]] + "".join(f"\n  {v}" for v in inputs.values()))
+                tell(say[how["would"]] + "".join(f"\n  {v}" for v in inputs.values()))
             else:
                 plan = agent.run(name, inputs, mode="preview", cards=[card])
                 show(plan["output"], say)
                 if not plan["ok"]:
-                    print(say["failed"])
+                    tell(say["failed"])
                     return 1
-            print("\n" + say["would"])
+            tell("\n" + say["would"])
             # A pipe or an AI agent can type too: its yes is not a person's.
-            if not at_keyboard() or ask(say["sure"].replace("{typed}", say["yesword"]) + "\n> ").strip().lower() != say["yesword"]:
-                print(say["kept"])
+            if not at_keyboard() or ask(fit(say["sure"].replace("{typed}", say["yesword"])) + "\n> ").strip().lower() != say["yesword"]:
+                tell(say["kept"])
                 return 0
             done = agent.run(name, inputs, approve=True, cards=[card])
             if not (done["ok"] and how.get("would")):        # its own sentence said it already
                 show(done["output"], say)
-            print(say["done"] if done["ok"] else say["failed"])
+            tell(say["done"] if done["ok"] else say["failed"])
             return 0 if done["ok"] else 1
         said = agent.run(name, inputs, cards=[card])
         show(said["output"], say)                            # what it found is in its text, whatever the exit code
         if not said["output"].strip():
-            print(say["done"] if said["ok"] else say["failed"])
+            tell(say["done"] if said["ok"] else say["failed"])
         return 0
     except agent.Refused as why:
-        print(say["failed"], str(why).split(" NEXT:")[0])
+        tell(say["failed"], str(why).split(" NEXT:")[0])
         return 1
     except (EOFError, KeyboardInterrupt):
-        print("\n" + say["kept"])
+        tell("\n" + say["kept"])
         return 0
