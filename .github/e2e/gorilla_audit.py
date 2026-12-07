@@ -188,7 +188,8 @@ with tempfile.TemporaryDirectory() as d:
     assert seen == ["code.py:1"], seen
     assert snapshot() == before and not list(reviewed.rglob("copy")), "the copy is removed, the repository untouched"
     # P5: the model gateway. Off unless asked for; a stand-in server on this computer; the budget refuses first.
-    run_dir = str(next(reviewed.iterdir()))
+    run_path = next(reviewed.iterdir())
+    run_dir = str(run_path)
     assert fk("review", run_dir).returncode == 2, "no endpoint, no request"
     assert fk("review", run_dir, "--endpoint", "http://192.0.2.1:80", "--model", "m").returncode == 2
     asked = []
@@ -216,7 +217,7 @@ with tempfile.TemporaryDirectory() as d:
     assert r.returncode == 3 and not asked and "budget is used up" in r.stdout, (r.stdout, r.stderr)
     r = fk(*ask)
     assert asked and r.returncode == 0, (r.stdout, r.stderr)
-    said = json.loads((Path(run_dir) / "model-review" / "review.json").read_text(encoding="utf-8"))
+    said = json.loads((run_path / "model-review" / "review.json").read_text(encoding="utf-8"))
     assert said["notes"] and "F-invented" not in [n["id"] for n in said["notes"]] and said["verified"] is False
     assert fk("report", run_dir).returncode == 3 and snapshot() == before, "the report and the repository are as before"
     server.shutdown()
