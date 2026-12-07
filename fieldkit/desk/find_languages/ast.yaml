@@ -1,0 +1,130 @@
+# `fieldkit find` in Asturianu. Written by a model from knowledge of the language and its neighbours: expect mistakes.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: Asturianu
+reviewed: false
+say:
+  title: Gueta con Fieldkit
+  ask: ¿Qué quies facer?
+  example: 'Pues escribir, por exemplo: el mio ordenador calez abondo'
+  see: Ver lo que puedo facer
+  about: ¿De qué se trata?
+  more: Más
+  back: Atrás
+  leave: Colar
+  prompt: 'Escribi lo que quies o escueyi un númberu:'
+  heading: 'Pa «{typed}»:'
+  corrected: 'Pa «{typed}» busqué «{found}»:'
+  nothing: Nun atopé nada asemeyao a «{typed}». Prueba con otres palabres o calca Intro pa ver lo que hai.
+  wrong: Esi númberu nun ta na pantalla.
+  start: Facelo agora
+  file: '¿Qué ficheru? Escribi ónde ta o arrástralu a esta ventana. Intro: atrás.'
+  folder: '¿Qué carpeta? Escribi ónde ta o arrástrala a esta ventana. Intro: la to carpeta.'
+  words: '¿Qué palabres? Intro: atrás.'
+  address: '¿Qué direición web? Intro: atrás.'
+  gone: Nun lo atopo. Mira otra vuelta'l nome.
+  wait: Un momentu...
+  would: Esto ye lo que pasaría. Entá nun camudó nada.
+  yesword: sí
+  sure: 'Pa facelo, escribi: {typed}. Calca Intro pa nun camudar nada.'
+  kept: Nun camudó nada.
+  done: Fecho.
+  failed: Nun funcionó.
+  heat: El procesador ta a {found} graos.
+  cool: Ye normal.
+  hot: Ta caliente. Zarra los programes grandes y mira que l'aire pueda pasar.
+  busy: 'Estos programes son los que más usen agora. L''últimu númberu ye la memoria:'
+  bin: 'Esto diría a la papelera. Dende ellí pues recuperalo:'
+  read: Lleer cómo s'usa
+  closed: 'La esplicación nun s''abrió equí. Escribi:'
+  language: Llingua
+  maybe: Pa «{typed}», ¿quixisti dicir «{found}»?
+  none: 'Nun atopé nada asemeyao. Prueba con otres palabres o escribi: fieldkit find'
+  type: 'Escribi:'
+  needs: 'Necesita:'
+  add: 'Pues amestar:'
+  value: un valor
+  reads: Namái llee.
+  changes: Pue camudar coses nesti ordenador.
+  english: Les esplicaciones d'abaxo tán n'inglés.
+menu:
+  can: Atopar lo que puedo facer
+  names: "Ver los nomes curtios de les órdenes"
+  pick: "Escribi lo que quies o escueyi un númberu. Intro: colar."
+topics:
+  Files and documents: Ficheros y documentos
+  My computer: El mio ordenador
+  Search the web: Guetar n'internet
+  Pictures, sound and video: Imáxenes, soníu y videu
+  AI models on this computer: Modelos d'IA nesti ordenador
+  Build, fix and publish software: Construir, iguar y publicar programes
+  What is going on: Lo que ta pasando
+goals:
+  gorilla-size-find:
+  - buscar un ficheru
+  gorilla-size:
+  - qué ocupa sitiu nel discu
+  gorilla-size-recycle:
+  - desaniciar un ficheru
+  gorilla-size-dupes:
+  - atopar ficheros repitíos
+  office-read:
+  - lleer un PDF
+  office-convert:
+  - convertir un documentu
+  office-deliver:
+  - revisar un documentu enantes d'unvialu
+  fieldkit-backup:
+  - facer una copia de seguridá
+  hog:
+  - el mio ordenador va amodo
+  thermal-monitor:
+  - el mio ordenador calez abondo
+  power-investigate:
+  - por qué s'apagó l'ordenador
+  wifi-doctor:
+  - internet va amodo
+  laptop-sound:
+  - nun hai soníu
+  gorilla-size-free:
+  - cuánto sitiu llibre queda
+  update-check:
+  - qué hai qu'anovar
+  web-search:
+  - guetar n'internet
+  web-fetch:
+  - lleer una páxina web
+  web-browsers:
+  - qué restoladores tengo
+  image-ocr:
+  - lleer el testu d'una imaxe
+  videokit:
+  - cortar un videu
+  fieldkit-icons:
+  - los iconos vense borrosos
+  models-menu:
+  - escoyer un modelu d'IA
+  lmstudio-log:
+  - por qué'l mio modelu local va amodo
+  models-bench:
+  - probar un modelu local
+  models-preset:
+  - axustes de LM Studio
+  models-tune:
+  - acelerar un modelu local
+  triage:
+  - por qué falló la compilación
+  ship:
+  - trabayar con GitHub
+  privacy-scan:
+  - buscar contraseñes enantes de publicar
+  release-verify:
+  - comprobar una versión publicada
+  sitrep:
+  - ónde tamos
+  sync:
+  - sincronizar los mios ordenadores
+  peers-list:
+  - qué sesiones d'IA hai abiertes
+  orchestrate-load:
+  - lo ocupaos que tán los mios ordenadores
+little: a al col con d de del el en esti esta facer la les los mio o pa por que quiero se so un una y ye

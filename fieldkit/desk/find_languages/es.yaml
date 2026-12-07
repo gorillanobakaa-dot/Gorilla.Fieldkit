@@ -46,7 +46,7 @@ say:
   reads: "Solo lee."
   changes: "Puede cambiar cosas en este ordenador."
   english: "Las explicaciones de abajo están en inglés."
-menu: {can: "Buscar qué puedo hacer", first: "Escribe lo que quieres, o 1. Enter: salir."}
+menu: {can: "Buscar qué puedo hacer", first: "Escribe lo que quieres, o 1. Enter: salir.", names: "Ver los nombres cortos de las órdenes", pick: "Escribe lo que quieres o elige un número. Enter: salir."}
 topics:
   "Files and documents": "Archivos y documentos"
   "My computer": "Mi ordenador"

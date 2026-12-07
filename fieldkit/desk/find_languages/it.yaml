@@ -46,7 +46,7 @@ say:
   reads: "Legge soltanto."
   changes: "Può cambiare cose su questo computer."
   english: "Le spiegazioni qui sotto sono in inglese."
-menu: {can: "Trova che cosa posso fare", first: "Scrivi che cosa vuoi, o 1. Invio: esci."}
+menu: {can: "Trova che cosa posso fare", first: "Scrivi che cosa vuoi, o 1. Invio: esci.", names: "Mostra i nomi brevi dei comandi", pick: "Scrivi cosa vuoi o scegli un numero. Invio: esci."}
 topics:
   "Files and documents": "File e documenti"
   "My computer": "Il mio computer"

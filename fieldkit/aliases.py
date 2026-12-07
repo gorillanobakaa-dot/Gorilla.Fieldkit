@@ -235,6 +235,16 @@ VERSION_ARGS = ("--version", "-version", "-V", "-v", "version", "-release", "--r
 
 def main(argv=None, run=fkproc.run):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        from . import front, pager
+
+        def listing():
+            with pager.budget(argv):
+                print("\n".join(front.menu(load_all()[0])))
+
+        done = front.first(listing)                  # before the pager: a person's first screen is one screen
+        if done is not None:
+            return done
     if argv and argv[0] in VERSION_ARGS:
         return _main(argv, run)
     # `fk NAME` runs a child that limits itself; only fk's own pages are limited here
@@ -279,7 +289,7 @@ def _main(argv, run):
     if not argv:
         from . import front
         print("\n".join(front.menu(aliases)))
-        return front.ask()
+        return 0
     if argv[0] in ("-h", "--help", "list", "--all"):
         if argv[:1] in (["-h"], ["--help"]):
             print(__doc__.split("\n\n")[1] + "\n")          # the usage lines: NAME, --show, --json

@@ -46,7 +46,7 @@ say:
   reads: "Doar citește."
   changes: "Poate schimba lucruri pe acest calculator."
   english: "Explicațiile de mai jos sunt în engleză."
-menu: {can: "Găsește ce pot face", first: "Scrie ce vrei, sau 1. Enter: ieșire."}
+menu: {can: "Găsește ce pot face", first: "Scrie ce vrei, sau 1. Enter: ieșire.", names: "Arată numele scurte ale comenzilor", pick: "Scrie ce vrei sau alege un număr. Enter: ieșire."}
 topics:
   "Files and documents": "Fișiere și documente"
   "My computer": "Calculatorul meu"
@@ -128,4 +128,4 @@ does:
   orchestrate-load: "Arată cât de ocupat este fiecare calculator al tău."
 # Words that say nothing about the job, written without accents.
 little: >-
-  acest acesta acum ajuta as asa asta atat avea azi cand ce ceva chiar ci cineva cât daca dar de doresc ea ei el face facem fie foarte il isi lui mai multumesc nu pot prea rog sau sunt te trebuie tu
+  acest acesta acum ajuta as asa asta atat avea azi cand ce ceva chiar ci cineva cât daca dar de doresc ea ei el face facem fie foarte il isi lui mai multumesc nu pot prea rog sau sunt te trebuie tu azi maine ieri

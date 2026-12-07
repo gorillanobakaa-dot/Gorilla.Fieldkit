@@ -569,3 +569,20 @@ def test_gorilla_build_is_not_drivable(tmp_path):
     (tmp_path / "application.ini").write_text("[App]\nCodeName=Gorilla Unleashed\nVersion=158.0\n")
     assert discover.is_gorilla("Mozilla Firefox", str(exe))
     assert discover.row("Firefox", exe, "t")["method"] == ""
+
+
+def test_search_asks_gorilla_web_first_and_goes_on_when_it_has_nothing():
+    class Said:
+        stdout = ('{"status":"OK","url":"search:duckduckgo+brave","blocks":[{"kind":"link",'
+                  '"text":"1. A guide [example.org]\\nhttps://example.org/a\\nHow to."}]}\n')
+
+    res, engines = search.gorilla_web("gorilla-web", "guide", 3, 5, run=lambda *a, **k: Said())
+    assert res == [{"title": "A guide", "url": "https://example.org/a", "snippet": "How to."}] and engines == "duckduckgo+brave"
+
+    def broken(*a, **k):
+        raise OSError("not there")
+
+    assert search.gorilla_web("gorilla-web", "guide", 3, 5, run=broken) == ([], "no answer (OSError)")
+    got = search.search("guide", program="no-such-program", http=lambda url, timeout: "<html></html>",
+                        browse=lambda url, timeout: {"html": "<html></html>"})
+    assert got["results"] == [] and got["tried"][0].startswith("gorilla-web:")
