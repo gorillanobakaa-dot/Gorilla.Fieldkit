@@ -110,6 +110,39 @@ pages:
       next: fk rm --whole-folder FOLDER
     see:
     - fk find
+  ask:
+    examples:
+    - args:
+      - ask
+      - --show
+      out: 'ask = say what you want to do, see what Fieldkit has for it (full command: fieldkit find)'
+    errors:
+    - when: it says the program is not built
+      next: fieldkit emerge run fieldkit-find
+    see:
+    - fk find
+  model-test:
+    examples:
+    - args:
+      - model-test
+      - --show
+      out: 'model-test = measure a local model''s settings on this computer (full command: fieldkit models bench)'
+    errors:
+    - when: LM Studio refused the connection
+      next: lms server start, then run it again
+    see:
+    - fk model-preset
+  model-preset:
+    examples:
+    - args:
+      - model-preset
+      - --show
+      out: 'model-preset = LM Studio presets: list, blank, check, make (full command: fieldkit models preset)'
+    errors:
+    - when: a line starts with WRONG
+      next: fk model-preset keys WORDS shows what the setting takes
+    see:
+    - fk model-test
   find:
     examples:
     - args:

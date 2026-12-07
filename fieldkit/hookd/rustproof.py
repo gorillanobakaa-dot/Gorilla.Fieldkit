@@ -22,6 +22,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from .. import proc as fkproc
+
 ROOT = Path(__file__).resolve().parents[2]
 CLIENT = Path(__file__).resolve().with_name("client.py")
 CORPUS = Path(__file__).resolve().with_name("proof_corpus.json")
@@ -144,8 +146,8 @@ def reference(calls, env):
             "        rc=toolrouter.hook(io.StringIO(line))\n"
             "    out.append([rc or 0,buf.getvalue()])\n"
             "sys.stdout.write(json.dumps(out))\n")
-    r = subprocess.run([sys.executable, "-c", code], input="\n".join(json.dumps(c) for c in calls) + "\n", env=env,
-                       cwd=str(ROOT), capture_output=True, text=True, timeout=1800)
+    r = fkproc.run([sys.executable, "-c", code], input="\n".join(json.dumps(c) for c in calls) + "\n", env=env,
+                   cwd=str(ROOT), capture_output=True, text=True, timeout=1800)
     if r.returncode:
         raise RuntimeError("reference run failed: " + r.stderr[-800:])
     return [normalise(rc, out) for rc, out in json.loads(r.stdout)]
@@ -164,7 +166,6 @@ class Server:
         self.env, self.port, self.proc = env, port, None
 
     def __enter__(self):
-        from .. import proc as fkproc
         flags = {"creationflags": 0x00000200 | 0x08000000} if os.name == "nt" else {"start_new_session": True}
         self.proc = fkproc.Popen([sys.executable, "-m", "fieldkit.hookd.server"], cwd=str(ROOT), env=self.env,
                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
@@ -190,8 +191,8 @@ def run_rust(binary, calls, env, module="fieldkit.autopilot.toolrouter"):
     answers, warm = [], 0
     env = dict(env, FIELDKIT_HOOKD_TRACE="1")
     for c in calls:
-        r = subprocess.run([str(binary), "--python", sys.executable, "--client", str(CLIENT), module, "--hook"],
-                           input=json.dumps(c).encode(), env=env, cwd=str(ROOT), capture_output=True, timeout=60)
+        r = fkproc.run([str(binary), "--python", sys.executable, "--client", str(CLIENT), module, "--hook"],
+                       input=json.dumps(c).encode(), env=env, cwd=str(ROOT), capture_output=True, timeout=60)
         warm += b"warm (rust)" in r.stderr
         answers.append(normalise(r.returncode, r.stdout.decode("utf-8", "replace")))
     return answers, warm
