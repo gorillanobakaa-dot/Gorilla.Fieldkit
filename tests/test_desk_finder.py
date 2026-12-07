@@ -388,3 +388,22 @@ def test_a_tool_fieldkit_answers_itself_shows_no_command_to_type():
     said = finder.page(card)
     assert "It only reads." in said and "Type:" not in said and "until-pid" not in said, said
 
+
+
+def test_the_index_is_built_only_when_the_list_is_newer_than_it(tmp_path, monkeypatch):
+    import os
+
+    from fieldkit.desk import finder
+    asked = []
+    monkeypatch.setattr(finder.fkproc, "run", lambda args, **kw: asked.append(args))
+    listed = tmp_path / "list.tsv"
+    listed.write_text("x", encoding="utf-8")
+    finder.prepared(listed, tmp_path / "exe")
+    assert asked == [[str(tmp_path / "exe"), "--snapshot", str(listed), "--prepare"]]
+    index = tmp_path / "list.tsv.1-1.idx"
+    index.write_bytes(b"x")
+    finder.prepared(listed, tmp_path / "exe")
+    assert len(asked) == 1
+    os.utime(index, (0, 0))                                      # the list is newer than its index again
+    finder.prepared(listed, tmp_path / "exe")
+    assert len(asked) == 2

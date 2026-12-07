@@ -1,6 +1,5 @@
-use fieldkit_find::{Index, Record, MAX_SNAPSHOT};
+use fieldkit_find::{open_file, prepare_file, Index, Record};
 use std::env;
-use std::fs::File;
 use std::io::{self, BufRead, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
@@ -341,11 +340,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             _ => remember = Some(PathBuf::from(value)),
         }
     }
-    let file = File::open(snapshot)
-        .map_err(|err| format!("Could not open the local search list: {err}"))?;
-    let mut text = String::new();
-    file.take(MAX_SNAPSHOT as u64 + 1).read_to_string(&mut text)?;
-    let mut index = Index::open(&text)?;
+    // Fieldkit asks for this when the list has changed: the next searches then read no list at all.
+    if args.next_if(|a| a == "--prepare").is_some() {
+        prepare_file(&snapshot)?;
+        return Ok(());
+    }
+    let mut index = open_file(&snapshot)?;
     index.speak(&language);
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
@@ -532,6 +532,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
     #[test]
     #[cfg(target_pointer_width = "64")]
     fn a_list_above_32_mb_opens() {
+        use fieldkit_find::MAX_SNAPSHOT;
         let list = format!("{LIST}tool:e\ttool\te\t{}\te\tfieldkit cards show e\n", "word ".repeat(7_000_000));
         assert!(list.len() > 32 * 1024 * 1024 && list.len() < MAX_SNAPSHOT);
         assert!(Index::open(&list).is_ok_and(|index| index.get("tool:e").is_some()));
