@@ -20,127 +20,182 @@ fn line(input: &mut impl BufRead) -> io::Result<Option<String>> {
     Ok((count > 0).then(|| value.trim().to_owned()))
 }
 
+/// The sentence written for people, in the language of the screens or in English.
+fn plain<'a>(index: &Index, record: &'a Record) -> Option<&'a String> {
+    let labels = &record.labels;
+    labels.get(&format!("does.{}", index.speaks().0)).or_else(|| labels.get("does.en"))
+}
+
 fn inspect(record: &Record, output: &mut impl Write) -> io::Result<()> {
     writeln!(output, "\n{}\n{}", record.name, record.summary)
 }
 
 /// What it does, in one line; the internal name only when there is nothing better.
-fn label(record: &Record) -> String {
+fn label(index: &Index, record: &Record) -> String {
     // A tool with something people say for it is called that; the others are described.
     let named = record.summary.is_empty() || (record.kind == "tool" && record.name.contains(' '));
-    let said = if named { &record.name } else { &record.summary };
+    let english = if named { &record.name } else { &record.summary };
+    let said = record.labels.get(index.speaks().0).unwrap_or(english);
+    let mut letters = said.chars();
+    let said: String = letters.next().into_iter().flat_map(char::to_uppercase).chain(letters).collect();
     if said.chars().count() <= 90 {
-        return said.clone();
+        return said;
     }
     let cut: String = said.chars().take(90).collect();
     let end = cut.rfind(' ').unwrap_or(cut.len());
     format!("{}...", &cut[..end])
 }
 
-enum Screen<'a> {
+fn fill(text: &str, typed: &str, found: &str) -> String {
+    text.split("{typed}").map(|part| part.replace("{found}", found)).collect::<Vec<_>>().join(typed)
+}
+
+/// Positions and IDs, never words of the screen: the same screen can be shown in another language.
+#[derive(Clone)]
+enum Screen {
     Start,
+    Languages,
     Topics,
-    /// A list of results: its heading, the results, and the first one shown.
-    Results(String, Vec<&'a Record>, usize),
-    One(&'a Record),
+    Shelf(usize, usize),
+    /// What was typed, what was searched instead, the IDs found, and the first one shown.
+    Results(String, Option<String>, Vec<String>, usize),
+    One(String),
 }
 
 const ROWS: usize = 3;
 
+/// The one place that opens an explanation and keeps the chosen language.
+struct Host<'a> {
+    read: &'a dyn Fn(&Record, &str) -> bool,
+    keep: &'a dyn Fn(&str),
+}
+
 /// One question at a time. A number picks what is on the screen, anything else is a new search, 0 leaves.
 /// Nothing that was found is run: "read" opens its own explanation.
-fn guided(
-    index: &Index,
-    input: &mut impl BufRead,
-    output: &mut impl Write,
-    read: &dyn Fn(&Record) -> bool,
-) -> io::Result<()> {
+fn guided(index: &mut Index, input: &mut impl BufRead, output: &mut impl Write, host: &Host) -> io::Result<()> {
     let mut trail = vec![Screen::Start];
-    writeln!(output, "Find with Fieldkit")?;
-    while let Some(screen) = trail.last() {
+    writeln!(output, "{}", index.say("title"))?;
+    while let Some(screen) = trail.last().cloned() {
         writeln!(output)?;
+        let code = index.speaks().0.to_owned();
         let mut rows = Vec::<String>::new();
-        match screen {
+        let listed = match &screen {
+            Screen::Shelf(topic, from) => Some((index.on_shelf(&index.topics()[*topic]), *from)),
+            Screen::Results(_, _, ids, from) => Some((ids.iter().filter_map(|id| index.get(id)).collect(), *from)),
+            _ => None,
+        };
+        match &screen {
             Screen::Start => {
-                writeln!(output, "What do you want to do?")?;
-                writeln!(output, "You can write something like: my computer gets too hot\n")?;
-                rows.push("See things I can do".into());
-            }
-            Screen::Topics => {
-                writeln!(output, "What is it about?\n")?;
-                rows.extend(index.topics().iter().map(|topic| topic.label.clone()));
-            }
-            Screen::Results(heading, found, from) => {
-                writeln!(output, "{heading}\n")?;
-                rows.extend(found.iter().skip(*from).take(ROWS).map(|r| label(r)));
-                if from + ROWS < found.len() {
-                    rows.push("More".into());
+                writeln!(output, "{}\n{}\n", index.say("ask"), index.say("example"))?;
+                rows.push(index.say("see").into());
+                if !index.languages().is_empty() {
+                    // Also in English: the person may not read the language that is on.
+                    let also = if code == "en" { "" } else { " (Language)" };
+                    rows.push(format!("{}{also}: {}", index.say("language"), index.speaks().1));
                 }
             }
-            Screen::One(record) => {
-                inspect(record, output)?;
-                writeln!(output, "Its page: {}\n", record.reference)?;
-                rows.push("Read how to use it".into());
+            Screen::Languages => {
+                writeln!(output, "{}\n", index.say("language"))?;
+                rows.push("English".into());
+                rows.extend(index.languages().iter().map(|l| l.name.clone()));
+            }
+            Screen::Topics => {
+                writeln!(output, "{}\n", index.say("about"))?;
+                rows.extend(index.topics().iter().map(|t| t.labels.get(&code).unwrap_or(&t.label).clone()));
+            }
+            Screen::Shelf(topic, _) => {
+                let topic = &index.topics()[*topic];
+                writeln!(output, "{}:\n", topic.labels.get(&code).unwrap_or(&topic.label))?;
+            }
+            Screen::Results(typed, correction, ids, _) => {
+                let words = match correction {
+                    _ if ids.is_empty() => "nothing",
+                    Some(_) => "corrected",
+                    None => "heading",
+                };
+                writeln!(output, "{}\n", fill(index.say(words), typed, correction.as_deref().unwrap_or_default()))?;
+            }
+            Screen::One(id) => {
+                let record = index.get(id).expect("shown before");
+                match plain(index, record) {
+                    Some(does) => writeln!(output, "{}\n\n{does}\n", label(index, record))?,
+                    None => inspect(record, output)?,
+                }
+                writeln!(output, "{} {}\n", index.say("page"), record.reference)?;
+                rows.push(index.say("read").into());
+            }
+        }
+        if let Some((found, from)) = &listed {
+            rows.extend(found.iter().skip(*from).take(ROWS).map(|r| label(index, r)));
+            if from + ROWS < found.len() {
+                rows.push(index.say("more").into());
             }
         }
         if trail.len() > 1 {
-            rows.push("Back".into());
+            rows.push(index.say("back").into());
         }
         for (i, row) in rows.iter().enumerate() {
             writeln!(output, "{}. {row}", i + 1)?;
         }
-        writeln!(output, "0. Leave")?;
-        write!(output, "\nWrite what you want, or choose a number: ")?;
+        writeln!(output, "0. {}", index.say("leave"))?;
+        write!(output, "\n{} ", index.say("prompt"))?;
         output.flush()?;
         let Some(typed) = line(input)? else { break };
         if typed == "0" {
             break;
         }
         if typed.is_empty() {
-            if !matches!(trail.last(), Some(Screen::Topics)) {
+            if !matches!(screen, Screen::Topics) {
                 trail.push(Screen::Topics);
             }
             continue;
         }
         let Ok(number) = typed.parse::<usize>() else {
+            // The name of a language changes it on every screen; the place stays.
+            if let Some(code) = index.named_language(&typed).map(str::to_owned) {
+                index.speak(&code);
+                (host.keep)(&code);
+                continue;
+            }
             let found = index.search(&typed, None);
-            let heading = match &found.correction {
-                _ if found.hits.is_empty() => format!(
-                    "I found nothing close to “{typed}”. Try other words, or press Enter to look around."
-                ),
-                Some(correction) => format!("For “{typed}” I looked for “{correction}”:"),
-                None => format!("For “{typed}”:"),
-            };
-            trail.push(Screen::Results(heading, found.hits, 0));
+            let ids = found.hits.iter().map(|r| r.id.clone()).collect();
+            trail.push(Screen::Results(typed, found.correction, ids, 0));
             continue;
         };
         if number == 0 || number > rows.len() {
-            writeln!(output, "\nThat number is not on the screen.")?;
+            writeln!(output, "\n{}", index.say("wrong"))?;
             continue;
         }
         if trail.len() > 1 && number == rows.len() {
             trail.pop();
             continue;
         }
-        let next = match trail.last() {
-            Some(Screen::Start) => Screen::Topics,
-            Some(Screen::Topics) => {
-                let topic = &index.topics()[number - 1];
-                Screen::Results(format!("{}:", topic.label), index.on_shelf(topic), 0)
+        let picked = listed.and_then(|(found, from)| found.get(from + number - 1).filter(|_| number <= ROWS).map(|r| r.id.clone()));
+        let next = match screen {
+            Screen::Start if number == 2 => Screen::Languages,
+            Screen::Start => Screen::Topics,
+            Screen::Languages => {
+                let code = number.checked_sub(2).map_or("en", |at| index.languages()[at].code.as_str()).to_owned();
+                index.speak(&code);
+                (host.keep)(&code);
+                trail.pop();
+                continue;
             }
-            Some(Screen::Results(heading, found, from)) => match found.get(from + number - 1) {
-                Some(record) if number <= ROWS => Screen::One(record),
-                _ => Screen::Results(heading.clone(), found.clone(), from + ROWS),
+            Screen::Topics => Screen::Shelf(number - 1, 0),
+            Screen::Shelf(topic, from) => picked.map_or(Screen::Shelf(topic, from + ROWS), Screen::One),
+            Screen::Results(typed, correction, ids, from) => match picked {
+                Some(id) => Screen::One(id),
+                None => Screen::Results(typed, correction, ids, from + ROWS),
             },
-            Some(Screen::One(record)) => {
+            Screen::One(id) => {
+                let record = index.get(&id).expect("shown before");
                 writeln!(output)?;
                 output.flush()?;
-                if !read(record) {
-                    writeln!(output, "The explanation did not open here. Type: {}", record.reference)?;
+                if !(host.read)(record, &code) {
+                    writeln!(output, "{} {}", index.say("closed"), record.reference)?;
                 }
                 continue;
             }
-            None => break,
         };
         trail.push(next);
     }
@@ -166,34 +221,59 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         None
     };
+    // The language of the screens, and the file that remembers another choice.
+    let mut language = String::new();
+    let mut remember = None;
+    while let Some(option) = args.next_if(|a| a == "--lang" || a == "--lang-file") {
+        let value = args.next().ok_or("--lang and --lang-file need a value")?;
+        if option == "--lang" {
+            language = value;
+        } else {
+            remember = Some(PathBuf::from(value));
+        }
+    }
     let file = File::open(snapshot)
         .map_err(|err| format!("Could not open the local search list: {err}"))?;
     let mut text = String::new();
     file.take(MAX_SNAPSHOT + 1).read_to_string(&mut text)?;
-    let index = Index::open(&text)?;
+    let mut index = Index::open(&text)?;
+    index.speak(&language);
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     match args.next().as_deref() {
-        None => guided(&index, &mut input, &mut output, &|record| {
-            // Always this one command, with an ID from the list: what was found is never started from here.
-            let Some(python) = &python else { return false };
-            Command::new(python)
-                .args(["-m", "fieldkit", "find", "--read", &record.id])
-                .stdin(Stdio::null())
-                .status()
-                .is_ok_and(|status| status.success())
-        })?,
+        None => {
+            let read = |record: &Record, code: &str| {
+                // Always this one command, with an ID from the list: what was found is never started from here.
+                let Some(python) = &python else { return false };
+                Command::new(python)
+                    .args(["-m", "fieldkit", "find", "--read", &record.id, code])
+                    .stdin(Stdio::null())
+                    .status()
+                    .is_ok_and(|status| status.success())
+            };
+            let keep = |code: &str| {
+                if let Some(path) = &remember {
+                    // Not kept is not an error: the choice holds until the person leaves.
+                    let _ = std::fs::write(path, code);
+                }
+            };
+            guided(&mut index, &mut input, &mut output, &Host { read: &read, keep: &keep })?
+        }
         Some("--words") => {
             let query = args.collect::<Vec<_>>().join(" ");
             let found = index.search(&query, None);
             if let Some(correction) = &found.correction {
-                writeln!(output, "For “{query}”, did you mean “{correction}”?")?;
+                writeln!(output, "{}", fill(index.say("maybe"), &query, correction))?;
             }
             for record in &found.hits {
-                writeln!(output, "{}  ({})\n    {}\n    NEXT: {}", record.name, record.kind, record.summary, record.reference)?;
+                if let Some(label) = record.labels.get(index.speaks().0) {
+                    writeln!(output, "{label}")?;
+                }
+                let does = plain(&index, record).unwrap_or(&record.summary);
+                writeln!(output, "{}  ({})\n    {does}\n    NEXT: {}", record.name, record.kind, record.reference)?;
             }
             if found.hits.is_empty() {
-                writeln!(output, "I couldn't find a close match. Try other words, or run: fieldkit find")?;
+                writeln!(output, "{}", index.say("none"))?;
             }
         }
         Some("--compact") => writeln!(
@@ -203,6 +283,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 .search(&args.collect::<Vec<_>>().join(" "), None)
                 .compact_json()
         )?,
+        // For the shells: what the last word may become, one per line.
+        Some("--complete") => {
+            for word in index.complete(&args.last().unwrap_or_default()) {
+                writeln!(output, "{word}")?;
+            }
+        }
         Some("--inspect") => {
             let id = args.next().ok_or("--inspect needs a result ID")?;
             if args.next().is_some() {
@@ -248,14 +334,19 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
 ";
 
     fn session(typed: &str) -> (String, Vec<String>) {
-        let index = Index::open(LIST).unwrap();
+        session_on(LIST, typed)
+    }
+
+    fn session_on(list: &str, typed: &str) -> (String, Vec<String>) {
+        let mut index = Index::open(list).unwrap();
         let mut output = Vec::new();
         let opened = std::cell::RefCell::new(Vec::new());
-        let read = |record: &Record| {
+        let read = |record: &Record, _: &str| {
             opened.borrow_mut().push(record.id.clone());
             true
         };
-        guided(&index, &mut typed.as_bytes(), &mut output, &read).unwrap();
+        let keep = |code: &str| opened.borrow_mut().push(format!("keep {code}"));
+        guided(&mut index, &mut typed.as_bytes(), &mut output, &Host { read: &read, keep: &keep }).unwrap();
         (String::from_utf8(output).unwrap(), opened.into_inner())
     }
 
@@ -266,6 +357,27 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         assert_eq!(opened, ["tool:d"], "{said}");
         assert_eq!(said.matches("1. Fourth").count(), 2, "{said}");
         assert_eq!(said.matches("1. Cool the computer").count(), 2, "{said}");
+    }
+
+    #[test]
+    fn the_language_changes_by_number_or_by_its_name_and_the_place_stays() {
+        let list = LIST.replace("FIND\t1\n", "FIND\t2\nlang:ro\tlang\tRomână\t\task=Ce vrei?|heading=Pentru „{typed}”:|back=Înapoi|language=Limba\t\t\n")
+            .replace("show a\n", "show a\tro=răcește calculatorul|does.en=It cools.|does.ro=Răcește.\n");
+        let (said, kept) = session_on(&list, "2\n2\n0\n");
+        assert!(said.contains("2. Language: English") && said.contains("Ce vrei?") && said.contains("2. Limba (Language): Română"), "{said}");
+        assert_eq!(kept, ["keep ro"]);
+        let (said, _) = session_on(&list, "computer hot\n1\nromana\n0\n");
+        assert!(said.contains("\n\nIt cools.\n") && said.contains("Răcește calculatorul\n\nRăcește.\n"), "{said}");
+        assert!(!said.contains("Cool the computer\nCool"), "{said}");
+        let (said, kept) = session_on(&list, "computer hot\nromana\nenglish\n0\n");
+        assert!(said.contains("Pentru „computer hot”:\n\n1. Răcește calculatorul\n"), "{said}");
+        assert_eq!(said.matches("For “computer hot”:").count(), 2, "{said}");
+        assert_eq!(kept, ["keep ro", "keep en"]);
+    }
+
+    #[test]
+    fn what_was_typed_is_never_read_as_a_place_to_fill() {
+        assert_eq!(fill("a {typed} b {found}", "{found}", "x"), "a {found} b x");
     }
 
     #[test]
