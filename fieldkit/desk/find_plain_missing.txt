@@ -7,25 +7,10 @@ command:accept run
 command:admit status
 command:admit suite
 command:adopt
-command:agent
-command:agent describe
-command:agent discover
-command:agent run
-command:agent undo
-command:agent-models audit
-command:agent-models check
-command:agent-models doctor
-command:agent-models enforce
-command:agent-models template
 command:agents ask
 command:agents doctor
 command:app find
 command:app start
-command:appcapture recycle
-command:appcapture show
-command:appcapture start
-command:appcapture status
-command:appcapture stop
 command:audit
 command:autoaccept list
 command:autoaccept seen
@@ -51,12 +36,6 @@ command:build-harness
 command:canary list
 command:canary run
 command:canary witness
-command:cards
-command:cards check
-command:cards draft
-command:cards export
-command:cards list
-command:cards show
 command:ci durations
 command:ci durations fetch
 command:ci durations merge
@@ -68,11 +47,6 @@ command:cmd tree
 command:cmd write
 command:compileonce build
 command:compileonce check
-command:cookbook check
-command:cookbook hook
-command:cookbook list
-command:cookbook load
-command:cookbook show
 command:cost daily
 command:cost report
 command:cv check
@@ -88,25 +62,11 @@ command:economy strip
 command:escalate cache
 command:escalate ledger
 command:escalate run
-command:eta build
-command:eta calibrate
-command:eta copy
-command:eta delete
-command:eta history
-command:eta leakgate
-command:eta record
 command:evidence
 command:evidence sources
 command:exam
 command:exam report
 command:exam run
-command:firefox handover
-command:firefox knowledge
-command:firefox lessons
-command:firefox names
-command:firefox next
-command:firefox release
-command:firefox status
 command:firmware
 command:firmware doctor
 command:flaky log
@@ -116,14 +76,6 @@ command:friction ack
 command:friction check
 command:friction local
 command:gather
-command:github apply
-command:github check
-command:github doctor
-command:github explain
-command:github menu
-command:github plan
-command:github profiles
-command:github undo
 command:gtk-theme
 command:guard
 command:harvest
@@ -135,19 +87,7 @@ command:honesty check
 command:hookd
 command:host
 command:i18n check
-command:ideas add
-command:ideas brief
-command:ideas built
-command:ideas defect
-command:ideas list
-command:ideas review
 command:idle
-command:inbox add
-command:inbox done
-command:inbox ledger
-command:inbox list
-command:inbox self-test
-command:inbox show
 command:install app
 command:install purge
 command:install self-test
@@ -176,12 +116,6 @@ command:keeper
 command:keeper install
 command:keeper remove
 command:keeper status
-command:kernel
-command:kernel fragment
-command:kernel localversion
-command:kernel migrate-apply
-command:kernel migrate-check
-command:kernel migrate-verify
 command:leftovers clean
 command:leftovers doctor
 command:leftovers restore
@@ -200,19 +134,8 @@ command:mcp-remote inspect
 command:mcp-remote list
 command:modelcatalog verify
 command:models
-command:once check
-command:once forget
-command:once list
-command:once run
-command:once watch
 command:orchestrate devices
 command:orchestrate note
-command:parity align
-command:parity baseline
-command:parity compare
-command:parity doctor
-command:parity manifest
-command:parity preflight
 command:peers
 command:permanence
 command:pfind
@@ -229,11 +152,6 @@ command:procs reap
 command:profile
 command:pycache
 command:readiness
-command:recipes
-command:recipes capture
-command:recipes check
-command:recipes list
-command:recipes show
 command:reconnect
 command:refcheck manifest
 command:refcheck markdown
@@ -253,26 +171,9 @@ command:release-page check
 command:release-page compose
 command:repair
 command:repro
-command:rotate check
-command:rotate doctor
-command:rotate endcheck
-command:rotate finished
-command:rotate handover
-command:rotate log
-command:rotate rule
-command:rotate successor
-command:rotate takeover
 command:roundup handover
 command:roundup retire
 command:roundup sitreps
-command:rules build
-command:rules check
-command:rules hooks
-command:rules install
-command:rules inventory
-command:rules lint
-command:rules prove
-command:rules sync
 command:runbook check
 command:runbook run
 command:runbook start
@@ -289,32 +190,10 @@ command:sessions-nested
 command:sessions-nested check
 command:sessions-nested ok
 command:shot read
-command:sitrep check
-command:sitrep doctor
-command:sitrep example
-command:sitrep gather
-command:sitrep render
-command:sitrep template
-command:skills align
-command:skills doors
-command:skills installed
-command:skills validate
-command:skills vendor
 command:snapshot
 command:snapshot list
 command:snapshot take
-command:strikes check
-command:strikes list
-command:strikes park
-command:strikes recount
-command:strikes unpark
 command:sweep
-command:task lint
-command:task report
-command:task start
-command:task status
-command:task stop
-command:task watch
 command:terminal ask
 command:terminal doctor
 command:terminal history

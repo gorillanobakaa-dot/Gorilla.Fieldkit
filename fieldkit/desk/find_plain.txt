@@ -1150,3 +1150,124 @@ command:observe proc|Shows details about one running program.|Arată detalii des
 command:observe trace|Shows the files and programs one program opens.|Arată fișierele și programele pe care le deschide un program.
 command:observe usage|Follows the processor, memory and disk use of a program.|Urmărește cât procesor, memorie și disc folosește un program.
 command:observe watch|Shows what changes inside a folder.|Arată ce se schimbă într-un folder.
+command:rotate check|Says whether a long AI session should be replaced by a fresh one.|Spune dacă o sesiune AI lungă trebuie înlocuită cu una nouă.
+command:rotate doctor|Shows the limits and folders used to judge session length.|Arată limitele și folderele după care se judecă lungimea sesiunilor.
+command:rotate endcheck|Checks that a session does not stop while its work is still unwatched.|Verifică dacă o sesiune nu se oprește cu munca lăsată nesupravegheată.
+command:rotate finished|Lists ended sessions that can be archived.|Arată sesiunile terminate care pot fi arhivate.
+command:rotate handover|Writes the notes a fresh session needs to carry on.|Scrie notele de care are nevoie o sesiune nouă ca să continue.
+command:rotate log|Shows the latest judgments about session length.|Arată ultimele aprecieri despre lungimea sesiunilor.
+command:rotate rule|Gives the session length rule to AI tools that cannot check themselves.|Dă regula despre sesiuni uneltelor AI care nu se pot verifica singure.
+command:rotate successor|Starts a new visible session that continues the work.|Pornește o sesiune nouă, vizibilă, care continuă munca.
+command:rotate takeover|The new session picks up the work left for it.|Sesiunea nouă preia munca lăsată pentru ea.
+command:github apply|Changes GitHub settings to a chosen profile, asking before each one.|Schimbă setările GitHub după un profil ales, întrebând la fiecare.
+command:github check|Looks for wrong or risky GitHub settings, without changing them.|Caută setări GitHub greșite sau riscante, fără să le schimbe.
+command:github doctor|Says what is missing before GitHub can be set up.|Spune ce lipsește înainte de a pregăti GitHub.
+command:github explain|Explains each setting of a GitHub profile in plain words.|Explică pe înțeles fiecare setare a unui profil GitHub.
+command:github menu|Opens a guided menu for setting up GitHub.|Deschide un meniu ghidat pentru pregătirea GitHub.
+command:github plan|Shows what would change on GitHub, without changing anything.|Arată ce s-ar schimba pe GitHub, fără să schimbe nimic.
+command:github profiles|Describes the ready GitHub setups.|Descrie pregătirile gata făcute pentru GitHub.
+command:github undo|Puts the GitHub settings back as they were.|Pune setările GitHub cum erau.
+command:rules build|Writes the common rules file for the AI assistants.|Scrie fișierul comun de reguli pentru asistenții AI.
+command:rules check|Checks that every assistant's rules file is current and small.|Verifică dacă regulile fiecărui asistent sunt la zi și scurte.
+command:rules hooks|Checks the automatic rule guards of the assistants.|Verifică paznicii automați de reguli ai asistenților.
+command:rules install|Puts the common rules into each assistant's settings, keeping a copy.|Pune regulile comune în setările fiecărui asistent, cu copie de siguranță.
+command:rules inventory|Lists every project's instruction files and their size.|Arată fișierele cu instrucțiuni din toate proiectele și mărimea lor.
+command:rules lint|Looks for repeated or contradicting rules.|Caută reguli repetate sau care se contrazic.
+command:rules prove|Checks that each rule's guard really catches a violation.|Verifică dacă paznicul fiecărei reguli chiar prinde o încălcare.
+command:rules sync|Checks that both laptops have the same rules.|Verifică dacă ambele laptopuri au aceleași reguli.
+command:eta build|Builds while showing how long is left.|Construiește arătând cât timp a mai rămas.
+command:eta calibrate|Corrects the time estimates from past runs.|Corectează estimările de timp după rulările trecute.
+command:eta copy|Copies files while showing how long is left.|Copiază fișiere arătând cât timp a mai rămas.
+command:eta delete|Deletes a path while showing how long is left.|Șterge o cale arătând cât timp a mai rămas.
+command:eta history|Shows how long past steps took.|Arată cât au durat pașii trecuți.
+command:eta leakgate|Runs the leak check while showing how long is left.|Rulează verificarea de scurgeri arătând cât a mai rămas.
+command:eta record|Writes down how long a step took.|Notează cât a durat un pas.
+command:firefox handover|Packs what the other system needs to build this Firefox version.|Pregătește ce îi trebuie celuilalt sistem pentru această versiune Firefox.
+command:firefox knowledge|Says where each piece of Firefox know-how is kept.|Spune unde e păstrată fiecare informație despre Firefox.
+command:firefox lessons|Lists what was learned while porting Firefox.|Arată lecțiile învățate la adaptarea Firefox.
+command:firefox names|Checks the official product names for a Firefox release.|Verifică numele oficiale ale produsului pentru o versiune Firefox.
+command:firefox next|Says the one next step for building Firefox, with its command.|Spune următorul pas pentru construirea Firefox, cu comanda lui.
+command:firefox release|Shows every step of publishing a Firefox version.|Arată toți pașii publicării unei versiuni Firefox.
+command:firefox status|Shows where Firefox stands on each system.|Arată în ce stadiu e Firefox pe fiecare sistem.
+command:cards|Shows the description cards of the tools.|Arată fișele de prezentare ale uneltelor.
+command:cards check|Checks that every tool card is complete and correct.|Verifică dacă fiecare fișă de unealtă e completă și corectă.
+command:cards draft|Writes a first version of a card for a new tool.|Scrie o primă variantă de fișă pentru o unealtă nouă.
+command:cards export|Saves the tool cards as one catalog file.|Salvează fișele uneltelor într-un singur catalog.
+command:cards list|Lists all the tools.|Arată toate uneltele.
+command:cards show|Shows everything about one tool.|Arată totul despre o unealtă.
+command:ideas add|Saves an idea for later, without changing the current plan.|Pune deoparte o idee, fără să schimbe planul de acum.
+command:ideas brief|Shows each saved idea and what it would do.|Arată fiecare idee păstrată și ce ar face.
+command:ideas built|Marks a saved idea as already built.|Marchează o idee păstrată ca deja construită.
+command:ideas defect|Moves an idea that is really a fault to the fault list.|Mută la defecte o idee care e de fapt o greșeală.
+command:ideas list|Lists the saved ideas.|Arată ideile păstrate.
+command:ideas review|The owner reads and decides the saved ideas and questions.|Proprietarul citește și hotărăște ideile și întrebările păstrate.
+command:inbox add|Leaves something for the owner to do or decide.|Lasă ceva de făcut sau de hotărât pentru proprietar.
+command:inbox done|Marks a waiting item as finished.|Marchează ca rezolvat un lucru care aștepta.
+command:inbox ledger|Shows the items kept for the assistants, not for the owner.|Arată lucrurile păstrate pentru asistenți, nu pentru proprietar.
+command:inbox list|Lists what waits for the owner.|Arată ce îl așteaptă pe proprietar.
+command:inbox self-test|Checks that the waiting list works.|Verifică dacă lista de așteptare merge.
+command:inbox show|Shows one waiting item in full.|Arată în întregime un lucru care așteaptă.
+command:kernel|Helps adapt and tune the Linux kernel.|Ajută la adaptarea și reglarea nucleului Linux.
+command:kernel fragment|Turns a settings script into a list of kernel options.|Transformă un script de setări într-o listă de opțiuni de nucleu.
+command:kernel localversion|Makes the version name for your own kernel.|Face numele de versiune pentru nucleul tău.
+command:kernel migrate-apply|Moves your kernel changes to a new version when it is unambiguous.|Mută modificările tale în nucleul nou, când nu există dubii.
+command:kernel migrate-check|Shows what carries over to a new kernel, before changing anything.|Arată ce se poate muta în nucleul nou, înainte de orice schimbare.
+command:kernel migrate-verify|Checks after the move that nothing was lost.|Verifică după mutare că nu s-a pierdut nimic.
+command:parity align|Brings this computer to the agreed program versions.|Aduce calculatorul la versiunile de programe stabilite.
+command:parity baseline|Shows or records the machine settings results are compared under.|Arată sau notează setările la care se compară rezultatele.
+command:parity compare|Compares program versions between two computers.|Compară versiunile programelor între două calculatoare.
+command:parity doctor|Checks that the version matching between computers is set up.|Verifică dacă potrivirea versiunilor între calculatoare e pregătită.
+command:parity manifest|Lists the exact versions of the important programs here.|Arată versiunile exacte ale programelor importante de aici.
+command:parity preflight|Checks versions before a long job.|Verifică versiunile înainte de o treabă lungă.
+command:sitrep check|Checks that a status report is short and clear.|Verifică dacă un raport de stare e scurt și clar.
+command:sitrep doctor|Checks that the status report tool works.|Verifică dacă unealta de rapoarte merge.
+command:sitrep example|Shows a sample status report.|Arată un exemplu de raport de stare.
+command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
+command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
+command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
+command:task lint|Checks the written instructions of a side job.|Verifică instrucțiunile scrise ale unei lucrări secundare.
+command:task report|A side job says how it ended.|O lucrare secundară spune cum s-a terminat.
+command:task start|Starts a side job that works on its own.|Pornește o lucrare secundară care merge singură.
+command:task status|Shows every side job and its report.|Arată toate lucrările secundare și rapoartele lor.
+command:task stop|Stops a side job.|Oprește o lucrare secundară.
+command:task watch|Waits for side jobs and flags the stuck or failed ones.|Așteaptă lucrările secundare și semnalează pe cele blocate sau căzute.
+command:agent|The safe way for an AI to find and run a tool.|Calea sigură prin care un AI găsește și rulează o unealtă.
+command:agent describe|Shows what one tool needs and what it changes.|Arată de ce are nevoie o unealtă și ce schimbă.
+command:agent discover|Finds up to five tools for a goal.|Găsește cel mult cinci unelte pentru un scop.
+command:agent run|Runs one tool after checking what you gave it.|Rulează o unealtă după ce verifică ce i-ai dat.
+command:agent undo|Reverses what a tool did, when it can be reversed.|Dă înapoi ce a făcut o unealtă, când se poate.
+command:agent-models audit|Shows which AI models the helpers really used.|Arată ce modele AI au folosit de fapt ajutoarele.
+command:agent-models check|Checks that AI helpers are set to the cheap model.|Verifică dacă ajutoarele AI sunt puse pe modelul ieftin.
+command:agent-models doctor|Shows or installs the cheap model setting on this computer.|Arată sau pune setarea de model ieftin pe acest calculator.
+command:agent-models enforce|Puts the cheap model setting back.|Pune la loc setarea de model ieftin.
+command:agent-models template|Shows the setting files for the cheap model.|Arată fișierele de setare pentru modelul ieftin.
+command:appcapture recycle|Moves the recorded app traffic to the Recycle Bin.|Mută la Coșul de reciclare traficul înregistrat al aplicației.
+command:appcapture show|Shows what a desktop app really sends.|Arată ce trimite de fapt o aplicație de pe calculator.
+command:appcapture start|Starts an app with a recorder in front of its traffic.|Pornește o aplicație cu un înregistrator pe traficul ei.
+command:appcapture status|Says whether app traffic is being recorded.|Spune dacă se înregistrează traficul unei aplicații.
+command:appcapture stop|Stops the traffic recorder and that app.|Oprește înregistratorul și aplicația respectivă.
+command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
+command:cookbook hook|Gives an assistant the project summary when a session starts.|Dă asistentului rezumatul proiectului la începutul sesiunii.
+command:cookbook list|Lists the known projects.|Arată proiectele cunoscute.
+command:cookbook load|Gives a short summary of a project.|Dă un rezumat scurt al unui proiect.
+command:cookbook show|Shows one project's record.|Arată fișa unui proiect.
+command:once check|Says whether a command already succeeded, without running it.|Spune dacă o comandă a reușit deja, fără să o ruleze.
+command:once forget|Allows a finished command to run again.|Permite rularea din nou a unei comenzi reușite.
+command:once list|Lists the commands that already ran.|Arată comenzile care au rulat deja.
+command:once run|Runs a command only if it has not succeeded already.|Rulează o comandă doar dacă nu a reușit deja.
+command:once watch|Tells whether a watcher's output changed since last time.|Spune dacă ce arată un supraveghetor s-a schimbat de data trecută.
+command:recipes|Step by step solutions to known problems.|Soluții pas cu pas pentru probleme cunoscute.
+command:recipes capture|Saves how a problem was solved as a new recipe.|Salvează cum s-a rezolvat o problemă, ca rețetă nouă.
+command:recipes check|Checks that the saved recipes are valid.|Verifică dacă rețetele salvate sunt corecte.
+command:recipes list|Lists the saved solutions.|Arată soluțiile salvate.
+command:recipes show|Shows one solution step by step.|Arată o soluție pas cu pas.
+command:skills align|Brings assistant skills to the common format.|Aduce abilitățile asistenților la formatul comun.
+command:skills doors|Looks for places where a skill could reach the internet.|Caută locurile unde o abilitate ar putea ieși pe internet.
+command:skills installed|Compares the installed skills with their sources.|Compară abilitățile instalate cu sursele lor.
+command:skills validate|Checks that skills are written correctly.|Verifică dacă abilitățile sunt scrise corect.
+command:skills vendor|Copies outside skills in, removing what is not allowed.|Aduce abilități din afară, scoțând ce nu e permis.
+command:strikes check|Counts a branch's failed online checks.|Numără verificările online picate ale unei ramuri.
+command:strikes list|Shows failed rounds and which branches are set aside.|Arată rundele picate și ramurile puse deoparte.
+command:strikes park|Sets a branch aside by hand.|Pune de mână o ramură deoparte.
+command:strikes recount|Counts a branch's failures again, only those that are its own.|Renumără eșecurile unei ramuri, doar pe cele ale ei.
+command:strikes unpark|The owner lets a set aside branch be tried again.|Proprietarul permite o nouă încercare pentru o ramură pusă deoparte.
