@@ -316,6 +316,18 @@ fn repositories(c: &Ctx) -> Out {
         crate::walk(under, 0, c.scope.max_depth, &mut inv);
         found.extend(inv.repos.into_iter().map(|r| (r, "--repos-under")));
     }
+    // Build copies and test data that were only found are not projects; --repo keeps anything.
+    let mut left = crate::noise::LeftOut::default();
+    found.retain(|path, _| {
+        let seen = path.strip_prefix(&c.scope.path).unwrap_or(path);
+        match crate::noise::not_a_project(&disp(seen)) {
+            Some(why) if !c.scope.repos.contains(path) => {
+                left.add(why, &disp(path));
+                false
+            }
+            _ => true,
+        }
+    });
     for r in &c.scope.repos {
         if repo_of(r).is_none() {
             missed.push(format!("{} is not a Git repository", disp(r)));
@@ -344,7 +356,8 @@ fn repositories(c: &Ctx) -> Out {
     }
     let gone = named.iter().filter(|p| !Path::new(p).exists()).count();
     Out::done(format!(
-        "{{\"repositories\":{},\"paths_named\":{},\"paths_gone\":{gone}}}",
+        "{{\"left_out\":{},\"repositories\":{},\"paths_named\":{},\"paths_gone\":{gone}}}",
+        left.json(),
         list(&rows, |(folder, (path, why, trees))| format!(
             "{{\"path\":{},\"git_folder\":{},\"why\":{},\"checkouts\":{}}}",
             js(path), js(folder), js(why), list(trees, |t| js(t))
@@ -359,6 +372,7 @@ fn local_git(c: &Ctx) -> Out {
     let mut missed = Vec::new();
     let mut findings = Vec::new();
     let mut rows = Vec::new();
+    let mut left = crate::noise::LeftOut::default();
     for repo in c.data(3).get("repositories").arr() {
         let path = repo.get("path").s();
         let name = name_of(path);
@@ -373,6 +387,7 @@ fn local_git(c: &Ctx) -> Out {
             Some((state, unfinished, held.is_some_and(|refs| !refs.trim().is_empty())))
         });
         let mut shown = Vec::new();
+        let mut logs: Vec<String> = Vec::new();
         for (tree, state) in trees.iter().zip(states) {
             let Some((state, unfinished, held)) = state else {
                 missed.push(format!("Git does not open the checkout {tree}"));
@@ -384,16 +399,30 @@ fn local_git(c: &Ctx) -> Out {
             if let Some(what) = unfinished {
                 findings.push(finding("unfinished-operation", 1, name, &format!("a merge, rebase or cherry-pick was not finished ({what})"), tree));
             }
-            if state.staged + state.unstaged > 0 {
-                let what = format!("changed files that are not in a commit: {}", state.staged + state.unstaged);
-                findings.push(finding("uncommitted", 1, name, &what, tree));
-            } else if state.untracked > 0 {
-                findings.push(finding("untracked", 2, name, &format!("new files or folders that are not in Git: {}", state.untracked), tree));
+            if state.staged + state.unstaged + state.untracked > 0 {
+                let status = git(Path::new(tree), &["status", "--porcelain=v1", "-z", "--untracked-files=normal"]);
+                if status.is_none() {
+                    missed.push(format!("could not list the changed files of {tree}"));
+                }
+                let (changed, new): (Vec<_>, Vec<_>) = status_files(&status.unwrap_or_default()).into_iter().partition(|(untracked, _)| !untracked);
+                let work = |files: &[(bool, String)]| files.iter().filter(|(_, f)| !crate::noise::is_log(f)).count();
+                logs.extend(changed.iter().chain(&new).filter(|(_, f)| crate::noise::is_log(f)).map(|(_, f)| f.clone()));
+                let (changed, new) = (work(&changed), work(&new));
+                if changed > 0 {
+                    findings.push(finding("uncommitted", 1, name, &format!("changed files that are not in a commit: {changed}"), tree));
+                } else if new > 0 {
+                    findings.push(finding("untracked", 2, name, &format!("new files or folders that are not in Git: {new}"), tree));
+                }
             }
             if state.branch == "(detached)" && !held {
                 findings.push(finding("commit-without-branch", 1, name, "the checkout is on a commit that no branch or tag has", tree));
             }
             shown.push(crate::repo_json(&state));
+        }
+        if !logs.is_empty() {
+            let named: Vec<&str> = logs.iter().take(5).map(String::as_str).collect();
+            let what = format!("tool logs and test data that are not in a commit: {} ({})", logs.len(), named.join(", "));
+            findings.push(finding("tool-logs", 3, name, &what, path));
         }
         let root = Path::new(path);
         let stashes = git(root, &["stash", "list", "--format=%H%x09%gs"]).unwrap_or_default();
@@ -413,10 +442,15 @@ fn local_git(c: &Ctx) -> Out {
         if !remote {
             findings.push(finding("no-remote", 2, name, "the repository exists only on this computer", path));
         }
+        let main = ["refs/remotes/origin/HEAD", "refs/remotes/origin/main", "refs/remotes/origin/master"]
+            .into_iter().find(|r| git(root, &["rev-parse", "--verify", "-q", r]).is_some());
         for (head, count) in heads.iter().zip(&counts) {
             match count {
                 None => missed.push(format!("could not count the commits of {name} {}", head[0])),
                 Some(0) => {}
+                Some(_) if main.is_some_and(|m| in_main(root, m, &head[1])) => {
+                    left.add("its commits are already in the main branch, with other IDs", &format!("{name} {} {}", head[0], head[1]));
+                }
                 Some(n) => {
                     let what = format!("commits of branch {} that are on no remote: {n}", head[0]);
                     findings.push(finding("unpublished", 1, name, &what, &format!("{path} {} {}", head[0], head[1])));
@@ -432,7 +466,29 @@ fn local_git(c: &Ctx) -> Out {
             ))
         ));
     }
-    Out { findings, ..Out::done(format!("{{\"repositories\":[{}]}}", rows.join(","))) }.missed(&missed)
+    Out { findings, ..Out::done(format!("{{\"left_out\":{},\"repositories\":[{}]}}", left.json(), rows.join(","))) }.missed(&missed)
+}
+
+/// `git status --porcelain=v1 -z`: whether each file is new to Git, and its path.
+fn status_files(text: &str) -> Vec<(bool, String)> {
+    let mut files = Vec::new();
+    let mut entries = text.split('\0');
+    while let Some(entry) = entries.next() {
+        let (Some(kind), Some(path)) = (entry.get(..2), entry.get(3..)) else { continue };
+        if kind.contains(['R', 'C']) {
+            entries.next(); // the old name
+        }
+        files.push((kind == "??", path.to_string()));
+    }
+    files
+}
+
+/// Every commit of `tip` that `main` does not have is there as the same change (`git cherry`). A merge hides its own
+/// changes from `git cherry`, so a branch with one stays a finding, as does anything Git cannot answer.
+fn in_main(root: &Path, main: &str, tip: &str) -> bool {
+    let merges = git(root, &["rev-list", "--count", "--merges", &format!("{main}..{tip}")]);
+    merges.is_some_and(|n| n.trim() == "0")
+        && git(root, &["cherry", main, tip]).is_some_and(|out| !out.trim().is_empty() && out.lines().all(|l| l.starts_with('-')))
 }
 
 fn remote_git(c: &Ctx) -> Out {
@@ -507,15 +563,26 @@ fn chronology(c: &Ctx) -> Out {
 fn requirements(c: &Ctx) -> Out {
     let docs: Vec<PathBuf> = c.docs().into_iter().map(|(d, _)| PathBuf::from(d)).collect();
     let repos: Vec<PathBuf> = c.repos().into_iter().map(PathBuf::from).collect();
-    let (mut reqs, notes) = recon::matrix(&docs, &repos);
+    let (mut reqs, all_notes) = recon::matrix(&docs, Some(&c.scope.path), &repos);
+    let mut left = crate::noise::LeftOut::default();
+    let mut notes = Vec::new();
+    for note in all_notes {
+        let mut cells = note.splitn(3, '\t');
+        match (cells.next(), cells.next(), cells.next()) {
+            (Some("left out"), Some(why), Some(path)) => {
+                left.add(why, path);
+            }
+            _ => notes.push(note),
+        }
+    }
     for r in &mut reqs {
         r.text = quote(&r.text);
     }
     let count = |s: &str| reqs.iter().filter(|r| r.status == s).count();
     let words = ["Implemented but unverified", "Partially implemented", "Not started", "Unable to verify"];
     Out::done(format!(
-        "{{\"notes\":{},\"counts\":{{{}}},\"requirements\":{}}}",
-        list(&notes, |n| js(n)), words.map(|w| format!("{}:{}", js(w), count(w))).join(","), list(&reqs, recon::req_json)
+        "{{\"left_out\":{},\"notes\":{},\"counts\":{{{}}},\"requirements\":{}}}",
+        left.json(), list(&notes, |n| js(n)), words.map(|w| format!("{}:{}", js(w), count(w))).join(","), list(&reqs, recon::req_json)
     ))
 }
 
@@ -1235,5 +1302,46 @@ mod tests {
         assert_eq!(place(&s, Some(&root.join("other/reports"))).unwrap_err().0, 2);
         assert!(place(&s, Some(&root.join("reports"))).unwrap().ends_with(run_id(&s)));
         fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod noise_tests {
+    use super::*;
+
+    #[test]
+    fn status_lists_new_changed_and_renamed_files() {
+        let got = status_files(" M a.rs\0?? state/x.log\0R  new.rs\0old.rs\0A  b c.rs\0");
+        let want = [(false, "a.rs"), (true, "state/x.log"), (false, "new.rs"), (false, "b c.rs")];
+        assert_eq!(got, want.map(|(n, p)| (n, p.to_string())));
+    }
+
+    #[test]
+    fn a_change_that_main_has_is_told_from_one_it_does_not() {
+        let root = std::env::temp_dir().join(format!("ga-cherry-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let run = |args: &[&str]| {
+            let mut all = vec!["-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false"];
+            all.extend(args);
+            git(&root, &all).unwrap_or_else(|| panic!("git {args:?}"))
+        };
+        let commit = |file: &str, message: &str| {
+            fs::write(root.join(file), file).unwrap();
+            run(&["add", file]);
+            run(&["commit", "-qm", message]);
+        };
+        run(&["init", "-q"]);
+        run(&["checkout", "-qb", "trunk"]);
+        commit("a", "a");
+        run(&["checkout", "-qb", "there"]);
+        commit("b", "b");
+        run(&["checkout", "-qb", "missing", "trunk"]);
+        commit("c", "c");
+        run(&["checkout", "-q", "trunk"]);
+        commit("d", "d");
+        run(&["cherry-pick", "there"]);
+        assert!(in_main(&root, "trunk", "there"));
+        assert!(!in_main(&root, "trunk", "missing"));
+        assert!(!in_main(&root, "no-such-branch", "there"));
     }
 }

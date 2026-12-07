@@ -263,7 +263,7 @@ fn locate(repos: &[PathBuf], installed: &[PathBuf], pats: &BTreeSet<String>, tmp
     let patfile = tmp.join(format!("gorilla-audit-verdict-{}.txt", std::process::id()));
     let _ = fs::write(&patfile, texts.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
     let ps = patfile.to_string_lossy().to_string();
-    let mut mark = |hits: Vec<(String, String)>, place_of: &dyn Fn(&str) -> Option<Place>, at: &mut BTreeMap<String, BTreeSet<Place>>| {
+    let mark = |hits: Vec<(String, String)>, place_of: &dyn Fn(&str) -> Option<Place>, at: &mut BTreeMap<String, BTreeSet<Place>>| {
         let mut uniq: BTreeSet<(String, String)> = BTreeSet::new();
         uniq.extend(hits);
         for (r, m) in uniq {

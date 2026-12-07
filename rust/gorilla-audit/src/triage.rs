@@ -177,7 +177,9 @@ pub(crate) fn refs_present(repos: &[RepoIndex], refs: &BTreeSet<String>) -> BTre
     for r in refs {
         let low = r.to_lowercase().replace('\\', "/");
         let base = low.rsplit('/').next().unwrap_or(&low).to_string();
-        if repos.iter().any(|ri| ri.names.contains(&low) || ri.names.contains(&base) || ri.names.iter().any(|n| n.ends_with(&format!("/{}", low)))) {
+        // `cmd/` names a folder: some file is under it.
+        let folder = low.ends_with('/') && repos.iter().any(|ri| ri.names.iter().any(|n| n.starts_with(&low) || n.contains(&format!("/{low}"))));
+        if folder || repos.iter().any(|ri| ri.names.contains(&low) || ri.names.contains(&base) || ri.names.iter().any(|n| n.ends_with(&format!("/{}", low)))) {
             found.insert(r.clone());
         } else if r.len() >= 5 {
             texts.push(r.clone());

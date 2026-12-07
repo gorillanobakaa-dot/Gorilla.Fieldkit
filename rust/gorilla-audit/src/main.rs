@@ -31,6 +31,7 @@ mod host;
 mod adapter;
 mod gateway;
 mod textfind;
+mod noise;
 
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
@@ -772,7 +773,7 @@ ATTENTION  {} branches, stashes or remote-only branches need a look", attention)
                 return Err((2, "matrix needs at least one --repo or --repos-under".into()));
             }
             let srcs: Vec<PathBuf> = rest.iter().map(PathBuf::from).collect();
-            let (reqs, notes) = recon::matrix(&srcs, &repos);
+            let (reqs, notes) = recon::matrix(&srcs, None, &repos);
             let count = |v: &str| reqs.iter().filter(|r| r.status == v).count();
             let st = ["Implemented but unverified", "Partially implemented", "Not started", "Unable to verify"];
             if let Some(out) = &o.out {
