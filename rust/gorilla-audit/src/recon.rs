@@ -173,9 +173,12 @@ pub fn remote(repo: &Path, offline: bool) -> RepoRemote {
     let slug = slug_of(&url).unwrap_or_default();
     let mut remote_heads: BTreeMap<String, String> = BTreeMap::new();
     let mut default = String::new();
+    // A remote that answers with no branch was read; a remote that did not answer was not.
+    let mut read = false;
     if offline || url.is_empty() {
         notes.push(if url.is_empty() { "no origin remote".into() } else { "offline: remote not read".into() });
     } else if let Some(out) = git(repo, &["ls-remote", "--symref", "origin", "HEAD", "refs/heads/*"]) {
+        read = true;
         for l in out.lines() {
             if let Some(rest) = l.strip_prefix("ref: refs/heads/") {
                 default = rest.split('\t').next().unwrap_or("").to_string();
@@ -206,7 +209,7 @@ pub fn remote(repo: &Path, offline: bool) -> RepoRemote {
         let (name, sha) = (f[0].to_string(), f[1].to_string());
         local_names.insert(name.clone());
         let state = match remote_heads.get(&name) {
-            _ if remote_heads.is_empty() => "REMOTE-NOT-READ".to_string(),
+            _ if !read => "REMOTE-NOT-READ".to_string(),
             None => "LOCAL-ONLY".into(),
             Some(r) if *r == sha => "SAME".into(),
             Some(r) if !has_object(repo, r) => "REMOTE-UNFETCHED".into(),
