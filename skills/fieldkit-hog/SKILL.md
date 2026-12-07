@@ -165,3 +165,7 @@ It picks how many run at once (cores, memory, heat, other heavy jobs) and lowers
 it started. Exit 0: all ended with 0. Exit 3: something failed; the summary names it and its output file. Exit 2:
 refused, nothing started. Heavy work: `fieldkit guard -- fieldkit many ...`. In Fieldkit's own code:
 `fieldkit.many.run(calls)`.
+
+Starting it from a program that has no console (Windows): give `fieldkit.exe` a hidden console (CREATE_NO_WINDOW, what
+`fieldkit.proc` does), never DETACHED_PROCESS. `fieldkit.exe` is a launcher: detached, the Python it starts gets one visible
+window before any Fieldkit code runs (measured 2026-12-07).
