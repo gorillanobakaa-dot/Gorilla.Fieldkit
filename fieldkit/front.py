@@ -183,6 +183,20 @@ def say_first(args):
         return
 
 
+def ask():
+    """The last lines of the menu, for a person: the search, with a number or straight in their own words."""
+    from .desk import finder, findstart
+    if not findstart.person() or finder.find_binary() is None:
+        return 0
+    say = {"can": "Find what I can do", "first": "Write what you want, or 1. Enter: leave.",
+           **((finder.findlist.languages().get(finder.language()[:2].lower()) or {}).get("menu") or {})}
+    try:
+        typed = input(f"\n1. {say['can']}\n\n{say['first']} ").strip()
+    except (EOFError, KeyboardInterrupt):
+        return 0
+    return finder.main([] if typed == "1" else ["--", *typed.split()]) if typed else 0
+
+
 def main(argv, aliases):
     """`fk what ...` and `fk primer`; -> exit code."""
     if argv[:1] == ["primer"]:

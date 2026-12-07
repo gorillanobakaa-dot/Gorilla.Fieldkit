@@ -1,0 +1,151 @@
+"""`fieldkit find --start ID`: do what was found, for a person at a keyboard. One question per missing detail, in the
+language of the screens. What may be started, and what is asked, is data (`start` in goals.yaml).
+
+The tool runs through agent.run, with its guards. Something that changes files is shown first and done only after a
+person at a real terminal wrote the word for yes: choosing it, pressing Enter or leaving changes nothing."""
+from __future__ import annotations
+
+import warnings
+from pathlib import Path
+
+from fieldkit.desk import findlist
+
+SAY = {"file": "Which file? Write where it is, or drag it into this window. Enter: go back.",
+       "folder": "Which folder? Write where it is, or drag it into this window. Enter: your own folder.",
+       "words": "Which words? Enter: go back.", "address": "Which web address? Enter: go back.",
+       "gone": "I cannot find that. Look at the name again.", "wait": "One moment...",
+       "would": "This is what would happen. Nothing has changed yet.", "yesword": "yes",
+       "sure": "To do it, write: {typed}. Press Enter to change nothing.", "kept": "Nothing was changed.",
+       "done": "Done.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
+       "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
+       "busy": "These programs use the most now. The last number is memory:",
+       "bin": "This would go to the recycle bin. You can bring it back from there:", "english": ""}
+HOT = 85        # degrees: above this a laptop slows itself down soon
+LINES = 60
+
+
+def person() -> bool:
+    from fieldkit.capture.cleanslate import real_terminal
+    return real_terminal()
+
+
+def starts() -> dict:
+    return findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml").get("start") or {}
+
+
+def detail(kind: str, say: dict, ask) -> str | None:
+    """One answer, or None to go back. A file or folder has to be there."""
+    while True:
+        typed = ask(say[kind] + "\n> ").strip().strip("\"'").strip()
+        if not typed:
+            return str(Path.home()) if kind == "folder" else None
+        if kind not in ("file", "folder"):
+            return typed
+        path = Path(typed).expanduser()
+        if path.is_file() if kind == "file" else path.is_dir():
+            return str(path.absolute())
+        print(say["gone"])
+
+
+def show(said: str, say: dict) -> None:
+    lines = said.strip().splitlines()
+    print("\n".join([*([say["english"], ""] if say["english"] and lines else []), *lines[:LINES]]))
+    if len(lines) > LINES:
+        print(f"... +{len(lines) - LINES}")
+
+
+def heat(say: dict) -> int:
+    from fieldkit import admission
+    degrees = admission.temperature()
+    if degrees is None:
+        print(say["failed"])
+        return 1
+    print(say["heat"].replace("{found}", str(round(degrees))), say["hot" if degrees >= HOT else "cool"])
+    return 0
+
+
+def busy(say: dict) -> int:
+    """The five programs that use the most, each once, with all its processes."""
+    import time
+
+    import psutil
+
+    def each():
+        for p in psutil.process_iter(["name", "cpu_times", "memory_info"]):
+            if p.pid and p.info["name"] and p.info["cpu_times"] and p.info["memory_info"]:
+                yield p.pid, p.info["name"], sum(p.info["cpu_times"][:2]), p.info["memory_info"].rss
+    before, began = {pid: spent for pid, _, spent, _ in each()}, time.monotonic()
+    time.sleep(1)
+    took = (time.monotonic() - began) * (psutil.cpu_count() or 1)
+    use: dict[str, list[float]] = {}
+    for pid, name, spent, memory in each():
+        row = use.setdefault(name.removesuffix(".exe"), [0.0, 0.0])
+        row[0] += max(0.0, spent - before.get(pid, spent)) / took
+        row[1] += memory
+    total = psutil.virtual_memory().total
+    print(say["busy"])
+    for name, (cpu, memory) in sorted(use.items(), key=lambda r: -(r[1][0] + r[1][1] / total))[:5]:
+        print(f"  {name:<32} {cpu:>4.0%}  {memory / 2**30:>5.1f} GB")
+    return 0
+
+
+def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
+    from fieldkit import agent
+    warnings.simplefilter("ignore")                         # about our code, not for the person
+    name = record_id.removeprefix("tool:")
+    how = starts().get(name)
+    if how is None:
+        print("That cannot be started from here.")
+        return 3
+    say = {**SAY, **((findlist.languages().get(code) or {}).get("say") or {})}
+    try:
+        if how.get("ask"):                                    # never a question for a tool that cannot run here
+            card = agent._find_card(name)
+            refusal = agent.platform_refusal(card["id"], card.get("platforms"), card.get("platforms_why"))
+            if refusal:
+                raise agent.Refused(refusal)
+        inputs = dict(how.get("inputs") or {})
+        if inputs.get("paths") == "home":
+            inputs["paths"] = [str(Path.home())]
+        for key, kind in (how.get("ask") or {}).items():
+            answer = detail(kind, say, ask)
+            if answer is None:
+                return 0
+            inputs[key] = f"*{answer}*" if key == "name" else answer
+        print(say["wait"], flush=True)
+        if how.get("answer"):                                 # a plain sentence instead of the tool's own text
+            return {"heat": heat, "busy": busy}[how["answer"]](say)
+        card = dict(agent._find_card(name))
+        card["entry"] = [part for part in card["entry"] if part != "--json"]        # for a person, not for a program
+        if how.get("looks"):                                 # with these inputs it only reads (goals.yaml says why)
+            card["safety"] = "read-only"
+        if card.get("safety") != "read-only" and (card.get("modes") or {}).get("preview"):
+            if how.get("would"):                              # one plain sentence says all of it
+                print(say[how["would"]] + "".join(f"\n  {v}" for v in inputs.values()))
+            else:
+                plan = agent.run(name, inputs, mode="preview", cards=[card])
+                show(plan["output"], say)
+                if not plan["ok"]:
+                    print(say["failed"])
+                    return 1
+            print("\n" + say["would"])
+            # A pipe or an AI agent can type too: its yes is not a person's.
+            if not at_keyboard() or ask(say["sure"].replace("{typed}", say["yesword"]) + "\n> ").strip().lower() != say["yesword"]:
+                print(say["kept"])
+                return 0
+            done = agent.run(name, inputs, approve=True, cards=[card])
+            if not (done["ok"] and how.get("would")):        # its own sentence said it already
+                show(done["output"], say)
+            print(say["done"] if done["ok"] else say["failed"])
+            return 0 if done["ok"] else 1
+        said = agent.run(name, inputs, cards=[card])
+        show(said["output"], say)                            # what it found is in its text, whatever the exit code
+        if not said["output"].strip():
+            print(say["done"] if said["ok"] else say["failed"])
+        return 0
+    except agent.Refused as why:
+        print(say["failed"], str(why).split(" NEXT:")[0])
+        return 1
+    except (EOFError, KeyboardInterrupt):
+        print("\n" + say["kept"])
+        return 0

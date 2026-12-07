@@ -38,6 +38,7 @@ pub struct Topic {
     pub label: String,
     pub labels: HashMap<String, String>,
     pub ids: Vec<String>,
+    broad: BTreeSet<String>,
 }
 
 pub struct Index {
@@ -271,7 +272,7 @@ const ENGLISH: &[(&str, &str)] = &[
     ("corrected", "For “{typed}” I looked for “{found}”:"),
     ("nothing", "I found nothing close to “{typed}”. Try other words, or press Enter to look around."),
     ("wrong", "That number is not on the screen."),
-    ("page", "Its page:"),
+    ("start", "Do it now"),
     ("read", "Read how to use it"),
     ("closed", "The explanation did not open here. Type:"),
     ("language", "Language"),
@@ -353,6 +354,7 @@ impl Index {
                 "topic" => index.topics.push(Topic {
                     label: fields[2].into(),
                     labels,
+                    broad: tokens(fields[4]).collect(),
                     ids: fields[5].split('|').map(str::to_owned).collect(),
                 }),
                 _ => {
@@ -404,6 +406,12 @@ impl Index {
 
     pub fn topics(&self) -> &[Topic] {
         &self.topics
+    }
+
+    /// The shelf of one broad word ("LLM", "laptop"): what to do with it is the next question, not a guess.
+    pub fn broad(&self, query: &str) -> Option<usize> {
+        let words: Vec<_> = tokens(query).collect();
+        self.topics.iter().position(|topic| words.len() == 1 && topic.broad.contains(&words[0]))
     }
 
     pub fn on_shelf(&self, topic: &Topic) -> Vec<&Record> {
@@ -466,7 +474,7 @@ impl Index {
     }
 
     fn view(&self, layer: usize) -> View<'_> {
-        View { records: &self.records, own: &self.layers[layer], base: (layer > 0).then(|| &self.layers[0]) }
+        View { records: &self.records, own: &self.layers[layer], base: (layer > 0).then(|| &self.layers[0]), every_word: false }
     }
 
     /// The words may be in any language of the list, whatever the language of the screens. The language that knows most
@@ -517,7 +525,8 @@ impl Index {
         if message.len() > MAX_MESSAGE {
             return found;
         }
-        let view = self.view(0);
+        // Every word counts: "explain what this function does" is not a request for `explain`.
+        let view = View { every_word: true, ..self.view(0) };
         let parts = message.split(['\n', '?', '!', ';']);
         for sentence in parts.flat_map(|part| part.split(". ")) {
             let (_, search) = view.search(sentence, None);
@@ -542,6 +551,7 @@ struct View<'a> {
     records: &'a [Record],
     own: &'a Layer,
     base: Option<&'a Layer>,
+    every_word: bool,
 }
 
 impl<'a> View<'a> {
@@ -550,7 +560,7 @@ impl<'a> View<'a> {
     }
 
     fn meaningful(&self, word: &str) -> bool {
-        !LITTLE_WORDS.contains(&word) && !self.own.little.contains(word)
+        !LITTLE_WORDS.contains(&word) && (self.every_word || !self.own.little.contains(word))
     }
 
     fn known(&self, word: &str) -> bool {
@@ -898,6 +908,13 @@ tool:wifi\ttool\twifi\tx\tthe wifi is slow\tx\tca=no hi ha so",
         assert_eq!(first("my wifi is broken"), Some("tool:wifi"));
         // "so" is nothing in English and "sound" in Catalan.
         assert_eq!(first("so"), Some("tool:wifi"));
+    }
+
+    #[test]
+    fn a_little_word_still_counts_in_a_message_that_asked_for_no_tool() {
+        let index = Index::open("FIELDKIT-FIND\t2\ntool:explain\ttool\texplain\tx\t\tx").unwrap();
+        assert!(index.offer("explain what this function does").is_empty());
+        assert_eq!(index.offer("explain").len(), 1);
     }
 
     #[test]
