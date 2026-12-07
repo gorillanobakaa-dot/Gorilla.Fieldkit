@@ -1,11 +1,10 @@
-use fieldkit_find::{Index, Record};
+use fieldkit_find::{Index, Record, MAX_SNAPSHOT};
 use std::env;
 use std::fs::File;
 use std::io::{self, BufRead, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-const MAX_SNAPSHOT: u64 = 32 * 1024 * 1024;
 const MAX_LINE: u64 = 1026;
 
 fn line(input: &mut impl BufRead) -> io::Result<Option<String>> {
@@ -345,7 +344,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let file = File::open(snapshot)
         .map_err(|err| format!("Could not open the local search list: {err}"))?;
     let mut text = String::new();
-    file.take(MAX_SNAPSHOT + 1).read_to_string(&mut text)?;
+    file.take(MAX_SNAPSHOT as u64 + 1).read_to_string(&mut text)?;
     let mut index = Index::open(&text)?;
     index.speak(&language);
     let mut input = io::stdin().lock();
@@ -528,6 +527,14 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         write!(screens, "alpha beta gamma delta\nWrite a number: ").unwrap();
         screens.flush().unwrap();
         assert_eq!(String::from_utf8(said).unwrap(), "alpha beta gamma\ndelta\nWrite a number: ");
+    }
+
+    #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn a_list_above_32_mb_opens() {
+        let list = format!("{LIST}tool:e\ttool\te\t{}\te\tfieldkit cards show e\n", "word ".repeat(7_000_000));
+        assert!(list.len() > 32 * 1024 * 1024 && list.len() < MAX_SNAPSHOT);
+        assert!(Index::open(&list).is_ok_and(|index| index.get("tool:e").is_some()));
     }
 
     #[test]
