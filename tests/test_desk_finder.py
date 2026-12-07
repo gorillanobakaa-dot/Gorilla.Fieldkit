@@ -45,6 +45,58 @@ def test_the_list_is_written_again_only_when_a_source_is_newer(tmp_path, monkeyp
         findlist.fresh(tmp_path / "none.tsv")
 
 
+def test_the_shelves_hold_only_what_is_in_the_list(monkeypatch):
+    rows = [r.split("\t") for r in findlist.text(findlist.export()).splitlines()[1:]]
+    ids = {r[0] for r in rows}
+    shelves = [r for r in rows if r[1] == "topic"]
+    assert shelves and all(set(r[5].split("|")) <= ids for r in shelves)
+    real = findlist.read_yaml
+    monkeypatch.setattr(findlist, "read_yaml",
+                        lambda p: {"topics": {"Shelf": ["no-such-tool"]}} if p.name == "goals.yaml" else real(p))
+    with pytest.raises(ValueError, match="no-such-tool"):
+        findlist.export()
+
+
+def test_install_puts_the_build_where_every_checkout_looks(monkeypatch, tmp_path):
+    built = tmp_path / "repo" / "rust" / "fieldkit-find" / "target" / "release" / finder.EXE
+    built.parent.mkdir(parents=True)
+    built.write_bytes(b"new")
+    monkeypatch.setattr(finder.findlist, "ROOT", tmp_path / "repo")
+    monkeypatch.setattr(finder, "home", lambda: tmp_path / "home")
+    monkeypatch.setattr(finder.Path, "home", lambda: tmp_path / "home")
+    target = finder.Path(finder.install()["installed"])
+    assert target.read_bytes() == b"new" and [p.name for p in target.parent.iterdir()] == [finder.EXE]
+
+
+def test_a_page_says_what_to_type_what_it_needs_and_what_it_changes(capsys):
+    said = finder.page({"id": "x", "title": "Does x", "entry": ["python", "-m", "fieldkit", "x", "--json"], "safety": "read-only",
+                        "inputs": [{"name": "path", "required": True, "help": "the folder"},
+                                   {"name": "deep", "flag": "--deep", "help": "look deeper"}]})
+    assert "Type:  fieldkit x PATH\n" in said and "PATH: the folder" in said and "--deep: look deeper" in said
+    assert said.endswith("It only reads.")
+    assert finder.page({"id": "y"}).endswith("It can change things on this computer.")
+    assert finder.read("tool:hog") == 0 and "Type:  fieldkit hog" in capsys.readouterr().out
+
+
+def test_reading_never_starts_what_was_found(monkeypatch, capsys):
+    started = []
+    monkeypatch.setattr(finder.fkproc, "call", lambda cmd, **kw: started.append(cmd) or 0)
+    rows = {f"k:{i}": ["", "", "", "", set(), ref] for i, ref in enumerate(
+        ("fieldkit emerge plan a", "fieldkit ship push", "fk man a", "fieldkit size find --help"))}
+    monkeypatch.setattr(finder.findlist, "export", lambda: rows)
+    assert [finder.read(k) for k in rows] == [0, 0, 0, 0] and finder.read("k:none") == 3
+    assert [c[1:] for c in started] == [["-m", "fieldkit", "size", "find", "--help"]]
+
+
+def test_tools_find_asks_the_one_search_when_nothing_matches(monkeypatch, capsys):
+    from fieldkit import cli
+    monkeypatch.setattr(finder, "search", lambda words: ["command:x", "tool:lmstudio-log"])
+    assert cli.main(["tools", "find", "lmstudoi"]) == 0
+    assert "NEXT: fieldkit cards show lmstudio-log" in capsys.readouterr().out
+    monkeypatch.setattr(finder, "search", lambda words: None)
+    assert cli.main(["tools", "find", "lmstudoi"]) == 3
+
+
 def test_not_built_says_how_to_build(monkeypatch, capsys):
     monkeypatch.setattr(finder, "find_binary", lambda: None)
     assert finder.main(["x"]) == 1
@@ -56,6 +108,7 @@ def test_words_reach_the_program_as_words(monkeypatch, tmp_path):
     monkeypatch.setattr(finder, "find_binary", lambda: tmp_path / "f")
     monkeypatch.setattr(finder.findlist, "fresh", lambda out: tmp_path / "l.tsv")
     monkeypatch.setattr(finder.fkproc, "call", lambda cmd, **kw: seen.append(cmd[3:]) or 0)
-    for argv in ([], ["list", "--all"], ["--json", "a", "b"], ["--show", "tool:a"]):
+    for argv in ([], ["list", "--all"], ["--json", "a", "b"], ["--show", "tool:a"], ["--", "--json"]):
         assert finder.main(argv) == 0
-    assert seen == [[], ["--words", "list", "--all"], ["--compact", "a", "b"], ["--inspect", "tool:a"]]
+    assert seen[0] == ["--python", finder.sys.executable]
+    assert seen[1:] == [["--words", "list", "--all"], ["--compact", "a", "b"], ["--inspect", "tool:a"], ["--words", "--json"]]

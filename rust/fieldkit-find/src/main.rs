@@ -3,6 +3,7 @@ use std::env;
 use std::fs::File;
 use std::io::{self, BufRead, Read, Write};
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 
 const MAX_SNAPSHOT: u64 = 32 * 1024 * 1024;
 const MAX_LINE: u64 = 1026;
@@ -23,58 +24,125 @@ fn inspect(record: &Record, output: &mut impl Write) -> io::Result<()> {
     writeln!(output, "\n{}\n{}", record.name, record.summary)
 }
 
-fn guided(index: &Index, input: &mut impl BufRead, output: &mut impl Write) -> io::Result<()> {
-    writeln!(output, "Find with Fieldkit\n\nWhat do you want to do?")?;
-    writeln!(
-        output,
-        "Try: my computer gets too hot\n\n1. See things I can do"
-    )?;
-    let mut previous = Vec::<&Record>::new();
-    let mut opening = true;
-    loop {
-        writeln!(output, "\n0. Leave")?;
-        write!(
-            output,
-            "\nWrite what you want, or choose a number shown above: "
-        )?;
+/// What it does, in one line; the internal name only when there is nothing better.
+fn label(record: &Record) -> String {
+    // A tool with something people say for it is called that; the others are described.
+    let named = record.summary.is_empty() || (record.kind == "tool" && record.name.contains(' '));
+    let said = if named { &record.name } else { &record.summary };
+    if said.chars().count() <= 90 {
+        return said.clone();
+    }
+    let cut: String = said.chars().take(90).collect();
+    let end = cut.rfind(' ').unwrap_or(cut.len());
+    format!("{}...", &cut[..end])
+}
+
+enum Screen<'a> {
+    Start,
+    Topics,
+    /// A list of results: its heading, the results, and the first one shown.
+    Results(String, Vec<&'a Record>, usize),
+    One(&'a Record),
+}
+
+const ROWS: usize = 3;
+
+/// One question at a time. A number picks what is on the screen, anything else is a new search, 0 leaves.
+/// Nothing that was found is run: "read" opens its own explanation.
+fn guided(
+    index: &Index,
+    input: &mut impl BufRead,
+    output: &mut impl Write,
+    read: &dyn Fn(&Record) -> bool,
+) -> io::Result<()> {
+    let mut trail = vec![Screen::Start];
+    writeln!(output, "Find with Fieldkit")?;
+    while let Some(screen) = trail.last() {
+        writeln!(output)?;
+        let mut rows = Vec::<String>::new();
+        match screen {
+            Screen::Start => {
+                writeln!(output, "What do you want to do?")?;
+                writeln!(output, "You can write something like: my computer gets too hot\n")?;
+                rows.push("See things I can do".into());
+            }
+            Screen::Topics => {
+                writeln!(output, "What is it about?\n")?;
+                rows.extend(index.topics().iter().map(|topic| topic.label.clone()));
+            }
+            Screen::Results(heading, found, from) => {
+                writeln!(output, "{heading}\n")?;
+                rows.extend(found.iter().skip(*from).take(ROWS).map(|r| label(r)));
+                if from + ROWS < found.len() {
+                    rows.push("More".into());
+                }
+            }
+            Screen::One(record) => {
+                inspect(record, output)?;
+                writeln!(output, "Its page: {}\n", record.reference)?;
+                rows.push("Read how to use it".into());
+            }
+        }
+        if trail.len() > 1 {
+            rows.push("Back".into());
+        }
+        for (i, row) in rows.iter().enumerate() {
+            writeln!(output, "{}. {row}", i + 1)?;
+        }
+        writeln!(output, "0. Leave")?;
+        write!(output, "\nWrite what you want, or choose a number: ")?;
         output.flush()?;
-        let Some(query) = line(input)? else { break };
-        if query == "0" {
+        let Some(typed) = line(input)? else { break };
+        if typed == "0" {
             break;
         }
-        if let Some(record) = query
-            .parse::<usize>()
-            .ok()
-            .and_then(|n| n.checked_sub(1))
-            .and_then(|n| previous.get(n))
-        {
-            inspect(record, output)?;
+        if typed.is_empty() {
+            if !matches!(trail.last(), Some(Screen::Topics)) {
+                trail.push(Screen::Topics);
+            }
             continue;
         }
-        if query.is_empty() || (opening && query == "1") {
-            previous = ["tool", "procedure", "build-recipe"]
-                .into_iter()
-                .filter_map(|kind| index.browse(kind, 0, 1).next())
-                .collect();
-        } else {
-            let found = index.search(&query, None);
-            if let Some(correction) = found.correction {
-                writeln!(output, "For “{query}”, did you mean “{correction}”?")?;
-            }
-            previous = found.hits;
+        let Ok(number) = typed.parse::<usize>() else {
+            let found = index.search(&typed, None);
+            let heading = match &found.correction {
+                _ if found.hits.is_empty() => format!(
+                    "I found nothing close to “{typed}”. Try other words, or press Enter to look around."
+                ),
+                Some(correction) => format!("For “{typed}” I looked for “{correction}”:"),
+                None => format!("For “{typed}”:"),
+            };
+            trail.push(Screen::Results(heading, found.hits, 0));
+            continue;
+        };
+        if number == 0 || number > rows.len() {
+            writeln!(output, "\nThat number is not on the screen.")?;
+            continue;
         }
-        opening = false;
-        if previous.is_empty() {
-            writeln!(output, "I couldn't find a close match. Try a few different words, or press Enter to browse.")?;
-        } else {
-            for (i, record) in previous.iter().enumerate() {
-                writeln!(output, "{}. {}", i + 1, record.name)?;
-            }
-            writeln!(
-                output,
-                "Choose a number to learn more. Press Enter to browse again."
-            )?;
+        if trail.len() > 1 && number == rows.len() {
+            trail.pop();
+            continue;
         }
+        let next = match trail.last() {
+            Some(Screen::Start) => Screen::Topics,
+            Some(Screen::Topics) => {
+                let topic = &index.topics()[number - 1];
+                Screen::Results(format!("{}:", topic.label), index.on_shelf(topic), 0)
+            }
+            Some(Screen::Results(heading, found, from)) => match found.get(from + number - 1) {
+                Some(record) if number <= ROWS => Screen::One(record),
+                _ => Screen::Results(heading.clone(), found.clone(), from + ROWS),
+            },
+            Some(Screen::One(record)) => {
+                writeln!(output)?;
+                output.flush()?;
+                if !read(record) {
+                    writeln!(output, "The explanation did not open here. Type: {}", record.reference)?;
+                }
+                continue;
+            }
+            None => break,
+        };
+        trail.push(next);
     }
     Ok(())
 }
@@ -91,6 +159,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     } else {
         env::current_exe()?.with_file_name("fieldkit-find.tsv")
     };
+    // The Python that started this program, to open an explanation with the same Fieldkit.
+    let python = if args.peek().map(String::as_str) == Some("--python") {
+        args.next();
+        args.next()
+    } else {
+        None
+    };
     let file = File::open(snapshot)
         .map_err(|err| format!("Could not open the local search list: {err}"))?;
     let mut text = String::new();
@@ -99,7 +174,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
     match args.next().as_deref() {
-        None => guided(&index, &mut input, &mut output)?,
+        None => guided(&index, &mut input, &mut output, &|record| {
+            // Always this one command, with an ID from the list: what was found is never started from here.
+            let Some(python) = &python else { return false };
+            Command::new(python)
+                .args(["-m", "fieldkit", "find", "--read", &record.id])
+                .stdin(Stdio::null())
+                .status()
+                .is_ok_and(|status| status.success())
+        })?,
         Some("--words") => {
             let query = args.collect::<Vec<_>>().join(" ");
             let found = index.search(&query, None);
@@ -149,5 +232,47 @@ fn main() -> std::process::ExitCode {
             eprintln!("Find with Fieldkit: {err}");
             std::process::ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LIST: &str = "FIELDKIT-FIND\t1
+tool:a\ttool\ta\tCool the computer\tmy computer is hot\tfieldkit cards show a
+tool:b\ttool\tb\tSecond\tb\tfieldkit cards show b
+tool:c\ttool\tc\tThird\tc\tfieldkit cards show c
+tool:d\ttool\td\tFourth\td\tfieldkit cards show d
+topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
+";
+
+    fn session(typed: &str) -> (String, Vec<String>) {
+        let index = Index::open(LIST).unwrap();
+        let mut output = Vec::new();
+        let opened = std::cell::RefCell::new(Vec::new());
+        let read = |record: &Record| {
+            opened.borrow_mut().push(record.id.clone());
+            true
+        };
+        guided(&index, &mut typed.as_bytes(), &mut output, &read).unwrap();
+        (String::from_utf8(output).unwrap(), opened.into_inner())
+    }
+
+    #[test]
+    fn browsing_needs_only_numbers_and_back_returns_to_the_same_place() {
+        // things I can do, My computer, More, Fourth, read it, back to the second page, back to the first
+        let (said, opened) = session("1\n1\n4\n1\n1\n2\n2\n0\n");
+        assert_eq!(opened, ["tool:d"], "{said}");
+        assert_eq!(said.matches("1. Fourth").count(), 2, "{said}");
+        assert_eq!(said.matches("1. Cool the computer").count(), 2, "{said}");
+    }
+
+    #[test]
+    fn words_search_on_every_screen_and_a_wrong_number_changes_nothing() {
+        let (said, opened) = session("computer hot\n9\n1\nlist --all\n0\n");
+        assert!(said.contains("not on the screen") && opened.is_empty(), "{said}");
+        assert!(said.contains("Its page: fieldkit cards show a"), "{said}");
+        assert!(said.contains("nothing close to “list --all”"), "{said}");
     }
 }

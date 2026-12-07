@@ -191,5 +191,8 @@ def main(argv, aliases):
     if len(argv) < 2:
         print("fk what: say what you want, e.g.  fk what send my branch to github")
         return 2
+    from .desk import finder
+    if finder.find_binary():                     # the one search; the ranking above answers where it is not built
+        return finder.main(["--", *argv[1:]])
     print("\n".join(what(shlex.join(argv[1:]), aliases)))
     return 0

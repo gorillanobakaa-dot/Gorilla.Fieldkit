@@ -3,6 +3,7 @@
 With no words it asks. Searching FILES is `fieldkit size find`."""
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sys
@@ -16,6 +17,7 @@ HELP = """fieldkit find                 asks what you want to do, in your own wo
 fieldkit find WORDS           up to three results
 fieldkit find --json WORDS    the same as one short JSON line (under 512 bytes), for a model or a script
 fieldkit find --show ID       one result in full, with the command that explains it
+fieldkit find --read ID       how to use it, as a short page
 To search files: fieldkit size find"""
 
 
@@ -47,10 +49,56 @@ def install(ctx=None) -> dict:
     os.replace(new, folder / EXE)
     return {"ok": True, "installed": str(folder / EXE)}
 
+def search(words: list[str]) -> list[str] | None:
+    """The IDs found for `words`, best first; None when the program is not built here."""
+    exe = find_binary()
+    if exe is None:
+        return None
+    snapshot = findlist.fresh(home() / "fieldkit-find.tsv")
+    r = fkproc.run([str(exe), "--snapshot", str(snapshot), "--compact", *words], capture_output=True, text=True,
+                   encoding="utf-8", timeout=15)
+    return [x["id"] for x in json.loads(r.stdout)["results"]] if r.returncode == 0 else None
+
+def page(card: dict) -> str:
+    """How to use one tool, for a person: what it does, what to type, what it needs, what it changes."""
+    entry = list(card.get("entry") or [])
+    if entry[:3] == ["python", "-m", "fieldkit"]:
+        entry = ["fieldkit", *(part for part in entry[3:] if part != "--json")]
+    inputs = card.get("inputs") or []
+    need = [i for i in inputs if i.get("required")]
+    typed = " ".join([*entry, *(f"{i['flag'] + ' ' if i.get('flag') else ''}{i['name'].upper()}" for i in need)])
+    out = [str(card.get("title") or card["id"]), "", f"Type:  {typed or 'fieldkit cards show ' + card['id']}"]
+    if need:
+        out += ["", "It needs:"] + [f"  {i['name'].upper()}: {i.get('help') or 'a value'}" for i in need]
+    more = [i for i in inputs if not i.get("required")]
+    if more:
+        out += ["", "You can add:"] + [f"  {i.get('flag') or i['name'].upper()}: {i.get('help') or 'a value'}" for i in more[:6]]
+        if len(more) > 6:
+            out.append(f"  and {len(more) - 6} more: fieldkit cards show {card['id']}")
+    return "\n".join([*out, "", "It only reads." if card.get("safety") == "read-only" else "It can change things on this computer."])
+
+def read(record_id: str) -> int:
+    kind, _, name = record_id.partition(":")
+    if kind == "tool":
+        card = next((t for t in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]
+                     if t["id"] == name), None)
+        if card:
+            print(page(card))
+            return 0
+    row = findlist.export().get(record_id)
+    words = row[5].split() if row else []
+    # Only what explains: a build plan or anything else is named, never started.
+    if words[:1] != ["fieldkit"] or not (words[-1] == "--help" or words[1:3] in (["recipes", "show"], ["skills", "load"])):
+        print(f"Its page: {row[5]}" if row and kind != "topic" else "That is not in the list.")
+        return 0 if row else 3
+    return fkproc.call([sys.executable, "-m", *words])
+
 def main(argv: list[str]) -> int:
     if argv[:1] in (["--help"], ["-h"]):
         print(HELP)
         return 0
+    if argv[:1] == ["--read"] and len(argv) == 2:
+        return read(argv[1])
     exe = find_binary()
     if exe is None:
         print("The search program is not built here.\nNEXT: python -m fieldkit emerge run fieldkit-find"
@@ -58,7 +106,9 @@ def main(argv: list[str]) -> int:
         return 1
     if argv:
         option = {"--json": "--compact", "--show": "--inspect", "--stdio": "--stdio"}.get(argv[0])
-        argv = [option, *argv[1:]] if option else ["--words", *argv]
+        argv = [option, *argv[1:]] if option else ["--words", *(argv[1:] if argv[0] == "--" else argv)]
+    else:
+        argv = ["--python", sys.executable]
     snapshot = findlist.fresh(home() / "fieldkit-find.tsv")
     sys.stdout.flush()
     return fkproc.call([str(exe), "--snapshot", str(snapshot), *argv], stdin=sys.stdin, stdout=sys.stdout,
