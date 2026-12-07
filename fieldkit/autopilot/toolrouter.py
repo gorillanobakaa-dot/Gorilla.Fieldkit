@@ -571,7 +571,9 @@ def route(command, cwd="", shell=""):
                                        and _hit(name, PS_LS, cmd))
         if hit and not (name == "sleep-to-wait" and _sampling(cmd)):
             return {"route": name, "use": use, "example": example}
-    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd))
+    from . import loops
+    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd)
+            or loops.refusal(cmd))
 
 
 def unknown_verb_refusal(command):

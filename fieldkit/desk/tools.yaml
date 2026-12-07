@@ -7138,6 +7138,36 @@ tools:
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "Moved from the local kit TokenAudit into shipped code 2026-10-26 (session rotation needs it; Queue 15: the skill had no source in the repo). Standard library only, no network, writes nothing. Prices: fieldkit/tokens/prices.json, one table per provider with source URL, fetch date and the page's sha256; unknown or internal model names are unpriced, never guessed. Claude Code transcripts under $CLAUDE_CONFIG_DIR or ~/.claude/projects (Windows, Linux, macOS). Mutations: tests/tokens_mutations.yaml."
 
+- id: many
+  title: "Run many commands at once in one console without overloading the computer - a list of commands, or one command and many files in as few calls as fit; workers from cores, memory, heat and other jobs, ceilings on processes, consoles and windows, one result per command"
+  harness: core
+  entry: [python, -m, fieldkit, many]
+  path: ${FIELDKIT}/fieldkit/many.py
+  e2e: {linux: e2e-many-linux, windows: e2e-many-windows}
+  inputs:
+    - {name: list, type: path, required: false, help: "the list of commands, one per line (- for stdin)"}
+    - {name: files, flag: --files, type: path, required: false, help: "a list of files, one per line, for the command after --"}
+    - {name: one, flag: --one, type: flag, required: false, help: "the program takes one file only: one call per file"}
+    - {name: group, flag: --group, type: int, required: false, help: "at most N files per call"}
+    - {name: sequential, flag: --sequential, type: flag, required: false, help: "one command after the other"}
+    - {name: workers, flag: --workers, type: int, required: false, help: "at most N at once (fewer when the computer is busy)"}
+    - {name: timeout, flag: --timeout, type: float, required: false, help: "seconds per command (600)"}
+    - {name: max_procs, flag: --max-procs, type: int, required: false, help: "lower the limit of 64 processes"}
+    - {name: min_free_pct, flag: --min-free-pct, type: float, required: false, help: "raise the share of memory that stays free"}
+    - {name: out, flag: --out, type: path, required: false, help: "where the output files go (default: a scratch folder)"}
+    - {name: cwd, flag: --cwd, type: path, required: false, help: "the folder the commands run in"}
+    - {name: plan, flag: --plan, type: flag, required: false, help: "show the calls, the workers and the ceilings; start nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the report as JSON"}
+    - {name: command, flag: --, type: list, required: false, help: "with --files: the command; {} is where the files go"}
+  effects: [processes, writes-files]
+  safety: irreversible
+  output: own
+  exits: {2: "bad usage or a refused command; nothing was started", 3: "a command failed, was stopped or was not started", 130: "interrupted; nothing is left running"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_many.py"]
+  skill: skills/fieldkit-hog/SKILL.md
+  notes: "Born 2026-12-07: a background run opened about 410 terminal windows, one process per file from a parent with no console. One hidden console for the whole run, inherited by every command; each command in its own container (fieldkit/core/contain.py), stopped by PID only. Other heavy jobs, heat and the memory floor come from admission.py and hog/thresholds.json. Every command passes the hard lines and the tool router before anything starts. For Fieldkit's own loops: fieldkit.many.run(calls). macOS: no end-to-end run yet."
+
 - id: trim
   title: "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code"
   harness: core

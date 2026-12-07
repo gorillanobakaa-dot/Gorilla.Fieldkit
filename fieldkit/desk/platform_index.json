@@ -2531,6 +2531,16 @@
    "mandate-renew"
   ]
  },
+ "many": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "many"
+  ]
+ },
  "mcp-eval": {
   "platforms": [
    "darwin",

@@ -3285,6 +3285,27 @@
    "open": false,
    "v": {}
   },
+  "many": {
+   "c": [],
+   "f": {
+    "--cwd": 1,
+    "--files": 1,
+    "--group": 1,
+    "--help": 0,
+    "--json": 0,
+    "--max-procs": 1,
+    "--min-free-pct": 1,
+    "--one": 0,
+    "--out": 1,
+    "--plan": 0,
+    "--sequential": 0,
+    "--timeout": 1,
+    "--workers": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "mcp": {
    "c": [],
    "f": {

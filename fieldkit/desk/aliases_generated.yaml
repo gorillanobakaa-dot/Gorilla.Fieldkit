@@ -539,6 +539,7 @@ aliases:
   mandate-trust-reviewer: {does: 'run trust reviewer in mandate: the owner pins the OTHER computer''s review key', run: mandate trust-reviewer}
   mandate-verdict: {does: 'run verdict in mandate: the worker''s test run by hand', run: mandate verdict}
   mandate-verify: {does: check that mandate really holds, run: mandate verify}
+  many: {does: 'run many commands at once in one console, without overloading the computer', run: many}
   mcp: {does: serve the agent interface over MCP, run: mcp}
   mcp-eval: {does: a model answers evaluation questions through an MCP server, run: mcp-eval}
   mcp-probe: {does: speak MCP to a server as a client does, run: mcp-probe}
