@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use crate::proc;
-use crate::triage::{doc_refs, index_repo, refs_present};
+use crate::triage::{doc_refs, index_repo, refs_by_repo};
 use crate::{disp, git, js};
 
 // ---------- remote + quality ----------
@@ -355,10 +355,8 @@ pub fn matrix(sources: &[PathBuf], base: Option<&Path>, repo_paths: &[PathBuf]) 
             reqs.push(Req { id: String::new(), source: disp(d), line, text: t, claimed_done: done, refs, found: vec![], where_: vec![], status: "" });
         }
     }
-    let per_repo: Vec<(String, BTreeSet<String>)> = repos.iter().map(|ri| {
-        let name = ri.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        (name, refs_present(std::slice::from_ref(ri), &all))
-    }).collect();
+    let names = repos.iter().map(|ri| ri.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
+    let per_repo: Vec<(String, BTreeSet<String>)> = names.zip(refs_by_repo(&repos, &all)).collect();
     for (i, r) in reqs.iter_mut().enumerate() {
         r.id = format!("R{:04}", i + 1);
         for (name, found) in &per_repo {

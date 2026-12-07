@@ -2,7 +2,7 @@
 //! number of texts. `git grep` with several hundred patterns did not finish in 10 minutes on a repository of 4,200
 //! files. The files are read from Git's store with one `git cat-file --batch`: no filter or hook of the project runs.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
 use std::process::Stdio;
@@ -74,28 +74,46 @@ impl Finder {
     }
 }
 
-/// The texts that are in a file of HEAD. Binary files are left out, as `git grep -I` does. None: not read.
-pub fn in_head(repo: &Path, texts: &[&str]) -> Option<BTreeSet<usize>> {
+/// One search over many repositories: a file content (blob) that two of them have is read once. Copies of a large
+/// source tree made the requirements stage take 15 of 20 minutes.
+pub struct Search {
+    finder: Finder,
+    /// blob ID -> the texts in it
+    known: HashMap<String, Vec<usize>>,
+}
+
+impl Search {
+    pub fn new(texts: &[&str]) -> Search {
+        Search { finder: Finder::new(texts), known: HashMap::new() }
+    }
+
+    /// The texts that are in a file of HEAD. Binary files are left out, as `git grep -I` does. None: not read.
+    pub fn in_head(&mut self, repo: &Path) -> Option<BTreeSet<usize>> {
     let git = || {
         let mut command = proc::command("git");
         command.arg("-C").arg(repo).args(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]);
         command
     };
     let tree = git().args(["ls-tree", "-r", "-z", "HEAD"]).stdin(Stdio::null()).output().ok().filter(|o| o.status.success())?;
-    let ids: String = String::from_utf8_lossy(&tree.stdout)
-        .split('\0')
-        .filter_map(|entry| {
-            let mut fields = entry.split_whitespace();
-            let (_mode, kind, id) = (fields.next()?, fields.next()?, fields.next()?);
-            (kind == "blob").then(|| format!("{id}\n"))
-        })
-        .collect();
+    let listed = String::from_utf8_lossy(&tree.stdout);
+    let mut seen = BTreeSet::new();
+    let mut new = BTreeSet::new();
+    for entry in listed.split('\0') {
+        let mut fields = entry.split_whitespace();
+        let (Some(_mode), Some("blob"), Some(id)) = (fields.next(), fields.next(), fields.next()) else { continue };
+        match self.known.get(id) {
+            Some(hits) => seen.extend(hits.iter().copied()),
+            None => {
+                new.insert(id);
+            }
+        }
+    }
+    let ids: String = new.iter().map(|id| format!("{id}\n")).collect();
     let mut child = git().args(["cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
     let mut to = child.stdin.take()?;
     let writer = std::thread::spawn(move || to.write_all(ids.as_bytes()));
     let mut from = BufReader::new(child.stdout.take()?);
-    let finder = Finder::new(texts);
-    let (mut seen, mut head, mut data) = (BTreeSet::new(), String::new(), Vec::new());
+    let (mut head, mut data) = (String::new(), Vec::new());
     loop {
         head.clear();
         if from.read_line(&mut head).ok()? == 0 {
@@ -106,13 +124,18 @@ pub fn in_head(repo: &Path, texts: &[&str]) -> Option<BTreeSet<usize>> {
         data.resize(size + 1, 0); // the object and the line end after it
         from.read_exact(&mut data).ok()?;
         let body = &data[..size];
+        let mut hits = BTreeSet::new();
         if !body.iter().take(8000).any(|&b| b == 0) {
-            finder.scan(body, &mut seen);
+            self.finder.scan(body, &mut hits);
         }
+        seen.extend(hits.iter().copied());
+        let id = head.split_whitespace().next().unwrap_or("").to_string();
+        self.known.insert(id, hits.into_iter().collect());
     }
     let _ = writer.join();
     child.wait().ok().filter(|status| status.success())?;
     Some(seen)
+    }
 }
 
 #[cfg(test)]
