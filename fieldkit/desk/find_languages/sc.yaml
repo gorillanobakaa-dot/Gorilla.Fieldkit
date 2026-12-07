@@ -1,0 +1,129 @@
+# `fieldkit find` in Sardu. Written by a model from knowledge of the language and its neighbours: expect mistakes.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: Sardu
+reviewed: false
+say:
+  title: Chirca cun Fieldkit
+  ask: Ite boles fàghere?
+  example: 'Podes iscrìere, pro esèmpiu: su computer meu s''iscaldit tropu'
+  see: Bìdere ite potzo fàghere
+  about: De ite si tratat?
+  more: Àteru
+  back: In segus
+  leave: Essire
+  prompt: 'Iscrie ite boles o sèbera unu nùmeru:'
+  heading: 'Pro «{typed}»:'
+  corrected: 'Pro «{typed}» apo chircadu «{found}»:'
+  nothing: No apo agatadu nudda chi assimìgiet a «{typed}». Proa cun àteras paràulas o incarca Intro pro bìdere ite b'at.
+  wrong: Custu nùmeru no est in s'ischermu.
+  start: Faghe·lu immoe
+  file: 'Cale documentu? Iscrie in ue est o tìra·lu in custa ventana. Intro: in segus.'
+  folder: 'Cale cartella? Iscrie in ue est o tìra·la in custa ventana. Intro: sa cartella tua.'
+  words: 'Cales paràulas? Intro: in segus.'
+  address: 'Cale indiritzu web? Intro: in segus.'
+  gone: No l'agato. Càstia torra su nùmene.
+  wait: Unu momentu...
+  would: Custu est su chi diat sutzèdere. Ancora no est mudadu nudda.
+  yesword: eja
+  sure: 'Pro lu fàghere, iscrie: {typed}. Incarca Intro pro no mudare nudda.'
+  kept: No est mudadu nudda.
+  done: Fatu.
+  failed: No at funtzionadu.
+  heat: Su protzessore est a {found} grados.
+  cool: Est normale.
+  hot: Est caente. Serra sos programmas mannos e abbàida chi s'àera potzat colare.
+  busy: 'Custos programmas sunt sos chi impreant de prus immoe. S''ùrtimu nùmeru est sa memòria:'
+  bin: 'Custu diat andare in s''àliga. Dae inie lu podes recuperare:'
+  read: Lèghere comente s'impreat
+  closed: 'S''ispiegatzione no s''est abberta inoghe. Iscrie:'
+  language: Limba
+  maybe: Pro «{typed}», boliast nàrrere «{found}»?
+  none: 'No apo agatadu nudda de sìmile. Proa cun àteras paràulas o iscrie: fieldkit find'
+  type: 'Iscrie:'
+  needs: 'Li serbit:'
+  add: 'Podes annànghere:'
+  value: unu valore
+  reads: Leghet ebbia.
+  changes: Podet mudare cosas in custu computer.
+  english: Sas ispiegatziones inoghe suta sunt in inglesu.
+menu:
+  can: Agatare ite potzo fàghere
+  first: 'Iscrie ite boles, o 1. Intro: essire.'
+topics:
+  Files and documents: Archìvios e documentos
+  My computer: Su computer meu
+  Search the web: Chircare in internet
+  Pictures, sound and video: Immàgines, sonu e vìdeu
+  AI models on this computer: Modellos de IA in custu computer
+  Build, fix and publish software: Fraigare, acontzare e publicare programmas
+  What is going on: Ite est sutzedende
+goals:
+  gorilla-size-find:
+  - chircare un'archìviu
+  gorilla-size:
+  - ite pigat logu in su discu
+  gorilla-size-recycle:
+  - iscantzellare un'archìviu
+  gorilla-size-dupes:
+  - agatare archìvios dòpios
+  office-read:
+  - lèghere unu PDF
+  office-convert:
+  - cunvertire unu documentu
+  office-deliver:
+  - controllare unu documentu in antis de l'imbiare
+  fieldkit-backup:
+  - fàghere una còpia de seguresa
+  hog:
+  - su computer meu est lentu
+  thermal-monitor:
+  - su computer meu s'iscaldit tropu
+  power-investigate:
+  - proite su computer s'est istudadu
+  wifi-doctor:
+  - internet est lentu
+  laptop-sound:
+  - no b'at sonu
+  gorilla-size-free:
+  - cantu logu lìberu abarrat
+  update-check:
+  - ite tocat a agiornare
+  web-search:
+  - chircare in internet
+  web-fetch:
+  - lèghere una pàgina web
+  web-browsers:
+  - cales navigadores apo
+  image-ocr:
+  - lèghere su testu de un'immàgine
+  videokit:
+  - segare unu vìdeu
+  fieldkit-icons:
+  - sas iconas si bident isfocadas
+  models-menu:
+  - seberare unu modellu de IA
+  lmstudio-log:
+  - proite su modellu locale meu est lentu
+  models-bench:
+  - proare unu modellu locale
+  models-preset:
+  - impostatziones de LM Studio
+  models-tune:
+  - atzellerare unu modellu locale
+  triage:
+  - proite sa compilatzione est faddida
+  ship:
+  - traballare cun GitHub
+  privacy-scan:
+  - chircare craes in antis de publicare
+  release-verify:
+  - controllare una versione publicada
+  sitrep:
+  - in ue semus
+  sync:
+  - sincronizare sos computer meos
+  peers-list:
+  - cales sessiones de IA sunt abbertas
+  orchestrate-load:
+  - cantu sunt impinnados sos computer meos
+little: a cun custu custa de e est in meu meos no o pro sa sas so sos su sunt tropu un una unu

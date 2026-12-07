@@ -1,0 +1,129 @@
+# `fieldkit find` in Rumantsch. Written by a model from knowledge of the language and its neighbours: expect mistakes.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: Rumantsch
+reviewed: false
+say:
+  title: Tschertga cun Fieldkit
+  ask: Tge vulais Vus far?
+  example: 'Vus pudais scriver, per exempel: mes computer vegn memia chaud'
+  see: Mussar tge che jau poss far
+  about: Da tge sa tracti?
+  more: Dapli
+  back: Enavos
+  leave: Bandunar
+  prompt: 'Scrivai tge che Vus vulais u tschernì in numer:'
+  heading: 'Per «{typed}»:'
+  corrected: 'Per «{typed}» hai jau tschertgà «{found}»:'
+  nothing: Jau n'hai chattà nagut sumegliant a «{typed}». Empruvai auters pleds u smatgai Enter per guardar tge che datti.
+  wrong: Quest numer n'è betg sin il visur.
+  start: Far quai ussa
+  file: 'Tge datoteca? Scrivai nua ch''ella è u tirai ella en questa fanestra. Enter: enavos.'
+  folder: 'Tge ordinatur? Scrivai nua ch''el è u tirai el en questa fanestra. Enter: Voss ordinatur.'
+  words: 'Tge pleds? Enter: enavos.'
+  address: 'Tge adressa web? Enter: enavos.'
+  gone: Jau na chat betg quai. Controllai anc ina giada il num.
+  wait: In mument...
+  would: Quai capitass. Nagut n'è anc vegnì midà.
+  yesword: gea
+  sure: 'Per far quai, scrivai: {typed}. Smatgai Enter per na midar nagut.'
+  kept: Nagut n'è vegnì midà.
+  done: Fatg.
+  failed: Quai n'ha betg funcziunà.
+  heat: Il processur ha {found} grads.
+  cool: Quai è normal.
+  hot: El è chaud. Serrai ils programs gronds e controllai che l'aria possia circular.
+  busy: 'Quests programs dovran ussa il pli bler. L''ultim numer è la memoria:'
+  bin: 'Quai giess en il chanaster da palpiri. Da là pudais Vus returnar quai:'
+  read: Leger co duvrar
+  closed: 'La explicaziun na s''ha betg averta qua. Scrivai:'
+  language: Lingua
+  maybe: Per «{typed}», manegiavas Vus «{found}»?
+  none: 'Jau n''hai chattà nagut sumegliant. Empruvai auters pleds u scrivai: fieldkit find'
+  type: 'Scrivai:'
+  needs: 'El dovra:'
+  add: 'Vus pudais agiuntar:'
+  value: ina valur
+  reads: Legia mo.
+  changes: Po midar chaussas sin quest computer.
+  english: Las explicaziuns sutvart èn en englais.
+menu:
+  can: Chattar tge che jau poss far
+  first: 'Scrivai tge che Vus vulais, u 1. Enter: bandunar.'
+topics:
+  Files and documents: Datotecas e documents
+  My computer: Mes computer
+  Search the web: Tschertgar en l'internet
+  Pictures, sound and video: Maletgs, tun e video
+  AI models on this computer: Models d'IA sin quest computer
+  Build, fix and publish software: Construir, reparar e publitgar programs
+  What is going on: Tge che capita
+goals:
+  gorilla-size-find:
+  - tschertgar ina datoteca
+  gorilla-size:
+  - tge che dovra plaz sin il disc
+  gorilla-size-recycle:
+  - stizzar ina datoteca
+  gorilla-size-dupes:
+  - chattar datotecas dublas
+  office-read:
+  - leger in PDF
+  office-convert:
+  - convertir in document
+  office-deliver:
+  - controllar in document avant che trametter
+  fieldkit-backup:
+  - far ina copia da segirezza
+  hog:
+  - mes computer è plaun
+  thermal-monitor:
+  - mes computer vegn memia chaud
+  power-investigate:
+  - pertge ha il computer stizzà
+  wifi-doctor:
+  - l'internet è plaun
+  laptop-sound:
+  - i n'ha nagin tun
+  gorilla-size-free:
+  - quant plaz liber resta
+  update-check:
+  - tge che sto vegnir actualisà
+  web-search:
+  - tschertgar en l'internet
+  web-fetch:
+  - leger ina pagina web
+  web-browsers:
+  - tge navigaturs hai jau
+  image-ocr:
+  - leger il text d'in maletg
+  videokit:
+  - tagliar in video
+  fieldkit-icons:
+  - las iconas èn sfuschadas
+  models-menu:
+  - tscherner in model d'IA
+  lmstudio-log:
+  - pertge è mes model local plaun
+  models-bench:
+  - empruvar in model local
+  models-preset:
+  - reglaschas da LM Studio
+  models-tune:
+  - accelerar in model local
+  triage:
+  - pertge ha la cumpilaziun fallì
+  ship:
+  - lavurar cun GitHub
+  privacy-scan:
+  - tschertgar pleds-clav avant che publitgar
+  release-verify:
+  - controllar ina versiun publitgada
+  sitrep:
+  - nua essan nus
+  sync:
+  - sincronisar mes computers
+  peers-list:
+  - tge sessiuns d'IA èn avertas
+  orchestrate-load:
+  - quant occupads èn mes computers
+little: a cun d da e en è èn il in ina jau la las mes per quest sin tge u

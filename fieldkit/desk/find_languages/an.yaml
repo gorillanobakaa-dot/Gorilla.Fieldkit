@@ -1,0 +1,129 @@
+# `fieldkit find` in Aragonés. Written by a model from knowledge of the language and its neighbours: expect mistakes.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: Aragonés
+reviewed: false
+say:
+  title: Busca con Fieldkit
+  ask: Qué quiers fer?
+  example: 'Puez escribir, por eixemplo: o mío ordinador se calienta masiau'
+  see: Veyer lo que puedo fer
+  about: De qué se tracta?
+  more: Mas
+  back: Dezaga
+  leave: Salir
+  prompt: 'Escribe lo que quiers u tría un numero:'
+  heading: 'Ta «{typed}»:'
+  corrected: 'Ta «{typed}» he buscau «{found}»:'
+  nothing: No he trobau cosa pareixida a «{typed}». Preba con atras parolas u preta Intro ta veyer lo que i hai.
+  wrong: Ixe numero no ye en a pantalla.
+  start: Fer-lo agora
+  file: 'Qué fichero? Escribe án ye u arrociega-lo ta ista finestra. Intro: dezaga.'
+  folder: 'Qué carpeta? Escribe án ye u arrociega-la ta ista finestra. Intro: a tuya carpeta.'
+  words: 'Qué parolas? Intro: dezaga.'
+  address: 'Qué adreza web? Intro: dezaga.'
+  gone: No lo trobo. Mira atra vegada o nombre.
+  wait: Un momento...
+  would: Isto ye lo que pasaría. Encara no ha cambiau cosa.
+  yesword: sí
+  sure: 'Ta fer-lo, escribe: {typed}. Preta Intro ta no cambiar cosa.'
+  kept: No ha cambiau cosa.
+  done: Feito.
+  failed: No ha funcionau.
+  heat: O procesador ye a {found} graus.
+  cool: Ye normal.
+  hot: Ye caliente. Zarra os programas grans y mira que l'aire pueda pasar.
+  busy: 'Istos programas son os que mas usan agora. O zaguer numero ye a memoria:'
+  bin: 'Isto iría ta la papelera. Dende astí lo puez recuperar:'
+  read: Leyer cómo s'usa
+  closed: 'L''explicación no s''ha ubierto aquí. Escribe:'
+  language: Luenga
+  maybe: Ta «{typed}», queriebas decir «{found}»?
+  none: 'No he trobau cosa pareixida. Preba con atras parolas u escribe: fieldkit find'
+  type: 'Escribe:'
+  needs: 'Amenista:'
+  add: 'Puez adhibir:'
+  value: una valor
+  reads: Nomás leye.
+  changes: Puede cambiar cosas en iste ordinador.
+  english: As explicacions d'abaixo son en anglés.
+menu:
+  can: Trobar lo que puedo fer
+  first: 'Escribe lo que quiers, u 1. Intro: salir.'
+topics:
+  Files and documents: Fichers y documentos
+  My computer: O mío ordinador
+  Search the web: Buscar en internet
+  Pictures, sound and video: Imachens, son y video
+  AI models on this computer: Modelos d'IA en iste ordinador
+  Build, fix and publish software: Construir, apanyar y publicar programas
+  What is going on: Lo que ye pasando
+goals:
+  gorilla-size-find:
+  - buscar un fichero
+  gorilla-size:
+  - qué ocupa puesto en o disco
+  gorilla-size-recycle:
+  - borrar un fichero
+  gorilla-size-dupes:
+  - trobar fichers repetius
+  office-read:
+  - leyer un PDF
+  office-convert:
+  - convertir un documento
+  office-deliver:
+  - revisar un documento antes de ninviar-lo
+  fieldkit-backup:
+  - fer una copia de seguranza
+  hog:
+  - o mío ordinador va a espacet
+  thermal-monitor:
+  - o mío ordinador se calienta masiau
+  power-investigate:
+  - por qué s'ha amortau l'ordinador
+  wifi-doctor:
+  - internet va a espacet
+  laptop-sound:
+  - no i hai son
+  gorilla-size-free:
+  - cuánto puesto libre queda
+  update-check:
+  - qué cal esviellar
+  web-search:
+  - buscar en internet
+  web-fetch:
+  - leyer una pachina web
+  web-browsers:
+  - qué navegadors tiengo
+  image-ocr:
+  - leyer o texto d'una imachen
+  videokit:
+  - tallar un video
+  fieldkit-icons:
+  - os iconos se veyen borrosos
+  models-menu:
+  - triar un modelo d'IA
+  lmstudio-log:
+  - por qué o mío modelo local va a espacet
+  models-bench:
+  - prebar un modelo local
+  models-preset:
+  - achustes de LM Studio
+  models-tune:
+  - acelerar un modelo local
+  triage:
+  - por qué ha fallau a compilación
+  ship:
+  - treballar con GitHub
+  privacy-scan:
+  - buscar claus antes de publicar
+  release-verify:
+  - comprebar una versión publicada
+  sitrep:
+  - án somos
+  sync:
+  - sincronizar os míos ordinadors
+  peers-list:
+  - qué sesions d'IA i hai ubiertas
+  orchestrate-load:
+  - cómo d'ocupaus son os míos ordinadors
+little: a as con d de del el en fer iste ista l la lo o os mio mios por que quiero se ta u un una y ye

@@ -141,7 +141,7 @@ def test_every_language_says_everything_and_names_only_what_exists(monkeypatch):
     spoken = findlist.languages()
     said = findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")
     shelved = {name for names in said["topics"].values() for name in names}
-    assert {"ro", "es", "pt", "fr", "it", "ca", "gl", "de", "ru"} <= set(spoken)
+    assert {"ro", "es", "pt", "fr", "it", "ca", "gl", "de", "ru", "oc", "ast", "an", "co", "sc", "rm", "fur"} <= set(spoken)
     for code, doc in spoken.items():
         assert doc["say"].keys() == spoken["ro"]["say"].keys(), code
         assert all(("{typed}" in doc["say"][k]) and ("{found}" in doc["say"][k]) for k in ("corrected", "maybe")), code
