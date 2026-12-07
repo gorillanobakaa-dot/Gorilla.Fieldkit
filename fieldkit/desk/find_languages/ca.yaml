@@ -3,6 +3,8 @@
 name: "Català"
 reviewed: false
 say:
+  nosteps: "Encara no hi ha passos escrits per a això. No s'ha engegat res."
+  technical: "Per a algú que entén d'ordinadors:"
   title: "Cerca amb Fieldkit"
   ask: "Què vols fer?"
   example: "Pots escriure, per exemple: el meu ordinador s’escalfa massa"

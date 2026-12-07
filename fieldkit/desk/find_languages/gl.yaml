@@ -3,6 +3,8 @@
 name: "Galego"
 reviewed: false
 say:
+  nosteps: "Aínda non hai pasos escritos para isto. Non se iniciou nada."
+  technical: "Para alguén que entende de ordenadores:"
   title: "Busca con Fieldkit"
   ask: "Que queres facer?"
   example: "Podes escribir, por exemplo: o meu ordenador quéntase demasiado"
