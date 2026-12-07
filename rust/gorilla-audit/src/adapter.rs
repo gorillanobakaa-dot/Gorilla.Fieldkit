@@ -4,6 +4,7 @@
 //! a candidate to look at, not a proof.
 
 use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
 
@@ -49,8 +50,10 @@ fn copy_changed(repo: &Path, base: &str, copy: &Path, out: &mut Reviewed) -> Res
     if all.len() > MOST_FILES {
         out.missed.push(format!("{} changed source files were not reviewed: only {MOST_FILES} are", all.len() - MOST_FILES));
     }
-    for name in all.into_iter().take(MOST_FILES) {
-        let Some(text) = git(repo, &["show", &format!("HEAD:{name}")]).filter(|t| t.len() <= MOST_BYTES) else {
+    let names: Vec<&str> = all.into_iter().take(MOST_FILES).collect();
+    let texts = at_head(repo, &names).ok_or("the changed files were not read")?;
+    for (name, text) in names.into_iter().zip(texts) {
+        let Some(text) = text else {
             out.missed.push(format!("{name} was not reviewed: not read, or over 1 MB"));
             continue;
         };
@@ -60,6 +63,41 @@ fn copy_changed(repo: &Path, base: &str, copy: &Path, out: &mut Reviewed) -> Res
         out.files += 1;
     }
     Ok(())
+}
+
+/// The contents of the files at HEAD, in the order asked, with one git for all of them (it was one for each file).
+/// A file that git does not give, or one over MOST_BYTES, is None.
+fn at_head(repo: &Path, names: &[&str]) -> Option<Vec<Option<Vec<u8>>>> {
+    let mut command = proc::command("git");
+    command.arg("-C").arg(repo).args(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "cat-file", "--batch"]);
+    command.env("GIT_OPTIONAL_LOCKS", "0").env("GIT_TERMINAL_PROMPT", "0");
+    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    let mut to = child.stdin.take()?;
+    let asked: String = names.iter().map(|name| format!("HEAD:{name}\n")).collect();
+    let writer = std::thread::spawn(move || to.write_all(asked.as_bytes()));
+    let mut from = BufReader::new(child.stdout.take()?);
+    let mut texts = Vec::with_capacity(names.len());
+    let mut head = String::new();
+    for _ in names {
+        head.clear();
+        if from.read_line(&mut head).ok()? == 0 {
+            return None;
+        }
+        // "ID blob SIZE" and then the content, or "NAME missing" and nothing.
+        let line = head.trim_end();
+        let size = line.split(' ').nth(2).and_then(|s| s.parse::<usize>().ok()).filter(|_| !line.ends_with(" missing"));
+        let Some(size) = size else {
+            texts.push(None);
+            continue;
+        };
+        let mut data = vec![0; size + 1]; // the content and the line end after it
+        from.read_exact(&mut data).ok()?;
+        data.pop();
+        texts.push((size <= MOST_BYTES && line.split(' ').nth(1) == Some("blob")).then_some(data));
+    }
+    let _ = writer.join();
+    child.wait().ok().filter(|status| status.success())?;
+    Some(texts)
 }
 
 /// The findings in the toolkit's answer for agents.
@@ -141,6 +179,23 @@ mod tests {
             "vite.config.ts", "../out.py", "/etc/x.py", "C:/x.py", "notes.md"] {
             assert!(!wanted(path), "{path}");
         }
+    }
+
+    #[test]
+    fn one_git_gives_every_file_and_a_missing_one_does_not_hide_the_others() {
+        let repo = std::env::temp_dir().join(format!("ga-athead-{}", std::process::id()));
+        fs::create_dir_all(repo.join("src")).unwrap();
+        fs::write(repo.join("a b.py"), "one\n").unwrap();
+        fs::write(repo.join("src/c.py"), "two without an end").unwrap();
+        fs::write(repo.join("big.py"), vec![b'x'; MOST_BYTES + 1]).unwrap();
+        for args in [&["init", "-q"][..], &["add", "."], &["commit", "-qm", "x"]] {
+            let mut all = vec!["-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false"];
+            all.extend(args);
+            git(&repo, &all).unwrap_or_else(|| panic!("git {args:?}"));
+        }
+        let got = at_head(&repo, &["a b.py", "no such.py", "big.py", "src/c.py"]).unwrap();
+        assert_eq!(got, [Some(b"one\n".to_vec()), None, None, Some(b"two without an end".to_vec())]);
+        let _ = fs::remove_dir_all(&repo);
     }
 
     #[test]
