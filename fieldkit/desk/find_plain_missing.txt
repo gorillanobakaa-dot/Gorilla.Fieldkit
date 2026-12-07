@@ -51,34 +51,6 @@ command:build-harness
 command:canary list
 command:canary run
 command:canary witness
-command:capture absorb
-command:capture adopted
-command:capture classify
-command:capture coverage
-command:capture distill
-command:capture distill intents
-command:capture distill pairs
-command:capture distill recipes
-command:capture distill refusals
-command:capture episodes
-command:capture find
-command:capture hook
-command:capture ledger
-command:capture off
-command:capture on
-command:capture project
-command:capture requests
-command:capture scan
-command:capture self-test
-command:capture start
-command:capture state
-command:capture status
-command:capture verify
-command:capture weaktest
-command:capture workflow
-command:capture workflow list
-command:capture workflow offer
-command:capture workflow show
 command:cards
 command:cards check
 command:cards draft
@@ -108,32 +80,11 @@ command:cv import
 command:cv init
 command:cv render
 command:diag
-command:docs
-command:docs assign
-command:docs check
-command:docs fill
-command:docs guide
-command:docs index
-command:docs philosophy
-command:docs plan
-command:docs prep
-command:docs release
-command:docs render
 command:doctor
 command:economy apply
 command:economy check
 command:economy restore
 command:economy strip
-command:emerge export
-command:emerge forget
-command:emerge lint
-command:emerge list
-command:emerge manifest
-command:emerge plan
-command:emerge repair
-command:emerge repro
-command:emerge run
-command:emerge status
 command:escalate cache
 command:escalate ledger
 command:escalate run
@@ -173,15 +124,6 @@ command:github menu
 command:github plan
 command:github profiles
 command:github undo
-command:goal approve
-command:goal new
-command:goal report
-command:goal resume
-command:goal reverify
-command:goal run
-command:goal status
-command:goal stop
-command:goal supervisor-script
 command:gtk-theme
 command:guard
 command:harvest
@@ -193,17 +135,6 @@ command:honesty check
 command:hookd
 command:host
 command:i18n check
-command:icons build
-command:icons check-ico
-command:icons compare
-command:icons desktop-size
-command:icons frames
-command:icons install-fix-button
-command:icons restore
-command:icons set-icon
-command:icons shortcuts
-command:icons tih-check
-command:icons uninstall-fix-button
 command:ideas add
 command:ideas brief
 command:ideas built
@@ -259,74 +190,16 @@ command:liveness check
 command:liveness doctor
 command:liveness modes
 command:liveness status
-command:mac add
-command:mac authorize
-command:mac doctor
-command:mac find
-command:mac fix-alias
-command:mac info
-command:mac keep-awake
-command:mac keys
-command:mac list
-command:mac open-app
-command:mac release-install
-command:mac run
-command:mac screen-text
-command:mac sensors
-command:mac shot
-command:mac tui-start
-command:mac wait-text
-command:mac watch-dialogs
-command:macair app-check
-command:macair budget
-command:macair export-patches
-command:macair heat
-command:macair heat-report
-command:macair install
-command:macair preflight
-command:macair recreate
-command:macair status
-command:macair verify
 command:machine hook
 command:machine list
 command:machine name
 command:machine reach
-command:mandate allows
-command:mandate approve
-command:mandate ask
-command:mandate boss
-command:mandate install
-command:mandate job
-command:mandate keygen
-command:mandate ledger
-command:mandate quiet
-command:mandate report
-command:mandate resume
-command:mandate review-key
-command:mandate share
-command:mandate start
-command:mandate status
-command:mandate stop
-command:mandate tasks
-command:mandate trust
-command:mandate trust-reviewer
-command:mandate verdict
-command:mandate verify
 command:mcp
 command:mcp-remote call
 command:mcp-remote inspect
 command:mcp-remote list
 command:modelcatalog verify
 command:models
-command:observe conns
-command:observe dns
-command:observe events
-command:observe open-file
-command:observe port
-command:observe proc
-command:observe trace
-command:observe usage
-command:observe watch
 command:once check
 command:once forget
 command:once list
@@ -415,25 +288,6 @@ command:sessions sweep
 command:sessions-nested
 command:sessions-nested check
 command:sessions-nested ok
-command:ship audit
-command:ship ci-local
-command:ship ci-record
-command:ship ci-wait
-command:ship commit
-command:ship freeze
-command:ship merge
-command:ship overlap
-command:ship plan
-command:ship proof
-command:ship prune
-command:ship push
-command:ship ready
-command:ship release
-command:ship release-ready
-command:ship status
-command:ship sync
-command:ship unfreeze
-command:ship update
 command:shot read
 command:sitrep check
 command:sitrep doctor
@@ -465,18 +319,6 @@ command:terminal ask
 command:terminal doctor
 command:terminal history
 command:terminal run
-command:testcost budget
-command:testcost docs-only
-command:testcost flags
-command:testcost key
-command:testcost plan
-command:testcost record
-command:testcost record-files
-command:testcost report
-command:testcost run
-command:testcost seen
-command:testcost staged
-command:testcost unmapped
 command:tools
 command:tools check
 command:tools find
@@ -487,23 +329,3 @@ command:watchdog run
 command:watchdog uninstall
 command:watchdog windows-task
 command:where
-command:zero ack
-command:zero check
-command:zero checkin
-command:zero close
-command:zero comms
-command:zero doctor
-command:zero establish
-command:zero handover
-command:zero log
-command:zero open
-command:zero orders
-command:zero release
-command:zero retire
-command:zero rollcall
-command:zero schedule
-command:zero send
-command:zero sitrep
-command:zero status
-command:zero task
-command:zero time
