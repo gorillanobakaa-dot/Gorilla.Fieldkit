@@ -87,6 +87,11 @@ for name, tools in yaml.safe_load(ROOT.joinpath(".github/e2e/find_sentences.yaml
     missed = [(words, tool) for tool, words in said if (finder.search(words.split()) or [])[:1] != ["tool:" + tool]]
     print(f"sentences, {name}: {len(said) - len(missed)} of {len(said)}")
     assert len(missed) <= (15 if name == "unseen" else 3), (name, missed)
+# Dyslexic typing in Romanian, and a request about something else stays without an answer (tester, 2026-12-07).
+os.environ["FIELDKIT_LANG"] = "ro"
+assert ids("calculatoru", "e", "pre", "cladd")[:1] == ["tool:thermal-monitor"], ids("calculatoru", "e", "pre", "cladd")
+assert ids("vreau", "sa", "coc", "o", "prajitura", "maine") == [], ids("vreau", "sa", "coc", "o", "prajitura", "maine")
+os.environ["FIELDKIT_LANG"] = "en"
 # The same jobs in every language, with the screens in English and then in that language.
 for code, words, want in (
         ("ro", "laptopul e fierbinte", "tool:thermal-monitor"), ("ro", "curat discul", "tool:gorilla-size"),

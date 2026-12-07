@@ -593,16 +593,28 @@ impl<'a> View<'a> {
     fn search(&self, query: &str, kind: Option<&str>) -> (Fit, Search<'a>) {
         let words: BTreeSet<_> = tokens(query).filter(|word| self.meaningful(word)).collect();
         let (fit, hits) = self.rank(query, &words, kind);
-        let corrected: Vec<_> = tokens(query)
+        let repairs: Vec<(String, Option<String>, bool)> = tokens(query)
             .enumerate()
             .map(|(position, word)| {
-                if position < 24 && words.contains(&word) && !self.known(&word) {
-                    self.spelling(&word, kind)
-                        .or_else(|| self.other_ending(&word))
-                        .unwrap_or(word)
-                } else {
-                    word
-                }
+                let wrong = position < 24 && words.contains(&word) && !self.known(&word);
+                let repair = wrong
+                    .then(|| {
+                        self.spelling(&word, kind)
+                            .or_else(|| self.other_ending(&word))
+                            .or_else(|| self.undoubled(&word, kind))
+                    })
+                    .flatten();
+                (word, repair, wrong)
+            })
+            .collect();
+        // Beside a word nothing is known about, a very short word is not changed either: "coc o prajitura" (bake a
+        // cake) is no request about a "doc".
+        let lost = repairs.iter().any(|(_, repair, wrong)| *wrong && repair.is_none());
+        let corrected: Vec<_> = repairs
+            .into_iter()
+            .map(|(word, repair, _)| match repair {
+                Some(repair) if !(lost && word.chars().count() < 4) => repair,
+                _ => word,
             })
             .collect();
         let repaired_query = corrected.join(" ");
@@ -690,6 +702,22 @@ impl<'a> View<'a> {
             .filter(|(count, _)| *count > 0)
             .max_by(|(a, x), (b, y)| a.cmp(b).then_with(|| y.cmp(x)))
             .map(|(_, other)| other)
+    }
+
+    /// A letter written twice by mistake and one more slip ("cladd": cald), as dyslexic typing often has.
+    fn undoubled(&self, word: &str, kind: Option<&str>) -> Option<String> {
+        let mut letters: Vec<char> = word.chars().collect();
+        let before = letters.len();
+        letters.dedup();
+        if letters.len() == before || letters.len() < 4 {
+            return None;
+        }
+        let single: String = letters.into_iter().collect();
+        if self.named(&single, kind) > 0 {
+            Some(single)
+        } else {
+            self.spelling(&single, kind)
+        }
     }
 
     fn spelling(&self, word: &str, kind: Option<&str>) -> Option<String> {
