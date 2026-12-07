@@ -112,3 +112,14 @@ def test_words_reach_the_program_as_words(monkeypatch, tmp_path):
         assert finder.main(argv) == 0
     assert seen[0] == ["--python", finder.sys.executable]
     assert seen[1:] == [["--words", "list", "--all"], ["--compact", "a", "b"], ["--inspect", "tool:a"], ["--words", "--json"]]
+
+
+def test_opencode_is_given_only_reviewed_tools_and_no_shelves(tmp_path):
+    records = findlist.export()
+    tools = [r for r in records.values() if r[1] == "tool"]
+    kept = finder.carried(records, {"tools": [{"id": "gorilla-size"}]})
+    assert len(tools) > 1 and [k for k, r in kept.items() if r[1] == "tool"] == ["tool:gorilla-size"]
+    assert any(r[1] == "topic" for r in records.values()) and not any(r[1] == "topic" for r in kept.values())
+    assert any(r[1] == "build-recipe" for r in kept.values())
+    assert finder.carry(opencode=str(tmp_path))["ok"] is False
+    assert finder.carry()["ok"] is False

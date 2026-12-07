@@ -49,6 +49,27 @@ def install(ctx=None) -> dict:
     os.replace(new, folder / EXE)
     return {"ok": True, "installed": str(folder / EXE)}
 
+def carried(records: dict, catalogue: dict) -> dict:
+    """What Gorilla OpenCode may point a model at: a tool only when the catalogue has it (reviewed), and no menu shelves."""
+    reviewed = {f"tool:{tool['id']}" for tool in catalogue["tools"]}
+    return {key: row for key, row in records.items() if row[1] != "topic" and (row[1] != "tool" or key in reviewed)}
+
+
+def carry(ctx=None, opencode: str = "") -> dict:
+    """Write the search, its list and the catalogue into a Gorilla OpenCode checkout, all three from this commit."""
+    from fieldkit.desk import cards
+    folder = Path(opencode) / "internal" / "fieldkit"
+    if not opencode or not folder.is_dir():
+        return {"ok": False, "detail": "name the checkout: --var opencode=C:/path/to/Gorilla.Opencode"}
+    catalogue = cards.catalogue()
+    (folder / "catalogue.json").write_text(json.dumps(catalogue, indent=1, ensure_ascii=False) + "\n", encoding="utf-8",
+                                           newline="\n")
+    (folder / "find.tsv").write_text(findlist.text(carried(findlist.export(), catalogue)), encoding="utf-8", newline="\n")
+    shutil.copyfile(findlist.ROOT / "rust/fieldkit-find/target/wasm32-unknown-unknown/release/fieldkit_find.wasm",
+                    folder / "find.wasm")
+    return {"ok": True, "detail": f"{folder}: find.wasm, find.tsv, catalogue.json ({catalogue['fieldkit_commit']})"}
+
+
 def search(words: list[str]) -> list[str] | None:
     """The IDs found for `words`, best first; None when the program is not built here."""
     exe = find_binary()

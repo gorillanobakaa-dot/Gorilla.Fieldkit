@@ -2,12 +2,12 @@
 # Add a phrase when somebody searched for something Fieldkit has and did not find it. English and Romanian.
 # The first phrase is also what the tool is called on the screen. A key is a tool id, or "command:WORDS" for a command without a card.
 goals:
-  thermal-monitor: [my computer gets too hot, keep my laptop cool, cpu temperature, the fan is loud, calculatorul se incinge]
+  thermal-monitor: [my computer gets too hot, keep my laptop cool, cpu temperature, the fan is loud, calculatorul se incinge, laptopul e fierbinte]
   lmstudio-log: [why is my local model slow, lm studio log, modelul local merge greu]
   models-bench: [test a local model, benchmark a model on my computer, best settings for a local model, testez un model local]
   models-preset: [lm studio preset, lm studio profile, all lm studio settings, profil lm studio]
   models-menu: [choose an llm, which llm or ai model to use, ce model sa folosesc]
-  gorilla-size: [what takes up space on my disk, disk is full, biggest folders, clean my disk, ce ocupa loc pe disc, curat discul]
+  gorilla-size: [what takes up space on my disk, disk is full, biggest folders, clean my disk, ce ocupa loc pe disc, curat discul, cat spatiu mai am pe disc]
   gorilla-size-dupes: [find duplicate files, find duplicates, same file twice, fisiere duplicate]
   gorilla-size-find: [find a file on my computer, search text in files, caut un fisier]
   gorilla-size-recycle: [delete a file, move files to the trash, delete safely, put in the recycle bin, sterg un fisier]
@@ -15,7 +15,7 @@ goals:
   hog: [my computer is slow, what makes it slow, make my computer faster, what uses my memory, calculatorul merge greu]
   wifi-doctor: [my internet is slow, wifi keeps dropping, wifi merge prost]
   image-ocr: [read the text in a picture, text from a screenshot, text din poza]
-  privacy-scan: [check for passwords before publishing, is anything personal in here]
+  privacy-scan: [check for passwords before publishing, is anything personal in here, scan a repository for secrets]
   sitrep: [where are we and what is left, status report, where are we, what happened, unde am ramas]
   ship: [work with github, put my work on github, lucrez cu github]
   "command:ship push": [send my branch to github, push my work, trimit pe github]

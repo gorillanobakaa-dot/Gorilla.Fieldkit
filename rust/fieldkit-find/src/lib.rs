@@ -2,10 +2,17 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 
+#[cfg(target_arch = "wasm32")]
+mod wasm;
+
 const HEADER: &str = "FIELDKIT-FIND\t1";
 const MAX_SNAPSHOT: usize = 32 * 1024 * 1024;
 const MAX_QUERY: usize = 1024;
 const LIMIT: usize = 3;
+/// A word in the names of at most this many things says which one is meant.
+const RARE: usize = 24;
+/// The longest message `offer` reads: a pasted log is not a request.
+const MAX_MESSAGE: usize = 4096;
 
 #[derive(Debug)]
 pub struct Record {
@@ -349,6 +356,34 @@ impl Index {
         }
     }
 
+    /// What fits a message somebody wrote to a model, who did not ask for a tool: each sentence is searched on its own,
+    /// and a result counts only when a rare word of its name is in that sentence. Nothing is better than a guess here.
+    pub fn offer(&self, message: &str) -> Vec<&Record> {
+        let mut found: Vec<&Record> = Vec::new();
+        if message.len() > MAX_MESSAGE {
+            return found;
+        }
+        let parts = message.split(['\n', '?', '!', ';']);
+        for sentence in parts.flat_map(|part| part.split(". ")) {
+            let search = self.search(sentence, None);
+            let said: BTreeSet<_> = tokens(search.correction.as_deref().unwrap_or(sentence))
+                .filter(|word| meaningful(word))
+                .collect();
+            for record in search.hits {
+                let names = std::iter::once(&record.name).chain(&record.aliases);
+                let named: BTreeSet<_> = names.flat_map(|name| tokens(name)).collect();
+                let rare = said.intersection(&named).any(|word| {
+                    let hits = &self.words[word];
+                    hits.iter().filter(|&&(_, weight)| weight == 8).count() <= RARE
+                });
+                if rare && found.len() < LIMIT && !found.iter().any(|r| r.id == record.id) {
+                    found.push(record);
+                }
+            }
+        }
+        found
+    }
+
     fn rank(&self, query: &str, words: &BTreeSet<String>, kind: Option<&str>) -> Vec<&Record> {
         let mut scores = HashMap::<usize, (u16, u16, u32)>::new();
         for word in words {
@@ -565,6 +600,25 @@ tool:thermal-monitor\ttool\tthermal-monitor\tTemperatures\tmy computer gets too 
     fn one_word_out_of_three_is_not_an_answer() {
         let index = Index::open(LIST).unwrap();
         assert!(index.search("bake bread computer", None).hits.is_empty());
+    }
+
+    #[test]
+    fn a_message_is_offered_only_what_it_names() {
+        let mut list = LIST.to_owned();
+        for n in 0..=RARE {
+            list += &format!("tool:write-{n}\ttool\twrite-{n}\tx\twrite\tx\n");
+        }
+        let index = Index::open(&list).unwrap();
+        let ids = |message: &str| index.offer(message).iter().map(|r| r.id.clone()).collect::<Vec<_>>();
+        // Each sentence on its own: as one question, the first hides the second.
+        let long = "I had breakfast late and then went for a long walk outside. My computer gets too hot!";
+        assert!(index.search(long, None).hits.is_empty());
+        assert_eq!(ids(long), ["tool:thermal-monitor"]);
+        // A word in many names, or only in a summary, points at nothing.
+        assert!(!index.search("write", None).hits.is_empty() && ids("write").is_empty());
+        assert!(!index.search("temperatures", None).hits.is_empty() && ids("temperatures").is_empty());
+        assert!(ids(&"fan test\n".repeat(MAX_MESSAGE)).is_empty());
+        assert_eq!(ids("fan test? fan test?"), ["tool:fan-test"]);
     }
 
     #[test]
