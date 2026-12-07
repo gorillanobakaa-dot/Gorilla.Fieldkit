@@ -47,7 +47,25 @@ faster here. Not measured: cold cache, reading and hashing large files, other ma
 * Limits, defaults 12 requests, 24,000 input and 4,000 output tokens (`--max-calls`, `--max-input-tokens`, `--max-output-tokens`). The worst case is reserved before a request (one byte is counted as one token), and a request that does not fit is not made. No retry. Use above the reservation or a failed request stops it. Findings without a note are listed as unresolved. `dry-run` makes no request.
 * Sent: ID, rule, text and place of each finding, secrets redacted. No file content beyond what a finding quotes.
 * The text is data. The answer can only become a note on a finding that was sent; it changes no finding, priority or report, and nothing in it is run. The notes are in `model-review/review.json`, marked as written by a model and not verified.
-* Tested with a stand-in server. Not tried with a real model.
+* The request asks for no hidden reasoning (`reasoning_effort: none`): without it a reasoning model used all 1,000 output tokens on reasoning, and the answer was refused as not in the asked form.
+* Tested with a stand-in server in CI. One real trial (2026-12-07, this laptop, LM Studio): `gemma-4-26b-a4b-it`, 18 GB, loaded in 24 s; one request on 10 findings of the pilot below, 101 s, 1,065 input and 404 output tokens. By hand: 5 notes right, though they only repeat the finding; 5 wrong (they say a commit needs pushing although main already has its change). The smaller installed model (`lfm2.5-24b-a2b`, 9.5 GB) did not load.
+
+## Pilot (P7), 2026-12-07
+
+One real repository, read only (`Gorilla.Opencode`, `--since 14d`, with the review toolkit): 92 findings in 109 s, no model; branches, files, stashes and `.git` listing the same before and after. The first try did not finish: `git grep` with 773 patterns had used 4,500 s of processor time. The references are now searched in one pass per repository.
+
+37 of the 92 findings were checked by hand:
+
+| Findings | Checked | Right and useful | True but noise | Wrong |
+|---|---|---|---|---|
+| changed files not in a commit | 6 of 6 | 1 | 5 (tool logs, test data) | 0 |
+| commits on no remote | 10 of 10 | 2 | 8 (main already has the change, by `git cherry`) | 0 |
+| repository only on this computer | 3 of 3 | 1 | 2 (test samples) | 0 |
+| review toolkit: possible secret | 6 of 6 | 0 | 0 | 6 (documented public client secrets; 4 in build copies) |
+| plans against code | 12 of 67, every sixth | 1 | 0 | 11 (third-party changelogs, review rule texts, a commit ID, a descriptive sentence) |
+| total | 37 | 5 | 15 | 17 |
+
+Not checked: the other 55 plan findings, and what the audit may have missed. Known causes of noise, not repaired: documents under `vendor/` and rule texts count as plans; build copies under `dist/` count as projects; a commit whose change is already in main still counts as unpublished. The pilot of the proposal (its folder and three projects) was not done: this is one repository.
 
 ## audit (the whole audit, one command)
 
