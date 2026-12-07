@@ -107,7 +107,7 @@ pub fn review(tool: &Path, repo: &Path, base: &str, work: &Path) -> Reviewed {
         }
         let mut run = proc::command(if cfg!(windows) { "python" } else { "python3" });
         run.arg(tool).arg(&copy).args(["--audience", "agent", "--skip-preflight", "--timeout", "120", "--results-dir"]);
-        run.arg(work.join("results")).stdin(Stdio::null()).env("PYTHONUTF8", "1").env("PYTHONDONTWRITEBYTECODE", "1"); // without UTF-8 mode it crashes on Windows
+        run.arg(work.join("results")).stdin(Stdio::null()).env("PYTHONUTF8", "1").env("PYTHONDONTWRITEBYTECODE", "1"); // an older copy of it crashes on Windows without UTF-8 mode
         let done = run.output().map_err(|e| format!("python did not start: {e}"))?;
         // What the tool said stays in the run's folder, so a failure can be read.
         let _ = fs::write(work.join("answer.json"), &done.stdout);

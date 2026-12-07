@@ -30,6 +30,7 @@ mod help;
 mod host;
 mod adapter;
 mod gateway;
+mod textfind;
 
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];

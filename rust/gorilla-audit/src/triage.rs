@@ -171,7 +171,7 @@ pub fn doc_refs(text: &str) -> BTreeSet<String> {
 }
 
 /// Which of the references exist in the repositories: a path (or its basename) at HEAD, or the text in tracked files.
-pub(crate) fn refs_present(repos: &[RepoIndex], refs: &BTreeSet<String>, tmp: &Path) -> BTreeSet<String> {
+pub(crate) fn refs_present(repos: &[RepoIndex], refs: &BTreeSet<String>) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     let mut texts = Vec::new();
     for r in refs {
@@ -186,21 +186,12 @@ pub(crate) fn refs_present(repos: &[RepoIndex], refs: &BTreeSet<String>, tmp: &P
     if texts.is_empty() {
         return found;
     }
-    let pat = tmp.join("gorilla-audit-patterns.txt");
-    if fs::write(&pat, texts.join("\n")).is_err() {
-        return found;
-    }
+    let wanted: Vec<&str> = texts.iter().map(String::as_str).collect();
     for ri in repos {
-        let ps = pat.to_string_lossy().to_string();
-        if let Some(out) = git(&ri.path, &["grep", "-I", "-o", "-h", "-F", "-f", &ps, "HEAD"]) {
-            for l in out.lines() {
-                let m = l.splitn(2, ':').nth(1).unwrap_or(l); // HEAD:match with -h? keep both forms
-                found.insert(m.to_string());
-                found.insert(l.to_string());
-            }
+        if let Some(seen) = crate::textfind::in_head(&ri.path, &wanted) {
+            found.extend(seen.into_iter().map(|n| texts[n].clone()));
         }
     }
-    let _ = fs::remove_file(&pat);
     found.retain(|f| refs.contains(f));
     found
 }
@@ -224,14 +215,13 @@ pub fn triage(dir: &Path, repo_paths: &[PathBuf]) -> (Vec<Item>, Vec<String>) {
     let lf = blob_ids(&paths, true);
     let all_ids: BTreeSet<String> = raw.iter().chain(lf.iter()).filter(|s| !s.is_empty()).cloned().collect();
     let history: Vec<BTreeSet<String>> = repos.iter().map(|r| in_history(&r.path, &all_ids)).collect();
-    let tmp = std::env::temp_dir();
-    // One reference lookup for every document at once (one git grep per repository, not one per document).
+    // One reference lookup for every document at once (one pass per repository, not one per document).
     let doc_refs_of: Vec<BTreeSet<String>> = files
         .iter()
         .map(|(p, _)| if DOC_EXT.contains(&ext_of(p).as_str()) { doc_refs(&fs::read_to_string(p).unwrap_or_default()) } else { BTreeSet::new() })
         .collect();
     let all_refs: BTreeSet<String> = doc_refs_of.iter().filter(|r| r.len() >= 3).flatten().cloned().collect();
-    let found_all = if all_refs.is_empty() { BTreeSet::new() } else { refs_present(&repos, &all_refs, &tmp) };
+    let found_all = if all_refs.is_empty() { BTreeSet::new() } else { refs_present(&repos, &all_refs) };
     // Git checkouts inside the folder: their files are judged as a checkout (gorilla-audit status), never one by one,
     // so a recycle plan can never hollow out a working tree.
     let norm = |p: &Path| p.to_string_lossy().replace('\\', "/").trim_end_matches('/').to_lowercase();

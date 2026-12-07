@@ -334,10 +334,9 @@ pub fn matrix(sources: &[PathBuf], repo_paths: &[PathBuf]) -> (Vec<Req>, Vec<Str
             reqs.push(Req { id: String::new(), source: disp(d), line, text: t, claimed_done: done, refs, found: vec![], where_: vec![], status: "" });
         }
     }
-    let tmp = std::env::temp_dir();
     let per_repo: Vec<(String, BTreeSet<String>)> = repos.iter().map(|ri| {
         let name = ri.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        (name, refs_present(std::slice::from_ref(ri), &all, &tmp))
+        (name, refs_present(std::slice::from_ref(ri), &all))
     }).collect();
     for (i, r) in reqs.iter_mut().enumerate() {
         r.id = format!("R{:04}", i + 1);
