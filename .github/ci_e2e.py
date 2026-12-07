@@ -19,7 +19,8 @@ TRIGGERS = {
         "fieldkit/buildh/installertest.py", "fieldkit/buildh/cli.py", "fieldkit/lifecycle/keeper.py",
         "fieldkit/lifecycle/onestart.py", "fieldkit/lifecycle/permanence.py", "fieldkit/parity.py",
         "fieldkit/rules.py", "fieldkit/rules_song.py", "fieldkit/rules_lint.py", "fieldkit/method/batch.py",
-        "fieldkit/method/train.py", "fieldkit/desk/tools.yaml",
+        "fieldkit/method/train.py", "fieldkit/desk/tools.yaml", "rust/fieldkit-find/**", "fieldkit/desk/find*",
+        "fieldkit/desk/goals.yaml", "fieldkit/academic/shortcut.py",
     ),
 }
 SHARED = (".github/e2e/**", ".github/workflows/e2e*.yml", ".github/workflows/tests.yml",

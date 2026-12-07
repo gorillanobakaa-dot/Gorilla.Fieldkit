@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from fieldkit.desk import finder
+
 ROOT = Path(__file__).resolve().parents[2]
 os.environ["FIELDKIT_LANG"] = "en"
 for verb in ("test", "build"):
@@ -73,4 +75,13 @@ for code, words, want in (
     back = find(typed="1\n2\n1\n1\n0\n")                # numbers only: things I can do, My computer, the first one, read it
     assert "fieldkit cards show hog" in back and "What do you want to do?" not in back, back
 os.environ["FIELDKIT_LANG"] = "en"
+assert "computer" in finder.complete(["comp"]), finder.complete(["comp"])
+if os.environ.get("CI"):                                # never on somebody's own desktop
+    made = find("--shortcut")
+    assert "Find with Fieldkit" in made and "nothing to do" in find("--shortcut", "--check"), made
+    if sys.platform == "darwin":                        # what Finder does with a double-click
+        opened = subprocess.run([Path.home() / "Desktop" / "Find with Fieldkit.command"], input="0\n", capture_output=True,
+                                text=True, encoding="utf-8", timeout=120)
+        assert "What do you want to do?" in opened.stdout, (opened.stdout, opened.stderr)
+    find("--shortcut", "--remove")
 print("E2E fieldkit-find: PASS")

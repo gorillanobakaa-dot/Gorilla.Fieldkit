@@ -426,9 +426,15 @@ impl Index {
         let mut found: Vec<&str> = Vec::new();
         for layer in [self.language, 0] {
             let words = self.layers[layer].words.range(prefix.clone()..);
-            for (word, hits) in words.take_while(|(word, _)| word.starts_with(&prefix)) {
-                let named = hits.iter().any(|&(_, weight)| weight == 8);
-                if found.len() < LIMIT && named && word.chars().count() > 2 && !found.contains(&word.as_str()) {
+            let mut words: Vec<_> = words
+                .take_while(|(word, _)| word.starts_with(&prefix))
+                .map(|(word, hits)| (hits.iter().filter(|&&(_, weight)| weight == 8).count(), word.as_str()))
+                .filter(|(named, word)| *named > 0 && word.chars().count() > 2)
+                .collect();
+            // The words most things are called by first.
+            words.sort_by_key(|&(named, word)| (std::cmp::Reverse(named), word));
+            for (_, word) in words {
+                if found.len() < LIMIT && !found.contains(&word) {
                     found.push(word);
                 }
             }
@@ -466,10 +472,12 @@ impl Index {
     }
 
     fn best(&self, query: &str, kind: Option<&str>) -> (Fit, Search<'_>) {
+        // One word that had to be corrected is not somebody's whole phrase: "Bild" is German, not a misspelt "build".
+        let rank = |fit: Fit| (fit.0 && (fit.2 || fit.1 > 1), fit.1, fit.2);
         let mut best = self.view(self.language).search(query, kind);
         for layer in (0..self.layers.len()).filter(|layer| *layer != self.language) {
             let other = self.view(layer).search(query, kind);
-            if !other.1.hits.is_empty() && (best.1.hits.is_empty() || other.0 > best.0) {
+            if !other.1.hits.is_empty() && (best.1.hits.is_empty() || rank(other.0) > rank(best.0)) {
                 best = other;
             }
         }
@@ -602,9 +610,11 @@ impl<'a> View<'a> {
             ranked.retain(|(_, score)| score.0 > 0);
         }
         let fit = (ranked.first().is_some_and(|(_, score)| score.0 > 0), strongest, true);
+        // Somebody's whole phrase is the answer; a long text that happens to have the same words is not.
+        let phrase_only = fit.0 && words.len() > 1;
         let records = ranked
             .into_iter()
-            .filter(|(_, score)| score.0 > 0 || score.1 >= strongest)
+            .filter(|(_, score)| score.0 > 0 || (!phrase_only && score.1 >= strongest))
             .take(LIMIT)
             .map(|(id, _)| &self.records[id])
             .collect();
