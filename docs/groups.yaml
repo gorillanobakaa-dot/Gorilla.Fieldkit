@@ -164,6 +164,7 @@ groups:
       - refusals.py
       - review.py
       - lmstudio.py
+      - loop_gate.py
       - man.py
       - many.py
       - metrics.py
