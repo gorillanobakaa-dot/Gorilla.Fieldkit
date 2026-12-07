@@ -129,10 +129,10 @@ BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those 
 
 | Phase | In this engine | Reused from Fieldkit, not rebuilt | Gap |
 |-|-|-|-|
-| P0 discovery | `profile`, `doctor`, `deps` | `fieldkit tools find` | licence and interface record per linked repository; pinned revisions |
+| P0 discovery | `profile`, `doctor`, `deps`, [LINKED.md](LINKED.md) | `fieldkit tools find` | candidates' interfaces not run |
 | P1 scanner | `read`, `explain`, `sweep`, `audit` (checkpoints) | `fieldkit size` | shared host profile |
 | P2 broker | none | `fieldkit guard`, the governor | I/O backends, calibration, benchmarks |
-| P3 git evidence | `git`, `remote` | `fieldkit ship audit` | stash and remote-failure fixtures |
+| P3 git evidence | `git`, `remote`; stash and remote-failure fixtures in CI | `fieldkit ship audit` | shallow, partial, bare and SHA-256 repositories have no fixture |
 | P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | review adapters |
 | P5 reconciliation | `audit`, `report`, `evidence` | the documentation generator | adapter for that generator, model gateway, budget refusal |
 | P6 integration | emerge recipe `gorilla-audit`, `install` | `fieldkit ship gh-release` | release (held), hooks and cards |

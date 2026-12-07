@@ -131,4 +131,40 @@ with tempfile.TemporaryDirectory() as d:
         f.write("all is well\n")
     assert fk("report", str(run)).returncode == 1, "a report that somebody changed"
     assert snapshot() == before and [x.name for x in plans.iterdir()] == ["plan.md"], "the audit changed what it read"
+
+    # Stashes: two, one with a new file, one made in the other checkout. Each is one finding, not one per checkout.
+    (d / "second" / "base").write_text("changed in the second checkout", encoding="utf-8")
+    git(d / "second", "stash")
+    git(work, "stash", "push", "-u", "-m", "with a new file")
+    before = snapshot()
+
+    def remote_rows():
+        r = fk("remote", "--repo", str(work), "--format", "json")
+        assert r.returncode == 3, r.returncode
+        repo = json.loads(r.stdout)["repos"][0]
+        return repo, {b["branch"]: b["state"] for b in repo["branches"]}
+
+    repo, states = remote_rows()
+    assert repo["stashes"] == 3 and states["main"] == "DIVERGED" and states["second"] == "LOCAL-ONLY", (repo, states)
+    assert fk(*args, "--fresh").returncode == 3
+    found = [json.loads(x) for x in fk("evidence", str(run), "--limit", "99").stdout.splitlines()]
+    assert len([f for f in found if f["rule"] == "stash"]) == 3, found
+
+    # A remote that does not answer: nothing is called the same, local only or clean, and the audit says what it missed.
+    git(work, "remote", "set-url", "origin", str(d / "gone.git"))
+    repo, states = remote_rows()
+    assert set(states.values()) == {"REMOTE-NOT-READ"} and repo["remote_only"] == [], states
+    assert any("NOT read" in n for n in repo["notes"]), repo["notes"]
+    live = d / "runs-live"
+    r = fk("audit", str(plans), "--repo", str(work), "--since", "2020-01-01", "--format", "json", "--out", str(live))
+    said = json.loads(r.stdout)
+    assert r.returncode == 3 and said["covers"] == "partial", said
+    assert "remote state NOT read" in fk("report", str(next(live.iterdir()))).stdout, "the report names the failed remote"
+    # A remote that answers and has no branch yet was read.
+    empty = d / "empty.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(empty)], check=True)
+    git(work, "remote", "set-url", "origin", str(empty))
+    repo, states = remote_rows()
+    assert set(states.values()) == {"LOCAL-ONLY"}, states
+    assert snapshot()[:2] == before[:2] and snapshot()[3] == before[3], "the audit changed the source repository"
 print("E2E gorilla-audit: PASS")
