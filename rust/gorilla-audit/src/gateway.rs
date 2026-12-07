@@ -100,9 +100,10 @@ fn line(f: &Json) -> String {
     )
 }
 
+/// No hidden reasoning: a reasoning model used all of its output tokens on it and gave an empty answer.
 fn request(model: &str, lines: &[String], output: usize) -> String {
     format!(
-        "{{\"model\":{},\"temperature\":0,\"stream\":false,\"max_tokens\":{output},\"messages\":[{{\"role\":\"system\",\"content\":{}}},{{\"role\":\"user\",\"content\":{}}}]}}",
+        "{{\"model\":{},\"temperature\":0,\"stream\":false,\"reasoning_effort\":\"none\",\"max_tokens\":{output},\"messages\":[{{\"role\":\"system\",\"content\":{}}},{{\"role\":\"user\",\"content\":{}}}]}}",
         js(model), js(SYSTEM), js(&lines.join("\n"))
     )
 }
