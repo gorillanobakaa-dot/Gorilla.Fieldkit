@@ -666,8 +666,10 @@ impl<'a> View<'a> {
         let order = |a: &usize, b: &usize| {
             // Between equals, what somebody described in plain words in other languages too, then the name.
             let (one, other) = (&self.records[*a], &self.records[*b]);
-            // A sentence about a thing (`does.`) is read, never ranked: with it a command would tie with its tool.
-            let bare = |r: &Record| r.labels.keys().all(|key| key.starts_with("does."));
+            // A command's sentence (`does.`) is read, never ranked: with it a command would tie with its tool.
+            let bare = |r: &Record| {
+                r.labels.keys().all(|key| r.kind == "command" && key.starts_with("does."))
+            };
             let described = bare(one).cmp(&bare(other));
             scores[*b].cmp(&scores[*a]).then(described).then_with(|| one.id.cmp(&other.id))
         };
