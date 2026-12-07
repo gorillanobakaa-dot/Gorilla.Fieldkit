@@ -30,7 +30,7 @@ def main(argv: list[str]) -> int:
     exe = find_binary()
     if exe is None and ("--help" in argv or "-h" in argv):
         print("fieldkit audit md PATH | sessions find|export|scan ID | deps scan|check|plan|install|list | "
-              "read|explain|git PATH")
+              "read|explain|git PATH | audit PATH | status|resume|report|evidence [RUN]")
         print("Runs gorilla-audit; build it with: python -m fieldkit emerge run gorilla-audit")
         return 0
     if exe is None:

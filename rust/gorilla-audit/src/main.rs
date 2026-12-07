@@ -13,6 +13,8 @@ use std::process::{ExitCode, Stdio};
 use std::time::UNIX_EPOCH;
 
 mod recon;
+mod report;
+mod run;
 mod triage;
 mod verdict;
 mod sweep;
@@ -29,9 +31,17 @@ mod help;
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
 
-const HELP: &str = "gorilla-audit - deterministic, read-only folder and Git audit (no LLM, no network)
+const HELP: &str = "gorilla-audit - deterministic, read-only folder and Git audit (no LLM)
 
 USAGE
+  gorilla-audit audit PATH [--repo R ...] [--repos-under D] [--since 7d] [--offline] [--out DIR] [--fresh] [--dry-run]
+                 (a, audit-folder)  the whole audit in 14 stages: files, repositories, GitHub, plans against the code,
+                                   the checks of the commit, and one report with what to do first. Runs no tests.
+                                   Stopped? `resume` continues. It writes only in its own state folder or --out
+  gorilla-audit status [RUN]     (st)              the runs kept here, or the stages of one
+  gorilla-audit resume [RUN]     (continue)        go on with a run that was stopped
+  gorilla-audit report [RUN]     (rep)             the report of a run; checks first that nobody changed it
+  gorilla-audit evidence [RUN] [--finding F-..] [--limit N]   (ev)   the findings of a run, one JSON line each
   gorilla-audit read PATH        (r, read-this)    inventory: files, sizes, kinds, repos, newest documents
   gorilla-audit explain PATH     (summary, what-is-going-on)   read + git, one overview
   gorilla-audit git PATH         (g, git-audit)    local Git evidence of every repository under PATH
@@ -77,7 +87,7 @@ OPTIONS
   --since WHEN          git log window passed to git (e.g. 7d, 2026-11-22); default 7 days
   --max-depth N         directory depth limit for discovery (default 64)
 
-NOT YET BUILT (proposal phases P5-P8): review adapters, calibration, model gateway. Commands for them are refused, never faked.
+NOT YET BUILT: `review` (review adapters), calibration, model gateway. Commands for them are refused, never faked.
 
 EXIT CODES  0 fine | 1 error | 2 bad usage | 3 findings (dirty, unpushed or diverged repositories)
 
@@ -104,6 +114,9 @@ struct Opts {
     offline: bool,
     fetch: bool,
     installed: Vec<PathBuf>,
+    fresh: bool,
+    finding: Option<String>,
+    limit: Option<usize>,
 }
 
 // ---------- JSON (hand-rolled: std only) ----------
@@ -141,10 +154,18 @@ struct Inventory {
     by_ext: BTreeMap<String, (u64, u64)>,
     repos: Vec<PathBuf>,
     docs: Vec<(u64, String)>,
+    /// `audit` only: every file with its size and the second it changed.
+    keep: bool,
+    all: Vec<(String, u64, u64)>,
+    /// A folder that is not entered: where the audit keeps its own runs.
+    skip: Option<PathBuf>,
+    too_deep: u64,
+    links: u64,
 }
 
 fn walk(root: &Path, depth: usize, max_depth: usize, inv: &mut Inventory) {
     if depth > max_depth {
+        inv.too_deep += 1;
         return;
     }
     if root.join(".git").exists() {
@@ -169,11 +190,12 @@ fn walk(root: &Path, depth: usize, max_depth: usize, inv: &mut Inventory) {
             }
         };
         if ft.is_symlink() {
+            inv.links += 1;
             continue; // never followed: no loops, no escaping the scope
         }
         let name = e.file_name().to_string_lossy().to_string();
         if ft.is_dir() {
-            if SKIP_DIRS.contains(&name.as_str()) {
+            if SKIP_DIRS.contains(&name.as_str()) || inv.skip.as_ref() == Some(&p) {
                 continue;
             }
             inv.dirs += 1;
@@ -195,14 +217,11 @@ fn walk(root: &Path, depth: usize, max_depth: usize, inv: &mut Inventory) {
             let s = inv.by_ext.entry(ext.clone()).or_default();
             s.0 += 1;
             s.1 += md.len();
-            if ext == "md" || ext == "txt" {
-                let mt = md
-                    .modified()
-                    .ok()
-                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                    .map(|d| d.as_secs())
-                    .unwrap_or(0);
-                inv.docs.push((mt, disp(&p)));
+            let changed = || md.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+            if inv.keep {
+                inv.all.push((disp(&p), md.len(), changed()));
+            } else if ext == "md" || ext == "txt" {
+                inv.docs.push((changed(), disp(&p)));
             }
         }
     }
@@ -459,7 +478,7 @@ fn phrase_to_cmd(p: &str) -> Option<&'static str> {
     match p.as_str() {
         "read this" => Some("read"),
         "tell me what's going on in this folder" | "what's going on" | "what is going on" => Some("explain"),
-        "audit this folder" | "audit this project" => Some("explain"),
+        "audit this folder" | "audit this project" => Some("audit"),
         _ => None,
     }
 }
@@ -482,8 +501,12 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "schema" | "schemas" => "schema",
         "profile" => "profile",
         "say" => "say",
-        "audit" | "a" | "audit-folder" | "audit-project" | "review" | "rv" | "code-review"
-        | "status" | "st" | "resume" | "continue" | "report" | "rep" | "evidence" | "ev" => "not-built",
+        "audit" | "a" | "audit-folder" | "audit-project" => "audit",
+        "status" | "st" => "status",
+        "resume" | "continue" => "resume",
+        "report" | "rep" => "report",
+        "evidence" | "ev" => "evidence",
+        "review" | "rv" | "code-review" => "not-built",
         _ => return None,
     })
 }
@@ -525,6 +548,9 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--machine" => machine = true,
             "--dry-run" => pos.push("dry-run".into()),
             "--fetch" => o.fetch = true,
+            "--fresh" => o.fresh = true,
+            "--finding" => o.finding = Some(val("--finding")?),
+            "--limit" => o.limit = Some(val("--limit")?.parse().map_err(|_| (2, "--limit needs a number".to_string()))?),
             "--installed" => o.installed.push(PathBuf::from(val("--installed")?)),
             "--max-depth" => {
                 o.max_depth = val("--max-depth")?.parse().map_err(|_| (2, "--max-depth needs a number".to_string()))?
@@ -555,11 +581,12 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
     match cmd {
         "not-built" => Err((
             2,
-            format!("`{}` is a later phase of the Gorilla.Audit proposal and is not built yet; use read, explain or git", first),
+            format!("`{}` is a later phase of the Gorilla.Audit proposal and is not built yet; use audit", first),
         )),
+        "audit" | "status" | "resume" | "report" | "evidence" => run::command(cmd, &rest, &o),
         "schema" => {
             println!(
-                "{{\"schema\":{},\"commands\":[\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
+                "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
                 js(SCHEMA)
             );
             Ok(0)
@@ -968,7 +995,8 @@ mod tests {
         assert_eq!(phrase_to_cmd("tell me what\u{2019}s going on in this folder"), Some("explain"));
         assert_eq!(phrase_to_cmd("delete everything"), None);
         assert_eq!(canonical("g"), Some("git"));
-        assert_eq!(canonical("audit"), Some("not-built"));
+        assert_eq!((canonical("a"), canonical("review")), (Some("audit"), Some("not-built")));
+        assert_eq!(phrase_to_cmd("audit this folder"), Some("audit"));
         assert_eq!(canonical("rm"), None);
     }
 
@@ -1001,7 +1029,7 @@ mod tests {
 
     #[test]
     fn later_phases_are_refused_not_faked() {
-        let e = run(vec!["audit".into(), ".".into()]).unwrap_err();
+        let e = run(vec!["review".into(), ".".into()]).unwrap_err();
         assert_eq!(e.0, 2);
         assert!(e.1.contains("not built"));
     }

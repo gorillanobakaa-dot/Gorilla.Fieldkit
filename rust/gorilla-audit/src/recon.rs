@@ -52,7 +52,7 @@ pub(crate) fn slug_of(url: &str) -> Option<String> {
     (s.matches('/').count() == 1).then_some(s)
 }
 
-fn gh(args: &[&str]) -> Result<String, String> {
+pub(crate) fn gh(args: &[&str]) -> Result<String, String> {
     let out = proc::command("gh")
         .args(args)
         .stdin(Stdio::null())
