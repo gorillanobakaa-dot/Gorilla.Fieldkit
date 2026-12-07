@@ -173,7 +173,8 @@ def test_the_language_is_asked_for_then_chosen_then_the_system_s(monkeypatch, tm
     assert finder.language() == "ro"
 
 
-def test_a_page_in_another_language_says_what_is_still_english():
+def test_a_page_in_another_language_says_what_is_still_english(monkeypatch):
+    monkeypatch.setattr(finder.findstart, "starts", lambda: {})    # the page of a tool Fieldkit does not answer itself
     card = {"id": "hog", "title": "Does x", "safety": "read-only", "inputs": [{"name": "deep"}]}
     said = finder.page(card, findlist.languages()["ro"], "Plain.")
     assert said.startswith("Calculatorul merge greu\n\nArată ce") and "în engleză" in said and said.endswith("Doar citește.")
