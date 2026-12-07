@@ -65,7 +65,49 @@ One real repository, read only (`Gorilla.Opencode`, `--since 14d`, with the revi
 | plans against code | 12 of 67, every sixth | 1 | 0 | 11 (third-party changelogs, review rule texts, a commit ID, a descriptive sentence) |
 | total | 37 | 5 | 15 | 17 |
 
-Not checked: the other 55 plan findings, and what the audit may have missed. Known causes of noise, not repaired: documents under `vendor/` and rule texts count as plans; build copies under `dist/` count as projects; a commit whose change is already in main still counts as unpublished. The pilot of the proposal (its folder and three projects) was not done: this is one repository.
+Not checked in that run: the other 55 plan findings, and what the audit may have missed. The pilot of the proposal (its folder and three projects) was not done.
+
+### What is left out now
+
+The causes of noise found above are repaired. Nothing disappears unseen: the report has a section "Left out" with a count and a reason for each, and the stage records name up to 20.
+
+* Documents of third-party code (`vendor`, `third_party`, `node_modules`, `site-packages`), review rule texts (`rule_docs`), changelogs and release notes are not plans.
+* A repository that was only found under `dist`, `build`, `target` or `out` is a build copy; under `e2e`, `testdata` or `fixtures` it is test data. `--repo` keeps anything.
+* A branch whose commits are all in `origin`'s main branch as the same changes (`git cherry`) is not unpublished. A branch with a merge commit stays a finding.
+* Tool logs and test data among the changed files are one line per repository, priority 3.
+* A plan line that names only a commit ID or a wildcard, or that describes and asks for nothing, is not missing code.
+* The secret check is unchanged. No exception for a public client secret was written: there is no way to silence one finding yet.
+
+### Second run, same repository
+
+12 findings in 30 s (92 before), repository unchanged, all 12 checked by hand. The 5 useful findings of the first run are all there.
+
+| Findings | Checked | Right and useful | True but noise | Wrong |
+|---|---|---|---|---|
+| changed files not in a commit | 1 of 1 | 1 | 0 | 0 |
+| commits on no remote | 2 of 2 | 2 | 0 | 0 |
+| repository only on this computer | 1 of 1 | 1 | 0 | 0 |
+| tool logs, grouped | 1 of 1 | 0 | 1 | 0 |
+| review toolkit: possible secret | 2 of 2 | 0 | 0 | 2 (documented public client secrets) |
+| plans against code | 5 of 5 | 1 | 1 | 3 |
+| total | 12 | 5 | 2 | 5 |
+
+The rule for release notes was added after the first of the new runs on this repository showed them, so this table is on a repository the rules were tuned on.
+
+### Second repository, not tuned for
+
+`Fieldkit` itself: **poor**. 729 findings in 1,410 s. Its documents name other folders, so the audit also read other repositories, among them whole Firefox source trees. An even sample of 40 was checked by hand:
+
+| Findings | Checked | Right and useful | True but noise | Wrong |
+|---|---|---|---|---|
+| missing dependency | 22 | 0 | 0 | 22 (vendored Rust crates ship without their examples and benches) |
+| state of Git (changes, branches, repositories) | 8 | 2 | 6 (test workspaces, a build tree, a merged branch) | 0 |
+| no check was run | 1 | 0 | 1 | 0 |
+| plans against code | 5 | 0 | 1 | 4 (copies of notes under `state/`, a service name, a file name) |
+| review toolkit | 4 | 1 | 0 | 3 |
+| total | 40 | 3 | 8 | 29 |
+
+Of the 729, 410 are "missing dependency". Not repaired: that check reads third-party folders; test workspaces under other names count as projects; copies of notes under `state/` count as plans; the folders a document names are all audited; the run is slow. "Unchanged" was not proven for this run: other sessions and this work committed to the repository while it ran. Not checked: the other 689, and what the audit may have missed.
 
 ## audit (the whole audit, one command)
 
