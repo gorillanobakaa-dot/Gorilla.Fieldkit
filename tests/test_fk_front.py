@@ -70,7 +70,10 @@ def test_a_long_description_wraps_and_is_never_cut():
     assert not [x for x in lines if len(x) > 80]
     assert long.split()[-1] in " ".join(lines).split()
 
-def test_plain_fk_prints_the_menu_and_what_prints_the_answer(capsys):
+def test_plain_fk_prints_the_menu_and_what_prints_the_answer(capsys, monkeypatch):
+    # The ranking that answers where the search program is not there: the program itself comes with Fieldkit since
+    # 2026-12-07 and needs a real keyboard, which a test does not have.
+    monkeypatch.setattr("fieldkit.desk.finder.find_binary", lambda: None)
     assert A.main([]) == 0
     assert "SEND WORK TO GITHUB" in capsys.readouterr().out
     assert A.main(["what", "send", "my", "branch"]) == 0
