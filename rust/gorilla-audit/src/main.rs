@@ -27,6 +27,7 @@ mod sessions;
 mod redact;
 mod deps;
 mod help;
+mod host;
 
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
@@ -76,7 +77,8 @@ USAGE
                                    which tools are installed (git, gh, yt-dlp, ffmpeg, whisper), what a folder needs,
                                    and an install plan run only after one typed yes (winget / UAC, sudo apt|dnf|pacman)
   gorilla-audit install [--dry-run]   copy this program onto PATH as gorilla-audit and `ga` (if `ga` is free)
-  gorilla-audit profile show                       host facts used for scheduling
+  gorilla-audit profile show     the machine, the shared profile (gorilla-size) and how many things run at once
+  gorilla-audit profile calibrate [--repo R]       time read-only Git calls with several worker counts; keep the choice
   gorilla-audit doctor           (check-install)   which external tools are present
   gorilla-audit schema           (schemas)         the machine contract version and keys
   gorilla-audit say \"PHRASE\" PATH                  \"read this\", \"tell me what's going on in this folder\",
@@ -86,8 +88,9 @@ OPTIONS
   --format human|json   default human; json is one object on stdout for agents
   --since WHEN          git log window passed to git (e.g. 7d, 2026-11-22); default 7 days
   --max-depth N         directory depth limit for discovery (default 64)
+  --jobs N              at most N things at once (never more than the calibrated or default number)
 
-NOT YET BUILT: `review` (review adapters), calibration, model gateway. Commands for them are refused, never faked.
+NOT YET BUILT: `review` (review adapters), model gateway. Commands for them are refused, never faked.
 
 EXIT CODES  0 fine | 1 error | 2 bad usage | 3 findings (dirty, unpushed or diverged repositories)
 
@@ -442,14 +445,6 @@ fn git_human(rs: &[RepoState], failed: &[String], since: &str) {
 
 // ---------- host ----------
 
-fn profile_json() -> String {
-    let cpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1);
-    format!(
-        "{{\"os\":{},\"arch\":{},\"logical_cpus\":{},\"measured\":false,\"note\":\"discovery only; calibration is phase P2\"}}",
-        js(env::consts::OS), js(env::consts::ARCH), cpus
-    )
-}
-
 pub(crate) fn tool_version(cmd: &str) -> Option<String> {
     let out = proc::command(cmd).arg("--version").stdin(Stdio::null()).output().ok()?;
     if !out.status.success() {
@@ -552,6 +547,10 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--finding" => o.finding = Some(val("--finding")?),
             "--limit" => o.limit = Some(val("--limit")?.parse().map_err(|_| (2, "--limit needs a number".to_string()))?),
             "--installed" => o.installed.push(PathBuf::from(val("--installed")?)),
+            "--jobs" => {
+                let n: usize = val("--jobs")?.parse().ok().filter(|n| *n >= 1).ok_or((2, "--jobs needs a number from 1".to_string()))?;
+                host::ask(n);
+            }
             "--max-depth" => {
                 o.max_depth = val("--max-depth")?.parse().map_err(|_| (2, "--max-depth needs a number".to_string()))?
             }
@@ -591,14 +590,18 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             );
             Ok(0)
         }
-        "profile" => {
-            if rest.first().map(String::as_str) != Some("show") {
-                return Err((2, "profile show is the only profile verb built (calibrate is phase P2)".into()));
+        "profile" => match rest.first().map(String::as_str) {
+            Some("show" | "inspect") => {
+                println!("{}", host::show());
+                Ok(0)
             }
-            let p = profile_json();
-            println!("{}", p);
-            Ok(0)
-        }
+            Some("calibrate" | "benchmark") => {
+                let repo = o.repos.first().cloned().unwrap_or_else(|| PathBuf::from("."));
+                println!("{}", host::calibrate(&repo).map_err(|e| (1, e))?);
+                Ok(0)
+            }
+            _ => Err((2, "profile show | profile calibrate [--repo R]".into())),
+        },
         "doctor" => {
             let (j, git_ok) = doctor_json();
             if o.format_json {
