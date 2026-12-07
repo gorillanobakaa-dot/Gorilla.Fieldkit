@@ -63,6 +63,8 @@ def snapshot() -> Path:
 def prepared(listed: Path, exe: Path | None = None) -> Path:
     """The list, with its index built when the list is newer than it: the searches after that read no list. A program
     that cannot (an older one) leaves the list to be read as text."""
+    if not listed.is_file():
+        return listed
     changed = listed.stat().st_mtime
     if any(index.stat().st_mtime >= changed for index in listed.parent.glob(listed.name + ".*.idx")):
         return listed
@@ -111,7 +113,9 @@ def install(ctx=None) -> dict:
     new = folder / (EXE + ".fieldkit-new")
     shutil.copy2(built, new)
     os.replace(new, folder / EXE)
-    prepared(findlist.fresh(folder / "fieldkit-find.tsv"), folder / EXE)   # the program opened on its own reads this
+    listed = folder / "fieldkit-find.tsv"
+    findlist.fresh(listed)                                     # the program opened on its own, without Python, reads this
+    prepared(listed, folder / EXE)
     return {"ok": True, "installed": str(folder / EXE)}
 
 def speed(ctx=None, src: str = "") -> dict:
