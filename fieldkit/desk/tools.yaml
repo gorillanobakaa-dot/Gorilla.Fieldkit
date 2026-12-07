@@ -1334,7 +1334,43 @@ tools:
   headline: "host line, then context / threads / gpu / kv cache / flash attention / mtp each with its reason, expected RAM held, NEXT."
   platforms: [windows, linux, darwin]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_tune.py"]
-  notes: "Rules are data (fieldkit/lifecycle/tune.yaml): context = the job's need (default 32k) never the model maximum and shrunk until the f16 KV cache fits 15 % of free RAM; threads = performance cores only; GPU offload only to a discrete GPU with at least 2 GB VRAM (an iGPU shares system RAM); KV cache q8_0 when model + KV exceed 60 % of RAM; flash attention on; MTP when the GGUF has next-token-prediction tensors and 4 GB RAM is left. --apply reads `lms load --help` live and passes only flags it prints (never guessed). No network, no telemetry. Not measured on Windows or macOS by this card's author: the Windows core-type reader (GetLogicalProcessorInformationEx) and the PowerShell VRAM reader are tested only on their parsers."
+  notes: "Rules are data (fieldkit/lifecycle/tune.yaml): context = the job's need (default 32k) never the model maximum and shrunk until the f16 KV cache fits 15 % of free RAM; threads = performance cores, or all physical cores when there are fewer than 4 of those; GPU offload only to a discrete GPU with at least 2 GB VRAM (an iGPU shares system RAM); KV cache q8_0 when model + KV exceed 60 % of RAM; flash attention on; MTP when the GGUF has next-token-prediction tensors and 4 GB RAM is left. --apply reads `lms load --help` live and passes only flags it prints (never guessed). No network, no telemetry. Not measured on Windows or macOS by this card's author: the Windows core-type reader (GetLogicalProcessorInformationEx) and the PowerShell VRAM reader are tested only on their parsers."
+
+- id: models-bench
+  title: "Test a local model in LM Studio on this computer: try the thread counts and GPU shares that suit its cores, RAM and GPU, measure tokens per second, and keep the winner for models tune and models preset make"
+  harness: build
+  entry: [python, -m, fieldkit, models, bench]
+  path: ${FIELDKIT}/fieldkit/lifecycle/lmbench/__init__.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "plan (what would be tried), run, or record DIR"}
+    - {name: model, flag: --model, type: str, required: false, help: "the model's key in LM Studio (default: every installed model)"}
+    - {name: cpu_only, flag: --cpu-only, type: flag, required: false, help: "leave the GPU out"}
+    - {name: direct_only, flag: --direct-only, type: flag, required: false, help: "do not measure through Gorilla OpenCode as well"}
+  effects: [reads-files, writes-files, processes]
+  safety: caution
+  headline: "KEPT model: GPU share, threads, tokens/s (and without the GPU), or NOT KEPT with the reason."
+  platforms: [windows, linux, darwin]
+  exits: {1: "LM Studio is not running, a model is loaded, or no run finished"}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_bench.py"]
+  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows}
+  notes: "Needs LM Studio's server on 127.0.0.1 with no model loaded, and Node.js. Nothing leaves the computer. It stops when free RAM falls under the reserve (a quarter of the RAM, at most 15 GB). Measured on a ThinkPad L15 Gen 3 only; short answers at a context of 4096."
+
+- id: models-preset
+  title: "LM Studio presets: the profiles measured on a ThinkPad L15, a blank one with all 128 settings, a check that names a wrong setting or value, and one made for this computer and model"
+  harness: build
+  entry: [python, -m, fieldkit, models, preset]
+  path: ${FIELDKIT}/fieldkit/lifecycle/lmbench/__init__.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "list, show NAME, keys [WORDS], blank FILE, check FILE [OUT], make MODEL FILE, load KEY FILE"}
+    - {name: args, flag: null, type: list, required: false, help: "what the action needs"}
+  effects: [reads-files, writes-files, processes]
+  safety: caution
+  headline: "OK n setting(s) filled in, or WRONG setting: value and why."
+  platforms: [windows, linux, darwin]
+  exits: {3: "the preset has a wrong setting or value"}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_bench.py"]
+  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows}
+  notes: "Settings list: LM Studio 0.4.30. A file is never written over. Settings with a structure of their own are checked as object or list only."
 
 - id: power-drift
   title: "Check that the Lenovo power service (ibmpmsvc.exe) never put the laptop to sleep during work in the last N days and that the sleep button is off on AC; --apply turns the sleep button off without admin and records before/after (Windows)"

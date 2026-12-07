@@ -20,6 +20,7 @@ from pathlib import Path
 
 import yaml
 
+from .. import proc as fkproc
 from . import cleanslate
 
 HERE = Path(__file__).resolve().parent
@@ -138,7 +139,7 @@ def detail(row):
 
 def _git(path, *args):
     try:
-        r = subprocess.run(["git", "-C", str(path), *args], capture_output=True, text=True, timeout=60)
+        r = fkproc.run(["git", "-C", str(path), *args], capture_output=True, text=True, timeout=60)
         return r.returncode, r.stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return 1, ""

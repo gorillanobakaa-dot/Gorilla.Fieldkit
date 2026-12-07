@@ -29,6 +29,7 @@
 - {glob: "tests/fixtures/office-convert.csv", tests: [tests/test_office_convert.py]}
 - {glob: "rust/gorilla-audit/**", tests: [tests/test_desk_audit.py]}
 - {glob: "rust/fieldkit-find/**", tests: [tests/test_desk_finder.py]}
+- {glob: "fieldkit/lifecycle/lmbench/**", tests: [tests/test_models_bench.py]}
 - {glob: "fieldkit/desk/goals.yaml", tests: [tests/test_desk_finder.py]}
 - {glob: "rust/gorilla-tidy/**", tests: [tests/test_tidy_proof.py]}
 - {glob: "rust/gorilla-hook/**", tests: [tests/test_hook_rust_parity.py]}

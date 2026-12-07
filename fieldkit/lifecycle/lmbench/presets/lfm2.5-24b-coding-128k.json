@@ -1,0 +1,69 @@
+{
+ "identifier": "@local:fieldkit-lfm2.5-24b-coding-128k",
+ "importedTimeStamp": 0,
+ "load": {
+  "fields": [
+   {
+    "key": "llm.load.contextLength",
+    "value": 131072
+   },
+   {
+    "key": "llm.load.llama.autoFit",
+    "value": false
+   },
+   {
+    "key": "llm.load.llama.acceleration.offloadRatio",
+    "value": "off"
+   },
+   {
+    "key": "llm.load.offloadKVCacheToGpu",
+    "value": false
+   },
+   {
+    "key": "llm.load.llama.cpuThreadPoolSize",
+    "value": 8
+   },
+   {
+    "key": "llm.load.llama.evalBatchSize",
+    "value": 512
+   },
+   {
+    "key": "llm.load.llama.physicalBatchSize",
+    "value": 128
+   },
+   {
+    "key": "llm.load.numParallelSessions",
+    "value": 1
+   },
+   {
+    "key": "llm.load.llama.tryMmap",
+    "value": true
+   },
+   {
+    "key": "llm.load.llama.keepModelInMemory",
+    "value": false
+   },
+   {
+    "key": "llm.load.speculativeDecoding.draftMtp",
+    "value": false
+   },
+   {
+    "key": "llm.load.speculativeDecoding.draftSimple",
+    "value": false
+   }
+  ]
+ },
+ "name": "LFM2.5 24B A2B Q2_K_L - coding, context 131072, load checked, speed not measured",
+ "operation": {
+  "fields": [
+   {
+    "key": "llm.prediction.temperature",
+    "value": 0
+   },
+   {
+    "key": "llm.prediction.llama.cpuThreads",
+    "value": 8
+   }
+  ]
+ }
+}

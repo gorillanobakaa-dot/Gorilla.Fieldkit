@@ -28,8 +28,8 @@ def call(repo, args, timeout=120, allowed=(0,), **kwargs):
 def _main_checkouts(root):
     """A worktree has no rust/ build of its own: emerge builds in the main checkout, the parent of the git common dir."""
     try:
-        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root,
-                                capture_output=True, text=True, timeout=10).stdout.strip()
+        common = proc.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=root,
+                          capture_output=True, text=True, timeout=10).stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
         return []
     main = Path(common).parent if common else root

@@ -65,6 +65,8 @@ fieldkit release table dist/SHA256SUMS-v0.1.153.txt --check PAGE.md            #
 fieldkit lmstudio-log --day 2026-10-25 --last 10                     # a local model is slow: why
 fieldkit models gguf URL_OR_FILE [--file NAME]                       # BEFORE downloading a local model: dense or MoE, active parameters, expected tokens/s here
 fieldkit models tune MODEL --apply                                  # a local model is slow or heavy: pick the load settings for THIS machine, load with lms, then `fieldkit models tune --record MODEL --first-word S --tps N`
+fieldkit models bench run --model KEY                               # a new local model or a new computer: measure the settings that suit it, keep the winner for models tune
+fieldkit models preset make MODEL FILE                              # an LM Studio preset for this computer; blank FILE: all 128 settings; check FILE: is a filled one right
 ```
 
 - One run makes the .exe, the Linux binary, the tarball, the .deb, the .rpm, the Mac 10.13 zip
