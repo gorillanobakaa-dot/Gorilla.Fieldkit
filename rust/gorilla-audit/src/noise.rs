@@ -20,6 +20,13 @@ pub fn not_a_plan(path: &str) -> Option<&'static str> {
     if folders.iter().any(|f| f == "rule_docs") {
         return Some("it is the text of review rules");
     }
+    // A dated folder or a copied memory under state/ is a copy; state/coordination/PLAN.md is not.
+    let dated = |f: &String| f.len() >= 8 && f.bytes().take(8).all(|b| b.is_ascii_digit());
+    if let Some(at) = folders.iter().position(|f| f == "state") {
+        if folders[at + 1..].iter().any(dated) || name.ends_with("-memory.md") {
+            return Some("it is a copy of notes under state/");
+        }
+    }
     let stem = name.split('.').next().unwrap_or("");
     let log = ["changes", "history"].contains(&stem) || name.starts_with("changelog") || name.contains("release-notes");
     (log || folders.iter().any(|f| f == "changelogs")).then_some("it is a changelog or release notes")
@@ -31,7 +38,14 @@ pub fn not_a_project(path: &str) -> Option<&'static str> {
     if parts.iter().any(|p| ["dist", "build", "target", "out"].contains(&p.as_str())) {
         return Some("it is a build copy");
     }
-    parts.iter().any(|p| ["e2e", "testdata", "fixtures"].contains(&p.as_str())).then_some("it is test data")
+    if parts.iter().any(|p| ["e2e", "testdata", "fixtures"].contains(&p.as_str())) {
+        return Some("it is test data");
+    }
+    // `model-tests/run10/ws/repo`: a folder of tests or checks, and under it the folder of one run.
+    let of_tests = |p: &String| p.split(['-', '_', '.']).any(|w| ["test", "tests", "checks"].contains(&w));
+    let of_a_run = |p: &String| p == "ws" || p == "workspace" || p.strip_prefix("run").is_some_and(|r| r.is_empty() || r.starts_with(|c: char| c.is_ascii_digit()));
+    let at = parts.iter().position(of_tests)?;
+    parts[at + 1..].iter().any(of_a_run).then_some("it is a test workspace")
 }
 
 /// A changed file that a tool writes by itself, or test data: shown together and lower, never dropped.
@@ -101,20 +115,20 @@ mod tests {
 
     #[test]
     fn third_party_and_changelogs_are_not_plans_but_our_plan_is() {
-        for path in ["tools/x/vendor/libc/README.md", "a/CHANGELOG.md", "CHANGELOG_2026-07-22.md", "x/v1.2-release-notes.developer.md", "Changelogs/july.md", "toolkit/rule_docs/rust.md", "HISTORY.txt"] {
+        for path in ["tools/x/vendor/libc/README.md", "a/CHANGELOG.md", "CHANGELOG_2026-07-22.md", "x/v1.2-release-notes.developer.md", "Changelogs/july.md", "toolkit/rule_docs/rust.md", "HISTORY.txt", "state/adopt/20261101-150902/PLAN.md", "x/state/adopt/n/memory--MEMORY.md"] {
             assert!(not_a_plan(path).is_some(), "{path}");
         }
-        for path in ["plans/release-plan.md", "docs/vendor.md", "docs/changes-to-make.md", "plans/release plan.md", "docs/release-checklist.md", "SECURITY.md"] {
+        for path in ["plans/release-plan.md", "docs/vendor.md", "docs/changes-to-make.md", "plans/release plan.md", "docs/release-checklist.md", "SECURITY.md", "state/coordination/PLAN.md", "state/audit/verdict.md", "plans/20261101-release.md"] {
             assert!(not_a_plan(path).is_none(), "{path}");
         }
     }
 
     #[test]
     fn build_copies_and_test_data_are_not_projects_but_a_project_is() {
-        for path in ["dist/git-1/source-1", "x.Builds/e2e/run2/sample", "a/target/y", "tests/fixtures/repo"] {
+        for path in ["dist/git-1/source-1", "x.Builds/e2e/run2/sample", "a/target/y", "tests/fixtures/repo", "B/model-tests/run10-release-137/ws/repo", "B/v0.1.154-checks/final/run/harness/ws/repo"] {
             assert!(not_a_project(path).is_some(), "{path}");
         }
-        for path in ["Documents/Gorilla.firefox", "Documents/distribution", "Documents/builder", "work/samples-library"] {
+        for path in ["Documents/Gorilla.firefox", "Documents/distribution", "Documents/builder", "work/samples-library", "Documents/model-tests", "Documents/test-runner/src", "Documents/health-checks", "work/runtime/ws"] {
             assert!(not_a_project(path).is_none(), "{path}");
         }
     }

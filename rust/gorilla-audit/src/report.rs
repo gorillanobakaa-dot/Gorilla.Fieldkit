@@ -63,8 +63,50 @@ pub fn missed(stages: &[Json]) -> Vec<String> {
     short.map(|s| format!("{}: {}", s.get("name").s(), s.get("reason").s())).collect()
 }
 
+const LINES: usize = 20;
+const EXAMPLES: usize = 3;
+
+/// The findings as a person reads them: the same rule at the same priority is one entry with its count.
+fn causes(findings: &[Json]) -> String {
+    let mut groups: Vec<(usize, &str, Vec<&Json>)> = Vec::new();
+    for f in findings {
+        let (level, rule) = (priority(f), f.get("rule").s());
+        match groups.iter_mut().find(|g| g.0 == level && g.1 == rule) {
+            Some(group) => group.2.push(f),
+            None => groups.push((level, rule, vec![f])),
+        }
+    }
+    groups.sort_by_key(|g| g.0);
+    let mut s = String::new();
+    let mut heading = LEVELS.len();
+    for (level, rule, rows) in groups.iter().take(LINES) {
+        if *level != heading {
+            heading = *level;
+            let all = findings.iter().filter(|f| priority(f) == heading).count();
+            s += &format!("\n## {} ({all})\n\n", LEVELS.get(heading).copied().unwrap_or("Other"));
+        }
+        let one = |f: &Json| format!("{}: {}", plain(f.get("project").s()), plain(f.get("what").s()));
+        if let [f] = rows.as_slice() {
+            s += &format!("- **{}**\n  - Where: {}\n  - Do: {}\n", one(f), plain(f.get("evidence").s()), step(rule));
+            continue;
+        }
+        s += &format!("- **{} of the same kind ({rule})**\n  - Do: {}\n", rows.len(), step(rule));
+        for f in rows.iter().take(EXAMPLES) {
+            s += &format!("  - {} (where: {})\n", one(f), plain(f.get("evidence").s()));
+        }
+        if rows.len() > EXAMPLES {
+            s += &format!("  - and {} more, in audit-technical.md\n", rows.len() - EXAMPLES);
+        }
+    }
+    let rest: usize = groups.iter().skip(LINES).map(|g| g.2.len()).sum();
+    if rest > 0 {
+        s += &format!("\n{rest} more findings of {} other kinds are in audit-technical.md.\n", groups.len() - LINES);
+    }
+    s.push('\n');
+    s
+}
+
 fn human(stages: &[Json], findings: &[Json]) -> String {
-    const SHOWN: usize = 25;
     let counts = count(findings);
     let scope = stages[0].get("data");
     let mut s = format!("# Audit of {}\n\n", plain(scope.get("path").s()));
@@ -76,23 +118,7 @@ fn human(stages: &[Json], findings: &[Json]) -> String {
         "- Files: {}\n- Repositories: {}\n- From: {}\n- AI models used: none\n- Tests run by this audit: none\n\n",
         stages[1].at("data.files").dump(), stages[2].at("data.repositories").arr().len(), scope.get("first_day").s()
     );
-    for (level, title) in LEVELS.iter().enumerate() {
-        let rows: Vec<&Json> = findings.iter().filter(|f| priority(f) == level).collect();
-        if rows.is_empty() {
-            continue;
-        }
-        s += &format!("## {title} ({})\n\n", rows.len());
-        for f in rows.iter().take(SHOWN) {
-            s += &format!(
-                "- **{}**: {}\n  - Where: {}\n  - Do: {}\n", plain(f.get("project").s()), plain(f.get("what").s()),
-                plain(f.get("evidence").s()), step(f.get("rule").s())
-            );
-        }
-        if rows.len() > SHOWN {
-            s += &format!("- And {} more, in findings.ndjson.\n", rows.len() - SHOWN);
-        }
-        s.push('\n');
-    }
+    s += &causes(findings);
     let people = stages[10].at("data.needs_a_person").arr().len();
     let missed = missed(stages);
     if !missed.is_empty() || people > 0 {
@@ -214,6 +240,20 @@ pub fn changed(dir: &Path, last: &Json) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_cause_is_one_line_and_the_rest_is_counted() {
+        let row = |rule: &str, p: usize, n: usize| {
+            crate::json::parse(&format!("{{\"rule\":\"{rule}\",\"priority\":{p},\"project\":\"x\",\"what\":\"w{n}\",\"evidence\":\"e{n}\"}}")).unwrap()
+        };
+        let mut all: Vec<Json> = (0..50).map(|n| row("missing-dependency", 1, n)).collect();
+        all.push(row("conflict", 0, 99));
+        let text = causes(&all);
+        assert!(text.find("w99").unwrap() < text.find("50 of the same kind").unwrap(), "{text}");
+        assert!(text.contains("and 47 more") && !text.contains("w3 ") && !text.contains("other kinds"), "{text}");
+        let many: Vec<Json> = (0..23).map(|n| row(&format!("rule-{n}"), 2, n)).collect();
+        assert!(causes(&many).contains("3 more findings of 3 other kinds"), "{}", causes(&many));
+    }
 
     #[test]
     fn text_from_outside_stays_text() {
