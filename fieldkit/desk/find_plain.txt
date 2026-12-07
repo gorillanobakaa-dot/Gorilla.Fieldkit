@@ -651,3 +651,324 @@ command:win11 run update-deferral|Delays big Windows updates for some months, sa
 command:win11 run update-distribution|Stops Windows Update sharing downloads with other computers.|Oprește Windows Update să dea descărcările altor calculatoare.
 command:win11 run visual-effects|Turns off Windows animations and see-through effects.|Oprește animațiile și efectele transparente din Windows.
 command:win11 run xbox-services|Turns off the Xbox programs that run in the background.|Oprește programele Xbox care merg în fundal.
+command:network adapters|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network air|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:network antenna|Works out which antenna and cable a 4G or 5G router needs.|Calculează ce antenă și ce cablu cere un router 4G sau 5G.
+command:network auto-metric|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:network calibrate|Works out how signal strength changes with distance from your measurements.|Calculează cum scade semnalul cu distanța, din măsurătorile tale.
+command:network can-upgrade|Says what can be known about changing the Wi-Fi card inside.|Spune ce se poate afla despre schimbarea plăcii Wi-Fi din calculator.
+command:network card|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network cards|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network cellular|Works out which antenna and cable a 4G or 5G router needs.|Calculează ce antenă și ce cablu cere un router 4G sau 5G.
+command:network channel|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:network channels|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:network cheatsheet|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:network check|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network check all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network check devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network check events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network check networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network check profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network check radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network check router|Shows what your router says.|Arată ce spune routerul.
+command:network check routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network check watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network compare|Tries each internet connection of this computer to compare them.|Încearcă fiecare legătură de internet a calculatorului ca să le compari.
+command:network connect|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:network demote|Moves the internet off one connection while it stays plugged in.|Mută internetul de pe o legătură, care rămâne totuși conectată.
+command:network deprioritize|Moves the internet off one connection while it stays plugged in.|Mută internetul de pe o legătură, care rămâne totuși conectată.
+command:network devices|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:network diag|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network diagnose|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network disable|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:network doctor|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network down|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:network enable|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:network ensure|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:network events|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:network examples|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:network free-channel|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:network gateway|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:network guard|Watches the internet, reconnects and speaks when it stays down.|Urmărește internetul, reconectează și anunță cu voce când nu merge.
+command:network guard install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:network guard pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:network guard resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:network guard run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:network guard status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:network guard test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:network guard uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:network guard windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:network gui|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:network guide|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:network hardware|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network help|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:network history|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:network hotspot-prefer|Chooses which Wi-Fi card shares your internet as a hotspot.|Alege ce placă Wi-Fi împarte internetul ca hotspot.
+command:network hub|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:network ifaces|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:network info|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network info all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network info devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network info events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network info networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network info profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network info radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network info router|Shows what your router says.|Arată ce spune routerul.
+command:network info routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network info watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network interfaces|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:network join|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:network keep-online|Watches the internet, reconnects and speaks when it stays down.|Urmărește internetul, reconectează și anunță cu voce când nu merge.
+command:network keep-online install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:network keep-online pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:network keep-online resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:network keep-online run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:network keep-online status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:network keep-online test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:network keep-online uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:network keep-online windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:network kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:network known|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:network lan|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:network line-kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:network link-rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:network list|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:network logs|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:network meter|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:network nearby|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:network neighbors|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:network neighbours|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:network off|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:network on|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:network overview|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network overview all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network overview devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network overview events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network overview networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network overview profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network overview radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network overview router|Shows what your router says.|Arată ce spune routerul.
+command:network overview routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network overview watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network prefer-iface|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:network prefer-radio|Chooses which Wi-Fi card shares your internet as a hotspot.|Alege ce placă Wi-Fi împarte internetul ca hotspot.
+command:network prefer-route|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:network profiles|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:network radios|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:network reconnect|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:network rejoin|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:network restore|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:network restore-route|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:network route|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:network router|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:network routes|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:network saved|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:network scan|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:network show|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network show all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network show devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network show events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network show networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network show profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network show radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network show router|Shows what your router says.|Arată ce spune routerul.
+command:network show routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network show watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network speed-code|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:network speed-compare|Tries each internet connection of this computer to compare them.|Încearcă fiecare legătură de internet a calculatorului ca să le compari.
+command:network status|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network status all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network status devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network status events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network status networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network status profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network status radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network status router|Shows what your router says.|Arată ce spune routerul.
+command:network status routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network status watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network survey|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:network troubleshoot|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network unprefer|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:network up|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:network upgrade|Says what can be known about changing the Wi-Fi card inside.|Spune ce se poate afla despre schimbarea plăcii Wi-Fi din calculator.
+command:network use-interface|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:network watch|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:network watch-signal|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:network watchdog|Watches the internet, reconnects and speaks when it stays down.|Urmărește internetul, reconectează și anunță cu voce când nu merge.
+command:network watchdog install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:network watchdog pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:network watchdog resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:network watchdog run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:network watchdog status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:network watchdog test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:network watchdog uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:network watchdog windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:network why|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network window|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:show all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:show devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:show events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:show networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:show profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:show radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:show router|Shows what your router says.|Arată ce spune routerul.
+command:show routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:show watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan|Checks and fixes Wi-Fi and internet.|Verifică și repară Wi-Fi-ul și internetul.
+command:wlan adapters|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan air|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:wlan antenna|Works out which antenna and cable a 4G or 5G router needs.|Calculează ce antenă și ce cablu cere un router 4G sau 5G.
+command:wlan auto-metric|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:wlan calibrate|Works out how signal strength changes with distance from your measurements.|Calculează cum scade semnalul cu distanța, din măsurătorile tale.
+command:wlan can-upgrade|Says what can be known about changing the Wi-Fi card inside.|Spune ce se poate afla despre schimbarea plăcii Wi-Fi din calculator.
+command:wlan card|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan cards|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan cellular|Works out which antenna and cable a 4G or 5G router needs.|Calculează ce antenă și ce cablu cere un router 4G sau 5G.
+command:wlan channel|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:wlan channels|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:wlan cheatsheet|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:wlan check|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan check all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan check devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan check events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan check networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan check profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan check radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan check router|Shows what your router says.|Arată ce spune routerul.
+command:wlan check routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan check watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan compare|Tries each internet connection of this computer to compare them.|Încearcă fiecare legătură de internet a calculatorului ca să le compari.
+command:wlan connect|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:wlan demote|Moves the internet off one connection while it stays plugged in.|Mută internetul de pe o legătură, care rămâne totuși conectată.
+command:wlan deprioritize|Moves the internet off one connection while it stays plugged in.|Mută internetul de pe o legătură, care rămâne totuși conectată.
+command:wlan devices|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wlan diag|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan diagnose|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan disable|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:wlan doctor|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan down|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:wlan enable|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:wlan ensure|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:wlan events|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:wlan examples|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:wlan free-channel|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:wlan gateway|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:wlan guard|Watches the internet, reconnects and speaks when it stays down.|Urmărește internetul, reconectează și anunță cu voce când nu merge.
+command:wlan guard install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:wlan guard pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:wlan guard resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:wlan guard run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:wlan guard status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:wlan guard test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:wlan guard uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:wlan guard windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:wlan gui|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:wlan guide|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:wlan hardware|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan help|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:wlan history|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:wlan hotspot-prefer|Chooses which Wi-Fi card shares your internet as a hotspot.|Alege ce placă Wi-Fi împarte internetul ca hotspot.
+command:wlan hub|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:wlan ifaces|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:wlan info|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan info all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan info devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan info events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan info networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan info profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan info radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan info router|Shows what your router says.|Arată ce spune routerul.
+command:wlan info routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan info watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan interfaces|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:wlan join|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:wlan keep-online|Watches the internet, reconnects and speaks when it stays down.|Urmărește internetul, reconectează și anunță cu voce când nu merge.
+command:wlan keep-online install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:wlan keep-online pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:wlan keep-online resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:wlan keep-online run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:wlan keep-online status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:wlan keep-online test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:wlan keep-online uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:wlan keep-online windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:wlan kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:wlan known|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:wlan lan|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wlan line-kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:wlan link-rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:wlan list|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:wlan logs|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:wlan meter|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:wlan nearby|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:wlan neighbors|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wlan neighbours|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wlan off|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:wlan on|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:wlan overview|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan overview all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan overview devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan overview events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan overview networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan overview profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan overview radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan overview router|Shows what your router says.|Arată ce spune routerul.
+command:wlan overview routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan overview watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan prefer-iface|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:wlan prefer-radio|Chooses which Wi-Fi card shares your internet as a hotspot.|Alege ce placă Wi-Fi împarte internetul ca hotspot.
+command:wlan prefer-route|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:wlan profiles|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:wlan radios|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:wlan reconnect|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:wlan rejoin|Connects to a saved Wi-Fi network and checks that internet works.|Te leagă la o rețea Wi-Fi salvată și verifică dacă merge internetul.
+command:wlan restore|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:wlan restore-route|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:wlan route|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:wlan router|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:wlan routes|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:wlan saved|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:wlan scan|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:wlan show|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan show all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan show devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan show events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan show networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan show profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan show radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan show router|Shows what your router says.|Arată ce spune routerul.
+command:wlan show routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan show watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan speed-code|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:wlan speed-compare|Tries each internet connection of this computer to compare them.|Încearcă fiecare legătură de internet a calculatorului ca să le compari.
+command:wlan status|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan status all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan status devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan status events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan status networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan status profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan status radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan status router|Shows what your router says.|Arată ce spune routerul.
+command:wlan status routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan status watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan survey|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:wlan troubleshoot|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan unprefer|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:wlan up|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:wlan upgrade|Says what can be known about changing the Wi-Fi card inside.|Spune ce se poate afla despre schimbarea plăcii Wi-Fi din calculator.
+command:wlan use-interface|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:wlan watch|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:wlan watch-signal|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:wlan watchdog|Watches the internet, reconnects and speaks when it stays down.|Urmărește internetul, reconectează și anunță cu voce când nu merge.
+command:wlan watchdog install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:wlan watchdog pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:wlan watchdog resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:wlan watchdog run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:wlan watchdog status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:wlan watchdog test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:wlan watchdog uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:wlan watchdog windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:wlan why|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan window|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:show help|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
