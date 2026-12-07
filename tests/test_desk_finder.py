@@ -318,3 +318,11 @@ def test_an_adopted_capture_is_found_through_its_reviewed_card(monkeypatch, tmp_
     row = findlist.export()["tool:rotate-the-logs"]
     assert row[3] == "Moves old log files aside" and "capture adopted rotate-the-logs" in row[4]
     assert not any("capture" in p.parts and "state" in p.parts for p in findlist.sources())
+
+
+def test_a_new_command_needs_a_sentence_for_people_and_the_list_of_those_without_only_shrinks():
+    listed = (findlist.ROOT / "fieldkit" / "desk" / "find_plain_missing.txt").read_text(encoding="utf-8").splitlines()
+    listed = {line for line in listed if line and not line.startswith("#")}
+    without = {k for k, row in findlist.export().items() if row[1] == "command" and not (len(row) > 6 and "does.ro" in row[6])}
+    assert not without - listed, f"write a line in find_plain.txt for: {sorted(without - listed)}"
+    assert not listed - without, f"take these out of find_plain_missing.txt: {sorted(listed - without)}"

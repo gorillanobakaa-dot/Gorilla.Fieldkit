@@ -579,3 +579,75 @@ tool:worktree-classify-recycle|Sorts old project copies and recycles finished on
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
 tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
 tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
+command:hdmi|Checks a screen or TV connected with an HDMI cable.|Verifică un ecran sau un televizor legat cu cablu HDMI.
+command:hog act|Checks what slows this computer and does only the safe fixes.|Verifică ce încetinește calculatorul și face doar reparațiile sigure.
+command:hog check|Checks once what slows this computer and says what it found.|Verifică o dată ce încetinește calculatorul și spune ce a găsit.
+command:hog churn hooks|Counts how many programs start behind each step of the AI assistant.|Numără câte programe pornesc la fiecare pas al asistentului AI.
+command:hog churn scan|Reads the code for places that start extra programs, without running them.|Caută în cod locurile care pornesc programe în plus, fără să le ruleze.
+command:hog churn trace|Watches which new background programs start on this computer.|Urmărește ce programe noi pornesc în fundal pe acest calculator.
+command:hog doctor|Checks that the slow-computer guard itself works.|Verifică dacă paznicul contra încetinirii merge bine.
+command:hog install|Sets the slow-computer guard to run by itself every few minutes.|Pune paznicul contra încetinirii să ruleze singur la câteva minute.
+command:hog leaks|Looks for programs left running or started twice by mistake.|Caută programe rămase pornite sau pornite de două ori din greșeală.
+command:hog log|Shows what the slow-computer guard did lately.|Arată ce a făcut în ultima vreme paznicul contra încetinirii.
+command:hog preflight|Checks that this computer is ready before a heavy job.|Verifică dacă acest calculator e pregătit înainte de o treabă grea.
+command:hog register|Notes a program Fieldkit started, so it can be stopped if left behind.|Notează un program pornit de Fieldkit, ca să fie oprit dacă rămâne uitat.
+command:hog watch|Checks, fixes what is safe and writes it down, as the schedule does.|Verifică, repară ce e sigur și notează, cum face programarea automată.
+command:image|Works with pictures on this computer, without internet.|Lucrează cu imagini pe acest calculator, fără internet.
+command:image fetch|Downloads the picture tools, only the exact ones on the list, and checks them.|Descarcă uneltele pentru imagini, doar cele din listă, și le verifică.
+command:laptop|Everyday repairs for a laptop: sound, volume, screen, processor.|Reparații de zi cu zi pentru laptop: sunet, volum, ecran, procesor.
+command:laptop alerts|Speaks aloud when an AI assistant has finished or needs you.|Spune cu voce când un asistent AI a terminat sau are nevoie de tine.
+command:laptop wallpaper|Draws the desktop picture again without restarting Windows Explorer.|Redesenează imaginea de pe ecran fără să repornească Explorer.
+command:net|Shows which connection your internet really uses and what kind it is.|Arată pe ce legătură merge de fapt internetul și de ce fel este.
+command:net cellular|Reads the mobile signal from a saved page of your internet box.|Citește semnalul mobil dintr-o pagină salvată de la routerul de internet.
+command:net compare|Downloads the same file over each connection to see which is faster.|Descarcă același fișier pe fiecare legătură ca să vezi care e mai rapidă.
+command:net kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:net risk|Says what a wrong password on your router would cost, before you try.|Spune ce se întâmplă dacă greșești parola routerului, înainte să încerci.
+command:net router|Says what your router is, without logging in or changing anything.|Spune ce router ai, fără să intre în el și fără să schimbe ceva.
+command:office create|Makes a new Word, Excel or PowerPoint file.|Face un fișier nou Word, Excel sau PowerPoint.
+command:office render|Draws the pages of an Office file as pictures, so you can look at them.|Face imagini din paginile unui fișier Office, ca să le poți privi.
+command:ownership|Takes control of a Windows file or folder that refuses you.|Preia controlul unui fișier sau folder din Windows care nu te lasă.
+command:ownership install-explorer|Adds the take-control choice to the Windows right-click menu.|Adaugă alegerea de preluare a controlului în meniul de clic dreapta.
+command:power|Looks for why the computer shut down or went to sleep.|Caută de ce s-a închis sau a adormit calculatorul.
+command:privacy|Looks for passwords and personal details before you publish something.|Caută parole și date personale înainte să publici ceva.
+command:privacy install-hook|Makes every project check for personal details by itself before sending.|Face ca un proiect să caute singur date personale înainte de trimitere.
+command:privacy push-check|Checks the changes about to be sent online for personal details.|Verifică modificările care urmează să fie trimise online să nu aibă date personale.
+command:scratch bench|Measures how fast temporary test files can be deleted.|Măsoară cât de repede se șterg fișierele temporare de probă.
+command:scratch clean|Deletes temporary test folders that you made.|Șterge folderele temporare de probă pe care le-ai făcut.
+command:scratch doctor|Checks that the folder for temporary files is set up correctly.|Verifică dacă folderul pentru fișiere temporare e pregătit corect.
+command:scratch new|Makes a new folder for temporary files and shows where it is.|Face un folder nou pentru fișiere temporare și arată unde este.
+command:scratch owner-script|Writes a script that asks Windows not to scan the temporary folder.|Scrie un script care cere Windows să nu mai scaneze folderul temporar.
+command:scratch report|Shows the temporary folders, how big and how old they are.|Arată folderele temporare, cât de mari și de vechi sunt.
+command:telemetry machine|Checks whether tools on this computer still send usage data out.|Verifică dacă uneltele de pe acest calculator mai trimit date despre folosire.
+command:telemetry scan|Looks in a project for code that sends usage data out.|Caută într-un proiect codul care trimite date despre folosire.
+command:thermal|Shows and controls how hot the processor gets.|Arată și controlează cât de tare se încinge procesorul.
+command:thermal autostart|Turns on or off starting the temperature watch when you log in.|Pornește sau oprește supravegherea temperaturii la deschiderea calculatorului.
+command:thermal journal|Writes the processor temperature to disk, so a crash leaves a record.|Scrie temperatura procesorului pe disc, ca o cădere să lase urme.
+command:thermal log|Records the processor temperature over time.|Înregistrează temperatura procesorului în timp.
+command:thermal prove|Checks that the temperature sensor really reacts when the processor works.|Verifică dacă senzorul chiar reacționează când procesorul muncește.
+command:thermal status|Shows the processor temperature and the cooling mode now.|Arată temperatura procesorului și modul de răcire de acum.
+command:thermal watch|Watches the temperature and slows the processor before it gets too hot.|Urmărește temperatura și încetinește procesorul înainte să se încingă prea tare.
+command:trashmenu|Adds a move-to-trash choice to the Windows 11 right-click menu.|Adaugă în meniul de clic dreapta din Windows 11 o alegere de mutat la gunoi.
+command:trashmenu build|Makes the package for the right-click menu choice.|Construiește pachetul pentru alegerea din meniul de clic dreapta.
+command:trashmenu install-admin|Tells Windows to trust the menu package, it needs an administrator.|Spune Windows să aibă încredere în pachetul de meniu, cere administrator.
+command:trashmenu recycle-dir|Shows what is in a folder, asks once, then moves it to the Recycle Bin.|Arată ce e într-un folder, întreabă o dată, apoi îl mută în Coșul de reciclare.
+command:trashmenu register|Adds the menu choice for your Windows account.|Adaugă alegerea în meniu pentru contul tău de Windows.
+command:trashmenu status|Says whether the menu choice is installed.|Spune dacă alegerea din meniu este instalată.
+command:web|Reads web pages with a hidden browser when the simple way is refused.|Citește pagini web cu un browser ascuns când calea simplă e refuzată.
+command:wifi calibrate|Works out how signal strength changes with distance from your measurements.|Calculează cum scade semnalul cu distanța, din măsurătorile tale.
+command:wifi devices|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wifi gui|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:wifi help|Explains the Wi-Fi checks.|Explică verificările pentru Wi-Fi.
+command:wifi rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:wifi watch|Follows one Wi-Fi network and shows how its signal changes.|Urmărește o rețea Wi-Fi și arată cum i se schimbă semnalul.
+command:win11|Changes Windows 11 settings, each with a check and an undo.|Schimbă setări din Windows 11, fiecare cu verificare și anulare.
+command:win11 run|Runs one Windows 11 change, or only shows what is on now.|Rulează o schimbare în Windows 11 sau doar arată ce e activ acum.
+command:win11 run app-debloat|Removes apps that came with Windows.|Scoate aplicațiile venite odată cu Windows.
+command:win11 run copilot|Turns Copilot off.|Oprește Copilot.
+command:win11 run onedrive|Blocks OneDrive on this computer.|Blochează OneDrive pe acest calculator.
+command:win11 run recommendations|Turns off tips and suggestions in the Start menu.|Oprește sfaturile și sugestiile din meniul Start.
+command:win11 run services|Turns off Windows background services you do not need.|Oprește servicii din fundal ale Windows de care nu ai nevoie.
+command:win11 run text-input-guard|Adds a guard that ends the stuck on-screen keyboard program.|Adaugă un paznic care închide programul blocat al tastaturii de pe ecran.
+command:win11 run update-deferral|Delays big Windows updates for some months, safety updates still come.|Amână actualizările mari ale Windows câteva luni, cele de siguranță vin.
+command:win11 run update-distribution|Stops Windows Update sharing downloads with other computers.|Oprește Windows Update să dea descărcările altor calculatoare.
+command:win11 run visual-effects|Turns off Windows animations and see-through effects.|Oprește animațiile și efectele transparente din Windows.
+command:win11 run xbox-services|Turns off the Xbox programs that run in the background.|Oprește programele Xbox care merg în fundal.
