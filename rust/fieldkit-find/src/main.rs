@@ -1,4 +1,4 @@
-use fieldkit_find::{open_file, prepare_file, Index, Record};
+use fieldkit_find::{open_files, prepare_file, Index, Record};
 use std::env;
 use std::io::{self, BufRead, Read, Write};
 use std::path::PathBuf;
@@ -340,12 +340,22 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             _ => remember = Some(PathBuf::from(value)),
         }
     }
+    // Further parts or layers of the list, only those this caller names: nothing else is looked for.
+    let mut layers = Vec::new();
+    while args.next_if(|a| a == "--layer").is_some() {
+        layers.push(PathBuf::from(args.next().ok_or("--layer needs a file")?));
+    }
     // Fieldkit asks for this when the list has changed: the next searches then read no list at all.
     if args.next_if(|a| a == "--prepare").is_some() {
-        prepare_file(&snapshot)?;
+        for list in std::iter::once(&snapshot).chain(&layers) {
+            prepare_file(list)?;
+        }
         return Ok(());
     }
-    let mut index = open_file(&snapshot)?;
+    let (mut index, left) = open_files(&snapshot, &layers)?;
+    for path in left {
+        eprintln!("Find with Fieldkit: this part of the list was left out: {}", path.display());
+    }
     index.speak(&language);
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();
@@ -359,6 +369,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let page = command(python)
                     .args(["-m", "fieldkit", "find", "--read", &record.id, code])
                     .env("PYTHONIOENCODING", "utf-8")
+                    // The page is shown to a person on these screens: in plain words.
+                    .env("FIELDKIT_PLAIN_PAGE", "1")
                     .stdin(Stdio::null())
                     .output();
                 page.is_ok_and(|page| page.status.success() && io::stdout().write_all(&page.stdout).is_ok())

@@ -12,7 +12,7 @@ mod store;
 mod wasm;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use files::{open_file, prepare_file};
+pub use files::{open_file, open_files, prepare_file};
 pub use image::{prepare, Owned, Stamp};
 pub use store::Bytes;
 use store::{Posting, Records, Words};
@@ -30,6 +30,8 @@ const LIMIT: usize = 3;
 const RARE: usize = 24;
 /// The longest message `offer` reads: a pasted log is not a request.
 const MAX_MESSAGE: usize = 4096;
+/// Words in the names of a few things that people say about anything: never the reason to offer one.
+const NEVER_ENOUGH: &[&str] = &["all"];
 
 #[derive(Debug)]
 pub struct Record {
@@ -437,6 +439,58 @@ impl Index {
         }
     }
 
+    /// Several lists as one: a part of a list, or what only some callers may see. What is not given here is not
+    /// opened, so it takes no part in ranking, correction or completion. The screens and the shelves are the first
+    /// list's. A list that repeats a thing of an earlier one is refused whole, and named by its place.
+    pub fn join(parts: Vec<Index>) -> (Option<Index>, Vec<usize>) {
+        let mut kept: Vec<Index> = Vec::new();
+        let mut refused = Vec::new();
+        for (place, part) in parts.into_iter().enumerate() {
+            let repeats = (0..part.records.len()).any(|at| {
+                let id = std::str::from_utf8(part.records.id(at)).unwrap_or_default();
+                kept.iter().any(|earlier| earlier.records.position(id).is_some())
+            });
+            if repeats {
+                refused.push(place);
+            } else {
+                kept.push(part);
+            }
+        }
+        if kept.len() < 2 {
+            return (kept.pop(), refused);
+        }
+        let mut kept = kept.into_iter();
+        let mut first = kept.next().expect("two or more");
+        let mut records = Vec::new();
+        let mut words: Vec<Vec<(u32, Words)>> = Vec::new();
+        for layer in &mut first.layers {
+            words.push(vec![(0, std::mem::take(&mut layer.words))]);
+        }
+        let mut base = first.records.len();
+        records.push((0, std::mem::replace(&mut first.records, Records::Many(Vec::new()))));
+        for mut part in kept {
+            let codes: Vec<_> = part.languages.iter().map(|l| l.code.clone()).collect();
+            for (at, layer) in part.layers.iter_mut().enumerate() {
+                // English is the first of both; another language is matched by its code.
+                let place = match at.checked_sub(1) {
+                    None => Some(0),
+                    Some(at) => first.languages.iter().position(|l| l.code == codes[at]).map(|found| found + 1),
+                };
+                if let Some(place) = place {
+                    words[place].push((base as u32, std::mem::take(&mut layer.words)));
+                }
+            }
+            let things = part.records.len();
+            records.push((base, part.records));
+            base += things;
+        }
+        for (layer, parts) in first.layers.iter_mut().zip(words) {
+            layer.words = Words::Many(parts);
+        }
+        first.records = Records::Many(records);
+        (Some(first), refused)
+    }
+
     pub fn get(&self, id: &str) -> Option<&Record> {
         self.records.position(id).map(|at| self.records.record(at))
     }
@@ -573,7 +627,9 @@ impl Index {
             for record in search.hits {
                 let names = std::iter::once(&record.name).chain(&record.aliases);
                 let named: BTreeSet<_> = names.flat_map(|name| tokens(name)).collect();
-                let rare = said.intersection(&named).any(|word| view.named(word, None) <= RARE);
+                let rare = said
+                    .intersection(&named)
+                    .any(|word| !NEVER_ENOUGH.contains(&word.as_str()) && view.named(word, None) <= RARE);
                 if rare && found.len() < LIMIT && !found.iter().any(|r| r.id == record.id) {
                     found.push(record);
                 }
@@ -609,9 +665,9 @@ impl<'a> View<'a> {
         let mut lists = self.layers().filter_map(|layer| layer.words.get(word));
         match (lists.next(), lists.next()) {
             (None, _) => Cow::Borrowed(&[]),
-            (Some(one), None) => Cow::Borrowed(one),
+            (Some(one), None) => one,
             (Some(one), Some(other)) => {
-                let mut all = [one, other].concat();
+                let mut all = [one.as_ref(), other.as_ref()].concat();
                 all.sort_unstable_by_key(|hit| (hit.id, Reverse(hit.weight)));
                 all.dedup_by_key(|hit| hit.id);
                 Cow::Owned(all)
@@ -689,8 +745,10 @@ impl<'a> View<'a> {
             }
         }
         let phrase = key(query);
-        for &id in self.layers().flat_map(|layer| layer.words.exact(&phrase)) {
-            note(id as usize, 1, 0, 0);
+        for layer in self.layers() {
+            for &id in layer.words.exact(&phrase).iter() {
+                note(id as usize, 1, 0, 0);
+            }
         }
         touched.retain(|id| kind.is_none_or(|k| k == self.records.kind(*id)));
         let best = touched.iter().map(|id| scores[*id]).max().unwrap_or_default();
@@ -914,6 +972,8 @@ tool:thermal-monitor\ttool\tthermal-monitor\tTemperatures\tmy computer gets too 
         // A word in many names, or only in a summary, points at nothing.
         assert!(!index.search("write", None).hits.is_empty() && ids("write").is_empty());
         assert!(!index.search("temperatures", None).hits.is_empty() && ids("temperatures").is_empty());
+        let all = Index::open("FIELDKIT-FIND\t1\ncommand:check all\tcommand\tcheck all\t\t\tx\n").unwrap();
+        assert!(!all.search("thanks, that is all", None).hits.is_empty() && all.offer("thanks, that is all").is_empty());
         assert!(ids(&"fan test\n".repeat(MAX_MESSAGE)).is_empty());
         assert_eq!(ids("fan test? fan test?"), ["tool:fan-test"]);
     }
@@ -1046,6 +1106,65 @@ tool:wifi\ttool\twifi\tx\tthe wifi is slow\tx\tca=no hi ha so",
             let mut ready = prepared(list, (7, 7)).unwrap();
             assert_eq!(answers(&mut text), answers(&mut ready));
         }
+    }
+
+    /// The things of a list shared out over three lists, each with the languages and the shelves.
+    fn shared_out(list: &str) -> Vec<String> {
+        let mut parts = vec![String::new(); 3];
+        let mut things = 0;
+        for line in list.lines() {
+            let shelf = line.starts_with("FIELDKIT-FIND") || line.starts_with("lang:") || line.starts_with("topic:");
+            for (at, part) in parts.iter_mut().enumerate() {
+                if shelf || things % 3 == at {
+                    part.push_str(line);
+                    part.push('\n');
+                }
+            }
+            things += usize::from(!shelf);
+        }
+        parts.retain(|part| Index::open(part).is_ok());
+        parts
+    }
+
+    #[test]
+    fn a_list_in_parts_answers_exactly_as_the_whole_one() {
+        for list in [LIST, SPOKEN] {
+            let parts = shared_out(list);
+            assert!(parts.len() > 1);
+            // One part from its index, the others from their text.
+            let opened = parts.iter().enumerate().map(|(at, part)| match at {
+                1 => prepared(part, (7, 7)).unwrap(),
+                _ => Index::open(part).unwrap(),
+            });
+            let (joined, refused) = Index::join(opened.collect());
+            assert!(refused.is_empty());
+            assert_eq!(answers(&mut Index::open(list).unwrap()), answers(&mut joined.unwrap()));
+        }
+    }
+
+    #[test]
+    fn what_a_caller_did_not_open_is_never_found_completed_or_offered() {
+        let public = "FIELDKIT-FIND\t2\ntool:fan\ttool\tfan\tTry the fan\tfan\tx\n";
+        let private = "FIELDKIT-FIND\t2\ntool:zebra\ttool\tzebra\tStripes\tfeed the zebra\tx\n";
+        let (alone, _) = Index::join(vec![Index::open(public).unwrap()]);
+        let alone = alone.unwrap();
+        assert!(alone.get("tool:zebra").is_none() && alone.complete("zeb").is_empty());
+        for query in ["zebra", "zebar", "feed the zebra", "tool:zebra", "stripes"] {
+            let found = alone.search(query, None);
+            assert!(found.hits.is_empty() && found.correction.is_none() && alone.offer(query).is_empty(), "{query}");
+        }
+        let (both, _) = Index::join(vec![Index::open(public).unwrap(), Index::open(private).unwrap()]);
+        let both = both.unwrap();
+        assert_eq!(both.search("zebar", None).hits[0].id, "tool:zebra");
+        assert_eq!((both.complete("zeb"), both.offer("feed the zebra").len()), (vec!["zebra"], 1));
+    }
+
+    #[test]
+    fn a_part_that_repeats_a_thing_is_refused() {
+        let again = "FIELDKIT-FIND\t2\ntool:fan-test\ttool\tother\tx\tzebra\tx\n";
+        let (joined, refused) = Index::join(vec![Index::open(LIST).unwrap(), Index::open(again).unwrap()]);
+        assert_eq!(refused, [1]);
+        assert!(joined.unwrap().search("zebra", None).hits.is_empty());
     }
 
     #[test]

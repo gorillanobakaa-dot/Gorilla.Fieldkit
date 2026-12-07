@@ -70,7 +70,8 @@ def test_install_puts_the_build_where_every_checkout_looks(monkeypatch, tmp_path
     assert len(list(target.parent.iterdir())) == 2
 
 
-def test_a_page_says_what_to_type_what_it_needs_and_what_it_changes(capsys):
+def test_a_page_says_what_to_type_what_it_needs_and_what_it_changes(capsys, monkeypatch):
+    monkeypatch.delenv("FIELDKIT_PLAIN_PAGE", raising=False)
     said = finder.page({"id": "x", "title": "Does x", "entry": ["python", "-m", "fieldkit", "x", "--json"], "safety": "read-only",
                         "inputs": [{"name": "path", "required": True, "help": "the folder"},
                                    {"name": "deep", "flag": "--deep", "help": "look deeper"}]})
@@ -78,6 +79,8 @@ def test_a_page_says_what_to_type_what_it_needs_and_what_it_changes(capsys):
     assert said.endswith("It only reads.")
     assert finder.page({"id": "y"}).endswith("It can change things on this computer.")
     assert finder.read("tool:models-menu") == 0 and "Type:  fieldkit models menu" in capsys.readouterr().out
+    assert finder.read("tool:hog") == 0 and "Type:" in capsys.readouterr().out         # a model needs the command
+    monkeypatch.setenv("FIELDKIT_PLAIN_PAGE", "1")                                    # the screens of a person do not
     assert finder.read("tool:hog") == 0 and "Type:" not in capsys.readouterr().out     # Fieldkit answers it itself
 
 
@@ -376,17 +379,22 @@ def test_the_plain_wifi_check_says_what_it_sees_and_changes_nothing(capsys):
 def test_on_windows_the_wifi_row_is_offered_and_its_page_gives_no_command(monkeypatch):
     from fieldkit.desk import finder, findstart
     monkeypatch.setattr(findstart, "system", lambda: "windows")
+    monkeypatch.setenv("FIELDKIT_PLAIN_PAGE", "1")
     assert findstart.starts()["wifi-doctor"]["windows"] == "wifi"
     said = finder.page({"id": "wifi-doctor", "entry": ["fieldkit", "wifi", "doctor"], "platforms": ["plan9"]})
     assert "It only reads." in said and "Type:" not in said, said
 
 
-def test_a_tool_fieldkit_answers_itself_shows_no_command_to_type():
+def test_a_tool_fieldkit_answers_itself_shows_no_command_to_type(monkeypatch):
     from fieldkit.desk import finder
+    monkeypatch.setenv("FIELDKIT_PLAIN_PAGE", "1")
     card = {"id": "thermal-monitor", "entry": ["fieldkit", "thermal", "monitor"], "safety": "changes",
             "inputs": [{"name": "until_pid", "flag": "--until-pid", "help": "stop when this process ends"}]}
     said = finder.page(card)
     assert "It only reads." in said and "Type:" not in said and "until-pid" not in said, said
+    monkeypatch.delenv("FIELDKIT_PLAIN_PAGE")                    # asked by a model or a script: the command and the effect
+    full = finder.page(card)
+    assert "Type:  fieldkit thermal monitor" in full and full.endswith("It can change things on this computer."), full
 
 
 
@@ -407,3 +415,10 @@ def test_the_index_is_built_only_when_the_list_is_newer_than_it(tmp_path, monkey
     os.utime(index, (0, 0))                                      # the list is newer than its index again
     finder.prepared(listed, tmp_path / "exe")
     assert len(asked) == 2
+
+
+def test_a_hint_for_a_model_never_has_an_empty_line_about_the_thing():
+    rows = {"command:x": ("command:x", "command", "x", "", [], "fieldkit x", {"does.en": ["Does x."]}),
+            "command:y": ("command:y", "command", "y", "Has one", [], "fieldkit y", {"does.en": ["Other."]})}
+    kept = finder.carried(rows, {"tools": []})
+    assert [kept[key][3] for key in ("command:x", "command:y")] == ["Does x.", "Has one"]
