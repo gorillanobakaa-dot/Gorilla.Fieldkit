@@ -65,7 +65,9 @@ def find(words, cat, limit=8):
         score = sum(3 * (t in name.lower()) + (t in desc.lower()) for t in terms)
         if score:
             scored.append((-score, name, desc))
-    return [(n, d) for _, n, d in sorted(scored)[:limit]]
+    from ..desk import finder              # the one search first, then every skill that has the words
+    first = [x[6:] for x in finder.search(words, "skill") or [] if x[6:] in cat]
+    return ([(n, cat[n][1]) for n in first] + [(n, d) for _, n, d in sorted(scored) if n not in first])[:limit]
 
 
 def recent(minutes, home=None, now=None):

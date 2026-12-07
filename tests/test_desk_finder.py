@@ -62,10 +62,12 @@ def test_install_puts_the_build_where_every_checkout_looks(monkeypatch, tmp_path
     built.parent.mkdir(parents=True)
     built.write_bytes(b"new")
     monkeypatch.setattr(finder.findlist, "ROOT", tmp_path / "repo")
+    monkeypatch.setattr(finder.findlist, "fresh", lambda out: out.write_text("list", encoding="utf-8"))
     monkeypatch.setattr(finder, "home", lambda: tmp_path / "home")
     monkeypatch.setattr(finder.Path, "home", lambda: tmp_path / "home")
     target = finder.Path(finder.install()["installed"])
-    assert target.read_bytes() == b"new" and [p.name for p in target.parent.iterdir()] == [finder.EXE]
+    assert target.read_bytes() == b"new" and target.with_name("fieldkit-find.tsv").is_file()
+    assert len(list(target.parent.iterdir())) == 2
 
 
 def test_a_page_says_what_to_type_what_it_needs_and_what_it_changes(capsys):
@@ -88,13 +90,31 @@ def test_reading_never_starts_what_was_found(monkeypatch, capsys):
     assert [c[1:] for c in started] == [["-m", "fieldkit", "size", "find", "--help"]]
 
 
-def test_tools_find_asks_the_one_search_when_nothing_matches(monkeypatch, capsys):
-    from fieldkit import cli
-    monkeypatch.setattr(finder, "search", lambda words: ["command:x", "tool:lmstudio-log"])
+def test_every_other_search_puts_the_one_search_first(monkeypatch, capsys):
+    from fieldkit import agent, cli
+    from fieldkit.skills import ondemand
+    cat = {"b-skill": (None, "zebra"), "a-skill": (None, "x")}
+    asked = []
+    found = {"tool": ["tool:lmstudio-log", "tool:no-such"], "skill": ["skill:a-skill", "skill:no-such"]}
+    monkeypatch.setattr(finder, "search", lambda words, kind=None: asked.append(kind) or found[kind])
     assert cli.main(["tools", "find", "lmstudoi"]) == 0
     assert "NEXT: fieldkit cards show lmstudio-log" in capsys.readouterr().out
-    monkeypatch.setattr(finder, "search", lambda words: None)
+    assert agent.discover("is this docx safe to send", include_drafts=True)[0]["tool"] == "lmstudio-log"
+    assert [n for n, _ in ondemand.find(["zebra"], cat)] == ["a-skill", "b-skill"]
+    assert asked == ["tool", "tool", "skill"]
+    monkeypatch.setattr(finder, "search", lambda words, kind=None: None)          # not built here
     assert cli.main(["tools", "find", "lmstudoi"]) == 3
+    assert agent.discover("is this docx safe to send", include_drafts=True)[0]["tool"] != "lmstudio-log"
+    assert [n for n, _ in ondemand.find(["zebra"], cat)] == ["b-skill"]
+
+
+def test_a_search_program_that_hangs_is_no_answer(monkeypatch, tmp_path):
+    def hangs(cmd, **kw):
+        raise finder.subprocess.TimeoutExpired(cmd, 15)
+    monkeypatch.setattr(finder, "find_binary", lambda: tmp_path / "f")
+    monkeypatch.setattr(finder.findlist, "fresh", lambda out: tmp_path / "l.tsv")
+    monkeypatch.setattr(finder.fkproc, "run", hangs)
+    assert finder.search(["x"], "tool") is None
 
 
 def test_not_built_says_how_to_build(monkeypatch, capsys):

@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -88,7 +89,17 @@ def install(ctx=None) -> dict:
     new = folder / (EXE + ".fieldkit-new")
     shutil.copy2(built, new)
     os.replace(new, folder / EXE)
+    findlist.fresh(folder / "fieldkit-find.tsv")                  # the program opened on its own, without Python, reads this
     return {"ok": True, "installed": str(folder / EXE)}
+
+def speed(ctx=None, src: str = "") -> dict:
+    """Time the searches inside one program on this computer's list, and on 8 and 40 copies of it."""
+    r = fkproc.run(["cargo", "run", "--release", "--offline", "--locked", "-q", "--example", "speed", "--", str(snapshot()), "8", "40"],
+                   cwd=Path(src or findlist.ROOT) / "rust" / "fieldkit-find", capture_output=True, text=True, encoding="utf-8",
+                   timeout=900)
+    print(r.stdout or r.stderr)
+    return {"ok": r.returncode == 0, "detail": (r.stdout or r.stderr).strip()[-600:]}
+
 
 def carried(records: dict, catalogue: dict) -> dict:
     """What Gorilla OpenCode may point a model at: a tool only when the catalogue has it (reviewed), and nothing of the
@@ -113,13 +124,18 @@ def carry(ctx=None, opencode: str = "") -> dict:
     return {"ok": True, "detail": f"{folder}: find.wasm, find.tsv, catalogue.json ({catalogue['fieldkit_commit']})"}
 
 
-def search(words: list[str]) -> list[str] | None:
-    """The IDs found for `words`, best first; None when the program is not built here."""
+def search(words: list[str], kind: str | None = None) -> list[str] | None:
+    """The IDs found for `words`, best first, of one kind ("tool", "skill") or of all; None when the program is not
+    built here or does not answer, and the caller's own search answers alone."""
     exe = find_binary()
     if exe is None:
         return None
-    r = fkproc.run([str(exe), "--snapshot", str(snapshot()), "--compact", *words], capture_output=True, text=True,
-                   encoding="utf-8", timeout=15)
+    only = ["--kind", kind] if kind else []
+    try:
+        r = fkproc.run([str(exe), "--snapshot", str(snapshot()), *only, "--compact", *words], capture_output=True,
+                       text=True, encoding="utf-8", timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
     return [x["id"] for x in json.loads(r.stdout)["results"]] if r.returncode == 0 else None
 
 def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:

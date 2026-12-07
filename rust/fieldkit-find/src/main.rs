@@ -202,6 +202,19 @@ fn guided(index: &mut Index, input: &mut impl BufRead, output: &mut impl Write, 
     Ok(())
 }
 
+/// A program whose output this one reads: no console window of its own on Windows.
+fn command(program: &str) -> Command {
+    #[allow(unused_mut)]
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1).peekable();
     if matches!(args.peek().map(String::as_str), Some("--help" | "-h")) {
@@ -222,14 +235,20 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         None
     };
     // The language of the screens, and the file that remembers another choice.
-    let mut language = String::new();
+    // Opened on its own, without Fieldkit, it looks at what the system says.
+    let mut language = ["FIELDKIT_LANG", "LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|name| env::var(name).ok())
+        .find(|value| !value.is_empty())
+        .unwrap_or_default();
     let mut remember = None;
-    while let Some(option) = args.next_if(|a| a == "--lang" || a == "--lang-file") {
-        let value = args.next().ok_or("--lang and --lang-file need a value")?;
-        if option == "--lang" {
-            language = value;
-        } else {
-            remember = Some(PathBuf::from(value));
+    let mut kind = None;
+    while let Some(option) = args.next_if(|a| a == "--lang" || a == "--lang-file" || a == "--kind") {
+        let value = args.next().ok_or("--lang, --lang-file and --kind need a value")?;
+        match option.as_str() {
+            "--lang" => language = value,
+            "--kind" => kind = Some(value),
+            _ => remember = Some(PathBuf::from(value)),
         }
     }
     let file = File::open(snapshot)
@@ -245,11 +264,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let read = |record: &Record, code: &str| {
                 // Always this one command, with an ID from the list: what was found is never started from here.
                 let Some(python) = &python else { return false };
-                Command::new(python)
+                let page = command(python)
                     .args(["-m", "fieldkit", "find", "--read", &record.id, code])
+                    .env("PYTHONIOENCODING", "utf-8")
                     .stdin(Stdio::null())
-                    .status()
-                    .is_ok_and(|status| status.success())
+                    .output();
+                page.is_ok_and(|page| page.status.success() && io::stdout().write_all(&page.stdout).is_ok())
             };
             let keep = |code: &str| {
                 if let Some(path) = &remember {
@@ -261,7 +281,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some("--words") => {
             let query = args.collect::<Vec<_>>().join(" ");
-            let found = index.search(&query, None);
+            let found = index.search(&query, kind.as_deref());
             if let Some(correction) = &found.correction {
                 writeln!(output, "{}", fill(index.say("maybe"), &query, correction))?;
             }
@@ -280,7 +300,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             output,
             "{}",
             index
-                .search(&args.collect::<Vec<_>>().join(" "), None)
+                .search(&args.collect::<Vec<_>>().join(" "), kind.as_deref())
                 .compact_json()
         )?,
         // For the shells: what the last word may become, one per line.
@@ -302,7 +322,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some("--stdio") if args.next().is_none() => {
             while let Some(query) = line(&mut input)? {
-                writeln!(output, "{}", index.search(&query, None).compact_json())?;
+                writeln!(output, "{}", index.search(&query, kind.as_deref()).compact_json())?;
                 output.flush()?;
             }
         }
