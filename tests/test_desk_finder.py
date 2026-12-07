@@ -62,10 +62,12 @@ def test_install_puts_the_build_where_every_checkout_looks(monkeypatch, tmp_path
     built.parent.mkdir(parents=True)
     built.write_bytes(b"new")
     monkeypatch.setattr(finder.findlist, "ROOT", tmp_path / "repo")
+    monkeypatch.setattr(finder.findlist, "fresh", lambda out: out.write_text("list", encoding="utf-8"))
     monkeypatch.setattr(finder, "home", lambda: tmp_path / "home")
     monkeypatch.setattr(finder.Path, "home", lambda: tmp_path / "home")
     target = finder.Path(finder.install()["installed"])
-    assert target.read_bytes() == b"new" and [p.name for p in target.parent.iterdir()] == [finder.EXE]
+    assert target.read_bytes() == b"new" and target.with_name("fieldkit-find.tsv").is_file()
+    assert len(list(target.parent.iterdir())) == 2
 
 
 def test_a_page_says_what_to_type_what_it_needs_and_what_it_changes(capsys):

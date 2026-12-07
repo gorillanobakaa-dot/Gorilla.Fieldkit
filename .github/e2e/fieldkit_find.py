@@ -78,8 +78,9 @@ for code, words, want in (
     assert "fieldkit cards show hog" in back and "What do you want to do?" not in back, back
 os.environ["FIELDKIT_LANG"] = "en"
 assert "computer" in finder.complete(["comp"]), finder.complete(["comp"])
-# The other searches give the same first answer.
-for command, want in ((["tools", "find", "fna"], "thermal-monitor"), (["agent", "discover", "fna"], "thermal-monitor"),
+# The other searches give the same first answer. `agent discover` offers only what runs on this system.
+hot = "power-investigate" if sys.platform == "darwin" else "thermal-monitor"
+for command, want in ((["tools", "find", "fna"], "thermal-monitor"), (["agent", "discover", "fna"], hot),
                       (["skills", "find", "what", "was", "done", "and", "what", "is", "left"], "fieldkit-sitrep")):
     r = subprocess.run([sys.executable, "-m", "fieldkit", *command], capture_output=True, text=True, encoding="utf-8", timeout=120)
     assert want in r.stdout, (command, r.stdout, r.stderr)

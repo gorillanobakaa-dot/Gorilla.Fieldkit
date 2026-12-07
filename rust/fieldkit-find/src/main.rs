@@ -202,6 +202,19 @@ fn guided(index: &mut Index, input: &mut impl BufRead, output: &mut impl Write, 
     Ok(())
 }
 
+/// A program whose output this one reads: no console window of its own on Windows.
+fn command(program: &str) -> Command {
+    #[allow(unused_mut)]
+    let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
+}
+
 fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1).peekable();
     if matches!(args.peek().map(String::as_str), Some("--help" | "-h")) {
@@ -251,11 +264,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let read = |record: &Record, code: &str| {
                 // Always this one command, with an ID from the list: what was found is never started from here.
                 let Some(python) = &python else { return false };
-                Command::new(python)
+                let page = command(python)
                     .args(["-m", "fieldkit", "find", "--read", &record.id, code])
+                    .env("PYTHONIOENCODING", "utf-8")
                     .stdin(Stdio::null())
-                    .status()
-                    .is_ok_and(|status| status.success())
+                    .output();
+                page.is_ok_and(|page| page.status.success() && io::stdout().write_all(&page.stdout).is_ok())
             };
             let keep = |code: &str| {
                 if let Some(path) = &remember {
