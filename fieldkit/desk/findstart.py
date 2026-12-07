@@ -175,6 +175,8 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
             return {"heat": heat, "busy": busy}[how["answer"]](say)
         card = dict(agent._find_card(name))
         card["entry"] = [part for part in card["entry"] if part != "--json"]        # for a person, not for a program
+        if how.get("entry"):                                 # one of the tool's commands, with its text for a person
+            card["entry"] = [card["entry"][0], *how["entry"]]
         if how.get("looks"):                                 # with these inputs it only reads (goals.yaml says why)
             card["safety"] = "read-only"
         if card.get("safety") != "read-only" and (card.get("modes") or {}).get("preview"):

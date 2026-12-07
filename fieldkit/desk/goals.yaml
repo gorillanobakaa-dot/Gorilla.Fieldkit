@@ -17,6 +17,7 @@ goals:
   wifi-doctor: [my internet is slow, network is very slow, my network is slow, reteaua merge greu, retea lenta, wifi keeps dropping, wifi merge prost, the wifi does not work, no internet, I cannot get online, the wifi keeps disconnecting, my wifi is broken, wifi internet connection drops disconnects offline]
   image-ocr: [read the text in a picture, text from a screenshot, text din poza]
   privacy-scan: [check for passwords before publishing, is anything personal in here, scan a repository for secrets]
+  gorilla-audit: [what is unfinished in this project, audit this folder, audit this project, what did I forget to finish, is my work saved and published, ce a ramas neterminat in proiect, verifica dosarul proiectului]
   sitrep: [where are we and what is left, status report, where are we, what happened, unde am ramas]
   ship: [work with github, put my work on github, lucrez cu github]
   "command:ship push": [send my branch to github, push my work, trimit pe github]
@@ -75,6 +76,7 @@ does:
   thermal-monitor: "Shows how hot the computer is and how fast the fan turns."
   power-investigate: "Looks for the reason the computer turned off or restarted by itself."
   wifi-doctor: "Checks the Wi-Fi connection and says what is wrong with it."
+  gorilla-audit: "Looks at a project folder and says what is unfinished or not saved elsewhere. It changes nothing in the project."
   laptop-sound: "Checks the sound of the laptop and helps when it is too low."
   gorilla-size-free: "Shows how much free space each disk has."
   update-check: "Shows which programs here are older than the newest version, and how to update them."
@@ -154,6 +156,7 @@ start:
   models-menu: {looks: true}
   triage: {ask: {log: file}}
   privacy-scan: {ask: {paths: folder}}
+  gorilla-audit: {ask: {command: folder}, entry: [-m, fieldkit, audit, audit], looks: true}
   peers-list: {}
   orchestrate-load: {}
   wifi-channels: {}

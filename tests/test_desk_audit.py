@@ -64,3 +64,18 @@ def test_the_documents_say_only_what_the_run_found(monkeypatch, tmp_path, capsys
                     "[(out / f'audit_session_{t}.md').write_text('x') for t in ('layman', 'developer')]\n", encoding="utf-8")
     assert auditdocs.main([str(run), "--out", str(out)], tmp_path / "ga") == 0
     assert "audit_session_layman.md" in capsys.readouterr().out
+
+
+def test_find_starts_the_audit_of_the_folder_a_person_names(monkeypatch, tmp_path):
+    from fieldkit import agent
+    from fieldkit.desk import findstart
+    seen = {}
+
+    def run(name, inputs, **kw):
+        seen.update(name=name, inputs=inputs, card=kw["cards"][0])
+        return {"ok": True, "output": "done"}
+
+    monkeypatch.setattr(agent, "run", run)
+    assert findstart.start("tool:gorilla-audit", ask=lambda *_: str(tmp_path), at_keyboard=lambda: True) == 0
+    assert seen["card"]["entry"][1:] == ["-m", "fieldkit", "audit", "audit"] and seen["card"]["safety"] == "read-only"
+    assert str(tmp_path) in str(seen["inputs"]["command"])
