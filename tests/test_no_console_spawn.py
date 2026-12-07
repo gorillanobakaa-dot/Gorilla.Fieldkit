@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from fieldkit import no_console
+from fieldkit import no_console, proc
 
 ROOT = Path(__file__).resolve().parent.parent
 scan_source = no_console.scan_python_source
@@ -120,6 +120,12 @@ def test_go_gate_catches_bare_exec_and_accepts_sysproc_helper(tmp_path):
     assert [n.split(" ")[0] for n in new] == ["win.go:mixed:exec.Command"]
 
 
+def test_an_elided_lifetime_hides_nothing():
+    """`'_` was read as the start of a character literal: the scan was blind for hundreds of lines after it."""
+    src = "impl Write for W<'_, T> {}\nfn later() { let c = '_'; Command::new(\"x\"); }\n"
+    assert "Command::new(" in no_console._strip_comments_and_strings(src, rust=True)
+
+
 def test_proc_flags(monkeypatch):
     monkeypatch.setattr(proc.sys, "platform", "win32")
     shells = ("cmd.exe", ["powershell", "-c", "x"], ["git", "status"], "tool.cmd")
@@ -172,7 +178,6 @@ def test_a_grandchild_shares_one_hidden_console():
 
 
 def test_proc_runs_a_child():
-    from fieldkit import proc
     r = proc.run([sys.executable, "-c", "print(7)"], capture_output=True, text=True)
     assert r.stdout.strip() == "7"
     assert proc.check_output([sys.executable, "-c", "print(8)"]).strip() == b"8"

@@ -21,6 +21,7 @@ def test_children_of_a_console_less_process_start_with_no_window(monkeypatch):
     seen = []
     monkeypatch.setattr(subprocess.Popen, "__init__", lambda self, *a, **kw: seen.append(kw.get("creationflags", 0)))
     monkeypatch.setattr(nowindow, "_installed", False)
+    monkeypatch.setattr(nowindow, "shared", False)       # no console to share (fieldkit.proc sets it when there is one)
     assert nowindow.install(force=True, platform="win32")
     for _ in range(20):
         subprocess.Popen(["git", "status"])

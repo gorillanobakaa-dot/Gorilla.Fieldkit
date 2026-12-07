@@ -31,8 +31,9 @@ Set-Content -Path '{screen}' -Value $text -Encoding UTF8
 def test_our_own_streams_with_a_console_open_are_not_detached(monkeypatch):
     monkeypatch.setattr(proc.sys, "platform", "win32")
     monkeypatch.setattr(proc, "_has_console", lambda: True)
+    monkeypatch.setattr(proc, "_shared_console", lambda: True)
     kw = {"stdout": sys.__stdout__, "stderr": sys.__stderr__}
-    assert "creationflags" not in proc._prepare(kw, (["python"],))
+    assert proc._prepare(kw, (["python"],)) == kw               # no flag, and the keyboard stays
 
     class Wrapped:                                           # what the pager puts in front of them
         def __init__(self, fd):
@@ -40,7 +41,8 @@ def test_our_own_streams_with_a_console_open_are_not_detached(monkeypatch):
     monkeypatch.setattr(proc.sys, "__stdout__", Wrapped(1))
     monkeypatch.setattr(proc.sys, "__stderr__", Wrapped(2))
     assert "creationflags" not in proc._prepare({"stdout": Wrapped(1), "stderr": Wrapped(2)}, (["python"],))
-    assert proc._prepare({"stdout": Wrapped(7), "stderr": Wrapped(2)}, (["python"],))["creationflags"]
+    other = proc._prepare({"stdout": Wrapped(7), "stderr": Wrapped(2)}, (["python"],))
+    assert other["stdin"] == proc.subprocess.DEVNULL and "creationflags" not in other
 
 
 def test_tab_is_a_menu_and_every_short_name_has_its_tooltip(capsys):

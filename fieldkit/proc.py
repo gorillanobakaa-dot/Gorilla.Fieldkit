@@ -11,7 +11,6 @@ unless `fieldkit/proc_allow.yaml` lists it with a reason. Audit the live machine
 """
 from __future__ import annotations
 
-import os
 import subprocess
 import sys
 import threading
