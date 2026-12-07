@@ -126,54 +126,65 @@ pub fn which_on_path(bin: &str) -> Option<PathBuf> {
 }
 
 #[cfg(windows)]
-const DETACHED_PROCESS: u32 = 0x0000_0008;
-#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-#[cfg(any(windows, test))]
-fn is_shell_or_script(program: &str) -> bool {
-    let name = program
-        .trim()
-        .trim_matches('"')
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    matches!(
-        name.as_str(),
-        "cmd" | "cmd.exe" | "powershell" | "powershell.exe" | "pwsh" | "pwsh.exe"
-    ) || name.ends_with(".bat")
-        || name.ends_with(".cmd")
-        || name.ends_with(".ps1")
-}
-
-#[cfg(any(windows, test))]
-fn is_scoop_shim(program: &str) -> bool {
-    let trimmed = program.trim().trim_matches('"');
-    if trimmed.is_empty() {
-        return false;
+/// The process that only holds the hidden console.
+#[cfg(windows)]
+mod holder {
+    pub(super) fn command() -> std::process::Command {
+        let mut cmd = std::process::Command::new("cmd.exe");
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(super::CREATE_NO_WINDOW);
+        }
+        cmd
     }
-    let resolved = if trimmed.contains('/') || trimmed.contains('\\') {
-        let p = Path::new(trimmed);
-        p.is_file().then(|| p.to_path_buf())
-    } else {
-        which_on_path(trimmed)
-    };
-    resolved.is_some_and(|p| p.with_extension("shim").is_file())
 }
 
-/// Start a child without allocating a Windows console window or conhost unless a shell/script/shim needs one.
+/// One console for this process and everything below it. A child of a process with no console gets a new one, which
+/// Windows Terminal shows as a window: 410 of them on 2026-12-07, from the tools of a Python started with none.
+/// Where there is none, a hidden one is made once (a `cmd` that ends when this process does) and shared.
+pub(crate) fn shared_console() -> bool {
+    #[cfg(windows)]
+    {
+        use std::process::{Child, Stdio};
+        use std::sync::OnceLock;
+        unsafe extern "system" {
+            fn GetConsoleCP() -> u32;
+            fn AttachConsole(process: u32) -> i32;
+        }
+        static HOLDER: OnceLock<Option<Child>> = OnceLock::new();
+        // SAFETY: both calls take and return plain numbers.
+        if unsafe { GetConsoleCP() } == 0 {
+            HOLDER.get_or_init(|| {
+                let mut holder = holder::command();
+                holder.args(["/d", "/q", "/k"]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
+                let child = holder.spawn().ok()?;
+                for _ in 0..400 {
+                    // SAFETY: as above.
+                    if unsafe { AttachConsole(child.id()) } != 0 {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(5));
+                }
+                Some(child)
+            });
+        }
+        // SAFETY: as above.
+        unsafe { GetConsoleCP() != 0 }
+    }
+    #[cfg(not(windows))]
+    true
+}
+
+/// Start a child that shares our console, so that no tool it starts in turn can open a window.
 pub fn command<S: AsRef<std::ffi::OsStr>>(program: S) -> std::process::Command {
     let mut cmd = std::process::Command::new(program.as_ref());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        let prog = program.as_ref().to_string_lossy();
-        cmd.creation_flags(if is_shell_or_script(&prog) || is_scoop_shim(&prog) {
-            CREATE_NO_WINDOW
-        } else {
-            DETACHED_PROCESS
-        });
+        cmd.creation_flags(if shared_console() { 0 } else { CREATE_NO_WINDOW });
     }
     cmd
 }
