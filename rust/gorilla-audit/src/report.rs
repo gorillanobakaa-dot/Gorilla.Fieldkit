@@ -30,6 +30,7 @@ fn step(rule: &str) -> &'static str {
         "missing-dependency" => "Bring back the folder, or correct the path.",
         "claimed-but-absent" => "Look for the work. If it is not there, take away the tick and do it.",
         "not-started" | "part-done" => "Do the work, or correct the name in the plan.",
+        "review-tool" => "Look at the line: a review tool names it, and it can be wrong.",
         _ => "Look at the evidence.",
     }
 }

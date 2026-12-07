@@ -28,6 +28,7 @@ mod redact;
 mod deps;
 mod help;
 mod host;
+mod adapter;
 
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
@@ -39,6 +40,8 @@ USAGE
                  (a, audit-folder)  the whole audit in 14 stages: files, repositories, GitHub, plans against the code,
                                    the checks of the commit, and one report with what to do first. Runs no tests.
                                    Stopped? `resume` continues. It writes only in its own state folder or --out
+                                   --review-tool code_review.py: stage 8 also gives a copy of the changed source
+                                   files to that toolkit (`fieldkit audit ... --review-tools` finds it)
   gorilla-audit status [RUN]     (st)              the runs kept here, or the stages of one
   gorilla-audit resume [RUN]     (continue)        go on with a run that was stopped
   gorilla-audit report [RUN]     (rep)             the report of a run; checks first that nobody changed it
@@ -117,6 +120,7 @@ struct Opts {
     offline: bool,
     fetch: bool,
     installed: Vec<PathBuf>,
+    review_tool: Option<PathBuf>,
     fresh: bool,
     finding: Option<String>,
     limit: Option<usize>,
@@ -543,6 +547,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--machine" => machine = true,
             "--dry-run" => pos.push("dry-run".into()),
             "--fetch" => o.fetch = true,
+            "--review-tool" => o.review_tool = Some(PathBuf::from(val("--review-tool")?)),
             "--fresh" => o.fresh = true,
             "--finding" => o.finding = Some(val("--finding")?),
             "--limit" => o.limit = Some(val("--limit")?.parse().map_err(|_| (2, "--limit needs a number".to_string()))?),

@@ -166,6 +166,25 @@ with tempfile.TemporaryDirectory() as d:
     found = [json.loads(x) for x in fk("evidence", str(run), "--limit", "99").stdout.splitlines()]
     assert len([f for f in found if f["rule"] == "stash"]) == 3, found
 
+    # P4: the review tool gets a copy of the changed source files only, and the repository is not touched.
+    tool = d / "code_review.py"
+    tool.write_text("import json, pathlib, sys\nfiles = sorted(p.name for p in pathlib.Path(sys.argv[1]).rglob('*') if p.is_file())\n"
+                    "print(json.dumps({'schema': 'code-review/agent/1', 'coverage': {'tools_completed': ['stand-in']},\n"
+                    "    'findings': [{'tool': 'stand-in', 'file': f, 'line': 1, 'severity': 'error', 'message': 'seen'} for f in files]}))\n",
+                    encoding="utf-8")
+    for name in ("code.py", "build.rs"):
+        (work / name).write_text("x = 1\n", encoding="utf-8")
+    git(work, "add", "code.py", "build.rs")
+    git(work, "commit", "-qm", "sources", "--", "code.py", "build.rs")
+    before = snapshot()
+    reviewed = d / "runs-reviewed"
+    r = fk("audit", str(plans), "--repo", str(work), "--offline", "--since", "2020-01-01", "--format", "json",
+           "--out", str(reviewed), "--review-tool", str(tool))
+    assert r.returncode == 3, r.stderr
+    seen = [json.loads(x) for x in fk("evidence", str(next(reviewed.iterdir())), "--limit", "99").stdout.splitlines()]
+    seen = [f["evidence"].rsplit("/", 1)[1] for f in seen if f["rule"] == "review-tool"]
+    assert seen == ["code.py:1"], seen
+    assert snapshot() == before and not list(reviewed.rglob("copy")), "the copy is removed, the repository untouched"
     # A remote that does not answer: nothing is called the same, local only or clean, and the audit says what it missed.
     git(work, "remote", "set-url", "origin", str(d / "gone.git"))
     repo, states = remote_rows()

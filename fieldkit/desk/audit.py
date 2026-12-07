@@ -37,9 +37,14 @@ def main(argv: list[str]) -> int:
         print("gorilla-audit is not built here.\nNEXT: python -m fieldkit emerge run gorilla-audit, "
               "then rust/gorilla-audit/target/release/gorilla-audit install (puts `ga` on PATH)", file=sys.stderr)
         return 1
+    if argv[:1] == ["docs"]:
+        from fieldkit.desk import auditdocs
+        return auditdocs.main(argv[1:], exe)
     sys.stdout.flush()
     # nowindow.prepare() starts children without a console: hand ours over so output and the typed yes reach it
-    command = [str(exe), *(a for a in argv if a != "--guard")]
+    command = [str(exe), *(a for a in argv if a not in ("--guard", "--review-tools"))]
+    if "--review-tools" in argv:      # the review toolkit Fieldkit carries; it reads a copy of the changed files
+        command += ["--review-tool", str(Path(__file__).resolve().parents[2] / "toolbox" / "code-review-toolkit" / "code_review.py")]
     if "--guard" in argv:             # heat and memory are the guard's work; the program only limits its own workers
         command = [sys.executable, "-m", "fieldkit", "guard", "--", *command]
     return fkproc.call(command, stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)

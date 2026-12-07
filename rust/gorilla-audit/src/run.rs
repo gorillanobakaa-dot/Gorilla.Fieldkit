@@ -38,6 +38,8 @@ pub struct Scope {
     pub start: u64,
     pub offline: bool,
     pub max_depth: usize,
+    /// A review toolkit that is given a copy of the changed source files; none without `--review-tool`.
+    pub review_tool: Option<PathBuf>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -234,8 +236,9 @@ impl Ctx<'_> {
 fn initialize(c: &Ctx) -> Out {
     let s = c.scope;
     let tool = |name: &str| crate::tool_version(name).map_or("null".into(), |v| js(&v));
+    let with_tool = s.review_tool.as_ref().map_or(String::new(), |t| format!(",\"review_tool\":{}", js(&disp(t))));
     Out::done(format!(
-        "{{\"schema\":\"gorilla-audit-run/1\",\"version\":{},\"path\":{},\"repos\":{},\"repos_under\":{},\"since\":{},\"first_day\":{},\"start\":{},\"offline\":{},\"max_depth\":{},\"host\":{{\"os\":{},\"arch\":{}}},\"tools\":{{\"git\":{},\"gh\":{},\"fieldkit\":{}}},\"model_calls\":0,\"tests_run\":false}}",
+        "{{\"schema\":\"gorilla-audit-run/1\",\"version\":{},\"path\":{},\"repos\":{},\"repos_under\":{},\"since\":{},\"first_day\":{},\"start\":{},\"offline\":{},\"max_depth\":{},\"host\":{{\"os\":{},\"arch\":{}}},\"tools\":{{\"git\":{},\"gh\":{},\"fieldkit\":{}}},\"model_calls\":0,\"tests_run\":false{with_tool}}}",
         js(env!("CARGO_PKG_VERSION")), js(&disp(&s.path)), list(&s.repos, |r| js(&disp(r))), list(&s.repos_under, |r| js(&disp(r))),
         js(&s.since), js(&day_of(s.start)), s.start, s.offline, s.max_depth,
         js(std::env::consts::OS), js(std::env::consts::ARCH), tool("git"), tool("gh"), tool("fieldkit")
@@ -554,7 +557,12 @@ fn review_diff(diff: &str) -> Vec<(&'static str, u8, String, String)> {
 }
 
 fn review(c: &Ctx) -> Out {
-    let mut missed = vec!["only added lines were read, for conflict markers, secrets and things left to do; no tool checked how the code works".to_string()];
+    let how = if c.scope.review_tool.is_some() {
+        "the review tool saw only a copy of the changed source files, without the project's configuration"
+    } else {
+        "no tool checked how the code works"
+    };
+    let mut missed = vec![format!("only added lines were read, for conflict markers, secrets and things left to do; {how}")];
     let mut findings = Vec::new();
     let after = c.after();
     let repos = c.repos();
@@ -573,7 +581,17 @@ fn review(c: &Ctx) -> Out {
             continue;
         };
         findings.extend(seen.iter().map(|(rule, p, at, what)| finding(rule, *p, name_of(repo), what, &format!("{repo}/{at}"))));
-        shown.push(format!("{{\"path\":{},\"from\":{},\"changed_files\":{files},\"changed_tests\":{tests}}}", js(repo), js(&base)));
+        let mut by_tool = String::new();
+        if let Some(tool) = &c.scope.review_tool {
+            let work = c.dir.join("review-tool").join(&sha256(repo.as_bytes())[..10]);
+            let done = crate::adapter::review(tool, Path::new(repo), &base, &work);
+            missed.extend(done.missed.iter().map(|m| format!("{}: {m}", name_of(repo))));
+            findings.extend(done.seen.iter().map(|s| {
+                finding("review-tool", s.priority, name_of(repo), &quote(&s.what), &format!("{repo}/{}", s.at))
+            }));
+            by_tool = format!(",\"review_tool\":{{\"files\":{},\"analysers_completed\":{},\"seen\":{}}}", done.files, done.tools, done.seen.len());
+        }
+        shown.push(format!("{{\"path\":{},\"from\":{},\"changed_files\":{files},\"changed_tests\":{tests}{by_tool}}}", js(repo), js(&base)));
     }
     Out { findings, ..Out::done(format!("{{\"repositories\":[{}]}}", shown.join(","))) }.missed(&missed)
 }
@@ -784,6 +802,8 @@ pub fn run_id(s: &Scope) -> String {
     let text = format!(
         "{}\n{:?}\n{:?}\n{}\n{}\n{}", disp(&s.path), paths(&s.repos), paths(&s.repos_under), s.since, s.offline, s.max_depth
     );
+    // A run with a review tool is another run; without one the ID is as before.
+    let text = s.review_tool.as_ref().map_or(text.clone(), |t| format!("{text}\n{}", disp(t)));
     format!("A-{}", &sha256(text.as_bytes())[..10])
 }
 
@@ -876,6 +896,7 @@ pub fn scope_of(dir: &Path) -> Option<Scope> {
         start: d.get("start").num()? as u64,
         offline: *d.get("offline") == Json::Bool(true),
         max_depth: d.get("max_depth").num()? as usize,
+        review_tool: d.get("review_tool").str().map(PathBuf::from),
     })
 }
 
@@ -964,6 +985,10 @@ pub fn scope(path: &Path, o: &crate::Opts) -> Result<Scope, (u8, String)> {
         start,
         offline: o.offline,
         max_depth: o.max_depth,
+        review_tool: o.review_tool.as_ref().map(|t| match real(t) {
+            Ok(found) if found.is_file() => Ok(found),
+            _ => Err((1, format!("--review-tool {}: no such file", disp(t)))),
+        }).transpose()?,
     })
 }
 
@@ -1124,7 +1149,7 @@ mod tests {
     }
 
     fn scope_at(path: &Path) -> Scope {
-        Scope { path: path.into(), repos: vec![], repos_under: vec![], since: "2020-01-01".into(), start: parse_day("2020-01-01").unwrap(), offline: true, max_depth: 64 }
+        Scope { path: path.into(), repos: vec![], repos_under: vec![], since: "2020-01-01".into(), start: parse_day("2020-01-01").unwrap(), offline: true, max_depth: 64, review_tool: None }
     }
 
     #[test]
