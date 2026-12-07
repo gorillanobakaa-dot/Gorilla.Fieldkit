@@ -66,7 +66,7 @@ goals:
   office-scrub: [remove my name from a document, delete hidden details before sharing, sterg numele din document, name author hidden metadata remove]
   office-check: [is my document damaged, check an office file opens, document stricat, broken damaged corrupt spreadsheet word excel file]
   photokit: [sort my photos, organise pictures, aranjez pozele, photos pictures holiday album sort organise compare]
-  thermal-profile: [quieter fan, change the cooling mode, ventilator mai silentios, fan noise quiet quieter cooling mode]
+  thermal-profile: [quieter cooling, change the cooling mode, racire mai silentioasa, quiet quieter cooling noise mode]
   speaker-loudness-fix: [make the speakers louder, laptop volume too weak, difuzoare mai tari, louder loudness volume speakers boost]
 
 # What it does, in one or two short sentences without technical words. A person reads this before anything else.
