@@ -699,16 +699,12 @@ fn fieldkit(c: &Ctx) -> Out {
     Out { findings, ..Out::done(format!("{{\"checked\":[{}]}}", shown.join(","))) }.missed(&missed)
 }
 
-/// Other folders a manifest names: Cargo `path = "x"`, go.mod `=> ../x`, package.json "file:x" and "link:x".
+/// Other folders a go.mod or package.json names (Cargo.toml: `cargolinks`): go.mod `=> ../x`, package.json "file:x" and "link:x".
 fn local_links(file: &str, text: &str) -> Vec<String> {
-    let between = |s: &str| s.split_once('"').and_then(|(_, r)| r.split_once('"')).map(|(v, _)| v.to_string());
     let name = name_of(file);
     let mut out = Vec::new();
     for line in text.lines().map(str::trim).filter(|l| !l.starts_with('#') && !l.starts_with("//")) {
         match name {
-            "Cargo.toml" => out.extend(
-                line.match_indices("path").filter_map(|(at, _)| line[at + 4..].trim_start().strip_prefix('=').and_then(between)),
-            ),
             "go.mod" => out.extend(
                 line.split_once("=>").map(|(_, r)| r.trim().to_string()).filter(|r| r.starts_with("./") || r.starts_with("../")),
             ),
@@ -724,6 +720,7 @@ fn cross_project(c: &Ctx) -> Out {
     let mut missed = Vec::new();
     let mut findings = Vec::new();
     let mut links = Vec::new();
+    let mut left = crate::noise::LeftOut::default();
     for repo in c.repos() {
         let root = Path::new(&repo);
         let Some(files) = git(root, &["ls-files", "-z", "--", "*Cargo.toml", "*go.mod", "*package.json"]) else {
@@ -733,9 +730,13 @@ fn cross_project(c: &Ctx) -> Out {
         for file in files.split('\0').filter(|f| ["Cargo.toml", "go.mod", "package.json"].contains(&name_of(f))) {
             let at = root.join(file);
             let Ok(text) = fs::read_to_string(&at) else { continue };
-            for to in local_links(file, &text) {
-                let target = at.parent().unwrap_or(root).join(&to);
-                let there = target.exists();
+            let named = if name_of(file) == "Cargo.toml" {
+                crate::cargolinks::missing(&at, &text, &mut left)
+            } else {
+                let folder = at.parent().unwrap_or(root);
+                local_links(file, &text).into_iter().map(|to| (to.clone(), folder.join(&to).exists())).collect()
+            };
+            for (to, there) in named {
                 if !there {
                     let what = format!("{file} needs {to}, which is not there");
                     findings.push(finding("missing-dependency", 1, name_of(&repo), &what, &format!("{repo}/{file} {to}")));
@@ -744,7 +745,7 @@ fn cross_project(c: &Ctx) -> Out {
             }
         }
     }
-    Out { findings, ..Out::done(format!("{{\"links\":[{}]}}", links.join(","))) }.missed(&missed)
+    Out { findings, ..Out::done(format!("{{\"left_out\":{},\"links\":[{}]}}", left.json(), links.join(","))) }.missed(&missed)
 }
 
 fn reconciliation(c: &Ctx) -> Out {
@@ -1253,7 +1254,7 @@ mod tests {
 
     #[test]
     fn manifests_and_documents_name_other_places() {
-        assert_eq!(local_links("a/Cargo.toml", "x = { path = \"../x\" }\n# y = { path = \"../y\" }\n[lib]\npath=\"src/l.rs\""), ["../x", "src/l.rs"]);
+        assert_eq!(crate::cargolinks::links("[dependencies]\nx = { path = \"../x\" }\n# y = { path = \"../y\" }\n[lib]\npath=\"src/l.rs\"").into_iter().map(|l| l.to).collect::<Vec<_>>(), ["../x", "src/l.rs"]);
         assert_eq!(local_links("go.mod", "replace a => ../b\nreplace c => d v1.0.0"), ["../b"]);
         assert_eq!(local_links("package.json", "\"z\": \"file:../z\", \"w\": \"^1.0.0\""), ["../z"]);
         let mut out = BTreeSet::new();
