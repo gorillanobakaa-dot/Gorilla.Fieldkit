@@ -3,6 +3,7 @@
 name: "Română"
 reviewed: false
 say:
+  nothere: "Asta nu merge pe acest calculator. Este făcută pentru: {found}. Nimic nu a fost pornit."
   nosteps: "Încă nu există pași scriși pentru asta. Nimic nu a fost pornit."
   technical: "Pentru cineva priceput la calculatoare:"
   title: "Caută cu Fieldkit"

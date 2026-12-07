@@ -3,6 +3,7 @@
 name: "Català"
 reviewed: false
 say:
+  nothere: "Això no funciona en aquest ordinador. Està fet per a: {found}. No s'ha engegat res."
   nosteps: "Encara no hi ha passos escrits per a això. No s'ha engegat res."
   technical: "Per a algú que entén d'ordinadors:"
   title: "Cerca amb Fieldkit"

@@ -90,6 +90,54 @@ struct Host<'a> {
     keep: &'a dyn Fn(&str),
 }
 
+/// Long lines break between words, never inside one: a narrow window (tester, 2026-12-07).
+fn wrap(line: &str, width: usize) -> String {
+    if width < 20 || line.chars().count() <= width {
+        return line.to_owned();
+    }
+    let number = line.split_once(". ").filter(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+    let indent = number.map_or(0, |(n, _)| n.len() + 2);
+    let (mut done, mut used) = (String::new(), 0);
+    for (at, word) in line.split(' ').enumerate() {
+        let long = word.chars().count();
+        if at > 0 && used + 1 + long > width && used > indent {
+            done.push('\n');
+            done.push_str(&" ".repeat(indent));
+            used = indent;
+        } else if at > 0 {
+            done.push(' ');
+            used += 1;
+        }
+        done.push_str(word);
+        used += long;
+    }
+    done
+}
+
+/// The screens, a whole line at a time through `wrap`.
+struct Wrapped<'a, W: Write> {
+    out: &'a mut W,
+    width: usize,
+    held: Vec<u8>,
+}
+
+impl<W: Write> Write for Wrapped<'_, W> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.held.extend_from_slice(bytes);
+        while let Some(end) = self.held.iter().position(|&b| b == b'\n') {
+            let line: Vec<u8> = self.held.drain(..=end).collect();
+            writeln!(self.out, "{}", wrap(&String::from_utf8_lossy(&line[..end]), self.width))?;
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        let rest = std::mem::take(&mut self.held);
+        write!(self.out, "{}", wrap(&String::from_utf8_lossy(&rest), self.width))?;
+        self.out.flush()
+    }
+}
+
 /// One question at a time. A number picks what is on the screen, anything else is a new search, 0 leaves.
 /// Choosing a result only explains it. What was found is started by its own row, and Fieldkit asks before a change.
 fn guided(
@@ -329,7 +377,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let _ = Command::new(python).args(tool).env("FIELDKIT_QUIET", "1").status();
             };
             let start: Option<&dyn Fn(&Record, &str)> = if python.is_some() { Some(&start) } else { None };
-            guided(&mut index, &asked, &mut input, &mut output, &Host { start, read: &read, keep: &keep })?
+            let width = env::var("FIELDKIT_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(0);
+            let mut screens = Wrapped { out: &mut output, width, held: Vec::new() };
+            guided(&mut index, &asked, &mut input, &mut screens, &Host { start, read: &read, keep: &keep })?;
+            screens.flush()?
         }
         Some("--words") => {
             let query = args.collect::<Vec<_>>().join(" ");
@@ -466,6 +517,17 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         assert!(said.contains("My computer:\n\n1. Cool the computer\n"), "{said}");
         let (said, _) = session_on(&list, "laptop fourth\n0\n");
         assert!(!said.contains("My computer:"), "{said}");
+    }
+
+    #[test]
+    fn a_narrow_window_breaks_lines_between_words() {
+        assert_eq!(wrap("1. one two three four five six", 20), "1. one two three\n   four five six");
+        assert_eq!(wrap("short", 20), "short");
+        let mut said = Vec::new();
+        let mut screens = Wrapped { out: &mut said, width: 20, held: Vec::new() };
+        write!(screens, "alpha beta gamma delta\nWrite a number: ").unwrap();
+        screens.flush().unwrap();
+        assert_eq!(String::from_utf8(said).unwrap(), "alpha beta gamma\ndelta\nWrite a number: ");
     }
 
     #[test]

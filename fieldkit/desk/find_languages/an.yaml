@@ -3,6 +3,7 @@
 name: Aragonés
 reviewed: false
 say:
+  nothere: "Isto no funciona en iste ordinador. Ye feito ta: {found}. No s'ha encetau cosa."
   nosteps: "Encara no bi ha pasos escritos pa isto. No s'ha encetau cosa."
   technical: "Pa belún que sabe d'ordinadors:"
   title: Busca con Fieldkit

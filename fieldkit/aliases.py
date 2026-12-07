@@ -308,7 +308,7 @@ def _main(argv, run):
     from .desk import finder
     # `fk find` looks for files. A sentence after it is no file: "fk find my computer is too hot".
     sentence = name == "find" and len(rest) > 2 and not any(Path(r).exists() or set(r) & set("*?/\\") for r in rest)
-    if name not in aliases or sentence:
+    if name not in aliases or sentence or finder.not_a_subcommand([name, *rest]):
         answered = None if show else finder.spoken(rest if sentence else [name, *rest])
         if answered is not None:
             return answered

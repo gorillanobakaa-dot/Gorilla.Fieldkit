@@ -3,6 +3,7 @@
 name: Corsu
 reviewed: false
 say:
+  nothere: "Què ùn marchja micca nant'à st'urdinatore. Hè fattu per: {found}. Nunda hè statu lanciatu."
   nosteps: "Ùn ci sò ancu passi scritti per questu. Nunda hè statu lanciatu."
   technical: "Per qualchissia chì cunnosce l'urdinatori:"
   title: Ricerca cù Fieldkit

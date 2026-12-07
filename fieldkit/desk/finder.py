@@ -151,7 +151,9 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
     input exists in English only, and the page says so in another language."""
     spoken = spoken or {}
     say = {"type": "Type:", "needs": "It needs:", "add": "You can add:", "value": "a value", "reads": "It only reads.",
-           "changes": "It can change things on this computer.", "english": "", **(spoken.get("say") or {})}
+           "changes": "It can change things on this computer.", "english": "",
+           "nothere": "This does not work on this computer. It is made for: {found}. Nothing was started.",
+           **(spoken.get("say") or {})}
     label = ((spoken.get("goals") or {}).get(card["id"]) or [""])[0]
     entry = list(card.get("entry") or [])
     if entry[:3] == ["python", "-m", "fieldkit"]:
@@ -160,7 +162,13 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
     need = [i for i in inputs if i.get("required")]
     typed = " ".join([*entry, *(f"{i['flag'] + ' ' if i.get('flag') else ''}{i['name'].upper()}" for i in need)])
     plain = (spoken.get("does") or {}).get(card["id"]) or plain
-    out = [*([label[:1].upper() + label[1:], ""] if label else []), plain or str(card.get("title") or card["id"]), "", f"{say['type']}  {typed or 'fieldkit cards show ' + card['id']}"]
+    top = [*([label[:1].upper() + label[1:], ""] if label else []), plain or str(card.get("title") or card["id"])]
+    from fieldkit.agent import platform_ok
+    if not platform_ok(card.get("platforms")):                    # nothing to copy for what cannot run here
+        names = {"windows": "Windows", "linux": "Linux", "darwin": "macOS"}
+        made = ", ".join(names.get(s, s) for s in card["platforms"])
+        return "\n".join([*top, "", say["nothere"].replace("{found}", made)])
+    out = [*top, "", f"{say['type']}  {typed or 'fieldkit cards show ' + card['id']}"]
     if inputs and say["english"]:
         out += ["", say["english"]]
     if need:
@@ -190,15 +198,27 @@ def read(record_id: str, code: str = "") -> int:
             row = findlist.export().get(record_id) or []
             said = row[6] if len(row) > 6 else {}
             plain = (said.get(f"does.{code}") or said.get("does.en") or [""])[0]
-            print(page(card, findlist.languages().get(code), plain))
+            findstart.tell(page(card, findlist.languages().get(code), plain))
             return 0
     row = findlist.export().get(record_id)
     words = row[5].split() if row else []
     # Only what explains: a build plan or anything else is named, never started.
     if words[:1] != ["fieldkit"] or not (words[-1] == "--help" or words[1:3] in (["recipes", "show"], ["skills", "load"])):
-        print(no_steps(row, code) if row and kind != "topic" else "That is not in the list.")
+        findstart.tell(no_steps(row, code) if row and kind != "topic" else "That is not in the list.")
         return 0 if row else 3
+    if os.environ.get("FIELDKIT_WIDTH"):
+        os.environ["COLUMNS"] = os.environ["FIELDKIT_WIDTH"]          # the width of a command's own help
     return fkproc.call([sys.executable, "-m", *words])
+
+def not_a_subcommand(words: list[str]) -> bool:
+    """"wifi merge prost" starts with a command's name, but what follows is nothing that command takes."""
+    if len(words) < 2:
+        return False
+    tree = json.loads((findlist.ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))
+    node = (tree.get("v") or {}).get(words[0]) or {}
+    known = {*(node.get("c") or ()), *(node.get("v") or ())}
+    return bool(known) and not node.get("open") and words[1] not in known | {"help"}
+
 
 def spoken(words: list[str]) -> int | None:
     """Words typed straight after `fieldkit` or `fk` that are no command: at a person's terminal they are what the person
@@ -237,6 +257,9 @@ def main(argv: list[str]) -> int:
         argv = [option, *argv[1:]] if option else [words, *(argv[1:] if argv[0] == "--" else argv)]
     else:
         argv = []
+    columns = shutil.get_terminal_size((0, 0)).columns if findstart.person() else 0
+    if columns:
+        os.environ["FIELDKIT_WIDTH"] = str(columns - 1)
     sys.stdout.flush()
     return fkproc.call([str(exe), "--snapshot", str(snapshot()), "--python", sys.executable, "--lang", language(),
                         "--lang-file", str(home() / "find-language"), *argv], stdin=sys.stdin, stdout=sys.stdout,

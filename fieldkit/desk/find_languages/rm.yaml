@@ -3,6 +3,7 @@
 name: Rumantsch
 reviewed: false
 say:
+  nothere: "Quai na funcziuna betg sin quest computer. Igl è fatg per: {found}. Nagut n'è vegnì avià."
   nosteps: "Per quai n'èsi anc nagins pass scrits. Nagut n'è vegnì lantschà."
   technical: "Per insatgi che s'enclegia da computers:"
   title: Tschertga cun Fieldkit

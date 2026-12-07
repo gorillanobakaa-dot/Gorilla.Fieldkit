@@ -3,6 +3,7 @@
 name: "Italiano"
 reviewed: false
 say:
+  nothere: "Questo non funziona su questo computer. È fatto per: {found}. Non è stato avviato nulla."
   nosteps: "Non ci sono ancora passi scritti per questo. Non è stato avviato nulla."
   technical: "Per chi se ne intende di computer:"
   title: "Cerca con Fieldkit"

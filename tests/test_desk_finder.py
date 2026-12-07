@@ -326,3 +326,24 @@ def test_a_new_command_needs_a_sentence_for_people_and_the_list_of_those_without
     without = {k for k, row in findlist.export().items() if row[1] == "command" and not (len(row) > 6 and "does.ro" in row[6])}
     assert not without - listed, f"write a line in find_plain.txt for: {sorted(without - listed)}"
     assert not listed - without, f"take these out of find_plain_missing.txt: {sorted(listed - without)}"
+
+
+def test_a_sentence_that_starts_with_a_command_name_is_still_a_sentence():
+    from fieldkit.desk import finder
+    assert finder.not_a_subcommand(["wifi", "merge", "prost"])
+    for words in (["wifi", "scan"], ["wifi", "help"], ["size", "is", "big"], ["wifi"], ["my", "wifi"]):
+        assert not finder.not_a_subcommand(words), words
+
+
+def test_what_cannot_run_here_gives_no_command_and_a_narrow_window_keeps_words_whole(monkeypatch):
+    import sys
+
+    from fieldkit.desk import finder, findstart
+    other = "darwin" if sys.platform != "darwin" else "linux"
+    said = finder.page({"id": "x", "entry": ["fieldkit", "x"], "platforms": [other]})
+    assert "does not work on this computer" in said and "Type:" not in said, said
+    monkeypatch.setenv("FIELDKIT_WIDTH", "20")
+    assert findstart.fit("1. one two three four five six") == "1. one two three\n   four five six"
+    monkeypatch.delenv("FIELDKIT_WIDTH")
+    assert findstart.fit("a " * 80) == "a " * 80
+

@@ -3,6 +3,7 @@
 name: "Português"
 reviewed: false
 say:
+  nothere: "Isto não funciona neste computador. Foi feito para: {found}. Nada foi iniciado."
   nosteps: "Ainda não há passos escritos para isto. Nada foi iniciado."
   technical: "Para quem percebe de computadores:"
   title: "Procurar com o Fieldkit"
