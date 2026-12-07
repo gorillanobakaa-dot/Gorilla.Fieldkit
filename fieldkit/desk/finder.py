@@ -37,6 +37,16 @@ def find_binary() -> Path | None:
     return installed if installed.is_file() else None
 
 
+def install(ctx=None) -> dict:
+    """Copy this checkout's build to the folder every checkout looks in. The last stage of the emerge recipe."""
+    built = findlist.ROOT / "rust" / "fieldkit-find" / "target" / "release" / EXE
+    folder = home() / "bin" if sys.platform == "win32" else Path.home() / ".local" / "bin"
+    folder.mkdir(parents=True, exist_ok=True)
+    new = folder / (EXE + ".fieldkit-new")
+    shutil.copy2(built, new)
+    os.replace(new, folder / EXE)
+    return {"ok": True, "installed": str(folder / EXE)}
+
 def main(argv: list[str]) -> int:
     if argv[:1] in (["--help"], ["-h"]):
         print(HELP)

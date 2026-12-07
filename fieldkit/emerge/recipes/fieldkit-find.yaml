@@ -46,6 +46,11 @@ stages:
     uses: []
     needs: [build, test]
 
+  - id: install
+    run: {python: "fieldkit.desk.finder:install", args: {}}
+    uses: []
+    needs: [checksums]
+
   - id: privacy
     run: {python: "fieldkit.emerge.stages:telemetry_scan", args: {path: "{src}/rust/fieldkit-find"}}
     uses: [sources]
