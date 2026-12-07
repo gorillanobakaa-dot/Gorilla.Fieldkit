@@ -30,6 +30,8 @@ const LIMIT: usize = 3;
 const RARE: usize = 24;
 /// The longest message `offer` reads: a pasted log is not a request.
 const MAX_MESSAGE: usize = 4096;
+/// Words in the names of a few things that people say about anything: never the reason to offer one.
+const NEVER_ENOUGH: &[&str] = &["all"];
 
 #[derive(Debug)]
 pub struct Record {
@@ -625,7 +627,9 @@ impl Index {
             for record in search.hits {
                 let names = std::iter::once(&record.name).chain(&record.aliases);
                 let named: BTreeSet<_> = names.flat_map(|name| tokens(name)).collect();
-                let rare = said.intersection(&named).any(|word| view.named(word, None) <= RARE);
+                let rare = said
+                    .intersection(&named)
+                    .any(|word| !NEVER_ENOUGH.contains(&word.as_str()) && view.named(word, None) <= RARE);
                 if rare && found.len() < LIMIT && !found.iter().any(|r| r.id == record.id) {
                     found.push(record);
                 }
@@ -968,6 +972,8 @@ tool:thermal-monitor\ttool\tthermal-monitor\tTemperatures\tmy computer gets too 
         // A word in many names, or only in a summary, points at nothing.
         assert!(!index.search("write", None).hits.is_empty() && ids("write").is_empty());
         assert!(!index.search("temperatures", None).hits.is_empty() && ids("temperatures").is_empty());
+        let all = Index::open("FIELDKIT-FIND\t1\ncommand:check all\tcommand\tcheck all\t\t\tx\n").unwrap();
+        assert!(!all.search("thanks, that is all", None).hits.is_empty() && all.offer("thanks, that is all").is_empty());
         assert!(ids(&"fan test\n".repeat(MAX_MESSAGE)).is_empty());
         assert_eq!(ids("fan test? fan test?"), ["tool:fan-test"]);
     }

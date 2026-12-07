@@ -132,7 +132,11 @@ def carried(records: dict, catalogue: dict) -> dict:
     """What Gorilla OpenCode may point a model at: a tool only when the catalogue has it (reviewed), and nothing of the
     menus. Its search (`offer`) does not use the other languages, so they are left out too."""
     reviewed = {f"tool:{tool['id']}" for tool in catalogue["tools"]}
-    return {key: row[:6] for key, row in records.items()
+    def said(row):                                   # nothing to say about it: its sentence in everyday words
+        does = (row[6] if len(row) > 6 else {}).get("does.en")
+        return row[:6] if row[3] or not does else (*row[:3], does[0], *row[4:6])
+
+    return {key: said(row) for key, row in records.items()
             if row[1] not in ("topic", "lang") and (row[1] != "tool" or key in reviewed)}
 
 
@@ -184,7 +188,8 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
     top = [*([label[:1].upper() + label[1:], ""] if label else []), plain or str(card.get("title") or card["id"])]
     from fieldkit.agent import platform_ok
     how = findstart.starts().get(card.get("id")) or {}
-    if how.get(findstart.system()) or (how.get("answer") and platform_ok(card.get("platforms"))):
+    answered = how.get(findstart.system()) or (how.get("answer") and platform_ok(card.get("platforms")))
+    if answered and os.environ.get("FIELDKIT_PLAIN_PAGE"):
         return "\n".join([*top, "", say["reads"]])       # Fieldkit answers it in plain words: nothing to type
     if not platform_ok(card.get("platforms")):                    # nothing to copy for what cannot run here
         names = {"windows": "Windows", "linux": "Linux", "darwin": "macOS"}

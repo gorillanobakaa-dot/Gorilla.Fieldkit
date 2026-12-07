@@ -369,6 +369,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let page = command(python)
                     .args(["-m", "fieldkit", "find", "--read", &record.id, code])
                     .env("PYTHONIOENCODING", "utf-8")
+                    // The page is shown to a person on these screens: in plain words.
+                    .env("FIELDKIT_PLAIN_PAGE", "1")
                     .stdin(Stdio::null())
                     .output();
                 page.is_ok_and(|page| page.status.success() && io::stdout().write_all(&page.stdout).is_ok())
