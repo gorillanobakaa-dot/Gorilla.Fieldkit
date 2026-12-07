@@ -383,6 +383,9 @@ def test_on_windows_the_wifi_row_is_offered_and_its_page_gives_no_command(monkey
     assert findstart.starts()["wifi-doctor"]["windows"] == "wifi"
     said = finder.page({"id": "wifi-doctor", "entry": ["fieldkit", "wifi", "doctor"], "platforms": ["plan9"]})
     assert "It only reads." in said and "Type:" not in said, said
+    monkeypatch.delenv("FIELDKIT_PLAIN_PAGE")        # a model or a script gets the command that works on this system
+    full = finder.page({"id": "wifi-doctor", "entry": ["fieldkit", "wifi", "doctor"], "platforms": ["plan9"]})
+    assert "Type:  fieldkit find --start tool:wifi-doctor" in full and full.endswith("It only reads."), full
 
 
 def test_a_tool_fieldkit_answers_itself_shows_no_command_to_type(monkeypatch):

@@ -191,6 +191,8 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
     answered = how.get(findstart.system()) or (how.get("answer") and platform_ok(card.get("platforms")))
     if answered and os.environ.get("FIELDKIT_PLAIN_PAGE"):
         return "\n".join([*top, "", say["reads"]])       # Fieldkit answers it in plain words: nothing to type
+    if how.get(findstart.system()):          # the tool does not run here, Fieldkit's own check does, and it only reads
+        return "\n".join([*top, "", f"{say['type']}  fieldkit find --start tool:{card['id']}", "", say["reads"]])
     if not platform_ok(card.get("platforms")):                    # nothing to copy for what cannot run here
         names = {"windows": "Windows", "linux": "Linux", "darwin": "macOS"}
         made = ", ".join(names.get(s, s) for s in card["platforms"])
