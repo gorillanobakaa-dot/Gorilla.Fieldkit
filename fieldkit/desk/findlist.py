@@ -70,26 +70,36 @@ def export(root=ROOT):
     desk = package / "desk"
     records = {}
     targets = {}
-    goals = read_yaml(desk / "goals.yaml").get("goals") or {}
+    said = read_yaml(desk / "goals.yaml")
+    goals = said.get("goals") or {}
     for tool in read_yaml(desk / "tools.yaml").get("tools") or []:
         if tool.get("retired") or tool.get("public") is False:
             continue
         name = tool["id"]
-        record = add(records, "tool", name, name, tool.get("title"),
-                     f"fieldkit cards show {name}", goals.pop(name, ()))
-        words = command_words(tool.get("entry") or [])
-        if words:
+        phrases = goals.pop(name, ())
+        record = add(records, "tool", name, phrases[0][:1].upper() + phrases[0][1:] if phrases else name,
+                     tool.get("title"), f"fieldkit cards show {name}", phrases)
+        entry = tool.get("entry") or []
+        words = command_words(entry)
+        # `ship push --tag` is one way to use `ship push`, not the command itself.
+        if words and not any(str(part).startswith("--") and part != "--json" for part in entry):
             targets.setdefault(words, set()).add(record)
-    if goals:
-        raise ValueError(f"goals.yaml names tools that are not in tools.yaml: {', '.join(sorted(goals))}")
-
+            records[record][4].add(" ".join(words))          # the command typed as it is finds its tool
     tree = json.loads((package / "core" / "cmdtree.json").read_text(encoding="utf-8-sig"))
     for words in commands(tree):
         command = " ".join(words)
         if words not in targets:
             record = add(records, "command", command, command, "",
-                         f"fieldkit {command} --help")
+                         f"fieldkit {command} --help", goals.pop(f"command:{command}", ()))
             targets[words] = {record}
+    if goals:
+        raise ValueError(f"goals.yaml names things that are not in the list: {', '.join(sorted(goals))}")
+    for number, (label, names) in enumerate((said.get("topics") or {}).items()):
+        shelf = [f"tool:{name}" for name in names]
+        gone = [record for record in shelf if record not in records]
+        if gone:
+            raise ValueError(f"goals.yaml, topic {label}: not in the list: {', '.join(gone)}")
+        add(records, "topic", str(number), label, "", "|".join(shelf))
 
     aliases = {}
     for filename in ("aliases_generated.yaml", "aliases.yaml"):

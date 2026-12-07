@@ -22,8 +22,15 @@ pub struct Search<'a> {
     pub correction: Option<String>,
 }
 
+/// A shelf of the browse menu: a plain label and the IDs on it.
+pub struct Topic {
+    pub label: String,
+    pub ids: Vec<String>,
+}
+
 pub struct Index {
     records: Vec<Record>,
+    topics: Vec<Topic>,
     ids: HashMap<String, usize>,
     exact: HashMap<String, Vec<usize>>,
     words: BTreeMap<String, Vec<(usize, u16)>>,
@@ -34,7 +41,23 @@ fn tokens(value: &str) -> impl Iterator<Item = String> + '_ {
     value
         .split(|ch: char| !ch.is_alphanumeric())
         .filter(|part| !part.is_empty())
-        .map(str::to_lowercase)
+        .map(|part| part.to_lowercase().chars().map(plain).collect())
+}
+
+/// "fișier" and "fisier" are the same word: people type without the marks.
+fn plain(ch: char) -> char {
+    match ch {
+        'ă' | 'â' | 'á' | 'à' | 'ä' | 'ã' => 'a',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'î' | 'í' | 'ì' | 'ï' => 'i',
+        'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
+        'ș' | 'ş' => 's',
+        'ț' | 'ţ' => 't',
+        'ç' => 'c',
+        'ñ' => 'n',
+        other => other,
+    }
 }
 
 fn key(value: &str) -> String {
@@ -42,34 +65,95 @@ fn key(value: &str) -> String {
 }
 
 fn meaningful(word: &str) -> bool {
-    !matches!(
-        word,
-        "a" | "an"
-            | "and"
-            | "can"
-            | "dude"
-            | "do"
-            | "for"
-            | "how"
-            | "i"
-            | "in"
-            | "is"
-            | "it"
-            | "me"
-            | "my"
-            | "of"
-            | "please"
-            | "the"
-            | "thing"
-            | "to"
-            | "tool"
-            | "tools"
-            | "wanna"
-            | "want"
-            | "what"
-            | "why"
-    )
+    !LITTLE_WORDS.contains(&word)
 }
+
+/// Words that say nothing about the job, in English and Romanian.
+const LITTLE_WORDS: &[&str] = &[
+    "a",
+    "ai",
+    "al",
+    "ale",
+    "am",
+    "an",
+    "and",
+    "as",
+    "at",
+    "be",
+    "can",
+    "care",
+    "ce",
+    "cu",
+    "cum",
+    "da",
+    "de",
+    "din",
+    "do",
+    "dude",
+    "e",
+    "este",
+    "eu",
+    "fac",
+    "fi",
+    "for",
+    "from",
+    "get",
+    "give",
+    "help",
+    "how",
+    "i",
+    "imi",
+    "in",
+    "is",
+    "it",
+    "just",
+    "kind",
+    "la",
+    "le",
+    "like",
+    "ma",
+    "me",
+    "mea",
+    "meu",
+    "mi",
+    "my",
+    "need",
+    "niste",
+    "o",
+    "of",
+    "on",
+    "or",
+    "pe",
+    "pentru",
+    "please",
+    "sa",
+    "se",
+    "si",
+    "some",
+    "something",
+    "sunt",
+    "that",
+    "the",
+    "thing",
+    "things",
+    "this",
+    "to",
+    "tool",
+    "tools",
+    "un",
+    "una",
+    "unde",
+    "va",
+    "vrea",
+    "vreau",
+    "wanna",
+    "want",
+    "what",
+    "why",
+    "with",
+    "you",
+    "your",
+];
 
 fn deletes(word: &[char]) -> impl Iterator<Item = String> + '_ {
     (0..word.len()).map(|drop_at| word[..drop_at].iter().chain(&word[drop_at + 1..]).collect())
@@ -100,6 +184,7 @@ impl Index {
         }
         let mut index = Self {
             records: Vec::new(),
+            topics: Vec::new(),
             ids: HashMap::new(),
             exact: HashMap::new(),
             words: BTreeMap::new(),
@@ -118,6 +203,13 @@ impl Index {
             }
             if index.ids.contains_key(fields[0]) {
                 return Err(format!("Duplicate search record on line {}.", offset + 2));
+            }
+            if fields[1] == "topic" {
+                index.topics.push(Topic {
+                    label: fields[2].into(),
+                    ids: fields[5].split('|').map(str::to_owned).collect(),
+                });
+                continue;
             }
             index.add(Record {
                 id: fields[0].into(),
@@ -181,17 +273,12 @@ impl Index {
         self.ids.get(id).map(|&position| &self.records[position])
     }
 
-    pub fn browse<'a>(
-        &'a self,
-        kind: &'a str,
-        offset: usize,
-        limit: usize,
-    ) -> impl Iterator<Item = &'a Record> + 'a {
-        self.records
-            .iter()
-            .filter(move |record| record.kind == kind)
-            .skip(offset)
-            .take(limit.min(20))
+    pub fn topics(&self) -> &[Topic] {
+        &self.topics
+    }
+
+    pub fn on_shelf(&self, topic: &Topic) -> Vec<&Record> {
+        topic.ids.iter().filter_map(|id| self.get(id)).collect()
     }
 
     pub fn complete(&self, prefix: &str) -> Vec<&str> {
@@ -233,7 +320,9 @@ impl Index {
             .enumerate()
             .map(|(position, word)| {
                 if position < 24 && words.contains(&word) && !self.words.contains_key(&word) {
-                    self.spelling(&word, kind).unwrap_or(word)
+                    self.spelling(&word, kind)
+                        .or_else(|| self.other_ending(&word))
+                        .unwrap_or(word)
                 } else {
                     word
                 }
@@ -286,12 +375,45 @@ impl Index {
                 .then_with(|| self.records[*a].id.cmp(&self.records[*b].id))
         });
         let strongest = ranked.first().map_or(0, |(_, score)| score.1);
+        // One word out of three or more is a guess, and a wrong answer costs more than none.
+        if usize::from(strongest) * 2 < words.len() {
+            ranked.retain(|(_, score)| score.0 > 0);
+        }
         ranked
             .into_iter()
             .filter(|(_, score)| score.0 > 0 || score.1 >= strongest)
             .take(LIMIT)
             .map(|(id, _)| &self.records[id])
             .collect()
+    }
+
+    /// The same word with another ending ("discul": disc, "duplicates": duplicate), at most three letters apart.
+    fn other_ending(&self, word: &str) -> Option<String> {
+        let length = word.chars().count();
+        if !(4..=32).contains(&length) {
+            return None;
+        }
+        let named = |w: &str| {
+            self.words.get(w).map_or(0, |hits| {
+                hits.iter().filter(|&&(_, weight)| weight == 8).count()
+            })
+        };
+        let shorter = (1..=3)
+            .filter(|cut| length - cut >= 4)
+            .map(|cut| word.chars().take(length - cut).collect());
+        let longer = self
+            .words
+            .range(word.to_owned()..)
+            .map(|(other, _)| other)
+            .take_while(|other| other.starts_with(word))
+            .filter(|other| other.chars().count() <= length + 3)
+            .cloned();
+        shorter
+            .chain(longer)
+            .map(|other: String| (named(&other), other))
+            .filter(|(count, _)| *count > 0)
+            .max_by(|(a, x), (b, y)| a.cmp(b).then_with(|| y.cmp(x)))
+            .map(|(_, other)| other)
     }
 
     fn spelling(&self, word: &str, kind: Option<&str>) -> Option<String> {
@@ -427,6 +549,31 @@ tool:thermal-monitor\ttool\tthermal-monitor\tTemperatures\tmy computer gets too 
         assert!(found.compact_json().contains("\"status\":\"suggestion\""));
         let two = index.search("windos", None);
         assert_eq!(two.correction.as_deref(), Some("windows"));
+    }
+
+    #[test]
+    fn marks_endings_and_little_words_do_not_matter() {
+        let list = format!("{LIST}tool:size\ttool\tsize\tFolders\tcurăț discul|ce ocupă loc pe disc\tx\n");
+        let index = Index::open(&list).unwrap();
+        for query in ["ce ocupa loc pe disc", "vreau sa curat discul", "discuri"] {
+            let found = index.search(query, None);
+            assert_eq!(found.hits.first().map(|r| r.id.as_str()), Some("tool:size"), "{query}");
+        }
+    }
+
+    #[test]
+    fn one_word_out_of_three_is_not_an_answer() {
+        let index = Index::open(LIST).unwrap();
+        assert!(index.search("bake bread computer", None).hits.is_empty());
+    }
+
+    #[test]
+    fn a_topic_is_a_shelf_and_never_a_result() {
+        let list = format!("{LIST}topic:heat\ttopic\tMy zebra\t\t\ttool:fan-test|tool:gone\n");
+        let index = Index::open(&list).unwrap();
+        assert!(index.search("zebra", None).hits.is_empty());
+        let shelf = index.on_shelf(&index.topics()[0]);
+        assert_eq!(shelf.iter().map(|r| r.id.as_str()).collect::<Vec<_>>(), ["tool:fan-test"]);
     }
 
     #[test]
