@@ -77,7 +77,8 @@ def test_a_page_says_what_to_type_what_it_needs_and_what_it_changes(capsys):
     assert "Type:  fieldkit x PATH\n" in said and "PATH: the folder" in said and "--deep: look deeper" in said
     assert said.endswith("It only reads.")
     assert finder.page({"id": "y"}).endswith("It can change things on this computer.")
-    assert finder.read("tool:hog") == 0 and "Type:  fieldkit hog" in capsys.readouterr().out
+    assert finder.read("tool:models-menu") == 0 and "Type:  fieldkit models menu" in capsys.readouterr().out
+    assert finder.read("tool:hog") == 0 and "Type:" not in capsys.readouterr().out     # Fieldkit answers it itself
 
 
 def test_reading_never_starts_what_was_found(monkeypatch, capsys):
