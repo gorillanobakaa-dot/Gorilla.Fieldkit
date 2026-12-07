@@ -58,7 +58,8 @@ def test_groups_stay_under_the_limit_and_lose_nothing(platform):
     calls = many.group_files(["lint", "{}"], files, limit=2000, platform=platform)
     assert [f for c in calls for f in c[1:]] == files
     assert 1 < len(calls) < 20
-    assert all(len(subprocess.list2cmdline(c)) <= 2000 for c in calls)
+    line = subprocess.list2cmdline if platform == "win32" else " ".join
+    assert all(len(line(c)) <= 2000 for c in calls)
 
 
 def test_group_size_and_one_file_per_call():

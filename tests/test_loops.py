@@ -67,4 +67,6 @@ def test_hog_names_the_process_whose_children_each_have_a_console():
     cfg = {"pileup_max_children": 20}
     assert rules.scattered_consoles(table(20), cfg) == []
     found = rules.scattered_consoles(table(21), cfg)
+    one = {"table": table(1)["table"] + [[9000 + i, 100, 3.0, "conhost.exe", 1] for i in range(40)]}
+    assert rules.scattered_consoles(one, cfg) == []                  # one child with many is pileup's
     assert len(found) == 1 and "21 programs" in str(found[0]) and "fieldkit many" in str(found[0])

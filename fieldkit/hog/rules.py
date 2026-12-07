@@ -382,10 +382,11 @@ def scattered_consoles(facts, cfg):
         par = byid.get(owner[1]) if owner else None
         if name.lower() in ("conhost.exe", "openconsole.exe") and par and par[2] <= owner[2] <= ctime \
                 and par[3].lower() != "services.exe":
-            held[par[0]] = held.get(par[0], 0) + 1
+            held.setdefault(par[0], set()).add(ppid)
     return [_f("consoles", "warn", f"{byid[pid][3]} {pid} started {n} programs that each opened a console of their own: "
                "start them with fieldkit many (one console for all)", {"pid": pid, "name": byid[pid][3], "count": n})
-            for pid, n in sorted(held.items(), key=lambda kv: -kv[1]) if n > cfg["pileup_max_children"]]
+            for pid, n in sorted(((p, len(o)) for p, o in held.items()), key=lambda kv: -kv[1])
+            if n > cfg["pileup_max_children"]]
 
 
 def evaluate(facts, history, registry, cfg, now=None):
