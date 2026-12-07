@@ -155,3 +155,5 @@ start:
   privacy-scan: {ask: {paths: folder}}
   peers-list: {}
   orchestrate-load: {}
+  wifi-channels: {}
+  office-check: {ask: {file: file}}

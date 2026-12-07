@@ -57,7 +57,8 @@ assert "fieldkit cards show lmstudio-log" in find("--show", "tool:lmstudio-log")
 assert ids("bake", "a", "chocolate", "cake", "tomorrow") == [], ids("bake", "a", "chocolate", "cake", "tomorrow")
 guided = find(typed="my computer gets too hot\n1\n1\n0\n")
 assert "What do you want to do?" in guided and "1. My computer gets too hot" in guided, guided
-assert "1. Do it now\n2. Read how to use it" in guided and "fieldkit cards show" not in guided, guided
+offers = "1. Read how to use it" if sys.platform == "darwin" else "1. Do it now\n2. Read how to use it"   # no heat check on macOS
+assert offers in guided and "fieldkit cards show" not in guided, guided
 shelf = find(typed="1\n2\n1\n0\n")                # numbers only: things I can do, My computer, the first one
 assert "2. My computer" in shelf and "1. Do it now" in shelf and "fieldkit cards show" not in shelf, shelf
 assert "Which" not in find(typed="LLM\n0\n") and "AI models on this computer:" in find(typed="LLM\n0\n")
