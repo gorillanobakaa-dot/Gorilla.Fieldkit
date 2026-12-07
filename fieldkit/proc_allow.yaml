@@ -39,3 +39,6 @@ allow:
   "rust/gorilla-audit/src/deps.rs:execute:Command::new": >-
     Runs package-manager installs (elevated PowerShell UAC, winget, sudo apt/dnf/pacman) only after
     stdin().is_terminal() and an explicit typed "yes" at a real user terminal.
+  "rust/fieldkit-find/src/main.rs:run:Command::new": >-
+    "Do it now": Fieldkit asks its questions on the person's own screen and keyboard, so the child shares this
+    program's console. CREATE_NO_WINDOW would hide the questions (the empty screen of 2026-12-07).

@@ -99,6 +99,11 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
         return 3
     say = {**SAY, **((findlist.languages().get(code) or {}).get("say") or {})}
     try:
+        if how.get("ask"):                                    # never a question for a tool that cannot run here
+            card = agent._find_card(name)
+            refusal = agent.platform_refusal(card["id"], card.get("platforms"), card.get("platforms_why"))
+            if refusal:
+                raise agent.Refused(refusal)
         inputs = dict(how.get("inputs") or {})
         if inputs.get("paths") == "home":
             inputs["paths"] = [str(Path.home())]

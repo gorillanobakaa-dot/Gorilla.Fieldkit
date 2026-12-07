@@ -68,7 +68,8 @@ with tempfile.TemporaryDirectory() as home:
     if shutil.which("gorilla-size"):
         said = find("--start", "tool:gorilla-size-recycle", typed=f"{note}\nyes\n")
         assert "Nothing was changed." in said and note.is_file(), said
-    assert "Which folder?" in find("--start", "tool:privacy-scan", typed=f"{home}\n")
+    if sys.platform != "darwin":                          # privacy-scan does not run on a Mac, and is not asked about there
+        assert "Which folder?" in find("--start", "tool:privacy-scan", typed=f"{home}\n")
 # The same at a real terminal, with no command but the sentence: found, started, answered, left.
 sys.path.insert(0, str(Path(__file__).parent))
 import at_terminal  # noqa: E402
@@ -100,8 +101,8 @@ for code, words, want in (
     for screens in ("en", code):
         os.environ["FIELDKIT_LANG"] = screens
         assert want in ids(*words.split())[:1], (screens, words, want, ids(*words.split()))
-    back = find(typed="1\n2\n1\n1\n0\n")                # numbers only: things I can do, My computer, the first one, read it
-    assert "fieldkit cards show hog" in back and "What do you want to do?" not in back, back
+    back = find(typed="1\n2\n1\n2\n0\n")                # numbers only: things I can do, My computer, the first one, read it
+    assert "fieldkit hog" in back and "What do you want to do?" not in back, back
 os.environ["FIELDKIT_LANG"] = "en"
 assert "computer" in finder.complete(["comp"]), finder.complete(["comp"])
 # The other searches give the same first answer. `agent discover` offers only what runs on this system.
@@ -116,7 +117,7 @@ with tempfile.TemporaryDirectory(prefix="căutare ") as folder:
     shutil.copy2(ROOT / "rust" / "fieldkit-find" / "target" / "release" / finder.EXE, alone)
     findlist.fresh(alone.with_name("fieldkit-find.tsv"))
     bare = {k: v for k, v in os.environ.items() if k.upper() == "SYSTEMROOT"}
-    r = subprocess.run([alone], input="ordinateur lent\n1\n0\n", capture_output=True, text=True, encoding="utf-8", cwd=folder,
+    r = subprocess.run([alone], input="ordinateur lent\n1\n1\n0\n", capture_output=True, text=True, encoding="utf-8", cwd=folder,
                        env={**bare, "LANG": "fr_FR.UTF-8"}, timeout=60)
     assert r.returncode == 0 and "fieldkit cards show hog" in r.stdout and "What do you want" not in r.stdout, (r.stdout, r.stderr)
 if os.environ.get("CI"):                                # never on somebody's own desktop
