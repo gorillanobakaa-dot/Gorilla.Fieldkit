@@ -29,6 +29,7 @@ mod deps;
 mod help;
 mod host;
 mod adapter;
+mod gateway;
 
 const SCHEMA: &str = "gorilla-audit/1";
 pub(crate) const SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", "__pycache__", ".venv", "venv"];
@@ -46,6 +47,10 @@ USAGE
   gorilla-audit resume [RUN]     (continue)        go on with a run that was stopped
   gorilla-audit report [RUN]     (rep)             the report of a run; checks first that nobody changed it
   gorilla-audit evidence [RUN] [--finding F-..] [--limit N]   (ev)   the findings of a run, one JSON line each
+  gorilla-audit review [RUN] --endpoint http://127.0.0.1:PORT --model NAME   (rv)   a model server on THIS computer
+                                   writes a note per finding (not verified). Off unless asked for. Limits, refused
+                                   before a request: --max-calls 12 --max-input-tokens 24000 --max-output-tokens 4000
+                                   `dry-run` makes no request
   gorilla-audit read PATH        (r, read-this)    inventory: files, sizes, kinds, repos, newest documents
   gorilla-audit explain PATH     (summary, what-is-going-on)   read + git, one overview
   gorilla-audit git PATH         (g, git-audit)    local Git evidence of every repository under PATH
@@ -121,6 +126,11 @@ struct Opts {
     fetch: bool,
     installed: Vec<PathBuf>,
     review_tool: Option<PathBuf>,
+    endpoint: Option<String>,
+    model: Option<String>,
+    max_calls: Option<usize>,
+    max_input_tokens: Option<usize>,
+    max_output_tokens: Option<usize>,
     fresh: bool,
     finding: Option<String>,
     limit: Option<usize>,
@@ -505,7 +515,7 @@ fn canonical(cmd: &str) -> Option<&'static str> {
         "resume" | "continue" => "resume",
         "report" | "rep" => "report",
         "evidence" | "ev" => "evidence",
-        "review" | "rv" | "code-review" => "not-built",
+        "review" | "rv" => "review",
         _ => return None,
     })
 }
@@ -547,6 +557,11 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             "--machine" => machine = true,
             "--dry-run" => pos.push("dry-run".into()),
             "--fetch" => o.fetch = true,
+            "--endpoint" => o.endpoint = Some(val("--endpoint")?),
+            "--model" => o.model = Some(val("--model")?),
+            "--max-calls" => o.max_calls = Some(val("--max-calls")?.parse().map_err(|_| (2, "--max-calls needs a number".to_string()))?),
+            "--max-input-tokens" => o.max_input_tokens = Some(val("--max-input-tokens")?.parse().map_err(|_| (2, "--max-input-tokens needs a number".to_string()))?),
+            "--max-output-tokens" => o.max_output_tokens = Some(val("--max-output-tokens")?.parse().map_err(|_| (2, "--max-output-tokens needs a number".to_string()))?),
             "--review-tool" => o.review_tool = Some(PathBuf::from(val("--review-tool")?)),
             "--fresh" => o.fresh = true,
             "--finding" => o.finding = Some(val("--finding")?),
@@ -587,7 +602,7 @@ fn run(args: Vec<String>) -> Result<u8, (u8, String)> {
             2,
             format!("`{}` is a later phase of the Gorilla.Audit proposal and is not built yet; use audit", first),
         )),
-        "audit" | "status" | "resume" | "report" | "evidence" => run::command(cmd, &rest, &o),
+        "audit" | "status" | "resume" | "report" | "evidence" | "review" => run::command(cmd, &rest, &o),
         "schema" => {
             println!(
                 "{{\"schema\":{},\"commands\":[\"audit\",\"status\",\"resume\",\"report\",\"evidence\",\"deps scan|check|plan|install|list\",\"install\",\"read\",\"explain\",\"git\",\"profile show\",\"doctor\",\"schema\",\"say\",\"convert\",\"sessions find|export\"],\"read\":[\"files\",\"dirs\",\"bytes\",\"by_ext\",\"repos\",\"newest_docs\",\"unreadable\",\"skipped_dirs\"],\"git\":[\"path\",\"head\",\"branch\",\"upstream\",\"ahead\",\"behind\",\"staged\",\"unstaged\",\"untracked\",\"conflicted\",\"stashes\",\"worktrees\",\"local_branches\",\"remotes\",\"recent_commits\",\"state\"],\"audit\":[\"run\",\"folder\",\"state\",\"covers\",\"counts\",\"used_again\",\"stages\"],\"finding\":[\"id\",\"rule\",\"priority\",\"project\",\"what\",\"evidence\"],\"exit\":{{\"0\":\"fine\",\"1\":\"error\",\"2\":\"bad usage\",\"3\":\"findings\"}}}}",
@@ -1003,7 +1018,7 @@ mod tests {
         assert_eq!(phrase_to_cmd("tell me what\u{2019}s going on in this folder"), Some("explain"));
         assert_eq!(phrase_to_cmd("delete everything"), None);
         assert_eq!(canonical("g"), Some("git"));
-        assert_eq!((canonical("a"), canonical("review")), (Some("audit"), Some("not-built")));
+        assert_eq!((canonical("a"), canonical("review")), (Some("audit"), Some("review")));
         assert_eq!(phrase_to_cmd("audit this folder"), Some("audit"));
         assert_eq!(canonical("rm"), None);
     }
@@ -1036,10 +1051,9 @@ mod tests {
     }
 
     #[test]
-    fn later_phases_are_refused_not_faked() {
-        let e = run(vec!["review".into(), ".".into()]).unwrap_err();
-        assert_eq!(e.0, 2);
-        assert!(e.1.contains("not built"));
+    fn review_is_off_without_a_server_and_a_model() {
+        let e = run(vec!["review".into(), env::temp_dir().join("ga-no-run").to_string_lossy().into_owned()]).unwrap_err();
+        assert_ne!(e.0, 0);
     }
 }
 
