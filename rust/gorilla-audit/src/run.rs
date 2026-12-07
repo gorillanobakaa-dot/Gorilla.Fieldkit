@@ -239,7 +239,7 @@ fn initialize(c: &Ctx) -> Out {
 }
 
 fn inventory(c: &Ctx) -> Out {
-    let mut inv = crate::Inventory { keep: true, skip: Some(deps::state_dir()), ..Default::default() };
+    let mut inv = crate::Inventory { keep: true, skip: real(&deps::state_dir()).ok(), ..Default::default() };
     crate::walk(&c.scope.path, 0, c.scope.max_depth, &mut inv);
     inv.repos.sort();
     inv.all.sort();
@@ -916,18 +916,37 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
+/// The real name of a path: links followed, and no short Windows name (RUNNER~1). The end of it may not be there yet.
+fn real(path: &Path) -> std::io::Result<PathBuf> {
+    let mut whole = std::path::absolute(path)?;
+    if !whole.exists() {
+        // Linux and Mac keep ".." here, and a folder that is not there cannot be followed back.
+        whole = whole.components().fold(PathBuf::new(), |mut so_far, part| {
+            if part == std::path::Component::ParentDir {
+                so_far.pop();
+            } else {
+                so_far.push(part);
+            }
+            so_far
+        });
+    }
+    for there in whole.ancestors() {
+        let Ok(found) = fs::canonicalize(there) else { continue };
+        // Windows writes \\?\ before a full path, and Git does not take it.
+        let text = found.to_string_lossy();
+        let found = text.strip_prefix(r"\\?\").filter(|r| !r.starts_with("UNC")).map_or(found.clone(), PathBuf::from);
+        return Ok(whole.strip_prefix(there).ok().filter(|end| !end.as_os_str().is_empty()).map_or(found.clone(), |end| found.join(end)));
+    }
+    Ok(whole)
+}
+
 /// `audit PATH`: the scope from the options, checked.
 pub fn scope(path: &Path, o: &crate::Opts) -> Result<Scope, (u8, String)> {
-    let full = |p: &Path| {
-        let p = fs::canonicalize(p).map_err(|_| (1, format!("not a directory: {}", disp(p))))?;
-        // Windows writes \\?\ before a full path, and Git does not take it.
-        let text = p.to_string_lossy();
-        Ok::<_, (u8, String)>(text.strip_prefix(r"\\?\").filter(|r| !r.starts_with("UNC")).map(PathBuf::from).unwrap_or(p.clone()))
+    let full = |p: &Path| match real(p) {
+        Ok(found) if found.is_dir() => Ok(found),
+        _ => Err((1, format!("not a directory: {}", disp(p)))),
     };
     let path = full(path)?;
-    if !path.is_dir() {
-        return Err((1, format!("not a directory: {}", disp(&path))));
-    }
     let start = window(&o.since, now()).ok_or((2, format!("--since {}: use days (7d) or a date (2026-11-22)", o.since)))?;
     Ok(Scope {
         path,
@@ -943,7 +962,7 @@ pub fn scope(path: &Path, o: &crate::Opts) -> Result<Scope, (u8, String)> {
 /// Where a run is kept. A folder inside what is audited is refused: the audit would change it.
 pub fn place(s: &Scope, out: Option<&Path>) -> Result<PathBuf, (u8, String)> {
     let Some(out) = out else { return Ok(runs_dir().join(run_id(s))) };
-    let full = std::path::absolute(out).map_err(|e| (2, format!("--out {}: {e}", disp(out))))?;
+    let full = real(out).map_err(|e| (2, format!("--out {}: {e}", disp(out))))?;
     let inside = |root: &PathBuf| full.starts_with(root);
     if inside(&s.path) || s.repos.iter().any(inside) || s.repos_under.iter().any(inside) || repo_of(&full).is_some() {
         return Err((2, "--out is inside the audited folder or a repository: choose a folder somewhere else".into()));
@@ -1169,8 +1188,9 @@ mod tests {
 
     #[test]
     fn the_report_never_goes_into_what_is_audited() {
-        let root = temp("inside");
+        let root = real(&temp("inside")).unwrap();
         let s = scope_at(&root);
+        assert_eq!(real(&root.join("a/../not/there")).unwrap().parent(), Some(root.join("not").as_path()));
         assert_eq!(place(&s, Some(&root.join("reports"))).unwrap_err().0, 2);
         fs::create_dir_all(root.join("other/.git")).unwrap();
         let s = scope_at(&root.join("elsewhere"));
