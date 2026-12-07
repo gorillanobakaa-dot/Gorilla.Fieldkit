@@ -632,7 +632,7 @@ command:trashmenu install-admin|Tells Windows to trust the menu package, it need
 command:trashmenu recycle-dir|Shows what is in a folder, asks once, then moves it to the Recycle Bin.|Arată ce e într-un folder, întreabă o dată, apoi îl mută în Coșul de reciclare.
 command:trashmenu register|Adds the menu choice for your Windows account.|Adaugă alegerea în meniu pentru contul tău de Windows.
 command:trashmenu status|Says whether the menu choice is installed.|Spune dacă alegerea din meniu este instalată.
-command:web|Reads web pages with a hidden browser when the simple way is refused.|Citește pagini web cu un browser ascuns când calea simplă e refuzată.
+command:web|Reads and searches web pages with a browser that shows no window.|Citește și caută pagini web cu un browser fără fereastră.
 command:wifi calibrate|Works out how signal strength changes with distance from your measurements.|Calculează cum scade semnalul cu distanța, din măsurătorile tale.
 command:wifi devices|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
 command:wifi gui|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
@@ -691,7 +691,7 @@ command:network free-channel|Says which Wi-Fi channel around you is the least cr
 command:network gateway|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
 command:network guard|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
 command:network guard install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
-command:network guard pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:network guard pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
 command:network guard resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
 command:network guard run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
 command:network guard status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
@@ -720,7 +720,7 @@ command:network interfaces|Shows every network connection and tests whether each
 command:network join|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
 command:network keep-online|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
 command:network keep-online install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
-command:network keep-online pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:network keep-online pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
 command:network keep-online resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
 command:network keep-online run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
 command:network keep-online status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
@@ -797,7 +797,7 @@ command:network watch|Measures one Wi-Fi network's signal several times, to comp
 command:network watch-signal|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
 command:network watchdog|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
 command:network watchdog install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
-command:network watchdog pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:network watchdog pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
 command:network watchdog resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
 command:network watchdog run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
 command:network watchdog status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
@@ -856,7 +856,7 @@ command:wlan free-channel|Says which Wi-Fi channel around you is the least crowd
 command:wlan gateway|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
 command:wlan guard|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
 command:wlan guard install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
-command:wlan guard pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:wlan guard pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
 command:wlan guard resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
 command:wlan guard run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
 command:wlan guard status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
@@ -885,7 +885,7 @@ command:wlan interfaces|Shows every network connection and tests whether each re
 command:wlan join|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
 command:wlan keep-online|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
 command:wlan keep-online install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
-command:wlan keep-online pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:wlan keep-online pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
 command:wlan keep-online resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
 command:wlan keep-online run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
 command:wlan keep-online status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
@@ -962,7 +962,7 @@ command:wlan watch|Measures one Wi-Fi network's signal several times, to compare
 command:wlan watch-signal|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
 command:wlan watchdog|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
 command:wlan watchdog install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
-command:wlan watchdog pause|Silences the internet watcher for some minutes.|Face paznicul de internet să tacă câteva minute.
+command:wlan watchdog pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
 command:wlan watchdog resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
 command:wlan watchdog run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
 command:wlan watchdog status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
@@ -1366,7 +1366,7 @@ command:install verify|Checks that a program is installed the way its release sa
 command:installed check|Says whether the installed Fieldkit is up to date.|Spune dacă Fieldkit instalat e la zi.
 command:installed sync|Brings the installed Fieldkit up to date.|Aduce la zi Fieldkit instalat.
 command:installed where|Shows where Fieldkit is installed.|Arată unde e instalat Fieldkit.
-command:integration cache|Speeds up the check that new features are built in.|Grăbește verificarea că noutățile sunt integrate.
+command:integration cache|Checks that the AI settings keep repeated requests cheap.|Verifică dacă setările AI țin ieftine cererile repetate.
 command:integration check|Checks that a new feature is fully built in and tested.|Verifică dacă o noutate e integrată complet și testată.
 command:integration self-test|Checks that the built in check catches what is missing.|Verifică dacă verificarea de integrare prinde ce lipsește.
 command:jobs add|Adds job adverts from a file to your list.|Adaugă în listă anunțuri de muncă dintr-un fișier.
@@ -1470,7 +1470,7 @@ command:terminal doctor|Checks that a command window can be opened.|Verifică da
 command:terminal history|Shows the commands opened this way before.|Arată comenzile deschise astfel până acum.
 command:terminal run|Opens a window and runs a command in it.|Deschide o fereastră și rulează o comandă în ea.
 command:tools|Finds and lists Fieldkit's tools.|Găsește și arată uneltele Fieldkit.
-command:tools check|Checks that the tools are present and working.|Verifică dacă uneltele există și funcționează.
+command:tools check|Checks that the tool files are there and readable, without running them.|Verifică dacă fișierele uneltelor există și se pot citi, fără să le pornească.
 command:tools find|Finds a tool by what you want to do.|Găsește o unealtă după ce vrei să faci.
 command:tools list|Lists all the tools.|Arată toate uneltele.
 command:triage-learn|Teaches the error recognizer a fix that worked.|Învață recunoașterea de erori o reparație care a mers.
