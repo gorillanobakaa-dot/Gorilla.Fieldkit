@@ -43,6 +43,32 @@ goals:
   peers-list: [which ai sessions are running]
   orchestrate-load: [how busy are my computers]
 
+  # Other everyday jobs (2026-12-07).
+  voice-say: [read text aloud, speak a sentence, make the computer talk, citeste cu voce tare, vorbeste, read aloud speak talk voice out loud]
+  voice-install: [install a nicer voice, natural speaking voice, instaleaza o voce mai buna, voice robot robotic speech sounds speaking]
+  network-connect: [connect to wifi, turn wifi on, reconnect to my network, conectare la wifi, connect reconnect join wifi network]
+  wifi-scan: [show wifi networks nearby, list the networks around me, retele wifi din jur, wireless networks near nearby around]
+  wifi-channels: [best wifi channel, my wifi channel is crowded, canal wifi liber, channel crowded neighbours interference]
+  wifi-card: [what wifi card do I have, my wireless adapter, ce placa wifi am, card adapter chip wireless inside]
+  watchdog: [warn me when the internet goes down, alert if I lose connection, anunta cand pica netul, alert warn notify drops lost offline]
+  net-route: [which connection am I using, cable or wifi, ce conexiune folosesc, cable ethernet wireless online through]
+  win11-onedrive: [stop onedrive, turn off onedrive, opresc onedrive, onedrive disable remove block]
+  win11-copilot: [turn off copilot, disable copilot, opresc copilot, copilot remove switch off]
+  win11-recommendations: [remove ads from the start menu, stop windows tips and ads, reclame in meniul start, ads adverts advertising suggestions start menu]
+  win11-visual-effects: [turn off animations, stop transparency effects, opresc animatiile, animations animated effects transparent moving]
+  win11-app-debloat: [remove preinstalled apps, uninstall bloatware, sterg aplicatiile preinstalate, bloatware junk useless apps preinstalled came with]
+  win11-update-deferral: [delay windows updates, postpone the big update, aman actualizarea windows, update upgrade delay later postpone not yet]
+  win11-xbox-services: [turn off xbox services, I do not use xbox, opresc serviciile xbox, xbox games gaming disable]
+  take-ownership: [access denied on a folder, I cannot open a file because of permission, acces refuzat la dosar, permission denied allowed owner locked folder]
+  trashmenu: [empty the trash from the right click menu, add empty recycle bin to menu, golesc cosul de gunoi, empty bin trash right click menu]
+  wintrace: [has someone broken into my computer, am I hacked, cineva mi-a spart calculatorul, hacked hacker intruder broke into virus]
+  telemetry: [stop programs tracking me, find spying code, urmarire si spionaj, spy spying tracking tracks watching privacy]
+  office-scrub: [remove my name from a document, delete hidden details before sharing, sterg numele din document, name author hidden metadata remove]
+  office-check: [is my document damaged, check an office file opens, document stricat, broken damaged corrupt spreadsheet word excel file]
+  photokit: [sort my photos, organise pictures, aranjez pozele, photos pictures holiday album sort organise compare]
+  thermal-profile: [quieter fan, change the cooling mode, ventilator mai silentios, fan noise quiet quieter cooling mode]
+  speaker-loudness-fix: [make the speakers louder, laptop volume too weak, difuzoare mai tari, louder loudness volume speakers boost]
+
 # What it does, in one or two short sentences without technical words. A person reads this before anything else.
 does:
   hog: "Shows what slows this computer down: programs that use too much memory, processor or disk."

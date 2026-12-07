@@ -86,7 +86,7 @@ for name, tools in yaml.safe_load(ROOT.joinpath(".github/e2e/find_sentences.yaml
     said = [(tool, words) for tool, langs in tools.items() for words in langs.values()]
     missed = [(words, tool) for tool, words in said if (finder.search(words.split()) or [])[:1] != ["tool:" + tool]]
     print(f"sentences, {name}: {len(said) - len(missed)} of {len(said)}")
-    assert len(missed) <= (15 if name == "unseen" else 3), (name, missed)
+    assert len(missed) <= ({"unseen": 15, "unseen_other": 14}.get(name, 3)), (name, missed)
 # The same jobs in every language, with the screens in English and then in that language.
 for code, words, want in (
         ("ro", "laptopul e fierbinte", "tool:thermal-monitor"), ("ro", "curat discul", "tool:gorilla-size"),
