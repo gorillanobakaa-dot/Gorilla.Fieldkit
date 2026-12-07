@@ -1,6 +1,7 @@
 //! How long a search takes inside a program that keeps the list open, on the real list and on larger made-up ones:
 //! cargo run --release --example speed -- LIST [COPIES ...]
-use fieldkit_find::Index;
+//! Each size is measured twice in the same run: read from the text, and from its prepared index.
+use fieldkit_find::{open_file, prepare_file, Index};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::time::Instant;
@@ -46,7 +47,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (head, rows) = list.split_once('\n').ok_or("an empty list")?;
     let mut sizes = args.map(|n| n.parse()).collect::<Result<Vec<usize>, _>>()?;
     sizes.insert(0, 1);
-    println!("records\topen ms\tindex MB\tp50 us\tp99 us\tmax us\t{AT_ONCE} at once p99 us\tsearches/s\tslowest");
+    println!("records\tfrom\tprepare ms\tfile MB\topen ms\tindex MB\tp50 us\tp99 us\tmax us\t{AT_ONCE} at once p99 us\tsearches/s\tslowest");
     for copies in sizes {
         let mut text = format!("{head}\n{rows}");
         for copy in 1..copies {
@@ -58,57 +59,75 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 text += &format!("{id}-x{copy}\t{kind}\t{name} x{copy}\t{rest}\n");
             }
         }
-        let before = HELD.load(Relaxed);
-        let started = Instant::now();
-        let index = Index::open(&text)?;
-        let open = started.elapsed().as_millis();
-        let held = HELD.load(Relaxed).saturating_sub(before) / 1_000_000;
-        // A long list is asked fewer times: the whole run stays within minutes.
-        let rounds = (3_000_000 / text.lines().count()).clamp(3, 200) + 10;
-        let mut times = Vec::new();
-        for round in 0..rounds {
-            for query in QUERIES {
+        let folder = std::env::temp_dir().join(format!("fieldkit-find-speed-{}", std::process::id()));
+        std::fs::create_dir_all(&folder)?;
+        let file = folder.join("list.tsv");
+        std::fs::write(&file, &text)?;
+        let mut answers = Vec::new();
+        for from in ["text", "index"] {
+            let (mut prepared, mut size) = (0, 0);
+            if from == "index" {
                 let started = Instant::now();
-                let size = std::hint::black_box(index.search(query, None).compact_json()).len();
-                if round >= 10 && size > 0 {
-                    times.push((started.elapsed().as_nanos() as f64 / 1000.0, query));
+                prepare_file(&file)?;
+                prepared = started.elapsed().as_millis();
+                let all = std::fs::read_dir(&folder)?.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "idx"));
+                size = all.map(|e| e.metadata().map_or(0, |m| m.len())).sum::<u64>() / 1_000_000;
+            }
+            let before = HELD.load(Relaxed);
+            let started = Instant::now();
+            let index = if from == "index" { open_file(&file)? } else { Index::open(&std::fs::read_to_string(&file)?)? };
+            let open = started.elapsed().as_micros() as f64 / 1000.0;
+            let held = HELD.load(Relaxed).saturating_sub(before) / 1_000_000;
+            answers.push(QUERIES.map(|query| index.search(query, None).compact_json()));
+            // A long list is asked fewer times: the whole run stays within minutes.
+            let rounds = (3_000_000 / text.lines().count()).clamp(3, 200) + 10;
+            let mut times = Vec::new();
+            for round in 0..rounds {
+                for query in QUERIES {
+                    let started = Instant::now();
+                    let size = std::hint::black_box(index.search(query, None).compact_json()).len();
+                    if round >= 10 && size > 0 {
+                        times.push((started.elapsed().as_nanos() as f64 / 1000.0, query));
+                    }
                 }
             }
-        }
-        times.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let at = |part: usize| times[(times.len() * part / 100).min(times.len() - 1)].0;
-        let slowest = times[times.len() - 1];
-        // The same open list asked by several threads at the same time.
-        let started = Instant::now();
-        let mut together: Vec<f64> = std::thread::scope(|scope| {
-            let askers: Vec<_> = (0..AT_ONCE)
-                .map(|_| {
-                    scope.spawn(|| {
-                        let mut times = Vec::new();
-                        for _ in 10..rounds {
-                            for query in QUERIES {
-                                let asked = Instant::now();
-                                std::hint::black_box(index.search(query, None).compact_json());
-                                times.push(asked.elapsed().as_nanos() as f64 / 1000.0);
+            times.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let at = |part: usize| times[(times.len() * part / 100).min(times.len() - 1)].0;
+            let slowest = times[times.len() - 1];
+            // The same open list asked by several threads at the same time.
+            let started = Instant::now();
+            let mut together: Vec<f64> = std::thread::scope(|scope| {
+                let askers: Vec<_> = (0..AT_ONCE)
+                    .map(|_| {
+                        scope.spawn(|| {
+                            let mut times = Vec::new();
+                            for _ in 10..rounds {
+                                for query in QUERIES {
+                                    let asked = Instant::now();
+                                    std::hint::black_box(index.search(query, None).compact_json());
+                                    times.push(asked.elapsed().as_nanos() as f64 / 1000.0);
+                                }
                             }
-                        }
-                        times
+                            times
+                        })
                     })
-                })
-                .collect();
-            askers.into_iter().flat_map(|asker| asker.join().unwrap_or_default()).collect()
-        });
-        let per_second = together.len() as f64 / started.elapsed().as_secs_f64();
-        together.sort_by(f64::total_cmp);
-        println!(
-            "{}\t{open}\t{held}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{per_second:.0}\t{}",
-            text.lines().count() - 1,
-            at(50),
-            at(99),
-            slowest.0,
-            together[(together.len() * 99 / 100).min(together.len() - 1)],
-            slowest.1
-        );
+                    .collect();
+                askers.into_iter().flat_map(|asker| asker.join().unwrap_or_default()).collect()
+            });
+            let per_second = together.len() as f64 / started.elapsed().as_secs_f64();
+            together.sort_by(f64::total_cmp);
+            println!(
+                "{}\t{from}\t{prepared}\t{size}\t{open:.1}\t{held}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{per_second:.0}\t{}",
+                text.lines().count() - 1,
+                at(50),
+                at(99),
+                slowest.0,
+                together[(together.len() * 99 / 100).min(together.len() - 1)],
+                slowest.1
+            );
+        }
+        assert!(answers[0] == answers[1], "the index answers otherwise than the text");
+        std::fs::remove_dir_all(&folder)?;
     }
     Ok(())
 }

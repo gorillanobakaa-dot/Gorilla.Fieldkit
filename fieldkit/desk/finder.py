@@ -57,7 +57,24 @@ def language() -> str:
 
 def snapshot() -> Path:
     """The number is the format's: an older Fieldkit on this computer keeps its own list."""
-    return findlist.fresh(home() / "fieldkit-find-2.tsv")
+    return prepared(findlist.fresh(home() / "fieldkit-find-2.tsv"))
+
+
+def prepared(listed: Path, exe: Path | None = None) -> Path:
+    """The list, with its index built when the list is newer than it: the searches after that read no list. A program
+    that cannot (an older one) leaves the list to be read as text."""
+    if not listed.is_file():
+        return listed
+    changed = listed.stat().st_mtime
+    if any(index.stat().st_mtime >= changed for index in listed.parent.glob(listed.name + ".*.idx")):
+        return listed
+    exe = exe or find_binary()
+    if exe is not None:
+        try:
+            fkproc.run([str(exe), "--snapshot", str(listed), "--prepare"], capture_output=True, timeout=120)
+        except (OSError, subprocess.SubprocessError):
+            pass                                                      # the search still works, from the text
+    return listed
 
 
 def complete(words: list[str]) -> list[str]:
@@ -96,7 +113,9 @@ def install(ctx=None) -> dict:
     new = folder / (EXE + ".fieldkit-new")
     shutil.copy2(built, new)
     os.replace(new, folder / EXE)
-    findlist.fresh(folder / "fieldkit-find.tsv")                  # the program opened on its own, without Python, reads this
+    listed = folder / "fieldkit-find.tsv"
+    findlist.fresh(listed)                                     # the program opened on its own, without Python, reads this
+    prepared(listed, folder / EXE)
     return {"ok": True, "installed": str(folder / EXE)}
 
 def speed(ctx=None, src: str = "") -> dict:
