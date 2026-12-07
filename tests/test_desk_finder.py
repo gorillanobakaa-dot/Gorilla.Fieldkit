@@ -371,3 +371,11 @@ def test_on_windows_the_wifi_row_is_offered_and_its_page_gives_no_command(monkey
     said = finder.page({"id": "wifi-doctor", "entry": ["fieldkit", "wifi", "doctor"], "platforms": ["plan9"]})
     assert "It only reads." in said and "Type:" not in said, said
 
+
+def test_a_tool_fieldkit_answers_itself_shows_no_command_to_type():
+    from fieldkit.desk import finder
+    card = {"id": "thermal-monitor", "entry": ["fieldkit", "thermal", "monitor"], "safety": "changes",
+            "inputs": [{"name": "until_pid", "flag": "--until-pid", "help": "stop when this process ends"}]}
+    said = finder.page(card)
+    assert "It only reads." in said and "Type:" not in said and "until-pid" not in said, said
+

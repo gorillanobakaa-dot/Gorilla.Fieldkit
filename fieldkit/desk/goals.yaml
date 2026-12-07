@@ -14,7 +14,7 @@ goals:
   gorilla-size-recycle: [delete a file, move files to the trash, delete safely, put in the recycle bin, sterg un fisier]
   office-deliver: [make a word file safe to send, check a document before sending it, trimit un document word]
   hog: [my computer is slow, what makes it slow, make my computer faster, what uses my memory, calculatorul merge greu, my laptop is very slow, my computer is stuck, everything takes forever, my pc is slow, slow sluggish lags freezes stuck forever computer laptop pc notebook]
-  wifi-doctor: [my internet is slow, wifi keeps dropping, wifi merge prost, the wifi does not work, no internet, I cannot get online, the wifi keeps disconnecting, my wifi is broken, wifi internet connection drops disconnects offline]
+  wifi-doctor: [my internet is slow, network is very slow, my network is slow, reteaua merge greu, wifi keeps dropping, wifi merge prost, the wifi does not work, no internet, I cannot get online, the wifi keeps disconnecting, my wifi is broken, wifi internet connection drops disconnects offline]
   image-ocr: [read the text in a picture, text from a screenshot, text din poza]
   privacy-scan: [check for passwords before publishing, is anything personal in here, scan a repository for secrets]
   sitrep: [where are we and what is left, status report, where are we, what happened, unde am ramas]
