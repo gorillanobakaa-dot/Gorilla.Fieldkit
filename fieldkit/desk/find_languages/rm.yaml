@@ -3,6 +3,8 @@
 name: Rumantsch
 reviewed: false
 say:
+  nosteps: "Per quai n'èsi anc nagins pass scrits. Nagut n'è vegnì lantschà."
+  technical: "Per insatgi che s'enclegia da computers:"
   title: Tschertga cun Fieldkit
   ask: Tge vulais Vus far?
   example: 'Vus pudais scriver, per exempel: mes computer vegn memia chaud'

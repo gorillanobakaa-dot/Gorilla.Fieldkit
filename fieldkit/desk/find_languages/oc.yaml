@@ -3,6 +3,8 @@
 name: Occitan
 reviewed: false
 say:
+  nosteps: "I a pas encara d'etapas escritas per aquò. Res es pas estat aviat."
+  technical: "Per qualqu'un que s'i coneis:"
   title: Recèrca amb Fieldkit
   ask: Qué voletz far?
   example: 'Podètz escriure, per exemple: mon ordinador se calfa tròp'

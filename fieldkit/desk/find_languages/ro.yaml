@@ -3,6 +3,8 @@
 name: "Română"
 reviewed: false
 say:
+  nosteps: "Încă nu există pași scriși pentru asta. Nimic nu a fost pornit."
+  technical: "Pentru cineva priceput la calculatoare:"
   title: "Caută cu Fieldkit"
   ask: "Ce vrei să faci?"
   example: "Poți scrie, de exemplu: calculatorul se încinge"

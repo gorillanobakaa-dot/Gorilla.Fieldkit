@@ -3,6 +3,8 @@
 name: Sardu
 reviewed: false
 say:
+  nosteps: "Galu non b'at passos iscritos pro custu. Nudda est istadu aviadu."
+  technical: "Pro chie s'intendet de computers:"
   title: Chirca cun Fieldkit
   ask: Ite boles fàghere?
   example: 'Podes iscrìere, pro esèmpiu: su computer meu s''iscaldit tropu'

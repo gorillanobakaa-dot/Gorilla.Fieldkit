@@ -3,6 +3,8 @@
 name: Aragonés
 reviewed: false
 say:
+  nosteps: "Encara no bi ha pasos escritos pa isto. No s'ha encetau cosa."
+  technical: "Pa belún que sabe d'ordinadors:"
   title: Busca con Fieldkit
   ask: Qué quiers fer?
   example: 'Puez escribir, por eixemplo: o mío ordinador se calienta masiau'

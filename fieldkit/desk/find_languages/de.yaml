@@ -3,6 +3,8 @@
 name: "Deutsch"
 reviewed: false
 say:
+  nosteps: "Dafür gibt es noch keine geschriebenen Schritte. Nichts wurde gestartet."
+  technical: "Für jemanden, der sich auskennt:"
   title: "Suchen mit Fieldkit"
   ask: "Was möchten Sie tun?"
   example: "Sie können zum Beispiel schreiben: mein Computer wird zu heiß"

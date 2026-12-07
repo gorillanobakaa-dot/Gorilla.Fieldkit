@@ -3,6 +3,8 @@
 name: Furlan
 reviewed: false
 say:
+  nosteps: "Nol è ancjemò nissun pas scrit par chest. Nol è stât inviât nuie."
+  technical: "Par cualchidun che s'intint di computers:"
   title: Ricercje cun Fieldkit
   ask: Ce vuelistu fâ?
   example: 'Tu puedis scrivi, par esempli: il gno computer si scjalde masse'

@@ -3,6 +3,8 @@
 name: Asturianu
 reviewed: false
 say:
+  nosteps: "Entá nun hai pasos escritos pa esto. Nun s'anició nada."
+  technical: "Pa daquién que sabe d'ordenadores:"
   title: Gueta con Fieldkit
   ask: ¿Qué quies facer?
   example: 'Pues escribir, por exemplo: el mio ordenador calez abondo'

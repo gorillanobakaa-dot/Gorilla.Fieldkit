@@ -3,6 +3,8 @@
 name: Corsu
 reviewed: false
 say:
+  nosteps: "Ùn ci sò ancu passi scritti per questu. Nunda hè statu lanciatu."
+  technical: "Per qualchissia chì cunnosce l'urdinatori:"
   title: Ricerca cù Fieldkit
   ask: Chì vulete fà?
   example: 'Pudete scrive, per esempiu: u mo urdinatore scalda troppu'

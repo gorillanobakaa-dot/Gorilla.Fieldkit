@@ -3,6 +3,8 @@
 name: "Français"
 reviewed: false
 say:
+  nosteps: "Il n'y a pas encore d'étapes écrites pour cela. Rien n'a été lancé."
+  technical: "Pour quelqu'un qui s'y connaît :"
   title: "Chercher avec Fieldkit"
   ask: "Que voulez-vous faire ?"
   example: "Vous pouvez écrire, par exemple : mon ordinateur chauffe trop"

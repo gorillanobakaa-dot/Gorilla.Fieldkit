@@ -172,6 +172,15 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
             out.append(f"  and {len(more) - 6} more: fieldkit cards show {card['id']}")
     return "\n".join([*out, "", say["reads"] if card.get("safety") == "read-only" else say["changes"]])
 
+def no_steps(row: list, code: str) -> str:
+    """For a result that has no page to read: what it does, in words, and the command only for someone technical."""
+    say = {"nosteps": "There are no written steps for this yet. Nothing was started.",
+           "technical": "For someone technical:", **((findlist.languages().get(code) or {}).get("say") or {})}
+    labels = row[6] if len(row) > 6 else {}
+    does = (labels.get(f"does.{code}") or labels.get("does.en") or [row[3] or row[2]])[0]
+    return "\n\n".join([does, say["nosteps"], f"{say['technical']} {row[5]}"])
+
+
 def read(record_id: str, code: str = "") -> int:
     kind, _, name = record_id.partition(":")
     if kind == "tool":
@@ -187,7 +196,7 @@ def read(record_id: str, code: str = "") -> int:
     words = row[5].split() if row else []
     # Only what explains: a build plan or anything else is named, never started.
     if words[:1] != ["fieldkit"] or not (words[-1] == "--help" or words[1:3] in (["recipes", "show"], ["skills", "load"])):
-        print(f"Its page: {row[5]}" if row and kind != "topic" else "That is not in the list.")
+        print(no_steps(row, code) if row and kind != "topic" else "That is not in the list.")
         return 0 if row else 3
     return fkproc.call([sys.executable, "-m", *words])
 

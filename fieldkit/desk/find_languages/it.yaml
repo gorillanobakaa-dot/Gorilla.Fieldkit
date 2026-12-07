@@ -3,6 +3,8 @@
 name: "Italiano"
 reviewed: false
 say:
+  nosteps: "Non ci sono ancora passi scritti per questo. Non è stato avviato nulla."
+  technical: "Per chi se ne intende di computer:"
   title: "Cerca con Fieldkit"
   ask: "Che cosa vuoi fare?"
   example: "Puoi scrivere, per esempio: il mio computer si scalda troppo"
