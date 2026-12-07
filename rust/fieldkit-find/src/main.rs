@@ -530,6 +530,14 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
     }
 
     #[test]
+    #[cfg(target_pointer_width = "64")]
+    fn a_list_above_32_mb_opens() {
+        let list = format!("{LIST}tool:e\ttool\te\t{}\te\tfieldkit cards show e\n", "word ".repeat(7_000_000));
+        assert!(list.len() > 32 * 1024 * 1024 && list.len() < MAX_SNAPSHOT);
+        assert!(Index::open(&list).is_ok_and(|index| index.get("tool:e").is_some()));
+    }
+
+    #[test]
     fn what_was_typed_is_never_read_as_a_place_to_fill() {
         assert_eq!(fill("a {typed} b {found}", "{found}", "x"), "a {found} b x");
     }
