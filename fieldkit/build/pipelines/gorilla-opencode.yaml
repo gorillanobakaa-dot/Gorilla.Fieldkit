@@ -27,11 +27,12 @@ vars:
   windows_name: gorilla-opencode.exe   # the name the releases use
   # v0.1.155 shipped without these (2026-10-27): the Windows release is `go build -tags toolbox` with the seven
   # pinned helpers embedded; they are git-ignored, so a git_ref clone gets them copied from the source checkout
-  tags: "windows/amd64=toolbox"
-  embed_dirs: internal/toolbox/bin/windows-amd64
+  # Linux and the Mac carry them too (2026-12-07); each program embeds only the folder of its own system
+  tags: "windows/amd64=toolbox;linux/amd64=toolbox;darwin/amd64=toolbox"
+  embed_dirs: internal/toolbox/bin/windows-amd64,internal/toolbox/bin/linux-amd64,internal/toolbox/bin/darwin-amd64
   embed_sums: internal/toolbox/SHA256SUMS
   embed_root: internal/toolbox/bin
-  embed_seed: "${HOME}/gorilla-toolbox-build/out/windows-x86_64"   # the source-built helpers (not in the module), taken only if pinned
+  embed_seed: "windows-amd64=${HOME}/gorilla-toolbox-build/out/windows-x86_64,linux-amd64=${HOME}/gorilla-toolbox-build/out/linux-x86_64"   # the source-built helpers (not in the module), taken only if pinned
   embed_fetch: scripts/fetch-toolbox-extras.sh   # fills pinned official-release helpers missing from embed_dirs
   mac_script: scripts/build-darwin-legacy.sh   # empty: no Mac binary
   mac_suffix: macos10.13
