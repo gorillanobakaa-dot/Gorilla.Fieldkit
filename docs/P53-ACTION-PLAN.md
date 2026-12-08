@@ -95,10 +95,10 @@ files and **no commit**. That work is saved in PR 915.
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| A4.1 | This table as YAML, one row per application and place. `start_text()`, `can_compact()` and the stop read it | every adapter has a row; an unknown name is never blocked | TODO |
-| A4.2 | Gorilla OpenCode gets no handover order and no block | a 400,000-token session: no handover text | TODO |
-| A4.3 | Claude Code in a terminal, at the dollar limit: a named window opens with the brief. Reuse `launch_visible_argv()` | launch tests per system; live on Windows and Linux | TODO |
-| A4.4 | The lock comes after the successor's first record | the start fails: the old session can still run tools | TODO |
+| A4.1 | This table as YAML, one row per application and place. `start_text()`, `can_compact()` and the stop read it | every adapter has a row; an unknown name is never blocked | DONE: PR 920 |
+| A4.2 | Gorilla OpenCode gets no handover order and no block | a 400,000-token session: no handover text | DONE: PR 920 |
+| A4.3 | Claude Code in a terminal, at the dollar limit: a named window opens with the brief. Reuse `launch_visible_argv()` | launch tests per system; live on Windows and Linux | DONE: PR 920. NOT verified live: E9 |
+| A4.4 | The lock comes after the successor's first record | the start fails: the old session can still run tools | DONE: PR 920. NOT verified live: E9 |
 
 ## Stage B: Gorilla OpenCode (row P54)
 

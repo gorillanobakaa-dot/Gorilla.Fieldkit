@@ -213,7 +213,7 @@ def test_opencode_cached_meter_keeps_the_totals_until_the_row_changes(tmp_path):
     con.commit()
     con.close()
     r = rotate.judged(rotate.measure(a, a.sessions()[0]), CFG)
-    assert (r["calls"], r["context_last"], r["level"]) == (5, 360_000, "ROTATE")
+    assert (r["calls"], r["context_last"], r["level"]) == (5, 360_000, "WARN")     # summarized in its own window, never ROTATE (A4.2)
 
 
 def test_opencode_child_session_is_billed_to_its_parent_and_not_listed(tmp_path):
@@ -335,6 +335,26 @@ def test_agents_status_measured_and_triggered(tmp_path, monkeypatch):
     assert all(st[a]["measured"] for a in ("claude-code", "antigravity", "codex", "gorilla-opencode", "generic"))
 
 
+def test_every_adapter_has_a_surface_and_an_unknown_one_is_only_advised(tmp_path, monkeypatch):
+    rotate.surface({})                                                                     # loads the table
+    assert set(sc.ADAPTERS) == {s["source"] for s in rotate._SURFACES}
+    assert {s["how"] for s in rotate._SURFACES} <= {"sidebar", "handover", "window", "in-place", "advise"}
+    assert rotate.surface({"source": "never-heard-of"})["how"] == "advise"
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
+    for how, blocked in (("advise", False), ("in-place", False), ("window", False), ("sidebar", True), (None, True)):
+        rotate.rotate_stop.write_mark(tmp_path / "rot" / "said" / "s-0001.json", {"level": "ROTATE", "t": 1, "how": how})
+        call = {"transcript_path": str(tmp_path / "s-0001.jsonl"), "tool_name": "Bash", "tool_input": {"command": "make"}}
+        assert bool(rotate.stop_refusal(call)) is blocked, how
+
+
+def test_gorilla_opencode_is_never_told_to_hand_over():
+    row = {"source": "gorilla-opencode", "context_last": 400_000, "usd": 900.0, "session": "g", "path": "g", "model": None}
+    r = rotate.judged(row, dict(rotate.DEFAULTS), None)
+    assert r["level"] == "WARN" and r["compactable"] and "this window" in r["why"][-1]
+    text = rotate.start_text(r)
+    assert "start nothing" in text and "fresh" not in text and "handover" not in text
+
+
 def test_gorilla_opencode_data_folder_follows_its_own_rules(tmp_path, monkeypatch):
     from fieldkit.buildh import recorder
     monkeypatch.setattr(sc.Path, "home", lambda: tmp_path)
@@ -428,7 +448,6 @@ def test_start_text_names_each_agents_own_successor():
     assert "antigravity_start_session" in ag and "start_session" not in ag.replace("antigravity_start_session", "")
     assert "`codex`" in rt.start_text({"source": "codex", "cwd": "X"})
     assert "`opencode`" in rt.start_text({"source": "opencode"})
-    assert "`gorilla-opencode`" in rt.start_text({"source": "gorilla-opencode"})
     for name in [*sc.ADAPTERS, "an-unknown-one"]:
         assert ("`claude`" in rt.start_text({"source": name})) == (name == "claude-code"), name
     assert "left sidebar" in ag

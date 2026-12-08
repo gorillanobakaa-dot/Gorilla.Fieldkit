@@ -28,6 +28,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 from . import bridge
@@ -452,7 +453,7 @@ def _ps_quote(s: str) -> str:
 
 def _window_title(title: str) -> str:
     t = str(title or "Antigravity job").strip()
-    return t if t.lower().startswith("agy:") else f"agy: {t}"
+    return t if t.lower().startswith(("agy:", "claude:")) else f"agy: {t}"
 
 
 def launch_visible_argv(
@@ -856,11 +857,21 @@ def start_session(
     bfile = briefs_dir / f"agy-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now or time.time()))}-{slug}.md"
     bfile.write_text(full_prompt, encoding="utf-8")
 
+    from ..tokens import rotate_window
     proj_arg = project_id or cwd or os.getcwd()
-    argv = cli_argv(full_prompt, chosen_model, project=proj_arg, effort=effort)
-    proc = _spawn_cli_process(argv, numbered, proj_arg, popen=popen, grace=grace)
-
-    new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
+    launch_id = f"fk-launch-{uuid.uuid4().hex}"
+    argv = cli_argv(f"{full_prompt}\n\nLaunch ID: {launch_id}", chosen_model, project=proj_arg, effort=effort)
+    started = time.time()
+    try:
+        proc = _spawn_cli_process(argv, numbered, proj_arg, popen=popen, grace=grace)
+        new_id = rotate_window.wait_for(lambda: rotate_window.agy_session(bridge.home(), launch_id, started))
+        if not new_id:
+            raise RuntimeError(f"the new agy session wrote no record in {rotate_window.CONFIRM_S} s. This session is not "
+                               f"locked: go on here, and close the window \"{_window_title(numbered)}\" if it is open")
+    except Exception:
+        if reserved and job_id and note_path:
+            rotate.release_launch(job_id, note_path)
+        raise
     sup: dict = {}
     if old_id and ls_addr and csrf:
         try:

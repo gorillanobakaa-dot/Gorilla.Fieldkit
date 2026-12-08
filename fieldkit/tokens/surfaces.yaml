@@ -1,0 +1,20 @@
+# What happens when a session is too long, per application and place (docs/P53-ACTION-PLAN.md, A4).
+# fieldkit/tokens/rotate.py surface() reads it; the first row that fits is used. An application with no row: advise.
+#   source    the session adapter's name (fieldkit/tokens/session_cost.py)
+#   place     how the session's entrypoint begins; "*" fits every place
+#   how       sidebar   a new session in the application's own list; over the line only the handover runs
+#             handover  the same stop, where the place is not known (a Claude Code session with no terminal or desktop)
+#             window    a new, named terminal window; nothing is blocked before the new session has its first record
+#             in-place  summarized in the same window: no successor, no block, never more than WARN
+#             advise    a text only; never blocked
+#   compacts  the application shortens its own conversation, so context alone is never ROTATE
+surfaces:
+  - {source: claude-code, place: claude-desktop, how: sidebar, compacts: true}
+  - {source: claude-code, place: cli, how: window, compacts: true}
+  - {source: claude-code, place: "*", how: handover, compacts: true}
+  - {source: antigravity, place: antigravity-cli, how: window, compacts: false}
+  - {source: antigravity, place: "*", how: sidebar, compacts: false}
+  - {source: gorilla-opencode, place: "*", how: in-place, compacts: true}
+  - {source: codex, place: "*", how: advise, compacts: false}
+  - {source: ibm-bob, place: "*", how: advise, compacts: false}
+  - {source: generic, place: "*", how: advise, compacts: false}

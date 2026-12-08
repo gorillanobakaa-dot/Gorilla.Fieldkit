@@ -163,11 +163,30 @@ def ctx_lines(window, cfg=None):
             min(cfg["ctx_rotate"], int(window * cfg.get("ctx_rotate_frac", DEFAULTS["ctx_rotate_frac"]))))
 
 
+_SURFACES = []
+
+
+def surface(row):
+    """-> the row of surfaces.yaml for this session's application and place. An unknown application gets advice."""
+    if not _SURFACES:
+        import yaml
+        _SURFACES.extend(yaml.safe_load((Path(__file__).parent / "surfaces.yaml").read_text(encoding="utf-8"))["surfaces"])
+    place = str(row.get("entrypoint") or "")
+    src = str(row.get("source") or "").strip().lower()
+    if src == "claude" or (not src and place.startswith("claude-desktop")):
+        src = "claude-code"
+    for s in _SURFACES:
+        if s["source"] == src and (s["place"] == "*" or place.startswith(s["place"])):
+            return s
+    return {"source": src, "place": "*", "how": "advise", "compacts": False}
+
+
 def can_compact(facts, env=None):
-    """A Claude Code session compacts itself unless its auto-compact is switched off. -> bool."""
+    """True when the application shortens its own conversation (surfaces.yaml); Claude Code's can be switched off."""
     env = os.environ if env is None else env
-    if facts.get("source") != "claude-code":
-        return False
+    s = surface(facts)
+    if s["source"] != "claude-code":
+        return s["compacts"]
     return not any((env.get(k) or "").strip().lower() not in ("", "0", "false", "no") for k in NO_COMPACT_ENV)
 
 
@@ -378,6 +397,9 @@ def judged(facts, cfg=None, compact=None):
     win = window_of(facts.get("model"), cfg)
     level, why = verdict(facts["context_last"], facts["usd"], cfg, window=win, compact=compact,
                          compactions=facts.get("compactions") or 0)
+    if surface(facts)["how"] == "in-place" and level != "OK":
+        level = "WARN"                                # there is no other session to rotate to
+        why.append("the conversation is summarized in this window and the work goes on there")
     facts = {**facts, "window": win, "compactable": compact}
     if facts.get("unpriced_calls"):
         why.append(f"{facts['unpriced_calls']} call(s) on models with no published price add no dollars")
@@ -549,7 +571,7 @@ def check(hours=None, session=None, adapters=None, cfg=None, now=None, source="a
         log(r, "check")
         rows.append(r)
         if session and a.name == "claude-code" and "error" not in r:
-            rotate_stop.repair_mark(p.stem, r["level"])      # asked by name: a missing or damaged mark is written again
+            rotate_stop.repair_mark(p.stem, r["level"], surface(r)["how"])      # asked by name: a missing or damaged mark is written again
         if newest:
             break
     return sorted(rows, key=lambda r: (-EXIT[r["level"]], -r["usd"]))
@@ -609,14 +631,21 @@ def start_text(row, owner=False):
     message started, and then the start goes to Zero (`rotate successor --origin session`, budget.start_successor),
     never a silent headless or Haiku fallback (owner 2026-11-03). CLI: a fresh `claude`."""
     where = row.get("cwd") or "the same folder"
+    how = surface(row)["how"]
+    if how == "in-place":
+        return "start nothing: the conversation is summarized in the same window and the work goes on there"
+    if how == "window" and row.get("source") != "antigravity":
+        return (f"run `python -m fieldkit rotate successor --brief <the brief file> --title \"<job>\" --origin user`: it "
+                f"opens a named terminal window with a fresh `claude` in {where} that reads the brief. This session is "
+                "locked only after the new one has written its first record; if the start fails, go on here")
     if row.get("source") == "antigravity":
         return ("call MCP `antigravity_start_session` (or `python -m fieldkit antigravity start-session "
                 "--title \"<job>\" --done \"<done>\" --next \"<next>\" --not-verified \"<unverified>\"`) "
-                f"to spawn the visible Economy-mode successor in {'a new terminal window' if row.get('entrypoint') == 'antigravity-cli' else 'the left sidebar'}, "
+                f"to spawn the visible Economy-mode successor in {'a new terminal window' if how == 'window' else 'the left sidebar'}, "
                 "then stop immediately")
     if not (row.get("entrypoint") or "").startswith("claude-desktop"):
         src = row.get("source") or ""
-        cli = {"claude-code": "claude", "claude": "claude", "codex": "codex", "gorilla-opencode": "gorilla-opencode",
+        cli = {"claude-code": "claude", "claude": "claude", "codex": "codex",
                "opencode": "opencode", "gemini": "gemini", "kiro": "kiro-cli"}.get(src)
         fresh = f"`{cli}`" if cli else "session of the same application"       # never another application's CLI
         return f"start a fresh {fresh} in {where} with that brief, then end this one"
@@ -693,7 +722,7 @@ def _hook_line_core(call, event, now=None):
         changed = row["level"] != said.get("level")
         if changed:
             log(row, "hook")
-        rotate_stop.write_mark(mark, {"level": row["level"], "t": now, "owner": owner})
+        rotate_stop.write_mark(mark, {"level": row["level"], "t": now, "owner": owner, "how": surface(row)["how"]})
         from . import budget                              # the half-budget and 90% lines (once each per session)
         bud = budget.lines(row, tp, cfg, now, owner)
         text = ""
@@ -1547,6 +1576,7 @@ def main(argv=None):
             print(json.dumps({k: v for k, v in r.items() if k != "row"}, indent=1))
         else:
             print(f"note: {r['note']}")
+            print(f"brief file: {r['launch_brief']}")
             print(f"REPORT to Zero: {r['report']['why']}")
             print(f"PLAN.md: {'section appended' if r['plan_written'] else 'NOT FOUND, nothing written'}: {r['plan']}")
             for x in r.get("honesty") or []:
@@ -1607,8 +1637,10 @@ def main(argv=None):
         print(r["line"])
         print({"self": "NEXT: call start_session now", "zero": "NEXT: archive this session once Zero confirms",
                "headless-sonnet": "NEXT: fieldkit task status", "failed": "NEXT: fieldkit inbox add",
+               "window": "NEXT: stop here; the work goes on in that window",
+               "window-failed": "NEXT: go on in this session; it is not blocked",
                "already-requested": "NEXT: use rotate takeover to read the acknowledgement"}[r["step"]])
-        return 3 if r["step"] == "failed" else 0
+        return 3 if r["step"] in ("failed", "window-failed") else 0
     if a.cmd == "endcheck":
         try:
             ok, fails = endcheck(a.transcript)
