@@ -1045,12 +1045,8 @@ def build_parser() -> argparse.ArgumentParser:
 def _iter_opencode_sessions(project: Optional[str]) -> List[Dict[str, Any]]:
     from .tokens import session_cost as sc
 
-    candidates = []
-    unified = HOME / ".gorilla-opencode" / "gorilla-opencode.db"
-    legacy = sc._opencode_data() / "gorilla-opencode.db"
-    for db in (unified, legacy):
-        if db.is_file() and all(db.resolve() != c.resolve() for c in candidates):
-            candidates.append(db)
+    db = sc._opencode_data(HOME) / "gorilla-opencode.db"
+    candidates = [db] if db.is_file() else []
     rows: List[Dict[str, Any]] = []
     seen_ids: set = set()
     for db in candidates:

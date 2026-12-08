@@ -335,6 +335,38 @@ def test_agents_status_measured_and_triggered(tmp_path, monkeypatch):
     assert all(st[a]["measured"] for a in ("claude-code", "antigravity", "codex", "gorilla-opencode", "generic"))
 
 
+def test_gorilla_opencode_data_folder_follows_its_own_rules(tmp_path, monkeypatch):
+    from fieldkit.buildh import recorder
+    monkeypatch.setattr(sc.Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    root, old = tmp_path / ".gorilla-opencode", tmp_path / ".local" / "share" / "gorilla-opencode"
+    assert sc._opencode_data() == root                                   # a new installation
+    (old / "tmp").mkdir(parents=True)
+    root.mkdir()
+    assert sc._opencode_data() == root                                   # empty old folders are no installation
+    settings = tmp_path / ".config" / "gorilla-opencode" / "config.json"
+    settings.parent.mkdir(parents=True)
+    settings.write_text("{}", encoding="utf-8")
+    assert sc._opencode_data() == old                                    # not moved yet: old settings are enough
+    (root / ".migrated").write_text("", encoding="utf-8")
+    assert sc._opencode_data() == root and sc.GorillaOpenCode().db.parent == root      # moved
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / ".local" / "share") + "/")
+    assert sc._opencode_data() == root                                   # the default spelled out is no redirect
+    con = sqlite3.connect(root / "gorilla-opencode.db")
+    con.execute("create table sessions (id text, updated_at integer)")
+    con.close()
+    seen = []
+    real = sqlite3.connect
+    monkeypatch.setattr(recorder.sqlite3, "connect", lambda p, **k: seen.append(p) or real(p, **k))
+    try:
+        recorder.session_events()
+    except sqlite3.Error:
+        pass                                                             # the tiny table lacks the other columns
+    assert seen and ".gorilla-opencode" in seen[0]
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "elsewhere"))
+    assert sc._opencode_data() == tmp_path / "elsewhere" / "gorilla-opencode"          # redirected
+
+
 def test_preflight_check_tells_a_session_only_about_itself(tmp_path, monkeypatch):
     other = [x for x in fixture_lines() if x["type"] in ("session_meta", "turn_context")]
     other.append({"timestamp": "2026-09-26T12:10:00Z", "type": "token_usage_record",

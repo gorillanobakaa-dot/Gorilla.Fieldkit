@@ -81,7 +81,7 @@ files and **no commit**. That work is saved in PR 915.
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| A3.1 | One function finds the data folder by Gorilla OpenCode's own rules (`internal/dataroot`: the `.migrated` marker, then an XDG redirect). Used by `tokens/session_cost.py`, `buildh/recorder.py`, `session_review.py` and `handoff.py`. Today three of them read the folder used before the move to `~/.gorilla-opencode` | tests for moved, not moved and redirected; live: the newest session is found | TODO |
+| A3.1 | One function finds the data folder by Gorilla OpenCode's own rules (`internal/dataroot`: the `.migrated` marker, then an XDG redirect). Used by `tokens/session_cost.py`, `buildh/recorder.py`, `session_review.py` and `handoff.py`. Today three of them read the folder used before the move to `~/.gorilla-opencode` | tests for moved, not moved and redirected; live: the newest session is found | DONE: PR 919 |
 
 ### A4. One table: what each application can do
 
