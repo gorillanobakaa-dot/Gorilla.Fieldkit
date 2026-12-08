@@ -237,6 +237,13 @@ def read(record_id: str, code: str = "") -> int:
         return 0 if row else 3
     if os.environ.get("FIELDKIT_WIDTH"):
         os.environ["COLUMNS"] = os.environ["FIELDKIT_WIDTH"]          # the width of a command's own help
+    if words[1:3] in (["recipes", "show"], ["skills", "load"]):
+        r = fkproc.run([sys.executable, "-m", *words], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.stdout:
+            findstart.tell(r.stdout.rstrip("\n"))
+        if r.stderr:
+            sys.stderr.write(r.stderr)
+        return r.returncode
     return fkproc.call([sys.executable, "-m", *words])
 
 def not_a_subcommand(words: list[str]) -> bool:
