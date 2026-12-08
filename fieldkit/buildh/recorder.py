@@ -16,15 +16,12 @@ that no tool output supports). Every finding carries the time and the exact evid
 import collections
 import hashlib
 import json
-import os
 import re
 import sqlite3
 import time
 from pathlib import Path
 
 from ..core import settings
-
-DB = Path(os.path.expanduser("~/.local/share/gorilla-opencode/gorilla-opencode.db"))
 
 CATEGORIES = [
     "confabulating", "losing context", "instruction following failure", "context dilution", "tool misuse",
@@ -56,8 +53,11 @@ def _norm(v):
 
 # -- reading the records -----------------------------------------------------------------------
 
-def session_events(session=None, since=None, db=DB):
+def session_events(session=None, since=None, db=None):
     """Gorilla OpenCode's session -> ordered events. Newest session when none is named."""
+    if db is None:
+        from ..tokens.session_cost import _opencode_data
+        db = _opencode_data() / "gorilla-opencode.db"
     if not db.is_file():
         return None, []
     c = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=5)

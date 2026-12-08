@@ -213,7 +213,7 @@ def test_opencode_cached_meter_keeps_the_totals_until_the_row_changes(tmp_path):
     con.commit()
     con.close()
     r = rotate.judged(rotate.measure(a, a.sessions()[0]), CFG)
-    assert (r["calls"], r["context_last"], r["level"]) == (5, 360_000, "ROTATE")
+    assert (r["calls"], r["context_last"], r["level"]) == (5, 360_000, "WARN")     # summarized in its own window, never ROTATE (A4.2)
 
 
 def test_opencode_child_session_is_billed_to_its_parent_and_not_listed(tmp_path):
@@ -335,7 +335,81 @@ def test_agents_status_measured_and_triggered(tmp_path, monkeypatch):
     assert all(st[a]["measured"] for a in ("claude-code", "antigravity", "codex", "gorilla-opencode", "generic"))
 
 
-def test_preflight_check_names_the_worst_session(tmp_path, monkeypatch):
+def test_every_adapter_has_a_surface_and_an_unknown_one_is_only_advised(tmp_path, monkeypatch):
+    rotate.surface({})                                                                     # loads the table
+    assert set(sc.ADAPTERS) == {s["source"] for s in rotate._SURFACES}
+    assert {s["how"] for s in rotate._SURFACES} <= {"sidebar", "handover", "window", "in-place", "advise"}
+    assert rotate.surface({"source": "never-heard-of"})["how"] == "advise"
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
+    for how, blocked in (("advise", False), ("in-place", False), ("window", False), ("sidebar", True), (None, True)):
+        rotate.rotate_stop.write_mark(tmp_path / "rot" / "said" / "s-0001.json", {"level": "ROTATE", "t": 1, "how": how})
+        call = {"transcript_path": str(tmp_path / "s-0001.jsonl"), "tool_name": "Bash", "tool_input": {"command": "make"}}
+        assert bool(rotate.stop_refusal(call)) is blocked, how
+
+
+def test_gorilla_opencode_is_never_told_to_hand_over():
+    row = {"source": "gorilla-opencode", "context_last": 400_000, "usd": 900.0, "session": "g", "path": "g", "model": None}
+    r = rotate.judged(row, dict(rotate.DEFAULTS), None)
+    assert r["level"] == "WARN" and r["compactable"] and "this window" in r["why"][-1]
+    text = rotate.start_text(r)
+    assert "start nothing" in text and "fresh" not in text and "handover" not in text
+
+
+def test_gorilla_opencode_data_folder_follows_its_own_rules(tmp_path, monkeypatch):
+    from fieldkit.buildh import recorder
+    monkeypatch.setattr(sc.Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
+    root, old = tmp_path / ".gorilla-opencode", tmp_path / ".local" / "share" / "gorilla-opencode"
+    assert sc._opencode_data() == root                                   # a new installation
+    (old / "tmp").mkdir(parents=True)
+    root.mkdir()
+    assert sc._opencode_data() == root                                   # empty old folders are no installation
+    settings = tmp_path / ".config" / "gorilla-opencode" / "config.json"
+    settings.parent.mkdir(parents=True)
+    settings.write_text("{}", encoding="utf-8")
+    assert sc._opencode_data() == old                                    # not moved yet: old settings are enough
+    (root / ".migrated").write_text("", encoding="utf-8")
+    assert sc._opencode_data() == root and sc.GorillaOpenCode().db.parent == root      # moved
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / ".local" / "share") + "/")
+    assert sc._opencode_data() == root                                   # the default spelled out is no redirect
+    con = sqlite3.connect(root / "gorilla-opencode.db")
+    con.execute("create table sessions (id text, updated_at integer)")
+    con.close()
+    seen = []
+    real = sqlite3.connect
+    monkeypatch.setattr(recorder.sqlite3, "connect", lambda p, **k: seen.append(p) or real(p, **k))
+    try:
+        recorder.session_events()
+    except sqlite3.Error:
+        pass                                                             # the tiny table lacks the other columns
+    assert seen and ".gorilla-opencode" in seen[0]
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "elsewhere"))
+    assert sc._opencode_data() == tmp_path / "elsewhere" / "gorilla-opencode"          # redirected
+
+
+def test_preflight_check_tells_a_session_only_about_itself(tmp_path, monkeypatch):
+    other = [x for x in fixture_lines() if x["type"] in ("session_meta", "turn_context")]
+    other.append({"timestamp": "2026-09-26T12:10:00Z", "type": "token_usage_record",
+                  "payload": {"response_id": "r1", "usage": {"input_tokens": 400_000, "cached_input_tokens": 0,
+                                                             "output_tokens": 10}}})
+    root, _ = codex_home(tmp_path, lines=other)
+    mine = tmp_path / "projects" / "p" / "mine-0001.jsonl"
+    mine.parent.mkdir(parents=True)
+    mine.write_text(json.dumps({"type": "assistant", "timestamp": "2026-09-26T12:10:00Z", "message": {
+        "id": "a", "model": "claude-sonnet-5", "usage": {"input_tokens": 10, "output_tokens": 5}}}) + "\n", encoding="utf-8")
+    monkeypatch.setattr(sc, "adapters_for", lambda s: [sc.Codex(root), sc.ClaudeCode(tmp_path / "projects")])
+    assert any(r["level"] == "ROTATE" for r in rotate.check(hours=24 * 365 * 50))          # the other session is over the line
+    st, line = rotate.preflight_check(env={"CLAUDE_CODE_SESSION_ID": "mine-0001"})
+    assert st == "ok" and "codex" not in line and "01a0dd9e" not in line
+    assert rotate.preflight_check(env={}) == ("ok", "")                                    # unknown caller: nothing
+    assert rotate.preflight_check(env={"CLAUDE_CODE_SESSION_ID": "a", "CODEX_THREAD_ID": "b"}) == ("ok", "")
+    assert rotate.preflight_check(env={"CLAUDE_CODE_SESSION_ID": "never-seen"}) == ("ok", "")
+
+
+def test_preflight_check_names_the_callers_own_level(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEX_THREAD_ID", "01a0dd9e")
+    for k in ("CLAUDE_CODE_SESSION_ID", "ANTIGRAVITY_CONVERSATION_ID"):
+        monkeypatch.delenv(k, raising=False)
     rows = [x for x in fixture_lines() if x["type"] in ("session_meta", "turn_context")]
     rows.append({"timestamp": "2026-09-26T12:10:00Z", "type": "token_usage_record",
                  "payload": {"response_id": "r1", "usage": {"input_tokens": 400_000, "cached_input_tokens": 0,
@@ -374,5 +448,10 @@ def test_start_text_names_each_agents_own_successor():
     assert "antigravity_start_session" in ag and "start_session" not in ag.replace("antigravity_start_session", "")
     assert "`codex`" in rt.start_text({"source": "codex", "cwd": "X"})
     assert "`opencode`" in rt.start_text({"source": "opencode"})
+    for name in [*sc.ADAPTERS, "an-unknown-one"]:
+        assert ("`claude`" in rt.start_text({"source": name})) == (name == "claude-code"), name
+    assert "left sidebar" in ag
+    cli = rt.start_text({"source": "antigravity", "entrypoint": "antigravity-cli"})
+    assert "terminal window" in cli and "sidebar" not in cli
     assert "`claude`" in rt.start_text({"source": "claude"})
     assert "archive_session" in rt.start_text({"source": "claude", "entrypoint": "claude-desktop"}, owner=True)

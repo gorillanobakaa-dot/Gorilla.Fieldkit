@@ -103,5 +103,6 @@ session_sources:
   - {agent: kiro-cli, home: ~/.kiro, env: KIRO_HOME, sub: session-index, match: '**/*', policy: 'native session index, closure unverified'}
   - {agent: kiro-crew, home: ~/.kiro, env: KIRO_HOME, sub: crew/sessions, match: '**/*', policy: 'native session store, closure unverified'}
   - {agent: gorilla-opencode, home: ~/.local/share/gorilla-opencode, env: FIELDKIT_OPENCODE_DATA_DIR, xdg: gorilla-opencode, sub: '', match: 'gorilla-opencode.db*', policy: 'shared live database; set FIELDKIT_OPENCODE_DATA_DIR if data.directory overrides the default'}
+  - {agent: gorilla-opencode, home: ~/.gorilla-opencode, sub: '', match: 'gorilla-opencode.db*', policy: 'shared live database, in use since the move to one folder'}
   - {agent: opencode, home: ~/.local/share/opencode, xdg: opencode, file_env: OPENCODE_DB, sub: '', match: 'opencode*.db*', policy: 'shared database with credential storage and sidecars'}
   - {agent: opencode, home: ~/.local/share/opencode, xdg: opencode, sub: storage, match: '**/*.json', policy: 'legacy storage, closure unverified'}

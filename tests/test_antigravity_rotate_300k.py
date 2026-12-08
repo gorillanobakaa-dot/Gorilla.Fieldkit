@@ -31,6 +31,20 @@ def _isolated(tmp_path, monkeypatch):
     monkeypatch.delenv("FIELDKIT_WORK_PLAN", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _no_long_wait(monkeypatch):
+    from fieldkit.tokens import rotate_window
+    monkeypatch.setattr(rotate_window, "CONFIRM_S", 0)
+
+
+def _agy_records(home, argv, conv="agy-new-0001"):
+    """What a started `agy` does first: its conversation's first record holds the prompt."""
+    logs = home / ".gemini" / "antigravity-cli" / "brain" / conv / ".system_generated" / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    (logs / "transcript.jsonl").write_text(
+        json.dumps({"type": "USER_INPUT", "content": argv[argv.index("-i") + 1]}) + "\n", encoding="utf-8")
+
+
 class _MockLS:
     """Ephemeral loopback HTTP server mocking Antigravity ConversationService."""
 
@@ -183,6 +197,7 @@ def test_cli_fallback_exact_agy_argv(tmp_path):
 
     def fake_popen(argv, **kw):
         launched["argv"] = list(argv)
+        _agy_records(tmp_path / "home", argv)
         return FakeProc()
 
     res = session_start.start_session(
@@ -198,7 +213,7 @@ def test_cli_fallback_exact_agy_argv(tmp_path):
         grace=0.0,
     )
     assert res["ok"] is True
-    assert res["surface"] == "cli"
+    assert res["surface"] == "cli" and res["successor"] == "agy-new-0001"       # the real conversation, not a process number
     argv = launched["argv"]
     assert "--mode" in argv and argv[argv.index("--mode") + 1] == "auto"
     assert "--dangerously-skip-permissions" in argv
@@ -468,6 +483,66 @@ def test_handover_names_folder_branch_and_commit_from_the_edited_files(tmp_path)
     assert f"(branch feat/two, commit {other_head})" in named["brief"]
     with pytest.raises(ValueError):
         rotate.handover(str(tp), "Job", "Go on", done="Did A", cwd=str(tmp_path / "missing"))
+
+
+def test_a_rotated_session_is_told_where_its_successor_really_is():
+    cli = agy_hooks._rotated_terminate_response({"surface": "cli", "successor": "agy-cli-7", "title": "T", "where": "window agy: T"})
+    text = cli["injectSteps"][0]["errorMessage"]["userMessage"]
+    assert "in the terminal window agy: T" in text and "sidebar" not in text
+    ide = agy_hooks._rotated_terminate_response({"surface": "ide", "successor": "conv-7", "title": "T", "where": "IDE conversation T"})
+    assert "in the left sidebar" in ide["injectSteps"][0]["errorMessage"]["userMessage"]
+
+
+@pytest.mark.parametrize("product, surface", [("antigravity-cli", "cli"), ("antigravity", "ide")])
+def test_a_terminal_session_gets_a_terminal_successor(tmp_path, product, surface):
+    old = "term-0001-aaaa-bbbb"
+    (tmp_path / "home" / ".gemini" / product / "brain" / old).mkdir(parents=True)
+
+    class FakeProc:
+        pid, returncode = 4321, None
+
+        def poll(self):
+            return None
+
+    def popen(argv, **kw):
+        _agy_records(tmp_path / "home", argv)
+        return FakeProc()
+
+    ls = _MockLS(new_id="conv-ide-1")
+    try:
+        res = session_start.start_session(
+            "Job", session_id=old, done="Did A", next_="Do B", project_id=str(tmp_path), popen=popen,
+            grace=0.0, env={"ANTIGRAVITY_LS_ADDRESS": ls.address, "ANTIGRAVITY_CSRF_TOKEN": "tok"})
+    finally:
+        ls.close()
+    assert res["surface"] == surface
+
+
+def test_an_agy_session_goes_on_when_its_successor_does_not_start(tmp_path):
+    class FakeProc:
+        pid, returncode = 4321, None
+
+        def poll(self):
+            return None
+
+    home, old = tmp_path / "home", "term-0002-aaaa-bbbb"
+    with pytest.raises(RuntimeError, match="not locked"):
+        session_start.start_session("Job", session_id=old, done="Did A", next_="Do B", surface="cli", env={}, grace=0.0,
+                                    project_id=str(tmp_path), popen=lambda argv, **kw: FakeProc())
+    assert session_start.is_rotated(old) is None
+    ide = _make_transcript(home, old, tokens=405_000)
+    cli = tmp_path / "antigravity-cli" / "transcript.jsonl"
+    cli.parent.mkdir()
+    cli.write_bytes(ide.read_bytes())
+    read = {"name": "read_file", "args": {"Path": "src/a.py"}}
+    for tp, denied in ((ide, True), (cli, False)):
+        got = agy_hooks.midturn_context_gate({"conversationId": old, "transcriptPath": str(tp), "toolCall": read},
+                                             state_file=tmp_path / "st.json", home=home)
+        assert bool(got) is denied
+    session_start._mark_rotated(old, {"old_session": old, "successor": "agy-new-0002", "surface": "cli"})
+    got = agy_hooks.midturn_context_gate({"conversationId": old, "transcriptPath": str(cli), "toolCall": read},
+                                         state_file=tmp_path / "st.json", home=home)
+    assert got and got[0] == "deny"
 
 
 def test_prompt_and_hooks_read_the_rotate_line_from_one_place(monkeypatch):

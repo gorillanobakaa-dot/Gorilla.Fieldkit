@@ -50,3 +50,15 @@
 - file: fieldkit/antigravity/hooks.py
   swap: ["    if now - float(rec.get(\"superseded_at\") or 0) < RETRY_QUIET_S:", "    if False:"]
   why: "a rotated /goal session gets its message once, not on every retry"
+- file: fieldkit/antigravity/session_start.py
+  swap: [" and not _runs_in_terminal(old_id, transcript_path)", ""]
+  why: "an agy terminal session never gets a successor in the IDE"
+- file: fieldkit/antigravity/hooks.py
+  swap: ["    if (rot or {}).get(\"surface\") == \"cli\":", "    if False:"]
+  why: "a locked agy session names the terminal window"
+- file: fieldkit/antigravity/hooks.py
+  swap: ["    if w[\"level\"] != \"ROTATE\" or _in_terminal(payload):", "    if w[\"level\"] != \"ROTATE\":"]
+  why: "an agy session is denied nothing before its successor is confirmed"
+- file: fieldkit/antigravity/session_start.py
+  swap: ["        if not new_id:\n            raise RuntimeError(f\"the new agy", "        if False:\n            raise RuntimeError(f\"the new agy"]
+  why: "an agy successor with no record is not a successor"

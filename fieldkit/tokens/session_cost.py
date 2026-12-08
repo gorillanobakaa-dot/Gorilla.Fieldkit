@@ -24,7 +24,7 @@ Sources (adapters), each read from files the product already writes; nothing is 
                 The call time comes from steps.metadata field 1 (created_at) via field 2 step_indices.
   codex         $CODEX_HOME/sessions/**/rollout-*-<thread>.jsonl[.zst] (OpenAI Codex CLI and desktop app);
                 token_usage_record lines, one per API response. See class Codex.
-  gorilla-opencode  ~/.local/share/gorilla-opencode/gorilla-opencode.db, table sessions: per-session totals
+  gorilla-opencode  ~/.gorilla-opencode/gorilla-opencode.db (before its move: ~/.local/share), table sessions: per-session totals
                 (last call's prompt, cost from its own price table, calls). See class GorillaOpenCode.
   generic       ~/.fieldkit/usage/<agent>/<session>.jsonl, a documented contract any agent or wrapper can
                 write (one line per call: ts, session, model, input_tokens, cached_tokens, output_tokens).
@@ -701,11 +701,21 @@ class Codex:
         return {"cwd": state.get("cwd")}
 
 
-def _opencode_data():
-    """Gorilla OpenCode's data folder (internal/config/store.go DataBase): $XDG_DATA_HOME/gorilla-opencode, else
-    ~/.local/share/gorilla-opencode, on Windows too. A data.directory set in its settings is not followed here."""
+def _opencode_data(home=None):
+    """Gorilla OpenCode's data folder, by its own rules (internal/dataroot/dataroot.go resolve), on every system:
+    an XDG_DATA_HOME that is not just the default spelled out; else the folders used before the move, while they hold
+    files and ~/.gorilla-opencode/.migrated is missing; else ~/.gorilla-opencode. A data.directory set in its settings
+    is not followed here."""
+    home = Path(home) if home else Path.home()
+    share = home / ".local" / "share"
     xdg = os.environ.get("XDG_DATA_HOME")
-    return (Path(xdg) if xdg else Path.home() / ".local" / "share") / "gorilla-opencode"
+    if xdg and os.path.normcase(os.path.normpath(xdg)) != os.path.normcase(os.path.normpath(share)):
+        return Path(xdg) / "gorilla-opencode"
+    root, old = home / ".gorilla-opencode", share / "gorilla-opencode"
+    if not (root / ".migrated").exists() and any(
+            files for d in (home / ".config" / "gorilla-opencode", old) for _, _, files in os.walk(d)):
+        return old
+    return root
 
 
 class _Row:

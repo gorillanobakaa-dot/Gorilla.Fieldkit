@@ -37,6 +37,11 @@ owner asks for parallel work.
 
 ## Stage A: rotation (Fieldkit, row P53)
 
+Steps A1 to A4 are merged (PRs 915, 917, 918, 919 and 920) and installed on the Windows laptop on 2026-12-08, with the
+Antigravity guard 2.2.0. Checked there on real data: the newest Gorilla OpenCode session is found, 82,071 tokens, level OK.
+NOT verified: a live rotation of Claude Code in a terminal and of `agy` (E9), the end of the message loop in a real `/goal`
+session, a real Antigravity compaction, and the Linux computer.
+
 The test: a real Gorilla OpenCode session ran for 21 minutes with Fieldkit: one request, 70 model calls, 82,071 tokens at
 the last call. Fieldkit's own rule says OK. It ended because the provider's quota ran out. On the way it was shown
 rotation orders that belonged to other sessions.
@@ -72,16 +77,16 @@ files and **no commit**. That work is saved in PR 915.
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| A2.1 | `rotate.preflight_check()` reports only the calling session; caller unknown: it says nothing about rotation | one caller OK, another session ROTATE: the other is not in the output | TODO |
-| A2.2 | An unreadable rotate mark: the refusal names this session (`rotate check --session ID`), and that command writes the mark. Marks are written to a temporary file and renamed | a damaged mark is repaired by the one command shown | TODO |
-| A2.3 | `start_text()` uses the real name `gorilla-opencode`. Today it falls back to "start a fresh `claude`" | no adapter except Claude Code gets `claude` | TODO |
-| A2.4 | A locked `agy` session names the terminal window, not "the left sidebar", when the successor is a terminal. Also check that `agy` in a terminal does not open its successor in the IDE | one test for each place | TODO |
+| A2.1 | `rotate.preflight_check()` reports only the calling session; caller unknown: it says nothing about rotation | one caller OK, another session ROTATE: the other is not in the output | DONE: PR 918 |
+| A2.2 | An unreadable rotate mark: the refusal names this session (`rotate check --session ID`), and that command writes the mark. Marks are written to a temporary file and renamed | a damaged mark is repaired by the one command shown | DONE: PR 918 |
+| A2.3 | `start_text()` uses the real name `gorilla-opencode`. Today it falls back to "start a fresh `claude`" | no adapter except Claude Code gets `claude` | DONE: PR 918 |
+| A2.4 | A locked `agy` session names the terminal window, not "the left sidebar", when the successor is a terminal. Also check that `agy` in a terminal does not open its successor in the IDE | one test for each place | DONE: PR 918. NOT verified live with a real `agy` rotation |
 
 ### A3. Read the right Gorilla OpenCode data
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| A3.1 | One function finds the data folder by Gorilla OpenCode's own rules (`internal/dataroot`: the `.migrated` marker, then an XDG redirect). Used by `tokens/session_cost.py`, `buildh/recorder.py`, `session_review.py` and `handoff.py`. Today three of them read the folder used before the move to `~/.gorilla-opencode` | tests for moved, not moved and redirected; live: the newest session is found | TODO |
+| A3.1 | One function finds the data folder by Gorilla OpenCode's own rules (`internal/dataroot`: the `.migrated` marker, then an XDG redirect). Used by `tokens/session_cost.py`, `buildh/recorder.py`, `session_review.py` and `handoff.py`. Today three of them read the folder used before the move to `~/.gorilla-opencode` | tests for moved, not moved and redirected; live: the newest session is found | DONE: PR 919 |
 
 ### A4. One table: what each application can do
 
@@ -95,10 +100,26 @@ files and **no commit**. That work is saved in PR 915.
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| A4.1 | This table as YAML, one row per application and place. `start_text()`, `can_compact()` and the stop read it | every adapter has a row; an unknown name is never blocked | TODO |
-| A4.2 | Gorilla OpenCode gets no handover order and no block | a 400,000-token session: no handover text | TODO |
-| A4.3 | Claude Code in a terminal, at the dollar limit: a named window opens with the brief. Reuse `launch_visible_argv()` | launch tests per system; live on Windows and Linux | TODO |
-| A4.4 | The lock comes after the successor's first record | the start fails: the old session can still run tools | TODO |
+| A4.1 | This table as YAML, one row per application and place. `start_text()`, `can_compact()` and the stop read it | every adapter has a row; an unknown name is never blocked | DONE: PR 920 |
+| A4.2 | Gorilla OpenCode gets no handover order and no block | a 400,000-token session: no handover text | DONE: PR 920 |
+| A4.3 | Claude Code in a terminal, at the dollar limit: a named window opens with the brief. Reuse `launch_visible_argv()` | launch tests per system; live on Windows and Linux | DONE: PR 920. NOT verified live: E9 |
+| A4.4 | The lock comes after the successor's first record | the start fails: the old session can still run tools | DONE: PR 920. NOT verified live: E9 |
+
+### A5. Antigravity sessions fill up too fast
+
+The owner, 2026-12-08: Antigravity starts far too many sessions; the same code works well on Claude. Measured that day: one
+job used 8 rotations, each at about 300,000 tokens. Session `5a82dc6a` was full after 38 calls and 5 minutes. Claude Code
+summarizes itself, so context alone never rotates it; Antigravity is rotated on context. A1 raised the line to 400,000 and
+made the brief smaller, but did not change what fills the session:
+
+- `5a82dc6a` made 91 file reads in 38 calls. 41 tool results over 8,000 characters were 531,000 of 751,000 characters.
+- Its successor `35937af5` had read 42 files when measured; 35 of them had been read by the session before it.
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| A5.1 | Large tool results are limited in Antigravity: a long file is read in parts, a long command output is shortened and kept on disk. First check what the installed guard can do before and after a tool | a read of a large file without a range does not enter the context whole | TODO |
+| A5.2 | The handover carries what the next session needs from the files already read (file, lines, finding), so that it does not read them again | the share of files read again, before and after | TODO |
+| A5.3 | Measure a real job again: calls and minutes per session, tokens per call, files read again | numbers next to the ones above | TODO |
 
 ## Stage B: Gorilla OpenCode (row P54)
 
