@@ -2,7 +2,7 @@
 # Version: 1.1.0 · updated 26-10-23-16-30
 # Fieldkit on a computer WITHOUT git (macOS or Linux): no Homebrew, no Xcode, no admin password needed.
 #
-#   sh install.sh [--yes] [--full] [--rules] [--branch NAME] [FOLDER]
+#   sh install.sh [--yes] [--full] [--rules|--no-rules] [--branch NAME] [FOLDER]
 #
 # Downloaded on its own:   curl -fLO https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Fieldkit/main/install.sh
 #                          sh install.sh                (it downloads Fieldkit's zip into ./Fieldkit)
@@ -16,19 +16,21 @@
 #     never into a folder that already has files in it
 #   3 runs the doctor's probe: the machine, and the way in (zip; lean when memory is under 8 GB or no compiler)
 #   4 makes a private Python environment in FOLDER/.venv and installs the lean set (PyYAML, psutil), or with
-#     --full every dependency; nothing is installed outside FOLDER (the "Find with Fieldkit" shortcut is asked for first)
-#   5 runs the doctor (--rules also installs AI agent rules into installed home config folders) and writes INSTALLED.txt
+#     --full every dependency; outside FOLDER only what is asked for first: the "Find with Fieldkit" shortcut and 5
+#   5 runs the doctor, asks to add the rules for AI coding agents (a text block in each agent's own rules file;
+#     --no-rules: not asked; --rules: a no is exit 3) and writes INSTALLED.txt
 # Exit 0 ready, 3 something to do (the last lines say what), 2 bad usage.
 set -u
 REPO_ZIP="https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/archive/refs/heads"
-YES=0; FULL=0; RULES=0; BRANCH=main; DEST=""
+YES=0; FULL=0; RULES=ask; RULES_DONE=0; BRANCH=main; DEST=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes|-y) YES=1 ;;
     --full) FULL=1 ;;
     --rules) RULES=1 ;;
+    --no-rules) RULES=0 ;;
     --branch) shift; BRANCH="${1:-main}" ;;
-    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     -*) echo "unknown option $1 (sh install.sh --help)"; exit 2 ;;
     *) DEST="$1" ;;
   esac
@@ -161,28 +163,31 @@ fi
 
 # 5 the doctor, optional rules, and the list
 if [ "$FULL" = 1 ]; then "$VPY" -m fieldkit.core.doctor; RC=$?; else "$VPY" -m fieldkit.core.doctor --lean; RC=$?; fi
-if [ "$RC" = 0 ] && [ "$RULES" = 1 ]; then
+if [ "$RC" = 0 ] && [ "$RULES" != 0 ] && [ -f "$SRC/fieldkit/rules.py" ]; then
   RHOME="${FIELDKIT_RULES_HOME:-$HOME}"
-  if ask "Install AI agent rules into installed agent config folders under $RHOME?"; then
+  say "The Fieldkit rules for AI coding agents (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode): one short block of text"
+  say "in the rules file of each agent found under $RHOME. Your text there stays, with a backup first. Nothing is downloaded."
+  if ask "Add them?"; then
+    RULES_DONE=1
     "$VPY" -m fieldkit.rules install --home "$RHOME" && "$VPY" -m fieldkit.rules check --home "$RHOME" || RC=3
     [ "$RC" = 0 ] && note "rules       installed and checked under $RHOME (backups in $SRC/state/rules-backup)"
   else
     say "Agent rules not installed."
-    RC=3
+    [ "$RULES" = 1 ] && RC=3
   fi
 fi
 {
   echo "What install.sh downloaded and installed ($(date '+%Y-%m-%d %H:%M'))"
   printf '%s' "$LOG"
-  if [ "$RULES" = 1 ]; then
-    echo "To remove Fieldkit, delete $SRC (agent rule backups are in $SRC/state/rules-backup)."
+  if [ "$RULES_DONE" = 1 ]; then
+    echo "To remove Fieldkit: cd $SRC && $VPY -m fieldkit rules uninstall (takes the rules out of the agents' files), then delete $SRC."
   else
     echo "Nothing was installed outside $SRC. To remove everything, delete that folder."
   fi
 } > "$SRC/INSTALLED.txt"
 say "The list of everything downloaded and installed: $SRC/INSTALLED.txt"
 if [ "$RC" = 0 ]; then
-  [ "$RULES" = 0 ] && say "Optional AI agent rules: cd $SRC && $VPY -m fieldkit rules install"
+  [ "$RULES_DONE" = 0 ] && say "Optional AI agent rules: cd $SRC && $VPY -m fieldkit rules install"
   say "READY. Start with: $VPY -m fieldkit next"
   OPEN="To search for what you want to do, copy this line, paste it and press Enter: cd '$SRC' && '$VPY' -m fieldkit find"
   # a computer with no desktop folder (a server) gets no shortcut

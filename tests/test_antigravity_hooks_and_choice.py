@@ -43,12 +43,14 @@ def test_stranger_pc_rules_install_creates_antigravity_hooks_and_passes_selftest
         encoding="utf-8",
     )
 
+    rules.profile_file(home).parent.mkdir(parents=True, exist_ok=True)
+    rules.profile_file(home).write_text("full\n", encoding="utf-8")
     before = rules.check(ROOT, home=home)
     hook_rows = [r for r in before if r["kind"] == "hooks"]
     assert hook_rows and not hook_rows[0]["ok"]
 
     bk = tmp_path / "backups"
-    done = rules.install_all(home=home, root=ROOT, backup_dir=bk)
+    done = rules.install_all(home=home, root=ROOT, backup_dir=bk, profile="full")
     hj = agy_hooks.hooks_json_path(home)
     gp = agy_hooks.guard_py_path(home)
     assert hj.is_file() and gp.is_file()
@@ -75,7 +77,7 @@ def test_agy_binary_on_path_counts_as_installed_for_new_machine(tmp_path, monkey
     home = tmp_path / "fresh_pc"
     home.mkdir()
     assert rules.installed("gemini", home)
-    rules.install_all(home=home, root=ROOT, backup_dir=tmp_path / "bk")
+    rules.install_all(home=home, root=ROOT, backup_dir=tmp_path / "bk", profile="full")
     assert agy_hooks.guard_py_path(home).is_file()
     assert all(r["ok"] for r in rules.check(ROOT, home=home))
 

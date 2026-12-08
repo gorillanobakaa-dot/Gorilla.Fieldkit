@@ -189,6 +189,16 @@ python install_skills.py
 - **Pass:** start a new chat and ask "Find me a tool that checks a Word file is safe to
   send". The model calls `discover` and finds `office-deliver`.
 
+## Rules for your AI coding agents
+
+`install.ps1` and `install.sh` ask before they add the Fieldkit rules (one short block of text) to the rules file of each
+AI coding agent on the computer: Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode. Your own text stays, with a backup
+first.
+
+- Do not ask and do not add them: `-NoRules` (Windows) or `--no-rules` (Linux, macOS).
+- Add them later: `fieldkit rules install`. Take them out: `fieldkit rules uninstall`.
+- Details: [docs/RULES-LINT.md](docs/RULES-LINT.md).
+
 ## Install the Gorilla Size and Gorilla Trash commands
 
 Before making changes, `install.ps1`, `install.sh` and `fieldkit size integrate` run the read-only installer preflight

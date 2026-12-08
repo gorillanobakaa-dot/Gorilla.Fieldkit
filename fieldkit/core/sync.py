@@ -256,6 +256,26 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
     return True, "pip install -e re-run (packaging changed)"
 
 
+def rules_row(root=ROOT, home=None, run=fkproc.run):
+    """The common rules into every agent's file after an update (owner 2026-12-08: a change of the one source reaches
+    every agent by itself). Only where the rules are installed already (the first time is a person's choice), and only
+    from rules that are exactly origin/main's: a worktree with unmerged rules never writes them. A new process, so the
+    code just pulled runs. -> row | None."""
+    from .. import rules
+    if not rules.carried(home):
+        return None
+    if _git(root, "diff", "--name-only", "origin/main", "--", "rules"):
+        return {"repo": "agent rules", "ok": True, "verdict": "SKIPPED", "why": "rules/ here is not origin/main's"}
+    r = run([sys.executable, "-m", "fieldkit.rules", "install", "--json", *(["--home", str(home)] if home else [])],
+            cwd=str(root), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    if r.returncode:
+        return {"repo": "agent rules", "ok": False, "verdict": "ERROR", "why": (r.stderr or r.stdout or "").strip()[-160:]}
+    done = json.JSONDecoder().raw_decode(r.stdout[r.stdout.index("["):])[0]
+    new = [Path(x["path"]).name for x in done if x["done"].startswith(("updated", "created"))]
+    return {"repo": "agent rules", "ok": True, "verdict": "WRITTEN" if new else "OK",
+            "why": ", ".join(new) if new else "every agent has the current rules"}
+
+
 def auto_update(now=None, spawn=fkproc.Popen, home=None, every=600):
     """Start `fieldkit sync --apply` in the background (never waited for: a hook must stay fast), at most once per
     `every` seconds; output goes to ~/.fieldkit/update.log. -> True when started."""
@@ -366,6 +386,12 @@ def run(do_apply=False, extra=(), fetch=True):
     except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
         rows.append({"repo": "instruction files", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
     if do_apply:
+        try:
+            row = rules_row()
+            if row:
+                rows.append(row)
+        except Exception as e:  # noqa: BLE001 - informational: never fails the session-start sync
+            rows.append({"repo": "agent rules", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
         try:
             from .. import compileonce
             compileonce.build(ROOT)

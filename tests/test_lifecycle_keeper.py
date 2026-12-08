@@ -580,3 +580,12 @@ def test_a_tick_that_finds_open_work_puts_a_removed_timer_back(benv):
     benv.timer_state = lambda: True
     keeper.tick(benv, CFG, NOW + 600)
     assert benv.timer_calls == []                                         # already on: left alone
+
+
+def test_the_keepers_own_timer_is_in_its_log_but_is_no_news_for_a_session(benv):
+    """2026-12-08: 'timer: nothing open' reached every session every 30 minutes. A timer that fails still does."""
+    keeper.journal(benv, [keeper._act("timer", "off", "nothing open"), keeper._act("behind_update", "p", "updated")], NOW)
+    assert [a["rule"] for a in keeper.last_actions(2)] == ["timer", "behind_update"]
+    assert len(benv.rooms) == 1 and "behind_update" in benv.rooms[0]
+    keeper.journal(benv, [keeper._act("timer", "on", "cannot start", ok=False)], NOW)
+    assert "cannot start" in benv.rooms[-1]

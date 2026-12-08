@@ -20,6 +20,7 @@ Checks, each a finding with the rule id and the evidence:
                  (owner order 2026-10-31: Zero 16 removed three invented enforcers by hand)
   proof          a `proofs:` entry whose test or mutated file is missing, or whose swap text is not exactly once in
                  the file (`fieldkit rules prove` runs each one through `fieldkit mutate`)
+  internal       a `public` text that names the owner's own setup (Zero, the mandate, `fieldkit ship` ...)
   unproven       (warning) an enforced rule with neither a proof nor a written gap
   identical      (installed files) a block differs between the agents' global files or from what it should be
 
@@ -41,7 +42,12 @@ CORE_HEAD = ("<!-- Version: 1.1.0 · generated from rules/rules.yaml by `fieldki
 CORE_END = "<!-- /fieldkit-core-rules -->"
 TAIL_BEGIN, TAIL_END = "<!-- fieldkit-agent-tail v1 -->", "<!-- /fieldkit-agent-tail -->"
 LOCAL_BEGIN, LOCAL_END = "<!-- fieldkit-local-rules v1 -->", "<!-- /fieldkit-local-rules -->"
-AGENTS = ("claude-code", "codex", "gemini")
+AGENTS = ("claude-code", "codex", "gemini", "kiro", "gorilla-opencode")
+PUBLIC_MARK = "<!-- fieldkit-core-rules v1 public:"
+PUBLIC_HEAD = (PUBLIC_MARK + " written by `fieldkit rules install`; your own text outside these markers is never "
+               "changed; remove this block with `fieldkit rules uninstall` -->\n# Fieldkit rules\n")
+#: words of the owner's own setup: none may be in the text other people get
+INTERNAL = re.compile(r"\bowner\b|\bzero\b|GORILLA_|\bmandate\b|\bfieldkit (ship|inbox|zero|rotate|mandate|peers)\b", re.I)
 
 NEGATION = re.compile(r"\b(no|never|not|without|nothing|nobody|none|don't|do not|need not)\b", re.I)
 #: the five kinds of bottleneck (owner, 2026-10-31), each a pattern read in a rule's text
@@ -110,6 +116,21 @@ def parts(block_id, root=None):
 def generate_core(data):
     """-> the text of rules/CORE.md: the header, every core rule (a blank line between), the end marker."""
     return CORE_HEAD + "\n" + "\n\n".join(r["text"].rstrip("\n") for r in data["core"]) + "\n" + CORE_END + "\n"
+
+
+def public_rules(data):
+    """-> [(id, text)]: the rules a person who is not the owner gets. A rule without `public` is internal."""
+    out = []
+    for r in data["core"]:
+        pub = r.get("public")
+        if pub:
+            out.append((r["id"], (r["text"] if pub == "same" else pub).rstrip("\n")))
+    return out
+
+
+def generate_public(data):
+    """-> the block of the `public` profile, the same for every agent."""
+    return PUBLIC_HEAD + "\n" + "\n\n".join(t for _, t in public_rules(data)) + "\n" + CORE_END
 
 
 def tail_block(data, agent):
@@ -241,6 +262,14 @@ def lint(data=None, root=None):
     for rid, text, e in all_rules:
         if forbids and _hits(ASK, text) and not e.get("owner_decision") and rid not in forbids:
             found.append(_f("contradiction", rid, f"asks the owner while {forbids[0]} says do not ask"))
+    for rid, text in public_rules(data):
+        m = INTERNAL.search(text)
+        if m:
+            found.append(_f("internal", rid, f"the public text names the owner's own setup: \"{_ctx(text, m)}\""))
+        for cmd in sorted({_cmd(m.group(1)) for m in COMMAND.finditer(text)}):
+            ok, what = resolve(cmd, ROOT, commands)
+            if not ok:
+                found.append(_f("enforcer", rid, f"the public text names {cmd!r}: {what}"))
     for agent in AGENTS:
         size = len(assembled(data, agent).encode("utf-8"))
         if size > FILE_LIMIT:
@@ -363,18 +392,20 @@ def block(text, name):
     return text[i:j + len(b)] if i >= 0 and j > i else None
 
 
-def expected_blocks(data, agent, home=None):
-    out = {"core": block(generate_core(data), "core"), "tail": tail_block(data, agent)}
+def expected_blocks(data, agent, home=None, profile="full"):
+    public = profile == "public"
+    out = {"core": generate_public(data)} if public else {
+        "core": block(generate_core(data), "core"), "tail": tail_block(data, agent)}
     loc = local_block(home)
     if loc is not None:
         out["local"] = loc
-    for g in data.get("generated") or []:
+    for g in [] if public else data.get("generated") or []:
         if agent in (g.get("files") or []):
             out[g["id"].lower()] = generated_text(g).rstrip("\n")
     return out
 
 
-def check_installed(files, data=None, root=None, skip=(), home=None):
+def check_installed(files, data=None, root=None, skip=(), home=None, profile="full"):
     """files: {agent: path}. -> [finding]: each block present and as generated, the shared blocks identical
     (SHA-256) across the files that carry them. skip: block names not to check (rules.check_file does the core)."""
     data = data if data is not None else load(root)
@@ -387,7 +418,7 @@ def check_installed(files, data=None, root=None, skip=(), home=None):
         text = p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
         if has_local is False and "local" not in skip and block(text, "local") is not None:
             found.append(_f("identical", agent, f"stale local block in {p} (fieldkit rules install)"))
-        for name, want in expected_blocks(data, agent, home=home).items():
+        for name, want in expected_blocks(data, agent, home=home, profile=profile).items():
             if name in skip:
                 continue
             have = block(text, name)

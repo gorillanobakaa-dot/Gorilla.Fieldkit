@@ -158,3 +158,12 @@ def test_the_lifecycle_and_rotate_texts_come_from_rules_yaml(data):
     assert g["LIFECYCLE"]["parts"]["side_jobs"] == protocol.side_jobs_rule()
     assert g["ROTATE"]["parts"]["text"] in rotate.rule_text()
     assert protocol.ZERO_ARCHIVE == g["LIFECYCLE"]["parts"]["zero_archive"]
+
+
+def test_an_internal_word_in_a_public_text_is_found_and_an_unmarked_rule_stays_out(data):
+    """Owner 2026-12-08: the public profile never carries the owner's own setup."""
+    assert "MODELS" not in dict(L.public_rules(data)) and "MODELS." not in L.generate_public(data)
+    rule(data, "HONESTY")["public"] = "HONESTY. Zero asks the owner."
+    rule(data, "CLEAN UP")["public"] = "CLEAN UP. Run `fieldkit nosuchverb`."
+    k = kinds(L.lint(data, ROOT))
+    assert ("internal", "HONESTY") in k and ("enforcer", "CLEAN UP") in k

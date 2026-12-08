@@ -16,9 +16,17 @@ keeps only its own rules.
     fieldkit rules build                          write rules/CORE.md from rules/rules.yaml
     fieldkit rules install [--file F ...]         every block into each global file (--file: the core block only);
                                                   creates the file of an agent installed here, and the Claude hooks
+    fieldkit rules install --profile public|full  which text (below); remembered in ~/.fieldkit/rules-profile
+    fieldkit rules uninstall                      takes every Fieldkit block out again; your own text stays
+
+Two profiles from the one source (owner, 2026-12-08: "one unified set of rules, both for us and for them"). `public`:
+the rules marked `public` in rules.yaml, text only, no hooks. `full`: the owner's own computers. With nothing said,
+a computer that already carries the full rules (or ~/.fieldkit/rules-local.md) stays full; every other one is public.
+`fieldkit sync --apply` (every session start) runs install again where the rules are already installed, so a merged
+change of rules.yaml reaches every agent by itself. Edit rules.yaml, never the agents' files.
 
 Any device (owner, 2026-10-31, brief section E): an agent counts as installed when its config folder (~/.claude,
-~/.codex, ~/.gemini) or its program (claude, codex, gemini on PATH) is here. Its global file missing is a FAIL in
+~/.codex, ~/.gemini, ~/.kiro, ~/.gorilla-opencode) or its program (claude, codex, gemini ... on PATH) is here. Its global file missing is a FAIL in
 check, and install creates it from rules.yaml; an agent that is not installed stays "missing" and is never created.
 Where Claude Code is installed, check also reads its hooks (tool router, room hook; the rotate check rides on both)
 and install puts them in (room.apply), the same on Windows and Linux.
@@ -46,14 +54,47 @@ REPO_FILES = ("AGENTS.md",)
 
 
 #: agent -> the program(s) that prove it is installed when its config folder is not there yet
-PROGRAMS = {"claude-code": ("claude",), "codex": ("codex",), "gemini": ("gemini", "agy", "antigravity")}
+PROGRAMS = {"claude-code": ("claude",), "codex": ("codex",), "gemini": ("gemini", "agy", "antigravity"),
+            "kiro": ("kiro", "kiro-cli"), "gorilla-opencode": ("gorilla-opencode",)}
+PROFILES = ("public", "full")
 _which = shutil.which
 
 
 def installed(agent, home=None):
     """-> True when the agent is on this machine: its config folder exists or its program is on PATH."""
     progs = PROGRAMS[agent] if isinstance(PROGRAMS[agent], tuple) else (PROGRAMS[agent],)
-    return global_files(home)[agent].parent.is_dir() or any(bool(_which(p)) for p in progs)
+    folder = global_files(home)[agent].parent
+    if agent == "kiro":                                   # ~/.kiro/steering may not exist yet
+        folder = folder.parent
+    return folder.is_dir() or any(bool(_which(p)) for p in progs)
+
+
+def profile_file(home=None):
+    return Path(home or Path.home()) / ".fieldkit" / "rules-profile"
+
+
+def carried(home=None):
+    """-> {agent: the core block its global file carries}, only the files that carry one."""
+    out = {}
+    for agent, p in global_files(home).items():
+        have = block_of(p.read_text(encoding="utf-8", errors="replace")) if p.is_file() else None
+        if have:
+            out[agent] = have
+    return out
+
+
+def profile_of(home=None):
+    """-> "full" | "public": what was chosen here; else what the files carry; else public (a stranger's computer)."""
+    try:
+        said = profile_file(home).read_text(encoding="utf-8").strip()
+    except OSError:
+        said = ""
+    if said in PROFILES:
+        return said
+    have = carried(home).values()
+    if any(not b.startswith(lint_mod.PUBLIC_MARK) for b in have):
+        return "full"
+    return "full" if not have and lint_mod.local_block(Path(home or Path.home())) else "public"
 
 
 def _settings(home=None):
@@ -83,7 +124,9 @@ def global_files(home=None):
     """-> {agent: path} of the global rules files every agent loads (whether or not they exist here)."""
     home = Path(home or Path.home())
     return {"claude-code": home / ".claude" / "CLAUDE.md", "codex": home / ".codex" / "AGENTS.md",
-            "gemini": home / ".gemini" / "GEMINI.md"}
+            "gemini": home / ".gemini" / "GEMINI.md",
+            "kiro": home / ".kiro" / "steering" / "fieldkit.md",               # every file in steering/ is always read
+            "gorilla-opencode": home / ".gorilla-opencode" / "AGENTS.md"}      # read by versions after 2026-12-08
 
 
 def core_block(root=None):
@@ -149,20 +192,24 @@ def check(root=None, home=None, repo_only=False):
         return out
     files = global_files(home)
     h = Path(home or Path.home())
+    profile = profile_of(home)
+    if profile == "public":
+        block = lint_mod.generate_public(lint_mod.load(root))
     for agent, p in files.items():
         r = check_file(p, block, "global")
         if r.get("missing") and installed(agent, home):
             r.update(ok=False, problems=[f"{agent} is installed here but has no rules file (fieldkit rules install "
                                          "creates it)"])
         elif not r.get("missing"):
-            r["problems"] += [x["evidence"] for x in lint_mod.check_installed({agent: p}, root=root, skip=("core",), home=h)]
+            r["problems"] += [x["evidence"] for x in lint_mod.check_installed({agent: p}, root=root, skip=("core",), home=h,
+                                                                                profile=profile)]
             r["ok"] = not r["problems"]
         out.append(r)
-    if installed("claude-code", home):
+    if profile == "full" and installed("claude-code", home):
         out.append(check_hooks(home))
-    if installed("gemini", home):
+    if profile == "full" and installed("gemini", home):
         out.append(check_antigravity_hooks(home, root))
-    same = [x for x in lint_mod.check_installed(files, root=root, home=h) if x["rule"] in lint_mod.BLOCKS]
+    same = [x for x in lint_mod.check_installed(files, root=root, home=h, profile=profile) if x["rule"] in lint_mod.BLOCKS]
     if same:
         out.append({"path": "global files", "kind": "same", "ok": False, "bytes": 0,
                     "problems": [f"{x['rule']}: {x['evidence']}" for x in same]})
@@ -242,14 +289,49 @@ def with_local(text, local):
     return text.rstrip("\n") + "\n\n" + local + "\n"
 
 
-def install_all(home=None, root=None, backup_dir=None):
+def without(text, *names):
+    """-> text without these Fieldkit blocks; everything else stays as it is."""
+    for name in names:
+        have = lint_mod.block(text, name)
+        if have:
+            a, b = text.split(have, 1)
+            text = a.rstrip("\n") + ("\n\n" if a.strip() and b.strip() else "\n" if a.strip() else "") + b.lstrip("\n")
+    return text
+
+
+def uninstall_all(home=None, backup_dir=None):
+    """Every Fieldkit block out of every agent's file (a backup of each first). A file that held nothing else is left
+    empty, never deleted. Hooks are not touched. -> [what was done]"""
+    bdir = Path(backup_dir or (state_root(ROOT) / "state" / "rules-backup"))
+    out = []
+    for p in global_files(home).values():
+        if not p.is_file():
+            continue
+        before = p.read_bytes()
+        nl = "\r\n" if b"\r\n" in before else "\n"
+        new = without(before.decode("utf-8").replace("\r\n", "\n"), *lint_mod.BLOCKS).replace("\n", nl).encode("utf-8")
+        if new != before:
+            b = _backup(p, bdir)
+            p.write_bytes(new)
+            out.append({"path": str(p), "done": f"Fieldkit blocks removed (backup {b})", "bytes": len(new)})
+    return out
+
+
+def install_all(home=None, root=None, backup_dir=None, profile=None):
     """Every block into each global file that exists: core, the agent's tail, optional local, lifecycle, rotate.
-    One backup per changed file. -> [what was done]"""
+    Profile public: the public core and the optional local block, no hooks. One backup per changed file.
+    -> [what was done]"""
     from .lifecycle import protocol
     from .tokens import rotate
     root = Path(root or ROOT)
     h = Path(home or Path.home())
     data = lint_mod.load(root)
+    chosen, profile = profile, profile or profile_of(home)
+    public = profile == "public"
+    rotates = next((g["files"] for g in data["generated"] if g["id"] == "ROTATE"), [])
+    if chosen or not profile_file(home).is_file():
+        profile_file(home).parent.mkdir(parents=True, exist_ok=True)
+        profile_file(home).write_text(profile + "\n", encoding="utf-8")
     bdir = Path(backup_dir or (state_root(root) / "state" / "rules-backup"))
     out = []
     for agent, p in global_files(home).items():
@@ -264,30 +346,31 @@ def install_all(home=None, root=None, backup_dir=None):
         nl = "\r\n" if b"\r\n" in before else "\n"
         text = before.decode("utf-8").replace("\r\n", "\n")
         have = block_of(text)
-        block = core_block(root).replace("\r\n", "\n")
+        block = lint_mod.generate_public(data) if public else core_block(root).replace("\r\n", "\n")
         text = text.replace(have, block) if have else block + "\n\n" + text
-        text = with_tail(text, lint_mod.tail_block(data, agent))
+        text = without(text, "tail", "lifecycle", "rotate") if public else with_tail(text, lint_mod.tail_block(data, agent))
         text = with_local(text, lint_mod.local_block(h))
         new = text.replace("\n", nl).encode("utf-8")
         if new != before:
             b = None if created else _backup(p, bdir)
             p.write_bytes(new)
-        protocol.install_rule(p)
-        if agent in ("codex", "gemini"):
-            rotate.install_rule(p)
+        if not public:
+            protocol.install_rule(p)
+            if agent in rotates:
+                rotate.install_rule(p)
         after = p.read_bytes()
-        bad = lint_mod.check_installed({agent: p}, data, root, home=h)
+        bad = lint_mod.check_installed({agent: p}, data, root, home=h, profile=profile)
         if bad:                                           # read back: the artifact, not the write calls
             raise OSError(f"{p}: " + "; ".join(x["evidence"] for x in bad))
         out.append({"path": str(p), "bytes": len(after),
                     "done": "created (the agent is installed here)" if created else
                     "already current" if after == before else f"updated (backup {b})" if new != before else "updated"})
-    if installed("claude-code", home):
+    if not public and installed("claude-code", home):
         from .autopilot import room
         code, lines = room.apply(_settings(home), keep_dir=bdir / "claude-settings")
         out.append({"path": str(_settings(home)), "done": "hooks: " + lines[0].split(": ", 1)[-1]
                     + ("" if code == 0 else " - NOT OK after writing")})
-    if installed("gemini", home):
+    if not public and installed("gemini", home):
         from .antigravity import hooks as agy_hooks
         code, lines = agy_hooks.apply(home, root=root, keep_dir=bdir / "antigravity-hooks")
         out.append({"path": str(agy_hooks.hooks_json_path(home)), "done": "hooks: " + lines[0].split(": ", 1)[-1]
@@ -322,11 +405,12 @@ def main(argv=None):
         return rules_song.main(argv)
     ap = argparse.ArgumentParser(prog="fieldkit rules", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["check", "install", "lint", "build", "prove", "inventory", "sync", "hooks"])
+    ap.add_argument("action", choices=["check", "install", "uninstall", "lint", "build", "prove", "inventory", "sync", "hooks"])
     ap.add_argument("--only", nargs="*", help="prove: only these rule ids")
     ap.add_argument("--write", help="prove: also write the results as a Markdown table to this file")
     ap.add_argument("--repo-only", action="store_true", help="check: only this repository's rules files (pre-commit)")
     ap.add_argument("--file", action="append", default=[], help="install: a rules file (the core block only)")
+    ap.add_argument("--profile", choices=PROFILES, help="install: public (text only, for everyone) or full (the owner's computers)")
     ap.add_argument("--files", action="store_true", help="lint: the instruction files of every project (rules_song.py)")
     ap.add_argument("--against", help="sync: the other laptop's manifest (JSON from `rules sync --json`)")
     ap.add_argument("--apply", action="store_true", help="sync: refresh the private store from this machine")
@@ -357,8 +441,12 @@ def main(argv=None):
         bad = [x for x in found if x["level"] == "error"]
         print("NEXT: " + ("nothing" if not bad else "fix each finding in rules/rules.yaml, then fieldkit rules build"))
         return 3 if bad else 0
+    if a.action == "uninstall":
+        r = uninstall_all(home=a.home)
+        print(json.dumps(r, indent=1) if a.json else "\n".join(f"{x['path']}: {x['done']}" for x in r) or "nothing to remove")
+        return 0
     if a.action == "install":
-        r = install(a.file) if a.file else install_all(home=a.home)
+        r = install(a.file) if a.file else install_all(home=a.home, profile=a.profile)
         print(json.dumps(r, indent=1) if a.json else "\n".join(f"{x['path']}: {x['done']}" for x in r))
         print("NEXT: fieldkit rules check")
         return 0

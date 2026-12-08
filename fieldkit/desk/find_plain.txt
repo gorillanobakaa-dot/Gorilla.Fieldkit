@@ -1176,6 +1176,7 @@ command:rules inventory|Lists every project's instruction files and their size.|
 command:rules lint|Looks for repeated or contradicting rules.|Caută reguli repetate sau care se contrazic.
 command:rules prove|Checks that each rule's guard really catches a violation.|Verifică dacă paznicul fiecărei reguli chiar prinde o încălcare.
 command:rules sync|Checks that both laptops have the same rules.|Verifică dacă ambele laptopuri au aceleași reguli.
+command:rules uninstall|Takes the common rules out of each assistant's settings and keeps your own text.|Scoate regulile comune din setările fiecărui asistent și păstrează textul tău.
 command:eta build|Says how long a program build will still take, from past builds.|Spune cât mai durează o construire, după cele din trecut.
 command:eta calibrate|Measures how fast this computer is, to correct time estimates.|Măsoară cât de rapid e calculatorul, ca să corecteze estimările de timp.
 command:eta copy|Says how long copying files would take, without copying them.|Spune cât ar dura copierea fișierelor, fără să le copieze.

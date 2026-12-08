@@ -372,7 +372,7 @@ aliases:
   hog-act: {does: 'run act in hog: one pass, then the safe actions', run: hog act}
   hog-check: {does: check hog and report problems, run: hog check}
   hog-churn: {does: run churn in hog, run: hog churn}
-  hog-consoles: {does: run consoles in hog, run: hog consoles}
+  hog-consoles: {does: watch the screen, run: hog consoles}
   hog-doctor: {does: 'run doctor in hog: psutil, lms, the schedule, the room hook, the state folder', run: hog doctor}
   hog-install: {does: install hog here, run: hog install}
   hog-leaks: {does: run leaks in hog, run: hog leaks}
@@ -802,6 +802,7 @@ aliases:
   rules-lint: {does: 'run lint in rules: the rules data', run: rules lint}
   rules-prove: {does: 'run prove in rules: every proof''s mutation through fieldkit mutate', run: rules prove}
   rules-sync: {does: bring rules up to date, run: rules sync}
+  rules-uninstall: {does: remove rules from this computer, run: rules uninstall}
   runbook: {does: see fk man runbook, run: runbook}
   runbook-check: {does: check runbook and report problems, run: runbook check}
   runbook-run: {does: run runbook now, run: runbook run}
