@@ -11,7 +11,7 @@ NOW = time.mktime(time.strptime("2026-11-12 12:00:00", "%Y-%m-%d %H:%M:%S"))
 CFG = {"every_min": 5, "hours": 24, "rules": {
     "behind_update": {"enabled": True}, "red_fix": {"enabled": True}, "died_restart": {"enabled": True, "max_restarts": 1},
     "queue_start": {"enabled": True, "file": "queue.yaml"},
-    "wake": {"enabled": True, "headless_after_min": 45, "plan": "P9", "model": "sonnet"}}}
+    "wake": {"enabled": True, "headless_after_min": 45, "max_per_day": 3, "plan": "P9", "model": "sonnet"}}}
 
 
 class Fake:
@@ -225,6 +225,66 @@ def test_headless_wake_jobs_are_capped_per_day(env, tmp_path):
     keeper.tick(env, cfg, NOW)
     r = keeper.tick(env, cfg, NOW + 46 * 60)
     assert len(env.started) == 1 and sum("headless wake jobs" in a["what"] for a in r["actions"]) == 2
+
+
+def _hours(env, cfg, hours):
+    return [a for i in range(hours * 12) for a in keeper.tick(env, cfg, NOW + i * 300)["actions"]]
+
+
+def test_a_wake_job_that_ends_blocked_never_wakes_another_one(env, tmp_path):
+    """2026-12-08: every blocked wake job was a new finding and started the next one, on the owner's quota."""
+    cfg = json.loads(json.dumps(CFG))
+    cfg["rules"]["wake"]["max_per_day"] = cfg["model_jobs_per_day"] = 99      # the limits must not be what stops it
+    env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}
+    start = env.start
+
+    def started_then_blocked(brief, **kw):
+        rec = start(brief, **kw)
+        env.led[rec["id"]] = ledger_row(rec["id"], "blocked", brief, tmp_path)
+        return rec
+    env.start = started_then_blocked
+    env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": t, "line": f"UNHANDLED {t} blocked", "next": "x"} for t in led]
+    _hours(env, cfg, 12)
+    assert len(env.started) == 1
+
+
+def test_a_wake_job_from_before_the_list_was_kept_is_known_by_its_title(env, tmp_path):
+    (tmp_path / "w.md").write_text("# x", encoding="utf-8")
+    env.led = {"T-w": ledger_row("T-w", "blocked", tmp_path / "w.md", tmp_path,
+                                 title="[X] # Decide what only a model can: unhandled:T-a")}
+    env.work = {"T-w": "1 commit"}
+    env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": "T-w", "line": "UNHANDLED T-w", "next": "x"}]
+    _hours(env, CFG, 6)
+    assert env.started == [] and env.acted, "said, not answered with a model"
+
+
+def test_shipped_settings_and_missing_numbers_start_no_wake_job(env, tmp_path):
+    shipped = keeper.load()
+    assert shipped["rules"]["wake"]["max_per_day"] == 0 and 0 < shipped["model_jobs_per_day"] <= 4
+    env.led = {"T-b": ledger_row("T-b", "blocked", tmp_path / "b.md", tmp_path)}
+    env.watch_findings = lambda led: [{"state": "UNHANDLED", "id": "T-b", "line": "UNHANDLED T-b", "next": "x"}]
+    cfg = json.loads(json.dumps(CFG))
+    del cfg["rules"]["wake"]["max_per_day"]
+    _hours(env, cfg, 6)
+    assert env.started == [] and env.acted
+
+
+def test_all_jobs_nobody_asked_for_share_one_daily_limit_and_the_refusal_is_said_once(env, tmp_path):
+    cfg = dict(CFG, model_jobs_per_day=2)
+    for i in range(5):
+        b = tmp_path / f"b{i}.md"
+        b.write_text("# job\nPLAN ITEM: P9", encoding="utf-8")
+        env.led[f"T-{i}"] = ledger_row(f"T-{i}", "died", b, tmp_path, hash=f"h{i}", title=f"job {i}")
+        env.work[f"T-{i}"] = "1 commit"
+    acts = _hours(env, cfg, 2)
+    assert len(env.started) == 2
+    assert sum("nobody asked for" in a["what"] for a in acts) == 3
+
+
+def test_work_the_owner_queued_is_not_counted_against_the_limit(env):
+    ctx = {"own": {}, "now": NOW, "model_jobs_per_day": 0, "retry": []}
+    assert keeper._start(env, "queue_start", "queue:a", "a.md", "x", ctx)["ok"]
+    assert keeper._start(env, "wake", "k", "a.md", "x", ctx).get("capped")
 
 
 def test_keeper_scan_skips_merged_stale_scratch_and_calls_gh_once(tmp_path, monkeypatch, capsys):
