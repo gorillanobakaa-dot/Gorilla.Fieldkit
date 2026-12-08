@@ -96,7 +96,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-37 records: 1 Windows-only, 0 Linux-only, 17 on both but different, 19 native-only.
+37 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 20 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -113,7 +113,6 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/leakgate/sensors.py` | windows | linux | PARTIAL | ADAPT | the Linux leak-gate sensors (owned by the leakgate-linux-parity job, state/briefs/leakgat… | L | 8 | fieldkit/leakgate/sensors.py:675 |
 | `hook:wait-for-hook.sh` | linux | windows | PARTIAL | DOCUMENT | git hooks run under Git Bash on Windows; this .sh helper needs no PowerShell twin | M |  | hooks/wait-for-hook.sh:1 |
 | `module:fieldkit/capture/session_history.py` | windows | linux | PARTIAL | DOCUMENT | Session archival runs on both systems. POSIX additionally verifies the archive directory… | M |  | fieldkit/capture/session_history.py:379 |
-| `module:fieldkit/hog/flash.py` | windows | linux | MISSING | CREATE |  | M |  | fieldkit/hog/flash.py:32 |
 | `module:fieldkit/zero/hooks.py` | linux | windows | PARTIAL | DOCUMENT | Hook commands quote executable paths on both systems. Windows additionally rejects unsafe… | M |  | fieldkit/zero/hooks.py:61 |
 | `stage:firefox-linux` | linux | windows | INCOMPATIBLE | DOCUMENT | the firefox-windows pipeline is the Windows counterpart (same stages, Windows tools) | M |  | fieldkit/build/pipelines/firefox-linux.yaml:25 |
 | `stage:firefox-windows` | windows | linux | INCOMPATIBLE | DOCUMENT | the firefox-linux pipeline is the Linux counterpart (same stages, Linux tools) | M |  | fieldkit/build/pipelines/firefox-windows.yaml:16 |
@@ -122,6 +121,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/buildh/task.py` | windows | linux | NATIVE-ONLY | CREATE | UAC elevation (the _elevated check) exists only on Windows; a root action on Linux goes t… | M |  | fieldkit/buildh/task.py:984 |
 | `module:fieldkit/core/longpath.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows 260-character path limit and its registry switch have no Linux twin; Linux PA… | M |  | fieldkit/core/longpath.py:233 |
 | `module:fieldkit/hog/consoles.py` | windows | linux | NATIVE-ONLY | CREATE | console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exi… | M |  | fieldkit/hog/consoles.py:59 |
+| `module:fieldkit/hog/flash.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows gives a program without a console a new window on the screen; on Linux a chi… | M |  | fieldkit/hog/flash.py:32 |
 | `module:fieldkit/peers/link.py` | windows | linux | NATIVE-ONLY | CREATE | _win_known_folder reads Windows Known Folders (SHGetKnownFolderPath/winreg) only on Windo… | M |  | fieldkit/peers/link.py:893 |
 | `module:fieldkit/thermal/pdh.py` | windows | linux | NATIVE-ONLY | CREATE | reads Windows performance counters through pdh.dll in-process (no PowerShell, no console… | M |  | fieldkit/thermal/pdh.py:28 |
 | `module:fieldkit/thermal/sensors.py` | windows | linux | NATIVE-ONLY | CREATE | reads the window of TPFanControl, a ThinkPad fan program for Windows; Linux reads hwmon d… | M |  | fieldkit/thermal/sensors.py:48 |
