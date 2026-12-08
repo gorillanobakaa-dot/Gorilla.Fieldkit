@@ -367,6 +367,15 @@ def is_rotated(conversation_id: str) -> dict | None:
     return None
 
 
+def _runs_in_terminal(old_id: str, transcript_path: str | None = None) -> bool:
+    """True when the session to rotate is an `agy` terminal session. `agy` may give its commands a language server
+    address too, and a successor made there would be a conversation in the IDE that nobody in the terminal sees."""
+    if transcript_path:
+        return "antigravity-cli" in str(transcript_path).lower()
+    brains = {p: (bridge.home() / ".gemini" / p / "brain" / old_id).is_dir() for p in ("antigravity", "antigravity-cli")}
+    return bool(old_id) and brains["antigravity-cli"] and not brains["antigravity"]
+
+
 def _resolve_full_old_id(
     old_id: str,
     *,
@@ -722,7 +731,7 @@ def start_session(
     if surf not in ("auto", "ide", "cli"):
         raise ValueError(f"surface must be auto, ide, or cli; got {surface!r}")
     if surf == "auto":
-        surf = "ide" if (ls_addr and csrf) else "cli"
+        surf = "ide" if (ls_addr and csrf and not _runs_in_terminal(old_id, transcript_path)) else "cli"
 
     if surf == "ide":
         if not ls_addr or not csrf:
