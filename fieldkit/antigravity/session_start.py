@@ -829,15 +829,7 @@ def start_session(
 
     proj_arg = project_id or cwd or os.getcwd()
     argv = cli_argv(full_prompt, chosen_model, project=proj_arg, effort=effort)
-    if popen is not None:
-        proc = popen(argv)
-    else:
-        launch_argv, kw = launch_visible_argv(argv, numbered, cwd=proj_arg)
-        proc = fkproc.Popen(launch_argv, **kw)
-    if grace > 0:
-        time.sleep(grace)
-    if proc.poll() not in (None, 0):
-        raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
+    proc = _spawn_cli_process(argv, numbered, proj_arg, popen=popen, grace=grace)
 
     new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
     sup: dict = {}
@@ -880,6 +872,20 @@ def start_session(
     }
     _mark_rotated(old_id, rot_rec)
     return {"ok": True, "session_mode": session_mode, "argv": argv, **rot_rec}
+
+
+def _spawn_cli_process(argv: list[str], title: str, cwd: str, *, popen=None, grace: float = START_GRACE):
+    """Launch a visible `agy` CLI process and verify it survives the startup grace window."""
+    if popen is not None:
+        proc = popen(argv)
+    else:
+        launch_argv, kw = launch_visible_argv(argv, title, cwd=cwd)
+        proc = fkproc.Popen(launch_argv, **kw)
+    if grace > 0:
+        time.sleep(grace)
+    if proc.poll() not in (None, 0):
+        raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
+    return proc
 
 
 def open_side_sessions(
@@ -934,7 +940,7 @@ def open_side_sessions(
             final_prompt = _build_goal_prompt(prompt_text, session_mode=session_mode) if goal else prompt_text
         proj_arg = project_id or cwd or os.getcwd()
         opened: list[dict] = []
-        briefs_dir = rotate_brief_dir = None
+        briefs_dir = None
         if final_prompt:
             from ..tokens import rotate
             briefs_dir = rotate.state_dir() / "briefs"
@@ -946,15 +952,7 @@ def open_side_sessions(
                 bfile = briefs_dir / f"agy-side-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now or time.time()))}-{slug}.md"
                 bfile.write_text(final_prompt, encoding="utf-8")
             argv = cli_argv(final_prompt, chosen_model, project=proj_arg, effort=effort)
-            if popen is not None:
-                proc = popen(argv)
-            else:
-                launch_argv, kw = launch_visible_argv(argv, final_title, cwd=proj_arg)
-                proc = fkproc.Popen(launch_argv, **kw)
-            if grace > 0:
-                time.sleep(grace)
-            if proc.poll() not in (None, 0):
-                raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
+            proc = _spawn_cli_process(argv, final_title, proj_arg, popen=popen, grace=grace)
             new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
             _write_successor_mode(new_id, session_mode, chosen_model, effort=chosen_effort)
             opened.append(
