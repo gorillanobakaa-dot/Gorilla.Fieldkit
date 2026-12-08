@@ -105,6 +105,10 @@ goals:
   - chircare in internet
   web-fetch:
   - lèghere una pàgina web
+  web-more:
+  - lèghere su restu de una pàgina web
+  web-download:
+  - iscarrigare unu documentu dae internet
   web-browsers:
   - cales navigadores apo
   image-ocr:
