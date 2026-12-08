@@ -78,3 +78,9 @@
 - file: fieldkit/core/preflight.py
   swap: [", \"fieldkit.tokens.rotate:preflight_check\"]", "]"]
   why: "the run guard carries the rotation check"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["    if not (root / \".migrated\").exists() and any(", "    if any("]
+  why: "a moved Gorilla OpenCode is read in its new folder"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["    return root\n", "    return old\n"]
+  why: "the folder in use, not the one before the move"

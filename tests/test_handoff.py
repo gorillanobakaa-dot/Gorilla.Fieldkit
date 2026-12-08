@@ -185,7 +185,7 @@ def test_not_found_exit_1(env, capsys):
 
 def test_list_reads_gorilla_opencode_db(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(handoff, "HOME", tmp_path)
-    monkeypatch.setattr("fieldkit.tokens.session_cost._opencode_data", lambda: tmp_path / "none")
+    monkeypatch.delenv("XDG_DATA_HOME", raising=False)
     db_dir = tmp_path / ".gorilla-opencode"
     db_dir.mkdir()
     con = sqlite3.connect(db_dir / "gorilla-opencode.db")
