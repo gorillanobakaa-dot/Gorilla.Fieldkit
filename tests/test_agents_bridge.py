@@ -35,12 +35,15 @@ def test_agy_cli_argv_handles_all_four_self_close_causes():
     assert "--effort" in argv_n
 
 
-def test_goal_prompt_includes_guard_and_no_subagent_rules():
+def test_goal_prompt_includes_guard_and_economy_research_rules():
+    from fieldkit.lifecycle import sessionmode as sm
     p = session_start._build_goal_prompt("Do B1")
     assert "Never discard or reset files" in p
     assert "If a guard blocks a command, use the command it names" in p
     assert "One command per tool call" in p
-    assert "ZERO subagents" in p
+    assert "ZERO subagents" not in p
+    assert f"up to {sm.ECONOMY_SEARCHES} read-only research subagents" in p
+    assert 'invoke_subagent(TypeName="research", Model="flash_lite")' in p
 
 
 def test_launch_visible_argv_per_os():

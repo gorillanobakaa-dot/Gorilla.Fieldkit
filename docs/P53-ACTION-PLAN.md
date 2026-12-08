@@ -51,17 +51,17 @@ Rules this stage must keep:
 ### A1. Finish the Antigravity repairs already begun
 
 Worktree `Fieldkit-antigravity-rotation`, branch `fix/antigravity-rotation-economy`. On 2026-12-08 it had 10 changed
-files and **no commit**. Save this work first.
+files and **no commit**. That work is saved in PR 915.
 
 | Step | What | State |
 |---|---|---|
-| A1.1 | The budget share uses each application's own limits (`tokens/budget.py`) | STARTED: written, not committed |
-| A1.2 | Economy sessions may use cheap read-only search helpers again. Check the text against `lifecycle/subslots.py`: Claude Code runs 1 at a time (a second only when the owner opens it); 3 starts is the Antigravity rule | STARTED: written, not committed |
-| A1.3 | `rotate check --newest` finds the live session; sessions already rotated are not listed | STARTED: written, not committed |
-| A1.4 | The handover stops growing: earlier work is capped, and the brief is not stored twice | STARTED: its test was failing when the session ended |
-| A1.5 | The lifecycle rules are not repeated in an Antigravity brief that already has them | TODO |
-| A1.6 | A successor reads only its current step of the plan, not the whole plan again | TODO |
-| A1.7 | Folder, branch and commit are in every handover; `rotate handover` accepts `--cwd` | TODO |
+| A1.1 | The budget share uses each application's own limits (`tokens/budget.py`) | DONE: PR 915 |
+| A1.2 | Economy sessions may use cheap read-only search helpers again. Check the text against `lifecycle/subslots.py`: Claude Code runs 1 at a time (a second only when the owner opens it); 3 starts is the Antigravity rule | DONE: PR 915 |
+| A1.3 | `rotate check --newest` finds the live session; sessions already rotated are not listed | DONE: PR 915. Only a confirmed successor retires a session |
+| A1.4 | The handover stops growing: earlier work is capped, and the brief is not stored twice | DONE: PR 915 |
+| A1.5 | The lifecycle rules are not repeated in an Antigravity brief that already has them | DONE: PR 915 |
+| A1.6 | A successor reads only its current step of the plan, not the whole plan again | DONE: PR 915 |
+| A1.7 | Folder, branch and commit are in every handover; `rotate handover` accepts `--cwd` | DONE: PR 915. Antigravity transcripts were read as Claude Code ones |
 | A1.8 | Antigravity limits: warn at 350,000, rotate at 400,000 tokens, read from one place | TODO |
 | A1.9 | Compaction in Antigravity is recognized | TODO |
 | A1.10 | Pull request links and honesty checks look at the current session only | TODO |
