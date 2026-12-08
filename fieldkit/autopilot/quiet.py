@@ -85,7 +85,9 @@ def _tree(psutil, pid):
 
 def protected_pids(psutil, me=None, also=()):
     """This process, its ancestors and every descendant of those ancestors; each pid in `also` and its descendants
-    (the measuring run and the browser it started); every agent process (AGENT_EXES) and its descendants."""
+    (the measuring run and the browser it started); every agent process (AGENT_EXES, and any coding
+    agent in a terminal: consoles.terminal_agent) and its descendants."""
+    from ..hog.consoles import terminal_agent
     me = psutil.Process(me or os.getpid())
     keep = {me.pid}
     for a in me.parents():
@@ -98,7 +100,7 @@ def protected_pids(psutil, me=None, also=()):
         keep |= _tree(psutil, int(pid))
     for p in psutil.process_iter(["pid", "exe"]):
         exe = (p.info.get("exe") or "").lower()
-        if any(m in exe for m in AGENT_EXES):
+        if any(m in exe for m in AGENT_EXES) or terminal_agent(p):
             keep |= _tree(psutil, p.info["pid"])
     return keep
 
@@ -203,6 +205,9 @@ def never_stop(psutil, pid, me=None):
         return None
     if any(m in exe for m in AGENT_EXES):
         return "an agent (Claude)"
+    from ..hog.consoles import terminal_agent
+    if terminal_agent(p):
+        return "a coding agent in a terminal"
     if is_system(name, exe, None, "win32" if exe[1:3] == ":\\" else None) and exe.startswith(WINDOWS):
         return "Windows itself"
     return None

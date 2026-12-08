@@ -1,6 +1,8 @@
 import argparse
 import json
 
+import pytest
+
 from fieldkit.hog import consoles
 
 
@@ -40,6 +42,71 @@ def test_a_console_whose_starter_ended_is_kept_while_a_program_reports_it():
     assert consoles.empty_hosts(rows, now=10_000, min_age_s=60) == [51, 52]
     consoles.mark_hosts(rows, read=lambda pids: {50: 51})                     # powershell still uses conhost 51
     assert consoles.empty_hosts(rows, now=10_000, min_age_s=60) == []
+
+
+@pytest.mark.parametrize("name", ["agy.exe", "codex.exe", "kiro-cli.exe", "opencode.exe", "claude.exe", "some-new-agent.exe"])
+def test_every_program_in_a_terminal_is_safe_whatever_its_name(name):
+    rows = [*_handed_over(), _r(54, name, 50, created=1001)]
+    assert consoles.empty_hosts(rows, now=10_000, min_age_s=60) == []
+    assert consoles.floods(rows, {53: 25}, now=10_000) == []                  # 25 windows, one of them in use
+
+
+def test_a_flood_of_handed_over_windows_without_a_program_is_still_stopped():
+    rows = [r for r in _handed_over() if r["pid"] not in (50, 51)]
+    assert consoles.floods(rows, {53: 25}, now=10_000) == [53]
+
+
+def _storm(n=1000, t0=5000.0):
+    """The storm of 2026-12-07: n windows in a minute in one terminal, every program in them already ended."""
+    return [_r(10_000 + i, "OpenConsole.exe", 1600, created=t0 + i * 60 / n) for i in range(n)]
+
+
+def test_a_storm_is_still_cleaned_while_an_agent_works():
+    rows = [*_handed_over(), _r(54, "agy.exe", 50, created=1001), *_storm()]
+    gone = consoles.empty_hosts(rows, now=5200, min_age_s=60)
+    assert len(gone) == 1000 and 52 not in gone
+
+
+def test_one_living_program_inside_the_storm_shields_three_consoles_not_hundreds():
+    rows = [*_storm(), _r(1600, "svchost.exe", 0), _r(80, "agy.exe", 0, created=5030), _r(81, "conhost.exe", 80, created=5030.01)]
+    assert len(consoles.empty_hosts(rows, now=5200, min_age_s=60)) == 997
+
+
+def test_a_storm_in_progress_or_a_huge_flood_is_stopped_even_with_a_program_in_it():
+    rows = _handed_over()
+    assert consoles.floods(rows, {53: consoles.FLOOD_HARD}, now=10_000) == [53]
+    short = [dict(r, created=9_995 + r["created"] % 1) if r["pid"] in (50, 51, 52) else r for r in rows]
+    assert consoles.floods(short, {53: 25}, now=10_000) == [53]               # only a program 5 s old
+
+
+class _P:
+    pid = 5
+
+    def __init__(self, name, cmd=(), tty="/dev/pts/1"):
+        self._n, self._c, self._t = name, list(cmd), tty
+
+    def name(self):
+        return self._n
+
+    def cmdline(self):
+        return self._c
+
+    def terminal(self):
+        return self._t
+
+
+def test_coding_agents_in_a_terminal_are_recognized(monkeypatch):
+    monkeypatch.setattr(consoles.sys, "platform", "linux")
+    for p in (_P("agy"), _P("codex"), _P("kiro-cli"), _P("opencode"), _P("node", ["node", "/usr/lib/gemini.js"])):
+        assert consoles.terminal_agent(p), p.name()
+    assert not consoles.terminal_agent(_P("telegram"))
+    assert not consoles.terminal_agent(_P("codex", tty=None))                 # the desktop app has no terminal
+
+
+def test_an_agent_whose_console_is_unknown_counts_as_in_a_terminal(monkeypatch):
+    monkeypatch.setattr(consoles.sys, "platform", "win32")
+    monkeypatch.setattr(consoles, "reported_hosts", lambda pids: None)
+    assert consoles.terminal_agent(_P("agy.exe")) and not consoles.terminal_agent(_P("telegram.exe"))
 
 
 def test_no_answer_from_windows_stops_nothing():

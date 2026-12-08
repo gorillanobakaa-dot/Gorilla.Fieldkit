@@ -15,3 +15,7 @@ allow:
   "fieldkit.lifecycle.keeper:hook_tick:subprocess.Popen": >-
     At most one start per 5 minutes for the whole computer (hook-spawn.json, DUE_S), and only when the timer's own tick
     is late. It runs in its own hidden console (proc.BACKGROUND) and the hook does not wait for it.
+  "fieldkit.hog.consoles:<module>:str:powershell": >-
+    A name in the set ORPHAN_SHELLS, compared with the process table. Nothing is started with it.
+  "fieldkit.hog.consoles:<module>:str:pwsh": >-
+    A name in the set ORPHAN_SHELLS, compared with the process table. Nothing is started with it.
