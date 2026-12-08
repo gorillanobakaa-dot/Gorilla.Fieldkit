@@ -40,6 +40,10 @@ def test_scan_can_fail(tmp_path):
                               encoding="utf-8")
     new_b = [n.split(" ")[0] for n in scan_tree(tmp_path, {}, languages=("python",))[0] if n.startswith("fieldkit/b.py")]
     assert new_b == ["fieldkit/b.py:g:CREATE_NEW_CONSOLE"] * 3
+    (pkg / "b.py").write_text("import subprocess\ndef h():\n    x = getattr(subprocess, 'DETACHED_PROCESS', 0)\n"
+                              "    y = 0x00000008 | 0x00000200\n    z = 8 + 0x0008\n    pipe(0x00000008)\n", encoding="utf-8")
+    new_b = [n.split(" ")[0] for n in scan_tree(tmp_path, {}, languages=("python",))[0] if n.startswith("fieldkit/b.py")]
+    assert new_b == ["fieldkit/b.py:h:DETACHED_PROCESS"] * 2             # by name and by number; another 8 is not it
     (pkg / "b.py").unlink()
     new, stale = scan_tree(tmp_path, {"fieldkit/a.py:f:subprocess.run": "r", "fieldkit/a.py:f:subprocess.Popen": "r",
                                       "fieldkit/a.py:f:os.system": "r", "fieldkit/gone.py:g:os.system": "r"},
@@ -175,6 +179,16 @@ def test_a_grandchild_shares_one_hidden_console():
         assert (has, grand_has, visible) == ("True", "True", "False"), rows
         assert holder in ids.split(","), "the grandchild is not on the one shared console"
     assert len({row[1] for row in rows}) == 1
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows consoles")
+def test_a_background_program_and_its_children_share_one_hidden_console():
+    """With DETACHED_PROCESS the launcher has no console, and its child opens a window (2026-12-08)."""
+    launch = "import subprocess, sys; print(subprocess.run([sys.executable, '-c', sys.argv[1]], stdout=-1, text=True).stdout)"
+    p = proc.Popen([sys.executable, "-c", "import os; print(os.getpid());" + launch, GRANDCHILD], stdin=subprocess.DEVNULL,
+                   stdout=subprocess.PIPE, text=True, creationflags=proc.BACKGROUND)
+    me, has, visible, ids = p.communicate(timeout=120)[0].split()
+    assert (has, visible) == ("True", "False") and me in ids.split(",")
 
 
 def test_proc_runs_a_child():

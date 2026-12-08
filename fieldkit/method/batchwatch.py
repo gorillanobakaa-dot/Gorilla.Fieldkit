@@ -98,7 +98,7 @@ def start(repo, spawn=None, now=None):
         else:
             kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(repo)}
             if os.name == "nt":
-                kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000      # DETACHED | NEW_GROUP | NO_WINDOW
+                kw["creationflags"] = fkproc.BACKGROUND
             else:
                 kw["start_new_session"] = True
             pid = fkproc.Popen(argv, **kw).pid

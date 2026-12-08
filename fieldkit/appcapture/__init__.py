@@ -197,7 +197,7 @@ def _detached(argv, env=None, log=None, cwd=None):
     kw = {"stdin": subprocess.DEVNULL, "stdout": log or subprocess.DEVNULL, "stderr": subprocess.STDOUT,
           "env": env, "cwd": cwd, "close_fds": True}
     if WIN:
-        kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000       # DETACHED | NEW_GROUP | NO_WINDOW
+        kw["creationflags"] = fkproc.BACKGROUND
     else:
         kw["start_new_session"] = True
     return fkproc.Popen(argv, **kw)

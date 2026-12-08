@@ -21,6 +21,7 @@ OS_FNS = {"system", "startfile"}
 SKIP_OS = {"startfile"}  # opens a document in its viewer; creates no console
 WT_NAMES = {"wt", "wt.exe", "windowsterminal", "windowsterminal.exe"}
 _CNC_NAME = "CREATE_" + "NEW_CONSOLE"
+_DET_NAME = "DETACHED" + "_PROCESS"
 SKIP_DIRS = {".git", ".claude", "dist", "vendor", "node_modules", "target", "__pycache__", ".venv", "venv"}
 
 _RUST_FLAGS_RE = re.compile(r"(DETACHED_PROCESS|CREATE_NO_WINDOW|0x0*8\b|0x0*0000_?0008\b|0x0*800_?0000\b)")
@@ -50,9 +51,24 @@ def _new_console_ref(node):
     return False
 
 
+def _detached_ref(ch, parent, lines) -> bool:
+    """True for DETACHED_PROCESS by name, or written as 0x00000008. A program started with it has no console, so each
+    program it starts opens a window (2026-12-08); fieldkit.proc.BACKGROUND is the flag for one that starts others."""
+    if _DET_NAME in (getattr(ch, "id", None), getattr(ch, "attr", None)):
+        return True
+    if not isinstance(ch, ast.Constant):
+        return False
+    if ch.value == _DET_NAME:
+        return True
+    if isinstance(parent, (ast.Call, ast.Tuple)):           # another API's 8: a pipe mode, a table of access rights
+        return False
+    return type(ch.value) is int and ch.value == 8 and lines[ch.lineno - 1].encode("utf-8")[ch.col_offset:].startswith(b"0x00000008")
+
+
 def scan_python_source(src: str, rel: str) -> list[tuple[str, int]]:
     """-> [(key, lineno)] for every raw process-starting call in one Python module's source (pure)."""
     tree = ast.parse(src)
+    lines = src.splitlines()
     mods, froms = {}, {}
     for n in ast.walk(tree):
         if isinstance(n, ast.Import):
@@ -97,6 +113,8 @@ def scan_python_source(src: str, rel: str) -> list[tuple[str, int]]:
                 hits.append((f"{rel}:{fn}:subprocess.{ch.attr}", ch.lineno))
             if _new_console_ref(ch):
                 hits.append((f"{rel}:{fn}:CREATE_NEW_CONSOLE", ch.lineno))
+            if _detached_ref(ch, node, lines):
+                hits.append((f"{rel}:{fn}:{_DET_NAME}", ch.lineno))
             walk(ch, name)
 
     walk(tree, "<module>")
@@ -255,7 +273,7 @@ def _is_valid_rust_helper(fn_name: str, fn_src: str, file_src: str) -> bool:
         return False
     if not _RUST_WIN_CFG_RE.search(fn_src) or ".creation_flags(" not in fn_src:
         return False
-    if "DETACHED_PROCESS" in fn_src or "CREATE_NO_WINDOW" in fn_src:
+    if _DET_NAME in fn_src or "CREATE_NO_WINDOW" in fn_src:
         return bool(
             re.search(r"0x0*0000_?0008\b|0x0*8\b", file_src)
             or re.search(r"0x0*800_?0000\b", file_src)

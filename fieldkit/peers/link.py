@@ -845,7 +845,7 @@ def start_session(agent, brief, from_host, popen=fkproc.Popen, inbox_add=None, f
     from . import link_return
     before = link_return.heads(reg["cwd"])           # what the run makes or moves is pushed when it ends
     log = open(jobd / "session.log", "a", encoding="utf-8")
-    flags = (getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)) if os.name == "nt" else 0
+    flags = fkproc.BACKGROUND if os.name == "nt" else 0
     p = popen(argv, cwd=work, stdout=log, stderr=subprocess.STDOUT, creationflags=flags, env=env)
     worktrees.own(wt, p.pid, jobd.name)
     # "started" only for a process that is still alive after a moment (2026-10-22: one died on its arguments at
@@ -1398,9 +1398,8 @@ def reexec(platform=None, execv=os.execv, popen=fkproc.Popen, exit=sys.exit):
     if (platform or sys.platform) != "win32":
         execv(sys.executable, argv)
         return None
-    flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200) | getattr(subprocess, "DETACHED_PROCESS", 0x8)
     p = popen([sys.executable] + argv[1:], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-              creationflags=flags, close_fds=True)
+              creationflags=fkproc.BACKGROUND, close_fds=True)
     try:
         (home() / "serve.pid").write_text(str(p.pid))
         from ..core import procs

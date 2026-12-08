@@ -395,8 +395,7 @@ def antigravity(popen=fkproc.Popen, psutil=None, model=None, thinking=None, cwd=
         env["AGY_THINKING_LEVEL"] = str(thinking)
     argv = [exe] + ([str(cwd)] if cwd else [])
     if sys.platform == "win32":
-        flags = (getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
-        p = popen(argv, env=env, creationflags=flags, close_fds=True)
+        p = popen(argv, env=env, creationflags=fkproc.BACKGROUND, close_fds=True)
     else:
         p = popen(argv, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                   start_new_session=True)

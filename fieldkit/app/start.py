@@ -75,7 +75,7 @@ def linux_gui_env(environ=None, uid=None):
 
 def _detached_kw(osname):
     if osname == "win32":
-        return {"creationflags": getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+        return {"creationflags": fkproc.BACKGROUND,
                 "close_fds": True}
     return {"start_new_session": True}
 

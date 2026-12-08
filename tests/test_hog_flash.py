@@ -59,8 +59,8 @@ def test_every_cause_has_its_repair():
 def test_watch_counts_a_window_once_and_not_the_ones_already_open():
     frames = iter([{1: 10}, {1: 10}, {1: 10, 2: 20}, {1: 10, 2: 20}, {1: 10}, {1: 10, 3: 30}])
     t = iter(range(100))
-    ev = flash.watch(5, see=lambda: next(frames), behind=lambda pid: [], clock=lambda: next(t) / 2, sleep=lambda s: None)
-    assert [e["pid"] for e in ev][:1] == [20] and 10 not in [e["pid"] for e in ev]
+    ev = flash.watch(5, see=lambda: next(frames, {1: 10}), behind=lambda pid: [], clock=lambda: next(t) / 2, sleep=lambda s: None)
+    assert [e["pid"] for e in ev] == [20, 30]
 
 
 def test_the_guard_stops_its_own_program_at_the_third_window_and_ignores_others():

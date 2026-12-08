@@ -21,6 +21,9 @@ from fieldkit.core import nowindow
 DETACHED_PROCESS = 0x00000008
 CREATE_NEW_CONSOLE = 0x00000010
 CREATE_NO_WINDOW = 0x08000000
+# A program that outlives us and starts others: one hidden console of its own, which everything below it shares.
+# Never DETACHED_PROCESS for it: with no console, the python.exe of a virtual environment opens a window (2026-12-08).
+BACKGROUND = CREATE_NO_WINDOW | 0x00000200  # CREATE_NEW_PROCESS_GROUP
 _holder = None
 _holder_lock = threading.Lock()
 
@@ -67,6 +70,8 @@ def _prepare(kw: dict, args=()) -> dict:
         return kw
     flags = kw.get("creationflags", 0) or 0
     if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS):  # the caller asked for it: a daemon, a person's window
+        return kw
+    if flags & BACKGROUND == BACKGROUND:  # it brings its own hidden console: ours is not needed
         return kw
     shared = _shared_console()
     out, err = kw.get("stdout"), kw.get("stderr")

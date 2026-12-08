@@ -254,7 +254,7 @@ def listening(ip, port=link.PORT, sock=socket.socket):
 
 def start_serve(popen=fkproc.Popen):
     log = open(link.home() / "serve.log", "a", encoding="utf-8")
-    flags = (getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)) if os.name == "nt" else 0
+    flags = fkproc.BACKGROUND if os.name == "nt" else 0
     p = popen([sys.executable, "-m", "fieldkit", "peers", "link", "serve"], stdout=log, stderr=subprocess.STDOUT,
               stdin=subprocess.DEVNULL, creationflags=flags, start_new_session=(os.name != "nt"),
               env=dict(os.environ, PYTHONPATH=str(Path(__file__).resolve().parents[2])))
