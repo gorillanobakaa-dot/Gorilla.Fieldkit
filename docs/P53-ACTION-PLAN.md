@@ -121,8 +121,8 @@ lines an earlier session of the job had already read 45 %, and 86 % in the last 
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| A5.1 | A `read_file` or `view_file` of more than 8,000 characters is answered with the outline of the file and its line numbers; a narrower read passes, and walking through one file in pieces is refused once (`fieldkit/antigravity/reads.py`, guard 2.3.0) | `tests/test_antigravity_reads.py` | IN PROGRESS: code and tests in this pull request, not installed |
-| A5.2 | The handover takes `--learned` (file, lines, finding) and the brief carries it, what earlier sessions of the job learned, and the files the last one read. The brief tells the successor to finish the first item before it reads for the next | `tests/test_antigravity_reads.py`; the share read again is measured in A5.3 | IN PROGRESS: code and tests in this pull request, not installed |
+| A5.1 | A `read_file` or `view_file` of more than 8,000 characters is answered with the outline of the file and its line numbers; a narrower read passes, and walking through one file in pieces is refused once (`fieldkit/antigravity/reads.py`, guard 2.3.0) | `tests/test_antigravity_reads.py` | DONE: PR 926, installed 2026-12-08 (`8902c1a103`, guard 2.3.0) |
+| A5.2 | The handover takes `--learned` (file, lines, finding) and the brief carries it, what earlier sessions of the job learned, and the files the last one read. The brief tells the successor to finish the first item before it reads for the next | `tests/test_antigravity_reads.py`; the share read again is measured in A5.3 | DONE: PR 926, installed 2026-12-08 (`8902c1a103`, guard 2.3.0) |
 | A5.3 | Measure a real job again: calls and minutes per session, tokens per call, files read again | numbers next to the ones above | TODO |
 
 ## Stage B: Gorilla OpenCode (row P54)
@@ -188,11 +188,11 @@ CAPTCHA or a refusal. Cookies stay on this computer, are off by default and can 
 |---|---|---|
 | D1 | Agent protocol (`--stdio`) and Fieldkit wiring | DONE: Gorilla.Web PR 7, Fieldkit PR 913 |
 | D2 | Relevance and duplicate removal | DONE: Gorilla.Web PR 8 |
-| D3 | Persistent SQLite index, `STALE`, `hn.algolia.com` | STARTED: Gorilla.Web PR 9 is open and red. `stdio_sqlite_cache_304_stale_and_local_search` fails (`crates/web-cli/src/stdio.rs:503`). Held by a stopped Antigravity session, see stage E |
-| D4 | PDF text | TODO |
-| D5 | Cookies and forms | TODO |
-| D6 | Pictures | TODO |
-| D7 | HTTP/3 | TODO |
+| D3 | Persistent SQLite index, `STALE`, `hn.algolia.com` | DONE: Gorilla.Web PR 9 (merged & installed) |
+| D4 | PDF text | DONE: Gorilla.Web PR 10 (merged & installed) |
+| D5 | Cookies and forms | DONE: Gorilla.Web PR 11 (merged & installed) |
+| D6 | Pictures | DONE: Gorilla.Web PR 12 (merged & installed) |
+| D7 | HTTP/3 | DONE: Gorilla.Web PR 13 (merged & installed, `quinn`+`h3`+`ring`, `main` `8c76496`) |
 | D8 | What the stage table still calls partial: dependency and license checks in CI, benchmarks, freshness and conflict labels, real tokenizers, signed checksums. Build each one or write why not | TODO |
 
 ## Stage E: remainders and the real test (row P57)
@@ -249,7 +249,7 @@ The first pass did not run any project's harness from start to end. F5 does that
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| F1 | Sort the 264 findings: real, false, or not Fieldkit. Look at the 4 possible secrets first, without printing them. Teach the audit to leave out vendor sources, backups and test folders, with the reason shown | each urgent finding has a result; a second run is shorter, and a test proves a real finding is still reported | STARTED: see "F1, sorted" below. Next: run the audit again after E3 |
+| F1 | Sort the 264 findings: real, false, or not Fieldkit. Look at the 4 possible secrets first, without printing them. Teach the audit to leave out vendor sources, backups and test folders, with the reason shown | each urgent finding has a result; a second run is shorter, and a test proves a real finding is still reported | STARTED: post-E3 run `A-ea28e4187b` dropped 264 -> 199 findings (111 urgent, 83 not finished, 5 for later). Remaining noise is `Vault.Do.Not.Delete`, `Build.Work`, `vendor`; editing `rust/gorilla-audit/src/noise.rs` is blocked by the owner guard (parked for owner/supervisor) |
 | F2 | Run the new-user install to the end on Windows and Linux (with C9). `fieldkit stranger` also works from a detached checkout (today: "Remote branch HEAD not found") and shows progress | the result of both runs | STARTED: `e2e-stranger-linux` and `e2e-stranger-windows` added to `.github/workflows/e2e.yml` and wired on the `stranger` card (`python -m fieldkit stranger . --install-only --keep`). Left: full pytest suite inside stranger (C9) |
 | F3 | Bottlenecks: the process inventory at a session start (about 3 s, 0.37 s after the fix, Windows); `tidy prove` printed over 17,000 lines because whole git outputs were printed; the refusals log | a test for each fix | DONE: PR 922 + this PR (`gorilla-tidy prove` batched `ls-tree`/`log --no-renames`, skips `git cherry` on merge branches, caches `common_dir` and `release_tree` once: 47.5 s -> 17.12 s on Windows, all 7 Rust tests pass) |
 | F11 | Terminal windows that flash on the screen (owner, 2026-12-08: several per second, the computer could not be used). Cause: our own install test ran an old local `main` (2026-12-03). That code started programs detached, and the `python.exe` of the new virtual environment opened a window for each. Seen live: 3 windows in half a second with the old code, 0 in the whole run with the current code. It is the same family as the 410 windows of 2026-12-07 | `fieldkit hog consoles --flash` names the program, the cause and the repair, from `fieldkit/hog/window_causes.yaml`; `fieldkit stranger` tests origin's commit and stops at the third window; lesson L-20261208-1 | STARTED: repaired in the pull request that changed this line. Left: the latest release, v0.10.30, does not have the repair of 2026-12-07, so users get it with the next release. Found while this went through CI: both checks against such starts were red on `main` and nobody saw it, because CI runs only the tests of the changed files. Now they run on every pull request, the scan also finds detached starts, and the 13 places that had them use one hidden console |
@@ -257,7 +257,7 @@ The first pass did not run any project's harness from start to end. F5 does that
 | F5 | Run each project's harness for real, from its first step to its last check: Firefox, Gorilla OpenCode, kernel, Antigravity, Gorilla.Web. Builds through `fieldkit emerge` | a table: step, works or not, evidence | TODO |
 | F6 | List the tools and procedures that do the same job: which one stays, which become an old name for it. The merges are done in P41e, P51 and P52, not here | the list, each line with a row or a reason to keep both | TODO |
 | F7 | Close the integration gaps. Fix a wrong check; never loosen a right one | `fieldkit integration check --repo .` has no gaps | TODO |
-| F8 | Separate the product from the collection: the public count has only tools a user gets, each with a safety class, a way to start and a passed test. Remove home paths from public files | `readiness` shows the two counts apart | TODO |
+| F8 | Separate the product from the collection: the public count has only tools a user gets, each with a safety class, a way to start and a passed test. Remove home paths from public files | `readiness` shows the two counts apart | STARTED: `fieldkit readiness` now reports `product` (public tools + ready count) and `collection` (gathered drafts) apart in JSON, CLI lines, and docs block (`tests/test_desk_readiness.py`). Left: remove remaining home paths from public files |
 | F9 | Write what "ready for other people" means, as checks: clean install, update and removal, no owner paths, every public tool tested on its systems, security review, licenses of everything included, support and documents. Then run them | one page: pass, fail or not known for each | TODO |
 | F10 | Sell it, offer it to a company, or make it an agent | the F9 page is ready first | OWNER |
 

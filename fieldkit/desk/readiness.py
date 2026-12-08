@@ -42,6 +42,15 @@ def report(cards=None):
             blockers[re.sub(r"\(.*?\)", "", w).strip()] += 1
         rows.append({"id": c["id"], "level": lvl, "why": why, "draft": c.get("draft", False)})
     py = [c for c in cards if str(c.get("path", "")).endswith(".py") and c.get("draft")]
+    product_cards = [c for c in cards if not c.get("draft") and not c.get("retired")]
+    product_ready = sum(
+        1 for c in product_cards
+        if c.get("safety") and c.get("entry") and cardmod.trust(c, results)[0] in ("verified", "tested")
+    )
+    collection_count = sum(
+        1 for c in cards
+        if c.get("draft") and not c.get("retired") and c.get("probe") != "library"
+    )
     from . import recipes as recipemod
     recs = recipemod.load()
     return {
@@ -49,8 +58,10 @@ def report(cards=None):
                     "own": sum(1 for r in recs if not r.get("public"))},
         "library": library,
         "total": sum(levels.values()),
+        "product": {"total": len(product_cards), "ready": product_ready},
+        "collection": {"total": collection_count},
         "levels": {lv: levels.get(lv, 0) for lv in cardmod.LEVELS},
-        "registered": sum(1 for c in cards if not c.get("draft") and not c.get("retired")),
+        "registered": len(product_cards),
         "registered_without_test": sum(1 for c in cards if not c.get("draft") and not c.get("retired")
                                        and not c.get("tests") and c.get("path")),
         "gathered_python": len(py),
@@ -65,7 +76,11 @@ def report(cards=None):
 def lines(r):
     L = r["levels"]
     R = r.get("recipes") or {"published": 0, "own": 0}
-    out = [f"{r['total']} tools: {L['verified']} verified, {L['tested']} tested, {L['carded']} carded, "
+    P = r.get("product") or {"total": r.get("registered", 0), "ready": 0}
+    C = r.get("collection") or {"total": L.get("gathered", 0)}
+    out = [f"product (public tools): {P['total']} total ({P['ready']} ready: safety class, entry, passed test); "
+           f"collection (gathered drafts): {C['total']}.",
+           f"{r['total']} tools: {L['verified']} verified, {L['tested']} tested, {L['carded']} carded, "
            f"{L['gathered']} gathered only.",
            f"{R['published'] + R['own']} recipes (how something was done before, to read): {R['published']} "
            f"published, {R['own']} the owner's own. {r.get('library', 0)} library files (code other tools import) "
@@ -80,11 +95,16 @@ def lines(r):
 
 def docs_block(r):
     L = r["levels"]
+    P = r.get("product") or {"total": r.get("registered", 0), "ready": 0}
+    C = r.get("collection") or {"total": L.get("gathered", 0)}
     body = ["| Trust level | Tools | Meaning |", "|---|---|---|",
             f"| verified | {L['verified']} | tested, portable, safe to start, and changes have preview/undo/verify |",
             f"| tested | {L['tested']} | reviewed card and passing tests, but a blocker remains |",
             f"| carded | {L['carded']} | reviewed card (inputs, safety known), tests missing or not passed |",
             f"| gathered | {L['gathered']} | in the toolbox; draft card only - an agent must not run it unreviewed |",
+            "",
+            f"Product (public tools a user gets): {P['total']} total ({P['ready']} ready with safety class, entry and passed test). "
+            f"Collection (gathered draft scripts): {C['total']}.",
             "",
             f"{r['total']} tools in all. Registered: {r['registered']} ({r['registered_without_test']} without a test). "
             f"Gathered Python scripts: {r['gathered_python']}, of which {r['gathered_not_probe_safe']} are not safe to "
