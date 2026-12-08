@@ -434,8 +434,12 @@ def test_rotate_check_newest_skips_rotated_and_uses_wal_and_transcript_mtime(tmp
     assert [r["session"] for r in rotate.check(hours=1, adapters=ad, newest=True)] == [other_id]
 
 
-def test_handover_caps_cumulative_done_dedups_note_and_antigravity_lifecycle(tmp_path):
+def test_handover_caps_cumulative_done_dedups_note_and_antigravity_lifecycle(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import protocol
     home = tmp_path / "home"
+    gemini = tmp_path / "GEMINI.md"
+    gemini.write_text(protocol.RULE_BEGIN + "\n", encoding="utf-8")
+    monkeypatch.setitem(rotate.RULE_FILES, "antigravity", gemini)
     plan = tmp_path / "plan.md"
     plan.write_text("# Master Plan\n\n## B1\nDo B1\n\n## B2\nDo B2\n", encoding="utf-8")
 
@@ -485,3 +489,8 @@ def test_handover_caps_cumulative_done_dedups_note_and_antigravity_lifecycle(tmp
     assert "Before taking action read the complete approved plan at" not in brief
     assert f"Approved plan (governance reference): {ho['scope_plan']}" in brief
     assert "read only the section(s) relevant to Next above" in brief
+
+    # Without the standing rule the brief must carry the lifecycle rules itself
+    gemini.write_text("# no rule here\n", encoding="utf-8")
+    again = rotate.handover(str(tp), "Work B2", "Finish B2", done="Finished B1", job_id="cap-job", plan_file=plan)
+    assert protocol.brief_tail().strip() in again["brief"]

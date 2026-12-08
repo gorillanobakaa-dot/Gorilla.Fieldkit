@@ -851,7 +851,7 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     if work:
         _register_work(record)
     from ..lifecycle import protocol                  # start side jobs headless; clean up and archive when done
-    if row.get("source") == "antigravity":
+    if row.get("source") == "antigravity" and _has_lifecycle_rule(RULE_FILES["antigravity"]):
         brief += ("\nLIFECYCLE: follow the standing fieldkit-lifecycle-rule in global GEMINI.md "
                   "(headless side jobs, cleanup, archive when done).\n")
     else:
@@ -1280,6 +1280,15 @@ def rule_text():
 def rule_present(path):
     try:
         return RULE_BEGIN in Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+
+
+def _has_lifecycle_rule(path):
+    """True when the agent's standing instructions already carry the lifecycle rules (a brief need not repeat them)."""
+    from ..lifecycle import protocol
+    try:
+        return protocol.RULE_BEGIN in Path(path).read_text(encoding="utf-8", errors="replace")
     except OSError:
         return False
 

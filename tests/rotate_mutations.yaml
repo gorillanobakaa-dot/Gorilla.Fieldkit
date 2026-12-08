@@ -136,3 +136,6 @@
 - file: fieldkit/tokens/rotate.py
   swap: ["                if len(text) > budget_ch:", "                if False:"]
   why: "each cumulative Done entry is capped"
+- file: fieldkit/tokens/rotate.py
+  swap: [" and _has_lifecycle_rule(RULE_FILES[\"antigravity\"]):", ":"]
+  why: "a brief drops the lifecycle rules only when the standing instructions carry them"
