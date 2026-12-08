@@ -79,7 +79,7 @@ DEFAULTS = {"ctx_warn": 120_000, "ctx_rotate": 150_000, "usd_warn": 40.0, "usd_r
             "hours": 24, "idle_minutes": 60, "finished_hours": 72, "max_rotations": 5, "hook_every_s": 60,
             "window": 200_000, "windows": {}, "ctx_warn_frac": 0.6, "ctx_rotate_frac": 0.75}
 SOURCE_DEFAULTS = {
-    "antigravity": {"ctx_warn": 250_000, "ctx_rotate": 300_000, "window": 1_000_000},
+    "antigravity": {"ctx_warn": 350_000, "ctx_rotate": 400_000, "window": 1_000_000},
 }
 #: the environment switches with which Claude Code stops compacting by itself
 NO_COMPACT_ENV = ("DISABLE_AUTO_COMPACT", "DISABLE_COMPACT")
@@ -115,7 +115,7 @@ def config():
 
 
 def cfg_for_source(source, cfg=None):
-    """Apply per-source defaults (e.g. Antigravity 250k WARN / 300k ROTATE on 1M window) plus local overrides."""
+    """Apply per-source defaults (SOURCE_DEFAULTS: the one place with the Antigravity lines) plus local overrides."""
     base = dict(cfg if cfg is not None else config())
     src_def = SOURCE_DEFAULTS.get(str(source or "").strip().lower())
     if not src_def:
@@ -293,6 +293,20 @@ def _facts(path, m):
     m["prs"], m["pushed_prs"] = sorted(prs), sorted(pushed)
 
 
+#: Antigravity writes no mark when it compacts: the context of the calls falls by more than this share and stays down
+COMPACT_DROP, COMPACT_MIN = 0.35, 50_000
+
+
+def _note_drop(m, ctx):
+    """Count a compaction when two calls in a row are far below the call before them (one small call is a side call)."""
+    before, low = m.pop("drop_from", 0), 1 - COMPACT_DROP
+    if before and ctx < before * low:
+        m["compactions"] += 1
+        m["compact_at"] = max(m["compact_at"], before)
+    elif not before and m["context_last"] >= COMPACT_MIN and ctx < m["context_last"] * low:
+        m["drop_from"] = m["context_last"]
+
+
 def measure(adapter, path, use_cache=True):
     """-> the session's facts: dollars, context of its own last call, where it works. Re-reads only new lines."""
     path = path if hasattr(path, "stat") else Path(path)     # a Codex rollout or a database row keeps its type
@@ -317,6 +331,8 @@ def measure(adapter, path, use_cache=True):
             m["first_ts"] = min(m["first_ts"] or c["ts"], c["ts"])
             m["last_ts"] = max(m["last_ts"] or c["ts"], c["ts"])
         if not c.get("sub"):
+            if adapter.name == "antigravity":
+                _note_drop(m, c["context"])
             m["context_last"] = c["context"]
             m["context_peak"] = max(m["context_peak"], c["context"])
     if adapter.name == "claude-code":
@@ -874,7 +890,8 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         brief += protocol.brief_tail()
     from ..zero import net as zero_net                # a rotated Zero leaves a pending handover for its relief
     brief += zero_net.on_rotate(row["session"], now)
-    honest = _honesty(p, done, not_verified)          # rule HONESTY: the Done line backed by recorded tool output
+    log_file = a._transcript_for(p) if a.name == "antigravity" else None      # the database is not text
+    honest = _honesty(log_file or p, done, not_verified)          # rule HONESTY: the Done line backed by recorded tool output
     if honest:
         brief += ("\nHONESTY: the hand-over's claims were NOT backed (fieldkit honesty check): "
                   + "; ".join(f"{x['kind']} {x['detail']}" for x in honest) + ". Verify them before relying on them.\n")

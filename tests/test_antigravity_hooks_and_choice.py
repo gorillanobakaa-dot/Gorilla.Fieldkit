@@ -80,13 +80,13 @@ def test_agy_binary_on_path_counts_as_installed_for_new_machine(tmp_path, monkey
     assert all(r["ok"] for r in rules.check(ROOT, home=home))
 
 
-def test_300k_context_gate_warns_at_250k_denies_at_300k_and_resets_after_compact(tmp_path):
+def test_context_gate_denies_at_the_rotate_line_and_resets_after_compact(tmp_path):
     home = tmp_path / "h"
     conv = "11112222-3333-4444-5555-666677778888"
     tpath = home.joinpath(".gemini", "antigravity", "brain", conv, ".system_generated", "logs", "transcript.jsonl")
     tpath.parent.mkdir(parents=True)
     tpath.write_text(
-        json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 12_000, "cache_read_tokens": 293_000}) + "\n",
+        json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 12_000, "cache_read_tokens": 393_000}) + "\n",
         encoding="utf-8",
     )
     payload = {"conversationId": conv, "transcriptPath": str(tpath), "toolCall": {"name": "read_file", "args": {"Path": "a.py"}}}
@@ -94,9 +94,9 @@ def test_300k_context_gate_warns_at_250k_denies_at_300k_and_resets_after_compact
 
     inv = agy_hooks.pre_invocation(payload, state_file=sfile, home=home)
     msg = inv["injectSteps"][0]["systemMessage"]
-    assert "300k" in msg["systemMessage"] and "antigravity_start_session" in msg["systemMessage"]
+    assert "400k" in msg["systemMessage"] and "antigravity_start_session" in msg["systemMessage"]
 
-    # At >=300k, non-handover tools are deterministically DENIED (never force_ask!)
+    # At >=400k, non-handover tools are deterministically DENIED (never force_ask!)
     gate = agy_hooks.midturn_context_gate(payload, state_file=sfile, home=home)
     assert gate and gate[0] == "deny" and "antigravity_start_session" in gate[1]
 
@@ -108,7 +108,7 @@ def test_300k_context_gate_warns_at_250k_denies_at_300k_and_resets_after_compact
     }
     assert agy_hooks.midturn_context_gate(ho_payload, state_file=sfile, home=home) is None
 
-    # After context drops below 250k, gate resets cleanly
+    # After context drops below 350k, gate resets cleanly
     tpath.write_text(
         json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 18_000, "cache_read_tokens": 10_000}) + "\n",
         encoding="utf-8",
