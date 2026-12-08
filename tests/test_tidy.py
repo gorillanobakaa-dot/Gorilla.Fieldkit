@@ -86,3 +86,15 @@ def test_port_receipt_only_for_the_tested_merge(tmp_path, monkeypatch):
     run["jobs"][1]["conclusion"] = "cancelled"
     with pytest.raises(inventory.Unverified):
         ports.record(tmp_path, 17, release, "build", "permissions")
+
+
+def test_the_report_is_short_however_long_the_proof_is():
+    """2026-12-08: 247 items printed over 17,000 lines: whole git outputs, and the same NEXT after every open item."""
+    rows = [{"item": f"worktree {i}", "class": "REAL-WORK" if i % 2 else "MERGED", "proof": "line\n" * 440, "state": ""}
+            for i in range(20)]
+    data = {"repo": "r", "verdict": "TIDY 2 open", "open": ["REAL-WORK worktree 1", "NOT VERIFIED: x"], "proof": {"rows": rows}}
+    out = cli.report_lines(data)
+    assert len(out) == 1 + 1 + 2 + 20 + 1 and not any("\n" in x for x in out)
+    assert sum("NEXT:" in x for x in out) == 1
+    assert out[1] == "items: MERGED 10, REAL-WORK 10"
+    assert [x for x in out if x.startswith("open: ")] == ["open: REAL-WORK worktree 1", "open: NOT VERIFIED: x"]

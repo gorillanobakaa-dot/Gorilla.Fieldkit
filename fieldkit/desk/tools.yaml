@@ -6557,6 +6557,7 @@ tools:
     - {name: repo, flag: null, type: str, required: false, help: "the repository to clone (default: this Fieldkit)"}
     - {name: ref, flag: --ref, type: str, required: false, help: "branch or tag to clone (default: its current branch)"}
     - {name: extras, flag: --extras, type: str, required: false, help: "pip extras to install (default: test)"}
+    - {name: install-only, flag: --install-only, type: bool, required: false, help: "install and start it, leave the test suite to CI"}
     - {name: keep, flag: --keep, type: bool, required: false, help: "keep the work folder instead of recycling it"}
   effects: [writes-files, deletes-files, processes, network]
   safety: reversible
@@ -6670,17 +6671,18 @@ tools:
   inputs:
     - {name: reap, flag: --reap, type: flag, required: false, help: "stop empty console hosts, idle orphan shells, and terminal floods (60s+ old), by PID"}
     - {name: scan_repo, flag: --scan-repo, type: path, required: false, help: "run the cross-language static no-console gate (Python, Rust, Go) on a repo"}
+    - {name: flash, flag: --flash, type: float, required: false, help: "terminal windows flash on the screen: watch this many seconds (20), then name the program, the known cause and the fix"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, processes]
   safety: safe
   headline: "{summary}"
   output: own
-  exits: {1: "a fieldkit process owns a console host", 2: "bad arguments"}
+  exits: {1: "a fieldkit process owns a console host, or --flash saw 3 or more windows open by themselves", 2: "bad arguments"}
   platforms: [windows, linux, darwin]
   platforms_why: "conhost.exe exists only on Windows; elsewhere it reports 0 hosts and PASS. Not run on a Mac."
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_no_console_spawn.py"]
   skill: skills/fieldkit-hog/SKILL.md
-  notes: "Born 2026-11-22 with fieldkit/proc.py: every subprocess call under fieldkit/ goes through fkproc (DETACHED_PROCESS plus redirected streams on Windows, never CREATE_NO_WINDOW which still makes a hidden conhost). tests/test_no_console_spawn.py is the static gate (AST, allowlist fieldkit/proc_allow.yaml with a reason per entry); this command is the live audit. Owner test: python or fieldkit.exe running the package."
+  notes: "Born 2026-11-22 with fieldkit/proc.py: every subprocess call under fieldkit/ goes through fkproc (since 2026-12-07 on Windows: one hidden console, shared by everything below it; a detached program that starts another one opens a window). --flash (2026-12-08) reads the known causes from fieldkit/hog/window_causes.yaml. tests/test_no_console_spawn.py is the static gate (AST, allowlist fieldkit/proc_allow.yaml with a reason per entry); this command is the live audit. Owner test: python or fieldkit.exe running the package."
 
 - id: procs
   title: "Every process tree Fieldkit started - zombies, orphans, CPU share, age, one verdict each (OK, ZOMBIES, ORPHAN, HOG); reap stops only Fieldkit's own orphans by PID + creation time"

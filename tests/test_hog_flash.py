@@ -1,0 +1,92 @@
+"""Windows that open and close by themselves (2026-12-08): the program behind them, the known cause, and the test that
+stops itself (fieldkit/hog/flash.py, window_causes.yaml)."""
+import json
+import threading
+
+from fieldkit.hog import flash
+
+
+def prog(pid, cmd, cwd=""):
+    return {"pid": pid, "name": cmd.split()[0], "cmd": cmd, "cwd": str(cwd)}
+
+
+def copy(tmp_path, name, text):
+    d = tmp_path / name / "fieldkit"
+    d.mkdir(parents=True)
+    (d / "proc.py").write_text(text, encoding="utf-8")
+    return d.parent
+
+
+def event(*rows):
+    return {"at": 0.1, "pid": rows[0]["pid"], "chain": list(rows)}
+
+
+def test_an_old_copy_is_named_with_the_highest_fieldkit_program(tmp_path):
+    old = copy(tmp_path, "old", "DETACHED_PROCESS = 8\n")
+    ev = event(prog(9, "python -m fieldkit sync --help", old), prog(5, "python fieldkit.exe cards check", old), prog(2, "bash"))
+    r = flash.diagnose([ev] * 3)
+    assert [(x["id"], x["pid"], x["windows"]) for x in r] == [("old-fieldkit-copy", 5, 3)]
+    assert str(old) in r[0]["command"]
+
+
+def test_a_current_copy_is_never_called_old(tmp_path):
+    new = copy(tmp_path, "new", "def _shared_console(): ...\n")
+    r = flash.diagnose([event(prog(9, "python -m fieldkit x", new))] * 3)
+    assert r[0]["id"] == "raw-start-in-fieldkit" and "--scan-repo" in r[0]["command"]
+
+
+def test_a_copy_that_cannot_be_read_is_never_called_old():
+    assert flash.diagnose([event(prog(9, "python -m fieldkit x"))] * 3)[0]["id"] == "raw-start-in-fieldkit"
+
+
+def test_a_loop_is_named_only_when_there_are_many_windows():
+    few = [event(prog(i, "tool.exe file")) for i in range(5)]
+    many = [event(prog(i, "tool.exe file")) for i in range(25)]
+    assert {x["id"] for x in flash.diagnose(few)} == {"unknown"}
+    assert {x["id"] for x in flash.diagnose(many)} == {"one-program-per-file"}
+
+
+def test_an_unknown_cause_says_where_to_write_it_down():
+    r = flash.diagnose([event(prog(4, "other.exe"))])
+    assert r[0]["id"] == "unknown" and "window_causes.yaml" in r[0]["fix"]
+
+
+def test_every_cause_has_its_repair():
+    for c in flash.causes():
+        assert all(c.get(k) for k in ("id", "match", "cause", "now", "fix", "command", "seen")), c["id"]
+
+
+def test_watch_counts_a_window_once_and_not_the_ones_already_open():
+    frames = iter([{1: 10}, {1: 10}, {1: 10, 2: 20}, {1: 10, 2: 20}, {1: 10}, {1: 10, 3: 30}])
+    t = iter(range(100))
+    ev = flash.watch(5, see=lambda: next(frames), behind=lambda pid: [], clock=lambda: next(t) / 2, sleep=lambda s: None)
+    assert [e["pid"] for e in ev][:1] == [20] and 10 not in [e["pid"] for e in ev]
+
+
+def test_the_guard_stops_its_own_program_at_the_third_window_and_ignores_others():
+    halted, done = [], threading.Event()
+
+    def watcher(secs, stop, on_window):
+        for _ in range(5):
+            on_window(event(prog(7, "x"), prog(99, "somebody else")))
+        for _ in range(4):
+            on_window(event(prog(8, "x"), prog(50, "ours")))
+        done.set()
+    with flash.Guard(50, halted.append, watcher=watcher) as g:
+        done.wait(5)
+    assert halted == [50] and g.halted and len(g.events) == 4
+
+
+def test_two_windows_are_not_a_problem_and_three_are(monkeypatch, capsys):
+    monkeypatch.setattr(flash.sys, "platform", "win32")
+    ev = event(prog(9, "python -m fieldkit x"))
+    assert flash.main(1, as_json=True, watcher=lambda s: [ev] * 2) == 0
+    assert json.loads(capsys.readouterr().out)["windows"] == 2
+    assert flash.main(1, watcher=lambda s: [ev] * 3) == 1
+    out = capsys.readouterr().out
+    assert "cause:" in out and "fix:" in out and "PID 9" in out
+
+
+def test_off_windows_there_is_nothing_to_watch(monkeypatch, capsys):
+    monkeypatch.setattr(flash.sys, "platform", "linux")
+    assert flash.visible() == {} and flash.main(1) == 0

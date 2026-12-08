@@ -203,8 +203,8 @@ procedures. The first pass used Fieldkit's own checks and no AI model. It found 
 | `fieldkit readiness` | 1,648 tools, including gathered scripts: 7 verified, 44 tested, 522 with a card, 1,075 only gathered. 111 files contain a home path |
 | `fieldkit integration check --repo .` | gaps, as a rough count: 87 skill, 51 platform, 41 help, 8 test |
 | 14-stage audit, run `A-c4bb0d1a46` | 264 findings: 116 urgent, 101 not finished, 47 for later. 72 are missing dependencies; the 4 looked at are in a Firefox source copy. The run also covers other projects, backups and test folders, so this is not a count of Fieldkit bugs |
-| Hooks | before a tool: 0.62 s, pass. At a prompt: FAIL, 4 child processes, budget 0 (`fieldkit sync --apply`, `git fetch`) |
-| Install as a new user (`fieldkit stranger --ref main`) | NOT KNOWN: stopped by a 580 s limit, with no output |
+| Hooks | before a tool: 0.62 s, pass. At a prompt: 0 child processes. The first measurement showed 4: that was the background update, which starts at most once per session. At a session start: 4 to 6 s, of which 3 s was the process inventory (F3) |
+| Install as a new user (`fieldkit stranger`) | Windows, commit `97cba462`: PASS in 167 s for clone, install, start and tool cards. The test suite was not part of that run. Linux: NOT KNOWN |
 | Same code in more than one file | small: 20 groups of functions, 227 lines. Overlapping tools and procedures were not measured |
 
 Where each project is. "Files" is files named for the project, plus other files that mention it 5 times or more. It is a
@@ -224,9 +224,10 @@ The first pass did not run any project's harness from start to end. F5 does that
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| F1 | Sort the 264 findings: real, false, or not Fieldkit. Look at the 4 possible secrets first, without printing them. Teach the audit to leave out vendor sources, backups and test folders, with the reason shown | each urgent finding has a result; a second run is shorter, and a test proves a real finding is still reported | TODO |
-| F2 | Run the new-user install to the end on Windows and Linux (with C9). `fieldkit stranger` also works from a detached checkout (today: "Remote branch HEAD not found") and shows progress | the result of both runs | TODO |
-| F3 | Bottlenecks: no child process in the prompt hook; `tidy prove` prints one page (it took 47.5 s and printed over 17,000 lines); find out if test entries are written to the live refusals log, whose top entries have test names | the hook measurement passes; a test for each fix | TODO |
+| F1 | Sort the 264 findings: real, false, or not Fieldkit. Look at the 4 possible secrets first, without printing them. Teach the audit to leave out vendor sources, backups and test folders, with the reason shown | each urgent finding has a result; a second run is shorter, and a test proves a real finding is still reported | STARTED: see "F1, sorted" below. Next: run the audit again after E3 |
+| F2 | Run the new-user install to the end on Windows and Linux (with C9). `fieldkit stranger` also works from a detached checkout (today: "Remote branch HEAD not found") and shows progress | the result of both runs | STARTED: both repairs are in the pull request that changed this line, and Windows passed without the test suite. Left: Linux, and the suite in CI (C9) |
+| F3 | Bottlenecks: the process inventory at a session start (about 3 s, 0.37 s after the fix, Windows); `tidy prove` printed over 17,000 lines because whole git outputs were printed; the refusals log | a test for each fix | STARTED: both fixes are in the pull request that changed this line. The log needs no fix: its test entries are old, the last one is from 2026-11-16, when tests got their own log. Open: `tidy prove` still takes 47.5 s |
+| F11 | Terminal windows that flash on the screen (owner, 2026-12-08: several per second, the computer could not be used). Cause: our own install test ran an old local `main` (2026-12-03). That code started programs detached, and the `python.exe` of the new virtual environment opened a window for each. Seen live: 3 windows in half a second with the old code, 0 in the whole run with the current code. It is the same family as the 410 windows of 2026-12-07 | `fieldkit hog consoles --flash` names the program, the cause and the repair, from `fieldkit/hog/window_causes.yaml`; `fieldkit stranger` tests origin's commit and stops at the third window; lesson L-20261208-1 | STARTED: repaired in the pull request that changed this line. Left: the latest release, v0.10.30, does not have the repair of 2026-12-07, so users get it with the next release |
 | F4 | One home for each project: one entry (its cookbook, stage C) that names its tools, recipes, skills, documents and tests. Code moves only where that removes a real overlap | from one command a new session finds everything about the project | TODO |
 | F5 | Run each project's harness for real, from its first step to its last check: Firefox, Gorilla OpenCode, kernel, Antigravity, Gorilla.Web. Builds through `fieldkit emerge` | a table: step, works or not, evidence | TODO |
 | F6 | List the tools and procedures that do the same job: which one stays, which become an old name for it. The merges are done in P41e, P51 and P52, not here | the list, each line with a row or a reason to keep both | TODO |
@@ -234,6 +235,31 @@ The first pass did not run any project's harness from start to end. F5 does that
 | F8 | Separate the product from the collection: the public count has only tools a user gets, each with a safety class, a way to start and a passed test. Remove home paths from public files | `readiness` shows the two counts apart | TODO |
 | F9 | Write what "ready for other people" means, as checks: clean install, update and removal, no owner paths, every public tool tested on its systems, security review, licenses of everything included, support and documents. Then run them | one page: pass, fail or not known for each | TODO |
 | F10 | Sell it, offer it to a company, or make it an agent | the F9 page is ready first | OWNER |
+
+### F1, sorted (2026-12-08)
+
+The 116 urgent findings, by the folder they are in. This is a sort by path, except where a line says it was checked.
+
+| Where | Findings | Result |
+|---|---|---|
+| Source copies of other projects (Firefox and others) | 72 | 64 are missing dependencies inside those sources, not Fieldkit's. The 2 possible secrets there were checked: rules in public block lists |
+| Test folders and a backup | 19 | not work |
+| Possible secrets in own projects | 2 | checked: invented values in tests. No real secret was found in any of the 4 |
+| Fieldkit and own projects | 23 | to decide, below |
+
+The audit program already has code that leaves out test workspaces and build copies (PRs 909 and 910). E3 says the
+program must still be rebuilt and installed, so run it again after E3 before changing its rules.
+
+To decide, one by one, with `fieldkit tidy`. Nothing is deleted before its content is compared with main:
+
+- 14 local Fieldkit branches with commits that were on no remote at the time of the audit. `fix/antigravity-rotation-economy`
+  has since been merged, and `feat/review-part4-remainders` is the Antigravity work of stage E. The other 12 are from
+  2026-11-01 to 2026-11-30; tidy reports conflicts with main for 11 of them.
+- 3 local branches in Gorilla OpenCode and the Firefox patch set.
+- 2 Fieldkit worktrees with uncommitted files: `Fieldkit-wave1` (also an unfinished merge) and `Fieldkit-p46-drive`. Each has
+  a snapshot branch from 2026-11-30.
+- 3 uncommitted files in the Firefox project.
+- Failed checks: Gorilla.Web (D3) and the branch in `Fieldkit-debian-kernel-release-evidence`.
 
 W10 (Fieldkit inside Gorilla OpenCode) stays held by the owner. This stage does not start it.
 
