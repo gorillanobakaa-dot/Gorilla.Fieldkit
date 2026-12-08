@@ -28,6 +28,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 from . import bridge
@@ -220,11 +221,29 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
         )
     if scope_plan and str(scope_plan) not in body:
         extra.append(f"Original Approved Plan (SHA-256 snapshot): {scope_plan}")
+    from fieldkit.lifecycle import sessionmode as _sm
+    from fieldkit.tokens import rotate
+    try:
+        mode_rec = _sm.record(session_mode)
+    except ValueError:
+        mode_rec = _sm.default_record()
+    if mode_rec.get("speed") == "economy":
+        mode_line = (
+            f"EXECUTION MODE: Session Mode {mode_rec['mode']} (Economy: no general subagents or swarms; "
+            f"up to {_sm.ECONOMY_SEARCHES} read-only research subagents via "
+            'invoke_subagent(TypeName="research", Model="flash_lite") ARE allowed to offload broad file/log reads '
+            "and protect main context)."
+        )
+    else:
+        mode_line = (
+            f"EXECUTION MODE: Session Mode {mode_rec['mode']} ({mode_rec['speed']}, cap = {mode_rec['cap']})."
+        )
     extra.append(
-        f"EXECUTION MODE: Session Mode {session_mode} (Economy, cap = 0: ZERO agents, ZERO subagents, ZERO swarms). "
+        f"{mode_line} "
         "One command per tool call, never use ; or &&. Never discard or reset files. "
         "If a guard blocks a command, use the command it names. "
-        "Use `fieldkit size find` for all searches and bounded reads. At 300k tokens, commit cleanly and call "
+        "Use `fieldkit size find` for all searches and bounded reads. "
+        f"At {round(rotate.cfg_for_source('antigravity')['ctx_rotate'] / 1000)}k tokens, commit cleanly and call "
         "`antigravity_start_session` (or `fieldkit antigravity start-session`) to auto-rotate without asking the user."
     )
     full = body + ("\n\n" + "\n".join(extra) if extra else "")
@@ -349,6 +368,15 @@ def is_rotated(conversation_id: str) -> dict | None:
     return None
 
 
+def _runs_in_terminal(old_id: str, transcript_path: str | None = None) -> bool:
+    """True when the session to rotate is an `agy` terminal session. `agy` may give its commands a language server
+    address too, and a successor made there would be a conversation in the IDE that nobody in the terminal sees."""
+    if transcript_path:
+        return "antigravity-cli" in str(transcript_path).lower()
+    brains = {p: (bridge.home() / ".gemini" / p / "brain" / old_id).is_dir() for p in ("antigravity", "antigravity-cli")}
+    return bool(old_id) and brains["antigravity-cli"] and not brains["antigravity"]
+
+
 def _resolve_full_old_id(
     old_id: str,
     *,
@@ -425,7 +453,7 @@ def _ps_quote(s: str) -> str:
 
 def _window_title(title: str) -> str:
     t = str(title or "Antigravity job").strip()
-    return t if t.lower().startswith("agy:") else f"agy: {t}"
+    return t if t.lower().startswith(("agy:", "claude:")) else f"agy: {t}"
 
 
 def launch_visible_argv(
@@ -632,6 +660,8 @@ def start_session(
                 job_id = line.removeprefix("Work ID: ").strip()
             elif line.startswith("Handoff note: ") and not note_path:
                 note_path = line.removeprefix("Handoff note: ").strip()
+            elif line.startswith("Approved plan (governance reference): ") and not scope_plan:
+                scope_plan = line.removeprefix("Approved plan (governance reference): ").split(" (SHA-256")[0].strip()
             elif line.startswith("Before taking action read the complete approved plan at ") and not scope_plan:
                 scope_plan = line.removeprefix("Before taking action read the complete approved plan at ").split(". ")[0].strip()
         if job_id and note_path:
@@ -654,7 +684,7 @@ def start_session(
             try:
                 ho = rotate.handover(
                     target, numbered, next_, done=done, not_verified=not_verified or "-",
-                    now=now, job_id=job_id, plan_file=plan_file,
+                    now=now, job_id=job_id, plan_file=plan_file, cwd=cwd,
                 )
             except FileNotFoundError:
                 ho = None
@@ -702,7 +732,7 @@ def start_session(
     if surf not in ("auto", "ide", "cli"):
         raise ValueError(f"surface must be auto, ide, or cli; got {surface!r}")
     if surf == "auto":
-        surf = "ide" if (ls_addr and csrf) else "cli"
+        surf = "ide" if (ls_addr and csrf and not _runs_in_terminal(old_id, transcript_path)) else "cli"
 
     if surf == "ide":
         if not ls_addr or not csrf:
@@ -827,11 +857,21 @@ def start_session(
     bfile = briefs_dir / f"agy-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now or time.time()))}-{slug}.md"
     bfile.write_text(full_prompt, encoding="utf-8")
 
+    from ..tokens import rotate_window
     proj_arg = project_id or cwd or os.getcwd()
-    argv = cli_argv(full_prompt, chosen_model, project=proj_arg, effort=effort)
-    proc = _spawn_cli_process(argv, numbered, proj_arg, popen=popen, grace=grace)
-
-    new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
+    launch_id = f"fk-launch-{uuid.uuid4().hex}"
+    argv = cli_argv(f"{full_prompt}\n\nLaunch ID: {launch_id}", chosen_model, project=proj_arg, effort=effort)
+    started = time.time()
+    try:
+        proc = _spawn_cli_process(argv, numbered, proj_arg, popen=popen, grace=grace)
+        new_id = rotate_window.wait_for(lambda: rotate_window.agy_session(bridge.home(), launch_id, started))
+        if not new_id:
+            raise RuntimeError(f"the new agy session wrote no record in {rotate_window.CONFIRM_S} s. This session is not "
+                               f"locked: go on here, and close the window \"{_window_title(numbered)}\" if it is open")
+    except Exception:
+        if reserved and job_id and note_path:
+            rotate.release_launch(job_id, note_path)
+        raise
     sup: dict = {}
     if old_id and ls_addr and csrf:
         try:

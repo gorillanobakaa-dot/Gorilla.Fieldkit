@@ -223,10 +223,71 @@ def test_hook_knows_an_event_turn_from_the_owners_words(tmp_path):
     assert rotate.owner_turn({"prompt": "please rotate"}) and not rotate.owner_turn({})
 
 
-def test_cli_session_is_told_to_start_claude_not_archive(tmp_path):
+def test_cli_session_is_told_to_open_a_window_not_archive(tmp_path):
     p = write(tmp_path / "projects" / "proj" / "cli.jsonl", [line(mid="a", read=400_000, entrypoint="cli")])
     text = rotate.hook_line(call(p, "UserPromptSubmit"), "UserPromptSubmit")
     assert "fresh `claude` in C:/work/repo" in text and "archive_session" not in text
+    assert "rotate successor" in text and "terminal window" in text
+
+
+def test_a_terminal_session_is_locked_only_after_its_successor_is_confirmed(tmp_path, monkeypatch):
+    from fieldkit.tokens import budget as token_budget, rotate_window
+    p = write(tmp_path / "projects" / "proj" / "term-0001.jsonl", [line(mid="a", read=400_000, entrypoint="cli")])
+    desk = monster(tmp_path, name="desk-0001")
+    work = dict(tool_name="Bash", tool_input={"command": "make"})
+    for f in (p, desk):
+        rotate.hook_line(call(f, "UserPromptSubmit"), "UserPromptSubmit")
+    assert rotate.stop_refusal({**work, "transcript_path": str(desk)}).startswith("SESSION ROTATION STOP")   # unchanged
+    assert rotate.stop_refusal({**work, "transcript_path": str(p)}) is None
+    monkeypatch.setattr(sc, "adapters_for", lambda source: [sc.ClaudeCode(tmp_path / "projects")])
+    for k in ("ANTIGRAVITY_CONVERSATION_ID", "CODEX_THREAD_ID", "CODEX_SESSION_ID"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "term-0001")
+    monkeypatch.setenv("CLAUDECODE", "1")
+    brief = tmp_path / "brief.md"
+    brief.write_text("the brief", encoding="utf-8")
+    seen = {}
+
+    class Proc:
+        def poll(self):
+            return 0
+
+    def start(writes):
+        def popen(argv, **kw):
+            seen.update(argv=argv, env=kw["env"])
+            if writes:
+                sid = argv[argv.index("--session-id") + 1]
+                write(tmp_path / "projects" / "proj" / f"{sid}.jsonl", [line("user")])
+            return Proc()
+        return lambda row, b, title: rotate_window.start_claude(
+            row, b, title, popen=popen, projects=tmp_path / "projects", timeout=0,
+            launch=lambda argv, title, cwd=None: (["term", title, *argv], {"cwd": cwd}))
+    r = token_budget.start_successor(str(brief), "job", "user", window=start(False))
+    assert r["step"] == "window-failed" and "no record" in r["line"]
+    assert rotate.stop_refusal({**work, "transcript_path": str(p)}) is None                    # the old one goes on
+    r = token_budget.start_successor(str(brief), "job", "user", window=start(True))
+    assert r["step"] == "window" and "window claude: job" in r["line"]
+    assert seen["argv"][:2] == ["term", "claude: job"] and str(brief.resolve()) in seen["argv"][-1]
+    assert not {"CLAUDECODE", "CLAUDE_CODE_SESSION_ID"} & set(seen["env"])
+    assert "window claude: job" in rotate.stop_refusal({**work, "transcript_path": str(p)})
+
+
+def test_a_claude_window_opens_on_every_system_or_says_so(tmp_path, monkeypatch):
+    from fieldkit.antigravity import session_start
+    from fieldkit.tokens import rotate_window
+    for k in ("SSH_CONNECTION", "SSH_TTY", "TMUX"):
+        monkeypatch.delenv(k, raising=False)
+    argv = ["claude", "--session-id", "x", "go on"]
+    win, _ = session_start.launch_visible_argv(argv, "claude: job", platform_name="win32", which=lambda n: "C:/ps/" + n)
+    assert "'claude: job'" in win[-1] and "agy:" not in win[-1]
+    lin, _ = session_start.launch_visible_argv(argv, "claude: job", platform_name="linux",
+                                               which=lambda n: "/usr/bin/" + n if n == "gnome-terminal" else None)
+    assert lin == ["/usr/bin/gnome-terminal", "--title", "claude: job", "--", *argv]
+    mac, _ = session_start.launch_visible_argv(argv, "claude: job", platform_name="darwin", which=lambda n: None)
+    assert 'custom title of w to "claude: job"' in mac[-1]
+    with pytest.raises(RuntimeError, match="no terminal program"):
+        rotate_window.start_claude({"session": "s"}, tmp_path / "b.md", "job", popen=lambda *a, **k: pytest.fail("started"),
+                                   launch=lambda argv, title, cwd=None: (argv, {}))
 
 
 # ---------------------------------------------------------------- handover
@@ -249,7 +310,8 @@ def test_handover_writes_note_and_plan_section(tmp_path, monkeypatch):
     assert "Do NOT start over" in r["brief"] and r["note"] in r["brief"] and "Build the rotation tool" in r["brief"]
     # the relief starts side jobs headless and archives itself when done (fieldkit/lifecycle)
     assert "fieldkit task start" in r["brief"] and "archive_session \"self\"" in r["brief"]
-    assert "PLAN: phase 3. X: open R2" in r["brief"] and "PLAN: phase 3. X: open R2" in note
+    assert "PLAN: phase 3. X: open R2" in r["brief"] and "PLAN: phase 3. X: open R2" not in note
+    assert Path(r["launch_brief"]).read_text(encoding="utf-8") == r["brief"] and r["launch_brief"] in note   # kept once
     h = (tmp_path / "rot" / "handovers.jsonl").read_text(encoding="utf-8")
     assert json.loads(h)["plan_written"] is True
 
@@ -565,7 +627,7 @@ def test_check_skips_a_session_the_desktop_app_archived(tmp_path, monkeypatch):
     assert [r["session"] for r in rows] == ["live"]
     monkeypatch.setattr(rotate, "archived_ids", lambda: {"archived-zero"})
     monkeypatch.setattr(sc, "adapters_for", lambda source: ad)
-    assert rotate.preflight_check() == ("ok", "rotate: no session over the WARN line")
+    assert [r["session"] for r in rotate.check(hours=1)] == ["live"]
     assert rotate.check(session="archived-zero", adapters=ad, cfg=CFG)[0]["level"] == "ROTATE"   # asked by name, still judged
 
 
@@ -698,6 +760,25 @@ def test_stop_measures_a_session_that_has_no_mark_yet(tmp_path, monkeypatch):
     odd = tmp_path / "odd.jsonl"
     odd.write_text('{"other": "format"}\n' * 20_000, encoding="utf-8")
     assert "unknown state" in rotate.stop_refusal(pre(str(odd), "Bash", command="make"))
+
+
+def test_a_damaged_mark_is_repaired_by_the_command_the_refusal_names(tmp_path, monkeypatch):
+    p = monster(tmp_path, read=10_000, name="hurt-0001")
+    mark = tmp_path / "rot" / "said" / "hurt-0001.json"
+    ad = [sc.ClaudeCode(tmp_path / "projects")]
+    monkeypatch.setattr(sc, "adapters_for", lambda source: ad)
+    for damage in ("", '{"level": "O', "[]", '{"t": 1}'):
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        mark.write_text(damage, encoding="utf-8")
+        text = rotate.stop_refusal(pre(str(p), "Bash", command="make"))
+        assert "fieldkit rotate check --session hurt-0001`" in text
+        assert rotate.main(["check", "--session", "hurt-0001"]) == 0
+        assert rotate.stop_refusal(pre(str(p), "Bash", command="make")) is None, damage
+    kept = {"level": "WARN", "t": 5, "owner": True}
+    rotate.rotate_stop.write_mark(mark, kept)
+    rotate.main(["check", "--session", "hurt-0001"])
+    assert json.loads(mark.read_text(encoding="utf-8")) == kept            # a good mark is the prompt hook's
+    assert [f.name for f in mark.parent.iterdir()] == [mark.name]          # no temporary file is left
 
 
 def test_stop_fails_closed_without_a_mark_and_blocks_every_tool_at_rotate(tmp_path, monkeypatch):

@@ -28,7 +28,7 @@
   swap: ["        if d.get(\"isSidechain\"):\n            continue", "        if False:\n            continue"]
   why: "where the session works comes from its own lines, not a subagent's"
 - file: fieldkit/tokens/rotate.py
-  swap: ["                if now - p.stat().st_mtime <= hours * 3600:", "                if True:"]
+  swap: ["                if now - mtime <= hours * 3600:", "                if True:"]
   why: "check looks only at sessions active in the last N hours"
 - file: fieldkit/tokens/rotate.py
   swap: ["        if os.environ.get(\"FIELDKIT_JOB_DIR\") or os.environ.get(\"FIELDKIT_ROTATE\") == \"off\":", "        if os.environ.get(\"FIELDKIT_ROTATE\") == \"off\":"]
@@ -124,3 +124,48 @@
   swap: ["    if not row[\"calls\"] and size > NEW_MAX_BYTES:", "    if False:"]
 - file: fieldkit/tokens/rotate_stop.py
   swap: ["if mark.exists() else _measure_new(tp, mark)", "if mark.exists() else \"OK\""]
+- file: fieldkit/tokens/rotate.py
+  swap: ["rec.get(\"note\") in claimed and rec.get(\"session\")", "rec.get(\"session\")"]
+  why: "a handover retires its session only after a successor took it over"
+- file: fieldkit/tokens/rotate.py
+  swap: ["            session, adapters = me, own", "            pass"]
+  why: "an Antigravity session that knows its id is never told about another one"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    if len(out) > max_items:", "    if False:"]
+  why: "the cumulative Done names how many older handovers were left out"
+- file: fieldkit/tokens/rotate.py
+  swap: ["                if len(text) > budget_ch:", "                if False:"]
+  why: "each cumulative Done entry is capped"
+- file: fieldkit/tokens/rotate.py
+  swap: [" and _has_lifecycle_rule(RULE_FILES[\"antigravity\"]):", ":"]
+  why: "a brief drops the lifecycle rules only when the standing instructions carry them"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["key=lambda a: a.name == \"claude-code\"", "key=lambda a: 0"]
+  why: "an Antigravity transcript is not read as a Claude Code one"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["(_repo_root(acc[\"edited\"]) if acc.get(\"edited\") else None) or", "None or"]
+  why: "the handover names the checkout the session edits"
+- file: fieldkit/tokens/rotate.py
+  swap: ["        row = {**row, \"cwd\": str(Path(cwd).resolve()), \"branch\": None}", "        pass"]
+  why: "--cwd decides the folder of the handover"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    if before and ctx < before * low:", "    if False:"]
+  why: "a compaction in Antigravity is counted"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["            if kind == \"PLANNER_RESPONSE\":               #", "            if True:  #"]
+  why: "pull requests come from the session's own replies and calls"
+- file: fieldkit/tokens/rotate.py
+  swap: ["_honesty(log_file or p, done", "_honesty(p, done"]
+  why: "the claims are checked against the readable transcript"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    return found[0] if len(found) == 1 else None", "    return found[0] if found else None"]
+  why: "a caller that cannot be told apart hears nothing about rotation"
+- file: fieldkit/tokens/rotate.py
+  swap: ["            rotate_stop.repair_mark(p.stem, r[\"level\"], surface(r)[\"how\"])", "            pass"]
+  why: "rotate check --session repairs a damaged mark"
+- file: fieldkit/tokens/rotate_stop.py
+  swap: ["        if m.get(\"how\") == \"window\": ", "        if False: "]
+  why: "a terminal session is not blocked before its successor is confirmed"
+- file: fieldkit/tokens/rotate_window.py
+  swap: ["    if wait_for(first_record, timeout) is None:", "    if False:"]
+  why: "the lock comes after the successor's first record"

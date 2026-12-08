@@ -163,6 +163,6 @@ Prepare first, execute second (P9): `fieldkit prepare JOB|BRIEF|RECIPE` runs bef
   - `fieldkit antigravity start-session`: atomically hand over and spawn a visible Economy-mode Antigravity successor session, or start a fresh `--side` IDE/`agy` CLI job (`--surface cli --model M --effort L --prompt ...` with `/goal` and no replacement of other sessions, or `--replace ID` on IDE).
   - `fieldkit antigravity list|archive|delete --confirm [--backup]|pin`: manage IDE sidebar sessions (caller conversation is protected; `--backup` exports private Markdown before deleting).
   - `fieldkit antigravity dispatch BRIEF.md --agent AGENT [--model M] [--thinking L] [--on PEER] [--dry-run]`: dispatch a brief/plan to another coding agent (`claude`, `codex`, `kiro`, `gorilla-opencode`, `agy`, `antigravity`), checked by `fieldkit models` (fail-closed on quota block).
-  - `fieldkit antigravity sweep [--archive-done] [--revive ID]`: combine `ListConversations` + `rotate check` for `RUN_STATE_IDLE` sessions at `>= 300k` ROTATE or stale.
+  - `fieldkit antigravity sweep [--archive-done] [--revive ID]`: combine `ListConversations` + `rotate check` for `RUN_STATE_IDLE` sessions at the ROTATE line or stale.
   - `fieldkit antigravity watchdog [--minutes 15]`: detect pinned `RUN_STATE_IDLE` sessions silent past threshold (exit 3 if found) with follow-up commands.
   - `fieldkit antigravity audit [--economy]`, `fieldkit antigravity skills list|park|unpark`, `fieldkit antigravity export`, `fieldkit antigravity check|doors|migrate-workflows`.

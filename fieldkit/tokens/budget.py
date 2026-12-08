@@ -37,7 +37,7 @@ ARCHIVE_MAX = 12
 
 def fraction(row, cfg=None):
     """The share of the budget (the ROTATE line) this session has used: the worse of its two meters, 0.0 .. n."""
-    cfg = cfg or rotate.config()
+    cfg = rotate.cfg_for_source(row.get("source"), cfg)
     dollars = (row.get("usd") or 0.0) / cfg["usd_rotate"]
     if row.get("compactable"):              # a session that compacts itself never hands over for context (P28 C)
         return dollars
@@ -235,7 +235,19 @@ WHY_VISIBLE = ("VISIBLE, not headless, because headless sessions ran uncontrolle
                "started on an owner turn, to clear and order on an event turn (`fieldkit pool plan` keeps them).")
 
 
-def start_successor(brief, title, origin, send=None, headless=None, now=None):
+def _terminal_row():
+    """-> the calling session's facts when it is Claude Code in a terminal, else None."""
+    me = rotate.caller()
+    if not me or me[0] != "claude-code":
+        return None
+    try:
+        row = rotate.check(session=me[1], adapters=rotate.sc.adapters_for("claude-code"))[0]
+    except (FileNotFoundError, IndexError):
+        return None
+    return row if rotate.surface(row)["how"] == "window" else None
+
+
+def start_successor(brief, title, origin, send=None, headless=None, now=None, window=None):
     """A successor that must be VISIBLE (owner 2026-11-03). The Claude desktop app lets start_session "user_asked" run
     only in a turn the owner's own message started; a turn started by another session's message is refused. So:
       origin "user":    the session itself calls start_session user_asked (nothing to do here but say so).
@@ -253,6 +265,20 @@ def start_successor(brief, title, origin, send=None, headless=None, now=None):
         note = next((line.removeprefix("Handoff note: ") for line in lines if line.startswith("Handoff note: ")), None)
         if work and note and not rotate.reserve_launch(work, note):
             return {"step": "already-requested", "line": f"Launch already requested for work {work}."}
+        row = _terminal_row()
+        if row:                                         # Claude Code in a terminal has no start_session: open a window
+            rec = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "brief": str(brief), "title": title,
+                   "origin": origin}
+            try:
+                from . import rotate_window
+                done = (window or rotate_window.start_claude)(row, str(path), title)
+            except Exception as e:  # noqa: BLE001 - whatever failed, the old session goes on
+                if work and note:
+                    rotate.release_launch(work, note)
+                _log_successor({**rec, "step": "window-failed", "why": str(e)[:300]})
+                return {"step": "window-failed", "line": f"The new terminal session did not start: {e}"}
+            _log_successor({**rec, "step": "window", "to": done["successor"]})
+            return {"step": "window", "line": f"Work continues in {done['where']} (session {done['successor']})."}
     rec = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "brief": str(brief), "title": title,
            "origin": origin}
     if origin == "user":
