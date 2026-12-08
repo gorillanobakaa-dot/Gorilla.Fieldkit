@@ -1,0 +1,50 @@
+# Terminal windows that open and close by themselves: the known causes, each with its repair.
+# Read by `fieldkit hog consoles --flash` (fieldkit/hog/flash.py). The first cause that matches is the answer.
+# A new cause is added here, with a case in tests/test_hog_flash.py, so it is never investigated twice.
+#
+# keys: id
+#       match        regular expression, searched in the command line of every program in the chain behind a window
+#       file, lacks  optional: the cause is true only when the program's own copy of `file` does not contain `lacks`
+#       min_windows  optional: the cause is true only from this many windows on
+#       cause        what happens, in plain words
+#       now          what stops the windows
+#       fix          the lasting repair
+#       command      the command for it; {tree} is the folder of the program's own Fieldkit copy
+#       seen         when and where it was found, and the proof
+causes:
+  - id: old-fieldkit-copy
+    match: '(?i)\bfieldkit\b'
+    file: fieldkit/proc.py
+    lacks: _shared_console
+    cause: >-
+      An old copy of Fieldkit is running. It starts programs detached, without a console. When such a program starts
+      another one (the python.exe of a virtual environment always does), Windows gives that one a new window.
+    now: Stop the program named below, if it is yours.
+    fix: >-
+      Update that copy. Since 2026-12-07 one hidden console is made once and everything below it shares it
+      (fieldkit/proc.py). In the copy itself nothing else has to change.
+    command: git -C "{tree}" log -1 --format="%h %cs %s"
+    seen: >-
+      2026-12-08, Windows 11. `fieldkit stranger --ref main` tested a local `main` from 2026-12-03 and opened several
+      windows per second during `cards check`. The same run on the current code opened none.
+
+  - id: raw-start-in-fieldkit
+    match: '(?i)\bfieldkit\b'
+    cause: >-
+      This copy of Fieldkit has the shared hidden console, but a program was started without it: a direct subprocess
+      call, or a detached program that starts other programs.
+    now: Stop the program named below, if it is yours.
+    fix: >-
+      Start it with fieldkit.proc (run, Popen), and never with DETACHED_PROCESS when it starts other programs. The scan
+      names the line.
+    command: fieldkit hog consoles --scan-repo "{tree}"
+    seen: 2026-11-22 and 2026-12-07, Windows 11 (hooks and watchers; tests/test_no_console_spawn.py)
+
+  - id: one-program-per-file
+    match: '.'
+    min_windows: 20
+    cause: A loop starts one program for each file or command, and each one gets its own window.
+    now: Stop the loop, if it is yours.
+    fix: Give the whole list to one command, which uses one console and keeps a safe pace.
+    command: fieldkit many --help
+    seen: 2026-12-07, Windows 11, about 410 windows from one loop

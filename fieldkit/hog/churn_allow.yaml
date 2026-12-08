@@ -10,3 +10,8 @@ allow:
   "fieldkit.tokens.rotate:_worktree_head:subprocess.run": >-
     Only on ROTATE, when the hook writes the successor hand-over (budget.prepare_successor): once per session end,
     not per prompt.
+  "fieldkit.tokens.rotate:_worktree_branch:subprocess.run": >-
+    Same gate as _worktree_head: only when the hook writes the successor hand-over, not per prompt.
+  "fieldkit.lifecycle.keeper:hook_tick:subprocess.Popen": >-
+    At most one start per 5 minutes for the whole computer (hook-spawn.json, DUE_S), and only when the timer's own tick
+    is late. It runs in its own hidden console (proc.BACKGROUND) and the hook does not wait for it.

@@ -402,6 +402,8 @@ def main(argv=None, prog="fieldkit hog"):
     co.add_argument("--reap", action="store_true", help="stop, by PID, empty console hosts, idle orphan shells, "
                                                         "and any terminal holding 20+ windows with no live program")
     co.add_argument("--scan-repo", default=None, help="run the cross-language static no-console gate on REPO")
+    co.add_argument("--flash", nargs="?", type=float, const=20.0, default=None, metavar="SECS",
+                    help="windows open and close by themselves: watch SECS (20), name the program, the cause and the fix")
     co.add_argument("--json", action="store_true")
     sub.add_parser("preflight")
     r = sub.add_parser("register")
@@ -471,6 +473,9 @@ def main(argv=None, prog="fieldkit hog"):
                 return 1
         return 3 if res["findings"] else 0
     if cmd == "consoles":
+        if ns.flash is not None:
+            from . import flash
+            return flash.main(ns.flash, as_json=ns.json)
         from . import consoles
         return consoles.main(ns)
     if cmd == "churn":

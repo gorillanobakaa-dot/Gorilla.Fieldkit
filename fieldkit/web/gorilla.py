@@ -157,7 +157,7 @@ def download(url, output, max_bytes=None, timeout=600, allow_private=False, prog
 class StdioClient:
     """Persistent `gorilla-web agent --stdio` JSONL client with bounded per-request timeouts."""
 
-    def __init__(self, program=None, timeout=30.0, popen=subprocess.Popen):
+    def __init__(self, program=None, timeout=30.0, popen=fkproc.Popen):
         self.program = _require_program(program)
         self.timeout = float(timeout)
         self._proc = popen(

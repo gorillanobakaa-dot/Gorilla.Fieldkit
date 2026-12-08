@@ -139,14 +139,26 @@ Terminal floods: `fieldkit hog consoles` also counts each terminal's windows; a 
 ## Who owns the consoles (fieldkit hog consoles, fieldkit.proc)
 
 Rule since 2026-11-22: fieldkit starts no child process except through `fieldkit.proc` (`from fieldkit import proc as
-fkproc`; `fkproc.run/Popen/check_output`), Rust `#[cfg(windows)]` `creation_flags` helpers, or Go `SysProcAttr` helpers. On Windows they add DETACHED_PROCESS (or CREATE_NO_WINDOW for shells/shims) when streams are redirected, so a
-hook or watcher no longer gets a conhost per child. `tests/test_no_console_spawn.py` fails CI on any raw spawn across Python, Rust, and Go; `fieldkit/proc_allow.yaml` lists the rare exception with a reason.
+fkproc`; `fkproc.run/Popen/check_output`), Rust `#[cfg(windows)]` `creation_flags` helpers, or Go `SysProcAttr` helpers. On Windows one hidden console is made once and everything
+below it shares it (2026-12-07). Never start a program with DETACHED_PROCESS when it starts other programs: each of those opens a window. `tests/test_no_console_spawn.py` fails CI on any raw spawn across Python, Rust, and Go; `fieldkit/proc_allow.yaml` lists the rare exception with a reason.
 
 ```
 fieldkit hog consoles                  console hosts by owner + idle orphan shells; exit 1 if a fieldkit process owns one
 fieldkit hog consoles --reap           also stop empty hosts, idle orphan shells, and terminal floods (60s+ old), by PID
 fieldkit hog consoles --scan-repo DIR  run the cross-language static no-console gate (Python, Rust, Go) on a repo
+fieldkit hog consoles --flash [SECS]   windows flash on the screen: the program, the known cause and the fix
 ```
+
+### Terminal windows flash and nobody can work
+
+1. While they flash, run `fieldkit hog consoles --flash`. It opens nothing and stops nothing.
+2. It names the program, its PID, the cause and the repair. If the program is yours, stop it by that PID.
+3. Do the repair it names, then run the same job again with `--flash` beside it: 0 windows is the proof.
+4. "unknown": find the cause, add it to `fieldkit/hog/window_causes.yaml` with a case in `tests/test_hog_flash.py`.
+
+Found on 2026-12-08: `fieldkit stranger` tested an old local `main`, whose programs were started detached, and the python.exe
+of the new virtual environment opened a window for each one. `stranger` now tests what is on GitHub when the local
+branch is behind, and stops itself at the third window.
 
 Hosts owned by claude.exe, bash.exe or Windows services are not ours and are not a failure.
 

@@ -86,3 +86,9 @@ lessons:
     tool: fieldkit/thermal/sensors.py waits for every child it kills; load comes from fieldkit/thermal/burn.py instead of python -c
     pr: feat/app-traffic-first
     test: tests/test_thermal.py
+  - id: L-20261208-1
+    date: 2026-12-08
+    what: A test of an old local main opened several terminal windows per second, and the owner could not use the computer. Programs were started detached, and the python.exe of a virtual environment then opened a window for each one.
+    tool: fieldkit hog consoles --flash names the program, the cause and the repair (fieldkit/hog/window_causes.yaml); fieldkit stranger tests origin's commit when the local branch is behind, and stops itself at the third window
+    pr: fix/health-bottlenecks
+    test: tests/test_hog_flash.py

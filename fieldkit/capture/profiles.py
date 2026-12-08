@@ -1439,7 +1439,7 @@ def elevation(args, parsed, profile: str, context):
             raise OSError("Install sudo and start the cleaner from your normal user account")
         account = pwd.getpwuid(os.getuid())
         context.update(uid=account.pw_uid, gid=account.pw_gid, home=str(Path(account.pw_dir).resolve()))
-        return subprocess.run([sudo, "--", *command, "--_elevation-context", json.dumps(context)],
+        return fkproc.run([sudo, "--", *command, "--_elevation-context", json.dumps(context)],
                               check=False).returncode
 
     context["sid"] = windows_sid()

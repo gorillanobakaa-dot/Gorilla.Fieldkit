@@ -120,19 +120,40 @@ def findings(k, cfg=None, by_pid=None):
     return out
 
 
+def _ppids(psutil):
+    """-> {pid: ppid} read once for the whole table, or None. On Windows psutil's p.ppid() reads the whole table again for
+    every process: 1.8 s for 310 processes at every session start (measured 2026-12-08)."""
+    if sys.platform != "win32":
+        return None                                    # /proc: one small file per process, already fast
+    try:
+        return dict(psutil._ppid_map()) or None        # what Process.children() uses; not public, so never relied on
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def snapshot():
     """-> (rows, listening pids) from the live process table. Never raises."""
     rows, listening = [], set()
     try:
         import psutil
-        for p in psutil.process_iter(["pid", "ppid", "name", "cmdline", "create_time", "status"]):
+        ppids = _ppids(psutil)
+        want = ["pid", "name", "cmdline", "create_time"]
+        if ppids is None:
+            want.append("ppid")
+        if sys.platform != "win32":
+            want.append("status")                      # only for zombies, which Windows does not have (0.9 s there)
+        for p in psutil.process_iter(want):
             i = p.info
+            if ppids is not None:
+                if i["pid"] not in ppids:              # started after the map was read: its creator is not known
+                    continue
+                i["ppid"] = ppids[i["pid"]]
             try:
                 cmd = " ".join(i["cmdline"] or [])
             except Exception:  # noqa: BLE001
                 cmd = ""
             rows.append({"pid": i["pid"], "ppid": i["ppid"] or 0, "name": i["name"] or "", "cmd": cmd,
-                         "created": i["create_time"] or 0, "status": i["status"] or ""})
+                         "created": i["create_time"] or 0, "status": i.get("status") or ""})
         try:
             listening = {x.pid for x in psutil.net_connections(kind="inet") if x.status == "LISTEN" and x.pid}
         except Exception:  # noqa: BLE001 - no right to list sockets: oldest is kept

@@ -2035,6 +2035,7 @@
     "consoles": {
      "c": [],
      "f": {
+      "--flash": 1,
       "--help": 0,
       "--json": 0,
       "--reap": 0,
@@ -6074,6 +6075,7 @@
    "f": {
     "--extras": 1,
     "--help": 0,
+    "--install-only": 0,
     "--json": 0,
     "--keep": 0,
     "--ref": 1,

@@ -117,6 +117,9 @@ items:
   module:fieldkit/hog/consoles.py:
     reason: console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exist only on Windows; a Linux terminal emulator is an ordinary process the hog's process and RAM rules already see
     status: NATIVE-ONLY
+  module:fieldkit/hog/flash.py:
+    reason: only Windows gives a program without a console a new window on the screen; on Linux a child process never opens a terminal window by itself, so there is nothing to watch
+    status: NATIVE-ONLY
   module:fieldkit/leakgate/sensors.py:
     action: ADAPT
     effort: L

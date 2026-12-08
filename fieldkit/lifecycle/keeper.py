@@ -121,7 +121,21 @@ def lock(now=None):
 
 # ---- the ports: everything the rules touch, so a test hands in fakes -------------------------------------------------
 
-class Ports:
+class HookPorts:
+    """All that a session hook may use (hook_tick): the timer and the room. The rest is for the tick's own process."""
+
+    def room(self, obj, detail):
+        tasks._room(obj, detail)
+
+    def timer_state(self):
+        from ..zero import schedule
+        return schedule.scheduled(job=JOB)[0]
+
+    def timer_on(self):
+        return install()
+
+
+class Ports(HookPorts):
     """The real ports. A test passes its own object with the same method names."""
 
     def __init__(self, repo=None):
@@ -246,9 +260,6 @@ class Ports:
         return routing.admit(led, on)
 
     # the room, the owner's hook file, the timer
-    def room(self, obj, detail):
-        tasks._room(obj, detail)
-
     # the agent net (rule silent_child)
     def stations(self):
         from ..zero import net
@@ -275,13 +286,6 @@ class Ports:
 
     def watch_act(self, found, led):
         return watch.act(found, led=led)
-
-    def timer_state(self):
-        from ..zero import schedule
-        return schedule.scheduled(job=JOB)[0]
-
-    def timer_on(self):
-        return install()
 
     def timer_off(self):
         return remove()
@@ -854,13 +858,13 @@ def hook_tick(now=None, spawn=None, port=None):
             else:
                 kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
                 if os.name == "nt":
-                    kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000
+                    kw["creationflags"] = fkproc.BACKGROUND
                 else:
                     kw["start_new_session"] = True
                 from ..core import procs
                 procs.record(fkproc.Popen(argv, **kw).pid, "keeper-tick", "a due keeper tick started by a session hook (hook_tick)")
             if last and now - last >= DEAD_S and st.get("open"):
-                p = port or Ports()
+                p = port or HookPorts()
                 dead = f"{int((now - last) / 60)} min"
                 try:
                     why = "timer ACTIVE but silent" if p.timer_state() else "timer OFF"
@@ -870,7 +874,7 @@ def hook_tick(now=None, spawn=None, port=None):
                 line = (f"KEEPER WATCHDOG: no keeper tick for {dead} while PRs/jobs are open ({why}); timer restart: {res}; "
                         "a tick was started from this hook. Check `fieldkit keeper status`.")
                 with contextlib.suppress(Exception):
-                    (port or Ports()).room("keeper", line[:300])
+                    p.room("keeper", line[:300])
         return line
     except Exception:  # noqa: BLE001 - a hook never breaks the session
         return ""
