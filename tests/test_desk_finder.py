@@ -425,3 +425,20 @@ def test_a_hint_for_a_model_never_has_an_empty_line_about_the_thing():
             "command:y": ("command:y", "command", "y", "Has one", [], "fieldkit y", {"does.en": ["Other."]})}
     kept = finder.carried(rows, {"tools": []})
     assert [kept[key][3] for key in ("command:x", "command:y")] == ["Does x.", "Has one"]
+
+
+def test_recipe_and_skill_pages_wrap_in_a_narrow_window(monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    long_line = "one two three four five six seven eight nine ten eleven twelve"
+    rows = {
+        "build-recipe:demo": ["build-recipe:demo", "build-recipe", "demo", "x", set(), "fieldkit recipes show demo"],
+        "skill:demo": ["skill:demo", "skill", "demo", "x", set(), "fieldkit skills load demo"],
+    }
+    monkeypatch.setattr(finder.findlist, "export", lambda: rows)
+    monkeypatch.setattr(finder.fkproc, "run", lambda cmd, **kw: SimpleNamespace(returncode=0, stdout=long_line + "\n", stderr=""))
+    monkeypatch.setenv("FIELDKIT_WIDTH", "40")
+    for rid in ("build-recipe:demo", "skill:demo"):
+        assert finder.read(rid) == 0
+        lines = capsys.readouterr().out.splitlines()
+        assert len(lines) >= 2 and all(len(line) <= 40 for line in lines), (rid, lines)
