@@ -351,7 +351,7 @@ def test_short_prefix_rotation_marker_and_stop_hook_loop_breaker(tmp_path):
             env={"ANTIGRAVITY_LS_ADDRESS": ls.address, "ANTIGRAVITY_CSRF_TOKEN": "tok"},
         )
         assert res["old_session"] == full_2
-        assert res["old_title"] == "bb112233"
+        assert res["old_title"] == "Implement feature X"       # the session's own task, read from its transcript
         assert res["superseded_title"].startswith("[SUPERSEDED -> ")
         assert "Close tab:" in res["close_tab_hint"] and res["superseded_title"] in res["close_tab_hint"]
         assert (rotate.state_dir() / "rotated" / f"{full_2}.json").is_file()
