@@ -62,3 +62,24 @@
 - file: fieldkit/antigravity/session_start.py
   swap: ["        if not new_id:\n            raise RuntimeError(f\"the new agy", "        if False:\n            raise RuntimeError(f\"the new agy"]
   why: "an agy successor with no record is not a successor"
+- file: fieldkit/antigravity/reads.py
+  swap: ["    if size <= LIMIT:", "    if True:"]
+  why: "a large read is answered with the outline"
+- file: fieldkit/antigravity/reads.py
+  swap: ["    part = lines[first - 1:last]\n", "    part = lines\n"]
+  why: "a narrow read of a large file passes"
+- file: fieldkit/antigravity/reads.py
+  swap: ["    old = [(s, t) for s, t in earlier if", "    old = [(s, t) for s, t in () if"]
+  why: "what earlier sessions learned reaches the successor"
+- file: fieldkit/tokens/rotate.py
+  swap: ["        brief += reads.brief_section(log_file, learned, prior_learned)\n", "        pass\n"]
+  why: "an Antigravity brief carries what the files taught"
+- file: fieldkit/antigravity/hooks.py
+  swap: ["            return (\"deny\", why) if why else None\n", "            return None\n"]
+  why: "the installed guard applies the read limit"
+- file: fieldkit/antigravity/reads.py
+  swap: ["    tell = total > PAGED and not rec[\"told\"]\n", "    tell = False\n"]
+  why: "a file read in consecutive pieces is refused once"
+- file: fieldkit/antigravity/reads.py
+  swap: ["\"told\": rec[\"told\"] or tell}", "\"told\": False}"]
+  why: "the same call passes the second time"

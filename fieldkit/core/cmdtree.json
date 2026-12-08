@@ -5479,6 +5479,7 @@
       "--help": 0,
       "--job-id": 1,
       "--json": 0,
+      "--learned": 1,
       "--next": 1,
       "--not-verified": 1,
       "--plan-file": 1,

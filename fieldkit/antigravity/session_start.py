@@ -31,7 +31,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-from . import bridge
+from . import bridge, reads
 
 from fieldkit import proc as fkproc
 
@@ -616,6 +616,7 @@ def start_session(
     done: str = "",
     next_: str = "",
     not_verified: str = "-",
+    learned: str = "",
     job_id: str | None = None,
     plan_file: str | None = None,
     model: str | None = None,
@@ -684,7 +685,7 @@ def start_session(
             try:
                 ho = rotate.handover(
                     target, numbered, next_, done=done, not_verified=not_verified or "-",
-                    now=now, job_id=job_id, plan_file=plan_file, cwd=cwd,
+                    now=now, job_id=job_id, plan_file=plan_file, cwd=cwd, learned=learned,
                 )
             except FileNotFoundError:
                 ho = None
@@ -717,7 +718,7 @@ def start_session(
                 f"Working folder: {cwd or os.getcwd()}\n"
                 f"Done: {done}\nNext: {next_}\nNOT verified: {not_verified or '-'}\n"
                 f"SESSION TITLE: {numbered}\n"
-            )
+            ) + reads.brief_section(None, learned)
             if plan_file:
                 scope_plan = plan_file
 
@@ -1137,6 +1138,7 @@ def main(argv=None) -> int:
     ap.add_argument("--done", default="")
     ap.add_argument("--next", dest="next_", default="")
     ap.add_argument("--not-verified", default="-")
+    ap.add_argument("--learned", default="", help="what the files read taught: file, lines, finding")
     ap.add_argument("--job-id")
     ap.add_argument("--plan-file")
     ap.add_argument("--model")
@@ -1180,6 +1182,7 @@ def main(argv=None) -> int:
                 done=a.done,
                 next_=a.next_,
                 not_verified=a.not_verified,
+                learned=a.learned,
                 job_id=a.job_id,
                 plan_file=a.plan_file,
                 model=a.model,

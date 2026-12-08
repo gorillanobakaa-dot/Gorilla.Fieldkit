@@ -640,7 +640,7 @@ def start_text(row, owner=False):
                 "locked only after the new one has written its first record; if the start fails, go on here")
     if row.get("source") == "antigravity":
         return ("call MCP `antigravity_start_session` (or `python -m fieldkit antigravity start-session "
-                "--title \"<job>\" --done \"<done>\" --next \"<next>\" --not-verified \"<unverified>\"`) "
+                "--title \"<job>\" --done \"<done>\" --next \"<next>\" --not-verified \"<unverified>\" --learned \"<file:lines finding, ...>\"`) "
                 f"to spawn the visible Economy-mode successor in {'a new terminal window' if how == 'window' else 'the left sidebar'}, "
                 "then stop immediately")
     if not (row.get("entrypoint") or "").startswith("claude-desktop"):
@@ -800,7 +800,7 @@ def _worktree_head(folder):
 
 
 def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=None, *, job_id=None, plan_file=None,
-             ci_runs=(), cwd=None):
+             ci_runs=(), cwd=None, learned=""):
     """Write the note + the dated PLAN.md section. -> {note, plan, plan_written, brief, row, report}. P24: no rotation
     without a report: an empty Done or Next is refused (ValueError), and the four-part sitrep (started from, done so
     far, doing now, left to do) goes to Zero over the net before the successor starts ("report": what was sent)."""
@@ -887,6 +887,7 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
              f"Done: {done or '-'}\nNext: {next_}\nNOT verified: {not_verified or '-'}\n"
              f"SESSION TITLE: {title} (title yourself exactly this; it starts with the machine's tag)\n")
     prior_done = _cumulative_done(job_id) if job_id else []
+    prior_learned = _earlier_learned(job_id) if job_id else []       # read before this handover is recorded
     if prior_done:
         brief += "\nCumulative Done Across Previous Sessions:\n" + "\n".join(f"- {d}" for d in prior_done) + "\n"
     if work:
@@ -930,7 +931,7 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
               f"{cap_note}\n")
     record = {"at": stamp, "session": row["session"], "title": title, "level": row["level"],
               "note": str(note), "plan_written": written, "session_mode": mode,
-              "done": done, "next": next_, "not_verified": not_verified or "-", **work}
+              "done": done, "next": next_, "not_verified": not_verified or "-", "learned": learned or "", **work}
     if work:
         _register_work(record)
     from ..lifecycle import protocol                  # start side jobs headless; clean up and archive when done
@@ -942,6 +943,11 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     from ..zero import net as zero_net                # a rotated Zero leaves a pending handover for its relief
     brief += zero_net.on_rotate(row["session"], now)
     log_file = a._transcript_for(p) if a.name == "antigravity" else None      # the database is not text
+    if a.name == "antigravity":                         # it does not summarize itself: say what its files taught (A5)
+        from ..antigravity import reads
+        brief += reads.brief_section(log_file, learned, prior_learned)
+    elif learned:
+        brief += f"\nLearned from the files (do not read them again for this):\n{learned}\n"
     honest = _honesty(log_file or p, done, not_verified)          # rule HONESTY: the Done line backed by recorded tool output
     if honest:
         brief += ("\nHONESTY: the hand-over's claims were NOT backed (fieldkit honesty check): "
@@ -965,8 +971,8 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         f"- launch_brief: {launch_brief}\n"
         f"- honesty: {len(honest)} finding(s)"
         f"{': ' + '; '.join(x['kind'] + ' ' + x['detail'] for x in honest) if honest else ''}\n\n"
-        f"## Done\n\n{done or '-'}\n\n## Next\n\n{next_}\n\n## NOT verified\n\n{not_verified or '-'}\n"
-        f"{cum_section}", encoding="utf-8")
+        f"## Done\n\n{done or '-'}\n\n## Next\n\n{next_}\n\n## NOT verified\n\n{not_verified or '-'}\n\n"
+        f"## Learned\n\n{learned or '-'}\n{cum_section}", encoding="utf-8")
     launch_brief.parent.mkdir(parents=True, exist_ok=True)
     launch_brief.write_text(brief, encoding="utf-8")
     if not work:
@@ -1052,6 +1058,20 @@ def _cumulative_done(job_id, max_items=3, max_chars=300):
         older = len(out) - max_items
         return [f"(+{older} earlier handover(s) archived in {journal})"] + out[-max_items:]
     return out[-max_items:]
+
+
+def _earlier_learned(job_id):
+    """-> [(session, learned)] of the earlier handovers of this job, oldest first."""
+    journal, out = state_dir() / "handovers.jsonl", []
+    if journal.is_file():
+        for line in journal.read_text(encoding="utf-8").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("job_id") == job_id and r.get("learned"):
+                out.append((r.get("session") or "?", r["learned"]))
+    return out
 
 
 def _latest_work(job_id):
@@ -1519,6 +1539,7 @@ def main(argv=None):
     h.add_argument("--next", required=True, dest="next_")
     h.add_argument("--done", default="")
     h.add_argument("--not-verified", default="")
+    h.add_argument("--learned", default="", help="what the files read taught: file, lines, finding")
     h.add_argument("--job-id", help="stable work ID carried into the successor")
     h.add_argument("--plan-file", help="complete Markdown plan and current scope for that work ID")
     h.add_argument("--cwd", help="the folder the work is in, when the session's own record does not say")
@@ -1562,7 +1583,7 @@ def main(argv=None):
     if a.cmd == "handover":
         try:
             r = handover(a.transcript or a.session, a.title, a.next_, a.done, a.not_verified,
-                         job_id=a.job_id, plan_file=a.plan_file, ci_runs=a.ci_run, cwd=a.cwd)
+                         job_id=a.job_id, plan_file=a.plan_file, ci_runs=a.ci_run, cwd=a.cwd, learned=a.learned)
         except FileNotFoundError as e:
             print(f"rotate: not found: {e}", file=sys.stderr)
             return 3
