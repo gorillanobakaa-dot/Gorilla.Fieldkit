@@ -37,15 +37,15 @@ goals:
   "command:tools list": [tool list, list of tools, every tool, lista de unelte]
   sync: [are my computers up to date, sincronizez calculatoarele]
 
-  gorilla-size-free: [how much free space is left, free disk space]
-  update-check: [what needs an update, old programs]
-  web-browsers: [which browsers do I have]
-  fieldkit-icons: [my icons are blurry, fix blurry icons]
-  models-tune: [start a local model faster, tune a local model]
-  triage: [why did my build fail, what does this build error mean]
-  release-verify: [check a published release]
-  peers-list: [which ai sessions are running]
-  orchestrate-load: [how busy are my computers]
+  gorilla-size-free: [how much free space is left, free disk space, how much storage do I have left, disk space left, cat spatiu liber mai am, spatiu liber pe disc]
+  update-check: [what needs an update, old programs, check for updates, outdated software, ce programe trebuie actualizate, programe vechi]
+  web-browsers: [which browsers do I have, list installed browsers, what web browsers are installed, ce browsere am instalate]
+  fieldkit-icons: [my icons are blurry, fix blurry icons, blurry desktop icons, sharp icons, iconite neclare, repar iconitele]
+  models-tune: [start a local model faster, tune a local model, optimize local llm settings, setari bune pentru model local, optimizez modelul local]
+  triage: [why did my build fail, what does this build error mean, explain build failure, de ce a esuat buildul, eroare la compilare]
+  release-verify: [check a published release, verify github release files, verifica o versiune publicata]
+  peers-list: [which ai sessions are running, active ai sessions, open agent sessions, ce sesiuni ai ruleaza]
+  orchestrate-load: [how busy are my computers, check computer load, cpu load across laptops, cat de incarcate sunt calculatoarele]
 
   # Other everyday jobs (2026-12-07).
   voice-say: [read text aloud, speak a sentence, make the computer talk, citeste cu voce tare, vorbeste, read aloud speak talk voice out loud]
@@ -167,3 +167,15 @@ start:
   orchestrate-load: {}
   wifi-channels: {}
   office-check: {ask: {file: file}}
+  office-convert: {ask: {file: file}}
+  office-scrub: {ask: {file: file}}
+  capture-clean: {}
+  sync: {looks: true}
+  telemetry: {inputs: {action: scan}, ask: {path: folder}, looks: true}
+  models-preset: {inputs: {action: list}, looks: true}
+  sitrep: {inputs: {action: check}}
+  thermal-profile: {looks: true}
+  wifi-scan: {}
+  wifi-card: {}
+  net-route: {}
+  voice-say: {ask: {text: words}}
