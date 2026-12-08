@@ -6339,20 +6339,21 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
 
 - id: capture-clean
-  title: Inventory temporary folders and agent session stores, and preview capture scratch and transcript retention
+  title: Inventory temporary folders and agent session stores, preview capture scratch retention, or clean any of the 10 AI app profiles (Claude, Kiro, Gorilla OpenCode, Copilot, Bob, Qwen, Gemini, OpenCode, Antigravity, Codex)
   harness: method
   entry: [python, -m, fieldkit, capture, clean, --json]
   path: ${FIELDKIT}/fieldkit/capture/cleanslate.py
   inputs:
-    - {name: age, flag: --keep-last, type: str, required: false, help: "Keep scratch and transcripts this recent. Examples are 30m, 2w and 1mo. Supply either age or all."}
+    - {name: app, flag: --app, type: str, required: false, help: "AI app profile to preview or clean (claude, kiro, gorilla-opencode, copilot, bob, qwen, gemini, opencode, antigravity, codex)."}
+    - {name: age, flag: --keep-last, type: str, required: false, help: "Keep scratch, profiles, and transcripts this recent. Examples are 30s, 30m, 2w, 1mo and 1y. Supply either age or all."}
     - {name: all, flag: --all, type: flag, required: false, help: "Inspect eligible scratch and transcripts at any age."}
   effects: [reads-files]
   safety: read-only
   platforms: [windows, linux]
   e2e: {windows: e2e-capture-clean-windows, linux: e2e-capture-clean-linux}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/capture/test_retention.py", "${FIELDKIT}/tests/capture/test_footprint.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/capture/test_retention.py", "${FIELDKIT}/tests/capture/test_footprint.py", "${FIELDKIT}/tests/capture/test_profiles.py"]
   exits: {2: "invalid selection", 3: "unresolved, unreadable or unsafe scratch"}
-  notes: "The preview measures file ages without opening originals. Shared temp stays outside the recycle set except for separately proven scratch. Use a retention age with capture start to verify and archive eligible closed native transcripts before opening the lesson. Standalone cleanup requires --apply --retire-sessions for native transcripts. Unsupported sources remain inventoried and protected."
+  notes: "Combines Fieldkit clean slate with per-app profile cleaners (profiles.yaml + profiles.py). Supports preview, targets, inventory, clean slate to Trash, reversible --apply quarantine, --restore, --recycle/--purge to Trash, --elevate/--admin, running-app checks, Git checkout protection, and credential protection. Capture gate remains strict: undigested capture evidence is never recycled."
 
 - id: version-sync
   title: Every place a project states its version agrees - manifests, lock file, packaging, installer, headers, the built program
