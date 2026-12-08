@@ -6564,6 +6564,7 @@ tools:
   output: own
   exits: {3: "a step failed: the clone, the install, the suite, fieldkit host or the card check"}
   platforms: [windows, linux]
+  e2e: {windows: e2e-stranger-windows, linux: e2e-stranger-linux}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_method_stranger.py"]
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Network: pip downloads the dependencies from PyPI, as a stranger's install does. The child processes get an allowlist environment (PATH and the system's own variables) and a fresh HOME/USERPROFILE/APPDATA/LOCALAPPDATA/XDG_*; the work folder goes to the Recycle Bin through gorilla-size. Heavy: run under fieldkit guard --. Born 2026-10-20 (METHODS.md #20)."
