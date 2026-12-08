@@ -115,10 +115,14 @@ made the brief smaller, but did not change what fills the session:
 - `5a82dc6a` made 91 file reads in 38 calls. 41 tool results over 8,000 characters were 531,000 of 751,000 characters.
 - Its successor `35937af5` had read 42 files when measured; 35 of them had been read by the session before it.
 
+Measured over nine sessions of that job (603 reads, 4.41 million characters): lines repeated inside one session about 0 %;
+lines an earlier session of the job had already read 45 %, and 86 % in the last one. The last handover of `5a82dc6a` says
+"No files edited": it filled up reading for every open item, and what it learned did not reach the next session.
+
 | Step | What | Proof | State |
 |---|---|---|---|
-| A5.1 | Large tool results are limited in Antigravity: a long file is read in parts, a long command output is shortened and kept on disk. First check what the installed guard can do before and after a tool | a read of a large file without a range does not enter the context whole | TODO |
-| A5.2 | The handover carries what the next session needs from the files already read (file, lines, finding), so that it does not read them again | the share of files read again, before and after | TODO |
+| A5.1 | A `read_file` or `view_file` of more than 8,000 characters is answered with the outline of the file and its line numbers; a narrower read passes, and walking through one file in pieces is refused once (`fieldkit/antigravity/reads.py`, guard 2.3.0) | `tests/test_antigravity_reads.py` | IN PROGRESS: code and tests in this pull request, not installed |
+| A5.2 | The handover takes `--learned` (file, lines, finding) and the brief carries it, what earlier sessions of the job learned, and the files the last one read. The brief tells the successor to finish the first item before it reads for the next | `tests/test_antigravity_reads.py`; the share read again is measured in A5.3 | IN PROGRESS: code and tests in this pull request, not installed |
 | A5.3 | Measure a real job again: calls and minutes per session, tokens per call, files read again | numbers next to the ones above | TODO |
 
 ## Stage B: Gorilla OpenCode (row P54)
