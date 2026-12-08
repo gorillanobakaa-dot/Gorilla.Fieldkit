@@ -5,6 +5,7 @@
                                                              (fieldkit emerge run does on/off/distill by itself, see capture/loop.py)
     fieldkit capture state [--json] [--check]                on / off / expired, the lesson, hooks and schedule found
     fieldkit capture clean (--all | --keep-last AGE) [--apply] preview scratch retention, or recycle eligible items
+    fieldkit capture clean APP [preview|clean slate|targets|help] [AGE] [...]  per-app profile cleaner (10 apps, shared with clean slate)
     fieldkit capture start --project NAME --lesson WHY      scoped lessons accept --workspace DIR --agents LIST
                                                             and --session AGENT=ID --lookback AGE for transcript catch-up
     fieldkit capture hook --agent claude|gemini|opencode|agy one hook event on stdin -> the journal (only while on); exit 0
@@ -381,6 +382,17 @@ def cmd_selftest(a):
 
 
 def main(argv=None):
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if raw_argv and raw_argv[0] == "clean":
+        rest = raw_argv[1:]
+        if rest:
+            from . import profiles
+            if rest[0] in ("--list", "--list-apps", "apps"):
+                return profiles.list_apps(as_json="--json" in rest[1:])
+            if rest[0] == "--app" and len(rest) >= 2:
+                return profiles.main(rest[1], rest[2:])
+            if not rest[0].startswith("-") and profiles.resolve_profile(rest[0]):
+                return profiles.main(rest[0], rest[1:])
     ap = argparse.ArgumentParser(prog="fieldkit capture", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="action", required=True)
@@ -413,7 +425,21 @@ def main(argv=None):
     slate.add_argument("--wipe", action="store_true", help="preview moving the agents' scratch to the Recycle Bin")
     slate.add_argument("--apply", action="store_true", help="with --wipe: do it (a person types WIPE at a real terminal)")
     slate.add_argument("--json", action="store_true")
-    clean = sub.add_parser("clean", help="inventory temp and session stores and preview scratch retention")
+    clean = sub.add_parser(
+        "clean",
+        help="inventory temp and session stores, preview scratch retention, or clean an AI app profile",
+        description=(
+            "Clean Fieldkit scratch roots (--all | --keep-last AGE) or a specific AI app profile.\n\n"
+            "Per-app profile mode:\n"
+            "  fieldkit capture clean APP [preview|clean slate|targets|help] [AGE] [OPTIONS]\n"
+            "  fieldkit capture clean --list    list all 10 supported apps and aliases\n"
+            "  Apps: claude, kiro, gorilla-opencode, copilot, bob, qwen, gemini, opencode, antigravity, codex\n"
+            "  Short commands: fk claude preview 30s, fk kiro clean slate 30m, fk codex preview, fk antigravity-clean"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    clean.add_argument("--app", metavar="APP", help="clean one AI app profile (claude, kiro, gorilla-opencode, copilot, bob, qwen, gemini, opencode, antigravity, codex)")
+    clean.add_argument("--list", "--list-apps", action="store_true", help="list all supported AI app profiles and aliases")
     clean.add_argument("--apply", action="store_true", help="recycle eligible scratch while capture is off")
     clean.add_argument("--retire-sessions", action="store_true",
                        help="with --apply, also archive and recycle eligible closed native transcripts")

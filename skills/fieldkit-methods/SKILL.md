@@ -15,6 +15,11 @@ tool with a test. Every command below takes `--json`; text output ends with `NEX
 
 `fieldkit capture clean --keep-last 2w` reports per-user and system temp, native session-store file ages,
 and scratch eligible for Trash. Add `--apply` for scratch and `--retire-sessions` for native transcripts.
+For per-app profile cleanup (all 10 apps: `claude`, `kiro`, `gorilla-opencode`, `copilot`, `bob`, `qwen`,
+`gemini`, `opencode`, `antigravity`, `codex`), run `fieldkit capture clean APP preview 30s`,
+`fieldkit capture clean APP clean slate 30m`, `fieldkit capture clean APP targets`, or `--apply` / `--restore` /
+`--recycle` / `--purge` (all recycling goes to Trash, never permanent delete). Short aliases such as
+`fk claude preview 30s` and `fk codex clean slate` invoke the same engine (`fieldkit/capture/profiles.py` + `profiles.yaml`).
 Use `fieldkit capture start --project kernel --lesson "Debian kernel build" --workspace PATH --agents claude --keep-last 3d`
 to run the same eligibility checks before starting a lesson. With `--dry-run`, only metadata is inspected.
 A month is 30 elapsed days and `--all` admits every age to the same closure checks.

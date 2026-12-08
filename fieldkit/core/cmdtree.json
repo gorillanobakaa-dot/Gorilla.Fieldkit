@@ -729,10 +729,13 @@
      "c": [],
      "f": {
       "--all": 0,
+      "--app": 1,
       "--apply": 0,
       "--help": 0,
       "--json": 0,
       "--keep-last": 1,
+      "--list": 0,
+      "--list-apps": 0,
       "--older-than": 1,
       "--retire-sessions": 0,
       "-h": 0
