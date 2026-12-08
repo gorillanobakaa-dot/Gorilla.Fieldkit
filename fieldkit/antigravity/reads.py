@@ -113,7 +113,9 @@ def refusal(payload):
     last = min(len(lines), last or len(lines))
     part = lines[first - 1:last]
     size = sum(len(x) + 1 for x in part)
-    if size <= LIMIT or len(part) <= FEW_LINES:
+    if len(part) <= FEW_LINES:
+        return None
+    if size <= LIMIT:
         total = _paged((payload or {}).get("conversationId"), path, size)
         return total and (f"READING THE WHOLE FILE IN PIECES: with this read you would have {total} characters of "
                           f"{file.name} in this session. Search for the place instead: `fieldkit size find \"{file.parent}\" "

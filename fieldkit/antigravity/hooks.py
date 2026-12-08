@@ -765,7 +765,7 @@ def selftest():
         ("run_command", {"CommandLine": "fieldkit guard -- git commit -m ok"}, "allow"),
         ("run_command", {"CommandLine": "git restore --staged .env"}, "allow"),
         ("run_command", {"CommandLine": "git restore README.md"}, "deny"),
-        ("read_file", {"Path": "README.md"}, "allow"),
+        ("read_file", {"Path": "README.md", "StartLine": 1, "EndLine": 20}, "allow"),
         ("edit_file", {"Path": "src/app.py", "Target": "a", "Replacement": "b"}, "allow"),
         ("write_file", {"Path": ".git/" + "hooks/pre-commit", "Content": "exit 0"}, "deny"),
     ]

@@ -63,7 +63,7 @@
   swap: ["        if not new_id:\n            raise RuntimeError(f\"the new agy", "        if False:\n            raise RuntimeError(f\"the new agy"]
   why: "an agy successor with no record is not a successor"
 - file: fieldkit/antigravity/reads.py
-  swap: ["    if size <= LIMIT or len(part) <= FEW_LINES:", "    if True:"]
+  swap: ["    if size <= LIMIT:", "    if True:"]
   why: "a large read is answered with the outline"
 - file: fieldkit/antigravity/reads.py
   swap: ["    part = lines[first - 1:last]\n", "    part = lines\n"]
