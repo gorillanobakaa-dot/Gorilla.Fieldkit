@@ -159,8 +159,8 @@ def test_every_shipped_profile_passes_the_check(name):
     assert b.check(b._read(b.shipped()[name]))[1] == []
 
 
-def test_ten_profiles_ship():
-    assert len(b.shipped()) == 10
+def test_eight_profiles_ship():
+    assert len(b.shipped()) == 8
 
 
 @pytest.mark.parametrize("section,key,value,says", [
