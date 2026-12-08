@@ -279,6 +279,7 @@ _AG_CWD_RE = re.compile(r"Command Working Directory:\s*([^\r\n]+)")
 _AG_WS_RE = re.compile(r"Active Workspaces:\s*(?:\r?\n)-\s*([^\r\n]+)")
 _AG_MD_RE = re.compile(r'''(?:[A-Za-z]:\\[^\s`"'<>|]+?\.md|/[^\s`"'<>|]+?\.md)''')
 _AG_PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
+_AG_SAMPLE_PR = re.compile(r"github\.com/(?:o|example)/")          # addresses of tests and examples
 _AG_PUSHED_PR = re.compile(
     r'''\bpushed [0-9a-f]{7,40}\b[^"\\]{0,200}?\bto origin/[^"\\]{0,300}?'''
     r"(https://github\.com/[\w.-]+/[\w.-]+/pull/\d+)"
@@ -400,14 +401,17 @@ class Antigravity:
         pushed = set(acc.get("pushed_prs") or [])
         for raw_line in chunk[:end].splitlines():
             text = raw_line.decode("utf-8", "replace")
-            prs.update(_AG_PR_URL.findall(text))
-            pushed.update(_AG_PUSHED_PR.findall(text))
             try:
                 d = json.loads(text)
             except ValueError:
                 continue
             if not isinstance(d, dict):
                 continue
+            kind = str(d.get("type") or "").upper()
+            if kind not in ("USER_INPUT", "USER"):       # the first message is the handover: earlier sessions' pull requests
+                pushed.update(_AG_PUSHED_PR.findall(text))
+            if kind == "PLANNER_RESPONSE":               # its own replies and tool calls, not the files and logs it read
+                prs.update(u for u in _AG_PR_URL.findall(text) if not _AG_SAMPLE_PR.search(u))
             if not acc.get("cwd"):                       # in the decoded text: the raw line has \\n and \\\\ in it
                 said = str(d.get("text") or d.get("prompt") or d.get("content") or "")
                 mc = _AG_CWD_RE.search(said) or _AG_WS_RE.search(said)
@@ -452,7 +456,7 @@ class Antigravity:
         if where and acc.get("branch_cwd") != where:
             acc["branch"] = self._git_branch(where)
             acc["branch_cwd"] = where
-        acc["prs"] = sorted(prs)
+        acc["prs"] = sorted(prs | pushed)
         acc["pushed_prs"] = sorted(pushed)
         return {k: v for k, v in {**acc, "cwd": where}.items() if k not in ("branch_cwd", "edited", "seen") and v}
 

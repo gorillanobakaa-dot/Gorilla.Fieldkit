@@ -148,3 +148,12 @@
 - file: fieldkit/tokens/rotate.py
   swap: ["        row = {**row, \"cwd\": str(Path(cwd).resolve()), \"branch\": None}", "        pass"]
   why: "--cwd decides the folder of the handover"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    if before and ctx < before * low:", "    if False:"]
+  why: "a compaction in Antigravity is counted"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["            if kind == \"PLANNER_RESPONSE\":               #", "            if True:  #"]
+  why: "pull requests come from the session's own replies and calls"
+- file: fieldkit/tokens/rotate.py
+  swap: ["_honesty(log_file or p, done", "_honesty(p, done"]
+  why: "the claims are checked against the readable transcript"

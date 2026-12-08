@@ -781,7 +781,7 @@ def sweep_sessions(
     pr_state_fn=None,
     now: float | None = None,
 ) -> dict:
-    """Combine `ListConversations` + `rotate check` to classify idle >=300k ROTATE / stale / finished IDE sessions.
+    """Combine `ListConversations` + `rotate check` to classify idle ROTATE / stale / finished IDE sessions.
 
     Supports `--archive-done` (archives specified or actionable idle sessions), `--include-finished` + `--check-gh`
     (also classifies recent idle sessions >= `--idle-minutes` with 0 open GitHub PRs as `finished-idle`, fail-closed),

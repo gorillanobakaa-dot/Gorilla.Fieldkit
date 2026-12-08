@@ -221,6 +221,7 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
     if scope_plan and str(scope_plan) not in body:
         extra.append(f"Original Approved Plan (SHA-256 snapshot): {scope_plan}")
     from fieldkit.lifecycle import sessionmode as _sm
+    from fieldkit.tokens import rotate
     try:
         mode_rec = _sm.record(session_mode)
     except ValueError:
@@ -240,7 +241,8 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
         f"{mode_line} "
         "One command per tool call, never use ; or &&. Never discard or reset files. "
         "If a guard blocks a command, use the command it names. "
-        "Use `fieldkit size find` for all searches and bounded reads. At 300k tokens, commit cleanly and call "
+        "Use `fieldkit size find` for all searches and bounded reads. "
+        f"At {round(rotate.cfg_for_source('antigravity')['ctx_rotate'] / 1000)}k tokens, commit cleanly and call "
         "`antigravity_start_session` (or `fieldkit antigravity start-session`) to auto-rotate without asking the user."
     )
     full = body + ("\n\n" + "\n".join(extra) if extra else "")

@@ -6,6 +6,7 @@ import hashlib
 import http.server
 import json
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -241,21 +242,21 @@ def test_hooks_v2_249k_255k_305k_deny_terminate_and_stop(tmp_path):
     conv = "conv-hook-test"
     sfile = tmp_path / "ctx-state.json"
 
-    # 249k -> OK (allow, no PreInvocation inject)
-    tp = _make_transcript(home, conv, tokens=249_000)
+    # 349k -> OK (allow, no PreInvocation inject)
+    tp = _make_transcript(home, conv, tokens=349_000)
     payload_read = {"conversationId": conv, "transcriptPath": str(tp), "toolCall": {"name": "read_file", "args": {"Path": "src/a.py"}}}
     assert agy_hooks.pre_invocation(payload_read, state_file=sfile, home=home) == {}
     assert agy_hooks.midturn_context_gate(payload_read, state_file=sfile, home=home) is None
 
-    # 255k -> WARN once in PreInvocation/PostInvocation, tools still allowed
-    _make_transcript(home, conv, tokens=255_000)
+    # 355k -> WARN once in PreInvocation/PostInvocation, tools still allowed
+    _make_transcript(home, conv, tokens=355_000)
     w1 = agy_hooks.pre_invocation(payload_read, state_file=sfile, home=home)
     assert w1 and "ROTATE WARN" in w1["injectSteps"][0]["systemMessage"]["systemMessage"]
     assert agy_hooks.pre_invocation(payload_read, state_file=sfile, home=home) == {}  # once only
     assert agy_hooks.midturn_context_gate(payload_read, state_file=sfile, home=home) is None
 
-    # 305k -> PreToolUse DENY (never force_ask!) on read_file & edit_file; ALLOW on git commit & antigravity_start_session
-    _make_transcript(home, conv, tokens=305_000)
+    # 405k -> PreToolUse DENY (never force_ask!) on read_file & edit_file; ALLOW on git commit & antigravity_start_session
+    _make_transcript(home, conv, tokens=405_000)
     dec_read = agy_hooks.midturn_context_gate(payload_read, state_file=sfile, home=home)
     assert dec_read and dec_read[0] == "deny"
 
@@ -293,7 +294,9 @@ def test_hooks_v2_249k_255k_305k_deny_terminate_and_stop(tmp_path):
     assert "superseded" in post_msg.lower() and "#22 17:08 Successor Job" in post_msg and "conv-nex" in post_msg
     assert "Close tab" in post_msg and "[SUPERSEDED -> #22 17:08] [L15-WIN] #21 16:41 Old Sidebar Chat" in post_msg and "conv-hoo" in post_msg
     pre_res = agy_hooks.pre_invocation({"conversationId": conv, "transcriptPath": str(tp)}, state_file=sfile, home=home)
-    assert pre_res == post_res
+    assert pre_res == {"terminationBehavior": "terminate"}         # the retry of `/goal`: stopped, no second message
+    again = agy_hooks._superseded(conv, session_start.is_rotated(conv), sfile, now=time.time() + 3600)
+    assert again == post_res                                       # a person who comes back later is told again
     assert agy_hooks.stop_hook({"conversationId": conv, "transcriptPath": str(tp), "continuationActive": False}, home=home) == {}
 
 
@@ -317,7 +320,7 @@ def test_short_prefix_rotation_marker_and_stop_hook_loop_breaker(tmp_path):
     full_id = "ac9ef97a-f3d0-4f80-9497-f24f3d5cc4d9"
     short_id = "ac9ef97a"
     sfile = tmp_path / "ctx-state.json"
-    tp = _make_transcript(home, full_id, tokens=305_000, cwd=str(tmp_path))
+    tp = _make_transcript(home, full_id, tokens=405_000, cwd=str(tmp_path))
 
     # Stop hook at >=300k nudges at most once, then breaks loop if still unrotated
     payload = {"conversationId": full_id, "transcriptPath": str(tp), "continuationActive": False}
@@ -465,6 +468,54 @@ def test_handover_names_folder_branch_and_commit_from_the_edited_files(tmp_path)
     assert f"(branch feat/two, commit {other_head})" in named["brief"]
     with pytest.raises(ValueError):
         rotate.handover(str(tp), "Job", "Go on", done="Did A", cwd=str(tmp_path / "missing"))
+
+
+def test_prompt_and_hooks_read_the_rotate_line_from_one_place(monkeypatch):
+    assert agy_hooks._thresholds({}) == (350_000, 400_000)
+    assert "At 400k tokens" in session_start._build_goal_prompt("Do B1")
+    monkeypatch.setitem(rotate.SOURCE_DEFAULTS, "antigravity", {"ctx_warn": 500_000, "ctx_rotate": 600_000, "window": 1_000_000})
+    assert agy_hooks._thresholds({}) == (500_000, 600_000)
+    assert "At 600k tokens" in session_start._build_goal_prompt("Do B1")
+
+
+@pytest.mark.parametrize("contexts, count, at", [
+    ((200_000, 60_000, 70_000), 1, 200_000),                      # compacted
+    ((200_000, 9_000, 205_000), 0, 0),                            # one small side call
+    ((200_000, 150_000, 151_000), 0, 0),                          # a small fall
+    ((30_000, 9_000, 9_500), 0, 0),                               # too small to mean anything
+])
+def test_antigravity_compaction_is_recognized(tmp_path, contexts, count, at):
+    tp = _make_transcript(tmp_path / "home", "comp-0001-aaaa", tokens=contexts[0])
+    with tp.open("a", encoding="utf-8") as fh:
+        for n in contexts[1:]:
+            fh.write(json.dumps({"type": "PLANNER_RESPONSE", "model": "gemini-4-neon-medium", "input_tokens": n}) + "\n")
+    row = rotate.measure(sc.Antigravity(), tp)
+    assert (row["compactions"], row["compact_at"]) == (count, at)
+
+
+def test_antigravity_pull_requests_and_evidence_are_this_sessions(tmp_path, monkeypatch):
+    repo = "https://github.com/owner-x/repo-y/pull/"
+    tp = _make_transcript(tmp_path / "home", "prs-00001-aaaa", tokens=90_000, task=f"Done before: {repo}1")
+    with tp.open("a", encoding="utf-8") as fh:
+        for kind, text in (("GENERIC", f"an old log: {repo}2"), ("PLANNER_RESPONSE", f"I opened {repo}3"),
+                           ("PLANNER_RESPONSE", "a sample https://github.com/o/r/pull/10"),
+                           ("GENERIC", f"pushed abcdef123456 (new branch) to origin/feat (1 commit(s)); {repo}4 auto-merge on")):
+            fh.write(json.dumps({"type": kind, "content": text}) + "\n")
+    row = rotate.measure(sc.Antigravity(), tp)
+    assert row["prs"] == [repo + "3", repo + "4"] and row["pushed_prs"] == [repo + "4"]
+
+    import sqlite3
+    db = tp.parents[4] / "conversations" / "prs-00001-aaaa.db"
+    db.parent.mkdir()
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE gen_metadata (idx INTEGER, data BLOB)")
+    con.execute("CREATE TABLE steps (idx INTEGER, metadata BLOB)")
+    con.commit()
+    con.close()
+    seen = []
+    monkeypatch.setattr(rotate, "_honesty", lambda path, *_a: seen.append(Path(path)) or [])
+    rotate.handover(str(db), "Job", "Go on", done="Did A")
+    assert seen == [tp]                                           # the readable transcript, not the bytes of the database
 
 
 def test_handover_caps_cumulative_done_dedups_note_and_antigravity_lifecycle(tmp_path, monkeypatch):

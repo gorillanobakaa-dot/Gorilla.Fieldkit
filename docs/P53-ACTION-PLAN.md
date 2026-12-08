@@ -62,10 +62,10 @@ files and **no commit**. That work is saved in PR 915.
 | A1.5 | The lifecycle rules are not repeated in an Antigravity brief that already has them | DONE: PR 915 |
 | A1.6 | A successor reads only its current step of the plan, not the whole plan again | DONE: PR 915 |
 | A1.7 | Folder, branch and commit are in every handover; `rotate handover` accepts `--cwd` | DONE: PR 915. Antigravity transcripts were read as Claude Code ones |
-| A1.8 | Antigravity limits: warn at 350,000, rotate at 400,000 tokens, read from one place | TODO |
-| A1.9 | Compaction in Antigravity is recognized | TODO |
-| A1.10 | Pull request links and honesty checks look at the current session only | TODO |
-| A1.11 | A rotated Antigravity session that was running `/goal` does not repeat its message in a loop and use the processor | TODO: described as Bug 9 in the source plan |
+| A1.8 | Antigravity limits: warn at 350,000, rotate at 400,000 tokens, read from one place | DONE: PR 916 |
+| A1.9 | Compaction in Antigravity is recognized | DONE: PR 916. NOT verified live: none of the newest 60 sessions was ever compacted |
+| A1.10 | Pull request links and honesty checks look at the current session only | DONE: PR 916 |
+| A1.11 | A rotated Antigravity session that was running `/goal` does not repeat its message in a loop and use the processor | DONE: PR 916. The real session wrote the message 3,038 times. NOT verified live: the next rotation of a `/goal` session shows it |
 
 ### A2. Stop the wrong messages
 
