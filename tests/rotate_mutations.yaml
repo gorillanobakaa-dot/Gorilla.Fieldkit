@@ -161,7 +161,7 @@
   swap: ["    return found[0] if len(found) == 1 else None", "    return found[0] if found else None"]
   why: "a caller that cannot be told apart hears nothing about rotation"
 - file: fieldkit/tokens/rotate.py
-  swap: ["            rotate_stop.repair_mark(p.stem, r[\"level\"])", "            pass"]
+  swap: ["            rotate_stop.repair_mark(p.stem, r[\"level\"], surface(r)[\"how\"])", "            pass"]
   why: "rotate check --session repairs a damaged mark"
 - file: fieldkit/tokens/rotate_stop.py
   swap: ["        if m.get(\"how\") == \"window\": ", "        if False: "]
