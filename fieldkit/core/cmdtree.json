@@ -6626,14 +6626,44 @@
      "open": false,
      "v": {}
     },
+    "download": {
+     "c": [],
+     "f": {
+      "--allow-private": 0,
+      "--help": 0,
+      "--json": 0,
+      "--max-bytes": 1,
+      "--output": 1,
+      "--timeout": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "fetch": {
      "c": [],
      "f": {
+      "--allow-private": 0,
       "--browser": 1,
       "--engine": 1,
       "--help": 0,
+      "--js": 1,
       "--json": 0,
+      "--links": 0,
+      "--max-tokens": 1,
+      "--third-party": 0,
       "--timeout": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "more": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "--max-tokens": 1,
       "-h": 0
      },
      "open": false,

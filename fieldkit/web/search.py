@@ -5,16 +5,13 @@ Where Gorilla.Web is installed it is asked first (`gorilla-web search`): the eng
 Nothing here gets around a refusal.
 """
 import json
-import os
 import re
-import shutil
 import subprocess
 import urllib.request
-from pathlib import Path
 from urllib.parse import quote_plus, urlsplit
 
 from .. import proc as fkproc
-from . import browser, htmltext
+from . import browser, gorilla, htmltext
 
 ENGINES = [  # (name, URL with %s, the engine's own domain)
     ("brave", "https://search.brave.com/search?q=%s", "brave.com"),
@@ -58,9 +55,7 @@ def _http_html(url, timeout):
 
 def installed():
     """The Gorilla.Web program of this computer, or None."""
-    local = os.environ.get("LOCALAPPDATA")
-    usual = Path(local) / "Programs" / "Gorilla.Web" / "gorilla-web.exe" if local else Path.home() / ".local/bin/gorilla-web"
-    return shutil.which("gorilla-web") or (str(usual) if usual.is_file() else None)
+    return gorilla.installed()
 
 
 def gorilla_web(program, query, n, timeout, run=fkproc.run):

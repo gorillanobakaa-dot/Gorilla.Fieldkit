@@ -143,8 +143,9 @@ convert, OCR, probe a video, each through `gorilla-opencode -p` in a fresh folde
 model. The judge reads the disk (a model's "done" is never believed); a missing program is SKIP. Same jobs on Windows
 and Linux (HARNESS-PLAN P5); rows land in state/accept/results.jsonl.
 
-More tools by job: `fieldkit web browsers` (card web-browsers: every installed browser), `fieldkit web fetch URL` (card web-fetch: a page as text),
-`fieldkit web search WORDS` (card web-search: the Gorilla OpenCode engines), `fieldkit web doctor` (card web-doctor: which browsers cannot be driven
+More tools by job: `fieldkit web browsers` (card web-browsers: every installed browser), `fieldkit web fetch URL` (card web-fetch: a page as text, using Gorilla.Web or an installed browser when HTTP is blocked),
+`fieldkit web more CURSOR` (card web-more: next slice of a saved Gorilla.Web page or search), `fieldkit web download URL --output FILE` (card web-download: download a file via Gorilla.Web and print its SHA-256),
+`fieldkit web search WORDS` (card web-search: Gorilla.Web or the Gorilla OpenCode engines), `fieldkit web doctor` (card web-doctor: which browsers cannot be driven
 and the fix), `fieldkit network` / `fieldkit show` / `fieldkit diagnose` / `fieldkit connect` (cards network, network-show, network-diagnose, network-connect: unified cross-platform Wi-Fi, routing, router, and 100% offline connection diagnostics; see skill fieldkit-network), `fieldkit app NAME` (find and start a program), `fieldkit observe` (open files, ports, processes),
 `fieldkit rules` (the core rules as data, linted), `fieldkit review` (the owner's one review of parked ideas and
 inbox items), `fieldkit onestart` (card onestart: every owner-only action a job may need, checked and asked once before the job starts), `fieldkit cmd check TEXT|--file F` (card cmd: before you give anyone a command, a sudoers line or a brief, check that every fieldkit verb exists; exit 3 names the closest real command).

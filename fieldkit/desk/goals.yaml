@@ -26,6 +26,8 @@ goals:
   "command:ship prune": [delete old branches on github]
   web-search: [search the internet, look something up online, caut pe internet]
   web-fetch: [read a web page, save the text of a page, citesc o pagina web]
+  web-more: [read the rest of a web page, next page cursor gorilla-web, citesc continuarea paginii web]
+  web-download: [download a file from a url, save a file from the web with sha256, descarc un fisier de pe internet]
   power-investigate: [why did my computer shut down, computer restarted by itself, calculatorul s-a inchis singur]
   laptop-sound: [the sound is too low, no sound, sunetul e prea incet, I cannot hear anything, the sound does not work, the speakers are silent, there is no sound, sound audio speakers hear silent mute computer laptop pc notebook]
   fieldkit-backup: [make a backup, copie de siguranta]
@@ -92,6 +94,8 @@ does:
   fieldkit-backup: "Makes a backup of the Fieldkit folder and checks that it is complete. It does not copy your other files."
   web-search: "Searches the internet and shows a short list of pages."
   web-fetch: "Shows the text of a web page, without the rest of the page."
+  web-more: "Shows the next part of a long web page saved by Gorilla.Web."
+  web-download: "Downloads a file from a web address and checks its SHA-256."
   web-browsers: "Lists the web browsers on this computer and their versions."
   image-ocr: "Reads the words in a picture and gives them to you as text."
   videokit: "Cuts and repairs videos made with a phone."
@@ -115,7 +119,7 @@ topics:
   Files and documents: [gorilla-size-find, gorilla-size, gorilla-size-recycle, gorilla-size-dupes, office-read,
     office-convert, office-deliver, fieldkit-backup]
   My computer: [hog, thermal-monitor, power-investigate, wifi-doctor, laptop-sound, gorilla-size-free, update-check]
-  Search the web: [web-search, web-fetch, web-browsers]
+  Search the web: [web-search, web-fetch, web-more, web-download, web-browsers]
   Pictures, sound and video: [image-ocr, videokit, fieldkit-icons]
   AI models on this computer: [models-menu, lmstudio-log, models-bench, models-preset, models-tune]
   Build, fix and publish software: [triage, ship, privacy-scan, release-verify]

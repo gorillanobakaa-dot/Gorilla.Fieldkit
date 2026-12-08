@@ -90,6 +90,12 @@ projects:
     builds: {lang: rust, outputs: [hub .deb, Arch .pkg.tar.zst, static linux tarball, windows zip]}
     scripts: [packaging/build-deb.sh, packaging/build-arch.sh, packaging/build-linux-static.sh,
               packaging/build-linux-tarball.py, packaging/build-windows-zip.py]
+  Gorilla.Web:
+    recipe: gorilla-web
+    seen: recipe
+    path: Documents/Scripts/Gorilla.Web
+    builds: {lang: rust, outputs: [gorilla-web, gorilla-web-window, SHA256SUMS]}
+    scripts: [emerge/gorilla-web.yaml, .github/workflows/ci.yml]
   black-gorilla-theme:
     recipe: black-gorilla-theme
     seen: vaio
