@@ -566,7 +566,7 @@ def test_check_skips_a_session_the_desktop_app_archived(tmp_path, monkeypatch):
     assert [r["session"] for r in rows] == ["live"]
     monkeypatch.setattr(rotate, "archived_ids", lambda: {"archived-zero"})
     monkeypatch.setattr(sc, "adapters_for", lambda source: ad)
-    assert rotate.preflight_check() == ("ok", "rotate: no session over the WARN line")
+    assert [r["session"] for r in rotate.check(hours=1)] == ["live"]
     assert rotate.check(session="archived-zero", adapters=ad, cfg=CFG)[0]["level"] == "ROTATE"   # asked by name, still judged
 
 
@@ -699,6 +699,25 @@ def test_stop_measures_a_session_that_has_no_mark_yet(tmp_path, monkeypatch):
     odd = tmp_path / "odd.jsonl"
     odd.write_text('{"other": "format"}\n' * 20_000, encoding="utf-8")
     assert "unknown state" in rotate.stop_refusal(pre(str(odd), "Bash", command="make"))
+
+
+def test_a_damaged_mark_is_repaired_by_the_command_the_refusal_names(tmp_path, monkeypatch):
+    p = monster(tmp_path, read=10_000, name="hurt-0001")
+    mark = tmp_path / "rot" / "said" / "hurt-0001.json"
+    ad = [sc.ClaudeCode(tmp_path / "projects")]
+    monkeypatch.setattr(sc, "adapters_for", lambda source: ad)
+    for damage in ("", '{"level": "O', "[]", '{"t": 1}'):
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        mark.write_text(damage, encoding="utf-8")
+        text = rotate.stop_refusal(pre(str(p), "Bash", command="make"))
+        assert "fieldkit rotate check --session hurt-0001`" in text
+        assert rotate.main(["check", "--session", "hurt-0001"]) == 0
+        assert rotate.stop_refusal(pre(str(p), "Bash", command="make")) is None, damage
+    kept = {"level": "WARN", "t": 5, "owner": True}
+    rotate.rotate_stop.write_mark(mark, kept)
+    rotate.main(["check", "--session", "hurt-0001"])
+    assert json.loads(mark.read_text(encoding="utf-8")) == kept            # a good mark is the prompt hook's
+    assert [f.name for f in mark.parent.iterdir()] == [mark.name]          # no temporary file is left
 
 
 def test_stop_fails_closed_without_a_mark_and_blocks_every_tool_at_rotate(tmp_path, monkeypatch):

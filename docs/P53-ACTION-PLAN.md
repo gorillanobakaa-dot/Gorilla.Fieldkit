@@ -72,10 +72,10 @@ files and **no commit**. That work is saved in PR 915.
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| A2.1 | `rotate.preflight_check()` reports only the calling session; caller unknown: it says nothing about rotation | one caller OK, another session ROTATE: the other is not in the output | TODO |
-| A2.2 | An unreadable rotate mark: the refusal names this session (`rotate check --session ID`), and that command writes the mark. Marks are written to a temporary file and renamed | a damaged mark is repaired by the one command shown | TODO |
-| A2.3 | `start_text()` uses the real name `gorilla-opencode`. Today it falls back to "start a fresh `claude`" | no adapter except Claude Code gets `claude` | TODO |
-| A2.4 | A locked `agy` session names the terminal window, not "the left sidebar", when the successor is a terminal. Also check that `agy` in a terminal does not open its successor in the IDE | one test for each place | TODO |
+| A2.1 | `rotate.preflight_check()` reports only the calling session; caller unknown: it says nothing about rotation | one caller OK, another session ROTATE: the other is not in the output | DONE: PR 918 |
+| A2.2 | An unreadable rotate mark: the refusal names this session (`rotate check --session ID`), and that command writes the mark. Marks are written to a temporary file and renamed | a damaged mark is repaired by the one command shown | DONE: PR 918 |
+| A2.3 | `start_text()` uses the real name `gorilla-opencode`. Today it falls back to "start a fresh `claude`" | no adapter except Claude Code gets `claude` | DONE: PR 918 |
+| A2.4 | A locked `agy` session names the terminal window, not "the left sidebar", when the successor is a terminal. Also check that `agy` in a terminal does not open its successor in the IDE | one test for each place | DONE: PR 918. NOT verified live with a real `agy` rotation |
 
 ### A3. Read the right Gorilla OpenCode data
 

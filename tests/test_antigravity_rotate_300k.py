@@ -470,6 +470,35 @@ def test_handover_names_folder_branch_and_commit_from_the_edited_files(tmp_path)
         rotate.handover(str(tp), "Job", "Go on", done="Did A", cwd=str(tmp_path / "missing"))
 
 
+def test_a_rotated_session_is_told_where_its_successor_really_is():
+    cli = agy_hooks._rotated_terminate_response({"surface": "cli", "successor": "agy-cli-7", "title": "T", "where": "window agy: T"})
+    text = cli["injectSteps"][0]["errorMessage"]["userMessage"]
+    assert "in the terminal window agy: T" in text and "sidebar" not in text
+    ide = agy_hooks._rotated_terminate_response({"surface": "ide", "successor": "conv-7", "title": "T", "where": "IDE conversation T"})
+    assert "in the left sidebar" in ide["injectSteps"][0]["errorMessage"]["userMessage"]
+
+
+@pytest.mark.parametrize("product, surface", [("antigravity-cli", "cli"), ("antigravity", "ide")])
+def test_a_terminal_session_gets_a_terminal_successor(tmp_path, product, surface):
+    old = "term-0001-aaaa-bbbb"
+    (tmp_path / "home" / ".gemini" / product / "brain" / old).mkdir(parents=True)
+
+    class FakeProc:
+        pid, returncode = 4321, None
+
+        def poll(self):
+            return None
+
+    ls = _MockLS(new_id="conv-ide-1")
+    try:
+        res = session_start.start_session(
+            "Job", session_id=old, done="Did A", next_="Do B", project_id=str(tmp_path), popen=lambda argv, **kw: FakeProc(),
+            grace=0.0, env={"ANTIGRAVITY_LS_ADDRESS": ls.address, "ANTIGRAVITY_CSRF_TOKEN": "tok"})
+    finally:
+        ls.close()
+    assert res["surface"] == surface
+
+
 def test_prompt_and_hooks_read_the_rotate_line_from_one_place(monkeypatch):
     assert agy_hooks._thresholds({}) == (350_000, 400_000)
     assert "At 400k tokens" in session_start._build_goal_prompt("Do B1")

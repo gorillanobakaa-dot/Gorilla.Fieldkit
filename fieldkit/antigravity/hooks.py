@@ -130,6 +130,7 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
     ctx = context_tokens(conv, (payload or {}).get("transcriptPath"), home=home)
     if ctx < warn_lim:
         return None
+    in_terminal = "antigravity-cli" in str((payload or {}).get("transcriptPath") or "").lower()
     ctx_k = round(ctx / 1000)
     warn_k = round(warn_lim / 1000)
     rot_k = round(rot_lim / 1000)
@@ -151,8 +152,8 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
         f"ROTATE LIMIT REACHED ({ctx_k}k >= {rot_k}k tokens). DO NOT ask the user any question and DO NOT start new work here. "
         "Immediately: 1) commit or leave clean state on your worktree branch (`git status` / `git add` / `git commit`), "
         "2) call `antigravity_start_session` (or `python -m fieldkit antigravity start-session --title ... --done ... "
-        "--next ... --not-verified ... --plan-file ... --job-id ...`) to spawn the visible Economy-mode successor in the "
-        "left sidebar, 3) output one concise handover confirmation line naming BOTH the chat sidebar title to close "
+        "--next ... --not-verified ... --plan-file ... --job-id ...`) to spawn the visible Economy-mode successor in "
+        f"{'a new terminal window' if in_terminal else 'the left sidebar'}, 3) output one concise handover confirmation line naming BOTH the chat sidebar title to close "
         "(plus short ID) and the new successor chat sidebar title (plus short ID), and stop."
     )
     reason = (
@@ -237,11 +238,16 @@ def _rotated_terminate_response(rot: dict) -> dict:
     else:
         close_part = ""
     when = f" ({at})" if at else ""
-    where_note = f" ({where})" if where and title not in where else ""
+    if (rot or {}).get("surface") == "cli":
+        place = f"in the terminal {where}" if where else "in a terminal window"
+        where_note = ""
+    else:
+        place = "in the left sidebar"
+        where_note = f" ({where})" if where and title not in where else ""
     msg = (
         f"Session superseded / rotated{when}. "
         f"{close_part}"
-        f"Work continues in {target}{where_note} in the left sidebar. "
+        f"Work continues in {target}{where_note} {place}. "
         "Open that session to continue — this old session is locked to avoid extra token spend."
     )
     return {

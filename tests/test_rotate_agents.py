@@ -335,7 +335,29 @@ def test_agents_status_measured_and_triggered(tmp_path, monkeypatch):
     assert all(st[a]["measured"] for a in ("claude-code", "antigravity", "codex", "gorilla-opencode", "generic"))
 
 
-def test_preflight_check_names_the_worst_session(tmp_path, monkeypatch):
+def test_preflight_check_tells_a_session_only_about_itself(tmp_path, monkeypatch):
+    other = [x for x in fixture_lines() if x["type"] in ("session_meta", "turn_context")]
+    other.append({"timestamp": "2026-09-26T12:10:00Z", "type": "token_usage_record",
+                  "payload": {"response_id": "r1", "usage": {"input_tokens": 400_000, "cached_input_tokens": 0,
+                                                             "output_tokens": 10}}})
+    root, _ = codex_home(tmp_path, lines=other)
+    mine = tmp_path / "projects" / "p" / "mine-0001.jsonl"
+    mine.parent.mkdir(parents=True)
+    mine.write_text(json.dumps({"type": "assistant", "timestamp": "2026-09-26T12:10:00Z", "message": {
+        "id": "a", "model": "claude-sonnet-5", "usage": {"input_tokens": 10, "output_tokens": 5}}}) + "\n", encoding="utf-8")
+    monkeypatch.setattr(sc, "adapters_for", lambda s: [sc.Codex(root), sc.ClaudeCode(tmp_path / "projects")])
+    assert any(r["level"] == "ROTATE" for r in rotate.check(hours=24 * 365 * 50))          # the other session is over the line
+    st, line = rotate.preflight_check(env={"CLAUDE_CODE_SESSION_ID": "mine-0001"})
+    assert st == "ok" and "codex" not in line and "01a0dd9e" not in line
+    assert rotate.preflight_check(env={}) == ("ok", "")                                    # unknown caller: nothing
+    assert rotate.preflight_check(env={"CLAUDE_CODE_SESSION_ID": "a", "CODEX_THREAD_ID": "b"}) == ("ok", "")
+    assert rotate.preflight_check(env={"CLAUDE_CODE_SESSION_ID": "never-seen"}) == ("ok", "")
+
+
+def test_preflight_check_names_the_callers_own_level(tmp_path, monkeypatch):
+    monkeypatch.setenv("CODEX_THREAD_ID", "01a0dd9e")
+    for k in ("CLAUDE_CODE_SESSION_ID", "ANTIGRAVITY_CONVERSATION_ID"):
+        monkeypatch.delenv(k, raising=False)
     rows = [x for x in fixture_lines() if x["type"] in ("session_meta", "turn_context")]
     rows.append({"timestamp": "2026-09-26T12:10:00Z", "type": "token_usage_record",
                  "payload": {"response_id": "r1", "usage": {"input_tokens": 400_000, "cached_input_tokens": 0,
@@ -374,5 +396,11 @@ def test_start_text_names_each_agents_own_successor():
     assert "antigravity_start_session" in ag and "start_session" not in ag.replace("antigravity_start_session", "")
     assert "`codex`" in rt.start_text({"source": "codex", "cwd": "X"})
     assert "`opencode`" in rt.start_text({"source": "opencode"})
+    assert "`gorilla-opencode`" in rt.start_text({"source": "gorilla-opencode"})
+    for name in [*sc.ADAPTERS, "an-unknown-one"]:
+        assert ("`claude`" in rt.start_text({"source": name})) == (name == "claude-code"), name
+    assert "left sidebar" in ag
+    cli = rt.start_text({"source": "antigravity", "entrypoint": "antigravity-cli"})
+    assert "terminal window" in cli and "sidebar" not in cli
     assert "`claude`" in rt.start_text({"source": "claude"})
     assert "archive_session" in rt.start_text({"source": "claude", "entrypoint": "claude-desktop"}, owner=True)
