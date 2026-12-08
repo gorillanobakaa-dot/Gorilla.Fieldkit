@@ -37,7 +37,6 @@ aliases:
 
   # AI profile cleaners (unified with clean slate; 10 apps)
   claude:               {run: "capture clean claude", does: "preview, list targets, or clean slate Claude Code and Claude Desktop"}
-  claud:                {run: "capture clean claude", does: "preview, list targets, or clean slate Claude Code and Claude Desktop"}
   claude-code:          {run: "capture clean claude", does: "preview, list targets, or clean slate Claude Code and Claude Desktop"}
   claude-desktop:       {run: "capture clean claude", does: "preview, list targets, or clean slate Claude Code and Claude Desktop"}
   clean-claude:         {run: "capture clean claude clean slate", does: "preview and confirm sending eligible Claude data to Trash"}
