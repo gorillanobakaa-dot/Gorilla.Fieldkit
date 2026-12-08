@@ -672,7 +672,7 @@ def start_session(
             try:
                 ho = rotate.handover(
                     target, numbered, next_, done=done, not_verified=not_verified or "-",
-                    now=now, job_id=job_id, plan_file=plan_file,
+                    now=now, job_id=job_id, plan_file=plan_file, cwd=cwd,
                 )
             except FileNotFoundError:
                 ho = None

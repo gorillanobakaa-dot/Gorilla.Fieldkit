@@ -434,6 +434,39 @@ def test_rotate_check_newest_skips_rotated_and_uses_wal_and_transcript_mtime(tmp
     assert [r["session"] for r in rotate.check(hours=1, adapters=ad, newest=True)] == [other_id]
 
 
+def test_handover_names_folder_branch_and_commit_from_the_edited_files(tmp_path):
+    import subprocess
+
+    def repo(name, branch):
+        d = tmp_path / name
+        d.mkdir()
+        (d / "a.py").write_text("x = 1\n", encoding="utf-8")
+        for args in (["init", "-q", "-b", branch], ["add", "a.py"],
+                     ["-c", "user.name=t", "-c", "user.email=t", "commit", "-q", "-m", "x"]):
+            subprocess.run(["git", "-C", str(d), *args], check=True, capture_output=True)
+        head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], check=True, capture_output=True, text=True)
+        return d, head.stdout.strip()
+
+    work, head = repo("work", "feat/one")
+    other, other_head = repo("other", "feat/two")
+    tp = _make_transcript(tmp_path / "home", "edit-0001-aaaa", tokens=90_000)
+    with tp.open("a", encoding="utf-8") as fh:                   # the shape of a real transcript: no folder, only paths
+        for tool, target in (("edit_file", work / "a.py"), ("read_file", other / "a.py")):
+            fh.write(json.dumps({"type": "PLANNER_RESPONSE", "tool_calls": [{"name": tool, "args": {"Path": json.dumps(str(target))}}]}) + "\n")
+
+    adapter, _p = sc.resolve(str(tp), sc.adapters_for("all"))
+    assert adapter.facts(tp, {})["task"] == "/goal Implement feature X"
+    assert adapter.name == "antigravity"                          # Claude Code claims every .jsonl: it is asked last
+    ho = rotate.handover(str(tp), "Job", "Go on", done="Did A")
+    assert f"Working folder: {work} (branch feat/one, commit {head})" in ho["brief"]
+    assert ho["commit"] == head and f"- commit: {head}" in Path(ho["note"]).read_text(encoding="utf-8")
+
+    named = rotate.handover(str(tp), "Job", "Go on", done="Did A", cwd=str(other))
+    assert f"(branch feat/two, commit {other_head})" in named["brief"]
+    with pytest.raises(ValueError):
+        rotate.handover(str(tp), "Job", "Go on", done="Did A", cwd=str(tmp_path / "missing"))
+
+
 def test_handover_caps_cumulative_done_dedups_note_and_antigravity_lifecycle(tmp_path, monkeypatch):
     from fieldkit.lifecycle import protocol
     home = tmp_path / "home"

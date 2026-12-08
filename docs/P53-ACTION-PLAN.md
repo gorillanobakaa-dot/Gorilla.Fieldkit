@@ -61,7 +61,7 @@ files and **no commit**. That work is saved in PR 915.
 | A1.4 | The handover stops growing: earlier work is capped, and the brief is not stored twice | DONE: PR 915 |
 | A1.5 | The lifecycle rules are not repeated in an Antigravity brief that already has them | DONE: PR 915 |
 | A1.6 | A successor reads only its current step of the plan, not the whole plan again | DONE: PR 915 |
-| A1.7 | Folder, branch and commit are in every handover; `rotate handover` accepts `--cwd` | TODO |
+| A1.7 | Folder, branch and commit are in every handover; `rotate handover` accepts `--cwd` | DONE: PR 915. Antigravity transcripts were read as Claude Code ones |
 | A1.8 | Antigravity limits: warn at 350,000, rotate at 400,000 tokens, read from one place | TODO |
 | A1.9 | Compaction in Antigravity is recognized | TODO |
 | A1.10 | Pull request links and honesty checks look at the current session only | TODO |

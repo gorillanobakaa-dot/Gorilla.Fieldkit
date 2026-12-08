@@ -139,3 +139,12 @@
 - file: fieldkit/tokens/rotate.py
   swap: [" and _has_lifecycle_rule(RULE_FILES[\"antigravity\"]):", ":"]
   why: "a brief drops the lifecycle rules only when the standing instructions carry them"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["key=lambda a: a.name == \"claude-code\"", "key=lambda a: 0"]
+  why: "an Antigravity transcript is not read as a Claude Code one"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["(_repo_root(acc[\"edited\"]) if acc.get(\"edited\") else None) or", "None or"]
+  why: "the handover names the checkout the session edits"
+- file: fieldkit/tokens/rotate.py
+  swap: ["        row = {**row, \"cwd\": str(Path(cwd).resolve()), \"branch\": None}", "        pass"]
+  why: "--cwd decides the folder of the handover"

@@ -709,6 +709,17 @@ def _cell(s):
     return " ".join(str(s or "-").split()).replace("|", "/")
 
 
+def _worktree_branch(folder):
+    """-> the branch checked out in the folder now, or None (no checkout, or a detached HEAD)."""
+    if not Path(folder).is_dir():
+        return None
+    try:
+        r = fkproc.run(["git", "-C", folder, "symbolic-ref", "--short", "-q", "HEAD"], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() or None if r.returncode == 0 else None
+
+
 def _worktree_head(folder):
     if not Path(folder).is_dir():
         return None
@@ -722,7 +733,7 @@ def _worktree_head(folder):
 
 
 def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=None, *, job_id=None, plan_file=None,
-             ci_runs=()):
+             ci_runs=(), cwd=None):
     """Write the note + the dated PLAN.md section. -> {note, plan, plan_written, brief, row, report}. P24: no rotation
     without a report: an empty Done or Next is refused (ValueError), and the four-part sitrep (started from, done so
     far, doing now, left to do) goes to Zero over the net before the successor starts ("report": what was sent)."""
@@ -744,6 +755,10 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     if a is None:
         raise FileNotFoundError(str(transcript))
     row = judged(measure(a, p), cfg)
+    if cwd:                                            # the session names its own folder (a sibling repository, a worktree)
+        if not Path(cwd).is_dir():
+            raise ValueError(f"--cwd is not a folder: {cwd}")
+        row = {**row, "cwd": str(Path(cwd).resolve()), "branch": None}
     coord = coordination_dir()
     coord.mkdir(parents=True, exist_ok=True)
     if not job_id and not plan_file:
@@ -784,7 +799,8 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     key = f"{sid}-{uuid.uuid4().hex[:12]}" if job_id else sid
     note = coord / f"rotate-{time.strftime('%Y-%m-%d-%H%M', time.localtime(now))}-{key}.md"
     where = row.get("cwd") or "?"
-    branch = row.get("branch") or "?"
+    branch = _worktree_branch(where) or row.get("branch") or "?"
+    head = _worktree_head(where)
     work = {}
     if plan_bytes is not None:
         digest = hashlib.sha256(plan_bytes).hexdigest()
@@ -795,12 +811,12 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         elif snapshot.read_bytes() != plan_bytes:
             raise ValueError("the saved work plan does not match its recorded digest")
         work = {"job_id": job_id, "scope_plan": str(snapshot), "plan_sha256": digest, "ci_runs": list(ci_runs),
-                "cwd": where, "branch": branch, "commit": _worktree_head(where), "title": title,
+                "cwd": where, "branch": branch, "commit": head, "title": title,
                 "launch_brief": str(state_dir() / "briefs" / note.name)}
     brief = (f"You are continuing \"{title}\" from session {sid}, rotated by fieldkit rotate ({row['level']}: "
              f"{'; '.join(row['why']) or 'by hand'}). Do NOT start over. "
              f"Full handover metadata is archived at {note} (open only if you need the audit trail).\n"
-             f"Working folder: {where} (branch {branch}).\n"
+             f"Working folder: {where} (branch {branch}, commit {head or 'unknown'}).\n"
              f"Done: {done or '-'}\nNext: {next_}\nNOT verified: {not_verified or '-'}\n"
              f"SESSION TITLE: {title} (title yourself exactly this; it starts with the machine's tag)\n")
     prior_done = _cumulative_done(job_id) if job_id else []
@@ -876,6 +892,7 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         f"- transcript: {row['path']}\n- verdict: {row['level']} - {'; '.join(row['why']) or '-'}\n"
         f"- measured: {row['calls']} calls, ${row['usd']:.2f}, last call sent {round(row['context_last'] / 1000)}k "
         f"tokens (peak {round(row['context_peak'] / 1000)}k)\n- working folder: {where}\n- branch: {branch}\n"
+        f"- commit: {head or 'unknown'}\n"
         f"- PRs it mentioned: {', '.join(row['prs']) or 'none'}\n"
         f"- launch_brief: {launch_brief}\n"
         f"- honesty: {len(honest)} finding(s)"
@@ -1436,6 +1453,7 @@ def main(argv=None):
     h.add_argument("--not-verified", default="")
     h.add_argument("--job-id", help="stable work ID carried into the successor")
     h.add_argument("--plan-file", help="complete Markdown plan and current scope for that work ID")
+    h.add_argument("--cwd", help="the folder the work is in, when the session's own record does not say")
     h.add_argument("--ci-run", action="append", type=int, default=[], help="outstanding GitHub Actions run ID")
     h.add_argument("--json", action="store_true")
     take = sub.add_parser("takeover", help="look up a work ID or acknowledge its latest scoped handoff")
@@ -1476,7 +1494,7 @@ def main(argv=None):
     if a.cmd == "handover":
         try:
             r = handover(a.transcript or a.session, a.title, a.next_, a.done, a.not_verified,
-                         job_id=a.job_id, plan_file=a.plan_file, ci_runs=a.ci_run)
+                         job_id=a.job_id, plan_file=a.plan_file, ci_runs=a.ci_run, cwd=a.cwd)
         except FileNotFoundError as e:
             print(f"rotate: not found: {e}", file=sys.stderr)
             return 3

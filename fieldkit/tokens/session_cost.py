@@ -285,6 +285,17 @@ _AG_PUSHED_PR = re.compile(
 )
 
 
+_AG_EDITS = {"edit_file", "write_file", "write_to_file", "replace_file_content", "multi_replace_file_content", "create_file"}
+
+
+def _repo_root(path):
+    """-> the checkout (the folder with .git) that holds an absolute path, or None. Reads no git, starts no process."""
+    p = Path(path)
+    if not p.is_absolute():
+        return None
+    return next((str(d) for d in p.parents if (d / ".git").exists()), None)
+
+
 class Antigravity:
     name = "antigravity"
 
@@ -391,20 +402,27 @@ class Antigravity:
             text = raw_line.decode("utf-8", "replace")
             prs.update(_AG_PR_URL.findall(text))
             pushed.update(_AG_PUSHED_PR.findall(text))
-            if not acc.get("cwd"):
-                mc = _AG_CWD_RE.search(text) or _AG_WS_RE.search(text)
-                if mc:
-                    acc["cwd"] = mc.group(1).strip().strip("`\"'")
-            if not acc.get("task") and "<USER_REQUEST>" in text:
-                mu = _AG_USER_REQ.search(text)
-                if mu:
-                    acc["task"] = mu.group(1).strip()[:16_000]
             try:
                 d = json.loads(text)
             except ValueError:
                 continue
             if not isinstance(d, dict):
                 continue
+            if not acc.get("cwd"):                       # in the decoded text: the raw line has \\n and \\\\ in it
+                said = str(d.get("text") or d.get("prompt") or d.get("content") or "")
+                mc = _AG_CWD_RE.search(said) or _AG_WS_RE.search(said)
+                if mc:
+                    acc["cwd"] = mc.group(1).strip().strip("`\"'")
+            for call in d.get("tool_calls") or []:       # the app records no folder: the files it changes say where it works
+                args = (call.get("args") if isinstance(call, dict) else None) or {}
+                target = args.get("Path") or args.get("TargetFile") if isinstance(args, dict) else None
+                if isinstance(target, str) and target.startswith('"'):      # each argument is JSON text again
+                    try:
+                        target = json.loads(target)
+                    except ValueError:
+                        target = None
+                if isinstance(target, str) and "coordination" not in Path(target).parts:
+                    acc["edited" if call.get("name") in _AG_EDITS else "seen"] = target
             if not acc.get("task"):
                 t_raw = d.get("text") or d.get("prompt") or d.get("content") or ""
                 if isinstance(t_raw, str) and "<USER_REQUEST>" in t_raw:
@@ -429,12 +447,14 @@ class Antigravity:
                 if Path(cand).is_file():
                     acc["plan_candidate"] = cand
                     break
-        if acc.get("cwd") and acc.get("branch_cwd") != acc["cwd"]:
-            acc["branch"] = self._git_branch(acc["cwd"])
-            acc["branch_cwd"] = acc["cwd"]
+        where = (_repo_root(acc["edited"]) if acc.get("edited") else None) or acc.get("cwd") or (
+            _repo_root(acc["seen"]) if acc.get("seen") else None)
+        if where and acc.get("branch_cwd") != where:
+            acc["branch"] = self._git_branch(where)
+            acc["branch_cwd"] = where
         acc["prs"] = sorted(prs)
         acc["pushed_prs"] = sorted(pushed)
-        return {k: v for k, v in acc.items() if k != "branch_cwd" and v}
+        return {k: v for k, v in {**acc, "cwd": where}.items() if k not in ("branch_cwd", "edited", "seen") and v}
 
     def title(self, path):
         f = self.facts(path, {})
@@ -883,7 +903,7 @@ def resolve(arg, adapters):
     """A path, or a session id (or its first characters) under any adapter's folder."""
     p = Path(arg)
     if p.is_file():
-        for a in adapters_for("all"):
+        for a in sorted(adapters_for("all"), key=lambda a: a.name == "claude-code"):   # it claims every .jsonl: ask it last
             if a.owns(p):
                 return a, p
     for a in adapters:
