@@ -37,6 +37,11 @@ owner asks for parallel work.
 
 ## Stage A: rotation (Fieldkit, row P53)
 
+Every step is merged (PRs 915, 917, 918, 919 and 920) and installed on the Windows laptop on 2026-12-08, with the
+Antigravity guard 2.2.0. Checked there on real data: the newest Gorilla OpenCode session is found, 82,071 tokens, level OK.
+NOT verified: a live rotation of Claude Code in a terminal and of `agy` (E9), the end of the message loop in a real `/goal`
+session, a real Antigravity compaction, and the Linux computer.
+
 The test: a real Gorilla OpenCode session ran for 21 minutes with Fieldkit: one request, 70 model calls, 82,071 tokens at
 the last call. Fieldkit's own rule says OK. It ended because the provider's quota ran out. On the way it was shown
 rotation orders that belonged to other sessions.
