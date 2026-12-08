@@ -634,25 +634,34 @@ def dispatch_task(
         raise ValueError(f"surface must be auto, ide, or cli; got {surface!r}")
     has_ls = bool(str(e.get("ANTIGRAVITY_LS_ADDRESS") or "").strip() and str(e.get("ANTIGRAVITY_CSRF_TOKEN") or "").strip())
     can_ide_model = chosen_model.lower() in session_start.MODEL_ALIASES
-    if chosen_agent == "antigravity" and not on and ((surf == "ide") or (surf == "auto" and has_ls)) and can_ide_model:
-        job_title = title or brief_text.splitlines()[0][:100]
-        res = (side_opener or session_start.open_side_sessions)(
-            [job_title],
-            prompt=brief_text,
-            model=chosen_model,
-            env=e,
-            tags=["fieldkit-dispatch", "economy"],
-        )
-        return {
-            "ok": True,
-            "how": "antigravity ide side-session",
-            "agent": chosen_agent,
-            "model": chosen_model,
-            "thinking": chosen_thinking,
-            "on": "here",
-            "brief": str(bp),
-            **res,
-        }
+    if chosen_agent in ("antigravity", "agy") and not on:
+        target_surf = None
+        if (surf == "ide" or (surf == "auto" and chosen_agent == "antigravity" and has_ls)) and can_ide_model:
+            target_surf = "ide"
+        elif surf == "cli" or (surf == "auto" and chosen_agent == "agy"):
+            target_surf = "cli"
+        if target_surf:
+            job_title = title or brief_text.splitlines()[0][:100]
+            res = (side_opener or session_start.open_side_sessions)(
+                [job_title],
+                prompt=brief_text,
+                model=chosen_model,
+                effort=chosen_thinking,
+                surface=target_surf,
+                cwd=cwd,
+                env=e,
+                tags=["fieldkit-dispatch", "economy"],
+            )
+            return {
+                "ok": True,
+                "how": f"antigravity {target_surf} side-session",
+                "agent": chosen_agent,
+                "model": chosen_model,
+                "thinking": chosen_thinking,
+                "on": "here",
+                "brief": str(bp),
+                **res,
+            }
 
     rec = (task_starter or tasks.start)(
         str(bp),

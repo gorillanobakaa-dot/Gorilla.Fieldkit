@@ -193,3 +193,74 @@ def test_ide_start_propagates_environment_id_unarchives_and_verifies_sidebar_lis
     assert res["project_id"] == "proj-1"
     assert res["environment_id"] == "env-win"
     assert res["visible_in_sidebar"] is True
+
+
+def test_cli_argv_caller_effort_and_one_command_new_agy_job_without_replacing(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
+    monkeypatch.setenv("FIELDKIT_MODE_DIR", str(tmp_path / "mode"))
+    monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
+
+    # Caller chooses effort in cli_argv; invalid effort fails closed
+    for lvl in ("low", "medium", "high", "xhigh", "max"):
+        argv = ss.cli_argv("/goal Do work", "gemini-4-neon-medium", agy="agy", effort=lvl)
+        assert argv[argv.index("--effort") + 1] == lvl
+    with pytest.raises(ValueError, match="unsupported effort"):
+        ss.cli_argv("/goal Do work", "gemini-4-neon-medium", agy="agy", effort="turbo")
+
+    launched = []
+
+    class FakeProc:
+        pid = 98765
+        returncode = None
+
+        def poll(self):
+            return None
+
+    def fake_popen(argv, **kw):
+        launched.append((list(argv), dict(kw)))
+        return FakeProc()
+
+    # Starting a new agy CLI job via --side/--prompt does NOT mark caller as rotated/replaced
+    env = {
+        "ANTIGRAVITY_CONVERSATION_ID": "caller-active-99",
+        "ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:43210",
+        "ANTIGRAVITY_CSRF_TOKEN": "tok",
+    }
+    res = ss.open_side_sessions(
+        ["New AGY Job"],
+        prompt="Run Part 3 checks",
+        model="gemini-4-neon-high",
+        effort="high",
+        surface="cli",
+        cwd=str(tmp_path),
+        env=env,
+        popen=fake_popen,
+        grace=0.0,
+    )
+    assert res["ok"] is True and res["surface"] == "cli" and res["effort"] == "high"
+    assert res["model"] == "gemini-4-neon-high"
+    assert res["retired"] == []
+    assert ss.is_rotated("caller-active-99") is None
+
+    argv = launched[0][0]
+    assert "--mode" in argv and argv[argv.index("--mode") + 1] == "auto"
+    assert "--dangerously-skip-permissions" in argv
+    assert "--model" in argv and argv[argv.index("--model") + 1] == "gemini-4-neon-high"
+    assert "--effort" in argv and argv[argv.index("--effort") + 1] == "high"
+    assert "--project" in argv and argv[argv.index("--project") + 1] == str(tmp_path)
+    assert "-i" in argv and argv[argv.index("-i") + 1].startswith("/goal\n\n")
+    assert "Run Part 3 checks" in argv[argv.index("-i") + 1]
+
+    # One-command CLI entrypoint with --prompt and --effort (even without --side)
+    monkeypatch.setattr(ss.fkproc, "Popen", lambda launch_argv, **kw: fake_popen(launch_argv, **kw))
+    monkeypatch.setenv("ANTIGRAVITY_CONVERSATION_ID", "caller-active-99")
+    rc = ss.main([
+        "--title", "CLI One-Cmd",
+        "--surface", "cli",
+        "--model", "gemini-4-carbon-medium",
+        "--effort", "xhigh",
+        "--prompt", "Finish task",
+        "--cwd", str(tmp_path),
+    ])
+    assert rc == 0
+    assert ss.is_rotated("caller-active-99") is None
