@@ -383,6 +383,32 @@ def _ago_h(ts, now):
     return (now - ts) / 3600
 
 
+def _activity_mtime(adapter, path):
+    """Latest write time for a session file. Antigravity SQLite uses WAL mode, so active sessions update
+    `<db>-wal` and `transcript.jsonl` even while `<db>` mtime lags."""
+    best = path.stat().st_mtime
+    if getattr(adapter, "name", "") == "antigravity" and isinstance(path, (str, os.PathLike)):
+        p = Path(path)
+        for extra in (Path(f"{p}-wal"), Path(f"{p}-shm")):
+            try:
+                m = extra.stat().st_mtime
+                if m > best:
+                    best = m
+            except OSError:
+                pass
+        tx_fn = getattr(adapter, "_transcript_for", None)
+        if callable(tx_fn):
+            try:
+                tx = tx_fn(p)
+                if tx is not None:
+                    m = tx.stat().st_mtime
+                    if m > best:
+                        best = m
+            except OSError:
+                pass
+    return best
+
+
 def sessions(hours, adapters=None, now=None):
     """(adapter, path) for every session whose file changed in the last `hours` (all sources)."""
     now = now or time.time()
@@ -390,7 +416,8 @@ def sessions(hours, adapters=None, now=None):
     for a in adapters or sc.adapters_for("all"):
         for p in a.sessions():
             try:
-                if now - p.stat().st_mtime <= hours * 3600:
+                mtime = _activity_mtime(a, p)
+                if now - mtime <= hours * 3600:
                     out.append((a, p))
             except OSError:
                 continue
@@ -405,24 +432,86 @@ def _under(cwd, folder):
         return False
 
 
+def _is_archived(session_id, gone):
+    """True if `session_id` matches an archived/rotated ID (exact match or >=8-char prefix match)."""
+    if not gone:
+        return False
+    sid = str(session_id or "").strip()
+    if not sid:
+        return False
+    if sid in gone:
+        return True
+    low = sid.lower()
+    for g in gone:
+        gl = str(g or "").strip().lower()
+        if not gl:
+            continue
+        if low == gl:
+            return True
+        if min(len(low), len(gl)) >= 8 and (low.startswith(gl) or gl.startswith(low)):
+            return True
+    return False
+
+
 def archived_ids():
-    """-> the transcript ids of the Claude desktop sessions the app has archived (lifecycle/desktop.py, read-only)."""
+    """-> ids of the sessions that do no more calls: archived in the Claude desktop app, or followed by a CONFIRMED
+    successor (a rotated/ mark that names it, or a handoff a successor took over). A handover alone retires nobody:
+    budget.py writes one at 90% of a session that is still running, and it goes on when its successor does not start."""
+    ids = set()
     try:
         from ..lifecycle import desktop
-        return {s["cli"] for s in desktop.sessions() if s["archived"] and s["cli"]}
+        ids.update(s["cli"] for s in desktop.sessions() if s["archived"] and s["cli"])
     except Exception:  # noqa: BLE001 - an unreadable app store hides nothing: every session is judged
+        pass
+    try:
+        for f in (state_dir() / "rotated").glob("*.json"):
+            try:
+                d = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(d, dict) and d.get("successor"):
+                ids.update(x for x in (f.stem, str(d.get("old_session") or "").strip()) if x)
+        ids |= _taken_over_ids()
+    except Exception:  # noqa: BLE001 - unreadable rotate state must never break check()
+        pass
+    return ids
+
+
+def _taken_over_ids():
+    """-> the sessions whose scoped handoff a successor acknowledged (`rotate takeover --as-session`)."""
+    from contextlib import closing
+    store, journal = state_dir() / "takeovers.sqlite3", state_dir() / "handovers.jsonl"
+    if not store.is_file() or not journal.is_file():
         return set()
+    with closing(sqlite3.connect(store)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'takeover'").fetchone():
+            return set()
+        claimed = {n for (n,) in db.execute("SELECT note FROM takeover")}
+    out = set()
+    for line in journal.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(rec, dict) and rec.get("note") in claimed and rec.get("session"):
+            out.add(str(rec["session"]))
+    return out
 
 
 def check(hours=None, session=None, adapters=None, cfg=None, now=None, source="all", cwd=None, newest=False,
           archived=None):
     """Every session active in the last `hours`, judged. source: one adapter's sessions only; cwd: only sessions
     working in that folder (or under it); newest: only the most recently active one (an agent asking about itself).
-    A session the desktop app archived (archived: its transcript ids, default archived_ids()) is not judged: it does
-    no more calls, and its transcript stays "active" for hours after (C3/I6, 2026-10-28: the guard's preflight named
-    the archived Zero 8dc32564 as ROTATE on every job)."""
+    A session the desktop app archived or Fieldkit already rotated (archived: its ids, default archived_ids()) is not
+    judged: it does no more calls, and its transcript stays "active" for hours after (C3/I6, 2026-10-28: the guard's
+    preflight named the archived Zero 8dc32564 as ROTATE on every job)."""
     cfg = cfg or config()
     adapters = adapters or sc.adapters_for(source)
+    me = os.environ.get("ANTIGRAVITY_CONVERSATION_ID", "").strip()
+    if newest and not session and me:
+        own = [a for a in adapters if getattr(a, "name", "") == "antigravity"]
+        if own and sc.resolve(me, own)[0]:                  # an Antigravity session asking about itself: no guess by time
+            session, adapters = me, own
     if session:
         a, p = sc.resolve(session, adapters)
         if a is None:
@@ -430,8 +519,8 @@ def check(hours=None, session=None, adapters=None, cfg=None, now=None, source="a
         targets = [(a, p)]
     else:
         gone = archived_ids() if archived is None else set(archived)
-        targets = [(a, p) for a, p in sessions(hours or cfg["hours"], adapters, now) if p.stem not in gone]
-    targets.sort(key=lambda t: t[1].stat().st_mtime, reverse=True)
+        targets = [(a, p) for a, p in sessions(hours or cfg["hours"], adapters, now) if not _is_archived(p.stem, gone)]
+    targets.sort(key=lambda t: _activity_mtime(t[0], t[1]), reverse=True)
     rows = []
     for a, p in targets:
         try:
@@ -709,7 +798,8 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
                 "cwd": where, "branch": branch, "commit": _worktree_head(where), "title": title,
                 "launch_brief": str(state_dir() / "briefs" / note.name)}
     brief = (f"You are continuing \"{title}\" from session {sid}, rotated by fieldkit rotate ({row['level']}: "
-             f"{'; '.join(row['why']) or 'by hand'}). Do NOT start over. Read {note} first.\n"
+             f"{'; '.join(row['why']) or 'by hand'}). Do NOT start over. "
+             f"Full handover metadata is archived at {note} (open only if you need the audit trail).\n"
              f"Working folder: {where} (branch {branch}).\n"
              f"Done: {done or '-'}\nNext: {next_}\nNOT verified: {not_verified or '-'}\n"
              f"SESSION TITLE: {title} (title yourself exactly this; it starts with the machine's tag)\n")
@@ -718,8 +808,9 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         brief += "\nCumulative Done Across Previous Sessions:\n" + "\n".join(f"- {d}" for d in prior_done) + "\n"
     if work:
         brief += (f"\nWork ID: {job_id}\nHandoff note: {note}\n"
-                  f"Before taking action read the complete approved plan at {snapshot}. "
-                  "Its scope governs this job and supersedes older summaries.\n"
+                  f"Approved plan (governance reference): {snapshot} (SHA-256 {digest}). "
+                  "Its scope governs this job and supersedes older summaries; "
+                  "read only the section(s) relevant to Next above rather than loading the entire file.\n"
                   f"Plan SHA-256: {digest}\nRecorded worktree commit: {work['commit'] or 'unknown'}\n"
                   f"Outstanding CI run IDs: {', '.join(map(str, ci_runs)) or 'none supplied'}\n"
                   f'Before continuing, run fieldkit rotate takeover --job-id "{job_id}" --note "{note}" '
@@ -738,17 +829,33 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
             spent += subslots.spent(row["path"])
         except Exception:  # noqa: BLE001 - an unreadable bill is a used-up one: the successor starts no search
             spent = subslots.JOB_USD
+    if mode.get("speed") == "economy":
+        if row.get("source") == "antigravity":
+            cap_note = (f"no general sub-agents or swarms; up to {sessionmode.ECONOMY_SEARCHES} read-only "
+                        'research sub-agents via invoke_subagent(TypeName="research", Model="flash_lite") '
+                        "are allowed to offload broad reads and protect main context.")
+        else:
+            from ..lifecycle import subslots          # Claude Code counts what RUNS and what the job's searches cost
+            cap_note = ("no general sub-agents; read/search sub-agents (Explore on haiku) are allowed, "
+                        f"{subslots.RUNNING['economy']} running at a time (a second only when the owner opens it), "
+                        f"at most ${subslots.JOB_USD:.2f} for the whole job.")
+    else:
+        cap_note = "no sub-agents past that cap."
     brief += (f"\nSESSION MODE {mode['mode']} ({mode.get('speed')}, cap {mode.get('cap')}"
               f"{' per node' if mode.get('per_node') else ''}), inherited from the rotated session: your first step is "
               f"`python -m fieldkit route choose --session-mode {mode['mode']}{f' --search-spent {spent:.2f}' if spent else ''}`; "
-              "no sub-agents past that cap.\n")
+              f"{cap_note}\n")
     record = {"at": stamp, "session": row["session"], "title": title, "level": row["level"],
               "note": str(note), "plan_written": written, "session_mode": mode,
               "done": done, "next": next_, "not_verified": not_verified or "-", **work}
     if work:
         _register_work(record)
     from ..lifecycle import protocol                  # start side jobs headless; clean up and archive when done
-    brief += protocol.brief_tail()
+    if row.get("source") == "antigravity":
+        brief += ("\nLIFECYCLE: follow the standing fieldkit-lifecycle-rule in global GEMINI.md "
+                  "(headless side jobs, cleanup, archive when done).\n")
+    else:
+        brief += protocol.brief_tail()
     from ..zero import net as zero_net                # a rotated Zero leaves a pending handover for its relief
     brief += zero_net.on_rotate(row["session"], now)
     honest = _honesty(p, done, not_verified)          # rule HONESTY: the Done line backed by recorded tool output
@@ -758,6 +865,11 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
     from .. import plan as harness_plan
     pl = harness_plan.line()
     brief += f"\n{pl}\n" if pl else ""
+    cum_section = (
+        "\n## Cumulative Done\n\n" + "\n".join(f"- {d}" for d in prior_done) + "\n"
+        if prior_done else ""
+    )
+    launch_brief = state_dir() / "briefs" / note.name   # the one copy of the brief, for every handover
     note.write_text(
         f"# Session rotated: {title}\n\n"
         f"- when: {stamp} (local)\n- session: {row['session']} ({row['source']}, {row.get('entrypoint') or '?'})\n"
@@ -765,14 +877,13 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         f"- measured: {row['calls']} calls, ${row['usd']:.2f}, last call sent {round(row['context_last'] / 1000)}k "
         f"tokens (peak {round(row['context_peak'] / 1000)}k)\n- working folder: {where}\n- branch: {branch}\n"
         f"- PRs it mentioned: {', '.join(row['prs']) or 'none'}\n"
+        f"- launch_brief: {launch_brief}\n"
         f"- honesty: {len(honest)} finding(s)"
         f"{': ' + '; '.join(x['kind'] + ' ' + x['detail'] for x in honest) if honest else ''}\n\n"
-        f"## Done\n\n{done or '-'}\n\n## Next\n\n{next_}\n\n## NOT verified\n\n{not_verified or '-'}\n\n"
-        f"## Brief for the fresh session\n\n```\n{brief}```\n", encoding="utf-8")
-    if work:
-        launch_brief = Path(work["launch_brief"])
-        launch_brief.parent.mkdir(parents=True, exist_ok=True)
-        launch_brief.write_text(brief, encoding="utf-8")
+        f"## Done\n\n{done or '-'}\n\n## Next\n\n{next_}\n\n## NOT verified\n\n{not_verified or '-'}\n"
+        f"{cum_section}", encoding="utf-8")
+    launch_brief.parent.mkdir(parents=True, exist_ok=True)
+    launch_brief.write_text(brief, encoding="utf-8")
     if not work:
         _journal_handoff(record)
     if written:                                       # never creates the plan: a missing PLAN.md is said, not hidden
@@ -785,7 +896,7 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         (row.get("task") or "").strip() or f"session {sid} in {where}")
     report = zero_net.report_rotation(row["session"], title, started, done, next_, not_verified, branch, now)
     return {"note": str(note), "plan": str(plan), "plan_written": written, "brief": brief, "row": row,
-            "honesty": honest, "report": report, "session_mode": mode, **work}
+            "honesty": honest, "report": report, "session_mode": mode, "launch_brief": str(launch_brief), **work}
 
 
 def _inherit_work_for_session(session_id):
@@ -834,8 +945,8 @@ def _inherit_work_for_session(session_id):
     return None
 
 
-def _cumulative_done(job_id):
-    """Collect prior Done summaries across earlier rotations of the same job_id."""
+def _cumulative_done(job_id, max_items=3, max_chars=300):
+    """Collect recent prior Done summaries across earlier rotations of the same job_id (bounded)."""
     journal = state_dir() / "handovers.jsonl"
     out = []
     if journal.is_file():
@@ -846,8 +957,16 @@ def _cumulative_done(job_id):
                 continue
             if isinstance(r, dict) and r.get("job_id") == job_id and r.get("done"):
                 s = str(r.get("session") or "?")[:8]
-                out.append(f"[{s}] {str(r['done']).strip()}")
-    return out[-10:]
+                prefix = f"[{s}] "
+                text = " ".join(str(r["done"]).split())
+                budget_ch = max(16, max_chars - len(prefix))
+                if len(text) > budget_ch:
+                    text = text[: budget_ch - 3].rstrip() + "..."
+                out.append(prefix + text)
+    if len(out) > max_items:
+        older = len(out) - max_items
+        return [f"(+{older} earlier handover(s) archived in {journal})"] + out[-max_items:]
+    return out[-max_items:]
 
 
 def _latest_work(job_id):

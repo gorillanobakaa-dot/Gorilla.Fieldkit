@@ -220,8 +220,24 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
         )
     if scope_plan and str(scope_plan) not in body:
         extra.append(f"Original Approved Plan (SHA-256 snapshot): {scope_plan}")
+    from fieldkit.lifecycle import sessionmode as _sm
+    try:
+        mode_rec = _sm.record(session_mode)
+    except ValueError:
+        mode_rec = _sm.default_record()
+    if mode_rec.get("speed") == "economy":
+        mode_line = (
+            f"EXECUTION MODE: Session Mode {mode_rec['mode']} (Economy: no general subagents or swarms; "
+            f"up to {_sm.ECONOMY_SEARCHES} read-only research subagents via "
+            'invoke_subagent(TypeName="research", Model="flash_lite") ARE allowed to offload broad file/log reads '
+            "and protect main context)."
+        )
+    else:
+        mode_line = (
+            f"EXECUTION MODE: Session Mode {mode_rec['mode']} ({mode_rec['speed']}, cap = {mode_rec['cap']})."
+        )
     extra.append(
-        f"EXECUTION MODE: Session Mode {session_mode} (Economy, cap = 0: ZERO agents, ZERO subagents, ZERO swarms). "
+        f"{mode_line} "
         "One command per tool call, never use ; or &&. Never discard or reset files. "
         "If a guard blocks a command, use the command it names. "
         "Use `fieldkit size find` for all searches and bounded reads. At 300k tokens, commit cleanly and call "
@@ -632,6 +648,8 @@ def start_session(
                 job_id = line.removeprefix("Work ID: ").strip()
             elif line.startswith("Handoff note: ") and not note_path:
                 note_path = line.removeprefix("Handoff note: ").strip()
+            elif line.startswith("Approved plan (governance reference): ") and not scope_plan:
+                scope_plan = line.removeprefix("Approved plan (governance reference): ").split(" (SHA-256")[0].strip()
             elif line.startswith("Before taking action read the complete approved plan at ") and not scope_plan:
                 scope_plan = line.removeprefix("Before taking action read the complete approved plan at ").split(". ")[0].strip()
         if job_id and note_path:

@@ -37,7 +37,7 @@ ARCHIVE_MAX = 12
 
 def fraction(row, cfg=None):
     """The share of the budget (the ROTATE line) this session has used: the worse of its two meters, 0.0 .. n."""
-    cfg = cfg or rotate.config()
+    cfg = rotate.cfg_for_source(row.get("source"), cfg)
     dollars = (row.get("usd") or 0.0) / cfg["usd_rotate"]
     if row.get("compactable"):              # a session that compacts itself never hands over for context (P28 C)
         return dollars

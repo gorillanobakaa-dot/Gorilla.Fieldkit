@@ -55,3 +55,6 @@
 - file: fieldkit/tokens/budget.py
   swap: ["        net.handover(me, assume=True, now=now)", "        pass"]
   why: "with no UP Zero and no UP session, this session assumes Zero"
+- file: fieldkit/tokens/budget.py
+  swap: ["    cfg = rotate.cfg_for_source(row.get(\"source\"), cfg)", "    cfg = cfg or rotate.config()"]
+  why: "Antigravity budget fraction uses source-specific ctx_rotate, never the 150k Claude default"

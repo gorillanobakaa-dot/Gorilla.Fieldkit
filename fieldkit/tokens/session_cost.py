@@ -297,6 +297,26 @@ class Antigravity:
         if extra and extra not in self.roots:
             self.roots.append(extra)
 
+    def _activity_mtime(self, path):
+        p = Path(path)
+        best = p.stat().st_mtime
+        for extra in (Path(f"{p}-wal"), Path(f"{p}-shm")):
+            try:
+                m = extra.stat().st_mtime
+                if m > best:
+                    best = m
+            except OSError:
+                pass
+        tx = self._transcript_for(p)
+        if tx is not None:
+            try:
+                m = tx.stat().st_mtime
+                if m > best:
+                    best = m
+            except OSError:
+                pass
+        return best
+
     def sessions(self):
         found = []
         seen = set()
@@ -307,7 +327,7 @@ class Antigravity:
                 if p.stem not in seen:
                     seen.add(p.stem)
                     found.append(p)
-        return sorted(found, key=lambda p: p.stat().st_mtime, reverse=True)
+        return sorted(found, key=self._activity_mtime, reverse=True)
 
     def owns(self, path):
         p = Path(path)
