@@ -2,7 +2,7 @@
 
 Owner order, 2026-12-08: put all the open plans into one, work on it, and do not lose it when a session rotates.
 
-This file is the one plan. It covers rows P53 to P57 of `docs/HARNESS-PLAN.md`. The older plans listed at the end are
+This file is the one plan. It covers rows P53 to P58 of `docs/HARNESS-PLAN.md`. The older plans listed at the end are
 sources: read them for detail, do not work from them.
 
 ## How a session works from this plan
@@ -30,6 +30,7 @@ States: `TODO`, `STARTED`, `DONE`, `OWNER` (only the owner can do it).
 | C | P55 | Every project, present and future, has the same kind of cookbook inside Fieldkit | nothing |
 | D | P56 | Gorilla.Web finished | nothing |
 | E | P57 | The remaining small items, then one real test of everything | A to D |
+| F | P58 | Each project in one place, fewer overlapping tools, and a written answer to "is it ready for other people?" | F1 to F3: nothing; F4 after C; F9 last |
 
 Work in this order. B, C and D touch different files from A, so a second session may take one of them, but only if the
 owner asks for parallel work.
@@ -162,7 +163,7 @@ CAPTCHA or a refusal. Cookies stay on this computer, are off by default and can 
 |---|---|---|
 | D1 | Agent protocol (`--stdio`) and Fieldkit wiring | DONE: Gorilla.Web PR 7, Fieldkit PR 913 |
 | D2 | Relevance and duplicate removal | DONE: Gorilla.Web PR 8 |
-| D3 | Persistent SQLite index, `STALE`, `hn.algolia.com` | STARTED: Gorilla.Web PR 9 is open and red. `stdio_sqlite_cache_304_stale_and_local_search` fails (`crates/web-cli/src/stdio.rs:503`) |
+| D3 | Persistent SQLite index, `STALE`, `hn.algolia.com` | STARTED: Gorilla.Web PR 9 is open and red. `stdio_sqlite_cache_304_stale_and_local_search` fails (`crates/web-cli/src/stdio.rs:503`). Held by a stopped Antigravity session, see stage E |
 | D4 | PDF text | TODO |
 | D5 | Cookies and forms | TODO |
 | D6 | Pictures | TODO |
@@ -171,11 +172,16 @@ CAPTCHA or a refusal. Cookies stay on this computer, are off by default and can 
 
 ## Stage E: remainders and the real test (row P57)
 
+Two Antigravity sessions (`53784ded`, `f70432c0`) were working on D3 and on the review remainders (E1 to E3) when their
+quota ran out on 2026-12-08. The owner continues them after 05:30 that day. Other sessions leave these steps alone until
+then. The work on E1 and E2 is commit `e0d05205` on the local branch `feat/review-part4-remainders` (worktree
+`wt-part4-remainders`). On 2026-12-08 no pull request was seen for it. Finish that branch; do not write it again.
+
 | Step | What | State |
 |---|---|---|
-| E1 | `new.presets`: compare with `fieldkit/lifecycle/lmbench/presets`; add what is new and useful | TODO |
-| E2 | Fieldkit Find: more ordinary sentences, "Do it now" for more tools, why 8 searches at once are slower on a large list, wrapping of recipe and skill pages | TODO |
-| E3 | Rebuild and install the audit program (PRs 909 and 910) | TODO |
+| E1 | `new.presets`: compare with `fieldkit/lifecycle/lmbench/presets`; add what is new and useful | STARTED: commit `e0d05205`, not checked |
+| E2 | Fieldkit Find: more ordinary sentences, "Do it now" for more tools, why 8 searches at once are slower on a large list, wrapping of recipe and skill pages | STARTED: commit `e0d05205` covers part of it, not checked |
+| E3 | Rebuild and install the audit program (PRs 909 and 910) | TODO: not known if the Antigravity session began it |
 | E4 | Sub-agent limits: steps 4 and 8 of that plan (a smaller Explore, proof that it saves money), and products whose helpers cannot be read | TODO |
 | E5 | Small-model plan: F4 (an empty search) was never verified; F28 measurements were one run each | TODO |
 | E6 | The 75 rows of the consolidated requests: check each row marked partial, open or not verified against live state. Known candidates: 1, 6, 20, 22, 40, 42, 44, 47, 49, 50, 52, 53, 54, 61, 62, 63, 67, 70 to 74. Close it with evidence, or add it here as a step | TODO |
@@ -183,6 +189,53 @@ CAPTCHA or a refusal. Cookies stay on this computer, are off by default and can 
 | E8 | Repeat the real test: one long request in Gorilla OpenCode with Fieldkit, on Windows and Linux, with a low limit so that a summary is certain. It passes when the work continues in the same window, no other session is mentioned, nothing says `claude`, sidebar or new session, and the re-sent tokens are written next to 5,846,561 of 6,124,874 | TODO |
 | E9 | One live rotation each: Claude Code in a terminal, and `agy` | TODO |
 | E10 | Trials by people with dyslexia or ADHD, native readers for translations, the Take Ownership check, hardware checks of the fan control | OWNER |
+
+## Stage F: is Fieldkit healthy, and is it in one piece? (row P58)
+
+Owner, 2026-12-08: find the problems and bottlenecks, say where we are, and end the spread and duplication of tools and
+procedures. The first pass used Fieldkit's own checks and no AI model. It found the problems below; it fixed none.
+
+### What the first pass measured (2026-12-08, Windows)
+
+| Check | Result |
+|---|---|
+| Size | 755 Python files, 216,734 lines, 629 test files, 531 tools in `desk/tools.yaml`, 39 skills. Largest file: `cli.py`, 3,706 lines |
+| `fieldkit readiness` | 1,648 tools, including gathered scripts: 7 verified, 44 tested, 522 with a card, 1,075 only gathered. 111 files contain a home path |
+| `fieldkit integration check --repo .` | gaps, as a rough count: 87 skill, 51 platform, 41 help, 8 test |
+| 14-stage audit, run `A-c4bb0d1a46` | 264 findings: 116 urgent, 101 not finished, 47 for later. 72 are missing dependencies; the 4 looked at are in a Firefox source copy. The run also covers other projects, backups and test folders, so this is not a count of Fieldkit bugs |
+| Hooks | before a tool: 0.62 s, pass. At a prompt: FAIL, 4 child processes, budget 0 (`fieldkit sync --apply`, `git fetch`) |
+| Install as a new user (`fieldkit stranger --ref main`) | NOT KNOWN: stopped by a 580 s limit, with no output |
+| Same code in more than one file | small: 20 groups of functions, 227 lines. Overlapping tools and procedures were not measured |
+
+Where each project is. "Files" is files named for the project, plus other files that mention it 5 times or more. It is a
+text count: it shows spread, not misplaced code.
+
+| Project | Files | Packages | Tools | One home today? |
+|---|---|---|---|---|
+| Firefox | 6 + 48 | 13 | 19 | partly: own cookbook and commands, but 30 of the files are in `buildh` |
+| Antigravity | 6 + 24 | 17 | 17 | partly: own package, the rest is spread |
+| Gorilla OpenCode | 1 + 34 | 22 | 20 | none seen |
+| Kernel | 1 + 19 | 14 | 8 | none seen |
+| Gorilla.Web | 0 + 4 | 1 | 4 | yes, by this count |
+
+The first pass did not run any project's harness from start to end. F5 does that.
+
+### Steps
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| F1 | Sort the 264 findings: real, false, or not Fieldkit. Look at the 4 possible secrets first, without printing them. Teach the audit to leave out vendor sources, backups and test folders, with the reason shown | each urgent finding has a result; a second run is shorter, and a test proves a real finding is still reported | TODO |
+| F2 | Run the new-user install to the end on Windows and Linux (with C9). `fieldkit stranger` also works from a detached checkout (today: "Remote branch HEAD not found") and shows progress | the result of both runs | TODO |
+| F3 | Bottlenecks: no child process in the prompt hook; `tidy prove` prints one page (it took 47.5 s and printed over 17,000 lines); find out if test entries are written to the live refusals log, whose top entries have test names | the hook measurement passes; a test for each fix | TODO |
+| F4 | One home for each project: one entry (its cookbook, stage C) that names its tools, recipes, skills, documents and tests. Code moves only where that removes a real overlap | from one command a new session finds everything about the project | TODO |
+| F5 | Run each project's harness for real, from its first step to its last check: Firefox, Gorilla OpenCode, kernel, Antigravity, Gorilla.Web. Builds through `fieldkit emerge` | a table: step, works or not, evidence | TODO |
+| F6 | List the tools and procedures that do the same job: which one stays, which become an old name for it. The merges are done in P41e, P51 and P52, not here | the list, each line with a row or a reason to keep both | TODO |
+| F7 | Close the integration gaps. Fix a wrong check; never loosen a right one | `fieldkit integration check --repo .` has no gaps | TODO |
+| F8 | Separate the product from the collection: the public count has only tools a user gets, each with a safety class, a way to start and a passed test. Remove home paths from public files | `readiness` shows the two counts apart | TODO |
+| F9 | Write what "ready for other people" means, as checks: clean install, update and removal, no owner paths, every public tool tested on its systems, security review, licenses of everything included, support and documents. Then run them | one page: pass, fail or not known for each | TODO |
+| F10 | Sell it, offer it to a company, or make it an agent | the F9 page is ready first | OWNER |
+
+W10 (Fieldkit inside Gorilla OpenCode) stays held by the owner. This stage does not start it.
 
 ## Not known yet
 
