@@ -144,8 +144,9 @@ def what(query, aliases, n=5):
     return out
 
 
-def primer(aliases):
-    """-> the agent map: how to find a command, the groups, every top-level command. At most TOKEN_BUDGET tokens."""
+def primer(aliases, every=True):
+    """-> the agent map: how to find a command, the groups, every top-level command. At most TOKEN_BUDGET tokens.
+    every=False (the session hook): without the list of all commands, 1.4 KB that `fk what WORDS` searches anyway."""
     from .aliases import commands
     import json
     from . import aliases as A
@@ -157,7 +158,8 @@ def primer(aliases):
     for g in _menu().get("groups", []):
         lines.append(f"FK {g['title'].upper()}: " + "; ".join(f"{n} = {aliases[n]['does'][:48]}" for n in g["names"]))
     verbs = sorted({c[0] for c in commands(tree)})
-    lines.append("FK ALL COMMANDS (fk man NAME lists its subcommands): " + " ".join(verbs))
+    if every:
+        lines.append("FK ALL COMMANDS (fk man NAME lists its subcommands): " + " ".join(verbs))
     text = "\n".join(lines)
     return text
 

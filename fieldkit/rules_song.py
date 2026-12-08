@@ -28,7 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = "rules/song.yaml"
-GLOBALS = {"claude-code": (".claude", "CLAUDE.md"), "codex": (".codex", "AGENTS.md"), "gemini": (".gemini", "GEMINI.md")}
+GLOBALS = {"claude-code": (".claude", "CLAUDE.md"), "codex": (".codex", "AGENTS.md"), "gemini": (".gemini", "GEMINI.md"),
+           "kiro": (".kiro/steering", "fieldkit.md"), "gorilla-opencode": (".gorilla-opencode", "AGENTS.md")}
 #: which agents read a project file (Claude Code reads CLAUDE.md; this repo's AGENTS.md is also project context there)
 READERS = {"CLAUDE.md": ["claude-code"], "AGENTS.md": ["claude-code", "codex"], "GEMINI.md": ["gemini"],
            "copilot-instructions.md": ["copilot"]}
@@ -228,7 +229,9 @@ def manifest(rows):
     out = {}
     for r in rows:
         if r["kind"] in ("global", "project"):
-            out[f"{r['project']}/{Path(r['path']).name}"] = sha(r["path"])
+            name = Path(r["path"]).name                    # two agents have a global AGENTS.md: OpenCode's carries its name
+            own = "gorilla-opencode/" if r["kind"] == "global" and r["agents"] == ["gorilla-opencode"] else ""
+            out[f"{r['project']}/{own}{name}"] = sha(r["path"])
     return out
 
 

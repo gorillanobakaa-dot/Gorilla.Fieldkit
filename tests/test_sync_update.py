@@ -105,3 +105,24 @@ def test_card_file_is_parsed_once_per_content(tmp_path, monkeypatch):
     assert mod._parsed(card) == mod._parsed(card) == {"tools": []} and len(calls) == 1
     card.write_text("tools: [1]", encoding="utf-8")
     assert mod._parsed(card) == {"tools": [1]} and len(calls) == 2
+
+
+def test_merged_rules_reach_the_agents_by_themselves_but_never_the_first_time_or_unmerged(pair, tmp_path):
+    """Owner 2026-12-08: a change of the one source reaches every agent's file with the update."""
+    here = tmp_path / "here"
+    git(here, "checkout", "-q", "--detach", "origin/main")
+    home, calls = tmp_path / "home", []
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, '[{"path": "x/CLAUDE.md", "done": "updated (backup b)"}]\nNEXT: x', "")
+
+    (home / ".claude").mkdir(parents=True)
+    assert sync.rules_row(here, home, run) is None and not calls                  # no rules here: a person decides
+    (home / ".claude" / "CLAUDE.md").write_text("<!-- fieldkit-core-rules v1 -->\nx\n<!-- /fieldkit-core-rules -->\n",
+                                                encoding="utf-8")
+    row = sync.rules_row(here, home, run)
+    assert row["verdict"] == "WRITTEN" and "CLAUDE.md" in row["why"] and "install" in calls[0]
+    (here / "rules").mkdir()
+    commit(here, "rules/rules.yaml")
+    assert sync.rules_row(here, home, run)["verdict"] == "SKIPPED" and len(calls) == 1

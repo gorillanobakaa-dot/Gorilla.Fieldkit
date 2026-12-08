@@ -441,7 +441,7 @@ def _primer(call, event, ctx):
     try:
         if event in ("SessionStart", "UserPromptSubmit"):
             from .. import aliases, front
-            line = front.primer(aliases.load_all()[0])
+            line = front.primer(aliases.load_all()[0], every=False)
             if line:
                 return (ctx + "\n" if ctx else "") + line
     except Exception:

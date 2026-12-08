@@ -831,12 +831,15 @@ def tick(p=None, cfg=None, now=None, dry=False):
 
 
 def journal(p, actions, now=None):
-    """Every action: a line in the keeper log and in the room, so `keeper did X at HH:MM` is visible to every session."""
+    """Every action: a line in the keeper log and (but for its own timer) in the room, so `keeper did X at HH:MM` is
+    visible to every session."""
     now = time.time() if now is None else now
     with open(state_dir() / "keeper.jsonl", "a", encoding="utf-8", newline="\n") as f:
         for a in actions:
             f.write(json.dumps(dict(a, at=_stamp(now)), ensure_ascii=False) + "\n")
     for a in actions:
+        if a["rule"] == "timer" and a.get("ok", True):    # its own clock: in the log, no news for a session
+            continue
         with contextlib.suppress(Exception):
             p.room("keeper", f"keeper did {a['rule']}: {a['what']}"[:300])
 

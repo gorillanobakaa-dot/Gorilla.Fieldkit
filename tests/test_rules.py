@@ -92,6 +92,8 @@ def test_an_empty_home_ends_all_ok_after_one_install(tmp_path, monkeypatch, caps
     home = tmp_path / "home"
     (home / ".claude").mkdir(parents=True)
     (home / ".gemini").mkdir()
+    (home / ".fieldkit").mkdir()
+    (home / ".fieldkit" / "rules-profile").write_text("full\n", encoding="utf-8")       # the owner's new computer
     monkeypatch.setattr(rules.Path, "home", classmethod(lambda cls: home))
     files = rules.global_files(home)
     bad = {x["path"]: x for x in rules.check(ROOT, home) if not x["ok"]}
@@ -124,7 +126,7 @@ def test_local_rules_block_is_optional_and_kept_out_of_public_core(tmp_path):
     assert rules.lint_mod.LOCAL_BEGIN not in gf["claude-code"].read_text(encoding="utf-8")
     assert all(x["ok"] for x in rules.check(ROOT, h))
     local_file = h / ".fieldkit" / "rules-local.md"
-    local_file.parent.mkdir(parents=True)
+    local_file.parent.mkdir(parents=True, exist_ok=True)
     local_file.write_text("# Local machine notes\n- Local peer address: 192.0.2.10.\n", encoding="utf-8")
     assert rules.main(["check", "--home", str(h)]) == 3
     assert rules.main(["install", "--home", str(h)]) == 0
@@ -137,3 +139,42 @@ def test_local_rules_block_is_optional_and_kept_out_of_public_core(tmp_path):
     rules.install_all(h, ROOT, backup_dir=tmp_path / "bk2")
     assert rules.lint_mod.LOCAL_BEGIN not in gf["claude-code"].read_text(encoding="utf-8")
     assert all(x["ok"] for x in rules.check(ROOT, h))
+
+
+def test_a_stranger_gets_the_public_rules_text_only_and_keeps_their_own(home, tmp_path):
+    """Owner 2026-12-08: one source, for us and for them. Public: no internal rule, no hooks, their text untouched."""
+    f = rules.global_files(home)["claude-code"]
+    f.write_text("# mine\nkeep this line\n", encoding="utf-8")
+    done = rules.install_all(home, ROOT, backup_dir=tmp_path / "bk")
+    text = f.read_text(encoding="utf-8")
+    assert text.startswith(rules.lint_mod.PUBLIC_MARK) and text.endswith("# mine\nkeep this line\n")
+    assert not rules.lint_mod.INTERNAL.search(rules.block_of(text)) and "HONESTY." in text
+    assert rules.lint_mod.TAIL_BEGIN not in text and "fieldkit-lifecycle-rule" not in text
+    assert not (home / ".claude" / "settings.json").exists() and not any("hooks:" in x["done"] for x in done)
+    assert list((tmp_path / "bk").iterdir()) and all(x["ok"] for x in rules.check(ROOT, home)), rules.check(ROOT, home)
+    assert rules.profile_of(home) == "public"
+    rules.uninstall_all(home, backup_dir=tmp_path / "bk")
+    assert f.read_text(encoding="utf-8") == "# mine\nkeep this line\n" and not rules.carried(home)
+
+
+def test_a_computer_with_the_full_rules_stays_full_until_told_otherwise(home, tmp_path):
+    f = rules.global_files(home)["codex"]
+    f.write_text(rules.core_block(ROOT) + "\n", encoding="utf-8")
+    assert rules.profile_of(home) == "full"
+    rules.install_all(home, ROOT, backup_dir=tmp_path / "bk")
+    assert "SIDE JOBS" in f.read_text(encoding="utf-8") and rules.profile_file(home).read_text(encoding="utf-8") == "full\n"
+    rules.install_all(home, ROOT, backup_dir=tmp_path / "bk", profile="public")
+    text = f.read_text(encoding="utf-8")
+    assert "SIDE JOBS" not in text and "Session rotation" not in text and rules.lint_mod.TAIL_BEGIN not in text
+    assert all(x["ok"] for x in rules.check(ROOT, home) if x["kind"] != "hooks"), rules.check(ROOT, home)
+
+
+def test_kiro_and_opencode_get_the_rules_where_they_read_them(tmp_path):
+    (tmp_path / ".kiro").mkdir()                                                  # no steering/ folder yet
+    (tmp_path / ".gorilla-opencode").mkdir()
+    rules.install_all(tmp_path, ROOT, backup_dir=tmp_path / "bk", profile="full")
+    for path, word in ((".kiro/steering/fieldkit.md", "# Kiro"), (".gorilla-opencode/AGENTS.md", "# Gorilla OpenCode")):
+        text = (tmp_path / path).read_text(encoding="utf-8")
+        assert rules.core_block(ROOT).replace("\r\n", "\n") in text and word in text and "Session rotation" in text
+    assert not (tmp_path / ".codex").exists()
+    assert all(x["ok"] for x in rules.check(ROOT, tmp_path)), rules.check(ROOT, tmp_path)

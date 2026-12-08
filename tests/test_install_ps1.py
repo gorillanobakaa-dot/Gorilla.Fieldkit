@@ -26,7 +26,8 @@ def ps(code, env=None, stdin=""):
 
 
 def run_script(target, answers, zip_path, extra_env=None, extra_args=None):
-    env = dict(os.environ, FIELDKIT_ZIP_URL=Path(zip_path).as_uri(), FIELDKIT_SKIP_PIP="1")
+    env = dict(os.environ, FIELDKIT_ZIP_URL=Path(zip_path).as_uri(), FIELDKIT_SKIP_PIP="1",
+               FIELDKIT_RULES_HOME=str(Path(target).parent / "rules-home"))      # never the real home
     env.update(extra_env or {})
     r = subprocess.run([PS, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(SCRIPT), "-Target", str(target),
                         *(extra_args or ())],
@@ -233,3 +234,16 @@ def test_rules_switch_installs_and_records(tmp_path):
     code2, out2 = run_script(target2, ["y", "y", "y", "n"], z,
                              extra_env={"FIELDKIT_RULES_HOME": str(tmp_path / "rhome2")}, extra_args=["-Rules"])
     assert code2 == 3 and "at step 5b (your no)" in out2, out2
+
+
+def test_the_rules_are_asked_for_and_a_no_is_still_ready(tmp_path):
+    """Owner 2026-12-08: a new user gets the rules at install, asked for first; a no leaves their files alone."""
+    z = make_zip(tmp_path / "fk.zip")
+    for name, answers, args, ran in (("yes", ["y"] * 4, [], True), ("no", ["y"] * 3 + ["n"], [], False),
+                                     ("off", ["y"] * 4, ["-NoRules"], False)):
+        home = tmp_path / f"home-{name}"
+        code, out = run_script(tmp_path / name, answers, z, {"FIELDKIT_RULES_HOME": str(home)}, args)
+        assert code == 0, out
+        assert (home / ".rules-ran").exists() is ran, out
+        rec = (tmp_path / name / "INSTALLED.txt").read_text(encoding="utf-8-sig")
+        assert ("fieldkit rules uninstall" in rec) is ran and ("nothing outside it was changed" in rec) is not ran

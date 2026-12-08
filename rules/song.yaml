@@ -19,6 +19,7 @@ loaders:
   CLAUDE.md: "Claude Code: at session start, every call re-sends it"
   AGENTS.md: "Codex, OpenCode, Cursor, Copilot agent: at session start (Claude Code reads CLAUDE.md only)"
   GEMINI.md: "Gemini CLI: at session start"
+  fieldkit.md: "Kiro: every file in ~/.kiro/steering, at session start"
   copilot-instructions.md: "GitHub Copilot: every request"
   SKILL.md: "frontmatter (name, description) at session start; the body only when the skill is invoked"
   MEMORY.md: "Claude Code auto-memory: the index at session start"

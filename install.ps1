@@ -7,8 +7,8 @@ environment in the folder, only the lean packages, then `fieldkit doctor --lean`
 .DESCRIPTION
 The Windows twin of install.sh. Every download and every install is asked for first (y/N; anything
 but y is no, and no stops the script). Nothing is installed outside the target folder: no PATH change,
-no registry, no scheduled task. The one thing outside it, asked for first, is the "Find with Fieldkit" shortcut
-on the desktop and in the Start menu. INSTALLED.txt in the folder lists every download and
+no registry, no scheduled task. Two things are outside it, both asked for first: the "Find with Fieldkit" shortcut
+on the desktop and in the Start menu, and the rules for AI coding agents (step 5b, text only). INSTALLED.txt in the folder lists every download and
 install with its size, and the step the script stopped at.
 
 Refused: a target folder that already has files, a target under OneDrive (synced to Microsoft's cloud)
@@ -28,14 +28,17 @@ The GitHub branch whose zip is downloaded (main).
 .PARAMETER Yes
 Answer yes to every question (only for a run you have already read through).
 .PARAMETER Rules
-Also install Fieldkit AI agent rules and Claude hooks into installed agent config folders under HOME.
+The AI agent rules are required: a no at step 5b is then exit 3. Without it a no just leaves them out.
+.PARAMETER NoRules
+Do not ask about the AI agent rules and do not install them.
 #>
 [CmdletBinding()]
 param(
     [string]$Target = (Join-Path $env:USERPROFILE 'Fieldkit'),
     [string]$Branch = 'main',
     [switch]$Yes,
-    [switch]$Rules
+    [switch]$Rules,
+    [switch]$NoRules
 )
 
 $MinPython = [version]'3.11'
@@ -168,13 +171,14 @@ function Format-Bytes([long]$Bytes) {
 # --- the record: INSTALLED.txt -------------------------------------------------------------------
 $script:Record = New-Object System.Collections.Generic.List[string]
 $script:RecordReady = $false
+$script:RulesWritten = $false
 
 function Add-Record([string]$Line) { $script:Record.Add($Line); Write-Host "  $Line" }
 
 function Save-Record([string]$Outcome) {
     if (-not $script:RecordReady) { return }
-    $removeLine = if ($Rules) {
-        "To remove: delete the folder $Target (agent rules under home have backups in state\rules-backup)"
+    $removeLine = if ($script:RulesWritten) {
+        "To remove: first run $Target\.venv\Scripts\python.exe -m fieldkit rules uninstall (from $Target; it takes the rules out of the agents' files), then delete the folder $Target"
     } else {
         "To remove: delete the folder $Target (nothing outside it was changed; Python itself was already here)"
     }
@@ -335,11 +339,16 @@ for name in sys.argv[1:]:
 
     # 6. optional agent rules and the record
     if ($doctor -ne 0) { Stop-Install "doctor --lean exit $doctor (each MISS row above has its install line)" }
-    if ($Rules) {
+    if (-not $NoRules -and (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\rules.py'))) {
         $rulesHome = if ($env:FIELDKIT_RULES_HOME) { $env:FIELDKIT_RULES_HOME } else { $HOME }
         Write-Host ''
-        Write-Host "5b. Install AI agent rules into installed agent folders under $rulesHome"
-        if (-not (Read-Answer '    Install them?')) { Stop-Install 'at step 5b (your no): agent rules were not installed' }
+        Write-Host "5b. Add the Fieldkit rules to the AI coding agents found under $rulesHome (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode)"
+        Write-Host '    One short block of text in each agent''s own rules file. Your text there stays, with a backup first. Nothing is downloaded.'
+        $addRules = Read-Answer '    Add them?'
+        if (-not $addRules -and $Rules) { Stop-Install 'at step 5b (your no): agent rules were not installed' }
+    } else { $addRules = $false }
+    if ($addRules) {
+        $script:RulesWritten = $true
         Push-Location -LiteralPath $Target
         try {
             & $vpy -m fieldkit.rules install --home $rulesHome
@@ -352,7 +361,7 @@ for name in sys.argv[1:]:
     Save-Record 'ready; doctor --lean passed'
     Write-Host ''
     Write-Host "6. Written: $(Join-Path $Target 'INSTALLED.txt')"
-    if (-not $Rules) { Write-Host "Optional AI agent rules: $vpy -m fieldkit rules install (from $Target)" }
+    if (-not $script:RulesWritten) { Write-Host "Optional AI agent rules: $vpy -m fieldkit rules install (from $Target)" }
     Write-Host "Run Fieldkit with: $vpy -m fieldkit (from $Target)"
     $open = "To search for what you want to do, copy this line, paste it and press Enter: cd '$Target'; & '$vpy' -m fieldkit find"
     if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\academic\shortcut.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and

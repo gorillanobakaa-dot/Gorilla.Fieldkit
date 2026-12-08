@@ -5573,7 +5573,8 @@
     "inventory",
     "lint",
     "prove",
-    "sync"
+    "sync",
+    "uninstall"
    ],
    "f": {
     "--against": 1,
@@ -5584,6 +5585,7 @@
     "--home": 1,
     "--json": 0,
     "--only": 1,
+    "--profile": 1,
     "--repo-only": 0,
     "--restore": 0,
     "--write": 1,

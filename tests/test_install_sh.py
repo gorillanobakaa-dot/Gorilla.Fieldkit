@@ -51,7 +51,7 @@ def _zip(tmp_path, doctor_ok=False):
 def run(args, cwd, **env):
     """The stranger's case: install.sh downloaded ON ITS OWN into an empty folder (inside a checkout it skips the
     download, by design)."""
-    e = dict(os.environ, FIELDKIT_SKIP_PIP="1", **env)
+    e = {**os.environ, "FIELDKIT_SKIP_PIP": "1", "FIELDKIT_RULES_HOME": str(Path(cwd) / "rules-home"), **env}   # never the real home
     script = Path(cwd) / "install.sh"
     shutil.copy(ROOT / "install.sh", script)
     return subprocess.run(["sh", str(script), *args], cwd=cwd, env=e, capture_output=True, text=True,
@@ -156,3 +156,16 @@ def test_rules_flag_runs_rules_install_and_check(tmp_path):
     assert r.returncode == 0, out[-1500:]
     assert (rhome / ".rules-ran").read_text().splitlines() == ["install", "check"]
     assert "rules       installed and checked" in (work / "Fieldkit" / "INSTALLED.txt").read_text()
+
+
+def test_the_rules_come_by_default_and_no_rules_leaves_them_out(tmp_path):
+    """Owner 2026-12-08: a new user gets the rules at install; --no-rules touches nothing outside the folder."""
+    url = _zip(tmp_path, doctor_ok=True).as_uri()
+    for args, ran in (([], True), (["--no-rules"], False)):
+        work = tmp_path / f"w{len(args)}"
+        work.mkdir()
+        r = run(["--yes", *args], work, FIELDKIT_ZIP_URL=url)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-1500:]
+        assert (work / "rules-home" / ".rules-ran").exists() is ran
+        rec = (work / "Fieldkit" / "INSTALLED.txt").read_text()
+        assert ("fieldkit rules uninstall" in rec) is ran and ("Nothing was installed outside" in rec) is not ran

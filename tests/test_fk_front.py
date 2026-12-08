@@ -96,7 +96,7 @@ def test_the_primer_fits_its_budget_and_names_every_top_level_command():
 def test_the_session_start_hook_carries_the_primer():
     from fieldkit.autopilot import room
     out = room._primer({"session_id": "t"}, "SessionStart", "")
-    assert out.startswith("FK PRIMER")
+    assert out.startswith("FK PRIMER") and "FK ALL COMMANDS" not in out       # fk what finds them; `fk primer` lists them
     assert room._primer({"session_id": "t"}, "PreToolUse", "") == ""
 
 
