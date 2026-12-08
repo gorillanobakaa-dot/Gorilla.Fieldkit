@@ -284,9 +284,11 @@ def unseen(session_id):
     return [l for l in chunk.splitlines() if len(l.split("\t")) >= 5 and l.split("\t")[2] != session_id]
 
 
-#: owner 2026-11-16 (I-30), rules/CORE.md ASK FIRST: the fixed last line of every injection
+#: owner 2026-11-16 (I-30), rules/CORE.md ASK FIRST: the fixed last line of every injection; owner 2026-12-08: in full
+#: once per session, then only its name (604 copies of 175 bytes in 25 sessions)
 ASK_FIRST = ("ASK FIRST: if a row above surprises you, ask that session (SendMessage / fieldkit zero send) before "
              "objecting or telling the owner; never assume the owner did not approve it.")
+ASK_SHORT = "ASK FIRST (the line given earlier this session)"
 
 
 def context(lines, cap=MAX_CHARS):
@@ -646,6 +648,8 @@ def _update(call, event):
 def _context(call, event):
     """-> the added context for this hook call: the room's unseen lines, then the riders' lines not shown before."""
     rows = context(unseen(call.get("session_id")))      # already only the unseen room lines
+    if rows and call.get("session_id") and not only_new(call["session_id"] + ".ask", ASK_FIRST):
+        rows = rows.removesuffix(ASK_FIRST) + ASK_SHORT
     ctx = ""
     if event == "UserPromptSubmit":                   # the mandate's expiry warning, once per session per day
         try:

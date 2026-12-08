@@ -110,6 +110,18 @@ def test_the_room_text_tells_the_reader_to_ask_the_actor_first():
     assert ctx.splitlines()[-1] == room.ASK_FIRST and "ask that session" in ctx and "never assume" in ctx
 
 
+def test_the_ask_first_line_is_in_full_once_per_session_then_only_its_name():
+    """Owner 2026-12-08: the same 175 bytes came with every room text."""
+    room.unseen("s2")
+    room.unseen("s3")
+    said = []
+    for sid, what in (("s2", "a"), ("s2", "b"), ("s3", "c")):
+        room.write(call("s1", "Bash", command=f"git commit -m {what}"))
+        said.append(room._context({"session_id": sid}, "PreToolUse"))
+    assert room.ASK_FIRST in said[0] and room.ASK_FIRST in said[2]
+    assert room.ASK_FIRST not in said[1] and room.ASK_SHORT in said[1].splitlines() and "commit" in said[1]
+
+
 def test_the_hook_writes_shows_and_never_fails(capsys):
     room.unseen("s2")
     assert room.pretool(call("s1", "Bash", command="git commit -m a")) == ""   # s1 sees nothing of its own
