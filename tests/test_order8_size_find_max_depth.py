@@ -15,6 +15,14 @@ def test_single_folder_gci_rewrites_to_copyable_max_depth_command():
     assert rewritten is not None
     assert "size find --paths . --max-depth 1 --files" in rewritten
 
+    # Order 14b: single folder with -Force and quoted path
+    cmd2 = r"Get-ChildItem -Force 'C:\$Recycle.Bin'"
+    res2 = toolrouter.route(cmd2)
+    assert res2 and res2["route"] == "recursive-file-search"
+    rewritten2 = toolrouter.search_rewrite(cmd2, res2)
+    assert rewritten2 is not None
+    assert r"size find --paths C:\$Recycle.Bin --max-depth 1" in rewritten2
+
 
 def test_recursive_gci_stays_refused_without_shallow_rewrite():
     cmd = r"Get-ChildItem C:\Work\demo -Recurse"
