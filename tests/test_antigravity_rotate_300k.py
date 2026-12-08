@@ -25,6 +25,7 @@ def _isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
     monkeypatch.setenv("FIELDKIT_AGY_HOME", str(tmp_path / "home"))
     monkeypatch.delenv("FIELDKIT_ROTATE", raising=False)
+    monkeypatch.delenv("ANTIGRAVITY_CONVERSATION_ID", raising=False)
     monkeypatch.delenv("FIELDKIT_WORK_ID", raising=False)
     monkeypatch.delenv("FIELDKIT_WORK_PLAN", raising=False)
 
@@ -350,7 +351,7 @@ def test_short_prefix_rotation_marker_and_stop_hook_loop_breaker(tmp_path):
             env={"ANTIGRAVITY_LS_ADDRESS": ls.address, "ANTIGRAVITY_CSRF_TOKEN": "tok"},
         )
         assert res["old_session"] == full_2
-        assert res["old_title"] == "bb112233"
+        assert res["old_title"] == "Implement feature X"       # the session's own task, read from its transcript
         assert res["superseded_title"].startswith("[SUPERSEDED -> ")
         assert "Close tab:" in res["close_tab_hint"] and res["superseded_title"] in res["close_tab_hint"]
         assert (rotate.state_dir() / "rotated" / f"{full_2}.json").is_file()
@@ -360,3 +361,169 @@ def test_short_prefix_rotation_marker_and_stop_hook_loop_breaker(tmp_path):
         )
     finally:
         ls.close()
+
+
+def test_rotate_check_newest_skips_rotated_and_uses_wal_and_transcript_mtime(tmp_path, monkeypatch):
+    import os
+    import sqlite3
+    import time
+
+    home = tmp_path / "home"
+    conv_dir = home / ".gemini" / "antigravity" / "conversations"
+    conv_dir.mkdir(parents=True)
+
+    def _mk_db(sid: str, tokens: int, mtime: float) -> Path:
+        db = conv_dir / f"{sid}.db"
+        con = sqlite3.connect(db)
+        con.execute("CREATE TABLE steps (id INTEGER PRIMARY KEY, payload TEXT)")
+        con.execute(
+            "INSERT INTO steps (payload) VALUES (?)",
+            (json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": tokens, "output_tokens": 500, "model": "gemini-4-neon-medium"}),),
+        )
+        con.commit()
+        con.close()
+        os.utime(db, (mtime, mtime))
+        return db
+
+    now = time.time()
+    old_id = "0ccfb322-1111-2222-3333-444444444444"
+    active_id = "f17a1dd4-5555-6666-7777-888888888888"
+    other_id = "aa99bb88-1111-2222-3333-444444444444"
+
+    # Old rotated session has a newer .db mtime than active_id's .db, but active_id has a fresher -wal / transcript.jsonl
+    _mk_db(old_id, 305_000, now - 5)
+    db_other = _mk_db(other_id, 40_000, now - 20)
+    db_active = _mk_db(active_id, 55_000, now - 100)
+    # Mark old_id as rotated via short 8-char prefix marker
+    session_start._mark_rotated(old_id[:8], {"old_session": old_id[:8], "successor": active_id})
+    # Write a fresh transcript.jsonl for active_id so its activity mtime beats other_id's .db
+    tx_active = _make_transcript(home, active_id, tokens=55_000, cwd=str(tmp_path))
+    os.utime(tx_active, (now - 1, now - 1))
+
+    ad = [sc.Antigravity(conv_dir)]
+    # archived_ids() must include the rotated prefix and check() must exclude old_id
+    assert old_id[:8] in rotate.archived_ids()
+    rows = rotate.check(hours=1, adapters=ad, newest=True)
+    assert len(rows) == 1
+    assert rows[0]["session"] == active_id
+
+    # Also verify -wal mtime beats a newer .db mtime even without transcript.jsonl
+    wal_other = Path(f"{db_other}-wal")
+    wal_other.write_bytes(b"wal")
+    os.utime(wal_other, (now, now))
+    rows_wal = rotate.check(hours=1, adapters=ad, newest=True)
+    assert len(rows_wal) == 1
+    assert rows_wal[0]["session"] == other_id
+
+    # A handover alone retires nobody (the 90% budget line writes one for a session that still works) ...
+    note = str(tmp_path / "note.md")
+    (rotate.state_dir() / "handovers.jsonl").write_text(
+        json.dumps({"session": other_id, "job_id": "j1", "note": note}) + "\n", encoding="utf-8"
+    )
+    assert rotate.check(hours=1, adapters=ad, newest=True)[0]["session"] == other_id
+    # ... the successor's acknowledgement does
+    con = sqlite3.connect(rotate.state_dir() / "takeovers.sqlite3")
+    con.execute("CREATE TABLE takeover (note TEXT PRIMARY KEY, session TEXT NOT NULL, at REAL)")
+    con.execute("INSERT INTO takeover VALUES (?, ?, ?)", (note, active_id, now))
+    con.commit()
+    con.close()
+    assert [r["session"] for r in rotate.check(hours=1, adapters=ad, newest=True)] == [active_id]
+
+    # A session that knows its own id is never told about another one
+    monkeypatch.setenv("ANTIGRAVITY_CONVERSATION_ID", other_id)
+    assert [r["session"] for r in rotate.check(hours=1, adapters=ad, newest=True)] == [other_id]
+
+
+def test_handover_names_folder_branch_and_commit_from_the_edited_files(tmp_path):
+    import subprocess
+
+    def repo(name, branch):
+        d = tmp_path / name
+        d.mkdir()
+        (d / "a.py").write_text("x = 1\n", encoding="utf-8")
+        for args in (["init", "-q", "-b", branch], ["add", "a.py"],
+                     ["-c", "user.name=t", "-c", "user.email=t", "commit", "-q", "-m", "x"]):
+            subprocess.run(["git", "-C", str(d), *args], check=True, capture_output=True)
+        head = subprocess.run(["git", "-C", str(d), "rev-parse", "HEAD"], check=True, capture_output=True, text=True)
+        return d, head.stdout.strip()
+
+    work, head = repo("work", "feat/one")
+    other, other_head = repo("other", "feat/two")
+    tp = _make_transcript(tmp_path / "home", "edit-0001-aaaa", tokens=90_000)
+    with tp.open("a", encoding="utf-8") as fh:                   # the shape of a real transcript: no folder, only paths
+        for tool, target in (("edit_file", work / "a.py"), ("read_file", other / "a.py")):
+            fh.write(json.dumps({"type": "PLANNER_RESPONSE", "tool_calls": [{"name": tool, "args": {"Path": json.dumps(str(target))}}]}) + "\n")
+
+    adapter, _p = sc.resolve(str(tp), sc.adapters_for("all"))
+    assert adapter.facts(tp, {})["task"] == "/goal Implement feature X"
+    assert adapter.name == "antigravity"                          # Claude Code claims every .jsonl: it is asked last
+    ho = rotate.handover(str(tp), "Job", "Go on", done="Did A")
+    assert f"Working folder: {work} (branch feat/one, commit {head})" in ho["brief"]
+    assert ho["commit"] == head and f"- commit: {head}" in Path(ho["note"]).read_text(encoding="utf-8")
+
+    named = rotate.handover(str(tp), "Job", "Go on", done="Did A", cwd=str(other))
+    assert f"(branch feat/two, commit {other_head})" in named["brief"]
+    with pytest.raises(ValueError):
+        rotate.handover(str(tp), "Job", "Go on", done="Did A", cwd=str(tmp_path / "missing"))
+
+
+def test_handover_caps_cumulative_done_dedups_note_and_antigravity_lifecycle(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import protocol
+    home = tmp_path / "home"
+    gemini = tmp_path / "GEMINI.md"
+    gemini.write_text(protocol.RULE_BEGIN + "\n", encoding="utf-8")
+    monkeypatch.setitem(rotate.RULE_FILES, "antigravity", gemini)
+    plan = tmp_path / "plan.md"
+    plan.write_text("# Master Plan\n\n## B1\nDo B1\n\n## B2\nDo B2\n", encoding="utf-8")
+
+    # Seed 5 verbose prior handovers for the same job_id
+    journal = rotate.state_dir() / "handovers.jsonl"
+    prior_lines = []
+    for i in range(1, 6):
+        prior_lines.append(json.dumps({
+            "session": f"sess000{i}-aaaa-bbbb-cccc-dddddddddddd",
+            "job_id": "cap-job",
+            "done": f"Stage {i} completed: " + ("x" * 600),
+            "note": str(tmp_path / f"old-{i}.md"),
+            "scope_plan": str(plan),
+        }))
+    journal.write_text("\n".join(prior_lines) + "\n", encoding="utf-8")
+
+    cum = rotate._cumulative_done("cap-job")
+    assert len(cum) == 4  # 1 archive pointer + last 3
+    assert "2 earlier handover(s)" in cum[0]
+    for item in cum[1:]:
+        assert len(item) <= 300
+        assert item.endswith("...")
+    assert "[sess0003]" in cum[1] and "[sess0005]" in cum[3]
+
+    # Run handover on an Antigravity session transcript (as the current holder of cap-job)
+    sid = "sess0005-aaaa-bbbb-cccc-dddddddddddd"
+    tp = _make_transcript(home, sid, tokens=120_000, cwd=str(tmp_path))
+    ho = rotate.handover(
+        str(tp), "Work B2", "Finish B2", done="Finished B1", not_verified="-", job_id="cap-job", plan_file=plan,
+    )
+    brief = ho["brief"]
+    note_text = Path(ho["note"]).read_text(encoding="utf-8")
+
+    # Step 2.1: note does not duplicate the brief; brief does not command "Read {note} first."
+    assert "## Brief for the fresh session" not in note_text
+    assert f"- launch_brief: {ho['launch_brief']}" in note_text
+    assert Path(ho["launch_brief"]).read_text(encoding="utf-8") == brief
+    assert "Read " + ho["note"] + " first." not in brief
+    assert "Full handover metadata is archived at" in brief
+
+    # Step 2.2: Antigravity omits verbose protocol.brief_tail() in favour of 1-line pointer
+    assert "fieldkit task start" not in brief
+    assert "LIFECYCLE: follow the standing fieldkit-lifecycle-rule" in brief
+    assert len(brief) < 4096
+
+    # Step 2.3: Targeted active-scope pointer instead of forced full plan re-read
+    assert "Before taking action read the complete approved plan at" not in brief
+    assert f"Approved plan (governance reference): {ho['scope_plan']}" in brief
+    assert "read only the section(s) relevant to Next above" in brief
+
+    # Without the standing rule the brief must carry the lifecycle rules itself
+    gemini.write_text("# no rule here\n", encoding="utf-8")
+    again = rotate.handover(str(tp), "Work B2", "Finish B2", done="Finished B1", job_id="cap-job", plan_file=plan)
+    assert protocol.brief_tail().strip() in again["brief"]

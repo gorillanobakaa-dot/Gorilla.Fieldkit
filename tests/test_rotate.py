@@ -249,7 +249,8 @@ def test_handover_writes_note_and_plan_section(tmp_path, monkeypatch):
     assert "Do NOT start over" in r["brief"] and r["note"] in r["brief"] and "Build the rotation tool" in r["brief"]
     # the relief starts side jobs headless and archives itself when done (fieldkit/lifecycle)
     assert "fieldkit task start" in r["brief"] and "archive_session \"self\"" in r["brief"]
-    assert "PLAN: phase 3. X: open R2" in r["brief"] and "PLAN: phase 3. X: open R2" in note
+    assert "PLAN: phase 3. X: open R2" in r["brief"] and "PLAN: phase 3. X: open R2" not in note
+    assert Path(r["launch_brief"]).read_text(encoding="utf-8") == r["brief"] and r["launch_brief"] in note   # kept once
     h = (tmp_path / "rot" / "handovers.jsonl").read_text(encoding="utf-8")
     assert json.loads(h)["plan_written"] is True
 

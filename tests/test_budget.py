@@ -240,3 +240,15 @@ def test_the_ask_to_zero_carries_why_a_successor_is_visible_not_headless():
 
 def test_why_visible_names_the_reuse_route_when_the_app_refuses():
     assert "clear_session" in budget.WHY_VISIBLE and "TaskStop" in budget.WHY_VISIBLE and "Reserve" in budget.WHY_VISIBLE
+
+
+def test_fraction_respects_source_defaults_for_antigravity():
+    antigravity_rot = rotate.cfg_for_source("antigravity")["ctx_rotate"]
+    assert antigravity_rot > rotate.DEFAULTS["ctx_rotate"]
+    ag_row = {"source": "antigravity", "context_last": 150_000, "usd": 0.0, "window": 1_000_000}
+    got = budget.fraction(ag_row)
+    assert got == pytest.approx(150_000 / antigravity_rot)
+    assert got < 1.0
+    assert budget.level(budget.fraction({"source": "antigravity", "context_last": 135_000, "usd": 0.0, "window": 1_000_000})) is None
+    assert budget.level(budget.fraction({"source": "antigravity", "context_last": antigravity_rot // 2, "usd": 0.0, "window": 1_000_000})) == "HALF"
+    assert budget.level(budget.fraction({"source": "antigravity", "context_last": int(antigravity_rot * 0.9), "usd": 0.0, "window": 1_000_000})) == "STOP"

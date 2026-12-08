@@ -182,3 +182,43 @@ def test_antigravity_subagent_workflow_and_swarm_tools_obey_session_mode():
     assert sm.antigravity_spawn_refusal({"conversationId": "agy2",
                                          "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "self"}}}) is None
     assert sm.spawned("agy2") == 5
+
+
+def test_antigravity_economy_allows_capped_flash_lite_research_and_denies_others():
+    for _ in range(sm.ECONOMY_SEARCHES):
+        assert sm.antigravity_spawn_refusal({
+            "conversationId": "agy-eco",
+            "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "research", "Model": "flash_lite"}},
+        }) is None
+    over = sm.antigravity_spawn_refusal({
+        "conversationId": "agy-eco",
+        "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "research", "Model": "flash_lite"}},
+    })
+    assert over and "are used" in over
+    # flash, pro, and non-research are all denied in Economy Mode 1 via both hook paths.
+    for args in (
+        {"TypeName": "research", "Model": "flash"},
+        {"TypeName": "research", "Model": "pro"},
+        {"TypeName": "self", "Model": "flash_lite"},
+    ):
+        assert sm.antigravity_spawn_refusal({
+            "conversationId": "agy-eco-deny",
+            "toolCall": {"name": "invoke_subagent", "args": args},
+        }) is not None
+        assert _denied(tr.verdict({
+            "conversationId": "agy-eco-deny",
+            "tool_name": "invoke_subagent",
+            "tool_input": args,
+        }))
+    # toolrouter also permits flash_lite research up to ECONOMY_SEARCHES in Mode 1.
+    for _ in range(sm.ECONOMY_SEARCHES):
+        assert tr.verdict({
+            "conversationId": "agy-eco-tr",
+            "tool_name": "invoke_subagent",
+            "tool_input": {"TypeName": "research", "Model": "flash_lite"},
+        }) is None
+    assert _denied(tr.verdict({
+        "conversationId": "agy-eco-tr",
+        "tool_name": "invoke_subagent",
+        "tool_input": {"TypeName": "research", "Model": "flash_lite"},
+    }))
