@@ -192,8 +192,93 @@ def _show(path, first, last, tail, cap):
             print(f"{n:>10}| " + text.encode(enc, "replace").decode(enc))
 
 
+def list_shallow(argv):
+    """`find ... --max-depth N ...`: bounded listing of one or more folders up to depth N
+    (1 = immediate children only). Handled here so agents can list a single folder without
+    walking a whole tree, and `gorilla-size` does not need a separate flag."""
+    if argv[:1] != ["find"] or not any(a == "--max-depth" or a.startswith("--max-depth=") for a in argv[1:]):
+        return None
+    import fnmatch
+    depth, paths, name_pat, kind, limit = None, [], None, None, None
+    rest = iter(argv[1:])
+    for a in rest:
+        if a == "--max-depth":
+            try:
+                depth = int(next(rest, ""))
+            except ValueError:
+                print("invalid --max-depth value", file=sys.stderr)
+                return 2
+        elif a.startswith("--max-depth="):
+            try:
+                depth = int(a.split("=", 1)[1])
+            except ValueError:
+                print("invalid --max-depth value", file=sys.stderr)
+                return 2
+        elif a == "--paths":
+            continue
+        elif a == "--name":
+            name_pat = next(rest, "*")
+        elif a.startswith("--name="):
+            name_pat = a.split("=", 1)[1]
+        elif a in ("--files", "-f"):
+            kind = "file"
+        elif a in ("--dirs", "-d"):
+            kind = "dir"
+        elif a == "--limit":
+            try:
+                limit = int(next(rest, ""))
+            except ValueError:
+                return 2
+        elif a.startswith("-"):
+            return None
+        else:
+            paths.append(a)
+    if depth is None or depth < 0:
+        print("invalid --max-depth value", file=sys.stderr)
+        return 2
+    if not paths:
+        paths = ["."]
+
+    emitted = 0
+    for root in paths:
+        root_abs = os.path.abspath(root)
+        if not os.path.exists(root_abs):
+            print(f"not found: {root}", file=sys.stderr)
+            return 1
+        if depth == 0 or os.path.isfile(root_abs):
+            print(root_abs)
+            emitted += 1
+            continue
+        stack = [(root_abs, 1)]
+        while stack:
+            cur, cur_depth = stack.pop(0)
+            try:
+                entries = sorted(os.scandir(cur), key=lambda e: e.name.lower())
+            except OSError:
+                continue
+            for entry in entries:
+                is_dir = entry.is_dir(follow_symlinks=False)
+                if kind == "file" and is_dir:
+                    if cur_depth < depth:
+                        stack.append((entry.path, cur_depth + 1))
+                    continue
+                if kind == "dir" and not is_dir:
+                    continue
+                if name_pat is None or fnmatch.fnmatch(entry.name.lower(), name_pat.lower()):
+                    print(entry.path)
+                    emitted += 1
+                    if limit is not None and emitted >= limit:
+                        return 0
+                if is_dir and cur_depth < depth:
+                    stack.append((entry.path, cur_depth + 1))
+    return 0
+
+
 def main(argv, prog="fieldkit size"):
     done = read_files(argv)
+    if done is not None:
+        return done
+    done = list_shallow(argv)
     if done is not None:
         return done
     if argv[:1] == ["integrate"]:
