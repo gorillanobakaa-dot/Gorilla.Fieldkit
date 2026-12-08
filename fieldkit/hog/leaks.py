@@ -3,8 +3,8 @@ equivalent of a zip bomb" - 546 console hosts filled the desktop heap and no win
 cable listener ran). Windows and Linux. Pure classification (`classify`) over a process table, so every rule is tested
 with fake tables; `snapshot` reads the real one; `sweep` stops only what is PROVABLY spare:
 
-  console-hosts   (Windows) conhost/OpenConsole: count; EMPTY = no child, creator gone (or a newer process reusing its
-                  PID), older than leak_dead_host_min_age_s (60 s; 2026-11-22: at 600 s and a sweep every 5 min a
+  console-hosts   (Windows) conhost/OpenConsole: count; EMPTY = no living process uses it
+                  (consoles.empty_hosts, the one rule), older than leak_dead_host_min_age_s (60 s; 2026-11-22: at 600 s and a sweep every 5 min a
                   churn of ~1,200 hosts an hour kept hundreds alive). Empty ones are stopped.
   duplicates      a singleton (leak_singletons: the cable listener, its rescue door, the thermal watch) running more
                   than once. One is kept: the one holding a listening socket, else the oldest; the others, older than
@@ -19,6 +19,8 @@ import json
 import re
 import sys
 import time
+
+from . import consoles
 
 CONSOLE_HOSTS = ("conhost.exe", "openconsole.exe")
 ORPHAN_NAMES = re.compile(r"^(python[0-9.]*w?|git|grep|tail|head|sed|awk|bash|sh|cmd|powershell|pwsh|node)(\.exe)?$", re.I)
@@ -57,10 +59,8 @@ def classify(rows, now, cfg=None, listening=()):
         "orphans": [pid], "zombies": [(pid, ppid)]} (pure)."""
     c = _cfg(cfg)
     by_pid = {r["pid"]: r for r in rows}
-    parents = {r["ppid"] for r in rows}
     hosts = [r for r in rows if (r["name"] or "").lower() in CONSOLE_HOSTS]
-    empty = [r["pid"] for r in hosts if r["pid"] not in parents and now - r["created"] >= c["leak_dead_host_min_age_s"]
-             and ((r["name"] or "").lower() == "openconsole.exe" or _creator_gone(r, by_pid))]
+    empty = consoles.empty_hosts(rows, now, c["leak_dead_host_min_age_s"])
     dups = {}
     listening = set(listening)
     for cls, pat in c["leak_singletons"].items():
@@ -154,6 +154,7 @@ def snapshot():
                 cmd = ""
             rows.append({"pid": i["pid"], "ppid": i["ppid"] or 0, "name": i["name"] or "", "cmd": cmd,
                          "created": i["create_time"] or 0, "status": i.get("status") or ""})
+        consoles.mark_hosts(rows)
         try:
             listening = {x.pid for x in psutil.net_connections(kind="inet") if x.status == "LISTEN" and x.pid}
         except Exception:  # noqa: BLE001 - no right to list sockets: oldest is kept
