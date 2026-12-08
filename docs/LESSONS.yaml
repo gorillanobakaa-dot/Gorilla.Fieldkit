@@ -92,3 +92,9 @@ lessons:
     tool: fieldkit hog consoles --flash names the program, the cause and the repair (fieldkit/hog/window_causes.yaml); fieldkit stranger tests origin's commit when the local branch is behind, and stops itself at the third window
     pr: fix/health-bottlenecks
     test: tests/test_hog_flash.py
+  - id: L-20261208-2
+    date: 2026-12-08
+    what: The sweep for empty console hosts closed two terminals the owner was working in. It took an OpenConsole without a child for empty, but a window handed over to Windows Terminal never has a child there.
+    tool: fieldkit hog leaks and the hog watch use one rule (consoles.empty_hosts) that asks which living program uses a console; no answer means leave it
+    pr: fix/console-in-use
+    test: tests/test_hog_consoles.py
