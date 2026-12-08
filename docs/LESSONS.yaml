@@ -98,3 +98,9 @@ lessons:
     tool: fieldkit hog leaks and the hog watch use one rule (consoles.empty_hosts) that asks which living program uses a console; no answer means leave it
     pr: fix/console-in-use
     test: tests/test_hog_consoles.py
+  - id: L-20261208-3
+    date: 2026-12-08
+    what: The keeper started a model job for a blocked task. That job ended blocked too, which counted as a new blocked task and started the next one, three times in two hours on the owner's quota.
+    tool: fieldkit keeper starts no wake job by itself, never answers the end of its own job with another one, and all unasked model jobs share one daily limit (keeper.yaml model_jobs_per_day)
+    pr: fix/keeper-wake-loop
+    test: tests/test_lifecycle_keeper.py

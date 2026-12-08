@@ -83,7 +83,7 @@ def load_state():
         d = json.loads(_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
         d = {}
-    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked"):
+    for k in ("done", "restarts", "roots", "wake", "woken", "queue", "parked", "own"):
         d.setdefault(k, {})
     return d
 
@@ -506,8 +506,26 @@ def rule_red_fix(p, cfg, st, ctx):
     return out
 
 
+MODEL_JOBS_PER_DAY = 4
+OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
+UNASKED = ("red_fix", "died_restart", "wake")              # model jobs nobody asked for; queue_start is work the owner queued
+
+
+def own_job(st, t):
+    """Did the keeper itself start this task? Its end is said, never answered with another model job (2026-12-08: a wake
+    job ended blocked, that counted as a new finding, and it woke the next one, every hour, on the owner's quota)."""
+    return bool(t) and (t.get("id") in (st.get("own") or {}) or OWN_TITLE in (t.get("title") or ""))
+
+
 def _start(p, rule, key, brief, what, ctx, **kw):
+    """The one door for every model job of the keeper: counts the jobs nobody asked for and stops at the daily limit."""
     from . import routing
+    own, limit = ctx.get("own"), int(ctx.get("model_jobs_per_day", MODEL_JOBS_PER_DAY))
+    if own is not None and rule in UNASKED:
+        spent = sum(1 for r in own.values() if r.get("rule") in UNASKED and ctx["now"] - r.get("at", 0) < 86400)
+        if spent >= limit:
+            return dict(_act(rule, key, f"{what}: not started, {spent} model job(s) nobody asked for in 24 h (limit {limit}); "
+                             "it stays for Zero or the owner", False), capped=True)
     try:
         rec = p.start(str(brief), **kw)
     except routing.ModeRefused as e:
@@ -515,6 +533,8 @@ def _start(p, rule, key, brief, what, ctx, **kw):
         return _act(rule, key, f"{what}: no free slot ({str(e)[:80]})", False)
     except Exception as e:  # noqa: BLE001 - refusals are named, never retried blind
         return _act(rule, key, f"{what}: not started ({type(e).__name__}: {str(e)[:120]})", False)
+    if own is not None and rec.get("id"):
+        own[rec["id"]] = {"rule": rule, "key": key, "at": ctx["now"]}
     return _act(rule, key, f"{what}: task {rec.get('id')} {rec.get('status')}", rec.get("status") == "started")
 
 
@@ -530,6 +550,8 @@ def rule_died_restart(p, cfg, st, ctx):
         ended = watch._t(t.get("reported")) or watch._t(t.get("at"))
         if ctx["now"] - ended > ctx["hours"] * 3600 or watch._followed(t, ctx["led"]):
             continue
+        if OWN_TITLE in (t.get("title") or "") or (st.get("own") or {}).get(t["id"], {}).get("rule") == "wake":
+            continue                                     # a wake job gets one try
         key = f"restart:{t['id']}"
         if key in st["done"]:
             continue
@@ -564,7 +586,7 @@ def rule_died_restart(p, cfg, st, ctx):
             m = re.search(r"task (T-\S+) ", a["what"])
             if m:
                 st["roots"][m.group(1)] = root
-        else:
+        elif not a.get("capped"):                        # at the daily limit it is said once, not at every pass
             st["done"].pop(key, None)
         out.append(a)
     return out
@@ -637,13 +659,16 @@ def rule_wake(p, cfg, st, ctx):
                           "line": f["line"], "next": f["next"]} for f in found], ctx["led"])
         out += [_act("wake", f["key"], "needs a model, said in the room and Zero's hook file: " + f["line"][:160]) for f in new]
     after = float(cfg.get("headless_after_min", 45)) * 60
-    day = int(cfg.get("max_per_day", 3))
+    day = int(cfg.get("max_per_day", 0))                  # no number means none: a model costs money
     spent = sum(1 for v in st["woken"].values() if ctx["now"] - (watch._t(v) or 0) < 86400)
     for f in found:
         age = ctx["now"] - st["wake"][f["key"]]
         if f["key"].startswith(("rotating:", "silent:", "stale:")):
             continue                                      # Zero decides these: a visible successor, never a headless model (WHY_VISIBLE)
         if age < after or f["key"] in st["woken"]:
+            continue
+        if own_job(st, ctx["led"].get(f["key"].split(":", 1)[-1])):
+            st["woken"][f["key"]] = "own job"             # said above; a job about a job about a job is the loop
             continue
         if spent >= day:                                  # a model costs money: the cap is per day, the rest stays said, not started
             out.append(_act("wake", f["key"], f"{day} headless wake jobs in 24 h: {f['key']} stays for Zero or the owner", False))
@@ -763,7 +788,8 @@ def tick(p=None, cfg=None, now=None, dry=False):
         except Exception:  # noqa: BLE001
             watched = []
         ctx = {"led": led, "prs": prs, "ci": ci, "now": now, "stamp": _stamp(now), "hours": cfg["hours"], "wake": [],
-               "retry": [], "actions": [], "watch": watched, "dry": dry}
+               "retry": [], "actions": [], "watch": watched, "dry": dry, "own": st["own"],
+               "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
         if dry:
             found = [f["line"] for f in watched]
             if (cfg["rules"].get("batch_join") or {}).get("enabled"):

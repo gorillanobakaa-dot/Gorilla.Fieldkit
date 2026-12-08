@@ -2,6 +2,7 @@
 # One pass = `fieldkit keeper tick`; the timer runs it every every_min minutes while any task, PR or queue item is open.
 every_min: 5
 hours: 24                 # an ended task older than this is history, not work to restart
+model_jobs_per_day: 4     # red_fix + died_restart + wake together, per 24 h: jobs nobody asked for (queue_start is owner work)
 rules:
   batch_join:             # 2+ PRs with auto-merge on and one BEHIND main: ONE `fieldkit ship batch run` (never while one runs)
     enabled: true
@@ -28,8 +29,8 @@ rules:
     enabled: true
     every_h: 2
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
-    enabled: true              # a headless job with the situation as its brief once the finding is this old
+    enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
     headless_after_min: 45
-    max_per_day: 3        # headless wake jobs per 24 h (each is a model run)
+    max_per_day: 0        # headless wake jobs per 24 h (each is a model run). 0 = never (owner 2026-12-08: no loops that eat credit)
     plan: P9              # the plan id the situation brief carries (brieflint refuses a brief without one)
     model: sonnet
