@@ -543,6 +543,21 @@ def search_rewrite(command, result):
     du = re.fullmatch(r"\s*du\s+-sh\s+([\w./:\\\\-]+)\s*", command)
     if du and result == SIZE_ROUTE:
         return f"{FK} size --depth 0 {du[1]}"
+    if result == SIZE_FIND_ROUTE:
+        gci = re.match(r"^\s*(?:Get-ChildItem|gci)\b([^|;&\n]*)", command, re.I)
+        if gci and not re.search(r"-Recurse\b", gci.group(1), re.I):
+            args = gci.group(1).strip()
+            path = "."
+            m_path = re.search(r"(?:-Path|-LiteralPath)\s+(?:\"([^\"]+)\"|'([^']+)'|(\S+))", args, re.I)
+            if m_path:
+                path = next(g for g in m_path.groups() if g)
+            else:
+                for tok in re.findall(r"\"[^\"]+\"|'[^']+'|\S+", args):
+                    if not tok.startswith("-"):
+                        path = tok.strip("\"'")
+                        break
+            files_flag = " --files" if re.search(r"-File\b", args, re.I) else ""
+            return f"{FK} size find --paths {path} --max-depth 1{files_flag}"
     return None
 
 
