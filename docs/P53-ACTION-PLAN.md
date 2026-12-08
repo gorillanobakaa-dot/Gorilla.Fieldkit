@@ -37,7 +37,7 @@ owner asks for parallel work.
 
 ## Stage A: rotation (Fieldkit, row P53)
 
-Every step is merged (PRs 915, 917, 918, 919 and 920) and installed on the Windows laptop on 2026-12-08, with the
+Steps A1 to A4 are merged (PRs 915, 917, 918, 919 and 920) and installed on the Windows laptop on 2026-12-08, with the
 Antigravity guard 2.2.0. Checked there on real data: the newest Gorilla OpenCode session is found, 82,071 tokens, level OK.
 NOT verified: a live rotation of Claude Code in a terminal and of `agy` (E9), the end of the message loop in a real `/goal`
 session, a real Antigravity compaction, and the Linux computer.
@@ -104,6 +104,22 @@ files and **no commit**. That work is saved in PR 915.
 | A4.2 | Gorilla OpenCode gets no handover order and no block | a 400,000-token session: no handover text | DONE: PR 920 |
 | A4.3 | Claude Code in a terminal, at the dollar limit: a named window opens with the brief. Reuse `launch_visible_argv()` | launch tests per system; live on Windows and Linux | DONE: PR 920. NOT verified live: E9 |
 | A4.4 | The lock comes after the successor's first record | the start fails: the old session can still run tools | DONE: PR 920. NOT verified live: E9 |
+
+### A5. Antigravity sessions fill up too fast
+
+The owner, 2026-12-08: Antigravity starts far too many sessions; the same code works well on Claude. Measured that day: one
+job used 8 rotations, each at about 300,000 tokens. Session `5a82dc6a` was full after 38 calls and 5 minutes. Claude Code
+summarizes itself, so context alone never rotates it; Antigravity is rotated on context. A1 raised the line to 400,000 and
+made the brief smaller, but did not change what fills the session:
+
+- `5a82dc6a` made 91 file reads in 38 calls. 41 tool results over 8,000 characters were 531,000 of 751,000 characters.
+- Its successor `35937af5` had read 42 files when measured; 35 of them had been read by the session before it.
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| A5.1 | Large tool results are limited in Antigravity: a long file is read in parts, a long command output is shortened and kept on disk. First check what the installed guard can do before and after a tool | a read of a large file without a range does not enter the context whole | TODO |
+| A5.2 | The handover carries what the next session needs from the files already read (file, lines, finding), so that it does not read them again | the share of files read again, before and after | TODO |
+| A5.3 | Measure a real job again: calls and minutes per session, tokens per call, files read again | numbers next to the ones above | TODO |
 
 ## Stage B: Gorilla OpenCode (row P54)
 
