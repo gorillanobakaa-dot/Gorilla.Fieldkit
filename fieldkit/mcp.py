@@ -98,6 +98,8 @@ TOOLS = [
          "done": {"type": "string"},
          "next": {"type": "string"},
          "not_verified": {"type": "string"},
+         "learned": {"type": "string", "description": "what the files read taught, one line each: file, lines, "
+                     "finding; the successor has none of your context"},
          "brief_path": {"type": "string"},
          "job_id": {"type": "string"},
          "plan_file": {"type": "string"},
@@ -253,6 +255,7 @@ def call_tool(name, args):
                     done=args.get("done", ""),
                     next_=args.get("next", ""),
                     not_verified=args.get("not_verified", "-"),
+                    learned=args.get("learned") or "",
                     job_id=args.get("job_id"),
                     plan_file=args.get("plan_file"),
                     model=args.get("model"),

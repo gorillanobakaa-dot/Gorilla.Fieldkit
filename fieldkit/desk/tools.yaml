@@ -8481,6 +8481,7 @@ tools:
     - {name: done, flag: --done, type: str, required: false, help: "Completed work with evidence/commits (rotation mode)"}
     - {name: next, flag: --next, type: str, required: false, help: "Remaining work to finish the plan (rotation mode)"}
     - {name: not_verified, flag: --not-verified, type: str, required: false, help: "What has not been verified yet"}
+    - {name: learned, flag: --learned, type: str, required: false, help: "What the files read taught, one line each: file, lines, finding (the successor does not read them again)"}
     - {name: brief, flag: --brief, type: path, required: false, help: "Pre-written handover or job brief path"}
     - {name: plan_file, flag: --plan-file, type: path, required: false, help: "Original approved Markdown plan (auto-inherited across rotations)"}
     - {name: job_id, flag: --job-id, type: str, required: false, help: "Stable work ID (auto-inherited across rotations)"}

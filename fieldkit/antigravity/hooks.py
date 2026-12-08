@@ -21,7 +21,7 @@ import sys
 import time
 from pathlib import Path
 
-GUARD_VERSION = "2.2.0"
+GUARD_VERSION = "2.3.0"
 MARKER = f"# fieldkit-antigravity-guard v{GUARD_VERSION}"
 CFG_PARTS = (".gemini", "config")
 HANDOVER_SAFE_RE = re.compile(
@@ -32,6 +32,8 @@ HANDOVER_SAFE_RE = re.compile(
 )
 HANDOVER_TOOLS = {"antigravity_start_session", "mcp_fieldkit_antigravity_start_session"}
 HANDOVER_FILE_TOOLS = {"read_file", "view_file", "write_file", "write_to_file", "edit_file"}
+LEARNED_ORDER = ("In `learned` (`--learned`) write what the files you read taught you, one line each: file, lines, finding. "
+                 "The successor has none of your context and reads again whatever you leave out.")
 HANDOVER_BASENAMES = {"HANDOFF.md", "HANDOVER.md", "PLAN.md"}
 _STMT_SPLIT = re.compile(r";|&&|\|\||\r?\n")
 
@@ -159,15 +161,15 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
         f"ROTATE LIMIT REACHED ({ctx_k}k >= {rot_k}k tokens). DO NOT ask the user any question and DO NOT start new work here. "
         "Immediately: 1) commit or leave clean state on your worktree branch (`git status` / `git add` / `git commit`), "
         "2) call `antigravity_start_session` (or `python -m fieldkit antigravity start-session --title ... --done ... "
-        "--next ... --not-verified ... --plan-file ... --job-id ...`) to spawn the visible Economy-mode successor in "
+        "--next ... --not-verified ... --learned ... --plan-file ... --job-id ...`) to spawn the visible Economy-mode successor in "
         f"{'a new terminal window' if in_terminal else 'the left sidebar'}, 3) output one concise handover confirmation line naming BOTH the chat sidebar title to close "
-        "(plus short ID) and the new successor chat sidebar title (plus short ID), and stop."
+        "(plus short ID) and the new successor chat sidebar title (plus short ID), and stop. " + LEARNED_ORDER
     )
     reason = (
         f"ROTATE LIMIT REACHED ({ctx_k}k >= {rot_k}k tokens): non-handover tools are locked. "
         "DO NOT ask the user any question. Commit cleanly (`git status`/`git add`/`git commit`) and immediately call "
         "`antigravity_start_session` (or `python -m fieldkit antigravity start-session --title ... --done ... --next ...`) "
-        "to spawn the visible Economy-mode successor."
+        "to spawn the visible Economy-mode successor. " + LEARNED_ORDER
     )
     return {"level": "ROTATE", "context": ctx, "warn": warn_lim, "limit": rot_lim,
             "markdown": markdown, "system": system, "reason": reason}
@@ -620,6 +622,15 @@ def toolroute(payload):
             return "deny", sm_why
     except Exception:  # noqa: BLE001
         pass
+    if name in ("read_file", "view_file"):
+        try:
+            _ensure_fieldkit()
+            from fieldkit.antigravity import reads
+
+            why = reads.refusal(payload)
+            return ("deny", why) if why else None
+        except Exception:  # noqa: BLE001 - a read limit that fails never blocks a read
+            return None
     if name != "run_command" and "commandline" not in {k.lower() for k in args}:
         return None
     cmd = next((v for k, v in args.items() if k.lower() == "commandline" and isinstance(v, str)), "")
