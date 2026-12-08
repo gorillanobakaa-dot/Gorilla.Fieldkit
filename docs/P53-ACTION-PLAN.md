@@ -135,8 +135,8 @@ types its name.
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| B1.1 | `/help` gets a "Keys" group, generated from the real key bindings (Ctrl+N new session, Ctrl+S switch session, and the rest) | a key without help text fails a test | TODO |
-| B1.2 | `/help` gets "Happens by itself": automatic summary, old tool output left out, and others. Each line names its setting | an automatic behavior without a line fails a test | TODO |
+| B1.1 | `/help` gets a "Keys" group, generated from the real key bindings (Ctrl+N new session, Ctrl+S switch session, and the rest) | a key without help text fails a test | DONE (Gorilla.Opencode PR #185, #193) |
+| B1.2 | `/help` gets "Happens by itself": automatic summary, old tool output left out, and others. Each line names its setting | an automatic behavior without a line fails a test | DONE (Gorilla.Opencode PR #185) |
 | B1.3 | Compare every screen with the code once: `/help`, `/arsenal`, `/context`, `/settings`, `/hooks`, `/helpers`, `docs/COMMANDS.md`. Fix each missing or old line | the list, with a result per line | TODO |
 | B1.4 | The checklist finds commands, keys, AI tools, built-in programs and settings by itself, and covers every screen in B1.3. Something left out on purpose needs a written reason | one failing test per kind | TODO |
 | B1.5 | CI runs the checklist on every pull request; the release recipe runs it before the build | a hidden feature cannot be merged | TODO |
@@ -148,11 +148,11 @@ finished answer, at 85% of the usable window. One long request can fill the wind
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| B2.1 | Check the size after each tool step. Over the limit: summarize between two steps and continue the same request. No tool call is left without its result | small window, long request: it finishes | TODO |
-| B2.2 | The summary carries, word for word: the request, plan path, folder, branch, changed files, done, next. Reuse the brief that `/resume` already writes | unchanged after two summaries | TODO |
-| B2.3 | The limit is the lower of 85% of the usable window and a fixed number, a setting, first value 150,000. Measure it: a summary is also a model call | tests for a 15,000 and a 1,000,000 window; the cost before and after | TODO |
-| B2.4 | A failed summary loses nothing and is not repeated in a loop | a test with a failing provider | TODO |
-| B2.5 | One visible line: summarized from X to Y, same session, work continues. It has its line in `/help` (B1.2) | screenshot; the same in `--plain` | TODO |
+| B2.1 | Check the size after each tool step. Over the limit: summarize between two steps and continue the same request. No tool call is left without its result | small window, long request: it finishes | DONE (Gorilla.Opencode PR #186, #189, #193) |
+| B2.2 | The summary carries, word for word: the request, plan path, folder, branch, changed files, done, next. Reuse the brief that `/resume` already writes | unchanged after two summaries | DONE (Gorilla.Opencode PR #186, #189, #193) |
+| B2.3 | The limit is the lower of 85% of the usable window and a fixed number, a setting, first value 150,000. Measure it: a summary is also a model call | tests for a 15,000 and a 1,000,000 window; the cost before and after | DONE (Gorilla.Opencode PR #186, #193) |
+| B2.4 | A failed summary loses nothing and is not repeated in a loop | a test with a failing provider | DONE (Gorilla.Opencode PR #186) |
+| B2.5 | One visible line: summarized from X to Y, same session, work continues. It has its line in `/help` (B1.2) | screenshot; the same in `--plain` | DONE (Gorilla.Opencode PR #186, #193) |
 
 This is Gorilla OpenCode's own code and works without Fieldkit. It does not start W10, which the owner holds.
 
