@@ -40,13 +40,14 @@ def _agent_argv(
     prompt: str,
     *,
     model: str | None = None,
+    effort: str | None = None,
     cwd: str | None = None,
     exe: str | None = None,
 ) -> list[str]:
     """Build argv list for starting `agent` in Economy mode (never one joined string)."""
     if agent in ("agy", "antigravity"):
         chosen = model or "gemini-4-hydrogen"
-        return session_start.cli_argv(prompt, chosen, project=cwd, agy=exe)
+        return session_start.cli_argv(prompt, chosen, project=cwd, agy=exe, effort=effort)
 
     bin_path = exe or agentfind.find_path(agent) or agent
     if agent == "claude":

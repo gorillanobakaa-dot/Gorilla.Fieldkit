@@ -36,6 +36,9 @@ from fieldkit import proc as fkproc
 
 ALLOWED_MODELS = ("gemini-4-hydrogen", "gemini-4-neon-medium", "gemini-4-carbon-medium")
 DEFAULT_MODEL = "gemini-4-hydrogen"
+ALLOWED_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+DEFAULT_EFFORT = "medium"
+CLI_MODEL_RE = re.compile(r"^(?:gemini|claude|gpt-oss)-[a-z0-9._-]+$")
 MODEL_ALIASES = {
     "hydrogen": "gemini-4-hydrogen",
     "hydrogen-low": "gemini-4-hydrogen",
@@ -140,23 +143,37 @@ def _detect_session_model(
     return ""
 
 
+def resolve_effort(effort: str | None = None) -> str:
+    """Resolve `agy` CLI reasoning effort (low|medium|high|xhigh|max); defaults to medium."""
+    raw = str(effort or "").strip().lower()
+    if not raw:
+        return DEFAULT_EFFORT
+    if raw == "lowest":
+        raw = "low"
+    if raw not in ALLOWED_EFFORTS:
+        raise ValueError(f"unsupported effort {effort!r}; allowed: {', '.join(ALLOWED_EFFORTS)}")
+    return raw
+
+
 def resolve_model(
     model: str | None = None,
     session_id: str | None = None,
     transcript_path: str | None = None,
     env: dict | None = None,
 ) -> str:
-    """Resolve target rotation model.
+    """Resolve target model.
 
-    - Explicit `--model`: resolved via MODEL_ALIASES (Neon only when explicitly passed).
+    - Explicit `--model`: resolved via MODEL_ALIASES (or explicit `agy` CLI model id such as `gemini-4-neon-high`).
     - Otherwise: inherit parent model (`hydrogen` or `carbon`); never auto-select Neon.
     - Fallback when parent model cannot be found: `gemini-4-hydrogen`.
     """
     raw = str(model or "").strip().lower()
     if raw:
-        if raw not in MODEL_ALIASES:
-            raise ValueError(f"unsupported rotation model {model!r}; allowed: {', '.join(ALLOWED_MODELS)}")
-        return MODEL_ALIASES[raw]
+        if raw in MODEL_ALIASES:
+            return MODEL_ALIASES[raw]
+        if CLI_MODEL_RE.fullmatch(raw):
+            return raw
+        raise ValueError(f"unsupported rotation model {model!r}; allowed: {', '.join(ALLOWED_MODELS)}")
     detected = _detect_session_model(session_id, transcript_path, env=env).lower()
     if "hydrogen" in detected:
         return "gemini-4-hydrogen"
@@ -253,7 +270,12 @@ def _http_post_json(url: str, body: dict, csrf_token: str, timeout: float = 15.0
     return json.loads(raw) if raw.strip() else {}
 
 
-def _write_successor_mode(new_id: str, session_mode: str, chosen_model: str) -> None:
+def _write_successor_mode(
+    new_id: str,
+    session_mode: str,
+    chosen_model: str,
+    effort: str = DEFAULT_EFFORT,
+) -> None:
     from ..lifecycle import session_choice, sessionmode
 
     sessionmode.write(new_id, session_mode)
@@ -263,7 +285,7 @@ def _write_successor_mode(new_id: str, session_mode: str, chosen_model: str) -> 
         "agent": "antigravity",
         "provider": "google",
         "model": chosen_model,
-        "thinking": "medium",
+        "thinking": effort,
         "inherited": True,
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
@@ -367,8 +389,14 @@ def sanitize_cli_prompt(prompt: str) -> str:
     return str(prompt or "").replace('"', "'")
 
 
-def cli_argv(prompt: str, model: str, project: str | None = None, agy: str | None = None) -> list[str]:
-    """Build exact `agy` CLI argv for visible fresh successor spawn (no --continue)."""
+def cli_argv(
+    prompt: str,
+    model: str,
+    project: str | None = None,
+    agy: str | None = None,
+    effort: str | None = None,
+) -> list[str]:
+    """Build exact `agy` CLI argv for visible fresh session spawn (no --continue)."""
     exe = agy or bridge.find_agy() or "agy"
     argv = [exe]
     if project:
@@ -378,9 +406,11 @@ def cli_argv(prompt: str, model: str, project: str | None = None, agy: str | Non
         "--dangerously-skip-permissions",
         "--model", model,
     ]
-    if _supports_effort(model):
-        argv += ["--effort", "medium"]
-    argv += ["-i", sanitize_cli_prompt(prompt)]
+    chosen_effort = resolve_effort(effort)
+    if _supports_effort(model) or effort is not None:
+        argv += ["--effort", chosen_effort]
+    if str(prompt or "").strip():
+        argv += ["-i", sanitize_cli_prompt(prompt)]
     return argv
 
 
@@ -561,6 +591,7 @@ def start_session(
     job_id: str | None = None,
     plan_file: str | None = None,
     model: str | None = None,
+    effort: str | None = None,
     session_mode: str = "1",
     surface: str = "auto",
     project_id: str | None = None,
@@ -583,6 +614,7 @@ def start_session(
     )
     numbered = _numbered_title(title, now=now)
     chosen_model = resolve_model(model, session_id=old_id, transcript_path=transcript_path, env=e)
+    chosen_effort = resolve_effort(effort)
 
     # Step B: Handover + Original Plan snapshot + idempotent reserve_launch
     note_path = None
@@ -762,7 +794,7 @@ def start_session(
             f"Close tab: {close_label} ({old_id[:8]})" if old_id else f"Close tab: {close_label}"
         )
 
-        _write_successor_mode(new_id, session_mode, chosen_model)
+        _write_successor_mode(new_id, session_mode, chosen_model, effort=chosen_effort)
         rot_rec = {
             "old_session": old_id,
             "old_title": old_title,
@@ -771,6 +803,7 @@ def start_session(
             "successor": new_id,
             "pid": None,
             "model": chosen_model,
+            "effort": chosen_effort,
             "title": numbered,
             "where": f"IDE conversation {numbered}",
             "open_hint": f"open Antigravity > Agent panel > conversation {numbered}",
@@ -795,16 +828,8 @@ def start_session(
     bfile.write_text(full_prompt, encoding="utf-8")
 
     proj_arg = project_id or cwd or os.getcwd()
-    argv = cli_argv(full_prompt, chosen_model, project=proj_arg)
-    if popen is not None:
-        proc = popen(argv)
-    else:
-        launch_argv, kw = launch_visible_argv(argv, numbered, cwd=proj_arg)
-        proc = fkproc.Popen(launch_argv, **kw)
-    if grace > 0:
-        time.sleep(grace)
-    if proc.poll() not in (None, 0):
-        raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
+    argv = cli_argv(full_prompt, chosen_model, project=proj_arg, effort=effort)
+    proc = _spawn_cli_process(argv, numbered, proj_arg, popen=popen, grace=grace)
 
     new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
     sup: dict = {}
@@ -825,7 +850,7 @@ def start_session(
     close_tab_hint = (
         f"Close tab: {close_label} ({old_id[:8]})" if old_id else f"Close tab: {close_label}"
     )
-    _write_successor_mode(new_id, session_mode, chosen_model)
+    _write_successor_mode(new_id, session_mode, chosen_model, effort=chosen_effort)
     rot_rec = {
         "old_session": old_id,
         "old_title": old_title,
@@ -834,6 +859,7 @@ def start_session(
         "successor": new_id,
         "pid": getattr(proc, "pid", None),
         "model": chosen_model,
+        "effort": chosen_effort,
         "title": numbered,
         "where": f"window {_window_title(numbered)}",
         "note": str(note_path or ""),
@@ -848,39 +874,117 @@ def start_session(
     return {"ok": True, "session_mode": session_mode, "argv": argv, **rot_rec}
 
 
+def _spawn_cli_process(argv: list[str], title: str, cwd: str, *, popen=None, grace: float = START_GRACE):
+    """Launch a visible `agy` CLI process and verify it survives the startup grace window."""
+    if popen is not None:
+        proc = popen(argv)
+    else:
+        launch_argv, kw = launch_visible_argv(argv, title, cwd=cwd)
+        proc = fkproc.Popen(launch_argv, **kw)
+    if grace > 0:
+        time.sleep(grace)
+    if proc.poll() not in (None, 0):
+        raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
+    return proc
+
+
 def open_side_sessions(
     titles: list[str],
     *,
     prompt: str = "",
     exact_title: bool = False,
     model: str | None = None,
+    effort: str | None = None,
     session_mode: str = "1",
+    surface: str = "auto",
     project_id: str | None = None,
+    cwd: str | None = None,
     pin: bool = True,
     replace_ids: list[str] | None = None,
     delete_old: bool = False,
+    goal: bool = True,
     tags: list[str] | None = None,
     env: dict | None = None,
     http_post=None,
+    popen=None,
+    grace: float = START_GRACE,
     now: float | None = None,
 ) -> dict:
-    """Open one or more fresh, visible Antigravity IDE sidebar sessions without rotating the caller.
+    """Open one or more fresh, visible Antigravity IDE or `agy` CLI sessions without rotating or replacing the caller.
 
-    Optionally retires inactive/full-context sessions via `--replace` (archives and unpins by default,
+    Optionally retires inactive/full-context IDE sessions via `--replace` (archives and unpins by default,
     or deletes via `DeleteConversation` when `delete_old=True`), replacing them with fresh 0-context sessions.
     """
     e = os.environ if env is None else env
     ls_addr = str(e.get("ANTIGRAVITY_LS_ADDRESS") or "").strip()
     csrf = str(e.get("ANTIGRAVITY_CSRF_TOKEN") or "").strip()
+    surf = str(surface or "auto").strip().lower()
+    if surf not in ("auto", "ide", "cli"):
+        raise ValueError(f"surface must be auto, ide, or cli; got {surface!r}")
+    if surf == "auto":
+        surf = "ide" if (ls_addr and csrf) else "cli"
+
+    clean_titles = [str(t or "").strip() for t in (titles or []) if str(t or "").strip()]
+    if not clean_titles:
+        raise ValueError("open_side_sessions requires at least one non-empty --title")
+
+    chosen_model = resolve_model(model, env=e)
+    chosen_effort = resolve_effort(effort)
+    prompt_text = str(prompt or "").strip()
+
+    if surf == "cli":
+        if replace_ids:
+            raise ValueError("--replace is only supported on IDE surface")
+        final_prompt = ""
+        if prompt_text:
+            final_prompt = _build_goal_prompt(prompt_text, session_mode=session_mode) if goal else prompt_text
+        proj_arg = project_id or cwd or os.getcwd()
+        opened: list[dict] = []
+        briefs_dir = None
+        if final_prompt:
+            from ..tokens import rotate
+            briefs_dir = rotate.state_dir() / "briefs"
+            briefs_dir.mkdir(parents=True, exist_ok=True)
+        for raw_title in clean_titles:
+            final_title = raw_title if exact_title else _numbered_title(raw_title, now=now)
+            if briefs_dir is not None:
+                slug = re.sub(r"[^A-Za-z0-9._-]+", "-", final_title).strip("-._")[:40] or "side"
+                bfile = briefs_dir / f"agy-side-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now or time.time()))}-{slug}.md"
+                bfile.write_text(final_prompt, encoding="utf-8")
+            argv = cli_argv(final_prompt, chosen_model, project=proj_arg, effort=effort)
+            proc = _spawn_cli_process(argv, final_title, proj_arg, popen=popen, grace=grace)
+            new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
+            _write_successor_mode(new_id, session_mode, chosen_model, effort=chosen_effort)
+            opened.append(
+                {
+                    "id": new_id,
+                    "pid": getattr(proc, "pid", None),
+                    "title": final_title,
+                    "model": chosen_model,
+                    "effort": chosen_effort,
+                    "pinned": False,
+                    "idle": not bool(final_prompt),
+                    "cwd": proj_arg,
+                    "where": f"window {_window_title(final_title)}",
+                    "argv": argv,
+                }
+            )
+        return {
+            "ok": True,
+            "surface": "cli",
+            "mode": "side",
+            "model": chosen_model,
+            "effort": chosen_effort,
+            "session_mode": session_mode,
+            "sessions": opened,
+            "retired": [],
+        }
+
     if not ls_addr or not csrf:
         raise ValueError("IDE side sessions require ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN")
     host, port = validate_ls_address(ls_addr)
     base_url = f"http://{host}:{port}/product.v1.ConversationService"
     post = http_post or _http_post_json
-
-    clean_titles = [str(t or "").strip() for t in (titles or []) if str(t or "").strip()]
-    if not clean_titles:
-        raise ValueError("open_side_sessions requires at least one non-empty --title")
 
     caller_id = str(e.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip()
     clean_replace = [str(r or "").strip() for r in (replace_ids or []) if str(r or "").strip()]
@@ -888,7 +992,6 @@ def open_side_sessions(
         if caller_id and rid == caller_id:
             raise ValueError(f"refusing to replace the active caller conversation {rid!r}")
 
-    chosen_model = resolve_model(model, env=e)
     proj = str(project_id or e.get("ANTIGRAVITY_PROJECT_ID") or "").strip()
     env_id = str(e.get("ANTIGRAVITY_ENVIRONMENT_ID") or "").strip()
     probe_id = clean_replace[0] if clean_replace else caller_id
@@ -904,8 +1007,10 @@ def open_side_sessions(
             pass
 
     session_tags = list(tags) if tags else ["fieldkit-side", "economy"]
-    prompt_text = str(prompt or "").strip()
-    opened: list[dict] = []
+    ide_prompt = ""
+    if prompt_text:
+        ide_prompt = _build_goal_prompt(prompt_text, session_mode=session_mode) if goal else prompt_text
+    opened = []
     for raw_title in clean_titles:
         final_title = raw_title if exact_title else _numbered_title(raw_title, now=now)
         create_body: dict = {
@@ -917,8 +1022,8 @@ def open_side_sessions(
             create_body["projectId"] = proj
             if env_id:
                 create_body["environmentId"] = env_id
-        if prompt_text:
-            create_body["prompt"] = [{"text": prompt_text}]
+        if ide_prompt:
+            create_body["prompt"] = [{"text": ide_prompt}]
         created = post(f"{base_url}/CreateConversation", create_body, csrf)
         conv_obj = created.get("conversation") or created
         new_id = str(conv_obj.get("id") or conv_obj.get("conversationId") or "").strip()
@@ -929,14 +1034,15 @@ def open_side_sessions(
             {"conversationId": new_id, "annotations": {"title": final_title, "pinned": bool(pin), "archived": False}},
             csrf,
         )
-        _write_successor_mode(new_id, session_mode, chosen_model)
+        _write_successor_mode(new_id, session_mode, chosen_model, effort=chosen_effort)
         opened.append(
             {
                 "id": new_id,
                 "title": final_title,
                 "model": chosen_model,
+                "effort": chosen_effort,
                 "pinned": bool(pin),
-                "idle": not bool(prompt_text),
+                "idle": not bool(ide_prompt),
                 "project_id": proj,
             }
         )
@@ -959,6 +1065,7 @@ def open_side_sessions(
         "surface": "ide",
         "mode": "side",
         "model": chosen_model,
+        "effort": chosen_effort,
         "session_mode": session_mode,
         "sessions": opened,
         "retired": retired,
@@ -993,6 +1100,7 @@ def main(argv=None) -> int:
     ap.add_argument("--job-id")
     ap.add_argument("--plan-file")
     ap.add_argument("--model")
+    ap.add_argument("--effort", "--thinking", dest="effort", help="agy CLI reasoning effort (low|medium|high|xhigh|max)")
     ap.add_argument("--session-mode", default="1")
     ap.add_argument("--surface", default="auto", choices=("auto", "ide", "cli"))
     ap.add_argument("--project-id")
@@ -1001,14 +1109,24 @@ def main(argv=None) -> int:
     ap.add_argument("--json", action="store_true", dest="as_json")
     a = ap.parse_args(argv)
     try:
-        if a.side:
+        use_side = bool(a.side or (a.prompt and not a.done and not a.next_ and not a.brief_path))
+        if use_side:
+            side_prompt = a.prompt
+            if not side_prompt and a.brief_path:
+                bp = Path(a.brief_path)
+                if not bp.is_file():
+                    raise FileNotFoundError(f"brief file not found: {a.brief_path}")
+                side_prompt = bp.read_text(encoding="utf-8")
             res = open_side_sessions(
                 a.title,
-                prompt=a.prompt,
+                prompt=side_prompt,
                 exact_title=a.exact_title,
                 model=a.model,
+                effort=a.effort,
                 session_mode=a.session_mode,
+                surface=a.surface,
                 project_id=a.project_id,
+                cwd=a.cwd,
                 pin=not a.no_pin,
                 replace_ids=a.replace_ids,
                 delete_old=a.delete_old,
@@ -1025,6 +1143,7 @@ def main(argv=None) -> int:
                 job_id=a.job_id,
                 plan_file=a.plan_file,
                 model=a.model,
+                effort=a.effort,
                 session_mode=a.session_mode,
                 surface=a.surface,
                 project_id=a.project_id,
@@ -1040,11 +1159,13 @@ def main(argv=None) -> int:
     if a.as_json:
         print(json.dumps(res, ensure_ascii=False))
     elif res.get("mode") == "side":
+        surf = res.get("surface", "ide")
         for s in res.get("sessions") or []:
             state_lbl = "idle" if s.get("idle") else "running"
             print(
-                f"ANTIGRAVITY SIDE SESSION OPENED (ide): id={s['id']} "
-                f"model={s['model']} pinned={s['pinned']} state={state_lbl} title={s['title']}"
+                f"ANTIGRAVITY SIDE SESSION OPENED ({surf}): id={s['id']} "
+                f"model={s['model']} effort={s.get('effort', '-')} "
+                f"pinned={s['pinned']} state={state_lbl} title={s['title']}"
             )
         for r in res.get("retired") or []:
             print(f"RETIRED OLD SESSION: id={r['id']} action={r['action']}")

@@ -238,6 +238,36 @@ def test_dispatch_validates_quota_and_delegates_to_task_and_peer(tmp_path, monke
     with pytest.raises(ValueError, match="unsupported dispatch agent"):
         harness.dispatch_task(str(brief), agent="unknown-bot", models_mod=FakeModelsOK)
 
+    # Dispatching to agy on CLI surface forwards effort, cwd, and /goal via open_side_sessions
+    side_calls = []
+
+    def fake_side_opener(titles, **kw):
+        side_calls.append((titles, kw))
+        return {
+            "ok": True,
+            "surface": kw.get("surface", "cli"),
+            "mode": "side",
+            "model": kw.get("model"),
+            "effort": kw.get("effort"),
+            "sessions": [{"id": "agy-cli-55", "title": titles[0]}],
+            "retired": [],
+        }
+
+    agy_res = harness.dispatch_task(
+        str(brief),
+        agent="agy",
+        model="gemini-4-neon-medium",
+        thinking="high",
+        surface="cli",
+        cwd=str(tmp_path),
+        models_mod=FakeModelsOK,
+        side_opener=fake_side_opener,
+    )
+    assert agy_res["ok"] is True and agy_res["how"] == "antigravity cli side-session"
+    assert side_calls[0][1]["effort"] == "high"
+    assert side_calls[0][1]["surface"] == "cli"
+    assert side_calls[0][1]["cwd"] == str(tmp_path)
+
 
 def test_sweep_classifies_archives_and_revives_idle_sessions():
     calls = []

@@ -8427,25 +8427,26 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity.start-session
-  title: "Antigravity Harness: launch visible Antigravity IDE left-sidebar sessions via `fieldkit antigravity start-session` (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window"
+  title: "Antigravity Harness: launch visible Antigravity IDE left-sidebar sessions via `fieldkit antigravity start-session` (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window with model, effort, and /goal"
   harness: lifecycle
   entry: [python, -m, fieldkit, antigravity, start-session]
   path: ${FIELDKIT}/fieldkit/antigravity/session_start.py
   inputs:
     - {name: title, flag: --title, type: str, required: true, help: "Job title (repeatable with --side; auto-prefixed unless --exact-title)"}
-    - {name: side, flag: --side, type: flag, required: false, help: "Open fresh visible IDE sidebar session(s) without rotating or stopping the caller"}
+    - {name: side, flag: --side, type: flag, required: false, help: "Open fresh visible IDE or agy CLI session(s) without rotating or replacing the caller"}
     - {name: exact_title, flag: --exact-title, type: flag, required: false, help: "Keep --title verbatim in --side mode"}
-    - {name: prompt, flag: --prompt, type: str, required: false, help: "Optional initial prompt in --side mode (omit for idle 0-context session)"}
+    - {name: prompt, flag: --prompt, type: str, required: false, help: "Initial job prompt (auto-prefixed with /goal; starts a new non-replacing session when used without --done/--next)"}
     - {name: replace, flag: --replace, type: str, required: false, help: "Retire old full-context IDE conversation ID (archived+unpinned, or deleted with --delete-old) and replace with fresh 0-context session"}
     - {name: delete_old, flag: --delete-old, type: flag, required: false, help: "With --replace, permanently delete the old conversation instead of archiving it"}
     - {name: done, flag: --done, type: str, required: false, help: "Completed work with evidence/commits (rotation mode)"}
     - {name: next, flag: --next, type: str, required: false, help: "Remaining work to finish the plan (rotation mode)"}
     - {name: not_verified, flag: --not-verified, type: str, required: false, help: "What has not been verified yet"}
-    - {name: brief, flag: --brief, type: path, required: false, help: "Optional pre-written handover brief path"}
+    - {name: brief, flag: --brief, type: path, required: false, help: "Pre-written handover or job brief path"}
     - {name: plan_file, flag: --plan-file, type: path, required: false, help: "Original approved Markdown plan (auto-inherited across rotations)"}
     - {name: job_id, flag: --job-id, type: str, required: false, help: "Stable work ID (auto-inherited across rotations)"}
-    - {name: model, flag: --model, type: str, required: false, help: "gemini-4-hydrogen, gemini-4-neon-medium, or gemini-4-carbon-medium (defaults to current family)"}
-    - {name: surface, flag: --surface, type: str, required: false, help: "auto | ide | cli (auto uses Antigravity IDE left sidebar when ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN are set)"}
+    - {name: model, flag: --model, type: str, required: false, help: "Antigravity or agy CLI model (e.g. gemini-4-hydrogen, gemini-4-neon-medium, gemini-4-carbon-medium)"}
+    - {name: effort, flag: --effort, type: str, required: false, help: "agy CLI reasoning effort (low, medium, high, xhigh, max; default: medium)"}
+    - {name: surface, flag: --surface, type: str, required: false, help: "auto | ide | cli (auto uses Antigravity IDE left sidebar when ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN are set, else visible agy CLI)"}
     - {name: cwd, flag: --cwd, type: path, required: false, help: "Working directory recorded in handover brief and used for CLI surface"}
   effects: [reads-files, writes-files, processes]
   safety: reversible
