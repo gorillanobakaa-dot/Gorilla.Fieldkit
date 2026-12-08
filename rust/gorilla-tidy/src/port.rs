@@ -2,10 +2,15 @@ use crate::{git::{git, Result}, json, proof::Proof};
 use std::{fs, path::Path};
 
 // Failure evidence can only park a branch. A receipt never authorizes recycling.
+#[allow(dead_code)]
 pub fn failed(dir: &Path, tip: &str, release: &str) -> Result<Option<Proof>> {
     let common = git(dir, &["rev-parse", "--path-format=absolute", "--git-common-dir"])?;
+    failed_in(dir, Path::new(common.trim()), tip, release)
+}
+
+pub fn failed_in(dir: &Path, common_dir: &Path, tip: &str, release: &str) -> Result<Option<Proof>> {
     let filename = format!("{tip}-{release}.json");
-    let shared = Path::new(common.trim()).join("fieldkit/tidy/ports").join(&filename);
+    let shared = common_dir.join("fieldkit/tidy/ports").join(&filename);
     let path = match shared.try_exists() {
         Ok(true) => shared,
         Ok(false) => dir.join("state/tidy/ports").join(filename),
