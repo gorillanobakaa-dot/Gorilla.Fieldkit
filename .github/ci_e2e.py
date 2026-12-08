@@ -13,13 +13,15 @@ TRIGGERS = {
         "fieldkit/office/convert.py", "tests/test_office_convert.py", "tests/fixtures/office-convert.csv",
         "fieldkit/leakgate/**", "fieldkit/integration/**", "fieldkit/capture/**", "fieldkit/zero/**",
         "fieldkit/lifecycle/pool*", "fieldkit/lifecycle/choice*", "fieldkit/core/prepare*", "fieldkit/once.py",
+        "fieldkit/web/**", "tests/test_web_fetch.py",
     ),
     "e2e_l15": (
         "fieldkit/tidy/**", "rust/gorilla-tidy/**", "fieldkit/emerge/recipes/gorilla-tidy.yaml",
         "fieldkit/buildh/installertest.py", "fieldkit/buildh/cli.py", "fieldkit/lifecycle/keeper.py",
         "fieldkit/lifecycle/onestart.py", "fieldkit/lifecycle/permanence.py", "fieldkit/parity.py",
         "fieldkit/rules.py", "fieldkit/rules_song.py", "fieldkit/rules_lint.py", "fieldkit/method/batch.py",
-        "fieldkit/method/train.py", "fieldkit/desk/tools.yaml",
+        "fieldkit/method/train.py", "fieldkit/desk/tools.yaml", "rust/fieldkit-find/**", "rust/gorilla-audit/**", "fieldkit/desk/find*",
+        "fieldkit/desk/goals.yaml", "fieldkit/academic/shortcut.py",
     ),
 }
 SHARED = (".github/e2e/**", ".github/workflows/e2e*.yml", ".github/workflows/tests.yml",

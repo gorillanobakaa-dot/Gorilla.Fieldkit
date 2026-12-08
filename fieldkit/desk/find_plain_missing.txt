@@ -1,0 +1,2 @@
+# Commands that still have no sentence for people. This list only gets shorter: a new command needs its line
+# in find_plain.txt (tests/test_desk_finder.py).

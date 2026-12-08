@@ -1,0 +1,320 @@
+# Action plan: terminal sessions, Gorilla OpenCode, cookbooks and the open review work
+
+Owner order, 2026-12-08: put all the open plans into one, work on it, and do not lose it when a session rotates.
+
+This file is the one plan. It covers rows P53 to P58 of `docs/HARNESS-PLAN.md`. The older plans listed at the end are
+sources: read them for detail, do not work from them.
+
+## How a session works from this plan
+
+1. Find the first step below that is not `DONE`. Read only that stage, not the whole file.
+2. Check live state first: the branch, the pull request, and whether another session has the work. Finish existing code; do
+   not write it again.
+3. One stage is one or more small pull requests. Every bug gets a test that fails on the old code (`fieldkit mutate`).
+4. Change the step's state **in this file, in the same pull request** as the work. `DONE` means merged and installed,
+   with the pull request number.
+5. When the session rotates, hand over with the same job ID and this file:
+   `fieldkit rotate handover ... --job-id unified-action-plan --plan-file docs/P53-ACTION-PLAN.md`
+6. Tests run in GitHub CI. Builds go through `fieldkit emerge`. No release until every stage is done, unless the owner
+   orders one.
+7. A question only the owner can answer goes to `fieldkit inbox add`. Then continue with the next step.
+
+States: `TODO`, `STARTED`, `DONE`, `OWNER` (only the owner can do it).
+
+## Order
+
+| Stage | Row | What the owner gets | Depends on |
+|---|---|---|---|
+| A | P53 | Sessions stop getting wrong rotation orders; the work always continues somewhere visible | nothing |
+| B | P54 | Gorilla OpenCode shows everything it can do, and continues long work in the same window | B2 after B1 |
+| C | P55 | Every project, present and future, has the same kind of cookbook inside Fieldkit | nothing |
+| D | P56 | Gorilla.Web finished | nothing |
+| E | P57 | The remaining small items, then one real test of everything | A to D |
+| F | P58 | Each project in one place, fewer overlapping tools, and a written answer to "is it ready for other people?" | F1 to F3: nothing; F4 after C; F9 last |
+
+Work in this order. B, C and D touch different files from A, so a second session may take one of them, but only if the
+owner asks for parallel work.
+
+## Stage A: rotation (Fieldkit, row P53)
+
+Steps A1 to A4 are merged (PRs 915, 917, 918, 919 and 920) and installed on the Windows laptop on 2026-12-08, with the
+Antigravity guard 2.2.0. Checked there on real data: the newest Gorilla OpenCode session is found, 82,071 tokens, level OK.
+NOT verified: a live rotation of Claude Code in a terminal and of `agy` (E9), the end of the message loop in a real `/goal`
+session, a real Antigravity compaction, and the Linux computer.
+
+The test: a real Gorilla OpenCode session ran for 21 minutes with Fieldkit: one request, 70 model calls, 82,071 tokens at
+the last call. Fieldkit's own rule says OK. It ended because the provider's quota ran out. On the way it was shown
+rotation orders that belonged to other sessions.
+
+Rules this stage must keep:
+
+1. A session is told only about itself.
+2. In a terminal, no session is blocked until its successor is confirmed running. If the start fails, the old one goes on.
+3. An application is never told to do something it cannot do, or to start a different application.
+4. The owner always sees where the work went: the same window, or a window with a name.
+5. An unknown application gets advice, never a block.
+
+### A1. Finish the Antigravity repairs already begun
+
+Worktree `Fieldkit-antigravity-rotation`, branch `fix/antigravity-rotation-economy`. On 2026-12-08 it had 10 changed
+files and **no commit**. That work is saved in PR 915.
+
+| Step | What | State |
+|---|---|---|
+| A1.1 | The budget share uses each application's own limits (`tokens/budget.py`) | DONE: PR 915 |
+| A1.2 | Economy sessions may use cheap read-only search helpers again. Check the text against `lifecycle/subslots.py`: Claude Code runs 1 at a time (a second only when the owner opens it); 3 starts is the Antigravity rule | DONE: PR 915 |
+| A1.3 | `rotate check --newest` finds the live session; sessions already rotated are not listed | DONE: PR 915. Only a confirmed successor retires a session |
+| A1.4 | The handover stops growing: earlier work is capped, and the brief is not stored twice | DONE: PR 915 |
+| A1.5 | The lifecycle rules are not repeated in an Antigravity brief that already has them | DONE: PR 915 |
+| A1.6 | A successor reads only its current step of the plan, not the whole plan again | DONE: PR 915 |
+| A1.7 | Folder, branch and commit are in every handover; `rotate handover` accepts `--cwd` | DONE: PR 915. Antigravity transcripts were read as Claude Code ones |
+| A1.8 | Antigravity limits: warn at 350,000, rotate at 400,000 tokens, read from one place | DONE: PR 917 |
+| A1.9 | Compaction in Antigravity is recognized | DONE: PR 917. NOT verified live: none of the newest 60 sessions was ever compacted |
+| A1.10 | Pull request links and honesty checks look at the current session only | DONE: PR 917 |
+| A1.11 | A rotated Antigravity session that was running `/goal` does not repeat its message in a loop and use the processor | DONE: PR 917. The real session wrote the message 3,038 times. NOT verified live: the next rotation of a `/goal` session shows it |
+
+### A2. Stop the wrong messages
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| A2.1 | `rotate.preflight_check()` reports only the calling session; caller unknown: it says nothing about rotation | one caller OK, another session ROTATE: the other is not in the output | DONE: PR 918 |
+| A2.2 | An unreadable rotate mark: the refusal names this session (`rotate check --session ID`), and that command writes the mark. Marks are written to a temporary file and renamed | a damaged mark is repaired by the one command shown | DONE: PR 918 |
+| A2.3 | `start_text()` uses the real name `gorilla-opencode`. Today it falls back to "start a fresh `claude`" | no adapter except Claude Code gets `claude` | DONE: PR 918 |
+| A2.4 | A locked `agy` session names the terminal window, not "the left sidebar", when the successor is a terminal. Also check that `agy` in a terminal does not open its successor in the IDE | one test for each place | DONE: PR 918. NOT verified live with a real `agy` rotation |
+
+### A3. Read the right Gorilla OpenCode data
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| A3.1 | One function finds the data folder by Gorilla OpenCode's own rules (`internal/dataroot`: the `.migrated` marker, then an XDG redirect). Used by `tokens/session_cost.py`, `buildh/recorder.py`, `session_review.py` and `handoff.py`. Today three of them read the folder used before the move to `~/.gorilla-opencode` | tests for moved, not moved and redirected; live: the newest session is found | DONE: PR 919 |
+
+### A4. One table: what each application can do
+
+| Application | When the session is too long | The old session |
+|---|---|---|
+| Claude desktop, Antigravity IDE | new session in the sidebar | superseded or archived, after the new one is confirmed |
+| Gorilla OpenCode | summary in the same window; the work goes on | there is none: it is the same session |
+| Claude Code in a terminal | its own summary; only the dollar limit opens a new terminal window | locked after the new window is confirmed |
+| `agy` | new terminal window | locked after the new window is confirmed |
+| Codex, Kiro CLI, anything unknown | advice only | never blocked |
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| A4.1 | This table as YAML, one row per application and place. `start_text()`, `can_compact()` and the stop read it | every adapter has a row; an unknown name is never blocked | DONE: PR 920 |
+| A4.2 | Gorilla OpenCode gets no handover order and no block | a 400,000-token session: no handover text | DONE: PR 920 |
+| A4.3 | Claude Code in a terminal, at the dollar limit: a named window opens with the brief. Reuse `launch_visible_argv()` | launch tests per system; live on Windows and Linux | DONE: PR 920. NOT verified live: E9 |
+| A4.4 | The lock comes after the successor's first record | the start fails: the old session can still run tools | DONE: PR 920. NOT verified live: E9 |
+
+### A5. Antigravity sessions fill up too fast
+
+The owner, 2026-12-08: Antigravity starts far too many sessions; the same code works well on Claude. Measured that day: one
+job used 8 rotations, each at about 300,000 tokens. Session `5a82dc6a` was full after 38 calls and 5 minutes. Claude Code
+summarizes itself, so context alone never rotates it; Antigravity is rotated on context. A1 raised the line to 400,000 and
+made the brief smaller, but did not change what fills the session:
+
+- `5a82dc6a` made 91 file reads in 38 calls. 41 tool results over 8,000 characters were 531,000 of 751,000 characters.
+- Its successor `35937af5` had read 42 files when measured; 35 of them had been read by the session before it.
+
+Measured over nine sessions of that job (603 reads, 4.41 million characters): lines repeated inside one session about 0 %;
+lines an earlier session of the job had already read 45 %, and 86 % in the last one. The last handover of `5a82dc6a` says
+"No files edited": it filled up reading for every open item, and what it learned did not reach the next session.
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| A5.1 | A `read_file` or `view_file` of more than 8,000 characters is answered with the outline of the file and its line numbers; a narrower read passes, and walking through one file in pieces is refused once (`fieldkit/antigravity/reads.py`, guard 2.3.0) | `tests/test_antigravity_reads.py` | DONE: PR 926, installed 2026-12-08 (`8902c1a103`, guard 2.3.0) |
+| A5.2 | The handover takes `--learned` (file, lines, finding) and the brief carries it, what earlier sessions of the job learned, and the files the last one read. The brief tells the successor to finish the first item before it reads for the next | `tests/test_antigravity_reads.py`; the share read again is measured in A5.3 | DONE: PR 926, installed 2026-12-08 (`8902c1a103`, guard 2.3.0) |
+| A5.3 | Measure a real job again: calls and minutes per session, tokens per call, files read again | numbers next to the ones above | DONE (2026-12-08, guard 2.3.0): session `81b14a8b` ran 124 calls to 230k peak with 0 rotations (vs `5a82dc6a`: 305k in 38 calls); 54 reads / 198k chars, 0% same-session re-read, 8% earlier-session re-read (vs 45% chain / 86% last session before PR 926); 4 oversized reads denied (`READ TOO LARGE`), 0 `read_file` results > 8k (max 7,416 chars); `learned` on a post-07:01 handover not yet observed (`81b14a8b` did not rotate) |
+
+## Stage B: Gorilla OpenCode (row P54)
+
+### B1. The user can see what the program does, and it stays that way
+
+Every slash command is in `/help`, and tests enforce it. Keyboard shortcuts and automatic behavior have no such test. A
+checklist exists (`gorilla-opencode doctor features`), but CI does not run it, and it checks a new tool only when somebody
+types its name.
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| B1.1 | `/help` gets a "Keys" group, generated from the real key bindings (Ctrl+N new session, Ctrl+S switch session, and the rest) | a key without help text fails a test | TODO |
+| B1.2 | `/help` gets "Happens by itself": automatic summary, old tool output left out, and others. Each line names its setting | an automatic behavior without a line fails a test | TODO |
+| B1.3 | Compare every screen with the code once: `/help`, `/arsenal`, `/context`, `/settings`, `/hooks`, `/helpers`, `docs/COMMANDS.md`. Fix each missing or old line | the list, with a result per line | TODO |
+| B1.4 | The checklist finds commands, keys, AI tools, built-in programs and settings by itself, and covers every screen in B1.3. Something left out on purpose needs a written reason | one failing test per kind | TODO |
+| B1.5 | CI runs the checklist on every pull request; the release recipe runs it before the build | a hidden feature cannot be merged | TODO |
+
+### B2. Long work continues in the same window
+
+Gorilla OpenCode already summarizes a long conversation by itself and keeps the same session. It does so only after a
+finished answer, at 85% of the usable window. One long request can fill the window first and end with an error.
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| B2.1 | Check the size after each tool step. Over the limit: summarize between two steps and continue the same request. No tool call is left without its result | small window, long request: it finishes | TODO |
+| B2.2 | The summary carries, word for word: the request, plan path, folder, branch, changed files, done, next. Reuse the brief that `/resume` already writes | unchanged after two summaries | TODO |
+| B2.3 | The limit is the lower of 85% of the usable window and a fixed number, a setting, first value 150,000. Measure it: a summary is also a model call | tests for a 15,000 and a 1,000,000 window; the cost before and after | TODO |
+| B2.4 | A failed summary loses nothing and is not repeated in a loop | a test with a failing provider | TODO |
+| B2.5 | One visible line: summarized from X to Y, same session, work continues. It has its line in `/help` (B1.2) | screenshot; the same in `--plain` | TODO |
+
+This is Gorilla OpenCode's own code and works without Fieldkit. It does not start W10, which the owner holds.
+
+### B3. A conversation that is easy to read
+
+Owner, 2026-12-08: give Gorilla OpenCode the same clean structure, spacing and alignment as Antigravity CLI (two-column layout, single-line grouped steps, hidden successful tool output with `/expand` and `/fullview`, prose capped ~100 cols, tables/checkmarks/quotes/user color).
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| B3.1 | Two-column layout, grouped steps, `/expand`, `/fullview`, `/help` entries, golden tests at 40/80/160 cols (color + no-color) | PR 183 (`cf175e20`, CI green), built via `fieldkit emerge`, installed with backup, before/after in `state/coordination/opencode-layout/` | DONE (PR 183) |
+| B3.2 | Visual check and fixes in a real terminal window (not `--plain`) against `wanted/10.png`–`14.png`: tables, check marks, colored bullets, quotes, user text color | screenshot in `state/coordination/opencode-layout/` | TODO |
+
+## Stage C: one kind of cookbook for every project (Fieldkit, row P55)
+
+Owner, 2026-12-08: all cookbooks become YAML files in Fieldkit, and every future project uses the same form. This stage
+finishes P41d for the projects named here.
+
+Today Firefox has it (`fieldkit/firefox/cookbook.yaml`, `fieldkit firefox next`). Gorilla OpenCode and the kernel point to
+a `CLAUDE.md` that is not in Fieldkit, so a new user does not get it.
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| C1 | One schema: procedures made of steps. A step has an id, one sentence, one command, one check, the systems it runs on, and the next step. Start from the Firefox file and `fieldkit/method/workflows/`; do not invent a third form | the schema refuses a step with no command or no check | TODO |
+| C2 | Commands for every project: `fieldkit cookbook next ID PROCEDURE` prints one step; `fieldkit cookbook done` runs its check and records it. The check fails: no next step. `--json` for agents | a failing check stops the procedure | TODO |
+| C3 | `fieldkit cookbook check`, in CI, refuses an entry that is missing, not in git, or in a repository with no public address. Text for people is generated from the YAML | a test for each case | TODO |
+| C4 | Gorilla OpenCode: new feature (with B1's screens), new tool, new model, new upstream version, moving patches, release | every named command exists | TODO |
+| C5 | The kernel: new version, moving patches, build, install, roll back | same | TODO |
+| C6 | Firefox moves to the shared schema; `fieldkit firefox status` and `next` keep working. Compare the steps with what is really done | its tests stay green | TODO |
+| C7 | The other projects: Fieldkit itself, Gorilla.Web, the fan control, and every project with an emerge recipe | `cookbook list` and `emerge list` name the same projects, or a reason is written | TODO |
+| C8 | Future projects: `fieldkit cookbook new ID` writes the skeleton. A new emerge recipe or project record without a cookbook fails CI | a recipe without a cookbook is refused | TODO |
+| C9 | A clean computer: install as a new user does (`install.sh` or the GitHub zip), with none of the owner's folders. Every public cookbook loads and prints its first step | a CI job on Windows and Linux | TODO |
+
+## Stage D: Gorilla.Web (row P56)
+
+Parts 1 and 2 of the review job are done: the cleaners are one tool (Fieldkit PR 911), and the Antigravity session starter
+(PR 912). Part 3 is this stage.
+
+Owner decisions: Rust, no WebView, Firefox user agent, direct searches, no SearXNG, no telemetry. Nothing gets around a
+CAPTCHA or a refusal. Cookies stay on this computer, are off by default and can be erased.
+
+| Step | What | State |
+|---|---|---|
+| D1 | Agent protocol (`--stdio`) and Fieldkit wiring | DONE: Gorilla.Web PR 7, Fieldkit PR 913 |
+| D2 | Relevance and duplicate removal | DONE: Gorilla.Web PR 8 |
+| D3 | Persistent SQLite index, `STALE`, `hn.algolia.com` | DONE: Gorilla.Web PR 9 (merged & installed) |
+| D4 | PDF text | DONE: Gorilla.Web PR 10 (merged & installed) |
+| D5 | Cookies and forms | DONE: Gorilla.Web PR 11 (merged & installed) |
+| D6 | Pictures | DONE: Gorilla.Web PR 12 (merged & installed) |
+| D7 | HTTP/3 | DONE: Gorilla.Web PR 13 (merged & installed, `quinn`+`h3`+`ring`, `main` `8c76496`) |
+| D8 | What the stage table still calls partial: dependency and license checks in CI, benchmarks, freshness and conflict labels, real tokenizers, signed checksums. Build each one or write why not | TODO |
+
+## Stage E: remainders and the real test (row P57)
+
+Two Antigravity sessions (`53784ded`, `f70432c0`) were working on D3 and on the review remainders (E1 to E3) when their
+quota ran out on 2026-12-08. The owner continues them after 05:30 that day. Other sessions leave these steps alone until
+then. The work on E1 and E2 is commit `e0d05205` on the local branch `feat/review-part4-remainders` (worktree
+`wt-part4-remainders`). On 2026-12-08 no pull request was seen for it. Finish that branch; do not write it again.
+
+| Step | What | State |
+|---|---|---|
+| E1 | `new.presets`: compare with `fieldkit/lifecycle/lmbench/presets`; add what is new and useful | DONE: PR 921 (`7e87970d`) added 32K Qwen4 presets; PR 927 (`80131251`) removed them as unhelpful |
+| E2 | Fieldkit Find: more ordinary sentences, "Do it now" for more tools, why 8 searches at once are slower on a large list, wrapping of recipe and skill pages | DONE: PR 921 (`7e87970d`, `tests/test_desk_finder.py`) |
+| E3 | Rebuild and install the audit program (PRs 909 and 910) | DONE: rebuilt and installed; post-E3 run `A-ea28e4187b` dropped 264 -> 199 findings |
+| E4 | Sub-agent limits: steps 4 and 8 of that plan (a smaller Explore, proof that it saves money), and products whose helpers cannot be read | TODO |
+| E5 | Small-model plan: F4 (an empty search) was never verified; F28 measurements were one run each | TODO |
+| E6 | The 75 rows of the consolidated requests: check each row marked partial, open or not verified against live state. Known candidates: 1, 6, 20, 22, 40, 42, 44, 47, 49, 50, 52, 53, 54, 61, 62, 63, 67, 70 to 74. Close it with evidence, or add it here as a step | TODO |
+| E7 | `Fieldkit-session-review`: its commits are in main and the tree is clean, so nothing is left to merge. Remove the worktree with `fieldkit tidy` | TODO |
+| E8 | Repeat the real test: one long request in Gorilla OpenCode with Fieldkit, on Windows and Linux, with a low limit so that a summary is certain. It passes when the work continues in the same window, no other session is mentioned, nothing says `claude`, sidebar or new session, and the re-sent tokens are written next to 5,846,561 of 6,124,874 | TODO |
+| E9 | One live rotation each: Claude Code in a terminal, and `agy` | TODO |
+| E10 | Trials by people with dyslexia or ADHD, native readers for translations, the Take Ownership check, hardware checks of the fan control | OWNER |
+
+## Stage F: is Fieldkit healthy, and is it in one piece? (row P58)
+
+Owner, 2026-12-08: find the problems and bottlenecks, say where we are, and end the spread and duplication of tools and
+procedures. The first pass used Fieldkit's own checks and no AI model. It found the problems below; it fixed none.
+
+### What the first pass measured (2026-12-08, Windows)
+
+| Check | Result |
+|---|---|
+| Size | 755 Python files, 216,734 lines, 629 test files, 531 tools in `desk/tools.yaml`, 39 skills. Largest file: `cli.py`, 3,706 lines |
+| `fieldkit readiness` | 1,648 tools, including gathered scripts: 7 verified, 44 tested, 522 with a card, 1,075 only gathered. 111 files contain a home path |
+| `fieldkit integration check --repo .` | gaps, as a rough count: 87 skill, 51 platform, 41 help, 8 test |
+| 14-stage audit, run `A-c4bb0d1a46` | 264 findings: 116 urgent, 101 not finished, 47 for later. 72 are missing dependencies; the 4 looked at are in a Firefox source copy. The run also covers other projects, backups and test folders, so this is not a count of Fieldkit bugs |
+| Hooks | before a tool: 0.62 s, pass. At a prompt: 0 child processes. The first measurement showed 4: that was the background update, which starts at most once per session. At a session start: 4 to 6 s, of which 3 s was the process inventory (F3) |
+| Install as a new user (`fieldkit stranger`) | Windows, commit `97cba462`: PASS in 167 s for clone, install, start and tool cards. The test suite was not part of that run. Linux: NOT KNOWN |
+| Same code in more than one file | small: 20 groups of functions, 227 lines. Overlapping tools and procedures were not measured |
+
+Where each project is. "Files" is files named for the project, plus other files that mention it 5 times or more. It is a
+text count: it shows spread, not misplaced code.
+
+| Project | Files | Packages | Tools | One home today? |
+|---|---|---|---|---|
+| Firefox | 6 + 48 | 13 | 19 | partly: own cookbook and commands, but 30 of the files are in `buildh` |
+| Antigravity | 6 + 24 | 17 | 17 | partly: own package, the rest is spread |
+| Gorilla OpenCode | 1 + 34 | 22 | 20 | none seen |
+| Kernel | 1 + 19 | 14 | 8 | none seen |
+| Gorilla.Web | 0 + 4 | 1 | 4 | yes, by this count |
+
+The first pass did not run any project's harness from start to end. F5 does that.
+
+### Steps
+
+| Step | What | Proof | State |
+|---|---|---|---|
+| F1 | Sort the 264 findings: real, false, or not Fieldkit. Look at the 4 possible secrets first, without printing them. Teach the audit to leave out vendor sources, backups and test folders, with the reason shown | each urgent finding has a result; a second run is shorter, and a test proves a real finding is still reported | STARTED: post-E3 run `A-ea28e4187b` dropped 264 -> 199 findings (111 urgent, 83 not finished, 5 for later). Remaining noise is `Vault.Do.Not.Delete`, `Build.Work`, `vendor`; editing `rust/gorilla-audit/src/noise.rs` is blocked by the owner guard (parked for owner/supervisor) |
+| F2 | Run the new-user install to the end on Windows and Linux (with C9). `fieldkit stranger` also works from a detached checkout (today: "Remote branch HEAD not found") and shows progress | the result of both runs | STARTED: `e2e-stranger-linux` and `e2e-stranger-windows` added to `.github/workflows/e2e.yml` and wired on the `stranger` card (`python -m fieldkit stranger . --install-only --keep`). Left: full pytest suite inside stranger (C9) |
+| F3 | Bottlenecks: the process inventory at a session start (about 3 s, 0.37 s after the fix, Windows); `tidy prove` printed over 17,000 lines because whole git outputs were printed; the refusals log | a test for each fix | DONE: PR 922 + this PR (`gorilla-tidy prove` batched `ls-tree`/`log --no-renames`, skips `git cherry` on merge branches, caches `common_dir` and `release_tree` once: 47.5 s -> 17.12 s on Windows, all 7 Rust tests pass) |
+| F11 | Terminal windows that flash on the screen (owner, 2026-12-08: several per second, the computer could not be used). Cause: our own install test ran an old local `main` (2026-12-03). That code started programs detached, and the `python.exe` of the new virtual environment opened a window for each. Seen live: 3 windows in half a second with the old code, 0 in the whole run with the current code. It is the same family as the 410 windows of 2026-12-07 | `fieldkit hog consoles --flash` names the program, the cause and the repair, from `fieldkit/hog/window_causes.yaml`; `fieldkit stranger` tests origin's commit and stops at the third window; lesson L-20261208-1 | DONE (on `main`; ships in next release after v0.10.30): PR 922 (`fcb729f6`) merged and verified live (`fieldkit hog consoles --flash 5` -> 0 windows); PR 930 (`9b6c1668`) keeps terminals in use open while still cleaning a window storm |
+| F4 | One home for each project: one entry (its cookbook, stage C) that names its tools, recipes, skills, documents and tests. Code moves only where that removes a real overlap | from one command a new session finds everything about the project | TODO (waits for Stage C) |
+| F5 | Run each project's harness for real, from its first step to its last check: Firefox, Gorilla OpenCode, kernel, Antigravity, Gorilla.Web. Builds through `fieldkit emerge` | a table: step, works or not, evidence | STARTED (2026-12-08): `gorilla-opencode` (`--only build` pass 53.9s, full stages not run); `gorilla-web` (iterate pass 178s, `test` tier-skip); `firefox-windows` (2026-11-17 iterate pass 723s, 8 stages tier-skip); `firefox-debian` (only planned); `debian-kernel` (only planned); `agy-tools` (ran 2026-12-08, `test` pass 4.8s, `build` FAILED: `declared output missing: .../target/release/agy-tools` on Windows without `.exe`) |
+| F6 | List the tools and procedures that do the same job: which one stays, which become an old name for it. The merges are done in P41e, P51 and P52, not here | the list, each line with a row or a reason to keep both | STARTED (2026-12-08): `tools.yaml` scan found 3 shared-entry groups (`rules` -> `rules-song`/`rules`, `shot` -> `shot`/`shot-look`, `antigravity` -> `antigravity-harness`/`antigravity-bridge`); full procedure overlap list still open |
+| F7 | Close the integration gaps. Fix a wrong check; never loosen a right one | `fieldkit integration check --repo .` has no gaps | STARTED (2026-12-08): `fieldkit integration check --repo .` reports 218 gaps (`2-skill`: 86, `5-platforms`: 51, `3-help`: 41, `1-card-path`: 26, `6-test`: 10, `3-show`: 2, `1-card`: 2) |
+| F8 | Separate the product from the collection: the public count has only tools a user gets, each with a safety class, a way to start and a passed test. Remove home paths from public files | `readiness` shows the two counts apart | DONE (PR 929 + verified 2026-12-08): `fieldkit readiness` shows `product (public tools): 614 total (51 ready); collection (gathered drafts): 1034`; `fieldkit privacy scan . --git` = `0 finding(s) in 0 file(s), out of 2515 file(s) git would publish` (the 111 hard-coded home-path files are in gathered/local collection scripts, not git-published) |
+| F9 | Write what "ready for other people" means, as checks: clean install, update and removal, no owner paths, every public tool tested on its systems, security review, licenses of everything included, support and documents. Then run them | one page: pass, fail or not known for each | DONE (`docs/READY-FOR-OTHERS.md`, checked against `origin/main` `9b6c1668`) |
+| F10 | Sell it, offer it to a company, or make it an agent | the F9 page is ready first | OWNER |
+
+### F1, sorted (2026-12-08)
+
+The 116 urgent findings, by the folder they are in. This is a sort by path, except where a line says it was checked.
+
+| Where | Findings | Result |
+|---|---|---|
+| Source copies of other projects (Firefox and others) | 72 | 64 are missing dependencies inside those sources, not Fieldkit's. The 2 possible secrets there were checked: rules in public block lists |
+| Test folders and a backup | 19 | not work |
+| Possible secrets in own projects | 2 | checked: invented values in tests. No real secret was found in any of the 4 |
+| Fieldkit and own projects | 23 | to decide, below |
+
+The audit program already has code that leaves out test workspaces and build copies (PRs 909 and 910). E3 says the
+program must still be rebuilt and installed, so run it again after E3 before changing its rules.
+
+To decide, one by one, with `fieldkit tidy`. Nothing is deleted before its content is compared with main:
+
+- 14 local Fieldkit branches with commits that were on no remote at the time of the audit. `fix/antigravity-rotation-economy`
+  has since been merged, and `feat/review-part4-remainders` is the Antigravity work of stage E. The other 12 are from
+  2026-11-01 to 2026-11-30; tidy reports conflicts with main for 11 of them.
+- 3 local branches in Gorilla OpenCode and the Firefox patch set.
+- 2 Fieldkit worktrees with uncommitted files: `Fieldkit-wave1` (also an unfinished merge) and `Fieldkit-p46-drive`. Each has
+  a snapshot branch from 2026-11-30.
+- 3 uncommitted files in the Firefox project.
+- Failed checks: Gorilla.Web (D3) and the branch in `Fieldkit-debian-kernel-release-evidence`.
+
+W10 (Fieldkit inside Gorilla OpenCode) stays held by the owner. This stage does not start it.
+
+## Not known yet
+
+- Why one new Claude Code session's rotate mark could not be read on 2026-12-08 (A2.2).
+- The early lock (A4.4) and the overflow in one long request (B2.1) were read in the code, not reproduced live.
+- `/arsenal` and `/context` were not compared with the code (B1.3).
+- The states in E6 come from that file's own text, not from a new check.
+
+## Sources
+
+In the owner's Review folder, kept as a backup:
+
+| Source | Went to |
+|---|---|
+| `gorilla-opencode-terminal-rotation-plan.md`, `gorilla.opencode.improvements.txt` | A2 to A4, B, C, E8, E9 |
+| `antigravity-rotation-and-economy-analysis-plan.md`, `roadmap.md` | A1 |
+| The review folder job, parts 1 to 4, and its status file in `state/coordination/` | D, E1 to E3 |
+| `Gorilla.Web_Implementation_Plan.md` | D |
+| `Fieldkit.Find.tool/03-Requirements-status.md` | E2 |
+| `PLAN-session-limits-20261203.md` | E4 |
+| `PLAN-slm-fieldkit-fix-20261203.md`, `FINDINGS-slm-fieldkit-20261203.md` | E5 |
+| `CONSOLIDATED-REQUESTS.md` | E6 |

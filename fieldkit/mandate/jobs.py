@@ -318,7 +318,7 @@ def handle_job(req, popen=fkproc.Popen, repos=None, lock=None, find_mandate=None
     popen([sys.executable, "-m", "fieldkit", "mandate", "job", "run", jid, str(path), commit, str(mpath),
            "--lock", str(lk)],
           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-          **({"creationflags": 0x00000008 | 0x00000200} if sys.platform == "win32" else {"start_new_session": True}))
+          **({"creationflags": fkproc.BACKGROUND} if sys.platform == "win32" else {"start_new_session": True}))
     return {"ok": True, "started": jid}
 
 

@@ -22,6 +22,71 @@ pages:
       next: fieldkit audit doctor
     see:
     - fieldkit ciaudit
+  slate:
+    examples:
+    - args:
+      - slate
+      - --show
+      out: 'slate = every folder where agents left scripts: counts and full paths on one screen (full command: fieldkit
+        capture slate)'
+    errors:
+    - when: 'slate: no folder N'
+      next: fk slate
+    see:
+    - fk slate-wipe
+    - fk lesson-start
+  slate-wipe:
+    examples:
+    - args:
+      - slate-wipe
+      - --show
+      out: 'slate-wipe = preview, then (with --apply, you type WIPE) move agents'' scratch to the Recycle Bin (full
+        command: fieldkit capture slate --wipe)'
+    errors:
+    - when: 'REFUSED: the wipe is the owner''s: run it yourself at a PowerShell prompt (an agent is refused)'
+      next: fk slate-wipe
+    see:
+    - fk slate
+    - fk lesson-start
+  lesson-start:
+    examples:
+    - args:
+      - lesson-start
+      - my-project
+      - teach the build
+      - --show
+      out: 'lesson-start = start recording a lesson after the slate is clean (full command: fieldkit capture start
+        --project my-project --lesson ''teach the build'')'
+    errors:
+    - when: 'capture start: --project NAME and --lesson WHY are required'
+      next: fk man lesson-start
+    see:
+    - fk lesson-state
+    - fk lesson-stop
+  lesson-stop:
+    examples:
+    - args:
+      - lesson-stop
+      - --show
+      out: 'lesson-stop = stop the lesson and distill what was recorded (full command: fieldkit capture off --distill)'
+    errors:
+    - when: no lesson is recording
+      next: fk lesson-state
+    see:
+    - fk lesson-state
+    - fk slate
+  lesson-state:
+    examples:
+    - args:
+      - lesson-state
+      - --show
+      out: 'lesson-state = is a lesson recording, for which lesson, until when (full command: fieldkit capture state)'
+    errors:
+    - when: the lesson has expired
+      next: fk man lesson-start
+    see:
+    - fk lesson-start
+    - fk lesson-stop
   push:
     folder: the worktree of the branch you want to send
     examples:
@@ -45,6 +110,39 @@ pages:
       next: fk rm --whole-folder FOLDER
     see:
     - fk find
+  ask:
+    examples:
+    - args:
+      - ask
+      - --show
+      out: 'ask = say what you want to do, see what Fieldkit has for it (full command: fieldkit find)'
+    errors:
+    - when: it says the program is not built
+      next: fieldkit emerge run fieldkit-find
+    see:
+    - fk find
+  model-test:
+    examples:
+    - args:
+      - model-test
+      - --show
+      out: 'model-test = measure a local model''s settings on this computer (full command: fieldkit models bench)'
+    errors:
+    - when: LM Studio refused the connection
+      next: lms server start, then run it again
+    see:
+    - fk model-preset
+  model-preset:
+    examples:
+    - args:
+      - model-preset
+      - --show
+      out: 'model-preset = LM Studio presets: list, blank, check, make (full command: fieldkit models preset)'
+    errors:
+    - when: a line starts with WRONG
+      next: fk model-preset keys WORDS shows what the setting takes
+    see:
+    - fk model-test
   find:
     examples:
     - args:
@@ -244,3 +342,645 @@ pages:
       - --show
       out: 'mac-text = the text in a Terminal window on the Mac (full command: fieldkit mac screen-text my-mac --tty
         /dev/ttys001)'
+  mcp-inspect:
+    examples:
+    - args:
+      - mcp-inspect
+      - https://example.org/mcp
+      - --show
+      out: 'mcp-inspect = inspect a remote HTTP MCP server: handshake and list tools (full command: fieldkit mcp-remote
+        inspect https://example.org/mcp)'
+    errors:
+    - when: refusing plain http:// to non-local host
+      next: use https:// or pass --allow-http explicitly
+    see:
+    - fk mcp-call
+    - fieldkit mcp-probe --help
+  mcp-call:
+    examples:
+    - args:
+      - mcp-call
+      - https://example.org/mcp
+      - unlock_application
+      - --arg
+      - unlock_code=demo
+      - --dry-run
+      - --show
+      out: 'mcp-call = call a tool on a remote HTTP MCP server (use --dry-run to preview) (full command: fieldkit
+        mcp-remote call https://example.org/mcp unlock_application --arg unlock_code=demo --dry-run)'
+    errors:
+    - when: tool not found or missing required argument
+      next: fk mcp-inspect URL
+    see:
+    - fk mcp-inspect
+    - fieldkit mcp-probe --help
+  claude:
+    examples:
+    - args:
+      - claude
+      - --show
+      out: 'claude = preview, list targets, or clean slate Claude Code and Claude Desktop (full command: fieldkit
+        capture clean claude)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk claude preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  claude-code:
+    examples:
+    - args:
+      - claude-code
+      - --show
+      out: 'claude-code = preview, list targets, or clean slate Claude Code and Claude Desktop (full command: fieldkit
+        capture clean claude)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk claude-code preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  claude-desktop:
+    examples:
+    - args:
+      - claude-desktop
+      - --show
+      out: 'claude-desktop = preview, list targets, or clean slate Claude Code and Claude Desktop (full command:
+        fieldkit capture clean claude)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk claude-desktop preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-claude:
+    examples:
+    - args:
+      - clean-claude
+      - --show
+      out: 'clean-claude = preview and confirm sending eligible Claude data to Trash (full command: fieldkit capture
+        clean claude clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-claude preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  claude-clean:
+    examples:
+    - args:
+      - claude-clean
+      - --show
+      out: 'claude-clean = preview and confirm sending eligible Claude data to Trash (full command: fieldkit capture
+        clean claude clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk claude-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  kiro:
+    examples:
+    - args:
+      - kiro
+      - --show
+      out: 'kiro = preview, list targets, or clean slate Kiro CLI, IDE, and Crew (full command: fieldkit capture
+        clean kiro)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk kiro preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  kiro-cli:
+    examples:
+    - args:
+      - kiro-cli
+      - --show
+      out: 'kiro-cli = preview, list targets, or clean slate Kiro CLI, IDE, and Crew (full command: fieldkit capture
+        clean kiro)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk kiro-cli preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  kiro-crew:
+    examples:
+    - args:
+      - kiro-crew
+      - --show
+      out: 'kiro-crew = preview, list targets, or clean slate Kiro CLI, IDE, and Crew (full command: fieldkit capture
+        clean kiro)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk kiro-crew preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  kirocrew:
+    examples:
+    - args:
+      - kirocrew
+      - --show
+      out: 'kirocrew = preview, list targets, or clean slate Kiro CLI, IDE, and Crew (full command: fieldkit capture
+        clean kiro)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk kirocrew preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-kiro:
+    examples:
+    - args:
+      - clean-kiro
+      - --show
+      out: 'clean-kiro = preview and confirm sending eligible Kiro data to Trash (full command: fieldkit capture
+        clean kiro clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-kiro preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  kiro-clean:
+    examples:
+    - args:
+      - kiro-clean
+      - --show
+      out: 'kiro-clean = preview and confirm sending eligible Kiro data to Trash (full command: fieldkit capture
+        clean kiro clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk kiro-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  gorilla-opencode:
+    examples:
+    - args:
+      - gorilla-opencode
+      - --show
+      out: 'gorilla-opencode = preview, list targets, or clean slate Gorilla OpenCode (full command: fieldkit capture
+        clean gorilla-opencode)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk gorilla-opencode preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  gorilla:
+    examples:
+    - args:
+      - gorilla
+      - --show
+      out: 'gorilla = preview, list targets, or clean slate Gorilla OpenCode (full command: fieldkit capture clean
+        gorilla-opencode)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk gorilla preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  gorilla.opencode:
+    examples:
+    - args:
+      - gorilla.opencode
+      - --show
+      out: 'gorilla.opencode = preview, list targets, or clean slate Gorilla OpenCode (full command: fieldkit capture
+        clean gorilla-opencode)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk gorilla.opencode preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-gorilla-opencode:
+    examples:
+    - args:
+      - clean-gorilla-opencode
+      - --show
+      out: 'clean-gorilla-opencode = preview and confirm sending eligible Gorilla OpenCode data to Trash (full command:
+        fieldkit capture clean gorilla-opencode clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-gorilla-opencode preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  gorilla-opencode-clean:
+    examples:
+    - args:
+      - gorilla-opencode-clean
+      - --show
+      out: 'gorilla-opencode-clean = preview and confirm sending eligible Gorilla OpenCode data to Trash (full command:
+        fieldkit capture clean gorilla-opencode clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk gorilla-opencode-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  copilot:
+    examples:
+    - args:
+      - copilot
+      - --show
+      out: 'copilot = preview, list targets, or clean slate GitHub Copilot (full command: fieldkit capture clean
+        copilot)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk copilot preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  github-copilot:
+    examples:
+    - args:
+      - github-copilot
+      - --show
+      out: 'github-copilot = preview, list targets, or clean slate GitHub Copilot (full command: fieldkit capture
+        clean copilot)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk github-copilot preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  gh-copilot:
+    examples:
+    - args:
+      - gh-copilot
+      - --show
+      out: 'gh-copilot = preview, list targets, or clean slate GitHub Copilot (full command: fieldkit capture clean
+        copilot)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk gh-copilot preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-copilot:
+    examples:
+    - args:
+      - clean-copilot
+      - --show
+      out: 'clean-copilot = preview and confirm sending eligible GitHub Copilot data to Trash (full command: fieldkit
+        capture clean copilot clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-copilot preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  copilot-clean:
+    examples:
+    - args:
+      - copilot-clean
+      - --show
+      out: 'copilot-clean = preview and confirm sending eligible GitHub Copilot data to Trash (full command: fieldkit
+        capture clean copilot clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk copilot-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  bob:
+    examples:
+    - args:
+      - bob
+      - --show
+      out: 'bob = preview, list targets, or clean slate IBM Bob CLI and IDE (full command: fieldkit capture clean
+        bob)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk bob preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  ibm-bob:
+    examples:
+    - args:
+      - ibm-bob
+      - --show
+      out: 'ibm-bob = preview, list targets, or clean slate IBM Bob CLI and IDE (full command: fieldkit capture
+        clean bob)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk ibm-bob preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  bobide:
+    examples:
+    - args:
+      - bobide
+      - --show
+      out: 'bobide = preview, list targets, or clean slate IBM Bob CLI and IDE (full command: fieldkit capture clean
+        bob)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk bobide preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  bob-ide:
+    examples:
+    - args:
+      - bob-ide
+      - --show
+      out: 'bob-ide = preview, list targets, or clean slate IBM Bob CLI and IDE (full command: fieldkit capture
+        clean bob)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk bob-ide preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-bob:
+    examples:
+    - args:
+      - clean-bob
+      - --show
+      out: 'clean-bob = preview and confirm sending eligible IBM Bob data to Trash (full command: fieldkit capture
+        clean bob clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-bob preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  bob-clean:
+    examples:
+    - args:
+      - bob-clean
+      - --show
+      out: 'bob-clean = preview and confirm sending eligible IBM Bob data to Trash (full command: fieldkit capture
+        clean bob clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk bob-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  qwen:
+    examples:
+    - args:
+      - qwen
+      - --show
+      out: 'qwen = preview, list targets, or clean slate Qwen Code CLI and Desktop (full command: fieldkit capture
+        clean qwen)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk qwen preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  qwen-code:
+    examples:
+    - args:
+      - qwen-code
+      - --show
+      out: 'qwen-code = preview, list targets, or clean slate Qwen Code CLI and Desktop (full command: fieldkit
+        capture clean qwen)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk qwen-code preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-qwen:
+    examples:
+    - args:
+      - clean-qwen
+      - --show
+      out: 'clean-qwen = preview and confirm sending eligible Qwen Code data to Trash (full command: fieldkit capture
+        clean qwen clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-qwen preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  qwen-clean:
+    examples:
+    - args:
+      - qwen-clean
+      - --show
+      out: 'qwen-clean = preview and confirm sending eligible Qwen Code data to Trash (full command: fieldkit capture
+        clean qwen clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk qwen-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  gemini:
+    examples:
+    - args:
+      - gemini
+      - --show
+      out: 'gemini = preview, list targets, or clean slate Gemini CLI (full command: fieldkit capture clean gemini)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk gemini preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  gemini-cli:
+    examples:
+    - args:
+      - gemini-cli
+      - --show
+      out: 'gemini-cli = preview, list targets, or clean slate Gemini CLI (full command: fieldkit capture clean
+        gemini)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk gemini-cli preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-gemini:
+    examples:
+    - args:
+      - clean-gemini
+      - --show
+      out: 'clean-gemini = preview and confirm sending eligible Gemini CLI data to Trash (full command: fieldkit
+        capture clean gemini clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-gemini preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  gemini-clean:
+    examples:
+    - args:
+      - gemini-clean
+      - --show
+      out: 'gemini-clean = preview and confirm sending eligible Gemini CLI data to Trash (full command: fieldkit
+        capture clean gemini clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk gemini-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  opencode:
+    examples:
+    - args:
+      - opencode
+      - --show
+      out: 'opencode = preview, list targets, or clean slate upstream OpenCode (full command: fieldkit capture clean
+        opencode)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk opencode preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  open-code:
+    examples:
+    - args:
+      - open-code
+      - --show
+      out: 'open-code = preview, list targets, or clean slate upstream OpenCode (full command: fieldkit capture
+        clean opencode)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk open-code preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-opencode:
+    examples:
+    - args:
+      - clean-opencode
+      - --show
+      out: 'clean-opencode = preview and confirm sending eligible OpenCode data to Trash (full command: fieldkit
+        capture clean opencode clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-opencode preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  opencode-clean:
+    examples:
+    - args:
+      - opencode-clean
+      - --show
+      out: 'opencode-clean = preview and confirm sending eligible OpenCode data to Trash (full command: fieldkit
+        capture clean opencode clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk opencode-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-antigravity:
+    examples:
+    - args:
+      - clean-antigravity
+      - --show
+      out: 'clean-antigravity = preview and confirm sending eligible Antigravity data to Trash (full command: fieldkit
+        capture clean antigravity clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-antigravity preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  antigravity-clean:
+    examples:
+    - args:
+      - antigravity-clean
+      - --show
+      out: 'antigravity-clean = preview and confirm sending eligible Antigravity data to Trash (full command: fieldkit
+        capture clean antigravity clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk antigravity-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  agy-clean:
+    examples:
+    - args:
+      - agy-clean
+      - --show
+      out: 'agy-clean = preview and confirm sending eligible Antigravity data to Trash (full command: fieldkit capture
+        clean antigravity clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk agy-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-agy:
+    examples:
+    - args:
+      - clean-agy
+      - --show
+      out: 'clean-agy = preview and confirm sending eligible Antigravity data to Trash (full command: fieldkit capture
+        clean antigravity clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-agy preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  codex:
+    examples:
+    - args:
+      - codex
+      - --show
+      out: 'codex = preview, list targets, or clean slate Codex CLI and App (full command: fieldkit capture clean
+        codex)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk codex preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  codex-cli:
+    examples:
+    - args:
+      - codex-cli
+      - --show
+      out: 'codex-cli = preview, list targets, or clean slate Codex CLI and App (full command: fieldkit capture
+        clean codex)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk codex-cli preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  clean-codex:
+    examples:
+    - args:
+      - clean-codex
+      - --show
+      out: 'clean-codex = preview and confirm sending eligible Codex data to Trash (full command: fieldkit capture
+        clean codex clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk clean-codex preview
+    see:
+    - fk slate
+    - fieldkit capture clean
+  codex-clean:
+    examples:
+    - args:
+      - codex-clean
+      - --show
+      out: 'codex-clean = preview and confirm sending eligible Codex data to Trash (full command: fieldkit capture
+        clean codex clean slate)'
+    errors:
+    - when: Close the application and its helpers before continuing
+      next: fk codex-clean preview
+    see:
+    - fk slate
+    - fieldkit capture clean

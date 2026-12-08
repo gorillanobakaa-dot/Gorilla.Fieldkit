@@ -1,6 +1,6 @@
 # gorilla-audit
 
-Read-only, deterministic folder and git audit (slices P1-P4 of the Gorilla.Audit proposal). No model calls; only `remote` reads the network (git ls-remote and the gh CLI), and `--offline` turns that off.
+Read-only, deterministic folder and git audit (slices P1-P4 of the Gorilla.Audit proposal). No model calls except `review`, when asked for; only `audit`, `verdict` and `remote` read the network (git ls-remote and the gh CLI), and `--offline` turns that off.
 
 Build only through emerge:
 
@@ -13,11 +13,170 @@ Commands:
 - `profile`, `doctor`: environment facts.
 - `say "read this" PATH`: plain phrase mapped to a command.
 
-Later-phase commands (`audit`, `review`, `report`, ...) are refused with exit 2, never faked.
+`review` is off unless asked for (see below).
 
 Git runs with `GIT_OPTIONAL_LOCKS=0`, fsmonitor off and hooks disabled, so nothing in the audited repo changes.
 Exit codes: 0 fine, 1 error, 2 usage, 3 findings (unpushed, no upstream, diverged, conflicted, detached).
 Add `--format json` for sorted JSON.
+
+## Host profile and parallel work (P2)
+
+`profile show` prints the machine, gorilla-size's `machine.json` (read, never written) and how many things run at once,
+with where the number comes from. `profile calibrate [--repo R]` times 64 read-only Git calls with 1, 2, 4, 8 and all
+logical CPUs, three rounds in changing order, and keeps the fewest workers within 5% of the best, for this machine
+only. `--jobs N` is a ceiling. `fieldkit audit ... --guard` runs the program under `fieldkit guard`, which watches heat
+and memory.
+
+Measured on one Windows laptop (i7-1255U, 12 logical CPUs) on 2026-12-07, warm cache, one repository: 64 Git calls
+took 1.91 s with 1 worker, 0.63 s with 8, 0.59 s with 12. The offline audit of that repository took 23.3 s with
+`--jobs 1` and 9.8 s calibrated (medians of 3), with the same proof in every run.
+
+No other I/O backend (overlapped reads, I/O rings, a parallel folder walk) was written or kept: none was shown to be
+faster here. Not measured: cold cache, reading and hashing large files, other machines.
+
+## Adapters to tools that exist (P4, P5)
+
+* `fieldkit audit audit PATH --review-tools` (or `--review-tool code_review.py`): stage 8 copies the changed source files at HEAD into the run's folder and gives that copy to the review toolkit. No build file, manifest, hidden file or tool configuration is copied, so nothing of the audited project is started. At most 500 files of 1 MB and 200 findings, errors first; notes of severity `info` are only counted; what is left out is named and the stage is `partial`. It is run in Python UTF-8 mode: copies of the toolkit from before its commit acf1601 (2026-11-10) write their report in the Windows code page and stop at a warning sign (repaired in its own repository). The toolkit gets no model endpoint. Its findings (`review-tool`, P2 for an error, else P3) are candidates, not proof. Not the same as running it on the whole repository: a finding that needs the project's configuration is not seen.
+* `fieldkit audit docs RUN --out DIR`: a fixed mapping (`audit-docs/1`, no model) fills the two documents of the documentation generator Fieldkit carries, one in plain words and one for a developer. If it fails, exit 3 and the run's own reports stay as they are.
+
+## review (the model gateway, P5)
+
+`gorilla-audit review RUN --endpoint http://127.0.0.1:PORT --model NAME`. Nothing else calls a model, and this does not without both options.
+
+* Only a server on this computer (OpenAI-compatible, `/v1/chat/completions`). No cloud provider is built: a cloud address is refused.
+* Limits, defaults 12 requests, 24,000 input and 4,000 output tokens (`--max-calls`, `--max-input-tokens`, `--max-output-tokens`). The worst case is reserved before a request (one byte is counted as one token), and a request that does not fit is not made. No retry. Use above the reservation or a failed request stops it. Findings without a note are listed as unresolved. `dry-run` makes no request.
+* Sent: ID, rule, text and place of each finding, secrets redacted. No file content beyond what a finding quotes.
+* The text is data. The answer can only become a note on a finding that was sent; it changes no finding, priority or report, and nothing in it is run. The notes are in `model-review/review.json`, marked as written by a model and not verified.
+* The request asks for no hidden reasoning (`reasoning_effort: none`): without it a reasoning model used all 1,000 output tokens on reasoning, and the answer was refused as not in the asked form.
+* Tested with a stand-in server in CI. One real trial (2026-12-07, this laptop, LM Studio): `gemma-4-26b-a4b-it`, 18 GB, loaded in 24 s; one request on 10 findings of the pilot below, 101 s, 1,065 input and 404 output tokens. By hand: 5 notes right, though they only repeat the finding; 5 wrong (they say a commit needs pushing although main already has its change). The smaller installed model (`lfm2.5-24b-a2b`, 9.5 GB) did not load.
+
+## Pilot (P7), 2026-12-07
+
+One real repository, read only (`Gorilla.Opencode`, `--since 14d`, with the review toolkit): 92 findings in 109 s, no model; branches, files, stashes and `.git` listing the same before and after. The first try did not finish: `git grep` with 773 patterns had used 4,500 s of processor time. The references are now searched in one pass per repository.
+
+37 of the 92 findings were checked by hand:
+
+| Findings | Checked | Right and useful | True but noise | Wrong |
+|---|---|---|---|---|
+| changed files not in a commit | 6 of 6 | 1 | 5 (tool logs, test data) | 0 |
+| commits on no remote | 10 of 10 | 2 | 8 (main already has the change, by `git cherry`) | 0 |
+| repository only on this computer | 3 of 3 | 1 | 2 (test samples) | 0 |
+| review toolkit: possible secret | 6 of 6 | 0 | 0 | 6 (documented public client secrets; 4 in build copies) |
+| plans against code | 12 of 67, every sixth | 1 | 0 | 11 (third-party changelogs, review rule texts, a commit ID, a descriptive sentence) |
+| total | 37 | 5 | 15 | 17 |
+
+Not checked in that run: the other 55 plan findings, and what the audit may have missed. The pilot of the proposal (its folder and three projects) was not done.
+
+### What is left out now
+
+The causes of noise found above are repaired. Nothing disappears unseen: the report has a section "Left out" with a count and a reason for each, and the stage records name up to 20.
+
+* Documents of third-party code (`vendor`, `third_party`, `node_modules`, `site-packages`), review rule texts (`rule_docs`), changelogs and release notes are not plans.
+* A repository that was only found under `dist`, `build`, `target` or `out` is a build copy; under `e2e`, `testdata` or `fixtures` it is test data. `--repo` keeps anything.
+* A branch whose commits are all in `origin`'s main branch as the same changes (`git cherry`) is not unpublished. A branch with a merge commit stays a finding.
+* Tool logs and test data among the changed files are one line per repository, priority 3.
+* A plan line that names only a commit ID or a wildcard, or that describes and asks for nothing, is not missing code.
+* The secret check is unchanged. No exception for a public client secret was written: there is no way to silence one finding yet.
+
+### Second run, same repository
+
+12 findings in 30 s (92 before), repository unchanged, all 12 checked by hand. The 5 useful findings of the first run are all there.
+
+| Findings | Checked | Right and useful | True but noise | Wrong |
+|---|---|---|---|---|
+| changed files not in a commit | 1 of 1 | 1 | 0 | 0 |
+| commits on no remote | 2 of 2 | 2 | 0 | 0 |
+| repository only on this computer | 1 of 1 | 1 | 0 | 0 |
+| tool logs, grouped | 1 of 1 | 0 | 1 | 0 |
+| review toolkit: possible secret | 2 of 2 | 0 | 0 | 2 (documented public client secrets) |
+| plans against code | 5 of 5 | 1 | 1 | 3 |
+| total | 12 | 5 | 2 | 5 |
+
+The rule for release notes was added after the first of the new runs on this repository showed them, so this table is on a repository the rules were tuned on.
+
+### Second repository, not tuned for
+
+`Fieldkit` itself: **poor**. 729 findings in 1,410 s. Its documents name other folders, so the audit also read other repositories, among them whole Firefox source trees. An even sample of 40 was checked by hand:
+
+| Findings | Checked | Right and useful | True but noise | Wrong |
+|---|---|---|---|---|
+| missing dependency | 22 | 0 | 0 | 22 (vendored Rust crates ship without their examples and benches) |
+| state of Git (changes, branches, repositories) | 8 | 2 | 6 (test workspaces, a build tree, a merged branch) | 0 |
+| no check was run | 1 | 0 | 1 | 0 |
+| plans against code | 5 | 0 | 1 | 4 (copies of notes under `state/`, a service name, a file name) |
+| review toolkit | 4 | 1 | 0 | 3 |
+| total | 40 | 3 | 8 | 29 |
+
+Of the 729, 410 are "missing dependency". Not repaired: that check reads third-party folders; test workspaces under other names count as projects; copies of notes under `state/` count as plans; the folders a document names are all audited; the run is slow. "Unchanged" was not proven for this run: other sessions and this work committed to the repository while it ran. Not checked: the other 689, and what the audit may have missed.
+
+### Last measurement (2026-12-07, after the repairs)
+
+`Fieldkit`, a fresh clone: 210 findings in 155 s (before: 729 in 1,410 s). The clone was unchanged afterwards. The audit
+also read the working copy of the same repository that a document names, so some findings appear twice, and that copy
+was in use, so it was not proven unchanged. A random sample of 40, checked by hand:
+
+| Findings | Checked | Right and useful | True but noise | Wrong |
+|---|---|---|---|---|
+| commits on no remote | 5 | 4 | 1 (a snapshot kept on purpose) | 0 |
+| merged branch with local commits | 2 | 0 | 2 | 0 |
+| new lines that say something is left to do | 2 | 0 | 0 | 2 (a list of the words, test data) |
+| plans against code | 6 | 0 | 0 | 6 (a manual or a release note read as a requirement) |
+| review toolkit | 24 | 0 | 8 | 16 (safe code, test data) |
+| tool logs not in a commit | 1 | 0 | 0 | 1 (the file is in a commit) |
+| total | 40 | 4 | 11 | 25 |
+
+`Gorilla.Web`, a fresh clone, unchanged afterwards: 1 finding in 6 s, a possible secret that is test data (wrong).
+
+**What the report can be trusted for.** The state of Git (commits on no remote, changes not in a commit, stashes,
+unfinished operations) was right in every sample of every repository; check whether a branch is still wanted. Do not act
+on the findings about plans, documents or code review without looking: in a repository with many documents and tools
+most of them were wrong. A short or empty report does not show that a repository is clean.
+
+Windows on this laptop while counting every 20 ms: build, a 45-file run with the review tool, and both runs above
+(1,400 and 99 processes) opened no console window.
+
+## audit (the whole audit, one command)
+
+`gorilla-audit audit PATH [--repo R ...] [--repos-under D] [--since 7d] [--offline] [--out DIR] [--fresh] [--dry-run]`
+runs 14 stages, always in this order, with no model:
+
+1. `initialize`: what is audited, from which day, and the versions of the tools.
+2. `inventory`: every file with its size and time. Links are not followed.
+3. `repositories`: the ones in the folder, the ones asked for, and the ones a document names by a path. Checkouts of one
+   repository are one row.
+4. `local-git`: conflicts, changes without a commit, stashes, commits that no branch has, commits that are on no remote.
+5. `remote-git`: the branches and pull requests on GitHub.
+6. `chronology`: commits, changed documents and dated lines in one timeline.
+7. `requirements`: the lines of the plans, against the code they name.
+8. `review`: added lines with a conflict marker, something that looks like a secret (only its kind is written), or
+   something left to do. This stage is always `partial`, because no tool looks at how the code works.
+9. `fieldkit`: `fieldkit integration check` for the repositories that carry Fieldkit tools.
+10. `cross-project`: dependencies on another folder that is not there (Cargo, Go, npm).
+11. `reconciliation`: lines ticked as done whose code is missing, and lines that are not done.
+12. `verification`: the check results of exactly the current commit. The audit runs no tests.
+13. `resolve`: one list of findings, P0 to P3. A branch whose pull request was merged is P3.
+14. `report`: the files below.
+
+The run is kept in `%LOCALAPPDATA%\gorilla-audit\runs` (Linux and Mac: `~/.local/state/gorilla-audit/runs`) or in `--out`,
+which must be outside the audited folder and outside every repository. Files: `audit-human.md` (plain words),
+`audit-technical.md`, `findings.ndjson`, `requirements.ndjson`, `timeline.ndjson`, `sources.ndjson`,
+`repository-state.json`, `verification.json`, `recovery-plan.json`, `manifest.json`, `performance.json`, and `proof.json`
+with the SHA-256 of the others (not of the times). The same input gives the same proof.
+
+A stage is written before the next one starts. `resume [RUN]` continues a stopped run and uses again every stage whose
+input is the same and whose file is whole. `audit` again looks anew at files, repositories and GitHub. `status [RUN]`
+shows the runs or the stages, `report [RUN]` the report, and `evidence [RUN] [--finding F-..] [--limit N]` the findings.
+`report` and `evidence` refuse a report that somebody changed. This finds accidents; it is not a signature.
+
+Who acts and who learns: `git` and `gh` ask GitHub with the sign-in that is already on the computer, so GitHub sees which
+repositories are asked for. `--offline` asks nobody. Nothing is sent anywhere else. Text from documents and commits is
+shortened and redacted before it is kept, but paths stay as they are: read a report before you give it to somebody.
+
+Exit 0 means that everything was checked and nothing was found. Because of stage 8, an audit that reads code ends with 3.
+Not checked is written as not checked.
+
+Not built: model modes other than a server on this computer, the distributed backend, a
+release.
 
 ## triage (admin: what to keep, what to recycle)
 
@@ -86,13 +245,13 @@ BUILD-OUTPUT; repeated bytes are DUPLICATE; empty files are EMPTY. All of those 
 
 | Phase | In this engine | Reused from Fieldkit, not rebuilt | Gap |
 |-|-|-|-|
-| P0 discovery | `profile`, `doctor`, `deps` | `fieldkit tools find` | licence and interface record per linked repository; pinned revisions |
-| P1 scanner | `read`, `explain`, `sweep` | `fieldkit size` | persistent checkpoints, shared host profile |
-| P2 broker | none | `fieldkit guard`, the governor | I/O backends, calibration, benchmarks |
-| P3 git evidence | `git`, `remote` | `fieldkit ship audit` | stash and remote-failure fixtures |
-| P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | timeline, review adapters |
-| P5 reconciliation | none | the documentation generator | report adapter, model gateway, budget refusal |
+| P0 discovery | `profile`, `doctor`, `deps`, [LINKED.md](LINKED.md) | `fieldkit tools find` | candidates' interfaces not run |
+| P1 scanner | `read`, `explain`, `sweep`, `audit` (checkpoints), shared host profile | `fieldkit size` | per-volume settings are not used |
+| P2 broker | `profile calibrate`, one worker limit, `--jobs` | `fieldkit guard`, the governor | no other I/O backend; no memory limit of its own |
+| P3 git evidence | `git`, `remote`; stash and remote-failure fixtures in CI | `fieldkit ship audit` | shallow, partial, bare and SHA-256 repositories have no fixture |
+| P4 documents | `matrix`, `verdict`, `triage`, `convert`, `sessions` | `fieldkit session-review` | adapter to the review toolkit (`--review-tool`); no other review adapter |
+| P5 reconciliation | `audit`, `report`, `evidence` | the documentation generator | adapter for that generator (`fieldkit audit docs`); other model modes (`review` has a local one, with budget refusal) |
 | P6 integration | emerge recipe `gorilla-audit`, `install` | `fieldkit ship gh-release` | release (held), hooks and cards |
 | P7, P8 | none | none | pilot; distributed backend |
 
-`audit`, `review`, `status`, `resume`, `report` and `evidence` exit 2: they are not built.
+`review` needs `--endpoint` and `--model`; without them it exits 2.

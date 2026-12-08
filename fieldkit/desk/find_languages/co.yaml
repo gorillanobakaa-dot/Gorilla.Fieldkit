@@ -1,0 +1,146 @@
+# `fieldkit find` in Corsu. Written by a model from knowledge of the language and its neighbours: expect mistakes.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: Corsu
+reviewed: false
+say:
+  nothere: "Què ùn marchja micca nant'à st'urdinatore. Hè fattu per: {found}. Nunda hè statu lanciatu."
+  wnone: "Ùn aghju trovu carta Wi-Fi in st'urdinatore."
+  woff: "U Wi-Fi hè spentu. Accendilu."
+  wnot: "U Wi-Fi hè accesu, ma ùn hè cunnessu à nisuna reta."
+  wconn: "U Wi-Fi hè cunnessu à: {found}"
+  wgood: "U signale hè bonu: {found}%."
+  wweak: "U signale hè debule: {found}%. Avvicinati à u router."
+  wnet: "Internet risponde."
+  wnonet: "Internet ùn risponde. Spegni u router, aspetta un minutu è accendilu."
+  wsafe: "Nunda hè statu cambiatu. Nisuna parolla d'intesa hè stata letta."
+  nosteps: "Ùn ci sò ancu passi scritti per questu. Nunda hè statu lanciatu."
+  technical: "Per qualchissia chì cunnosce l'urdinatori:"
+  title: Ricerca cù Fieldkit
+  ask: Chì vulete fà?
+  example: 'Pudete scrive, per esempiu: u mo urdinatore scalda troppu'
+  see: Vede ciò ch'o possu fà
+  about: Di chì si tratta?
+  more: Di più
+  back: Ritornu
+  leave: Sorte
+  prompt: 'Scrivite ciò chì vulete o sciglite un numeru:'
+  heading: 'Per «{typed}»:'
+  corrected: 'Per «{typed}» aghju circatu «{found}»:'
+  nothing: Ùn aghju trovu nunda di simile à «{typed}». Pruvate altre parolle o appughjate nant'à Entrata per vede ciò ch'ellu ci hè.
+  wrong: Stu numeru ùn hè micca nant'à u screnu.
+  start: Fallu avà
+  file: 'Chì schedariu? Scrivite induve ellu hè o trascinatelu in sta finestra. Entrata: ritornu.'
+  folder: 'Chì cartulare? Scrivite induve ellu hè o trascinatelu in sta finestra. Entrata: u vostru cartulare.'
+  words: 'Chì parolle? Entrata: ritornu.'
+  address: 'Chì indirizzu web? Entrata: ritornu.'
+  gone: Ùn la trovu micca. Fighjate torna u nome.
+  wait: Un mumentu...
+  would: Eccu ciò chì succederebbe. Nunda ùn hè ancu cambiatu.
+  yesword: sì
+  sure: 'Per fallu, scrivite: {typed}. Appughjate nant''à Entrata per ùn cambià nunda.'
+  kept: Nunda ùn hè cambiatu.
+  done: Fattu.
+  failed: Ùn hà micca funziunatu.
+  heat: U prucessore hè à {found} gradi.
+  cool: Hè nurmale.
+  hot: Hè caldu. Chjudite i prugrammi maiò è verificate chì l'aria possi passà.
+  busy: 'Sti prugrammi sò quelli chì adupranu di più avà. L''ultimu numeru hè a memoria:'
+  bin: 'Quessu anderebbe in a rumenzula. Da quì pudete ripiglialu:'
+  read: Leghje cumu s'adopra
+  closed: 'A spiegazione ùn s''hè aperta quì. Scrivite:'
+  language: Lingua
+  maybe: Per «{typed}», vuliate dì «{found}»?
+  none: 'Ùn aghju trovu nunda di simile. Pruvate altre parolle o scrivite: fieldkit find'
+  type: 'Scrivite:'
+  needs: 'Hà bisognu di:'
+  add: 'Pudete aghjunghje:'
+  value: un valore
+  reads: Leghje solu.
+  changes: Pò cambià cose nant'à st'urdinatore.
+  english: E spiegazioni quì sottu sò in inglese.
+menu:
+  can: Truvà ciò ch'o possu fà
+  names: "Vede i nomi corti di i cumandi"
+  pick: "Scrivite ciò chì vulete o sceglite un numeru. Entrata: sorte."
+topics:
+  Files and documents: Schedarii è ducumenti
+  My computer: U mo urdinatore
+  Search the web: Circà in internet
+  Pictures, sound and video: Fiure, sonu è video
+  AI models on this computer: Mudelli d'IA nant'à st'urdinatore
+  Build, fix and publish software: Custruisce, accuncià è publicà prugrammi
+  What is going on: Ciò chì succede
+goals:
+  gorilla-size-find:
+  - circà un schedariu
+  gorilla-size:
+  - ciò chì piglia piazza nant'à u discu
+  gorilla-size-recycle:
+  - sguassà un schedariu
+  gorilla-size-dupes:
+  - truvà schedarii doppii
+  office-read:
+  - leghje un PDF
+  office-convert:
+  - cunvertisce un ducumentu
+  office-deliver:
+  - verificà un ducumentu nanzu di mandallu
+  fieldkit-backup:
+  - fà una copia di salvezza
+  hog:
+  - u mo urdinatore hè lentu
+  thermal-monitor:
+  - u mo urdinatore scalda troppu
+  power-investigate:
+  - perchè l'urdinatore s'hè spentu
+  wifi-doctor:
+  - internet hè lentu
+  laptop-sound:
+  - ùn ci hè micca sonu
+  gorilla-size-free:
+  - quantu piazza libera ferma
+  update-check:
+  - ciò chì deve esse messu à ghjornu
+  web-search:
+  - circà in internet
+  web-fetch:
+  - leghje una pagina web
+  web-more:
+  - leghje u seguitu di una pagina web
+  web-download:
+  - scaricà un schedariu da internet
+  web-browsers:
+  - chì navigatori aghju
+  image-ocr:
+  - leghje u testu d'una fiura
+  videokit:
+  - taglià un video
+  fieldkit-icons:
+  - l'icone sò torbide
+  models-menu:
+  - sceglie un mudellu d'IA
+  lmstudio-log:
+  - perchè u mo mudellu lucale hè lentu
+  models-bench:
+  - pruvà un mudellu lucale
+  models-preset:
+  - regulazioni di LM Studio
+  models-tune:
+  - accelerà un mudellu lucale
+  triage:
+  - perchè a compilazione hà fiascatu
+  ship:
+  - travaglià cù GitHub
+  privacy-scan:
+  - circà parolle d'intesa nanzu di publicà
+  release-verify:
+  - verificà una versione publicata
+  sitrep:
+  - induve simu
+  sync:
+  - sincrunizà i mo urdinatori
+  peers-list:
+  - chì sessioni d'IA sò aperte
+  orchestrate-load:
+  - quantu i mo urdinatori sò occupati
+little: a à chi cù cu d di e è fa fà i in l la le lu mo nant per perchè so sò st sta u un una vogliu

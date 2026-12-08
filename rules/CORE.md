@@ -21,9 +21,14 @@ compile (`fieldkit compileonce`).
 
 TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says so. Windows heavy commands: `fieldkit guard --`.
 
+MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console,
+safe pace), never a loop that starts a program per file.
+
 TWO STRIKES. `fieldkit ship ci-wait` counts your own red CI runs and parks the branch; continue the rest.
 
 WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
+
+ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
 
 MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); spend guard gates premium/Opus/Fable.
 
@@ -36,7 +41,7 @@ SHORT SESSIONS. On ROTATE (`fieldkit rotate check`), run `fieldkit rotate handov
 
 USE THE HARNESS. Run `fieldkit tools find WORDS` first; find commands with `fk what WORDS` / `fk man NAME`, never by reading source; new scripts go in Documents/Scripts/<Tool>/ with README.
 
-SUB-AGENTS. Economy mode: none; search via `fieldkit size find`.
+SUB-AGENTS. Economy mode: only Explore on haiku to read/search (3); else `fieldkit size find`.
 
 DONE. Follow DONE PROTOCOL below. Keep state/ untracked (except plan-named docs); new features pass
 `fieldkit integration check`.

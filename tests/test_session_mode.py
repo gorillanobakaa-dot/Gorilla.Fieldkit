@@ -69,6 +69,33 @@ def test_explore_needs_haiku():
     assert tr.verdict(_agent(subagent_type="Explore", model="haiku")) is None
 
 
+def test_economy_allows_a_capped_haiku_explore():
+    for _ in range(sm.ECONOMY_SEARCHES):
+        assert tr.verdict(_agent(subagent_type="Explore", model="haiku")) is None
+    out = tr.verdict(_agent(subagent_type="Explore", model="haiku"))
+    assert _denied(out) and "are used" in out["hookSpecificOutput"]["permissionDecisionReason"]
+
+
+@pytest.mark.parametrize("ti", [{"subagent_type": "Explore", "model": "sonnet"},
+                                {"subagent_type": "general-purpose", "model": "haiku"},
+                                {"subagent_type": "fork", "model": "haiku"}])
+def test_economy_refuses_every_other_sub_agent(ti):
+    assert _denied(tr.verdict(_agent(**ti)))
+
+
+def test_economy_refusal_names_the_allowed_search():
+    why = tr.verdict(_agent())["hookSpecificOutput"]["permissionDecisionReason"]
+    assert 'subagent_type "Explore", model "haiku"' in why
+
+
+def test_economy_allows_antigravity_research_on_flash_lite_only():
+    def call(model):
+        return {"conversationId": "agy3", "tool_name": "invoke_subagent",
+                "tool_input": {"TypeName": "research", "Model": model}}
+    assert _denied(tr.verdict(call("flash")))
+    assert tr.verdict(call("flash_lite")) is None
+
+
 def test_grep_is_refused_and_names_pfind():
     out = tr.verdict({"session_id": "s1", "tool_name": "Grep", "tool_input": {"pattern": "x"}})
     assert _denied(out) and "pfind" in out["hookSpecificOutput"]["permissionDecisionReason"]
@@ -155,3 +182,43 @@ def test_antigravity_subagent_workflow_and_swarm_tools_obey_session_mode():
     assert sm.antigravity_spawn_refusal({"conversationId": "agy2",
                                          "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "self"}}}) is None
     assert sm.spawned("agy2") == 5
+
+
+def test_antigravity_economy_allows_capped_flash_lite_research_and_denies_others():
+    for _ in range(sm.ECONOMY_SEARCHES):
+        assert sm.antigravity_spawn_refusal({
+            "conversationId": "agy-eco",
+            "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "research", "Model": "flash_lite"}},
+        }) is None
+    over = sm.antigravity_spawn_refusal({
+        "conversationId": "agy-eco",
+        "toolCall": {"name": "invoke_subagent", "args": {"TypeName": "research", "Model": "flash_lite"}},
+    })
+    assert over and "are used" in over
+    # flash, pro, and non-research are all denied in Economy Mode 1 via both hook paths.
+    for args in (
+        {"TypeName": "research", "Model": "flash"},
+        {"TypeName": "research", "Model": "pro"},
+        {"TypeName": "self", "Model": "flash_lite"},
+    ):
+        assert sm.antigravity_spawn_refusal({
+            "conversationId": "agy-eco-deny",
+            "toolCall": {"name": "invoke_subagent", "args": args},
+        }) is not None
+        assert _denied(tr.verdict({
+            "conversationId": "agy-eco-deny",
+            "tool_name": "invoke_subagent",
+            "tool_input": args,
+        }))
+    # toolrouter also permits flash_lite research up to ECONOMY_SEARCHES in Mode 1.
+    for _ in range(sm.ECONOMY_SEARCHES):
+        assert tr.verdict({
+            "conversationId": "agy-eco-tr",
+            "tool_name": "invoke_subagent",
+            "tool_input": {"TypeName": "research", "Model": "flash_lite"},
+        }) is None
+    assert _denied(tr.verdict({
+        "conversationId": "agy-eco-tr",
+        "tool_name": "invoke_subagent",
+        "tool_input": {"TypeName": "research", "Model": "flash_lite"},
+    }))

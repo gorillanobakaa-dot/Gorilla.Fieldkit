@@ -1,6 +1,8 @@
 """End to end: test and build gorilla-audit, then drive it only through `fieldkit audit` (help, md, deps,
-sessions on a made-up Gorilla OpenCode database)."""
+sessions on a made-up Gorilla OpenCode database, a whole audit that is stopped and continued)."""
+import http.server
 import json
+import threading
 import os
 import pathlib
 import sqlite3
@@ -9,6 +11,8 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from fieldkit.desk import audit  # noqa: E402
 subprocess.run(["cargo", "test", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 subprocess.run(["cargo", "build", "--release"], cwd=ROOT / "rust" / "gorilla-audit", check=True)
 
@@ -100,4 +104,138 @@ with tempfile.TemporaryDirectory() as d:
     assert got == {"ahead": 1, "behind": 1, "staged": 1, "untracked": 1, "stashes": 1, "worktrees": 2,
                    "local_branches": 2}, got
     assert snapshot() == before, "the audit changed the source repository"
+    # The whole audit: stopped in the middle, continued, and the same proof as a run that was not stopped.
+    plans, runs = d / "plans", d / "runs"
+    plans.mkdir()
+    (plans / "plan.md").write_text("# Plan\n- [x] wrote `no_such_function_anywhere` already\n- [ ] add `theirs` to the list\n",
+                                   encoding="utf-8")
+    args = ["audit", str(plans), "--repo", str(work), "--offline", "--since", "2020-01-01", "--format", "json", "--out", str(runs)]
+    assert fk(*args[:-1], str(plans / "runs")).returncode == 2, "--out inside the audited folder"
+    assert fk(*args, "--dry-run").returncode == 0 and not runs.exists(), "a dry run writes nothing"
+    exe = audit.find_binary()
+    p = subprocess.Popen([exe, *args], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+    while "4/14" not in p.stderr.readline():
+        assert p.poll() is None, "it ended before stage 4"
+    p.kill()
+    p.communicate()
+    run = next(runs.iterdir())
+    assert fk("report", str(run)).returncode == 1, "a stopped run has no report"
+    r = fk("resume", str(run), "--format", "json")
+    said = json.loads(r.stdout)
+    assert r.returncode == 3 and said["state"] == "completed" and said["covers"] == "partial", said
+    assert {"inventory", "repositories"} <= set(said["used_again"]), said
+    proof = (run / "proof.json").read_bytes()
+    assert json.loads(fk(*args, "--fresh").stdout)["used_again"] == [] and (run / "proof.json").read_bytes() == proof, "same input, same proof"
+    rules = {json.loads(line)["rule"] for line in fk("evidence", str(run), "--limit", "99").stdout.splitlines()}
+    assert {"uncommitted", "unpublished", "stash", "claimed-but-absent"} <= rules, rules
+    assert "Not checked" in fk("report", str(run)).stdout, "what was not checked is in the report"
+    # P2: the same output whatever the number of workers; calibration reads only and is kept for this machine.
+    for jobs in ("1", "8"):
+        assert fk(*args, "--fresh", "--jobs", jobs).returncode == 3 and (run / "proof.json").read_bytes() == proof, jobs
+    own = d / "state"
+    saved = {k: os.environ.get(k) for k in ("LOCALAPPDATA", "XDG_STATE_HOME")}
+    os.environ["LOCALAPPDATA"] = os.environ["XDG_STATE_HOME"] = str(own)
+    assert json.loads(fk("profile", "show").stdout)["workers_from"] != "calibration"
+    measured = fk("profile", "calibrate", "--repo", str(work))
+    assert measured.returncode == 0, measured.stderr
+    shown = json.loads(fk("profile", "show").stdout)
+    assert shown["workers_from"] == "calibration" and shown["workers"] == json.loads(measured.stdout)["workers"], shown
+    assert json.loads(fk("profile", "show", "--jobs", "1").stdout)["workers"] == 1
+    assert not (own / "gorilla").exists(), "the shared profile is gorilla-size's: it is never written"
+    for key, value in saved.items():
+        os.environ.pop(key) if value is None else os.environ.__setitem__(key, value)
+    assert fk("profile", "calibrate", "--repo", str(plans)).returncode == 1, "not a repository: nothing measured"
+    with (run / "audit-human.md").open("a", encoding="utf-8") as f:
+        f.write("all is well\n")
+    assert fk("report", str(run)).returncode == 1, "a report that somebody changed"
+    assert snapshot() == before and [x.name for x in plans.iterdir()] == ["plan.md"], "the audit changed what it read"
+
+    # Stashes: two, one with a new file, one made in the other checkout. Each is one finding, not one per checkout.
+    (d / "second" / "base").write_text("changed in the second checkout", encoding="utf-8")
+    git(d / "second", "stash")
+    git(work, "stash", "push", "-u", "-m", "with a new file")
+    before = snapshot()
+
+    def remote_rows():
+        r = fk("remote", "--repo", str(work), "--format", "json")
+        assert r.returncode == 3, r.returncode
+        repo = json.loads(r.stdout)["repos"][0]
+        return repo, {b["branch"]: b["state"] for b in repo["branches"]}
+
+    repo, states = remote_rows()
+    assert repo["stashes"] == 3 and states["main"] == "DIVERGED" and states["second"] == "LOCAL-ONLY", (repo, states)
+    assert fk(*args, "--fresh").returncode == 3
+    found = [json.loads(x) for x in fk("evidence", str(run), "--limit", "99").stdout.splitlines()]
+    assert len([f for f in found if f["rule"] == "stash"]) == 3, found
+
+    # P4: the review tool gets a copy of the changed source files only, and the repository is not touched.
+    tool = d / "code_review.py"
+    tool.write_text("import json, pathlib, sys\nfiles = sorted(p.name for p in pathlib.Path(sys.argv[1]).rglob('*') if p.is_file())\n"
+                    "print(json.dumps({'schema': 'code-review/agent/1', 'coverage': {'tools_completed': ['stand-in']},\n"
+                    "    'findings': [{'tool': 'stand-in', 'file': f, 'line': 1, 'severity': 'error', 'message': 'seen'} for f in files]}))\n",
+                    encoding="utf-8")
+    for name in ("code.py", "build.rs"):
+        (work / name).write_text("x = 1\n", encoding="utf-8")
+    git(work, "add", "code.py", "build.rs")
+    git(work, "commit", "-qm", "sources", "--", "code.py", "build.rs")
+    before = snapshot()
+    reviewed = d / "runs-reviewed"
+    r = fk("audit", str(plans), "--repo", str(work), "--offline", "--since", "2020-01-01", "--format", "json",
+           "--out", str(reviewed), "--review-tool", str(tool))
+    assert r.returncode == 3, r.stderr
+    seen = [json.loads(x) for x in fk("evidence", str(next(reviewed.iterdir())), "--limit", "99").stdout.splitlines()]
+    seen = [f["evidence"].rsplit("/", 1)[1] for f in seen if f["rule"] == "review-tool"]
+    assert seen == ["code.py:1"], seen
+    assert snapshot() == before and not list(reviewed.rglob("copy")), "the copy is removed, the repository untouched"
+    # P5: the model gateway. Off unless asked for; a stand-in server on this computer; the budget refuses first.
+    run_path = next(reviewed.iterdir())
+    run_dir = str(run_path)
+    assert fk("review", run_dir).returncode == 2, "no endpoint, no request"
+    assert fk("review", run_dir, "--endpoint", "http://192.0.2.1:80", "--model", "m").returncode == 2
+    asked = []
+
+    class Model(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            asked.append(body)
+            ids = [json.loads(x)["id"] for x in body["messages"][1]["content"].splitlines()]
+            said = {"notes": [{"id": i, "note": "look"} for i in ids] + [{"id": "F-invented", "note": "x"}]}
+            out = json.dumps({"choices": [{"message": {"content": json.dumps(said)}}],
+                              "usage": {"prompt_tokens": 1, "completion_tokens": 1}}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+
+        def log_message(self, *a):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    ask = ("review", run_dir, "--endpoint", f"http://127.0.0.1:{server.server_address[1]}", "--model", "stand-in")
+    r = fk(*ask, "--max-calls", "0")
+    assert r.returncode == 3 and not asked and "budget is used up" in r.stdout, (r.stdout, r.stderr)
+    r = fk(*ask)
+    assert asked and r.returncode == 0, (r.stdout, r.stderr)
+    said = json.loads((run_path / "model-review" / "review.json").read_text(encoding="utf-8"))
+    assert said["notes"] and "F-invented" not in [n["id"] for n in said["notes"]] and said["verified"] is False
+    assert fk("report", run_dir).returncode == 3 and snapshot() == before, "the report and the repository are as before"
+    server.shutdown()
+    # A remote that does not answer: nothing is called the same, local only or clean, and the audit says what it missed.
+    git(work, "remote", "set-url", "origin", str(d / "gone.git"))
+    repo, states = remote_rows()
+    assert set(states.values()) == {"REMOTE-NOT-READ"} and repo["remote_only"] == [], states
+    assert any("NOT read" in n for n in repo["notes"]), repo["notes"]
+    live = d / "runs-live"
+    r = fk("audit", str(plans), "--repo", str(work), "--since", "2020-01-01", "--format", "json", "--out", str(live))
+    said = json.loads(r.stdout)
+    assert r.returncode == 3 and said["covers"] == "partial", said
+    assert "remote state NOT read" in fk("report", str(next(live.iterdir()))).stdout, "the report names the failed remote"
+    # A remote that answers and has no branch yet was read.
+    empty = d / "empty.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(empty)], check=True)
+    git(work, "remote", "set-url", "origin", str(empty))
+    repo, states = remote_rows()
+    assert set(states.values()) == {"LOCAL-ONLY"}, states
+    assert snapshot()[:2] == before[:2] and snapshot()[3] == before[3], "the audit changed the source repository"
 print("E2E gorilla-audit: PASS")

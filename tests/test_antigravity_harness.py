@@ -238,6 +238,36 @@ def test_dispatch_validates_quota_and_delegates_to_task_and_peer(tmp_path, monke
     with pytest.raises(ValueError, match="unsupported dispatch agent"):
         harness.dispatch_task(str(brief), agent="unknown-bot", models_mod=FakeModelsOK)
 
+    # Dispatching to agy on CLI surface forwards effort, cwd, and /goal via open_side_sessions
+    side_calls = []
+
+    def fake_side_opener(titles, **kw):
+        side_calls.append((titles, kw))
+        return {
+            "ok": True,
+            "surface": kw.get("surface", "cli"),
+            "mode": "side",
+            "model": kw.get("model"),
+            "effort": kw.get("effort"),
+            "sessions": [{"id": "agy-cli-55", "title": titles[0]}],
+            "retired": [],
+        }
+
+    agy_res = harness.dispatch_task(
+        str(brief),
+        agent="agy",
+        model="gemini-4-neon-medium",
+        thinking="high",
+        surface="cli",
+        cwd=str(tmp_path),
+        models_mod=FakeModelsOK,
+        side_opener=fake_side_opener,
+    )
+    assert agy_res["ok"] is True and agy_res["how"] == "antigravity cli side-session"
+    assert side_calls[0][1]["effort"] == "high"
+    assert side_calls[0][1]["surface"] == "cli"
+    assert side_calls[0][1]["cwd"] == str(tmp_path)
+
 
 def test_sweep_classifies_archives_and_revives_idle_sessions():
     calls = []
@@ -386,3 +416,94 @@ def test_mark_superseded_renames_unpins_without_archiving_and_is_idempotent(tmp_
     res2 = harness.mark_superseded_conversations(env=env, http_post=fake_post)
     assert res2["ok"] and res2["marked_count"] == 0 and len(res2["skipped"]) == 1
     assert not updates
+
+
+def test_sweep_include_finished_check_gh_and_dry_run(tmp_path):
+    from datetime import datetime, timezone
+
+    now_ts = datetime(2025, 12, 2, 16, 0, 0, tzinfo=timezone.utc).timestamp()
+    convs = [
+        {
+            "id": "caller-1",
+            "annotations": {"title": "Active", "pinned": True, "archived": False},
+            "state": {"runState": "RUN_STATE_RUNNING", "updateTime": "2025-12-02T15:59:00Z"},
+        },
+        {
+            "id": "finished-merged",
+            "annotations": {"title": "Done PR", "pinned": True, "archived": False},
+            "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-02T15:30:00Z"},
+        },
+        {
+            "id": "has-open-pr",
+            "annotations": {"title": "Open PR", "pinned": True, "archived": False},
+            "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-02T15:20:00Z"},
+        },
+        {
+            "id": "gh-failed-pr",
+            "annotations": {"title": "Unverified PR", "pinned": False, "archived": False},
+            "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-02T15:20:00Z"},
+        },
+        {
+            "id": "too-fresh",
+            "annotations": {"title": "Just Idle", "pinned": False, "archived": False},
+            "state": {"runState": "RUN_STATE_IDLE", "updateTime": "2025-12-02T15:57:00Z"},
+        },
+    ]
+    archived_ids = []
+
+    def fake_post(url, body, csrf, timeout=15.0):
+        if url.endswith("/ListConversations"):
+            return {"conversations": convs}
+        if url.endswith("/UpdateConversation") and (body.get("annotations") or {}).get("archived"):
+            archived_ids.append(body["conversationId"])
+            return {"ok": True}
+        return {}
+
+    pr_urls = {
+        "finished-merged": ["https://github.com/o/r/pull/10"],
+        "has-open-pr": ["https://github.com/o/r/pull/11"],
+        "gh-failed-pr": ["https://github.com/o/r/pull/12"],
+        "too-fresh": [],
+    }
+    pr_states = {
+        "https://github.com/o/r/pull/10": "MERGED",
+        "https://github.com/o/r/pull/11": "OPEN",
+        "https://github.com/o/r/pull/12": None,
+    }
+
+    dry = harness.sweep_sessions(
+        archive_done=True,
+        include_finished=True,
+        check_gh=True,
+        dry_run=True,
+        idle_minutes=10.0,
+        env=_env("caller-1"),
+        http_post=fake_post,
+        rotate_checker=lambda hours=168.0: [],
+        pr_urls_fn=lambda cid: pr_urls.get(cid, []),
+        pr_state_fn=lambda url: pr_states.get(url),
+        now=now_ts,
+    )
+    by_id = {r["id"]: r for r in dry["sessions"]}
+    assert by_id["finished-merged"]["sweep_status"] == "finished-idle"
+    assert by_id["has-open-pr"]["sweep_status"] == "open-pr"
+    assert by_id["gh-failed-pr"]["sweep_status"] == "idle"
+    assert by_id["too-fresh"]["sweep_status"] == "idle"
+    assert [w["id"] for w in dry["would_archive"]] == ["finished-merged"]
+    assert archived_ids == []
+
+    real = harness.sweep_sessions(
+        archive_done=True,
+        include_finished=True,
+        check_gh=True,
+        dry_run=False,
+        idle_minutes=10.0,
+        env=_env("caller-1"),
+        http_post=fake_post,
+        rotate_checker=lambda hours=168.0: [],
+        pr_urls_fn=lambda cid: pr_urls.get(cid, []),
+        pr_state_fn=lambda url: pr_states.get(url),
+        now=now_ts,
+    )
+    assert [a["id"] for a in real["archived"]] == ["finished-merged"]
+    assert archived_ids == ["finished-merged"]

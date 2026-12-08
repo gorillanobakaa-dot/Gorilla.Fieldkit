@@ -586,7 +586,9 @@ def route(command, cwd="", shell=""):
                                        and _hit(name, PS_LS, cmd))
         if hit and not (name == "sleep-to-wait" and _sampling(cmd)):
             return {"route": name, "use": use, "example": example}
-    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd))
+    from . import loops
+    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd)
+            or loops.refusal(cmd))
 
 
 def unknown_verb_refusal(command):
@@ -772,6 +774,18 @@ def _permanence(call):
         return None
 
 
+def _fanout(call):
+    """send_message to a third different session in 15 minutes is refused: read them with `fieldkit roundup` instead
+    (fieldkit/lifecycle/roundup.py, I-51). Only send_message loads it (hook speed). Fails open."""
+    if not str(call.get("tool_name") or "").endswith("send_message"):
+        return None
+    try:
+        from ..lifecycle import roundup
+        return roundup.fanout_refusal(call)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _sitrep(call):
     """archive_session is refused until the session showed a checked sitrep (fieldkit/lifecycle/sitrepgate.py, owner
     2026-11-25). Only archive_session loads it (hook speed). Fails CLOSED."""
@@ -808,7 +822,7 @@ def _no_card(call):
 
 
 def _mode_spawn(call):
-    """An Agent/Task spawn is checked against the session's mode (fieldkit/lifecycle/sessionmode.py): Economy 0, Time-
+    """An Agent/Task spawn is checked against the session's mode (fieldkit/lifecycle/sessionmode.py): Economy cheap searches only, Time-
     Sensitive 6, Fast 1000; an Explore search runs on Haiku only. Fails CLOSED to Economy when the mode cannot be read:
     an unreadable state must not open the gate (owner O4, 2026-11-22)."""
     try:
@@ -869,29 +883,28 @@ def verdict(call):
     if deny:
         return deny
     stop = (_no_card(call) or _model_guard(call) or _nested(call) or _permanence(call) or _retire(call)
-            or _sitrep(call) or _rotate_stop(call) or _breaker(call))
+            or _fanout(call) or _sitrep(call) or _rotate_stop(call) or _breaker(call))
     if stop:
         return _deny(stop)
     tool = (call.get("tool_name") or "").lower()
     if os.getenv("FIELDKIT_AUDIT_ONLY") == "1" and tool not in AUDIT_TOOLS:
         return _deny("Audit mode permits only the fixed clean_slate_audit tool.")
-    if tool in {"grep", "search_file_content", "grep_search", "git_grep"}:
+    texts = {"grep", "search_file_content", "grep_search", "git_grep"}
+    if tool in texts | {"glob", "find_by_name", "list_directory", "list_dir"}:
         from . import say
-        pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
-        return _deny(message(dict(PFIND_ROUTE, example=f"{FK} agent run pfind --input query={pattern} "
-                                                      "--input content=true") if pattern else PFIND_ROUTE))
-    if tool in {"glob", "find_by_name", "list_directory", "list_dir"}:
-        from . import say
-        pattern = say.quote(str((call.get("tool_input") or {}).get("pattern") or ""))
-        return _deny(message(dict(SIZE_FIND_ROUTE, example=f"{FK} size find --name {pattern} --paths .")
-                             if pattern else SIZE_FIND_ROUTE))
+        route_ = PFIND_ROUTE if tool in texts else SIZE_FIND_ROUTE
+        built = say.tool_search(tool, call.get("tool_input") or {})     # F3: its own pattern and folder
+        return _deny(message(dict(route_, command=built) if built else route_))
     if tool in {"read", "read_file", "view_file"}:
         from . import say
         ti = call.get("tool_input") or {}
         if say.read_is_safe(ti):                 # P44: a bounded read is the answer itself, not a refusal
             return None
-        path = say.quote(str(ti.get("file_path") or ti.get("path") or ""))
-        return _deny(message(dict(READ_ROUTE, example=f"{FK} size find --head 200 {path}") if path else READ_ROUTE))
+        asked = str(ti.get("file_path") or ti.get("path") or "")
+        if why := say.missing(asked, call.get("cwd") or ""):          # F6: the wrong path is the problem, say so
+            return _deny(why)
+        path = say.quote(asked)
+        return _deny(message(dict(READ_ROUTE, command=f"{FK} size find --head 200 {path}") if path else READ_ROUTE))
     if tool in ("agent", "task", "invoke_subagent", "run_workflow", "swarm"):
         return _mode_spawn(call)
     if tool not in ("bash", "powershell", "exec_command", "run_shell_command", "run_command"):
@@ -908,6 +921,10 @@ def verdict(call):
     if not r:
         return None
     command = ti.get("command", "")
+    if r == READ_ROUTE:
+        from . import say
+        if why := say.missing_read(command, call.get("cwd") or ""):
+            return _deny(why)
     if fixed := search_rewrite(command, r):
         return _allow(fixed, r["route"], ti)
     fix = rewrite(command, call.get("cwd") or "") if tool == "bash" else None

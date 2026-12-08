@@ -1,0 +1,146 @@
+# `fieldkit find` in Furlan. Written by a model from knowledge of the language and its neighbours: expect mistakes.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: Furlan
+reviewed: false
+say:
+  nothere: "Chest nol funzione su chest ordenadôr. Al è fat par: {found}. Nol è stât inviât nuie."
+  wnone: "No ai cjatât une schede Wi-Fi in chest ordenadôr."
+  woff: "Il Wi-Fi al è distudât. Impiilu."
+  wnot: "Il Wi-Fi al è impiât, ma nol è colegât a nissune rêt."
+  wconn: "Il Wi-Fi al è colegât a: {found}"
+  wgood: "Il segnâl al è bon: {found}%."
+  wweak: "Il segnâl al è debil: {found}%. Svicinati al router."
+  wnet: "Internet al rispuint."
+  wnonet: "Internet nol rispuint. Distude il router, spiete un minût, impiilu."
+  wsafe: "Nol è stât cambiât nuie. Nissune peraule clâf e je stade lete."
+  nosteps: "Nol è ancjemò nissun pas scrit par chest. Nol è stât inviât nuie."
+  technical: "Par cualchidun che s'intint di computers:"
+  title: Ricercje cun Fieldkit
+  ask: Ce vuelistu fâ?
+  example: 'Tu puedis scrivi, par esempli: il gno computer si scjalde masse'
+  see: Viodi ce che o pues fâ
+  about: Di ce si tratial?
+  more: Altri
+  back: Indaûr
+  leave: Jessî
+  prompt: 'Scrîf ce che tu vuelis o sielç un numar:'
+  heading: 'Par «{typed}»:'
+  corrected: 'Par «{typed}» o ai cirût «{found}»:'
+  nothing: No ai cjatât nuie che al somei a «{typed}». Prove altris peraulis o frache Invie par viodi ce che al è.
+  wrong: Chel numar nol è sul visôr.
+  start: Fâlu cumò
+  file: 'Ce file? Scrîf dulà che al è o strissinilu in chest barcon. Invie: indaûr.'
+  folder: 'Ce cartele? Scrîf dulà che e je o strissinile in chest barcon. Invie: la tô cartele.'
+  words: 'Ce peraulis? Invie: indaûr.'
+  address: 'Ce direzion web? Invie: indaûr.'
+  gone: No lu cjati. Cjale di gnûf il non.
+  wait: Un moment...
+  would: Chest al è ce che al sucedarès. Nol è ancjemò cambiât nuie.
+  yesword: sì
+  sure: 'Par fâlu, scrîf: {typed}. Frache Invie par no cambiâ nuie.'
+  kept: Nol è cambiât nuie.
+  done: Fat.
+  failed: No à funzionât.
+  heat: Il processôr al è a {found} grâts.
+  cool: Al è normâl.
+  hot: Al è cjalt. Siere i programs grancj e controle che l'aiar al puedi passâ.
+  busy: 'Chescj programs a son chei che a doprin di plui cumò. L''ultin numar e je la memorie:'
+  bin: 'Chest al larès te scovacere. Di li tu puedis recuperâlu:'
+  read: Lei cemût che si dopre
+  closed: 'La spiegazion no si è vierte achì. Scrîf:'
+  language: Lenghe
+  maybe: Par «{typed}», volevistu dî «{found}»?
+  none: 'No ai cjatât nuie di simil. Prove altris peraulis o scrîf: fieldkit find'
+  type: 'Scrîf:'
+  needs: 'I covente:'
+  add: 'Tu puedis zontâ:'
+  value: un valôr
+  reads: Al lei dome.
+  changes: Al pues cambiâ robis in chest computer.
+  english: Lis spiegazions chi sot a son par inglês.
+menu:
+  can: Cjatâ ce che o pues fâ
+  names: "Viodi i nons curts dai comants"
+  pick: "Scrîf ce che tu vuelis o sielç un numar. Invie: jessî."
+topics:
+  Files and documents: Files e documents
+  My computer: Il gno computer
+  Search the web: Cirî in internet
+  Pictures, sound and video: Imagjins, sun e video
+  AI models on this computer: Modei di IA in chest computer
+  Build, fix and publish software: Costruî, comedâ e publicâ programs
+  What is going on: Ce che al sta sucedint
+goals:
+  gorilla-size-find:
+  - cirî un file
+  gorilla-size:
+  - ce che al cjape puest tal disc
+  gorilla-size-recycle:
+  - eliminâ un file
+  gorilla-size-dupes:
+  - cjatâ files doplis
+  office-read:
+  - lei un PDF
+  office-convert:
+  - convertî un document
+  office-deliver:
+  - controlâ un document prime di mandâlu
+  fieldkit-backup:
+  - fâ une copie di sigurece
+  hog:
+  - il gno computer al è lent
+  thermal-monitor:
+  - il gno computer si scjalde masse
+  power-investigate:
+  - parcè il computer si è distudât
+  wifi-doctor:
+  - internet al è lent
+  laptop-sound:
+  - nol è nissun sun
+  gorilla-size-free:
+  - trop puest libar che al reste
+  update-check:
+  - ce che al va inzornât
+  web-search:
+  - cirî in internet
+  web-fetch:
+  - lei une pagjine web
+  web-more:
+  - lei il rest di une pagjine web
+  web-download:
+  - discjamâ un file di internet
+  web-browsers:
+  - ce navigadôrs che o ai
+  image-ocr:
+  - lei il test di une imagjin
+  videokit:
+  - taiâ un video
+  fieldkit-icons:
+  - lis iconis a son sfocadis
+  models-menu:
+  - sielzi un model di IA
+  lmstudio-log:
+  - parcè il gno model locâl al è lent
+  models-bench:
+  - provâ un model locâl
+  models-preset:
+  - impostazions di LM Studio
+  models-tune:
+  - svelç un model locâl
+  triage:
+  - parcè la compilazion e je falide
+  ship:
+  - lavorâ cun GitHub
+  privacy-scan:
+  - cirî peraulis clâf prime di publicâ
+  release-verify:
+  - controlâ une version publicade
+  sitrep:
+  - dulà sino
+  sync:
+  - sincronizâ i miei computers
+  peers-list:
+  - ce sessions di IA che a son viertis
+  orchestrate-load:
+  - trop ocupâts che a son i miei computers
+little: a al ce che cun di e fâ fa gno i il in la lis o par un une

@@ -85,9 +85,46 @@ pub fn patch_new_files(text: &str) -> Vec<String> {
 
 const MAIN_REVS: [&str; 4] = ["HEAD", "origin/HEAD", "origin/main", "origin/master"];
 
-/// Does PATH exist on the default branch of any repository (local HEAD or the last-fetched GitHub default)?
-fn on_main(repos: &[PathBuf], path: &str) -> bool {
-    repos.iter().any(|r| MAIN_REVS.iter().any(|rev| crate::git(r, &["cat-file", "-e", &format!("{rev}:{path}")]).is_some()))
+/// How git is asked; a test counts the calls through it.
+type Ask<'a> = &'a dyn Fn(&Path, &[&str]) -> Option<String>;
+
+/// One git call takes this many characters of paths (Windows ends a command line at 32767).
+const PATH_CHARS: usize = 20_000;
+
+/// The paths in groups that each fit one command line. A path that leaves the repository is left out: git refuses the
+/// whole call for it.
+fn path_groups(files: &[String]) -> Vec<Vec<&str>> {
+    let mut groups: Vec<Vec<&str>> = Vec::new();
+    let mut size = 0;
+    for f in files.iter().filter(|f| !f.is_empty() && !f.starts_with('/') && !f.split('/').any(|c| c == "..")) {
+        if groups.is_empty() || size + f.len() + 3 > PATH_CHARS {
+            groups.push(Vec::new());
+            size = 0;
+        }
+        size += f.len() + 3;
+        groups.last_mut().expect("a group was just made").push(f);
+    }
+    groups
+}
+
+/// Does every path exist on the default branch of some repository (local HEAD or the last-fetched GitHub default)?
+fn all_on_main(ask: Ask, repos: &[PathBuf], files: &[String]) -> bool {
+    let mut missing: BTreeSet<&str> = files.iter().map(String::as_str).collect();
+    for r in repos {
+        for rev in MAIN_REVS {
+            for group in path_groups(files) {
+                if missing.is_empty() {
+                    return true;
+                }
+                let mut args = vec!["ls-tree", "--full-tree", "--name-only", "-z", rev, "--"];
+                args.extend(group);
+                for found in ask(r, &args).unwrap_or_default().split('\0') {
+                    missing.remove(found);
+                }
+            }
+        }
+    }
+    missing.is_empty()
 }
 
 /// Newest modification time of any file under DIR (depth 6).
@@ -115,17 +152,16 @@ fn main_time(repo: &Path) -> Option<u64> {
 }
 
 /// Newest commit time (any repository, default branch) touching one of the files.
-fn newest_change(repos: &[PathBuf], files: &[String]) -> Option<u64> {
+fn newest_change(ask: Ask, repos: &[PathBuf], files: &[String]) -> Option<u64> {
+    let groups = path_groups(files);
     let mut best: Option<u64> = None;
     for r in repos {
-        for f in files {
-            // the local checkout may be weeks behind GitHub: read the last-fetched default branch too
-            for rev in MAIN_REVS {
-                if let Some(o) = crate::git(r, &["log", "-1", "--format=%ct", rev, "--", f]) {
-                    if let Ok(t) = o.trim().parse::<u64>() {
-                        best = Some(best.map_or(t, |b| b.max(t)));
-                    }
-                }
+        // the local checkout may be weeks behind GitHub: read the last-fetched default branch too
+        for rev in MAIN_REVS {
+            for group in &groups {
+                let mut args = vec!["--literal-pathspecs", "log", "-1", "--format=%ct", rev, "--"];
+                args.extend(group);
+                best = best.max(ask(r, &args).and_then(|o| o.trim().parse().ok()));
             }
         }
     }
@@ -263,7 +299,7 @@ fn locate(repos: &[PathBuf], installed: &[PathBuf], pats: &BTreeSet<String>, tmp
     let patfile = tmp.join(format!("gorilla-audit-verdict-{}.txt", std::process::id()));
     let _ = fs::write(&patfile, texts.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n"));
     let ps = patfile.to_string_lossy().to_string();
-    let mut mark = |hits: Vec<(String, String)>, place_of: &dyn Fn(&str) -> Option<Place>, at: &mut BTreeMap<String, BTreeSet<Place>>| {
+    let mark = |hits: Vec<(String, String)>, place_of: &dyn Fn(&str) -> Option<Place>, at: &mut BTreeMap<String, BTreeSet<Place>>| {
         let mut uniq: BTreeSet<(String, String)> = BTreeSet::new();
         uniq.extend(hits);
         for (r, m) in uniq {
@@ -464,8 +500,8 @@ pub fn verdict(dir: &Path, repos: &[PathBuf], installed: &[PathBuf], offline: bo
         let old_gone = r.total > 0 && pct(r.main, r.total) <= 10;
         // A patch that only creates files has no old code to look for: it is stale when every file it creates is
         // already on main (written another way, since its lines are not there) and main changed them later.
-        let created_exist = !created.is_empty() && created.len() == touched.len() && created.iter().all(|f| on_main(repos, f));
-        let changed_after = match (newest_change(repos, &touched), mtime) { (Some(c), Some(m)) => c > m, _ => false };
+        let created_exist = !created.is_empty() && created.len() == touched.len() && all_on_main(&git, repos, &created);
+        let changed_after = match (newest_change(&git, repos, &touched), mtime) { (Some(c), Some(m)) => c > m, _ => false };
         let (verdict, action, reason) = if t.total == 0 {
             ("NO-CONTENT", "REVIEW", "patch adds no distinctive lines".to_string())
         } else if pct(t.main, t.total) >= 90 {
@@ -586,6 +622,45 @@ mod tests {
         assert_eq!(r, vec![("abc123".into(), "foo_bar".into()), ("abc123".into(), "c:d".into())]);
         let n = parse_grep("dir/a.txt:hello\n", false);
         assert_eq!(n, vec![(String::new(), "hello".into())]);
+    }
+
+    #[test]
+    fn one_git_call_takes_all_the_paths() {
+        let root = std::env::temp_dir().join(format!("ga-verdict-{}", std::process::id()));
+        fs::create_dir_all(root.join("d")).unwrap();
+        let run = |args: &[&str]| {
+            let mut all = vec!["-c", "user.name=t", "-c", "user.email=t", "-c", "commit.gpgsign=false"];
+            all.extend(args);
+            git(&root, &all).unwrap_or_else(|| panic!("git {args:?}"))
+        };
+        run(&["init", "-q"]);
+        let files: Vec<String> = (0..50).map(|i| format!("d/f {i}.txt")).collect();
+        for f in &files {
+            fs::write(root.join(f), f).unwrap();
+        }
+        run(&["add", "."]);
+        run(&["commit", "-qm", "a"]);
+        let time: u64 = run(&["log", "-1", "--format=%ct"]).trim().parse().unwrap();
+        let calls = std::cell::Cell::new(0);
+        let ask = |r: &Path, a: &[&str]| { calls.set(calls.get() + 1); git(r, a) };
+        let repos = [root.clone()];
+        assert!(all_on_main(&ask, &repos, &files));
+        assert_eq!(calls.replace(0), 1);
+        let mut more = files.clone();
+        more.extend(["not/there.txt".to_string(), "../outside.txt".to_string()]);
+        assert_eq!(newest_change(&ask, &repos, &more), Some(time));
+        assert_eq!(calls.replace(0), MAIN_REVS.len());
+        assert!(!all_on_main(&ask, &repos, &more));
+        assert_eq!(newest_change(&ask, &repos, &more[50..]), None);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn path_groups_fit_a_command_line_and_lose_nothing() {
+        let files: Vec<String> = (0..3000).map(|i| format!("some/folder/file-{i}.rs")).collect();
+        let groups = path_groups(&files);
+        assert!(groups.len() > 1 && groups.iter().all(|g| g.iter().map(|f| f.len() + 3).sum::<usize>() <= PATH_CHARS));
+        assert_eq!(groups.concat(), files);
     }
 
     #[test]

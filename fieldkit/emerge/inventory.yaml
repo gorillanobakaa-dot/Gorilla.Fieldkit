@@ -33,11 +33,36 @@ projects:
     seen: recipe
     path: rust/agy-tools (in this repository)
     builds: {lang: rust, outputs: [agy-tools, SHA256SUMS]}
+  fieldkit-find:
+    recipe: fieldkit-find
+    seen: recipe
+    path: rust/fieldkit-find (in this repository)
+    builds: {lang: rust, outputs: [fieldkit-find, SHA256SUMS]}
+  fieldkit-find-opencode:
+    recipe: fieldkit-find-opencode
+    seen: recipe
+    path: rust/fieldkit-find (in this repository), written into a Gorilla OpenCode checkout
+    builds: {lang: rust, outputs: [find.wasm, find.tsv, catalogue.json]}
+  fieldkit-find-packaged:
+    recipe: fieldkit-find-packaged
+    seen: recipe
+    path: rust/fieldkit-find (in this repository), the programs CI built from it, written into fieldkit/desk/find_bin
+    builds: {lang: rust, outputs: [find_bin programs, manifest.json]}
+  opencode-pfind-linux:
+    recipe: opencode-pfind-linux
+    seen: recipe
+    path: tools/pfind-rs of a Gorilla OpenCode checkout
+    builds: {lang: rust, outputs: [pfind (linux-amd64)]}
   gorilla-audit:
     recipe: gorilla-audit
     seen: recipe
     path: rust/gorilla-audit (in this repository)
     builds: {lang: rust, outputs: [gorilla-audit, SHA256SUMS]}
+  gorilla-hook:
+    recipe: gorilla-hook
+    seen: recipe
+    path: rust/gorilla-hook (in this repository)
+    builds: {lang: rust, outputs: [gorilla-hook, SHA256SUMS]}
   gorilla-tidy:
     recipe: gorilla-tidy
     seen: recipe
@@ -65,6 +90,12 @@ projects:
     builds: {lang: rust, outputs: [hub .deb, Arch .pkg.tar.zst, static linux tarball, windows zip]}
     scripts: [packaging/build-deb.sh, packaging/build-arch.sh, packaging/build-linux-static.sh,
               packaging/build-linux-tarball.py, packaging/build-windows-zip.py]
+  Gorilla.Web:
+    recipe: gorilla-web
+    seen: recipe
+    path: Documents/Scripts/Gorilla.Web
+    builds: {lang: rust, outputs: [gorilla-web, gorilla-web-window, SHA256SUMS]}
+    scripts: [emerge/gorilla-web.yaml, .github/workflows/ci.yml]
   black-gorilla-theme:
     recipe: black-gorilla-theme
     seen: vaio

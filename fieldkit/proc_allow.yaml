@@ -39,3 +39,12 @@ allow:
   "rust/gorilla-audit/src/deps.rs:execute:Command::new": >-
     Runs package-manager installs (elevated PowerShell UAC, winget, sudo apt/dnf/pacman) only after
     stdin().is_terminal() and an explicit typed "yes" at a real user terminal.
+  "rust/fieldkit-find/src/main.rs:run:Command::new": >-
+    "Do it now": Fieldkit asks its questions on the person's own screen and keyboard, so the child shares this
+    program's console. CREATE_NO_WINDOW would hide the questions (the empty screen of 2026-12-07).
+  "fieldkit/buildh/window.py:<module>:DETACHED_PROCESS": >-
+    The stay-awake holder: one hidden PowerShell that only waits for a build to end and starts no other program.
+  "fieldkit/core/nowindow.py:init:DETACHED_PROCESS": >-
+    Starts nothing with it: it reads the flag to leave a child that asked for it as it is.
+  "fieldkit/hog/churn.py:run_hook:DETACHED_PROCESS": >-
+    The measurement of the hook itself: it must run with no console, as Claude's pythonw does, or it measures nothing.

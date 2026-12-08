@@ -8,7 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from fieldkit import no_console
+import pytest
+from fieldkit import no_console, proc
 
 ROOT = Path(__file__).resolve().parent.parent
 scan_source = no_console.scan_python_source
@@ -39,6 +40,10 @@ def test_scan_can_fail(tmp_path):
                               encoding="utf-8")
     new_b = [n.split(" ")[0] for n in scan_tree(tmp_path, {}, languages=("python",))[0] if n.startswith("fieldkit/b.py")]
     assert new_b == ["fieldkit/b.py:g:CREATE_NEW_CONSOLE"] * 3
+    (pkg / "b.py").write_text("import subprocess\ndef h():\n    x = getattr(subprocess, 'DETACHED_PROCESS', 0)\n"
+                              "    y = 0x00000008 | 0x00000200\n    z = 8 + 0x0008\n    pipe(0x00000008)\n", encoding="utf-8")
+    new_b = [n.split(" ")[0] for n in scan_tree(tmp_path, {}, languages=("python",))[0] if n.startswith("fieldkit/b.py")]
+    assert new_b == ["fieldkit/b.py:h:DETACHED_PROCESS"] * 2             # by name and by number; another 8 is not it
     (pkg / "b.py").unlink()
     new, stale = scan_tree(tmp_path, {"fieldkit/a.py:f:subprocess.run": "r", "fieldkit/a.py:f:subprocess.Popen": "r",
                                       "fieldkit/a.py:f:os.system": "r", "fieldkit/gone.py:g:os.system": "r"},
@@ -119,28 +124,74 @@ def test_go_gate_catches_bare_exec_and_accepts_sysproc_helper(tmp_path):
     assert [n.split(" ")[0] for n in new] == ["win.go:mixed:exec.Command"]
 
 
+def test_an_elided_lifetime_hides_nothing():
+    """`'_` was read as the start of a character literal: the scan was blind for hundreds of lines after it."""
+    src = "impl Write for W<'_, T> {}\nfn later() { let c = '_'; Command::new(\"x\"); }\n"
+    assert "Command::new(" in no_console._strip_comments_and_strings(src, rust=True)
+
+
 def test_proc_flags(monkeypatch):
-    from fieldkit import proc
     monkeypatch.setattr(proc.sys, "platform", "win32")
-    assert proc._prepare({"capture_output": True})["creationflags"] & proc.DETACHED_PROCESS
-    assert proc._prepare({"capture_output": True})["stdin"] is subprocess.DEVNULL
-    assert proc._prepare({"stdout": 1, "stderr": 2, "stdin": 3})["stdin"] == 3
-    inherit = {"check": True}
-    assert proc._prepare(inherit) is inherit                       # streaming keeps its console
-    assert proc._prepare({"capture_output": True, "creationflags": proc.CREATE_NEW_CONSOLE}).get("creationflags") \
-        == proc.CREATE_NEW_CONSOLE                                  # asked for its own console: untouched
-    for shell in (["powershell", "-c", "x"], ["C:/Windows/System32/cmd.exe", "/c", "x"], ["C:\\t\\run.bat"], "x.ps1"):
-        f = proc._prepare({"capture_output": True}, (shell,))["creationflags"]
-        assert f == proc.CREATE_NO_WINDOW, shell                    # a shell needs a console of its own, hidden
-    assert proc._prepare({"capture_output": True, "shell": True}, ("dir",))["creationflags"] == proc.CREATE_NO_WINDOW
-    assert proc._prepare({"capture_output": True}, (["git", "status"],))["creationflags"] == proc.DETACHED_PROCESS
-    monkeypatch.setattr(proc.sys, "platform", "linux")
-    kw = {"capture_output": True}
-    assert proc._prepare(kw) is kw
+    shells = ("cmd.exe", ["powershell", "-c", "x"], ["git", "status"], "tool.cmd")
+    monkeypatch.setattr(proc, "_shared_console", lambda: True)
+    for args in shells:                                     # a console to inherit: no flag, never detached
+        kw = proc._prepare({"capture_output": True}, (args,))
+        assert "creationflags" not in kw and kw["stdin"] == proc.subprocess.DEVNULL, args
+    monkeypatch.setattr(proc, "_shared_console", lambda: False)
+    for args in shells:                                     # none to inherit: hidden, never detached
+        assert proc._prepare({"capture_output": True}, (args,))["creationflags"] == proc.CREATE_NO_WINDOW, args
+        assert proc._prepare({}, (args,))["creationflags"] == proc.CREATE_NO_WINDOW, args
+    for asked in (proc.CREATE_NEW_CONSOLE, proc.DETACHED_PROCESS):
+        assert proc._prepare({"capture_output": True, "creationflags": asked})["creationflags"] == asked
+
+
+GRANDCHILD = """
+import ctypes
+k, u = ctypes.windll.kernel32, ctypes.windll.user32
+ids = (ctypes.c_uint32 * 64)()
+n = k.GetConsoleProcessList(ids, 64)
+window = k.GetConsoleWindow()
+print(k.GetConsoleCP() != 0, bool(window and u.IsWindowVisible(window)), ",".join(str(i) for i in ids[:n]))
+"""
+
+# a process with no console starts launchers, and each launcher starts a console child with default flags
+TOP = """
+import ctypes, subprocess, sys
+sys.path.insert(0, sys.argv[1])
+from fieldkit import proc
+launch = "import subprocess, sys; print(subprocess.run([sys.executable, '-c', sys.argv[1]], capture_output=True, text=True).stdout)"
+for _ in range(5):
+    r = proc.run([sys.executable, "-c", launch, sys.argv[2]], capture_output=True, text=True, timeout=60)
+    print(ctypes.windll.kernel32.GetConsoleCP() != 0, proc._holder.pid, r.stdout.strip())
+"""
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows consoles")
+def test_a_grandchild_shares_one_hidden_console():
+    """Fails on the code before 2026-12-07: the launcher had no console, so its child got one of its own."""
+    root = str(Path(__file__).resolve().parents[1])
+    r = subprocess.run([sys.executable, "-c", TOP, root, GRANDCHILD], capture_output=True, text=True, timeout=300,
+                       creationflags=proc.DETACHED_PROCESS, stdin=subprocess.DEVNULL)
+    lines = r.stdout.split("\n")
+    rows = [line.split() for line in lines if line.strip()]
+    assert r.returncode == 0 and len(rows) == 5, (r.returncode, r.stdout, r.stderr)
+    for has, holder, grand_has, visible, ids in rows:
+        assert (has, grand_has, visible) == ("True", "True", "False"), rows
+        assert holder in ids.split(","), "the grandchild is not on the one shared console"
+    assert len({row[1] for row in rows}) == 1
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows consoles")
+def test_a_background_program_and_its_children_share_one_hidden_console():
+    """With DETACHED_PROCESS the launcher has no console, and its child opens a window (2026-12-08)."""
+    launch = "import subprocess, sys; print(subprocess.run([sys.executable, '-c', sys.argv[1]], stdout=-1, text=True).stdout)"
+    p = proc.Popen([sys.executable, "-c", "import os; print(os.getpid());" + launch, GRANDCHILD], stdin=subprocess.DEVNULL,
+                   stdout=subprocess.PIPE, text=True, creationflags=proc.BACKGROUND)
+    me, has, visible, ids = p.communicate(timeout=120)[0].split()
+    assert (has, visible) == ("True", "False") and me in ids.split(",")
 
 
 def test_proc_runs_a_child():
-    from fieldkit import proc
     r = proc.run([sys.executable, "-c", "print(7)"], capture_output=True, text=True)
     assert r.stdout.strip() == "7"
     assert proc.check_output([sys.executable, "-c", "print(8)"]).strip() == b"8"
@@ -171,18 +222,3 @@ def test_terminal_floods():
     res = {"fieldkit_owned": [], "terminal_windows": 875}
     assert consoles.failures(res) == ["875 terminal windows open (limit 19)"]
     assert consoles.failures(dict(res, terminal_windows=3)) == []
-
-
-def test_scoop_shim_gets_a_hidden_console(tmp_path, monkeypatch):
-    """`gh` is a scoop shim that starts the real gh with default flags: with no console of its own that is a flashing
-    Windows Terminal window per call (owner 2026-11-23, ship ci-wait). A shim must get CREATE_NO_WINDOW."""
-    import sys
-    from fieldkit import proc
-    if sys.platform != "win32":
-        return
-    (tmp_path / "tool.exe").write_bytes(b"")
-    (tmp_path / "tool.shim").write_text("path = x", encoding="utf-8")
-    (tmp_path / "plain.exe").write_bytes(b"")
-    monkeypatch.setenv("PATH", str(tmp_path))
-    assert proc._needs_console((["tool"],), {})
-    assert not proc._needs_console((["plain"],), {})

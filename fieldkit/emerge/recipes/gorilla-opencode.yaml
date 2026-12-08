@@ -17,7 +17,12 @@ vars:
   git_ref: HEAD
   # the helpers are git-ignored: a build of another checkout (a release worktree) has none, so seed them from the
   # main module's embed folder too (only names pinned in embed_sums are taken, every byte is checked against the pins)
-  embed_seed: "${HOME}/gorilla-toolbox-build/out/windows-x86_64,${DOCUMENTS}/Gorilla.Opencode/internal/toolbox/bin/windows-amd64"
+  embed_seed: >-
+    windows-amd64=${HOME}/gorilla-toolbox-build/out/windows-x86_64,
+    windows-amd64=${DOCUMENTS}/Gorilla.Opencode/internal/toolbox/bin/windows-amd64,
+    linux-amd64=${HOME}/gorilla-toolbox-build/out/linux-x86_64,
+    linux-amd64=${DOCUMENTS}/Gorilla.Opencode/internal/toolbox/bin/linux-amd64,
+    darwin-amd64=${DOCUMENTS}/Gorilla.Opencode/internal/toolbox/bin/darwin-amd64
 sources:
   - {id: src, git: "{src}", track: tree}
 config:

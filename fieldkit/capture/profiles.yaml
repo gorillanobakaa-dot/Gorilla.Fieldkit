@@ -1,0 +1,611 @@
+# Profile cleanup targets and preserved locations for all 10 supported AI apps.
+# Used by fieldkit/capture/profiles.py (shared with fieldkit/capture/cleanslate.py).
+# Groups:
+#   history  - native sessions, conversations, transcripts, indexes
+#   scratch  - generated artifacts, scratchpads, attachments, plans, temp dirs
+#   cache    - logs, diagnostics, browser/Electron caches, crash reports
+#   state    - optional mixed application/IDE state (only with --include-state)
+
+electron_cache:
+  - "Cache/*"
+  - "Code Cache/*"
+  - "GPUCache/*"
+  - "GPUPersistentCache/*"
+  - "GrShaderCache/*"
+  - "DawnGraphiteCache/*"
+  - "DawnWebGPUCache/*"
+  - "ShaderCache/*"
+  - "CachedData/*"
+  - "Crashpad/*"
+  - "logs/*"
+  - "Shared Dictionary/*"
+  - "blob_storage/*"
+
+profiles:
+  claude:
+    title: "Claude Code and Claude Desktop"
+    aliases: ["claude", "claud", "claude-code", "claude-desktop"]
+    executables: ["claude", "claude-code"]
+    process_pattern: '(?:claude|claude-code|claude-cli|claude-desktop)(?: helper(?: \([^)]*\))?|\.exe|\.js|\.mjs|\.cmd)?'
+    app_name_pattern: 'Claude(?: Code| Desktop)?'
+    installed: ["Claude", "Claude-3p"]
+    roots:
+      - {label: native, env: CLAUDE_CONFIG_DIR, default: "{home}/.claude"}
+      - {label: xdg-cache, path: "{cache}/claude"}
+      - {label: temp, kind: temp_roots, env: CLAUDE_CODE_TMPDIR, include_win_local_temp: true}
+      - {label: desktop, kind: desktop, names: ["Claude", "Claude-3p", "com.anthropic.claudefordesktop"], tag: claude_desktop}
+      - {label: desktop-data, kind: named_children, os: nt, base: "{local}/Claude-Data", regex: 'claude_[a-z0-9]+', electron_cache: true, electron_desc: "Claude Desktop cache and logs", tag: claude_desktop}
+      - {label: package, kind: win_packages, os: nt, base: "{local}/Packages", regex: 'claude_[a-z0-9]+', products: ["Claude", "Claude-3p"], cli_cache: "claude-cli-nodejs", tag: claude_desktop}
+      - {label: cli-cache, os: nt, path: "{local}/claude-cli-nodejs"}
+      - {label: desktop-logs, os: nt, path: "{local}/Claude"}
+    rules:
+      - root: native
+        group: history
+        description: "Claude Code conversation and tool history"
+        patterns: ["projects/*/*.jsonl", "history.jsonl", "file-history/*", "session-env/*", "sessions/*", "shell-snapshots/*", "todos/*", "tasks/*"]
+      - root: native
+        group: history
+        description: "Tool results, subagents, titles, and workflow records inside each session"
+        patterns: ["projects/*/*/tool-results/*", "projects/*/*/subagents/*.jsonl", "projects/*/*/subagents/*.meta.json", "projects/*/*/custom-title.json", "projects/*/*/workflows/*"]
+      - root: native
+        group: scratch
+        description: "Plans, pasted text, and saved session artifacts"
+        patterns: ["plans/*", "scratch/*", "scratchpad/*", "paste-cache/*", "projects/*/*/scratchpad/*", "projects/*/*/artifacts/*"]
+      - root: native
+        group: cache
+        description: "Claude Code caches and diagnostics"
+        patterns: ["cache/*", "debug/*", "logs/*", "telemetry/*", "statsig/*", "stats-cache.json"]
+      - root: native
+        group: state
+        description: "Claude-generated profile backup files"
+        patterns: ["backups/*"]
+      - root: xdg-cache
+        group: cache
+        description: "Claude Code staging cache"
+        patterns: ["staging/*"]
+      - root_tag: temp
+        group: scratch
+        description: "Contents of Claude Code project and session scratchpads"
+        patterns: ["claude/*/*/scratchpad/*", "claude/*/scratchpad/*", "claude-*/scratchpad/*"]
+      - root_tag: temp
+        group: scratch
+        description: "Generated scripts, patches, and temporary working-directory markers"
+        patterns: ["claude_*.py", "claude_*.ps1", "claude_*.sh", "claude_*.js", "claude_*.patch", "claude-*-cwd"]
+      - root_tag: temp
+        group: cache
+        description: "Claude session cache and transient state"
+        patterns: ["claude/cache-break-state-*.json"]
+      - root: cli-cache
+        os: nt
+        group: cache
+        description: "Claude CLI runtime cache"
+        patterns: ["Cache/*"]
+      - root: desktop-logs
+        os: nt
+        group: cache
+        description: "Claude Desktop local logs"
+        patterns: ["logs/*"]
+      - root_tag: claude_desktop
+        group: history
+        description: "Claude Desktop local coding session metadata"
+        patterns: ["claude-code-sessions/*/*/local_*.json"]
+        leaf: 'local_{UUID}\.json'
+      - root_tag: claude_desktop
+        group: history
+        description: "Claude Desktop local session payloads and side-session notes"
+        patterns: ["claude-code-sessions/*/*/local_*", "local-agent-mode-sessions/*/*/local_*", "side-session-notes/local_*"]
+        leaf: 'local_{UUID}'
+      - root_tag: claude_desktop
+        group: history
+        description: "Claude Desktop agent-mode local records"
+        patterns: ["local-agent-mode-sessions/*/*/local_*.json"]
+        leaf: 'local_{UUID}\.json'
+      - root_tag: claude_desktop
+        group: state
+        description: "Claude Desktop archived session index"
+        patterns: ["claude-code-sessions/*/*/archived-sessions.idx"]
+      - root_tag: claude_desktop
+        group: scratch
+        description: "Claude Desktop artifacts and preview scratch"
+        patterns: ["artifacts/*", "git-shadow/scratch/*", "downloads-under-way/*", "blob_storage/*", "Partitions/cowork-file-preview/blob_storage/*", "Partitions/launch-preview-*/blob_storage/*"]
+      - root_tag: claude_desktop
+        group: cache
+        description: "Claude Desktop preview browser caches"
+        electron_prefix: ["Partitions/cowork-file-preview/", "Partitions/launch-preview-*/"]
+      - root_tag: claude_desktop
+        group: cache
+        description: "Claude Desktop graphics caches and diagnostic queue"
+        patterns: ["VideoDecodeStats/*", "sentry/queue/*"]
+      - root_tag: claude_desktop
+        group: cache
+        description: "Chromium performance observer SQLite and sidecars"
+        databases: ["declarative_performance_observer.db"]
+    notes:
+      - {path: "{native}/projects/*/memory", description: "Persistent project memory"}
+      - {path: "{native}/plugins", description: "Installed skills and bundled code; file extensions here do not indicate user-generated scripts"}
+      - {path: "{native}/worktrees", description: "Managed Git worktrees and working project files"}
+      - {path: "{home}/.claude.json", description: "Global account and project trust state"}
+      - {path: "{home}/.local/share/claude/versions", description: "Installed Claude Code binaries"}
+      - {path: "{home}/Documents", description: "User-selected projects can live here; this is not a Claude cleanup root"}
+      - {root_tag: temp, sub: "claude/bundled-skills", description: "Bundled skills kept outside scratch moves"}
+      - {root_tag: temp, sub: "claude", description: "Shared scratch container. Named scratchpad contents are evaluated item by item."}
+      - {root_tag: claude_desktop, sub: "IndexedDB", description: "Claude web IndexedDB; LevelDB logs, .ldb files, manifests, and separate blob files"}
+      - {root_tag: claude_desktop, sub: "shared_proto_db", description: "Mixed Chromium LevelDB state"}
+      - {root_tag: claude_desktop, sub: "Extension State", description: "Browser extension LevelDB state"}
+      - {root_tag: claude_desktop, sub: "SharedStorage", description: "Browser storage database and WAL"}
+      - {root_tag: claude_desktop, sub: "DIPS", description: "Browser tracking database and WAL"}
+      - {root_tag: claude_desktop, sub: "File System", description: "Browser origin file storage and files with opaque names"}
+      - {root_tag: claude_desktop, sub: "WebStorage", description: "Mixed browser storage and quota databases"}
+      - {root_tag: claude_desktop, sub: "local-agent-mode-sessions/skills-plugin", description: "Bundled Cowork skills, not user sessions"}
+      - {root_tag: claude_desktop, sub: "local-agent-mode-sessions/*/*/scheduled-tasks.json", description: "Scheduled automation state"}
+      - {root_tag: claude_desktop, sub: "claude-code-sessions/*/*/deleted_*", description: "Session deletion markers retained for synchronization"}
+      - {root_tag: claude_desktop, sub: "claude-code-sessions/*/*/backlog", description: "Queued tasks and waiting state"}
+      - {root_tag: claude_desktop, sub: "rpm", description: "Desktop managed manifest state"}
+      - {root_tag: claude_desktop, sub: "claude-code", description: "Embedded Claude Code runtime and configuration"}
+      - {root_tag: claude_desktop, sub: "git-shadow", description: "Shadow Git history and worktree state"}
+
+  kiro:
+    title: "Kiro CLI, IDE, and Crew"
+    aliases: ["kiro", "kiro-cli", "kiro-crew", "kirocrew"]
+    executables: ["kiro", "kiro-cli", "kirocrew"]
+    process_pattern: '(?:kiro|kiro-cli|qchat|kirocrew(?:-desktop)?|kiro-crew|kiro-cli-chat)(?: helper(?: \([^)]*\))?|\.exe|\.js|\.cmd)?'
+    app_name_pattern: 'Kiro(?: CLI| Crew)?'
+    installed: ["Kiro", "Kiro Crew", "kirocrew-desktop"]
+    roots:
+      - {label: native, env: KIRO_HOME, default: "{home}/.kiro"}
+      - {label: crew, path: "{native}/crew", tag: kiro_crew}
+      - {label: crew-default, path: "{home}/.kiro/crew", if_differs_from: "{native}/crew", tag: kiro_crew}
+      - {label: runtime-logs, path: "{runtime}/kiro-log"}
+      - {label: temp-logs, path: "{temp}/kiro-log", if_differs_from: "{runtime}/kiro-log"}
+      - {label: desktop, kind: desktop, names: ["Kiro", "kirocrew-desktop", "Kiro Crew"], tag: kiro_desktop}
+    rules:
+      - root: native
+        group: history
+        description: "Kiro CLI V3 session directory and associated artifacts"
+        patterns: ["sessions/*/sess_*"]
+        leaf: 'sess_{UUID}'
+      - root: native
+        group: history
+        description: "Kiro CLI legacy sessions and native search indexes"
+        patterns: ["sessions/cli/*", "session-index/*", "session-relationships/*"]
+      - root: native
+        group: cache
+        description: "Kiro CLI logs and application cache"
+        patterns: ["logs/*", "cache/*"]
+      - root: native
+        group: scratch
+        description: "Kiro CLI scratch"
+        patterns: ["scratch/*", "tmp/*"]
+      - root_tag: kiro_crew
+        group: history
+        description: "Crew conversations, indexes and command records"
+        patterns: ["sessions/*", "cron-history/*"]
+      - root_tag: kiro_crew
+        group: scratch
+        description: "Crew scratch allocations and generated artifacts"
+        patterns: ["scratch/*", "artifacts/*"]
+      - root_tag: kiro_crew
+        group: cache
+        description: "Crew diagnostic snapshots and caches"
+        patterns: ["cache/*", "logs/*", "diag/*", "crew-log/*"]
+      - root: runtime-logs
+        group: cache
+        description: "Kiro CLI runtime logs"
+        patterns: ["*"]
+      - root: temp-logs
+        group: cache
+        description: "Kiro CLI fallback logs"
+        patterns: ["*"]
+      - root_tag: kiro_desktop
+        group: history
+        description: "Kiro IDE extension conversation and task stores"
+        patterns: ["User/globalStorage/kiro.kiroagent/*/sessions/*", "User/globalStorage/kiro.kiroagent/*/chats/*", "User/globalStorage/kiro.kiroagent/*/tasks/*"]
+      - root_tag: kiro_desktop
+        group: history
+        description: "IDE local file history and unsaved workspace backups"
+        patterns: ["User/History/*", "Backups/*"]
+      - root_tag: kiro_desktop
+        group: state
+        description: "Kiro IDE workspace state"
+        patterns: ["User/workspaceStorage/*"]
+    notes:
+      - {path: "{native}/workspace-roots", description: "Persistent workspace trust decisions"}
+      - {path: "{native}/session-leases", description: "Live ownership and lock records"}
+      - {path: "{native}/crew/memory_stores", description: "Persistent Crew memory"}
+      - {path: "{home}/.kiro-shared/sharedStorage", description: "Mixed IDE shared state database"}
+      - {env: KIRO_RUNTIME_DIR, default: "{native}", description: "CLI runtime and pinned binaries"}
+
+  gorilla-opencode:
+    title: "Gorilla OpenCode"
+    aliases: ["gorilla-opencode", "gorilla", "gorilla.opencode"]
+    executables: ["gorilla-opencode"]
+    process_pattern: '(?:gorilla[ .-]opencode|gorilla-opencode-server)(?: helper(?: \([^)]*\))?|\.exe|\.cmd)?'
+    app_name_pattern: 'Gorilla[ .-]OpenCode'
+    installed: ["Gorilla OpenCode", "gorilla-opencode"]
+    roots:
+      - {label: data, env: FIELDKIT_OPENCODE_DATA_DIR, default: "{data}/gorilla-opencode", tag: gorilla_store}
+      - {label: legacy, path: "{home}/.gorilla-opencode", tag: gorilla_store}
+      - {label: xdg-cache, path: "{cache}/gorilla-opencode"}
+      - {label: xdg-state, path: "{state}/gorilla-opencode"}
+      - {label: config, path: "{config}/gorilla-opencode"}
+      - {label: local-work, os: nt, path: "{local}/gorilla-opencode"}
+      - {label: temp, path: "{temp}", tag: gorilla_temp}
+      - {label: local-temp, os: nt, path: "{local}/Temp", if_differs_from: "{temp}", tag: gorilla_temp}
+    rules:
+      - root_tag: gorilla_store
+        group: history
+        description: "Gorilla OpenCode session, tool call and stored-file database"
+        databases: ["gorilla-opencode.db"]
+      - root_tag: gorilla_store
+        group: history
+        description: "Historical copies of the Gorilla session database"
+        patterns: ["gorilla-opencode.db*.bak-*", "storage/session/*", "storage/message/*", "storage/part/*"]
+      - root_tag: gorilla_store
+        group: cache
+        description: "Gorilla OpenCode logs and caches"
+        patterns: ["log/*", "logs/*", "cache/*"]
+      - root_tag: gorilla_store
+        group: scratch
+        description: "Gorilla OpenCode temporary files and generated work"
+        patterns: ["tmp/*", "scratch/*"]
+      - root: xdg-cache
+        group: cache
+        description: "Gorilla OpenCode runtime cache"
+        patterns: ["*"]
+      - root: xdg-state
+        group: cache
+        description: "Gorilla OpenCode state logs"
+        patterns: ["logs/*", "log/*"]
+      - root: local-work
+        os: nt
+        group: scratch
+        description: "Windows Gorilla OpenCode temporary files"
+        patterns: ["tmp/*", "scratch/*"]
+      - root: local-work
+        os: nt
+        group: cache
+        description: "Windows Gorilla OpenCode logs"
+        patterns: ["logs/*", "cache/*"]
+      - root_tag: gorilla_temp
+        group: scratch
+        description: "Gorilla OpenCode Go test directories"
+        patterns: ["opencode-tools-test*"]
+        leaf: 'opencode-tools-test[0-9]+'
+    notes:
+      - {path: "{data}/worktree", description: "Managed project checkouts"}
+      - {path: "{data}/code-review-toolkit", description: "Installed review toolkit"}
+      - {path: "{home}/.gorilla-opencode/state", description: "Persistent harness and peer state"}
+
+  copilot:
+    title: "GitHub Copilot CLI and Desktop"
+    aliases: ["copilot", "github-copilot", "gh-copilot"]
+    executables: ["copilot", "github-copilot-cli"]
+    process_pattern: '(?:copilot|github copilot|github-copilot(?:-cli)?|github|copilot-extension-host)(?: helper(?: \([^)]*\))?|\.exe|\.js|\.mjs|\.cmd)?'
+    app_name_pattern: '(?:GitHub )?Copilot(?: CLI)?'
+    installed: ["GitHub Copilot", "Copilot"]
+    roots:
+      - {label: native, env: COPILOT_HOME, default: "{home}/.copilot"}
+      - {label: legacy, path: "{home}/.github-copilot-cli"}
+      - {label: local, os: nt, path: "{local}/copilot"}
+      - {label: temp, os: nt, path: "{temp}"}
+      - {label: desktop, kind: desktop, names: ["GitHub Copilot", "Copilot"], tag: copilot_desktop}
+    rules:
+      - root: native
+        group: history
+        description: "CLI/Desktop event logs and session artifacts"
+        patterns: ["session-state/*", "chats/*", "command-history-state/*"]
+        leaf: '(?!(?:\.session-operation-locks)$).+'
+      - root: native
+        group: history
+        description: "Copilot history search and checkpoint index"
+        databases: ["session-store.db"]
+      - root: native
+        group: scratch
+        description: "Copilot attachments and generated scratch"
+        patterns: ["attachments/*", "scratch/*", "tmp/*"]
+      - root: native
+        group: cache
+        description: "Copilot logs, crash reports and media cache"
+        patterns: ["logs/*", "crash-reports/*", "media-cache/*", "cache/*"]
+      - root: native
+        group: state
+        description: "App cache database and session projections"
+        patterns: ["platform-cache.db", "platform-cache.db.authority-incarnation", "platform-cache.db.projection-writer-epoch"]
+      - root: native
+        group: state
+        description: "Copilot repo metadata cache"
+        databases: ["repo-metadata-cache.db"]
+      - root: legacy
+        group: cache
+        description: "Legacy GitHub Copilot CLI cache and logs"
+        patterns: ["cache/*", "logs/*"]
+      - root: legacy
+        group: history
+        description: "Legacy GitHub Copilot CLI sessions"
+        patterns: ["sessions/*"]
+      - root: local
+        os: nt
+        group: cache
+        description: "Windows Copilot temporary logs and cache"
+        patterns: ["logs/*", "cache/*"]
+      - root: temp
+        os: nt
+        group: cache
+        description: "Copilot installer temporary directories"
+        patterns: ["GitHub Copilot-*-updater-*"]
+        leaf: 'GitHub Copilot-[0-9][0-9.]*-updater-[a-z0-9]+'
+      - root_tag: copilot_desktop
+        group: history
+        description: "Desktop local chats and session records"
+        patterns: ["chats/*", "sessions/*", "session-state/*"]
+    notes:
+      - {path: "{native}/data.db", description: "Mixed account/application database kept as a unit"}
+      - {path: "{native}/updater", description: "Updater state and executable payloads"}
+      - {os: nt, path: "{local}/copilot/managed-settings", description: "Managed policy"}
+      - {os: nt, path: "{local}/github-copilot-sdk", description: "SDK runtime and bundled programs"}
+
+  bob:
+    title: "IBM Bob CLI and IDE"
+    aliases: ["bob", "ibm-bob", "bobide", "bob-ide"]
+    executables: ["bob", "bobide", "bob-cli"]
+    process_pattern: '(?:bob|bobide|bob-cli|ibm bob)(?: helper(?: \([^)]*\))?|\.exe|\.js|\.mjs|\.cmd)?'
+    app_name_pattern: '(?:IBM (?:Project )?)?Bob(?:IDE| IDE| CLI)?'
+    installed: ["IBM Bob", "BobIDE", "IBM Bob IDE"]
+    roots:
+      - {label: native, path: "{home}/.bob"}
+      - {label: desktop, kind: desktop, names: ["IBM Bob", "BobIDE", "IBM Bob IDE"], tag: bob_desktop}
+    rules:
+      - root: native
+        group: cache
+        description: "IBM Bob CLI logs and cache"
+        patterns: ["logs/*", "cache/*", "debug/*"]
+      - root: native
+        group: history
+        description: "IBM Bob loose session and task history"
+        patterns: ["sessions/*", "tasks/*", "history/*"]
+      - root: native
+        group: scratch
+        description: "IBM Bob scratch and generated artifacts"
+        patterns: ["scratch/*", "tmp/*", "artifacts/*"]
+      - root: native
+        group: state
+        description: "IBM Bob task database and its SQLite sidecars"
+        databases: ["db/bob.db"]
+      - root_tag: bob_desktop
+        group: history
+        description: "IBM Bob IDE task transcripts and artifacts"
+        patterns: ["User/globalStorage/ibm.bob-code/tasks/*", "User/globalStorage/ibm.bob-code/cross-window-task-open/*", "User/globalStorage/ibm.bob-code/sessions/*"]
+      - root_tag: bob_desktop
+        group: history
+        description: "IDE local file history and unsaved workspace backups"
+        patterns: ["User/History/*", "Backups/*"]
+      - root_tag: bob_desktop
+        group: state
+        description: "IBM Bob IDE workspace state"
+        patterns: ["User/workspaceStorage/*"]
+    notes:
+      - {path: "{home}/.bobide", description: "IDE arguments and extensions"}
+      - {path: "{home}/.bobide-shared/sharedStorage", description: "Shared IDE state database"}
+      - {root_tag: bob_desktop, sub: "User/globalStorage/ibm.bob-code", description: "Bob extension state and named history stores"}
+
+  qwen:
+    title: "Qwen Code CLI and Desktop"
+    aliases: ["qwen", "qwen-code"]
+    executables: ["qwen", "qwen-code"]
+    process_pattern: '(?:qwen|qwen-code|qwen-code-desktop)(?: helper(?: \([^)]*\))?|\.exe|\.js|\.mjs|\.cmd)?'
+    app_name_pattern: 'Qwen[ -]Code(?: Desktop)?'
+    installed: ["Qwen Code", "Qwen Code Desktop", "qwen-code-desktop"]
+    roots:
+      - {label: native, env: QWEN_HOME, default: "{home}/.qwen", tag: qwen_core}
+      - {label: runtime, env: QWEN_RUNTIME_DIR, default: "{native}", tag: qwen_core}
+      - {label: serve-attachments, env_only: QWEN_SERVE_SESSION_ATTACHMENTS_ROOT}
+      - {label: desktop, kind: desktop, names: ["Qwen Code", "qwen-code-desktop", "Qwen Code Desktop"], tag: qwen_desktop}
+    rules:
+      - root_tag: qwen_core
+        group: history
+        description: "Qwen CLI chat records, todos and transcripts"
+        patterns: ["projects/*/chats/*", "tmp/*/chats/*", "tmp/projects/*/chats/*", "sessions/*", "history.jsonl", "todos/*"]
+      - root_tag: qwen_core
+        group: scratch
+        description: "Qwen per-project scratch, checkpoints and attachments"
+        patterns: ["tmp/*/scratch/*", "tmp/*/attachments/*", "tmp/*/checkpoints/*", "scratch/*", "artifacts/*"]
+      - root_tag: qwen_core
+        group: cache
+        description: "Qwen runtime logs and caches"
+        patterns: ["logs/*", "debug/*", "cache/*"]
+      - root: serve-attachments
+        group: scratch
+        description: "Qwen Serve external session attachments"
+        patterns: ["*/attachments/session-*"]
+      - root_tag: qwen_desktop
+        group: history
+        description: "Qwen Desktop chats and local session records"
+        patterns: ["chats/*", "sessions/*", "session-state/*"]
+    notes:
+      - {env: QWEN_CONVERSATIONS_DIR, default: "{docs}/Qwen Code/Conversations", description: "Real conversation working directories may contain user projects"}
+      - {path: "{native}/skills", description: "User-installed Qwen skills"}
+      - {os: nt, path: "{local}/qwen-code-desktop-updater", description: "Updater binaries and staged installation"}
+
+  gemini:
+    title: "Gemini CLI"
+    aliases: ["gemini", "gemini-cli"]
+    executables: ["gemini", "gemini-cli"]
+    process_pattern: '(?:gemini|gemini-cli)(?:\.exe|\.js|\.mjs|\.cmd)?'
+    app_name_pattern: 'Gemini CLI'
+    installed: ["Gemini CLI"]
+    roots:
+      - {label: native, env_parent: GEMINI_CLI_HOME, child: ".gemini"}
+    rules:
+      - root: native
+        group: history
+        description: "Gemini CLI chat JSON and checkpoint history"
+        patterns: ["tmp/*/chats/*", "tmp/*/checkpoints/*", "tmp/*/logs.json", "tmp/*/shell_history", "tmp/*/checkpoint-*.json"]
+      - root: native
+        group: scratch
+        description: "Gemini CLI session scratch and artifacts"
+        patterns: ["tmp/*/scratch/*", "tmp/*/attachments/*", "tmp/*/artifacts/*", "tmp/*/tool-output/*", "tmp/*/plans/*", "tmp/*/todos/*", "scratch/*"]
+      - root: native
+        group: cache
+        description: "Gemini CLI logs and caches"
+        patterns: ["logs/*", "cache/*"]
+    notes:
+      - {path: "{native}/antigravity", description: "Antigravity profile handled by the antigravity cleaner"}
+      - {path: "{native}/antigravity-cli", description: "Antigravity profile handled by the antigravity cleaner"}
+      - {path: "{native}/antigravity-ide", description: "Antigravity profile handled by the antigravity cleaner"}
+      - {path: "{native}/antigravity-backup", description: "Antigravity profile handled by the antigravity cleaner"}
+      - {path: "{native}/sandbox", description: "Sandbox and project runtime state"}
+      - {path: "{native}/history", description: "Gemini checkpoint shadow Git repositories"}
+
+  opencode:
+    title: "OpenCode"
+    aliases: ["opencode", "open-code"]
+    executables: ["opencode"]
+    process_pattern: '(?:opencode|opencode-desktop|opencode-cli|opencode-server|ai\.opencode\.desktop)(?: helper(?: \([^)]*\))?|\.exe|\.js|\.cmd)?'
+    app_name_pattern: 'OpenCode(?: Desktop)?'
+    installed: ["OpenCode", "opencode"]
+    roots:
+      - {label: data, path: "{data}/opencode"}
+      - {label: cache, path: "{cache}/opencode"}
+      - {label: state, path: "{state}/opencode"}
+      - {label: config, path: "{config}/opencode"}
+      - {label: desktop, kind: desktop, names: ["ai.opencode.desktop", "ai.opencode.desktop.beta", "OpenCode"], tag: opencode_desktop}
+      - {label: temp, os: nt, path: "{temp}/opencode"}
+    rules:
+      - root: data
+        group: history
+        description: "OpenCode legacy file-based sessions and tool messages"
+        patterns: ["storage/session/*", "storage/session_diff/*", "storage/message/*", "storage/part/*"]
+      - root: data
+        group: scratch
+        description: "OpenCode temporary output and tool artifacts"
+        patterns: ["tmp/*", "tool-output/*"]
+      - root: data
+        group: cache
+        description: "OpenCode runtime logs"
+        patterns: ["log/*", "logs/*"]
+      - root: cache
+        group: cache
+        description: "OpenCode generated runtime cache"
+        patterns: ["*"]
+      - root: state
+        group: cache
+        description: "OpenCode service diagnostics"
+        patterns: ["log/*", "logs/*"]
+      - root_tag: opencode_desktop
+        group: history
+        description: "OpenCode Desktop conversation files"
+        patterns: ["opencode/storage/session/*"]
+      - root: temp
+        os: nt
+        group: scratch
+        description: "OpenCode-specific OS temp files"
+        patterns: ["*"]
+    notes:
+      - {env_rel_to: data, env: OPENCODE_DB, default_rel: "opencode.db", description: "Upstream SQLite store may contain credentials; use OpenCode's own session controls"}
+      - {root_tag: opencode_desktop, sub: "drafts.sqlite", description: "Desktop drafts and mixed state"}
+      - {path: "{data}/worktree", description: "Managed Git project checkouts"}
+
+  antigravity:
+    title: "Antigravity IDE, Antigravity 2.0, and agy CLI"
+    aliases: ["antigravity", "agy", "antigravity-ide"]
+    executables: ["antigravity", "agy"]
+    process_pattern: '(?:antigravity|agy|language_server_(?:windows|linux|macos)_[a-z0-9_]+)(?: helper(?: \([^)]*\))?|\.exe|\.js|\.cmd)?'
+    app_name_pattern: 'Antigravity(?: IDE)?'
+    installed: ["Antigravity", "Antigravity IDE"]
+    roots:
+      - {label: native, path: "{home}/.gemini/antigravity", tag: agy_native}
+      - {label: native-ide, path: "{home}/.gemini/antigravity-ide", tag: agy_native}
+      - {label: native-cli, path: "{home}/.gemini/antigravity-cli", tag: agy_native}
+      - {label: backup, path: "{home}/.gemini/antigravity-backup"}
+      - {label: desktop, kind: desktop, names: ["Antigravity", "Antigravity IDE"], tag: agy_desktop}
+    rules:
+      - root_tag: agy_native
+        group: history
+        description: "Antigravity conversations, brain, annotations, and history"
+        patterns: ["conversations/*", "brain/*", "annotations/*", "history.jsonl"]
+      - root_tag: agy_native
+        group: history
+        description: "Antigravity conversation indexes, knowledge, and session metadata"
+        patterns: ["conversation_summaries.db*", "agyhub_summaries_proto.pb", "jetbox_summaries_proto.pb", "knowledge/*", "implicit/*", "chapter_titles/*", "voice_chats/*", "orchestrator_state/*", "persistent_terminals/*"]
+      - root_tag: agy_native
+        group: scratch
+        description: "Antigravity agent scratch files"
+        patterns: ["scratch/*"]
+      - root_tag: agy_native
+        group: cache
+        description: "Antigravity session caches (keeping onboarding and default project)"
+        patterns: ["cache/*"]
+        exclude: ["onboarding.json", "default_project_id.txt"]
+      - root_tag: agy_native
+        group: cache
+        description: "Antigravity logs and crash reports"
+        patterns: ["log/*", "cli.log", "crashes/*"]
+      - root_tag: agy_native
+        group: state
+        description: "Antigravity application state files"
+        patterns: ["antigravity_state.pbtxt", "jetski_state.pbtxt"]
+      - root: backup
+        group: history
+        description: "Old Antigravity migration snapshots"
+        patterns: ["*"]
+      - root_tag: agy_desktop
+        group: history
+        description: "Antigravity per-project IDE workspace storage"
+        patterns: ["User/workspaceStorage/*"]
+      - root_tag: agy_desktop
+        group: cache
+        description: "Antigravity Desktop extension and browser caches"
+        patterns: ["CachedExtensionVSIXs/*", "blob_storage/*", "Service Worker/*"]
+      - root_tag: agy_desktop
+        group: state
+        description: "Antigravity Desktop local/session storage and global state database"
+        patterns: ["Local Storage/*", "Session Storage/*", "User/globalStorage/state.vscdb", "User/globalStorage/state.vscdb.backup", "User/globalStorage/state.vscdb-wal", "User/globalStorage/state.vscdb-shm", "User/globalStorage/state.vscdb-journal"]
+    notes:
+      - {path: "{home}/.gemini/antigravity/bin", description: "Installed program files, builtin, lib, mcp, plugin_data, presence, daemon, updater, settings"}
+      - {path: "{home}/.gemini", description: "Shared Gemini CLI config, skills, sandbox, user instructions, settings and OAuth credentials"}
+      - {os: nt, path: "{local}/antigravity", description: "Antigravity install and updater staging"}
+
+  codex:
+    title: "Codex CLI and App"
+    aliases: ["codex", "codex-cli"]
+    executables: ["codex"]
+    process_pattern: '(?:codex|codex-cli)(?: helper(?: \([^)]*\))?|\.exe|\.js|\.mjs|\.cmd)?'
+    app_name_pattern: 'Codex(?: CLI)?'
+    installed: ["Codex"]
+    roots:
+      - {label: native, env: CODEX_HOME, default: "{home}/.codex"}
+      - {label: temp, path: "{temp}", tag: codex_temp}
+      - {label: local-temp, os: nt, path: "{local}/Temp", if_differs_from: "{temp}", tag: codex_temp}
+    rules:
+      - root: native
+        group: history
+        description: "Codex sessions, archived sessions, browser sessions, dictation and memories"
+        patterns: ["sessions/*", "archived_sessions/*", "browser/sessions/*", "dictation-history/*", "memories/*", "memories_v2/*", "shell_snapshots/*", "history.jsonl", "session_index.jsonl", "session_index.jsonl.lock", "transcription-history.jsonl"]
+      - root: native
+        group: scratch
+        description: "Codex temporary files, attachments, plans, pets and artifact sessions"
+        patterns: ["tmp/*", ".tmp/*", "attachments/*", "plans/*", "pets/*", "codex-artifact-session", "codex-artifact-session-*", "codex-artifact-session.*"]
+      - root: native
+        group: cache
+        description: "Codex cache, logs and model cache"
+        patterns: ["cache/*", "log/*", "models_cache.json"]
+      - root: native
+        group: history
+        description: "Codex SQLite databases and sidecars"
+        patterns: ["sqlite/*", "*.sqlite", "*.sqlite-wal", "*.sqlite-shm", "*.sqlite-journal", ".sqlite-maintenance.lock", "codex.db", "codex.db-wal", "codex.db-shm", "codex.db-journal"]
+      - root: native
+        group: state
+        description: "Codex global state JSON files"
+        patterns: [".codex-global-state.json", ".codex-global-state.json.bak"]
+      - root_tag: codex_temp
+        group: scratch
+        description: "Codex temporary artifact session directories"
+        patterns: ["codex-artifact-session", "codex-artifact-session-*", "codex-artifact-session.*"]
+    notes:
+      - {path: "{native}/auth.json", description: "Codex sign-in credentials"}
+      - {path: "{native}/config.toml", description: "Codex configuration"}
+      - {path: "{native}/skills", description: "Installed skills"}
+      - {path: "{native}/plugins", description: "Installed plugins"}
+      - {path: "{native}/prompts", description: "Saved prompts"}
+      - {path: "{native}/worktrees", description: "Managed Git worktrees"}
+      - {path: "{native}/.sandbox", description: "Sandbox state"}

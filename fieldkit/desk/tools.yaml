@@ -662,15 +662,31 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_leakgate_runs.py"]
 
+# --- Find with Fieldkit (fieldkit find): one search over tools, commands, recipes and skills (2026-12-06) ---
+- id: fieldkit-find
+  title: Say what you want to do, in your own words or misspelt, and see the tool, command, recipe or skill for it
+  notes: "With no words it asks, one question at a time. It explains what it found and never runs it. --json gives a model at most three results in under 512 bytes. Words may be in English, Romanian, Spanish, Portuguese, French, Italian, Catalan, Galician, German or Russian; the screens too (FIELDKIT_LANG=ro, or chosen on the first screen). --shortcut puts it on the desktop and in the menu. A phrase people use that finds nothing: add it to fieldkit/desk/goals.yaml or fieldkit/desk/find_languages. Files: fieldkit size find."
+  harness: desk
+  entry: [python, -m, fieldkit, find]
+  path: ${FIELDKIT}/fieldkit/desk/finder.py
+  inputs:
+    - {name: words, flag: null, type: list, required: true, help: "what you want to do, e.g. my computer gets too hot"}
+  effects: [reads-files]
+  safety: read-only
+  platforms: [windows, linux, darwin]
+  exits: {1: "error or not built"}
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_desk_finder.py"]
+  e2e: {linux: e2e-fieldkit-find-linux, windows: e2e-fieldkit-find-windows, darwin: e2e-fieldkit-find-darwin}
+
 # --- Gorilla Audit (fieldkit audit / ga): files to Markdown, sessions, dependencies, read-only audits (2026-11-29) ---
 - id: gorilla-audit
   title: Every audit (requests, ci, claims, supervisor, git evidence), any file or YouTube link to Markdown, one AI session as Markdown, and which tools (yt-dlp, whisper, ffmpeg, git, gh) are missing with an approved install plan
-  notes: "Short forms: ga md FILE, ga s export ID, ga deps plan PATH then ga deps install PLAN_ID (one typed yes; UAC on Windows with --machine, sudo on Linux). ga CMD --help shows examples. gorilla-audit install puts ga on PATH."
+  notes: "The whole audit of a folder: fieldkit audit audit PATH (14 stages, no AI model, changes nothing), then fieldkit audit report; resume continues one that was stopped. --review-tools adds the review toolkit; fieldkit audit docs RUN --out DIR writes a plain and a developer document; fieldkit audit review RUN --endpoint http://127.0.0.1:PORT --model NAME asks a model on this computer, only when asked. Short forms: ga md FILE, ga s export ID, ga deps plan PATH then ga deps install PLAN_ID (one typed yes; UAC on Windows with --machine, sudo on Linux). ga CMD --help shows examples. gorilla-audit install puts ga on PATH."
   harness: desk
   entry: [python, -m, fieldkit, audit, --format, json]
   path: ${FIELDKIT}/fieldkit/desk/audit.py
   inputs:
-    - {name: command, flag: null, type: list, required: true, help: "requests --days N | ci | claims | supervisor | slate | tokens | md PATH | s find|export ID | deps scan|check|plan|install|list | read|explain|git PATH"}
+    - {name: command, flag: null, type: list, required: true, help: "requests --days N | ci | claims | supervisor | slate | tokens | md PATH | s find|export ID | deps scan|check|plan|install|list | read|explain|git PATH | audit PATH [--repo R] [--offline] | status|resume|report|evidence [RUN] | docs RUN --out DIR | review RUN --endpoint URL --model NAME | profile show|calibrate"}
   effects: [reads-files, processes]
   safety: changes
   platforms: [windows, linux]
@@ -1318,7 +1334,43 @@ tools:
   headline: "host line, then context / threads / gpu / kv cache / flash attention / mtp each with its reason, expected RAM held, NEXT."
   platforms: [windows, linux, darwin]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_tune.py"]
-  notes: "Rules are data (fieldkit/lifecycle/tune.yaml): context = the job's need (default 32k) never the model maximum and shrunk until the f16 KV cache fits 15 % of free RAM; threads = performance cores only; GPU offload only to a discrete GPU with at least 2 GB VRAM (an iGPU shares system RAM); KV cache q8_0 when model + KV exceed 60 % of RAM; flash attention on; MTP when the GGUF has next-token-prediction tensors and 4 GB RAM is left. --apply reads `lms load --help` live and passes only flags it prints (never guessed). No network, no telemetry. Not measured on Windows or macOS by this card's author: the Windows core-type reader (GetLogicalProcessorInformationEx) and the PowerShell VRAM reader are tested only on their parsers."
+  notes: "Rules are data (fieldkit/lifecycle/tune.yaml): context = the job's need (default 32k) never the model maximum and shrunk until the f16 KV cache fits 15 % of free RAM; threads = performance cores, or all physical cores when there are fewer than 4 of those; GPU offload only to a discrete GPU with at least 2 GB VRAM (an iGPU shares system RAM); KV cache q8_0 when model + KV exceed 60 % of RAM; flash attention on; MTP when the GGUF has next-token-prediction tensors and 4 GB RAM is left. --apply reads `lms load --help` live and passes only flags it prints (never guessed). No network, no telemetry. Not measured on Windows or macOS by this card's author: the Windows core-type reader (GetLogicalProcessorInformationEx) and the PowerShell VRAM reader are tested only on their parsers."
+
+- id: models-bench
+  title: "Test a local model in LM Studio on this computer: try the thread counts and GPU shares that suit its cores, RAM and GPU, measure tokens per second, and keep the winner for models tune and models preset make"
+  harness: build
+  entry: [python, -m, fieldkit, models, bench]
+  path: ${FIELDKIT}/fieldkit/lifecycle/lmbench/__init__.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "plan (what would be tried), run, or record DIR"}
+    - {name: model, flag: --model, type: str, required: false, help: "the model's key in LM Studio (default: every installed model)"}
+    - {name: cpu_only, flag: --cpu-only, type: flag, required: false, help: "leave the GPU out"}
+    - {name: direct_only, flag: --direct-only, type: flag, required: false, help: "do not measure through Gorilla OpenCode as well"}
+  effects: [reads-files, writes-files, processes]
+  safety: caution
+  headline: "KEPT model: GPU share, threads, tokens/s (and without the GPU), or NOT KEPT with the reason."
+  platforms: [windows, linux, darwin]
+  exits: {1: "LM Studio is not running, a model is loaded, or no run finished"}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_bench.py"]
+  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows}
+  notes: "Needs LM Studio's server on 127.0.0.1 with no model loaded, and Node.js. Nothing leaves the computer. It stops when free RAM falls under the reserve (a quarter of the RAM, at most 15 GB). Measured on a ThinkPad L15 Gen 3 only; short answers at a context of 4096."
+
+- id: models-preset
+  title: "LM Studio presets: the profiles measured on a ThinkPad L15, a blank one with all 128 settings, a check that names a wrong setting or value, and one made for this computer and model"
+  harness: build
+  entry: [python, -m, fieldkit, models, preset]
+  path: ${FIELDKIT}/fieldkit/lifecycle/lmbench/__init__.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "list, show NAME, keys [WORDS], blank FILE, check FILE [OUT], make MODEL FILE, load KEY FILE"}
+    - {name: args, flag: null, type: list, required: false, help: "what the action needs"}
+  effects: [reads-files, writes-files, processes]
+  safety: caution
+  headline: "OK n setting(s) filled in, or WRONG setting: value and why."
+  platforms: [windows, linux, darwin]
+  exits: {3: "the preset has a wrong setting or value"}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_bench.py"]
+  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows}
+  notes: "Settings list: LM Studio 0.4.30. A file is never written over. Settings with a structure of their own are checked as object or list only."
 
 - id: power-drift
   title: "Check that the Lenovo power service (ibmpmsvc.exe) never put the laptop to sleep during work in the last N days and that the sleep button is off on AC; --apply turns the sleep button off without admin and records before/after (Windows)"
@@ -2641,15 +2693,18 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
 
 - id: web-fetch
-  title: "A web page as text: the HTTP reader first, an installed headless browser (Chromium family dump-dom, Firefox 129+ over WebDriver BiDi, Safari) only when blocked or empty; throwaway profile, vendor channels off, nothing installed"
+  title: "A web page as text: the HTTP reader first, Gorilla.Web (sandboxed QuickJS) or an installed headless browser (Chromium family dump-dom, Firefox 129+ over WebDriver BiDi, Safari) only when blocked or empty; throwaway profile, vendor channels off, nothing installed"
   harness: research
   entry: [python, -m, fieldkit, web, fetch]
   path: ${FIELDKIT}/fieldkit/web/cli.py
   inputs:
     - {name: url, flag: null, type: str, required: true, help: "an http(s) URL"}
-    - {name: browser, flag: --browser, type: str, required: false, help: "auto (default) or part of a browser name: edge, chrome, firefox, gorilla, safari"}
+    - {name: browser, flag: --browser, type: str, required: false, help: "auto (default), gorilla-web, or part of a browser name: edge, chrome, firefox, gorilla, safari"}
     - {name: engine, flag: --engine, type: str, required: false, help: "chromium, gecko or webkit"}
     - {name: timeout, flag: --timeout, type: str, required: false, help: "seconds"}
+    - {name: max_tokens, flag: --max-tokens, type: int, required: false, help: "token limit when using Gorilla.Web (default 2000)"}
+    - {name: js, flag: --js, type: str, required: false, help: "Gorilla.Web JS mode: auto (default), on or off"}
+    - {name: links, flag: --links, type: flag, required: false, help: "number links [n] and append their URLs (Gorilla.Web)"}
   effects: [network, writes-files]
   safety: reversible
   output: third-party
@@ -2658,14 +2713,51 @@ tools:
   platforms: [windows, linux, darwin]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
 
+- id: web-more
+  title: "Next slice of a long web page or search saved by Gorilla.Web, using its cursor without re-downloading"
+  harness: research
+  entry: [python, -m, fieldkit, web, more]
+  path: ${FIELDKIT}/fieldkit/web/gorilla.py
+  inputs:
+    - {name: cursor, flag: null, type: str, required: true, help: "cursor from a PARTIAL fetch or search response (id:block.offset)"}
+    - {name: max_tokens, flag: --max-tokens, type: int, required: false, help: "token limit for this slice (default 2000)"}
+  effects: [reads-files]
+  safety: read-only
+  output: third-party
+  exits: {1: error}
+  answer_lines: 30
+  platforms: [windows, linux]
+  e2e: {windows: e2e-web-windows, linux: e2e-web-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
+
+- id: web-download
+  title: "Download a URL to a new local file through Gorilla.Web (no decompression, never overwrites, prints bytes and SHA-256)"
+  harness: research
+  entry: [python, -m, fieldkit, web, download]
+  path: ${FIELDKIT}/fieldkit/web/gorilla.py
+  inputs:
+    - {name: url, flag: null, type: str, required: true, help: "an http(s) URL"}
+    - {name: output, flag: --output, type: str, required: true, help: "new local destination file path"}
+    - {name: max_bytes, flag: --max-bytes, type: int, required: false, help: "maximum download size in bytes"}
+    - {name: timeout, flag: --timeout, type: str, required: false, help: "seconds (default 600)"}
+  effects: [network, writes-files]
+  safety: reversible
+  output: third-party
+  exits: {1: error}
+  answer_lines: 15
+  platforms: [windows, linux]
+  e2e: {windows: e2e-web-windows, linux: e2e-web-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
+
 - id: web-search
-  title: "A web search through the engines Gorilla OpenCode uses (Brave, Ecosia, Mojeek, Marginalia): plain HTTP, an installed browser when blocked; results as title, url, snippet"
+  title: "A web search: Gorilla.Web when installed (DuckDuckGo, Brave, Seznam and more), else Brave, Ecosia, Mojeek, Marginalia by plain HTTP or an installed browser; results as title, url, snippet"
   harness: research
   entry: [python, -m, fieldkit, web, search]
   path: ${FIELDKIT}/fieldkit/web/search.py
   inputs:
     - {name: query, flag: null, type: str, required: true, help: "the search words"}
     - {name: engine, flag: --engine, type: str, required: false, help: "brave, ecosia, mojeek or marginalia"}
+    - {name: n, flag: -n, type: int, required: false, help: "number of results (default 10)"}
   effects: [network, writes-files]
   safety: reversible
   output: third-party
@@ -5980,6 +6072,32 @@ tools:
   exits: {3: "the server does not speak the protocol"}
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_methods.py", -k, probe]
+
+- id: mcp-remote
+  title: Speak MCP to any remote HTTP/SSE server - inspect tools, resources, prompts, or run one-shot calls with dry-run preview without installing the server permanently
+  harness: method
+  entry: [python, -m, fieldkit, mcp-remote]
+  path: ${FIELDKIT}/fieldkit/method/mcp_remote.py
+  notes: "Origin: built for one-shot remote MCP portals (such as application unlock flows like /external/mcp) without permanently adding untrusted servers to IDE/agent configs. Future uses: inspect any remote Streamable HTTP (JSON or SSE) MCP server's info, tool schemas, and token footprint; validate arguments with --dry-run; or execute one-shot remote tool calls with --arg k=v, --args JSON, custom headers, or --bearer-env VAR. Refuses plain http:// to non-localhost hosts unless --allow-http is passed. Aliases: fk mcp-inspect URL, fk mcp-call URL TOOL."
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "inspect (alias: list) or call"}
+    - {name: url, flag: null, type: str, required: true, help: "remote MCP endpoint URL (https://...)"}
+    - {name: tool, flag: null, type: str, required: false, help: "tool name for `call`"}
+    - {name: arg, flag: --arg, type: str, required: false, help: "repeatable key=value argument for `call`"}
+    - {name: args, flag: --args, type: str, required: false, help: "JSON object of arguments for `call`"}
+    - {name: dry_run, flag: --dry-run, type: bool, required: false, help: "verify tool and required args via tools/list without invoking tools/call"}
+    - {name: bearer_env, flag: --bearer-env, type: str, required: false, help: "env var holding Authorization Bearer token"}
+    - {name: header, flag: --header, type: str, required: false, help: "repeatable 'Name: Value' HTTP header"}
+    - {name: protocol, flag: --protocol, type: str, required: false, help: "MCP protocol version (2025-03-26)"}
+    - {name: timeout, flag: --timeout, type: float, required: false, help: "HTTP timeout in seconds (20)"}
+    - {name: allow_http, flag: --allow-http, type: bool, required: false, help: "allow plain http:// to non-localhost hosts"}
+  effects: [network]
+  safety: read-write
+  output: third-party
+  exits: {2: "invalid URL, bad JSON/args, missing bearer env, or refused plain http://", 3: "HTTP, network, protocol, or tool isError failure"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-mcp-remote-linux, windows: e2e-mcp-remote-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_mcp_remote.py"]
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Starts the server process and stops it. Without --call only initialize and tools/list are sent; --call runs that tool, whose effects are the server's. Exit 2 bad input."
 
@@ -6241,21 +6359,41 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/capture/test_audit.py"]
   skill: skills/fieldkit-methods/SKILL.md
 
+- id: capture-slate
+  title: Show every folder where agents leave scripts (counts, absolute paths) and wipe them to the Recycle Bin
+  harness: method
+  entry: [python, -m, fieldkit, capture, slate]
+  path: ${FIELDKIT}/fieldkit/capture/slate.py
+  inputs:
+    - {name: number, flag: null, type: int, required: false, help: "show what is inside folder N"}
+    - {name: wipe, flag: --wipe, type: flag, required: false, help: "preview the wipe"}
+    - {name: apply, flag: --apply, type: flag, required: false, help: "with --wipe: do it; a person types WIPE"}
+    - {name: json, flag: --json, type: flag, required: false, help: "machine-readable"}
+  effects: [reads-files, writes-files, deletes-files]
+  safety: confirm
+  output: own
+  exits: {0: "done", 1: "the wipe was not confirmed", 2: "bad arguments", 3: "refused or an item failed"}
+  platforms: [windows, linux]
+  e2e: {windows: e2e-capture-slate-windows, linux: e2e-capture-slate-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/capture/test_slate.py"]
+  skill: skills/fieldkit-methods/SKILL.md
+
 - id: capture-clean
-  title: Inventory temporary folders and agent session stores, and preview capture scratch and transcript retention
+  title: Inventory temporary folders and agent session stores, preview capture scratch retention, or clean any of the 10 AI app profiles (Claude, Kiro, Gorilla OpenCode, Copilot, Bob, Qwen, Gemini, OpenCode, Antigravity, Codex)
   harness: method
   entry: [python, -m, fieldkit, capture, clean, --json]
   path: ${FIELDKIT}/fieldkit/capture/cleanslate.py
   inputs:
-    - {name: age, flag: --keep-last, type: str, required: false, help: "Keep scratch and transcripts this recent. Examples are 30m, 2w and 1mo. Supply either age or all."}
+    - {name: app, flag: --app, type: str, required: false, help: "AI app profile to preview or clean (claude, kiro, gorilla-opencode, copilot, bob, qwen, gemini, opencode, antigravity, codex)."}
+    - {name: age, flag: --keep-last, type: str, required: false, help: "Keep scratch, profiles, and transcripts this recent. Examples are 30s, 30m, 2w, 1mo and 1y. Supply either age or all."}
     - {name: all, flag: --all, type: flag, required: false, help: "Inspect eligible scratch and transcripts at any age."}
   effects: [reads-files]
   safety: read-only
   platforms: [windows, linux]
   e2e: {windows: e2e-capture-clean-windows, linux: e2e-capture-clean-linux}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/capture/test_retention.py", "${FIELDKIT}/tests/capture/test_footprint.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/capture/test_retention.py", "${FIELDKIT}/tests/capture/test_footprint.py", "${FIELDKIT}/tests/capture/test_profiles.py"]
   exits: {2: "invalid selection", 3: "unresolved, unreadable or unsafe scratch"}
-  notes: "The preview measures file ages without opening originals. Shared temp stays outside the recycle set except for separately proven scratch. Use a retention age with capture start to verify and archive eligible closed native transcripts before opening the lesson. Standalone cleanup requires --apply --retire-sessions for native transcripts. Unsupported sources remain inventoried and protected."
+  notes: "Combines Fieldkit clean slate with per-app profile cleaners (profiles.yaml + profiles.py). Supports preview, targets, inventory, clean slate to Trash, reversible --apply quarantine, --restore, --recycle/--purge to Trash, --elevate/--admin, running-app checks, Git checkout protection, and credential protection. Capture gate remains strict: undigested capture evidence is never recycled."
 
 - id: version-sync
   title: Every place a project states its version agrees - manifests, lock file, packaging, installer, headers, the built program
@@ -6419,12 +6557,14 @@ tools:
     - {name: repo, flag: null, type: str, required: false, help: "the repository to clone (default: this Fieldkit)"}
     - {name: ref, flag: --ref, type: str, required: false, help: "branch or tag to clone (default: its current branch)"}
     - {name: extras, flag: --extras, type: str, required: false, help: "pip extras to install (default: test)"}
+    - {name: install-only, flag: --install-only, type: bool, required: false, help: "install and start it, leave the test suite to CI"}
     - {name: keep, flag: --keep, type: bool, required: false, help: "keep the work folder instead of recycling it"}
   effects: [writes-files, deletes-files, processes, network]
   safety: reversible
   output: own
   exits: {3: "a step failed: the clone, the install, the suite, fieldkit host or the card check"}
   platforms: [windows, linux]
+  e2e: {windows: e2e-stranger-windows, linux: e2e-stranger-linux}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_method_stranger.py"]
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Network: pip downloads the dependencies from PyPI, as a stranger's install does. The child processes get an allowlist environment (PATH and the system's own variables) and a fresh HOME/USERPROFILE/APPDATA/LOCALAPPDATA/XDG_*; the work folder goes to the Recycle Bin through gorilla-size. Heavy: run under fieldkit guard --. Born 2026-10-20 (METHODS.md #20)."
@@ -6532,17 +6672,18 @@ tools:
   inputs:
     - {name: reap, flag: --reap, type: flag, required: false, help: "stop empty console hosts, idle orphan shells, and terminal floods (60s+ old), by PID"}
     - {name: scan_repo, flag: --scan-repo, type: path, required: false, help: "run the cross-language static no-console gate (Python, Rust, Go) on a repo"}
+    - {name: flash, flag: --flash, type: float, required: false, help: "terminal windows flash on the screen: watch this many seconds (20), then name the program, the known cause and the fix"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, processes]
   safety: safe
   headline: "{summary}"
   output: own
-  exits: {1: "a fieldkit process owns a console host", 2: "bad arguments"}
+  exits: {1: "a fieldkit process owns a console host, or --flash saw 3 or more windows open by themselves", 2: "bad arguments"}
   platforms: [windows, linux, darwin]
   platforms_why: "conhost.exe exists only on Windows; elsewhere it reports 0 hosts and PASS. Not run on a Mac."
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_no_console_spawn.py"]
   skill: skills/fieldkit-hog/SKILL.md
-  notes: "Born 2026-11-22 with fieldkit/proc.py: every subprocess call under fieldkit/ goes through fkproc (DETACHED_PROCESS plus redirected streams on Windows, never CREATE_NO_WINDOW which still makes a hidden conhost). tests/test_no_console_spawn.py is the static gate (AST, allowlist fieldkit/proc_allow.yaml with a reason per entry); this command is the live audit. Owner test: python or fieldkit.exe running the package."
+  notes: "Born 2026-11-22 with fieldkit/proc.py: every subprocess call under fieldkit/ goes through fkproc (since 2026-12-07 on Windows: one hidden console, shared by everything below it; a detached program that starts another one opens a window). --flash (2026-12-08) reads the known causes from fieldkit/hog/window_causes.yaml. tests/test_no_console_spawn.py is the static gate (AST, allowlist fieldkit/proc_allow.yaml with a reason per entry); this command is the live audit. Owner test: python or fieldkit.exe running the package."
 
 - id: procs
   title: "Every process tree Fieldkit started - zombies, orphans, CPU share, age, one verdict each (OK, ZOMBIES, ORPHAN, HOG); reap stops only Fieldkit's own orphans by PID + creation time"
@@ -7041,6 +7182,36 @@ tools:
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "Moved from the local kit TokenAudit into shipped code 2026-10-26 (session rotation needs it; Queue 15: the skill had no source in the repo). Standard library only, no network, writes nothing. Prices: fieldkit/tokens/prices.json, one table per provider with source URL, fetch date and the page's sha256; unknown or internal model names are unpriced, never guessed. Claude Code transcripts under $CLAUDE_CONFIG_DIR or ~/.claude/projects (Windows, Linux, macOS). Mutations: tests/tokens_mutations.yaml."
 
+- id: many
+  title: "Run many commands at once in one console without overloading the computer - a list of commands, or one command and many files in as few calls as fit; workers from cores, memory, heat and other jobs, ceilings on processes, consoles and windows, one result per command"
+  harness: core
+  entry: [python, -m, fieldkit, many]
+  path: ${FIELDKIT}/fieldkit/many.py
+  e2e: {linux: e2e-many-linux, windows: e2e-many-windows}
+  inputs:
+    - {name: list, type: path, required: false, help: "the list of commands, one per line (- for stdin)"}
+    - {name: files, flag: --files, type: path, required: false, help: "a list of files, one per line, for the command after --"}
+    - {name: one, flag: --one, type: flag, required: false, help: "the program takes one file only: one call per file"}
+    - {name: group, flag: --group, type: int, required: false, help: "at most N files per call"}
+    - {name: sequential, flag: --sequential, type: flag, required: false, help: "one command after the other"}
+    - {name: workers, flag: --workers, type: int, required: false, help: "at most N at once (fewer when the computer is busy)"}
+    - {name: timeout, flag: --timeout, type: float, required: false, help: "seconds per command (600)"}
+    - {name: max_procs, flag: --max-procs, type: int, required: false, help: "lower the limit of 64 processes"}
+    - {name: min_free_pct, flag: --min-free-pct, type: float, required: false, help: "raise the share of memory that stays free"}
+    - {name: out, flag: --out, type: path, required: false, help: "where the output files go (default: a scratch folder)"}
+    - {name: cwd, flag: --cwd, type: path, required: false, help: "the folder the commands run in"}
+    - {name: plan, flag: --plan, type: flag, required: false, help: "show the calls, the workers and the ceilings; start nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the report as JSON"}
+    - {name: command, flag: --, type: list, required: false, help: "with --files: the command; {} is where the files go"}
+  effects: [processes, writes-files]
+  safety: irreversible
+  output: own
+  exits: {2: "bad usage or a refused command; nothing was started", 3: "a command failed, was stopped or was not started", 130: "interrupted; nothing is left running"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_many.py"]
+  skill: skills/fieldkit-hog/SKILL.md
+  notes: "Born 2026-12-07: a background run opened about 410 terminal windows, one process per file from a parent with no console. One hidden console for the whole run, inherited by every command; each command in its own container (fieldkit/core/contain.py), stopped by PID only. Other heavy jobs, heat and the memory floor come from admission.py and hog/thresholds.json. Every command passes the hard lines and the tool router before anything starts. For Fieldkit's own loops: fieldkit.many.run(calls). macOS: no end-to-end run yet."
+
 - id: trim
   title: "Run a command and keep its output small for a model - ANSI codes, progress frames and repeated lines removed, a long log cut to head, tail and error lines, the whole kept in a local file, the command's own exit code"
   harness: core
@@ -7339,6 +7510,28 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_board.py"]
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Plan R3, 2026-10-28: 58 of 75 sessions ($703) left no Board row with their id. A row counts when a PLAN.md table line names the session id's first 8 characters, or the job or task id in its first message (fieldkit task report rows). Claude Code transcripts on this computer; the other computer through fieldkit friction (kind board, over the cable) and fieldkit sessions sweep there. The Zero handover writes the old Zero's row (zero/net.py _board_row_of). Append-only to PLAN.md; appends a row only when none names the session."
+
+- id: roundup
+  title: "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)"
+  harness: core
+  entry: [python, -m, fieldkit, roundup]
+  path: ${FIELDKIT}/fieldkit/lifecycle/roundup.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [sitreps, handover, retire], help: "sitreps: read all open sessions; handover: write the briefs; retire: list the ones ready to archive"}
+    - {name: all, flag: --all, type: flag, required: false, help: "sitreps: include archived sessions"}
+    - {name: out, flag: --out, type: str, required: false, help: "handover: the folder for the briefs (default state/roundup/<time>)"}
+    - {name: source, flag: --source, type: str, required: false, help: "one provider: claude-code, codex, antigravity, gorilla-opencode, generic, ibm-bob (default all)"}
+    - {name: hours, flag: --hours, type: str, required: false, help: "how far back non-desktop providers look (default 72)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "retire: no handover folder yet", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-roundup-linux, windows: e2e-roundup-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_roundup.py"]
+  skill: skills/fieldkit-sitrep/SKILL.md
+  notes: "Owner 2026-12-06: a coordinator messaged nine sessions for sitreps; each re-read its full context and the 5-hour limit lost 20% (idle sessions cost nothing, waking them does). Reads desktop.sessions() records and the transcripts under ~/.claude/projects; sends nothing and writes only under state/roundup/. Archiving stays with archive_session behind the sitrep, permanence and nested gates."
 
 - id: task
   title: "Headless tasking - start a job from a brief file with no click on any coding agent (antigravity, agy, codex, gorilla-opencode, claude) with a specific model and thinking level (or prompts 'WHICH CODING AGENT, WHICH MODEL WITH WHICH REASONING LEVEL WOULD YOU LIKE TO START?' if unspecified); enforces per-agent quota guards"
@@ -8277,25 +8470,27 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_antigravity.py"]
 
 - id: antigravity.start-session
-  title: "Antigravity Harness: launch visible Antigravity IDE left-sidebar sessions via `fieldkit antigravity start-session` (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window"
+  title: "Antigravity Harness: launch visible Antigravity IDE left-sidebar sessions via `fieldkit antigravity start-session` (atomic 300k rotation handover OR fresh 0-context --side sessions and --replace repurposing of old inactive sessions) or visible agy CLI window with model, effort, and /goal"
   harness: lifecycle
   entry: [python, -m, fieldkit, antigravity, start-session]
   path: ${FIELDKIT}/fieldkit/antigravity/session_start.py
   inputs:
     - {name: title, flag: --title, type: str, required: true, help: "Job title (repeatable with --side; auto-prefixed unless --exact-title)"}
-    - {name: side, flag: --side, type: flag, required: false, help: "Open fresh visible IDE sidebar session(s) without rotating or stopping the caller"}
+    - {name: side, flag: --side, type: flag, required: false, help: "Open fresh visible IDE or agy CLI session(s) without rotating or replacing the caller"}
     - {name: exact_title, flag: --exact-title, type: flag, required: false, help: "Keep --title verbatim in --side mode"}
-    - {name: prompt, flag: --prompt, type: str, required: false, help: "Optional initial prompt in --side mode (omit for idle 0-context session)"}
+    - {name: prompt, flag: --prompt, type: str, required: false, help: "Initial job prompt (auto-prefixed with /goal; starts a new non-replacing session when used without --done/--next)"}
     - {name: replace, flag: --replace, type: str, required: false, help: "Retire old full-context IDE conversation ID (archived+unpinned, or deleted with --delete-old) and replace with fresh 0-context session"}
     - {name: delete_old, flag: --delete-old, type: flag, required: false, help: "With --replace, permanently delete the old conversation instead of archiving it"}
     - {name: done, flag: --done, type: str, required: false, help: "Completed work with evidence/commits (rotation mode)"}
     - {name: next, flag: --next, type: str, required: false, help: "Remaining work to finish the plan (rotation mode)"}
     - {name: not_verified, flag: --not-verified, type: str, required: false, help: "What has not been verified yet"}
-    - {name: brief, flag: --brief, type: path, required: false, help: "Optional pre-written handover brief path"}
+    - {name: learned, flag: --learned, type: str, required: false, help: "What the files read taught, one line each: file, lines, finding (the successor does not read them again)"}
+    - {name: brief, flag: --brief, type: path, required: false, help: "Pre-written handover or job brief path"}
     - {name: plan_file, flag: --plan-file, type: path, required: false, help: "Original approved Markdown plan (auto-inherited across rotations)"}
     - {name: job_id, flag: --job-id, type: str, required: false, help: "Stable work ID (auto-inherited across rotations)"}
-    - {name: model, flag: --model, type: str, required: false, help: "gemini-4-hydrogen, gemini-4-neon-medium, or gemini-4-carbon-medium (defaults to current family)"}
-    - {name: surface, flag: --surface, type: str, required: false, help: "auto | ide | cli (auto uses Antigravity IDE left sidebar when ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN are set)"}
+    - {name: model, flag: --model, type: str, required: false, help: "Antigravity or agy CLI model (e.g. gemini-4-hydrogen, gemini-4-neon-medium, gemini-4-carbon-medium)"}
+    - {name: effort, flag: --effort, type: str, required: false, help: "agy CLI reasoning effort (low, medium, high, xhigh, max; default: medium)"}
+    - {name: surface, flag: --surface, type: str, required: false, help: "auto | ide | cli (auto uses Antigravity IDE left sidebar when ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN are set, else visible agy CLI)"}
     - {name: cwd, flag: --cwd, type: path, required: false, help: "Working directory recorded in handover brief and used for CLI surface"}
   effects: [reads-files, writes-files, processes]
   safety: reversible
@@ -8465,21 +8660,22 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_network.py"]
 
 - id: hookd
-  title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing
+  title: Resident hook server - the tool-call and prompt hooks are answered by one warm process (under 100 ms instead of 120-300), with the old cold path whenever the server is missing, unproven, slow or failing; "rust" puts the Rust client (rust/gorilla-hook) in front of it, only after a proof that every verdict equals the Python hook's
   harness: core
   entry: [python, -m, fieldkit.hookd.switch]
   path: ${FIELDKIT}/fieldkit/hookd/switch.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "on, off or status"}
+    - {name: action, flag: null, type: str, required: true, help: "on, off, status, rust (the Rust client, only after the proof passes) or proof (the proof alone)"}
     - {name: settings, flag: --settings, type: str, required: false, help: "Claude Code settings file (default ~/.claude/settings.json)"}
+    - {name: binary, flag: --binary, type: str, required: false, help: "the Rust client (default rust/gorilla-hook/target/release/gorilla-hook, built by fieldkit emerge run gorilla-hook)"}
   effects: [reads-files, writes-files]
   safety: reversible
   output: own
-  exits: {0: "done", 1: "no client file, nothing changed", 2: "bad usage"}
+  exits: {0: "done", 1: "no client file or no Rust binary, nothing changed", 2: "bad usage", 3: "the proof found a differing verdict, nothing changed"}
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-hookd-linux, windows: e2e-hookd-windows}
   notes: 'undo with: python -m fieldkit.hookd.switch off; the settings file before a change is kept beside it as settings.json.before-hookd'
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hookd.py", "${FIELDKIT}/tests/test_hook_rust_parity.py"]
 
 - id: economy
   title: Deterministic agent economy enforcer (policy, check, apply, strip, restore, guard)
@@ -8613,3 +8809,23 @@ tools:
   headline: "TIDY OK or TIDY N open, followed by NEXT"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
   e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
+- id: sessions-hidden
+  title: "Find hidden desktop sessions (running or waiting with no title, idle Remote Control, no transcript, orphaned) and print the lawful way to close each: the app's stop_session, a checked sitrep for the archive gate, archive_session; writes nothing into the app's records"
+  harness: core
+  entry: [python, -m, fieldkit, sessions, hidden]
+  path: ${FIELDKIT}/fieldkit/lifecycle/hidden.py
+  inputs:
+    - {name: days, flag: --days, type: str, required: false, help: "Remote Control sessions idle longer than this many days are hidden (default 7)"}
+    - {name: visible, flag: --visible, type: str, required: false, help: "JSON list of the ids the app shows (from list_sessions), to test absence from the sidebar"}
+    - {name: stop, flag: --stop, type: flag, required: false, help: "print the app action that interrupts each live hidden session (never signals a process Fieldkit did not start)"}
+    - {name: sitrep, flag: --sitrep, type: str, required: false, help: "write and record a checked report for this hidden session id"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "hidden sessions found", 3: "a sitrep failed its check", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-hidden-linux, windows: e2e-hidden-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hidden.py"]
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Owner 2026-12-06: an untitled Remote Control session was running and needs_input but not in the sidebar, and archive_session refused it (sitrep gate). Reads the app's session records, the claude CLI process list and the transcript tail only; never writes claude-code-sessions (hardlines.py)."

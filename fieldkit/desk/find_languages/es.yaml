@@ -1,0 +1,109 @@
+# `fieldkit find` in Español. The first phrase of a goal is what it is called on the screen.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: "Español"
+reviewed: false
+say:
+  nothere: "Esto no funciona en este ordenador. Está hecho para: {found}. No se ha iniciado nada."
+  wnone: "No he encontrado una tarjeta Wi-Fi en este ordenador."
+  woff: "El Wi-Fi está apagado. Enciéndelo."
+  wnot: "El Wi-Fi está encendido, pero no está conectado a ninguna red."
+  wconn: "El Wi-Fi está conectado a: {found}"
+  wgood: "La señal es buena: {found}%."
+  wweak: "La señal es débil: {found}%. Acércate al router."
+  wnet: "Internet responde."
+  wnonet: "Internet no responde. Apaga el router, espera un minuto y enciéndelo."
+  wsafe: "No se ha cambiado nada. No se ha leído ninguna contraseña."
+  nosteps: "Todavía no hay pasos escritos para esto. No se ha iniciado nada."
+  technical: "Para alguien que sabe de ordenadores:"
+  title: "Busca con Fieldkit"
+  ask: "¿Qué quieres hacer?"
+  example: "Puedes escribir, por ejemplo: mi ordenador se calienta demasiado"
+  see: "Ver qué puedo hacer"
+  about: "¿De qué se trata?"
+  more: "Más"
+  back: "Atrás"
+  leave: "Salir"
+  prompt: "Escribe lo que quieres o elige un número:"
+  heading: "Para «{typed}»:"
+  corrected: "Para «{typed}» he buscado «{found}»:"
+  nothing: "No he encontrado nada parecido a «{typed}». Prueba con otras palabras o pulsa Intro para ver lo que hay."
+  wrong: "Ese número no está en la pantalla."
+  start: "Hacerlo ahora"
+  file: "¿Qué archivo? Escribe dónde está o arrástralo a esta ventana. Enter: volver."
+  folder: "¿Qué carpeta? Escribe dónde está o arrástrala a esta ventana. Enter: tu carpeta."
+  words: "¿Qué palabras? Enter: volver."
+  address: "¿Qué dirección web? Enter: volver."
+  gone: "No lo encuentro. Mira otra vez el nombre."
+  wait: "Un momento..."
+  would: "Esto es lo que pasaría. Todavía no ha cambiado nada."
+  yesword: "sí"
+  sure: "Para hacerlo, escribe: {typed}. Pulsa Enter para no cambiar nada."
+  kept: "No se ha cambiado nada."
+  done: "Listo."
+  failed: "No ha funcionado."
+  heat: "El procesador está a {found} grados."
+  cool: "Es normal."
+  hot: "Está caliente. Cierra los programas grandes y mira que el aire pueda entrar y salir."
+  busy: "Estos programas son los que más usan ahora. El último número es la memoria:"
+  bin: "Esto iría a la papelera. Desde allí lo puedes recuperar:"
+  read: "Leer cómo se usa"
+  closed: "La explicación no se ha abierto aquí. Escribe:"
+  language: "Idioma"
+  maybe: "Para «{typed}», ¿querías decir «{found}»?"
+  none: "No he encontrado nada parecido. Prueba con otras palabras o escribe: fieldkit find"
+  type: "Escribe:"
+  needs: "Necesita:"
+  add: "Puedes añadir:"
+  value: "un valor"
+  reads: "Solo lee."
+  changes: "Puede cambiar cosas en este ordenador."
+  english: "Las explicaciones de abajo están en inglés."
+menu: {can: "Buscar qué puedo hacer", first: "Escribe lo que quieres, o 1. Enter: salir.", names: "Ver los nombres cortos de las órdenes", pick: "Escribe lo que quieres o elige un número. Enter: salir."}
+topics:
+  "Files and documents": "Archivos y documentos"
+  "My computer": "Mi ordenador"
+  "Search the web": "Buscar en internet"
+  "Pictures, sound and video": "Imágenes, sonido y vídeo"
+  "AI models on this computer": "Modelos de IA en este ordenador"
+  "Build, fix and publish software": "Crear, arreglar y publicar programas"
+  "What is going on": "Qué está pasando"
+goals:
+  thermal-monitor: ["mi ordenador se calienta demasiado", "mi computadora está muy caliente", "el ventilador hace ruido", "temperatura del procesador", "mi ordenador está demasiado caliente", "el portátil quema", "se sobrecalienta", "el portátil se calienta", "caliente calienta arde quema ardiendo ordenador computadora portátil pc"]
+  lmstudio-log: ["por qué va lento mi modelo local", "el modelo local es lento"]
+  models-bench: ["probar un modelo local", "comparar modelos en mi ordenador"]
+  models-preset: ["perfil de LM Studio", "ajustes de LM Studio"]
+  models-menu: ["elegir un modelo de IA", "qué modelo usar"]
+  models-tune: ["hacer que un modelo local arranque más rápido", "mejores ajustes para un modelo local"]
+  gorilla-size: ["qué ocupa espacio en mi disco", "el disco está lleno", "limpiar el disco", "carpetas más grandes", "no me queda espacio en el disco", "no tengo espacio", "el disco duro está lleno", "lleno espacio sitio"]
+  gorilla-size-dupes: ["encontrar archivos duplicados", "el mismo archivo dos veces"]
+  gorilla-size-find: ["buscar un archivo en mi ordenador", "buscar texto en archivos", "no encuentro un archivo", "he perdido un archivo", "dónde está mi documento", "dónde puse mi archivo", "busco encuentro perdido foto documento archivo guardado"]
+  gorilla-size-recycle: ["borrar un archivo", "eliminar archivos", "mover archivos a la papelera"]
+  gorilla-size-free: ["cuánto espacio libre me queda", "espacio libre en el disco"]
+  office-deliver: ["enviar un documento de Word con seguridad", "revisar un documento antes de enviarlo"]
+  office-read: ["leer un PDF", "abrir un documento como texto"]
+  office-convert: ["convertir un documento", "pasar PDF a texto"]
+  fieldkit-backup: ["hacer una copia de seguridad", "respaldo"]
+  hog: ["mi ordenador va lento", "mi computadora está lenta", "qué usa la memoria", "mi portátil va muy lento", "el ordenador se queda bloqueado", "el ordenador está lentísimo", "lento lenta tarda bloqueado despacio ordenador computadora portátil pc"]
+  power-investigate: ["por qué se apagó mi ordenador", "la computadora se reinició sola"]
+  wifi-doctor: ["mi internet va lento", "el wifi se corta", "no funciona el wifi", "no tengo internet", "el internet no funciona", "el wifi se desconecta", "wifi internet conexión cae desconecta"]
+  laptop-sound: ["el sonido está muy bajo", "no hay sonido", "no se oye nada", "no oigo nada", "el sonido no funciona", "no tiene sonido", "sonido altavoces oye suena suenan mudo ordenador computadora portátil pc"]
+  update-check: ["qué hay que actualizar", "programas antiguos"]
+  web-search: ["buscar en internet"]
+  web-fetch: ["leer una página web", "guardar el texto de una página"]
+  web-more: ["leer el resto de una página web", "siguiente parte de la página"]
+  web-download: ["descargar un archivo de internet", "guardar un archivo desde una dirección web"]
+  web-browsers: ["qué navegadores tengo"]
+  image-ocr: ["leer el texto de una imagen", "texto de una captura de pantalla"]
+  videokit: ["editar un vídeo del móvil", "cortar un vídeo"]
+  fieldkit-icons: ["los iconos se ven borrosos"]
+  triage: ["por qué falló la compilación", "error al compilar"]
+  ship: ["trabajar con GitHub", "subir mi trabajo a GitHub"]
+  privacy-scan: ["buscar contraseñas antes de publicar", "hay algo personal aquí"]
+  release-verify: ["comprobar una versión publicada"]
+  sitrep: ["dónde estamos y qué falta", "informe de estado"]
+  sync: ["sincronizar mis ordenadores", "mis ordenadores están al día"]
+  peers-list: ["qué sesiones de IA están abiertas"]
+  orchestrate-load: ["cuánto trabajan mis ordenadores ahora"]
+# Words that say nothing about the job, written without accents.
+little: >-
+  ahora al algo ayuda como con cual cuando del demasiado donde el en era es esta este esto estoy hacer hay hola hoy las le lo los mas me mis muy necesito no para pero por porque puedo que quiero se ser si sin su sus tan tanto te tengo tu una uno y ya yo

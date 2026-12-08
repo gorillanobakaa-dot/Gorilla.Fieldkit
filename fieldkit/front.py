@@ -183,6 +183,28 @@ def say_first(args):
         return
 
 
+def first(listing):
+    """`fk` alone, for a person: the search first and nothing else on the screen; the short names are one number away.
+    -> an exit code, or None for a pipe, an agent or a computer without the search program (they get the list)."""
+    from .desk import finder, findstart
+    if not findstart.person() or finder.find_binary() is None:
+        return None
+    code = re.split("[-_.]", finder.language())[0].lower()
+    say = {"ask": "What do you want to do?", "can": "Find what I can do", "names": "Show the short command names",
+           "pick": "Write what you want, or choose a number. Enter: leave."}
+    spoken = finder.findlist.languages().get(code) or {}
+    say.update(spoken.get("menu") or {})
+    say["ask"] = (spoken.get("say") or {}).get("ask") or say["ask"]
+    try:
+        typed = input(f"{say['ask']}\n\n1. {say['can']}\n2. {say['names']}\n\n{say['pick']} ").strip()
+    except (EOFError, KeyboardInterrupt):
+        return 0
+    if typed == "2":
+        listing()
+        return 0
+    return finder.main([] if typed == "1" else ["--", *typed.split()]) if typed not in ("", "0") else 0
+
+
 def main(argv, aliases):
     """`fk what ...` and `fk primer`; -> exit code."""
     if argv[:1] == ["primer"]:
@@ -191,5 +213,8 @@ def main(argv, aliases):
     if len(argv) < 2:
         print("fk what: say what you want, e.g.  fk what send my branch to github")
         return 2
+    from .desk import finder
+    if finder.find_binary():                     # the one search; the ranking above answers where it is not built
+        return finder.main(["--", *argv[1:]])
     print("\n".join(what(shlex.join(argv[1:]), aliases)))
     return 0

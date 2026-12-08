@@ -1,0 +1,109 @@
+# `fieldkit find` in Català. The first phrase of a goal is what it is called on the screen.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: "Català"
+reviewed: false
+say:
+  nothere: "Això no funciona en aquest ordinador. Està fet per a: {found}. No s'ha engegat res."
+  wnone: "No he trobat cap targeta Wi-Fi en aquest ordinador."
+  woff: "El Wi-Fi està apagat. Engega'l."
+  wnot: "El Wi-Fi està engegat, però no està connectat a cap xarxa."
+  wconn: "El Wi-Fi està connectat a: {found}"
+  wgood: "El senyal és bo: {found}%."
+  wweak: "El senyal és feble: {found}%. Acosta't al router."
+  wnet: "Internet respon."
+  wnonet: "Internet no respon. Apaga el router, espera un minut i engega'l."
+  wsafe: "No s'ha canviat res. No s'ha llegit cap contrasenya."
+  nosteps: "Encara no hi ha passos escrits per a això. No s'ha engegat res."
+  technical: "Per a algú que entén d'ordinadors:"
+  title: "Cerca amb Fieldkit"
+  ask: "Què vols fer?"
+  example: "Pots escriure, per exemple: el meu ordinador s’escalfa massa"
+  see: "Mostra què puc fer"
+  about: "De què es tracta?"
+  more: "Més"
+  back: "Enrere"
+  leave: "Surt"
+  prompt: "Escriu què vols o tria un número:"
+  heading: "Per a «{typed}»:"
+  corrected: "Per a «{typed}» he cercat «{found}»:"
+  nothing: "No he trobat res semblant a «{typed}». Prova amb altres paraules o prem Retorn per veure què hi ha."
+  wrong: "Aquest número no és a la pantalla."
+  start: "Fes-ho ara"
+  file: "Quin fitxer? Escriu on és o arrossega’l a aquesta finestra. Retorn: enrere."
+  folder: "Quina carpeta? Escriu on és o arrossega-la a aquesta finestra. Retorn: la teva carpeta."
+  words: "Quines paraules? Retorn: enrere."
+  address: "Quina adreça web? Retorn: enrere."
+  gone: "No ho trobo. Torna a mirar el nom."
+  wait: "Un moment..."
+  would: "Això és el que passaria. Encara no ha canviat res."
+  yesword: "sí"
+  sure: "Per fer-ho, escriu: {typed}. Prem Retorn per no canviar res."
+  kept: "No s’ha canviat res."
+  done: "Fet."
+  failed: "No ha funcionat."
+  heat: "El processador és a {found} graus."
+  cool: "És normal."
+  hot: "És calent. Tanca els programes grans i mira que l’aire pugui entrar i sortir."
+  busy: "Aquests programes són els que més fan servir ara. L’últim número és la memòria:"
+  bin: "Això aniria a la paperera. Des d’allà ho pots recuperar:"
+  read: "Llegeix com es fa servir"
+  closed: "L’explicació no s’ha obert aquí. Escriu:"
+  language: "Idioma"
+  maybe: "Per a «{typed}», volies dir «{found}»?"
+  none: "No he trobat res semblant. Prova amb altres paraules o escriu: fieldkit find"
+  type: "Escriu:"
+  needs: "Necessita:"
+  add: "Hi pots afegir:"
+  value: "un valor"
+  reads: "Només llegeix."
+  changes: "Pot canviar coses en aquest ordinador."
+  english: "Les explicacions de sota són en anglès."
+menu: {can: "Troba què puc fer", first: "Escriu què vols, o 1. Retorn: surt.", names: "Mostra els noms curts de les ordres", pick: "Escriu què vols o tria un número. Retorn: surt."}
+topics:
+  "Files and documents": "Fitxers i documents"
+  "My computer": "El meu ordinador"
+  "Search the web": "Cerca a internet"
+  "Pictures, sound and video": "Imatges, so i vídeo"
+  "AI models on this computer": "Models d’IA en aquest ordinador"
+  "Build, fix and publish software": "Crear, arreglar i publicar programes"
+  "What is going on": "Què està passant"
+goals:
+  thermal-monitor: ["el meu ordinador s’escalfa massa", "el portàtil crema", "el ventilador fa soroll", "temperatura del processador", "l’ordinador està massa calent", "el portàtil està calent", "se sobreescalfa", "el portàtil s’escalfa", "calent escalfa crema bull ordinador portàtil pc"]
+  lmstudio-log: ["per què va lent el meu model local", "el model local és lent"]
+  models-bench: ["provar un model local", "comparar models al meu ordinador"]
+  models-preset: ["perfil de LM Studio", "configuració de LM Studio"]
+  models-menu: ["triar un model d’IA", "quin model fer servir"]
+  models-tune: ["fer que un model local arrenqui més de pressa", "millor configuració per a un model local"]
+  gorilla-size: ["què ocupa espai al disc", "el disc és ple", "netejar el disc", "carpetes més grosses", "no em queda espai al disc", "no tinc espai", "el disc dur està ple", "ple espai lloc"]
+  gorilla-size-dupes: ["trobar fitxers duplicats", "el mateix fitxer dues vegades"]
+  gorilla-size-find: ["cercar un fitxer a l’ordinador", "buscar un fitxer", "cercar text en fitxers", "no trobo un fitxer", "he perdut un fitxer", "on és el meu document", "on he posat el fitxer", "busco trobo perdut foto imatge document fitxer desat"]
+  gorilla-size-recycle: ["esborrar un fitxer", "eliminar un fitxer", "moure fitxers a la paperera"]
+  gorilla-size-free: ["quant espai lliure em queda", "espai lliure al disc"]
+  office-deliver: ["enviar un document de Word amb seguretat", "revisar un document abans d’enviar-lo"]
+  office-read: ["llegir un PDF", "obrir un document com a text"]
+  office-convert: ["convertir un document", "de PDF a text"]
+  fieldkit-backup: ["fer una còpia de seguretat"]
+  hog: ["el meu ordinador va lent", "què fa servir la memòria", "el portàtil va molt lent", "l’ordinador es queda bloquejat", "l’ordinador és molt lent", "lent lenta a poc a poc bloquejat triga ordinador portàtil pc"]
+  power-investigate: ["per què s’ha apagat l’ordinador", "l’ordinador s’ha reiniciat sol"]
+  wifi-doctor: ["el meu internet va lent", "el wifi es talla", "el wifi no funciona", "no tinc internet", "internet no funciona", "el wifi es desconnecta", "wifi internet connexió cau desconnecta"]
+  laptop-sound: ["el so és massa baix", "no hi ha so", "no se sent res", "no sento res", "el so no funciona", "el portàtil no té so", "so àudio altaveus sent sonen mut ordinador portàtil pc"]
+  update-check: ["què cal actualitzar", "programes antics"]
+  web-search: ["cercar a internet", "buscar a internet"]
+  web-fetch: ["llegir una pàgina web", "desar el text d’una pàgina"]
+  web-more: ["llegir la resta d’una pàgina web", "següent part de la pàgina"]
+  web-download: ["descarregar un fitxer d’internet", "desar un fitxer des d’una adreça web"]
+  web-browsers: ["quins navegadors tinc"]
+  image-ocr: ["llegir el text d’una imatge", "text d’una captura de pantalla"]
+  videokit: ["editar un vídeo del mòbil", "tallar un vídeo"]
+  fieldkit-icons: ["les icones es veuen borroses"]
+  triage: ["per què ha fallat la compilació", "error en compilar"]
+  ship: ["treballar amb GitHub", "enviar la meva feina a GitHub"]
+  privacy-scan: ["buscar contrasenyes abans de publicar", "hi ha res personal aquí"]
+  release-verify: ["comprovar una versió publicada"]
+  sitrep: ["on som i què falta", "informe d’estat"]
+  sync: ["sincronitzar els meus ordinadors", "els meus ordinadors estan al dia"]
+  peers-list: ["quines sessions d’IA hi ha obertes"]
+  orchestrate-load: ["com d’ocupats estan els meus ordinadors"]
+# Words that say nothing about the job, written without accents.
+little: >-
+  ajuda al als amb aquest aquesta aquests ara avui com d del dels el els em en era es esta fer gracies ha hi ho i jo l les li massa mes meu meva molt necessito no o per pero perque pots puc quan que qui s se sense si soc son sota tant teva tinc tu una vull

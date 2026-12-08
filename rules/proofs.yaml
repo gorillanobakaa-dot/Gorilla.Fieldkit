@@ -169,6 +169,29 @@ TESTS ONCE:
       full-suite skips by tree key only'
   - demand: one at a time (guard slot)
     why: the guard slot lives in fieldkit guard (admission); not mutated here
+MANY COMMANDS:
+  proofs:
+  - demand: a hand-typed loop that starts a program per file is refused, with the fieldkit many line to copy
+    test: tests/test_loops.py::test_loop_is_refused_with_the_line_to_copy
+    mutate:
+    - fieldkit/autopilot/toolrouter.py
+    - '            or loops.refusal(cmd))'
+    - '            or None)'
+  - demand: OpenCode and Kiro get the same refusal
+    test: tests/test_loops.py::test_the_other_agents_get_the_same_refusal
+    mutate:
+    - fieldkit/autopilot/shell_hook.py
+    - '"process-per-file-loop"}'
+    - '}'
+  - demand: new Fieldkit code that starts a program per item of a loop is found
+    test: tests/test_loop_gate.py::test_a_program_per_item_is_found
+    mutate:
+    - fieldkit/loop_gate.py
+    - 'names & _names(node.args[0])'
+    - 'False'
+  gaps:
+  - demand: a loop inside a script file that an agent wrote
+    why: the hook sees the command that starts the script, not its text; hog names the process while it runs
 TWO STRIKES:
   proofs:
   - demand: a branch that fails CI twice is PARKED (inbox note written)
@@ -278,13 +301,19 @@ SHORT SESSIONS:
     test: tests/test_rotate.py::test_stop_refuses_new_work_past_rotate
     mutate:
     - fieldkit/tokens/rotate_stop.py
-    - 'if level != "ROTATE" or _handover_call(tool, ti):'
+    - 'if m["level"] != "ROTATE" or _handover_call(tool, ti) or m.get("how") in ("in-place", "advise"):'
     - 'if True:'
   gaps:
   - demand: one job per session
     why: 'not deterministic; buildable: a rotate hook counting distinct plan items per session'
 SUB-AGENTS:
   proofs:
+  - demand: Economy allows only a capped read/search sub-agent on the cheapest model
+    test: tests/test_session_mode.py::test_economy_allows_a_capped_haiku_explore
+    mutate:
+    - fieldkit/lifecycle/sessionmode.py
+    - 'if used < ECONOMY_SEARCHES:'
+    - 'if True:'
   - demand: an Agent call is refused in Economy (cap 0) and past the cap of Time-Sensitive
     test: tests/test_session_mode.py::test_economy_refuses_agent
     mutate:
@@ -549,7 +578,7 @@ ROTATE:
     test: tests/test_rotate.py::test_stop_refuses_new_work_past_rotate
     mutate:
     - fieldkit/tokens/rotate_stop.py
-    - 'if level != "ROTATE" or _handover_call(tool, ti):'
+    - 'if m["level"] != "ROTATE" or _handover_call(tool, ti) or m.get("how") in ("in-place", "advise"):'
     - 'if True:'
   gaps:
   - demand: run `fieldkit rotate check` at the start of each task and after each commit (Codex/Gemini, no hook)

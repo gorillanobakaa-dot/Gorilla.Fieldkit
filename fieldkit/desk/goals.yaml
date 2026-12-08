@@ -1,0 +1,181 @@
+# What a person says when they need a tool, in their own words. `fieldkit find` searches these with the tool's name.
+# Add a phrase when somebody searched for something Fieldkit has and did not find it. English and Romanian;
+# the other languages, and the Romanian screens, are in find_languages/.
+# The first phrase is also what the tool is called on the screen. A key is a tool id, or "command:WORDS" for a command without a card.
+goals:
+  thermal-monitor: [my computer gets too hot, keep my laptop cool, cpu temperature, the fan is loud, calculatorul se incinge, laptopul e fierbinte, calculatorul e prea cald, laptopul e prea cald, my computer is too hot, my laptop is burning, overheating, my laptop gets hot, hot heats burning warm overheats computer laptop pc notebook]
+  lmstudio-log: [why is my local model slow, lm studio log, modelul local merge greu]
+  models-bench: [test a local model, benchmark a model on my computer, best settings for a local model, testez un model local]
+  models-preset: [lm studio preset, lm studio profile, all lm studio settings, profil lm studio]
+  many: [run many commands at once, run one command on many files, run commands in parallel, rulează mai multe comenzi deodată, ruleaza mai multe comenzi deodata, rulez o comanda pe multe fisiere, many commands together one window parallel]
+  models-menu: [choose an llm, which llm or ai model to use, ce model sa folosesc]
+  gorilla-size: [what takes up space on my disk, disk is full, biggest folders, clean my disk, ce ocupa loc pe disc, curat discul, cat spatiu mai am pe disc, I have no space left, no room on my disk, my hard drive is full, full space room storage]
+  gorilla-size-dupes: [find duplicate files, find duplicates, same file twice, fisiere duplicate]
+  gorilla-size-find: [find a file on my computer, search text in files, caut un fisier, I lost a file, I cannot find my file, where is my document, where did I put my file, find lost search photo picture document file saved]
+  gorilla-size-recycle: [delete a file, move files to the trash, delete safely, put in the recycle bin, sterg un fisier]
+  office-deliver: [make a word file safe to send, check a document before sending it, trimit un document word]
+  hog: [my computer is slow, what makes it slow, make my computer faster, what uses my memory, calculatorul merge greu, my laptop is very slow, my computer is stuck, everything takes forever, my pc is slow, slow sluggish lags freezes stuck forever computer laptop pc notebook]
+  wifi-doctor: [my internet is slow, network is very slow, my network is slow, reteaua merge greu, retea lenta, wifi keeps dropping, wifi merge prost, the wifi does not work, no internet, I cannot get online, the wifi keeps disconnecting, my wifi is broken, wifi internet connection drops disconnects offline]
+  image-ocr: [read the text in a picture, text from a screenshot, text din poza]
+  privacy-scan: [check for passwords before publishing, is anything personal in here, scan a repository for secrets]
+  gorilla-audit: [what is unfinished in this project, audit this folder, audit this project, what did I forget to finish, is my work saved and published, ce a ramas neterminat in proiect, verifica dosarul proiectului]
+  sitrep: [where are we and what is left, status report, where are we, what happened, unde am ramas]
+  ship: [work with github, put my work on github, lucrez cu github]
+  "command:ship push": [send my branch to github, push my work, trimit pe github]
+  "command:ship ci-wait": [wait for the checks, are the tests green]
+  "command:ship prune": [delete old branches on github]
+  web-search: [search the internet, look something up online, caut pe internet]
+  web-fetch: [read a web page, save the text of a page, citesc o pagina web]
+  web-more: [read the rest of a web page, next page cursor gorilla-web, citesc continuarea paginii web]
+  web-download: [download a file from a url, save a file from the web with sha256, descarc un fisier de pe internet]
+  power-investigate: [why did my computer shut down, computer restarted by itself, calculatorul s-a inchis singur]
+  laptop-sound: [the sound is too low, no sound, sunetul e prea incet, I cannot hear anything, the sound does not work, the speakers are silent, there is no sound, sound audio speakers hear silent mute computer laptop pc notebook]
+  fieldkit-backup: [make a backup, copie de siguranta]
+  office-read: [read a pdf, open a word file as text, citesc un pdf]
+  office-convert: [convert a document, pdf to text, transform un document]
+  videokit: [edit a phone video, cut a video, editez un film]
+  "command:tools list": [tool list, list of tools, every tool, lista de unelte]
+  sync: [are my computers up to date, sincronizez calculatoarele]
+
+  gorilla-size-free: [how much free space is left, free disk space, how much storage do I have left, disk space left, cat spatiu liber mai am, spatiu liber pe disc]
+  update-check: [what needs an update, old programs, check for updates, outdated software, ce programe trebuie actualizate, programe vechi]
+  web-browsers: [which browsers do I have, list installed browsers, what web browsers are installed, ce browsere am instalate]
+  fieldkit-icons: [my icons are blurry, fix blurry icons, blurry desktop icons, sharp icons, iconite neclare, repar iconitele]
+  models-tune: [start a local model faster, tune a local model, optimize local llm settings, setari bune pentru model local, optimizez modelul local]
+  triage: [why did my build fail, what does this build error mean, explain build failure, de ce a esuat buildul, eroare la compilare]
+  release-verify: [check a published release, verify github release files, verifica o versiune publicata]
+  peers-list: [which ai sessions are running, active ai sessions, open agent sessions, ce sesiuni ai ruleaza]
+  orchestrate-load: [how busy are my computers, check computer load, cpu load across laptops, cat de incarcate sunt calculatoarele]
+
+  # Other everyday jobs (2026-12-07).
+  voice-say: [read text aloud, speak a sentence, make the computer talk, citeste cu voce tare, vorbeste, read aloud speak talk voice out loud]
+  voice-install: [install a nicer voice, natural speaking voice, instaleaza o voce mai buna, voice robot robotic speech sounds speaking]
+  network-connect: [connect to wifi, turn wifi on, reconnect to my network, conectare la wifi, connect reconnect join wifi network]
+  wifi-scan: [show wifi networks nearby, list the networks around me, retele wifi din jur, wireless networks near nearby around]
+  wifi-channels: [best wifi channel, my wifi channel is crowded, canal wifi liber, channel crowded neighbours interference]
+  wifi-card: [what wifi card do I have, my wireless adapter, ce placa wifi am, card adapter chip wireless inside]
+  watchdog: [warn me when the internet goes down, alert if I lose connection, anunta cand pica netul, alert warn notify drops lost offline]
+  net-route: [which connection am I using, cable or wifi, ce conexiune folosesc, cable ethernet wireless online through]
+  win11-onedrive: [stop onedrive, turn off onedrive, opresc onedrive, onedrive disable remove block]
+  win11-copilot: [turn off copilot, disable copilot, opresc copilot, copilot remove switch off]
+  win11-recommendations: [remove ads from the start menu, stop windows tips and ads, reclame in meniul start, ads adverts advertising suggestions start menu]
+  win11-visual-effects: [turn off animations, stop transparency effects, opresc animatiile, animations animated effects transparent moving]
+  win11-app-debloat: [remove preinstalled apps, uninstall bloatware, sterg aplicatiile preinstalate, bloatware junk useless apps preinstalled came with]
+  win11-update-deferral: [delay windows updates, postpone the big update, aman actualizarea windows, update upgrade delay later postpone not yet]
+  win11-xbox-services: [turn off xbox services, I do not use xbox, opresc serviciile xbox, xbox games gaming disable]
+  take-ownership: [access denied on a folder, I cannot open a file because of permission, acces refuzat la dosar, permission denied allowed owner locked folder]
+  trashmenu: [empty the trash from the right click menu, add empty recycle bin to menu, golesc cosul de gunoi, empty bin trash right click menu]
+  wintrace: [has someone broken into my computer, am I hacked, cineva mi-a spart calculatorul, hacked hacker intruder broke into virus]
+  telemetry: [stop programs tracking me, find spying code, urmarire si spionaj, spy spying tracking tracks watching privacy]
+  office-scrub: [remove my name from a document, delete hidden details before sharing, sterg numele din document, name author hidden metadata remove]
+  office-check: [is my document damaged, check an office file opens, document stricat, broken damaged corrupt spreadsheet word excel file]
+  photokit: [sort my photos, organise pictures, aranjez pozele, photos pictures holiday album sort organise compare]
+  thermal-profile: [quieter cooling, change the cooling mode, racire mai silentioasa, quiet quieter cooling noise mode]
+  speaker-loudness-fix: [make the speakers louder, laptop volume too weak, difuzoare mai tari, louder loudness volume speakers boost]
+  capture-clean: [clean AI app profiles and history, clear claude kiro codex antigravity cache, clean slate AI scratch and sessions, curat profilul si istoricul aplicatiilor AI, sterg cache si sesiuni vechi claude codex kiro antigravity, clean profile history cache sessions claude kiro codex antigravity copilot gemini qwen opencode bob]
+
+# What it does, in one or two short sentences without technical words. A person reads this before anything else.
+does:
+  hog: "Shows what slows this computer down: programs that use too much memory, processor or disk."
+  thermal-monitor: "Shows how hot the computer is and how fast the fan turns."
+  power-investigate: "Looks for the reason the computer turned off or restarted by itself."
+  wifi-doctor: "Checks the Wi-Fi connection and says what is wrong with it."
+  gorilla-audit: "Looks at a project folder and says what is unfinished or not saved elsewhere. It changes nothing in the project."
+  laptop-sound: "Checks the sound of the laptop and helps when it is too low."
+  gorilla-size-free: "Shows how much free space each disk has."
+  update-check: "Shows which programs here are older than the newest version, and how to update them."
+  gorilla-size-find: "Finds files by their name or by the text inside them."
+  gorilla-size: "Shows which folders and files take up the most space."
+  gorilla-size-recycle: "Moves files to the recycle bin. You can bring them back from there."
+  gorilla-size-dupes: "Finds files that are exactly the same, so that you can keep only one."
+  office-read: "Shows the text of a PDF or an office document."
+  office-convert: "Turns a document into another kind of file, for example a PDF into text."
+  office-deliver: "Checks a document before you send it, so that nothing private is left inside."
+  fieldkit-backup: "Makes a backup of the Fieldkit folder and checks that it is complete. It does not copy your other files."
+  web-search: "Searches the internet and shows a short list of pages."
+  web-fetch: "Shows the text of a web page, without the rest of the page."
+  web-more: "Shows the next part of a long web page saved by Gorilla.Web."
+  web-download: "Downloads a file from a web address and checks its SHA-256."
+  web-browsers: "Lists the web browsers on this computer and their versions."
+  image-ocr: "Reads the words in a picture and gives them to you as text."
+  videokit: "Cuts and repairs videos made with a phone."
+  fieldkit-icons: "Repairs icons that look blurry or old, and makes sharp ones."
+  models-menu: "Shows the AI models you can use and helps you choose one."
+  lmstudio-log: "Shows what LM Studio did and where a local model loses time."
+  models-bench: "Tests how fast and how good a local AI model is on this computer."
+  models-preset: "Makes and checks settings for LM Studio."
+  models-tune: "Chooses good settings for a local AI model on this computer, and says why."
+  triage: "Reads the messages of a failed build and says what went wrong."
+  ship: "Sends your work to GitHub step by step, with checks before each step."
+  privacy-scan: "Looks for passwords and personal details in your files before you publish them."
+  release-verify: "Downloads a version published on GitHub and checks that its files are right."
+  sitrep: "Checks a short status report: what was done, what is going on, what is left."
+  sync: "Compares your computers with GitHub and says which one is behind."
+  peers-list: "Lists the AI sessions open on this computer that can take a message."
+  orchestrate-load: "Shows how busy each of your computers is."
+
+# The shelves of "See things I can do" in `fieldkit find`: a plain label, then the tools on it, most useful first.
+topics:
+  Files and documents: [gorilla-size-find, gorilla-size, gorilla-size-recycle, gorilla-size-dupes, office-read,
+    office-convert, office-deliver, fieldkit-backup]
+  My computer: [hog, thermal-monitor, power-investigate, wifi-doctor, laptop-sound, gorilla-size-free, update-check]
+  Search the web: [web-search, web-fetch, web-more, web-download, web-browsers]
+  Pictures, sound and video: [image-ocr, videokit, fieldkit-icons]
+  AI models on this computer: [models-menu, lmstudio-log, models-bench, models-preset, models-tune]
+  Build, fix and publish software: [triage, ship, privacy-scan, release-verify]
+  What is going on: [sitrep, sync, peers-list, orchestrate-load]
+
+# One broad word opens its shelf instead of a guess ("LLM": which of these?). In every language, written as people write it.
+broad:
+  Files and documents: file files document documents pdf folder fisier fisiere fișier fișiere folderul dosar archivo archivos documento documentos ficheiro ficheiros fichier fichiers dossier cartella fitxer fitxers carpeta Datei Dateien Dokument Ordner файл файлы документ папка
+  My computer: computer laptop pc notebook calculator calculatorul laptopul ordenador computadora portatil computador ordinateur portatile ordinador Rechner компьютер ноутбук пк
+  Search the web: web online browser
+  AI models on this computer: llm llms ai model models slm modele modelo modelos modèle modèles modello modelli KI Modell Modelle ии модель модели
+  Build, fix and publish software: github build compile
+
+# What "Do it now" does on the screen of a result (fieldkit/desk/findstart.py). Only what is here can be started there.
+#   ask: one question per input (file, folder, words, address). inputs: always given.
+#   answer: a plain sentence made in findstart.py instead of the tool's own text.
+#   would: the one sentence that says what a change does, instead of the tool's own preview.
+#   looks: true = with these inputs the tool only reads, although its card can also change things.
+# A tool that changes something needs a preview on its card: it is shown, and a person has to write yes.
+start:
+  thermal-monitor: {answer: heat}
+  hog: {answer: busy}
+  gorilla-size-free: {}
+  gorilla-size: {ask: {paths: folder}}
+  gorilla-size-find: {ask: {name: words}, inputs: {paths: home}}
+  gorilla-size-dupes: {ask: {paths: folder}}
+  gorilla-size-recycle: {ask: {paths: file}, would: bin}
+  office-read: {ask: {file: file}}
+  office-deliver: {ask: {file: file}}
+  image-ocr: {ask: {paths: file}}
+  # On Windows the tool does not run: Fieldkit answers with its own plain check (findstart.wifi).
+  wifi-doctor: {windows: wifi}
+  laptop-sound: {inputs: {action: diagnose}, looks: true}
+  power-investigate: {looks: true}
+  update-check: {}
+  web-search: {ask: {query: words}}
+  web-fetch: {ask: {url: address}}
+  web-browsers: {}
+  lmstudio-log: {}
+  models-menu: {looks: true}
+  triage: {ask: {log: file}}
+  privacy-scan: {ask: {paths: folder}}
+  gorilla-audit: {ask: {command: folder}, entry: [-m, fieldkit, audit, audit], looks: true}
+  peers-list: {}
+  orchestrate-load: {}
+  wifi-channels: {}
+  office-check: {ask: {file: file}}
+  office-convert: {ask: {file: file}}
+  office-scrub: {ask: {file: file}}
+  capture-clean: {}
+  sync: {looks: true}
+  telemetry: {inputs: {action: scan}, ask: {path: folder}, looks: true}
+  models-preset: {inputs: {action: list}, looks: true}
+  sitrep: {inputs: {action: check}}
+  thermal-profile: {looks: true}
+  wifi-scan: {}
+  wifi-card: {}
+  net-route: {}
+  voice-say: {ask: {text: words}}

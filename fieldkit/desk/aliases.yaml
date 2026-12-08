@@ -16,6 +16,9 @@ aliases:
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
   find:         {run: "size find", does: "find files, or lines in a file"}
+  ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}
+  model-test:   {run: "models bench", does: "measure a local model's settings on this computer"}
+  model-preset: {run: "models preset", does: "LM Studio presets: list, blank, check, make"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
@@ -24,6 +27,62 @@ aliases:
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   sitrep:       {run: "sitrep", does: "the status report"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
+
+  # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
+  slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
+  slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
+  lesson-start: {run: "capture start --project {project} --lesson {why}", does: "start recording a lesson after the slate is clean"}
+  lesson-stop:  {run: "capture off --distill", does: "stop the lesson and distill what was recorded"}
+  lesson-state: {run: "capture state", does: "is a lesson recording, for which lesson, until when"}
+
+  # AI profile cleaners (unified with clean slate; 10 apps)
+  claude:               {run: "capture clean claude", does: "preview, list targets, or clean slate Claude Code and Claude Desktop"}
+  claude-code:          {run: "capture clean claude", does: "preview, list targets, or clean slate Claude Code and Claude Desktop"}
+  claude-desktop:       {run: "capture clean claude", does: "preview, list targets, or clean slate Claude Code and Claude Desktop"}
+  clean-claude:         {run: "capture clean claude clean slate", does: "preview and confirm sending eligible Claude data to Trash"}
+  claude-clean:         {run: "capture clean claude clean slate", does: "preview and confirm sending eligible Claude data to Trash"}
+  kiro:                 {run: "capture clean kiro", does: "preview, list targets, or clean slate Kiro CLI, IDE, and Crew"}
+  kiro-cli:             {run: "capture clean kiro", does: "preview, list targets, or clean slate Kiro CLI, IDE, and Crew"}
+  kiro-crew:            {run: "capture clean kiro", does: "preview, list targets, or clean slate Kiro CLI, IDE, and Crew"}
+  kirocrew:             {run: "capture clean kiro", does: "preview, list targets, or clean slate Kiro CLI, IDE, and Crew"}
+  clean-kiro:           {run: "capture clean kiro clean slate", does: "preview and confirm sending eligible Kiro data to Trash"}
+  kiro-clean:           {run: "capture clean kiro clean slate", does: "preview and confirm sending eligible Kiro data to Trash"}
+  gorilla-opencode:     {run: "capture clean gorilla-opencode", does: "preview, list targets, or clean slate Gorilla OpenCode"}
+  gorilla:              {run: "capture clean gorilla-opencode", does: "preview, list targets, or clean slate Gorilla OpenCode"}
+  gorilla.opencode:     {run: "capture clean gorilla-opencode", does: "preview, list targets, or clean slate Gorilla OpenCode"}
+  clean-gorilla-opencode: {run: "capture clean gorilla-opencode clean slate", does: "preview and confirm sending eligible Gorilla OpenCode data to Trash"}
+  gorilla-opencode-clean: {run: "capture clean gorilla-opencode clean slate", does: "preview and confirm sending eligible Gorilla OpenCode data to Trash"}
+  copilot:              {run: "capture clean copilot", does: "preview, list targets, or clean slate GitHub Copilot"}
+  github-copilot:       {run: "capture clean copilot", does: "preview, list targets, or clean slate GitHub Copilot"}
+  gh-copilot:           {run: "capture clean copilot", does: "preview, list targets, or clean slate GitHub Copilot"}
+  clean-copilot:        {run: "capture clean copilot clean slate", does: "preview and confirm sending eligible GitHub Copilot data to Trash"}
+  copilot-clean:        {run: "capture clean copilot clean slate", does: "preview and confirm sending eligible GitHub Copilot data to Trash"}
+  bob:                  {run: "capture clean bob", does: "preview, list targets, or clean slate IBM Bob CLI and IDE"}
+  ibm-bob:              {run: "capture clean bob", does: "preview, list targets, or clean slate IBM Bob CLI and IDE"}
+  bobide:               {run: "capture clean bob", does: "preview, list targets, or clean slate IBM Bob CLI and IDE"}
+  bob-ide:              {run: "capture clean bob", does: "preview, list targets, or clean slate IBM Bob CLI and IDE"}
+  clean-bob:            {run: "capture clean bob clean slate", does: "preview and confirm sending eligible IBM Bob data to Trash"}
+  bob-clean:            {run: "capture clean bob clean slate", does: "preview and confirm sending eligible IBM Bob data to Trash"}
+  qwen:                 {run: "capture clean qwen", does: "preview, list targets, or clean slate Qwen Code CLI and Desktop"}
+  qwen-code:            {run: "capture clean qwen", does: "preview, list targets, or clean slate Qwen Code CLI and Desktop"}
+  clean-qwen:           {run: "capture clean qwen clean slate", does: "preview and confirm sending eligible Qwen Code data to Trash"}
+  qwen-clean:           {run: "capture clean qwen clean slate", does: "preview and confirm sending eligible Qwen Code data to Trash"}
+  gemini:               {run: "capture clean gemini", does: "preview, list targets, or clean slate Gemini CLI"}
+  gemini-cli:           {run: "capture clean gemini", does: "preview, list targets, or clean slate Gemini CLI"}
+  clean-gemini:         {run: "capture clean gemini clean slate", does: "preview and confirm sending eligible Gemini CLI data to Trash"}
+  gemini-clean:         {run: "capture clean gemini clean slate", does: "preview and confirm sending eligible Gemini CLI data to Trash"}
+  opencode:             {run: "capture clean opencode", does: "preview, list targets, or clean slate upstream OpenCode"}
+  open-code:            {run: "capture clean opencode", does: "preview, list targets, or clean slate upstream OpenCode"}
+  clean-opencode:       {run: "capture clean opencode clean slate", does: "preview and confirm sending eligible OpenCode data to Trash"}
+  opencode-clean:       {run: "capture clean opencode clean slate", does: "preview and confirm sending eligible OpenCode data to Trash"}
+  clean-antigravity:    {run: "capture clean antigravity clean slate", does: "preview and confirm sending eligible Antigravity data to Trash"}
+  antigravity-clean:    {run: "capture clean antigravity clean slate", does: "preview and confirm sending eligible Antigravity data to Trash"}
+  agy-clean:            {run: "capture clean antigravity clean slate", does: "preview and confirm sending eligible Antigravity data to Trash"}
+  clean-agy:            {run: "capture clean antigravity clean slate", does: "preview and confirm sending eligible Antigravity data to Trash"}
+  codex:                {run: "capture clean codex", does: "preview, list targets, or clean slate Codex CLI and App"}
+  codex-cli:            {run: "capture clean codex", does: "preview, list targets, or clean slate Codex CLI and App"}
+  clean-codex:          {run: "capture clean codex clean slate", does: "preview and confirm sending eligible Codex data to Trash"}
+  codex-clean:          {run: "capture clean codex clean slate", does: "preview and confirm sending eligible Codex data to Trash"}
 
   # this computer
   machine:      {run: "doctor --probe", does: "what this computer is, easy install"}
@@ -42,6 +101,10 @@ aliases:
 
   # the cable link's aliases (link, tell, inbox, listen, relay, same-tools, clock, ...) live on feat/agent-link,
   # where `fieldkit peers link` is; they join this file when the two branches meet in main
+
+  # remote HTTP MCP servers (one-shot inspect and call without installing into IDE/agent config)
+  mcp-inspect:  {run: "mcp-remote inspect {url}", does: "inspect a remote HTTP MCP server: handshake and list tools"}
+  mcp-call:     {run: "mcp-remote call {url} {tool}", does: "call a tool on a remote HTTP MCP server (use --dry-run to preview)"}
 
   # an old Mac on the network
   mac:          {run: "mac doctor {mac}", does: "can this computer reach the Mac?"}

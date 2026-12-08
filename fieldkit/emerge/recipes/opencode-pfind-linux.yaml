@@ -1,0 +1,40 @@
+# The Linux `pfind` that Gorilla OpenCode carries, from tools/pfind-rs of an OpenCode checkout, with its committed crates
+# (no download). The linker is the one rustc brings, so it is built the same on Windows and on Linux. No path of this
+# computer goes into the program. Needs once: rustup target add x86_64-unknown-linux-musl
+# The result is pinned by hand in internal/toolbox/SHA256SUMS of OpenCode.
+name: opencode-pfind-linux
+description: >-
+  pfind for Linux (static, musl) from tools/pfind-rs of a Gorilla OpenCode checkout: --var opencode=CHECKOUT.
+baseline_minutes: 3
+vars:
+  opencode: "${DOCUMENTS}/Gorilla.Opencode"
+sources:
+  - {id: opencode, git: "{opencode}", track: tree}
+config:
+  files: ["{opencode}/tools/pfind-rs/Cargo.toml", "{opencode}/tools/pfind-rs/Cargo.lock"]
+toolenv:
+  path_if_missing: {cargo: ["~/.cargo/bin"]}
+  tmpdir: {min_free_gb: 1, fallback: "~/.cache/fieldkit-scratch/tmp"}
+toolchain:
+  - [cargo, --version]
+  - [rustc, --version]
+preflight: {disk_gb: 1, ram_gb: 1, path: "{opencode}"}
+docs_only: {source: opencode}
+stages:
+  - id: build
+    run: {cmd: [cargo, build, --release, --offline, --locked, --target, x86_64-unknown-linux-musl,
+                --config, "target.x86_64-unknown-linux-musl.linker='rust-lld'",
+                --config, "target.x86_64-unknown-linux-musl.rustflags=['--remap-path-prefix={opencode}=/opencode']"],
+          cwd: "{opencode}/tools/pfind-rs"}
+    timeout: 1800
+    inputs: ["{opencode}/tools/pfind-rs/src/**/*.rs"]
+    outputs: ["{opencode}/tools/pfind-rs/target/x86_64-unknown-linux-musl/release/pfind"]
+    uses: [config, toolchain, inputs]
+    needs: []
+
+  - id: privacy
+    run: {python: "fieldkit.emerge.stages:telemetry_scan", args: {path: "{opencode}/tools/pfind-rs/src"}}
+    uses: [sources]
+    needs: []
+    privacy: true
+    bucket: tests

@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use crate::proc;
-use crate::triage::{doc_refs, index_repo, refs_present};
+use crate::triage::{doc_refs, index_repo, refs_by_repo};
 use crate::{disp, git, js};
 
 // ---------- remote + quality ----------
@@ -52,7 +52,7 @@ pub(crate) fn slug_of(url: &str) -> Option<String> {
     (s.matches('/').count() == 1).then_some(s)
 }
 
-fn gh(args: &[&str]) -> Result<String, String> {
+pub(crate) fn gh(args: &[&str]) -> Result<String, String> {
     let out = proc::command("gh")
         .args(args)
         .stdin(Stdio::null())
@@ -173,9 +173,12 @@ pub fn remote(repo: &Path, offline: bool) -> RepoRemote {
     let slug = slug_of(&url).unwrap_or_default();
     let mut remote_heads: BTreeMap<String, String> = BTreeMap::new();
     let mut default = String::new();
+    // A remote that answers with no branch was read; a remote that did not answer was not.
+    let mut read = false;
     if offline || url.is_empty() {
         notes.push(if url.is_empty() { "no origin remote".into() } else { "offline: remote not read".into() });
     } else if let Some(out) = git(repo, &["ls-remote", "--symref", "origin", "HEAD", "refs/heads/*"]) {
+        read = true;
         for l in out.lines() {
             if let Some(rest) = l.strip_prefix("ref: refs/heads/") {
                 default = rest.split('\t').next().unwrap_or("").to_string();
@@ -206,7 +209,7 @@ pub fn remote(repo: &Path, offline: bool) -> RepoRemote {
         let (name, sha) = (f[0].to_string(), f[1].to_string());
         local_names.insert(name.clone());
         let state = match remote_heads.get(&name) {
-            _ if remote_heads.is_empty() => "REMOTE-NOT-READ".to_string(),
+            _ if !read => "REMOTE-NOT-READ".to_string(),
             None => "LOCAL-ONLY".into(),
             Some(r) if *r == sha => "SAME".into(),
             Some(r) if !has_object(repo, r) => "REMOTE-UNFETCHED".into(),
@@ -313,7 +316,8 @@ fn docs_under(p: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-pub fn matrix(sources: &[PathBuf], repo_paths: &[PathBuf]) -> (Vec<Req>, Vec<String>) {
+/// `base`: the folder that is audited; a document is judged by its path from there.
+pub fn matrix(sources: &[PathBuf], base: Option<&Path>, repo_paths: &[PathBuf]) -> (Vec<Req>, Vec<String>) {
     let mut notes = Vec::new();
     let repos: Vec<_> = repo_paths.iter().filter_map(|r| index_repo(r).or_else(|| { notes.push(format!("not a git repository: {}", disp(r))); None })).collect();
     let mut docs = Vec::new();
@@ -323,19 +327,36 @@ pub fn matrix(sources: &[PathBuf], repo_paths: &[PathBuf]) -> (Vec<Req>, Vec<Str
     let mut reqs = Vec::new();
     let mut all = BTreeSet::new();
     for d in &docs {
+        let seen = base.and_then(|b| d.strip_prefix(b).ok());
+        let seen = seen.or_else(|| sources.iter().find_map(|s| d.strip_prefix(s).ok().filter(|r| !r.as_os_str().is_empty())));
+        if let Some(why) = crate::noise::not_a_plan(&disp(seen.unwrap_or(d))) {
+            notes.push(format!("left out\t{why}\t{}", disp(d)));
+            continue;
+        }
         let Ok(bytes) = fs::read(d) else { continue };
         let text = String::from_utf8_lossy(&bytes);
+        let lines: Vec<&str> = text.lines().collect();
         for (line, t, done) in extract(&text) {
-            let refs: Vec<String> = doc_refs(&t).into_iter().collect();
+            let named = doc_refs(&t);
+            let mut refs: Vec<String> = named.iter().filter_map(|r| crate::noise::code_ref(r)).collect();
+            // Such a line keeps its row, with nothing to look for.
+            let why = if !named.is_empty() && refs.is_empty() {
+                Some("it names only a commit ID or a wildcard")
+            } else if !refs.is_empty() && !crate::noise::asks(lines.get(line - 1).copied().unwrap_or("")) {
+                Some("the line names code but asks for nothing")
+            } else {
+                None
+            };
+            if let Some(why) = why {
+                notes.push(format!("left out\t{why}\t{}:{line}", disp(d)));
+                refs.clear();
+            }
             all.extend(refs.iter().cloned());
             reqs.push(Req { id: String::new(), source: disp(d), line, text: t, claimed_done: done, refs, found: vec![], where_: vec![], status: "" });
         }
     }
-    let tmp = std::env::temp_dir();
-    let per_repo: Vec<(String, BTreeSet<String>)> = repos.iter().map(|ri| {
-        let name = ri.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-        (name, refs_present(std::slice::from_ref(ri), &all, &tmp))
-    }).collect();
+    let names = repos.iter().map(|ri| ri.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default());
+    let per_repo: Vec<(String, BTreeSet<String>)> = names.zip(refs_by_repo(&repos, &all)).collect();
     for (i, r) in reqs.iter_mut().enumerate() {
         r.id = format!("R{:04}", i + 1);
         for (name, found) in &per_repo {

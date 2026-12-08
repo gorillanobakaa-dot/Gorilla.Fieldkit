@@ -240,3 +240,50 @@ def test_independent_repo_uses_its_tagged_policy_in_cli_and_ci(tmp_path, monkeyp
     result = ship.gh_release(tmp_path, "v1.0", mandate=unexpected, run=unexpected)
     assert result["state"] == "candidate-required"
     assert "schema: 1" in result["error"]
+
+
+def test_promote_retries_draft_confirmation_on_github_eventual_consistency(tmp_path):
+    notes = "Release body text"
+    (tmp_path / "page.md").write_text(notes, encoding="utf-8")
+    waits = []
+    release_polls = iter([None, None, None, {"id": 99, "draft": True}])
+
+    class EventualGH:
+        slug = "owner/repo"
+        pause = staticmethod(waits.append)
+
+        def __init__(self):
+            self.created = False
+            self.promoted = False
+
+        def release(self, tag):
+            return next(release_polls)
+
+        def gh(self, *args):
+            if args[:2] == ("release", "create"):
+                self.created = True
+            return ""
+
+        def api(self, endpoint, *args):
+            if endpoint == "releases/99" and "-X" in args:
+                self.promoted = True
+                return {"id": 99, "tag_name": "v1.0", "name": "Release 1.0", "body": notes, "draft": False, "prerelease": False, "assets": []}
+            if endpoint == "releases/99":
+                return {"id": 99, "tag_name": "v1.0", "name": "Release 1.0", "body": notes, "draft": not self.promoted, "prerelease": False, "assets": []}
+            if endpoint == "releases/latest":
+                return {"id": 99, "tag_name": "v1.0", "html_url": "https://example.invalid/releases/tag/v1.0", "assets": []}
+            raise AssertionError(endpoint)
+
+    gh = EventualGH()
+    out = rc.promote(
+        gh,
+        "v1.0",
+        {"title": "Release 1.0", "notes": "page.md"},
+        tmp_path,
+        {},
+        lambda: None,
+        gate=lambda slug, tag, hotfix: {"ok": True, "hotfix": hotfix, "systems": []},
+    )
+    assert gh.created and gh.promoted
+    assert waits == [2, 2]
+    assert out.endswith("/v1.0")

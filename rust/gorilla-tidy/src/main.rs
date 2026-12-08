@@ -11,7 +11,7 @@ mod reverse;
 
 use git::{git, oid, read, rev, Result};
 use json::Json;
-use proof::{classify, Proof};
+use proof::{classify, classify_with_context, Proof};
 use std::{
     collections::{BTreeMap, BTreeSet},
     env,
@@ -208,12 +208,20 @@ fn run(dir: &Path, reference: Option<&str>) -> Result<(Json, bool)> {
         .map(|n| n.get())
         .unwrap_or(1)
         .min(4);
+    let common = git(dir, &["rev-parse", "--path-format=absolute", "--git-common-dir"])?;
+    let common_dir = PathBuf::from(common.trim());
+    let release_tree = reference
+        .as_ref()
+        .map_err(Clone::clone)
+        .and_then(|(_, release)| rev(dir, &format!("{release}^{{tree}}")));
     let mut results = BTreeMap::new();
     thread::scope(|scope| -> Result<()> {
         let mut jobs = Vec::new();
         let size = tips.len().div_ceil(workers).max(1);
         for chunk in tips.chunks(size) {
             let published = &reference;
+            let common_ref = &common_dir;
+            let tree_ref = &release_tree;
             jobs.push(scope.spawn(move || {
                 chunk
                     .iter()
@@ -221,7 +229,10 @@ fn run(dir: &Path, reference: Option<&str>) -> Result<(Json, bool)> {
                         let proof = published
                             .as_ref()
                             .map_err(Clone::clone)
-                            .and_then(|(_, release)| classify(dir, tip, release))
+                            .and_then(|(_, release)| {
+                                let tree = tree_ref.as_ref().map_err(Clone::clone)?;
+                                classify_with_context(dir, common_ref, tip, release, tree)
+                            })
                             .unwrap_or_else(|e| Proof::new("UNPROVEN", e));
                         ((**tip).clone(), proof)
                     })

@@ -1,0 +1,205 @@
+# The 44 failed tool calls of one small-model session on Windows (2026-12-03), user name replaced by `me`.
+# want: runs = the router lets it through; guard = Windows: wrapped in the guard; read, search = the same target; words.
+- tool: bash
+  input: ls -la "C:\Users\me\Desktop\Review" 2>&1; echo "---"; which cargo 2>&1; echo "---"; rustc --version 2>&1
+  was: exit 1
+  want: runs
+- tool: bash
+  input: ls -la C:\Users\me\Desktop\Review 2>&1
+  was: exit 1
+  want: runs
+- tool: bash
+  input: cd /tmp && pwd && ls -la
+  was: exit 2
+  want: runs
+- tool: bash
+  input: 'which rustc 2>&1; echo "EXIT: $?"'
+  was: exit 1
+  want: runs
+- tool: bash
+  input: curl -sS --max-time 5 https://raw.githubusercontent.com/rustlang/rustup/master/bootstrap/install.sh -o /tmp/install_rustup.sh && echo "downloaded" || echo "failed to download"
+  was: ERROR
+  want: words
+- tool: bash
+  input: 'cd /tmp && mkdir -p gorilla-web/src && cd gorilla-web && cat > Cargo.toml <<''EOF''
+
+    [package]
+
+    EOF'
+  was: exit 2
+  want: runs
+- tool: bash
+  input: 'cd /tmp && mkdir -p gorilla-web/src && cat > /tmp/gorilla-web/Cargo.toml <<''EOF''
+
+    [package]
+
+    EOF'
+  was: exit 2
+  want: runs
+- tool: bash
+  input: cd /tmp && pwd
+  was: ERROR
+  want: runs
+- tool: bash
+  input: cd C:\Users\me\Desktop\Review\Gorilla.Web && cargo build --release 2>&1
+  was: exit 2
+  want: guard
+  gives: cd C:\Users\me\Desktop\Review\Gorilla.Web && python -m fieldkit guard -- cargo build --release 2>&1
+- tool: bash
+  input: cd C:\Users\me\Desktop\Review\Gorilla.Web && cargo build --release 2>&1
+  was: exit 2
+  want: guard
+  gives: cd C:\Users\me\Desktop\Review\Gorilla.Web && python -m fieldkit guard -- cargo build --release 2>&1
+- tool: bash
+  input: cd C:\Users\me\Desktop\Review\Gorilla.Web && cargo build --release 2>&1
+  was: exit 2
+  want: guard
+  gives: cd C:\Users\me\Desktop\Review\Gorilla.Web && python -m fieldkit guard -- cargo build --release 2>&1
+- tool: bash
+  input: cd /tmp/gorilla-web && Cargo.toml -v 2>&1 | head -5
+  was: exit 2
+  want: runs
+- tool: bash
+  input: cargo check 2>&1
+  was: exit 101
+  want: guard
+  gives: python -m fieldkit guard -- cargo check 2>&1
+- tool: bash
+  input: ls -la /tmp/gorilla-web/ 2>&1
+  was: exit 1
+  want: runs
+- tool: bash
+  input: cargo --version && cd /tmp/gorilla-web && cargo check 2>&1
+  was: ERROR
+  want: guard
+- tool: bash
+  input: ls -la /tmp/gorilla-web/
+  was: exit 1
+  want: runs
+- tool: bash
+  input: cd /tmp/gorilla-web && cargo check 2>&1
+  was: exit 2
+  want: guard
+  gives: cd /tmp/gorilla-web && python -m fieldkit guard -- cargo check 2>&1
+- tool: bash
+  input: cd /tmp/gorilla-web && cargo build 2>&1
+  was: exit 2
+  want: guard
+  gives: cd /tmp/gorilla-web && python -m fieldkit guard -- cargo build 2>&1
+- tool: bash
+  input: ls -la /tmp/gorilla-web/crates 2>&1
+  was: exit 1
+  want: runs
+- tool: bash
+  input: Get-ChildItem "C:\Users\me" 2>&1
+  was: ERROR
+  want: search
+  gives: python -m fieldkit size find --exclude "*/*" --paths C:/Users/me
+- tool: bash
+  input: Get-ChildItem -Path "C:\Users\me" -Recurse 2>&1 | head -20
+  was: ERROR
+  want: search
+  gives: python -m fieldkit size find --paths C:/Users/me
+- tool: bash
+  input: find C:\Users\me\Desktop\Review -maxdepth 3 2>&1 | head
+  was: ERROR
+  want: search
+  gives: python -m fieldkit size find --exclude "*/*/*/*" --paths C:/Users/me/Desktop/Review
+- tool: bash
+  input: cd /tmp/gorilla-web && cargo build --offline 2>&1
+  was: exit 2
+  want: guard
+  gives: cd /tmp/gorilla-web && python -m fieldkit guard -- cargo build --offline 2>&1
+- tool: bash
+  input: cd /tmp/gorilla-web && cargo check 2>&1
+  was: exit 2
+  want: guard
+  gives: cd /tmp/gorilla-web && python -m fieldkit guard -- cargo check 2>&1
+- tool: bash
+  input: cd /tmp/gorilla-web && ls
+  was: exit 2
+  want: runs
+- tool: bash
+  input: cargo build 2>&1
+  was: exit 101
+  want: guard
+  gives: python -m fieldkit guard -- cargo build 2>&1
+- tool: bash
+  input: ls -la /tmp/gorilla-web/ 2>&1; echo "---"; ls -la /tmp/gorilla-web/crates/ 2>&1
+  was: exit 1
+  want: runs
+- tool: bash
+  input: cd /tmp/gorilla-web && cargo build --offline 2>&1
+  was: exit 2
+  want: guard
+  gives: cd /tmp/gorilla-web && python -m fieldkit guard -- cargo build --offline 2>&1
+- tool: bash
+  input: cd /tmp && pwd && ls -la
+  was: exit 2
+  want: runs
+- tool: bash
+  input: cd /tmp && cargo --version
+  was: exit 2
+  want: runs
+- tool: bash
+  input: cd /tmp/gorilla-web
+  was: exit 1
+  want: runs
+- tool: bash
+  input: 'cd /tmp/gorilla-web; echo "CWD: $(pwd)"'
+  was: exit 1
+  want: runs
+- tool: bash
+  input: ls -la C:\tmp 2>&1; echo "---"; ls -la /tmp 2>&1 | head
+  was: exit 1
+  want: runs
+- tool: bash
+  input: cargo build 2>&1
+  was: exit 101
+  want: guard
+  gives: python -m fieldkit guard -- cargo build 2>&1
+- tool: bash
+  input: cd /tmp/gorilla-web && cargo build 2>&1
+  was: exit 2
+  want: guard
+  gives: cd /tmp/gorilla-web && python -m fieldkit guard -- cargo build 2>&1
+- tool: bash
+  input: ls -la /tmp/gorilla-web/
+  was: exit 1
+  want: runs
+- tool: bash
+  input: cd /tmp/gorilla-web && cargo check 2>&1
+  was: exit 2
+  want: guard
+  gives: cd /tmp/gorilla-web && python -m fieldkit guard -- cargo check 2>&1
+- tool: bash
+  input: cat /tmp/gorilla-web/Cargo.toml 2>&1
+  was: ERROR
+  want: read
+  gives: 'python -m fieldkit size find --lines 1: --max-bytes 65536 /tmp/gorilla-web/Cargo.toml'
+- tool: bash
+  input: cd /tmp/gorilla-web; cargo check 2>&1
+  was: ERROR
+  want: guard
+  gives: cd /tmp/gorilla-web; python -m fieldkit guard -- cargo check
+- tool: view
+  input: C:\Users\me\Desktop\Review\Gorilla.Web\Gorilla.Web_Implementation_Plan.md
+  was: ERROR
+  want: runs
+- tool: bash
+  input: cat "C:\Users\me\Desktop\Review\Gorilla.Web_Implementation_Plan.md" 2>&1 | head -100
+  was: ERROR
+  want: read
+- tool: bash
+  input: find /tmp/gorilla-web -maxdepth 5 -type f 2>&1
+  was: ERROR
+  want: search
+  gives: python -m fieldkit size find --type f --exclude "*/*/*/*/*/*" --paths /tmp/gorilla-web
+- tool: bash
+  input: cd /tmp/gorilla-web && pwd
+  was: exit 2
+  want: runs
+- tool: view
+  input: /Users/me/Desktop/Review/Gorilla.Web_Implementation_Plan.md
+  was: ERROR
+  want: runs

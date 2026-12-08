@@ -188,7 +188,7 @@ def accept(req, mpath, lock, cap=3600, popen=fkproc.Popen):
     lock.write_text(f"{jid} {time.strftime('%Y-%m-%d %H:%M:%S')}\n", encoding="utf-8")
     popen([sys.executable, "-P", "-m", "fieldkit", "orchestrate", "work", jid], env=link.link_env(),
           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-          **({"creationflags": 0x00000008 | 0x00000200} if sys.platform == "win32" else {"start_new_session": True}))
+          **({"creationflags": fkproc.BACKGROUND} if sys.platform == "win32" else {"start_new_session": True}))
     return {"ok": True, "started": jid}
 
 

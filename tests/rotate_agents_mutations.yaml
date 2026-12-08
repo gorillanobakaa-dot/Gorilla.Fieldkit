@@ -61,7 +61,7 @@
   swap: ["    targets.sort(key=lambda t: t[1].stat().st_mtime, reverse=True)", "    targets.sort(key=lambda t: t[1].stat().st_mtime)"]
   why: "--newest is the most recently active one"
 - file: fieldkit/tokens/rotate.py
-  swap: ["    rows = [r for r in check(hours) if r[\"level\"] != \"OK\"]", "    rows = [r for r in check(hours) if r[\"level\"] == \"ROTATE\"]"]
+  swap: ['    if top["level"] == "OK":', '    if True:']
   why: "the run guard names a WARN session too"
 - file: fieldkit/tokens/rotate.py
   swap: ["        how = \"same\" if new == text else \"updated\"", "        how = \"updated\""]
@@ -78,3 +78,12 @@
 - file: fieldkit/core/preflight.py
   swap: [", \"fieldkit.tokens.rotate:preflight_check\"]", "]"]
   why: "the run guard carries the rotation check"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["    if not (root / \".migrated\").exists() and any(", "    if any("]
+  why: "a moved Gorilla OpenCode is read in its new folder"
+- file: fieldkit/tokens/session_cost.py
+  swap: ["    return root\n", "    return old\n"]
+  why: "the folder in use, not the one before the move"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    if surface(facts)[\"how\"] == \"in-place\" and level != \"OK\":", "    if False:"]
+  why: "Gorilla OpenCode is never told to rotate"

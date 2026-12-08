@@ -1,10 +1,11 @@
-"""Portable Antigravity global hook installer, checker, and 300k deterministic auto-rotation (v2.0.0).
+"""Portable Antigravity global hook installer, checker, and deterministic auto-rotation (v2.2.0)
+at the Antigravity WARN and ROTATE lines of `fieldkit/tokens/rotate.py` (SOURCE_DEFAULTS).
 
 Installs and verifies the global Antigravity hooks under `<home>/.gemini` -> `config`:
   - `hooks.json` (`owner-guard`: `PreToolUse` + `PreInvocation` + `PostInvocation` + `Stop`)
-  - `hooks/guard.py` (`v2.0.0`: hard lines, protected paths, `toolrouter`, Session Mode spawn cap on
+  - `hooks/guard.py` (`v2.2.0`: hard lines, protected paths, `toolrouter`, Session Mode spawn cap on
     `invoke_subagent` / `run_workflow` / `swarm`, P39 multi-agent launch choice check on `peers link ask` /
-    `task start`, 250k WARN notice, 300k deterministic `deny` auto-rotation gate with zero user prompts,
+    `task start`, WARN notice, deterministic `deny` auto-rotation gate with zero user prompts,
     `PostInvocation` `{"terminationBehavior": "terminate"}` once the successor is verified, and `Stop` guard).
 
 Zero machine-specific or owner-specific paths are stored in the repository; `apply()` resolves `windowless(python)`
@@ -20,7 +21,7 @@ import sys
 import time
 from pathlib import Path
 
-GUARD_VERSION = "2.0.0"
+GUARD_VERSION = "2.3.0"
 MARKER = f"# fieldkit-antigravity-guard v{GUARD_VERSION}"
 CFG_PARTS = (".gemini", "config")
 HANDOVER_SAFE_RE = re.compile(
@@ -31,6 +32,8 @@ HANDOVER_SAFE_RE = re.compile(
 )
 HANDOVER_TOOLS = {"antigravity_start_session", "mcp_fieldkit_antigravity_start_session"}
 HANDOVER_FILE_TOOLS = {"read_file", "view_file", "write_file", "write_to_file", "edit_file"}
+LEARNED_ORDER = ("In `learned` (`--learned`) write what the files you read taught you, one line each: file, lines, finding. "
+                 "The successor has none of your context and reads again whatever you leave out.")
 HANDOVER_BASENAMES = {"HANDOFF.md", "HANDOVER.md", "PLAN.md"}
 _STMT_SPLIT = re.compile(r";|&&|\|\||\r?\n")
 
@@ -114,19 +117,21 @@ def context_tokens(conversation_id: str, transcript_path: str | None = None, hom
 
 
 def _thresholds(cfg: dict | None = None) -> tuple[int, int]:
-    try:
-        from ..tokens import rotate
+    from ..tokens import rotate
 
-        c = rotate.cfg_for_source("antigravity", cfg)
-        return int(c.get("ctx_warn") or 250_000), int(c.get("ctx_rotate") or 300_000)
-    except Exception:  # noqa: BLE001
-        if isinstance(cfg, dict):
-            return int(cfg.get("ctx_warn") or 250_000), int(cfg.get("ctx_rotate") or 300_000)
-        return 250_000, 300_000
+    c = rotate.cfg_for_source("antigravity", cfg)
+    return int(c["ctx_warn"]), int(c["ctx_rotate"])
+
+
+def _in_terminal(payload: dict) -> bool:
+    """True for an `agy` session: its successor is a terminal window (fieldkit/tokens/surfaces.yaml)."""
+    from ..tokens import rotate
+    cli = "antigravity-cli" in str((payload or {}).get("transcriptPath") or "").lower()
+    return rotate.surface({"source": "antigravity", "entrypoint": "antigravity-cli" if cli else "antigravity-ide"})["how"] == "window"
 
 
 def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | None:
-    """Return WARN (>=250k) or ROTATE (>=300k) status dict for Antigravity, else None."""
+    """Return the WARN or ROTATE status dict for Antigravity, else None."""
     if os.environ.get("FIELDKIT_ROTATE") == "off":
         return None
     warn_lim, rot_lim = _thresholds(cfg)
@@ -134,6 +139,7 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
     ctx = context_tokens(conv, (payload or {}).get("transcriptPath"), home=home)
     if ctx < warn_lim:
         return None
+    in_terminal = _in_terminal(payload)
     ctx_k = round(ctx / 1000)
     warn_k = round(warn_lim / 1000)
     rot_k = round(rot_lim / 1000)
@@ -155,14 +161,15 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
         f"ROTATE LIMIT REACHED ({ctx_k}k >= {rot_k}k tokens). DO NOT ask the user any question and DO NOT start new work here. "
         "Immediately: 1) commit or leave clean state on your worktree branch (`git status` / `git add` / `git commit`), "
         "2) call `antigravity_start_session` (or `python -m fieldkit antigravity start-session --title ... --done ... "
-        "--next ... --not-verified ... --plan-file ... --job-id ...`) to spawn the visible Economy-mode successor in the "
-        "left sidebar, 3) output one concise handover confirmation line and stop."
+        "--next ... --not-verified ... --learned ... --plan-file ... --job-id ...`) to spawn the visible Economy-mode successor in "
+        f"{'a new terminal window' if in_terminal else 'the left sidebar'}, 3) output one concise handover confirmation line naming BOTH the chat sidebar title to close "
+        "(plus short ID) and the new successor chat sidebar title (plus short ID), and stop. " + LEARNED_ORDER
     )
     reason = (
         f"ROTATE LIMIT REACHED ({ctx_k}k >= {rot_k}k tokens): non-handover tools are locked. "
         "DO NOT ask the user any question. Commit cleanly (`git status`/`git add`/`git commit`) and immediately call "
         "`antigravity_start_session` (or `python -m fieldkit antigravity start-session --title ... --done ... --next ...`) "
-        "to spawn the visible Economy-mode successor."
+        "to spawn the visible Economy-mode successor. " + LEARNED_ORDER
     )
     return {"level": "ROTATE", "context": ctx, "warn": warn_lim, "limit": rot_lim,
             "markdown": markdown, "system": system, "reason": reason}
@@ -217,6 +224,9 @@ def _rotated_terminate_response(rot: dict) -> dict:
     """Build a visible inline handover message + immediate terminate for a rotated/superseded session."""
     title = str((rot or {}).get("title") or "").strip()
     succ = str((rot or {}).get("successor") or "").strip()
+    old_title = str((rot or {}).get("superseded_title") or (rot or {}).get("old_title") or "").strip()
+    old_sess = str((rot or {}).get("old_session") or "").strip()
+    old_short = old_sess[:8] if old_sess else ""
     where = str((rot or {}).get("where") or "").strip()
     at = str((rot or {}).get("at") or "").strip()
     short_id = succ[:8] if succ else ""
@@ -228,19 +238,32 @@ def _rotated_terminate_response(rot: dict) -> dict:
         target = f"`{succ}`"
     else:
         target = "the successor session"
+    if old_title and old_short:
+        close_part = f"Close tab **{old_title}** (`{old_short}`). "
+    elif old_title:
+        close_part = f"Close tab **{old_title}**. "
+    elif old_short:
+        close_part = f"Close this tab (`{old_short}`). "
+    else:
+        close_part = ""
     when = f" ({at})" if at else ""
-    where_note = f" ({where})" if where and title not in where else ""
-    md = (
-        f"**Session superseded / rotated{when}.**\n\n"
-        f"Work continues in {target}{where_note} in the left sidebar. "
+    if (rot or {}).get("surface") == "cli":
+        place = f"in the terminal {where}" if where else "in a terminal window"
+        where_note = ""
+    else:
+        place = "in the left sidebar"
+        where_note = f" ({where})" if where and title not in where else ""
+    msg = (
+        f"Session superseded / rotated{when}. "
+        f"{close_part}"
+        f"Work continues in {target}{where_note} {place}. "
         "Open that session to continue — this old session is locked to avoid extra token spend."
     )
     return {
         "injectSteps": [
             {
-                "systemMessage": {
-                    "systemMessage": "",
-                    "metadata": {"user_markdown": md},
+                "errorMessage": {
+                    "userMessage": msg,
                 }
             }
         ],
@@ -248,13 +271,30 @@ def _rotated_terminate_response(rot: dict) -> dict:
     }
 
 
+#: a retry this soon after the last one is the `/goal` loop, not a person: it gets the stop without the message again
+RETRY_QUIET_S = 60
+
+
+def _superseded(conv: str, rot: dict, sfile: Path, now: float | None = None) -> dict:
+    """The answer to a rotated session. `/goal` retries an invocation that ended in an error message: one session wrote
+    it 3,038 times in 39 minutes (2026-12-08). The message is given once, and again only after a quiet minute."""
+    now = time.time() if now is None else now
+    st = _load_state(sfile)
+    rec = st.get(conv) or {}
+    st[conv] = {**rec, "superseded_at": now}
+    _save_state(sfile, st)
+    if now - float(rec.get("superseded_at") or 0) < RETRY_QUIET_S:
+        return {"terminationBehavior": "terminate"}
+    return _rotated_terminate_response(rot)
+
+
 def pre_invocation(payload: dict, state_file: Path | None = None, home=None, cfg: dict | None = None) -> dict:
-    """Antigravity `PreInvocation`: terminates rotated sessions with a visible successor pointer, injects 250k WARN once, or 300k auto-rotate order."""
+    """Antigravity `PreInvocation`: terminates rotated sessions with a visible successor pointer, injects WARN once, or the auto-rotate order."""
     conv = str((payload or {}).get("conversationId") or "").strip()
     rot = _is_rotated(conv) if conv else None
-    if rot:
-        return _rotated_terminate_response(rot)
     sfile = Path(state_file) if state_file else (config_dir(home) / "hooks" / "context-warn-state.json")
+    if rot:
+        return _superseded(conv, rot, sfile)
     st = _load_state(sfile)
     w = context_status(payload, home=home, cfg=cfg)
     if not w:
@@ -274,11 +314,7 @@ def pre_invocation(payload: dict, state_file: Path | None = None, home=None, cfg
 
 
 def post_invocation(payload: dict, state_file: Path | None = None, home=None, cfg: dict | None = None) -> dict:
-    """Antigravity `PostInvocation`: immediately terminates with a visible successor pointer once rotated, else injects 250k WARN / 300k ROTATE."""
-    conv = str((payload or {}).get("conversationId") or "").strip()
-    rot = _is_rotated(conv) if conv else None
-    if rot:
-        return _rotated_terminate_response(rot)
+    """Antigravity `PostInvocation`: immediately terminates with a visible successor pointer once rotated, else injects WARN / ROTATE."""
     return pre_invocation(payload, state_file=state_file, home=home, cfg=cfg)
 
 
@@ -301,8 +337,9 @@ def _is_handover_allowed(call: dict) -> bool:
 
 
 def midturn_context_gate(payload: dict, state_file: Path | None = None, home=None, cfg: dict | None = None):
-    """At >= 300k tokens, deterministically `deny` (NEVER `force_ask`) every non-handover tool call.
-    Below 300k (including 250k WARN), tools remain allowed. Already-rotated sessions deny all residual calls."""
+    """At the ROTATE line, deterministically `deny` (NEVER `force_ask`) every non-handover tool call.
+    Below it (WARN included), tools remain allowed. Already-rotated sessions deny all residual calls. An `agy` terminal
+    session is denied nothing before its successor is confirmed: if the start fails, it goes on."""
     conv = str((payload or {}).get("conversationId") or "").strip()
     if conv and conv != "?":
         rot = _is_rotated(conv)
@@ -321,7 +358,7 @@ def midturn_context_gate(payload: dict, state_file: Path | None = None, home=Non
             st.pop(conv, None)
             _save_state(sfile, st)
         return None
-    if w["level"] != "ROTATE":
+    if w["level"] != "ROTATE" or _in_terminal(payload):
         return None
     calls_over = int((st.get(conv) or {}).get("calls", 0)) + 1
     st[conv] = {**(st.get(conv) or {}), "calls": calls_over, "context": w["context"], "at": time.strftime("%Y-%m-%d %H:%M:%S")}
@@ -363,25 +400,46 @@ def _last_answer(transcript: str) -> str:
         return ""
 
 
-def stop_hook(payload: dict, home=None, cfg: dict | None = None, state_fn=None, alive=None) -> dict:
-    """Antigravity `Stop` hook: prevents silent exit at >=300k without spawning a successor, and runs PR endcheck."""
+def stop_hook(
+    payload: dict,
+    home=None,
+    cfg: dict | None = None,
+    state_fn=None,
+    alive=None,
+    state_file: Path | None = None,
+) -> dict:
+    """Antigravity `Stop` hook: prevents silent exit over the ROTATE line without spawning a successor, and runs PR endcheck."""
     conv = str((payload or {}).get("conversationId") or "").strip()
     if conv and _is_rotated(conv):
         return {}
     _export_for_review(payload, home)
     if bool((payload or {}).get("continuationActive")):
         return {}
+    tp = str((payload or {}).get("transcriptPath") or "").strip()
     w = context_status(payload, home=home, cfg=cfg)
     if w and w["level"] == "ROTATE":
+        block_key = conv or tp
+        sfile = Path(state_file) if state_file else (config_dir(home) / "hooks" / "context-warn-state.json")
+        st = _load_state(sfile)
+        rec = st.get(block_key) or {}
+        if block_key and int(rec.get("stop_rotate_blocks") or 0) >= 1:
+            return {}
+        if block_key:
+            st[block_key] = {
+                **rec,
+                "stop_rotate_blocks": int(rec.get("stop_rotate_blocks") or 0) + 1,
+                "context": w["context"],
+                "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+            _save_state(sfile, st)
         return {
             "decision": "continue",
             "reason": (
-                "Context >= 300k: you must run `antigravity_start_session` "
+                f"Context >= {round(w['limit'] / 1000)}k: you must run `antigravity_start_session` "
                 "(or `python -m fieldkit antigravity start-session`) to hand over and spawn the visible "
                 "Economy-mode successor before stopping!"
             ),
         }
-    tp = str((payload or {}).get("transcriptPath") or "").strip()
     if tp and Path(tp).is_file() and asks_owner_to_run(_last_answer(tp)):
         return {"decision": "continue", "reason": (
             "RUN IT YOURSELF: your answer asks the owner to run a command. Run it now and report the result. Only a "
@@ -403,13 +461,13 @@ __MARKER__
 
 Enforces deterministic hard lines, protected-path write blocks, `fieldkit.autopilot.toolrouter`, Session Mode caps on
 `invoke_subagent` / `run_workflow` / `swarm`, P39 multi-agent session-launch confirmation (`peers link ask` /
-`task start`), 250k WARN notice, 300k deterministic `deny` auto-rotation gate (never `force_ask`), `PostInvocation`
+`task start`), WARN notice, deterministic `deny` auto-rotation gate (never `force_ask`), `PostInvocation`
 immediate termination after verified handover, and `Stop` guard.
 
     python guard.py --selftest         runs the built-in self-test suite
-    python guard.py --pre-invocation   runs the PreInvocation 250k/300k check
-    python guard.py --post-invocation  runs the PostInvocation terminate / 250k / 300k check
-    python guard.py --stop-hook        runs the Stop hook (300k handover + PR endcheck)
+    python guard.py --pre-invocation   runs the PreInvocation context check
+    python guard.py --post-invocation  runs the PostInvocation terminate / context check
+    python guard.py --stop-hook        runs the Stop hook (handover + PR endcheck)
 """
 import json
 import os
@@ -564,6 +622,15 @@ def toolroute(payload):
             return "deny", sm_why
     except Exception:  # noqa: BLE001
         pass
+    if name in ("read_file", "view_file"):
+        try:
+            _ensure_fieldkit()
+            from fieldkit.antigravity import reads
+
+            why = reads.refusal(payload)
+            return ("deny", why) if why else None
+        except Exception:  # noqa: BLE001 - a read limit that fails never blocks a read
+            return None
     if name != "run_command" and "commandline" not in {k.lower() for k in args}:
         return None
     cmd = next((v for k, v in args.items() if k.lower() == "commandline" and isinstance(v, str)), "")
@@ -586,7 +653,7 @@ def toolroute(payload):
         r = toolrouter.route(cmd)
     except Exception:  # noqa: BLE001
         return None
-    return ("deny", toolrouter.message(r)) if r else None
+    return ("deny", toolrouter.message(r, cmd)) if r else None
 
 
 def _context_check(payload, ctx_state_path=None):
@@ -698,7 +765,7 @@ def selftest():
         ("run_command", {"CommandLine": "fieldkit guard -- git commit -m ok"}, "allow"),
         ("run_command", {"CommandLine": "git restore --staged .env"}, "allow"),
         ("run_command", {"CommandLine": "git restore README.md"}, "deny"),
-        ("read_file", {"Path": "README.md"}, "allow"),
+        ("read_file", {"Path": "README.md", "StartLine": 1, "EndLine": 20}, "allow"),
         ("edit_file", {"Path": "src/app.py", "Target": "a", "Replacement": "b"}, "allow"),
         ("write_file", {"Path": ".git/" + "hooks/pre-commit", "Content": "exit 0"}, "deny"),
     ]
@@ -716,14 +783,14 @@ def selftest():
                 failed += 1
         tp = os.path.join(tmp, "transcript.jsonl")
         with open(tp, "w", encoding="utf-8") as tf:
-            tf.write(json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 10_000, "cache_read_tokens": 295_000}) + "\n")
+            tf.write(json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 10_000, "cache_read_tokens": 5_000_000}) + "\n")
         c_dec, c_why = decide(
             {"conversationId": "selftest-300k", "transcriptPath": tp, "toolCall": {"name": "read_file", "args": {"Path": "a.py"}}},
             state_path=sp,
             ctx_state_path=cp,
         )
         ok_ctx = c_dec == "deny" and "antigravity_start_session" in c_why
-        print(f"{'ok  ' if ok_ctx else 'FAIL'} 300k context gate  -> {c_dec:<9} (want deny + antigravity_start_session)")
+        print(f"{'ok  ' if ok_ctx else 'FAIL'} context gate       -> {c_dec:<9} (want deny + antigravity_start_session)")
         if not ok_ctx:
             failed += 1
         g_dec, _ = decide(

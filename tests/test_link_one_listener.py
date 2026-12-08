@@ -77,6 +77,6 @@ def test_reload_on_windows_starts_a_replacement_records_it_and_ends(monkeypatch,
     link.reexec(platform="win32", execv=lambda *a: pytest.fail("no execv on Windows"), popen=popen,
                 exit=lambda c: ended.append(c))
     assert started and started[0][0][0] == sys.executable
-    assert started[0][1] & 0x8                         # detached: no console of its own
+    assert started[0][1] == link.fkproc.BACKGROUND     # a hidden console of its own, never detached (2026-12-08)
     assert (tmp_path / "serve.pid").read_text() == "4242"
     assert ended == [0]

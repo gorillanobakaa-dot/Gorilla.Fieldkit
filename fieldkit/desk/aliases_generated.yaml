@@ -215,14 +215,11 @@ aliases:
   capture-find: {does: find capture entries by words, run: capture find}
   capture-hook: {does: 'run hook in capture: zero-loss capture of what agents make and run', run: capture hook}
   capture-ledger: {does: 'run ledger in capture: every item and its state', run: capture ledger}
-  capture-off: {does: 'run off in capture: hooks out, periodic scan disabled', run: capture off}
   capture-on: {does: capture only while teaching one lesson, run: capture on}
   capture-project: {does: 'run project in capture: firefox | kernel | opencode', run: capture project}
   capture-requests: {does: 'run requests in capture: how much of the noisy `problem` the clean `request` recovers', run: capture requests}
   capture-scan: {does: scan for capture findings, run: capture scan}
   capture-self-test: {does: test that capture itself works, run: capture self-test}
-  capture-start: {does: start capture, run: capture start}
-  capture-state: {does: 'run state in capture: on / off / expired, the lesson, hooks and schedule found', run: capture state}
   capture-status: {does: show the current state of capture, run: capture status}
   capture-verify: {does: check that capture really holds, run: capture verify}
   capture-weaktest: {does: 'run weaktest in capture: P18 stage 6', run: capture weaktest}
@@ -542,9 +539,12 @@ aliases:
   mandate-trust-reviewer: {does: 'run trust reviewer in mandate: the owner pins the OTHER computer''s review key', run: mandate trust-reviewer}
   mandate-verdict: {does: 'run verdict in mandate: the worker''s test run by hand', run: mandate verdict}
   mandate-verify: {does: check that mandate really holds, run: mandate verify}
+  many: {does: 'run many commands at once in one console, without overloading the computer', run: many}
   mcp: {does: serve the agent interface over MCP, run: mcp}
   mcp-eval: {does: a model answers evaluation questions through an MCP server, run: mcp-eval}
   mcp-probe: {does: speak MCP to a server as a client does, run: mcp-probe}
+  mcp-remote: {does: speak MCP to any remote HTTP/SSE server, run: mcp-remote}
+  mcp-remote-list: {does: list the mcp remote entries, run: mcp-remote list}
   merge-driver: {does: 'cards and generated indexes merged entry by entry, so two branches adding cards never', run: merge-driver}
   metrics: {does: long-horizon proof from the harness's own records, run: metrics}
   modelcatalog: {does: 'verify a client''s model ids, headers and catalogue against the backend''s real reply', run: modelcatalog}
@@ -788,6 +788,10 @@ aliases:
   rotate-rule: {does: 'run rule in rotate: the rule for agents with no hook', run: rotate rule}
   rotate-successor: {does: run successor in rotate, run: rotate successor}
   rotate-takeover: {does: run takeover in rotate, run: rotate takeover}
+  roundup: {does: read every open desktop session from disk, run: roundup}
+  roundup-handover: {does: 'run handover in roundup: one brief file per open session', run: roundup handover}
+  roundup-retire: {does: 'run retire in roundup: which sessions have a brief and are idle', run: roundup retire}
+  roundup-sitreps: {does: 'read every open session from disk, brief it, list the ones to archive;', run: roundup sitreps}
   route: {does: solo or multiplayer and the model router, run: route}
   rules: {does: the one core, run: rules}
   rules-build: {does: write rules/CORE.md from rules/rules.yaml, run: rules build}
@@ -962,7 +966,9 @@ aliases:
   web: {does: web pages through a real headless browser when the HTTP reader is blocked or gets nothing, run: web}
   web-browsers: {does: 'run browsers in web: every installed browser, its engine and how it is driven', run: web browsers}
   web-doctor: {does: 'run doctor in web: what cannot be driven, and the one step that would fix it', run: web doctor}
+  web-download: {does: download a file via Gorilla.Web and verify its SHA-256, run: web download}
   web-fetch: {does: run fetch in web, run: web fetch}
+  web-more: {does: 'run more in web: next slice of a saved Gorilla.Web document', run: web more}
   web-search: {does: search the web entries, run: web search}
   webtest: {does: 'start local servers, wait for their ports, run a', run: webtest}
   where: {does: print the Fieldkit folder, run: where}

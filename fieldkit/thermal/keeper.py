@@ -61,7 +61,7 @@ def spawn(cmd, cwd=None):
     kw = {"cwd": str(cwd or settings.ROOT), "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL,
           "stderr": subprocess.DEVNULL, "close_fds": True}
     if sys.platform == "win32":
-        kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000   # DETACHED, NEW_PROCESS_GROUP, NO_WINDOW
+        kw["creationflags"] = fkproc.BACKGROUND
     else:
         kw["start_new_session"] = True
     pid = fkproc.Popen(cmd, **kw).pid

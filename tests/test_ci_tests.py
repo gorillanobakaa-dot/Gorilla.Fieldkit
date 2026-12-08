@@ -30,6 +30,7 @@ def test_e2e_runs_only_affected_jobs_and_falls_back_for_shared_inputs():
     for shared in (".github/workflows/e2e.yml", ".github/e2e/vaio_batch.py", "fieldkit/cli.py"):
         assert e2e.select(["fieldkit/leakgate/gate.py", shared]) == {"e2e": ["*"], "e2e_l15": ["*"]}
     assert e2e.select(["fieldkit/leakgate/new.py"])["e2e"] == ["*"]
+    assert e2e.select(["rust/gorilla-audit/src/verdict.rs"])["e2e_l15"] == ["*"]    # its cargo tests run only there
     assert e2e.select(["fieldkit/once.py", "fieldkit/lifecycle/pool.py"]) == {
         "e2e": sorted(e2e.both("once", "pool")), "e2e_l15": []}
     batch = e2e.select(["fieldkit/method/train.py", "tests/test_ci_wait.py"])

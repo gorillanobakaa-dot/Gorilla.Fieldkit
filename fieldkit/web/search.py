@@ -1,11 +1,17 @@
 """fieldkit web search: the engines Gorilla OpenCode searches with (internal/llm/tools/websearch_lynx.go), through the
 same fetch, the results read as title / url / snippet. Plain HTTP first; a browser when the engine blocks it.
+
+Where Gorilla.Web is installed it is asked first (`gorilla-web search`): the engines above all refused on 2026-12-07.
+Nothing here gets around a refusal.
 """
+import json
 import re
+import subprocess
 import urllib.request
 from urllib.parse import quote_plus, urlsplit
 
-from . import browser, htmltext
+from .. import proc as fkproc
+from . import browser, gorilla, htmltext
 
 ENGINES = [  # (name, URL with %s, the engine's own domain)
     ("brave", "https://search.brave.com/search?q=%s", "brave.com"),
@@ -47,12 +53,41 @@ def _http_html(url, timeout):
         return r.read(2_000_000).decode("utf-8", "replace")
 
 
-def search(query, engine=None, n=10, timeout=30, http=_http_html, browse=browser.fetch):
+def installed():
+    """The Gorilla.Web program of this computer, or None."""
+    return gorilla.installed()
+
+
+def gorilla_web(program, query, n, timeout, run=fkproc.run):
+    """-> (results, engine names or the reason there are none). One link block is "1. Title [site]", address, text."""
+    try:
+        r = run([program, "search", "--json", "--limit", str(max(1, min(n, 20))), query], capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=timeout + 15)
+        said = json.loads(r.stdout.strip().splitlines()[-1])
+    except (OSError, ValueError, IndexError, subprocess.TimeoutExpired) as e:
+        return [], f"no answer ({type(e).__name__})"
+    out = []
+    for block in said.get("blocks") or []:
+        lines = str(block.get("text", "")).split("\n")
+        if block.get("kind") == "link" and len(lines) > 1 and lines[1].startswith(("http://", "https://")):
+            title = re.sub(r"^\d+\. | \[[^\]]*\]$", "", lines[0])
+            out.append({"title": title[:200], "url": lines[1], "snippet": " ".join(lines[2:])[:300]})
+    return out[:n], str(said.get("url") or said.get("status") or "no results").removeprefix("search:")
+
+
+def search(query, engine=None, n=10, timeout=30, http=_http_html, browse=browser.fetch, program=None):
     """-> {"query","engine","via","results","tried"}. Engines in order until one gives results."""
     engines = [e for e in ENGINES if not engine or e[0] == engine.lower()]
     if not engines:
         raise browser.BrowserError(f"unknown engine {engine!r}; known: {', '.join(e[0] for e in ENGINES)}")
     tried = []
+    if program is None and http is _http_html:          # a caller that brings its own fetch keeps it
+        program = installed()
+    if program and not engine and not query.startswith("-"):
+        res, engine_names = gorilla_web(program, query, n, timeout)
+        if res:
+            return {"query": query, "engine": engine_names, "via": "gorilla-web", "results": res, "tried": tried}
+        tried.append(f"gorilla-web: {engine_names}")
     for name, tmpl, domain in engines:
         url = tmpl % quote_plus(query)
         for via in ("http", "browser"):

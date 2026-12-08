@@ -1,0 +1,13 @@
+# each mutation must make tests/test_subslots.py fail
+- file: fieldkit/lifecycle/subslots.py
+  swap: ["            if running >= cap:", "            if False:"]
+- file: fieldkit/lifecycle/subslots.py
+  swap: ["                if usd + RESERVE_USD * (running + 1) > JOB_USD:", "                if False:"]
+- file: fieldkit/lifecycle/subslots.py
+  swap: ["            held[call[\"tool_use_id\"]] = now", "            pass"]
+- file: fieldkit/lifecycle/subslots.py
+  swap: ["        if not c[\"priced\"]:", "        if False:"]
+- file: fieldkit/lifecycle/subslots.py
+  swap: ["bool(d.get(\"finished\")) or ", ""]
+- file: fieldkit/lifecycle/sessionmode.py
+  swap: ["    if before > 0:", "    if False:"]

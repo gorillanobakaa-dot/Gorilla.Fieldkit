@@ -1,11 +1,12 @@
 """Age selection and metadata-only inspection inside the P40 scratch allowlist."""
 
+import calendar
 import hashlib
 import os
 import re
 import stat
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .. import scratch
@@ -20,10 +21,13 @@ _UNITS = {
         ("h hr hrs hour hours", 3600),
         ("d day days", 86400),
         ("w wk wks week weeks", 7 * 86400),
-        ("mo month months", 30 * 86400),
+        ("mo mos month months", 30 * 86400),
+        ("y yr yrs year years", 365 * 86400),
     )
     for unit in names.split()
 }
+_MONTH_UNITS = frozenset(("mo", "mos", "month", "months"))
+_YEAR_UNITS = frozenset(("y", "yr", "yrs", "year", "years"))
 
 
 def duration(value):
@@ -33,7 +37,38 @@ def duration(value):
     match = re.fullmatch(r"(\d+)\s*([a-z]+)", value, flags=re.ASCII)
     if match and match[2] in _UNITS and 0 < int(match[1]) <= 10**12 // _UNITS[match[2]]:
         return int(match[1]) * _UNITS[match[2]]
-    raise ValueError("use a positive age such as 90s, 30m, 'half an hour', 2w, or '1 month'")
+    raise ValueError("use a positive age such as 90s, 30m, 'half an hour', 2w, '1 month', or 1y")
+
+
+def age_cutoff(value, now=None, *, default_unit=""):
+    """Return a UTC cutoff datetime; calendar months and years retain the day where possible."""
+    now = now or datetime.now(timezone.utc)
+    raw = value.strip()
+    if re.fullmatch(r"half (?:a|an) hour", raw, flags=re.IGNORECASE):
+        return now - timedelta(seconds=1800)
+    match = re.fullmatch(r"([0-9]{1,9})\s*([a-zA-Z]*)", raw)
+    if not match:
+        raise ValueError("use an age such as 30s, 10m, 24h, 7d, 4w, 12mo, or 100y")
+    n = int(match[1])
+    unit = "mo" if match[2] == "M" else (match[2].lower() or default_unit)
+    if not n:
+        raise ValueError("age must be positive")
+    if not unit:
+        raise ValueError("use time units s, m, h, d, w, mo, or y")
+    if unit in _MONTH_UNITS or unit in _YEAR_UNITS:
+        months = n * (12 if unit in _YEAR_UNITS else 1)
+        index = now.year * 12 + now.month - 1 - months
+        year, offset = divmod(index, 12)
+        month = offset + 1
+        if year < 1:
+            raise ValueError("age predates the supported calendar")
+        return now.replace(year=year, month=month, day=min(now.day, calendar.monthrange(year, month)[1]))
+    if unit not in _UNITS:
+        raise ValueError("use time units s, m, h, d, w, mo, or y")
+    try:
+        return now - timedelta(seconds=n * _UNITS[unit])
+    except OverflowError:
+        raise ValueError("age predates the supported calendar") from None
 
 
 def cutoff(seconds, now=None):

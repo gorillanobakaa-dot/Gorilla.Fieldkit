@@ -1,6 +1,7 @@
 """P28 B: the process-leak pass wired into the hog (check, watch, preflight, prompt hook, SessionStart, `hog leaks`)
 and the WMI holder created with no console (fieldkit/hog/leaks.py, fieldkit/buildh/window.py)."""
 import json
+import sys
 
 import pytest
 
@@ -178,3 +179,47 @@ def test_hog_leaks_check_exits_one_on_a_leak(monkeypatch, capsys):
     monkeypatch.setattr(leaks, "sweep", lambda act=False, cfg=None, **k: _res())
     assert hog.main(["leaks", "--check"]) == 1
     assert "leaks check: FAIL" in capsys.readouterr().out
+
+
+def _fake_psutil(asked, ppid_map):
+    """psutil as snapshot() uses it: process_iter records which fields were asked for."""
+    from types import SimpleNamespace
+    table = {10: {"ppid": 1, "name": "a", "cmdline": ["a", "x"], "create_time": 5.0, "status": "running"},
+             11: {"ppid": 10, "name": "b", "cmdline": None, "create_time": 6.0, "status": "zombie"}}
+
+    def process_iter(want):
+        asked.extend(want)
+        return [SimpleNamespace(info={k: (pid if k == "pid" else v[k]) for k in want}) for pid, v in table.items()]
+    return SimpleNamespace(process_iter=process_iter, net_connections=lambda kind: [], _ppid_map=ppid_map)
+
+
+def test_snapshot_on_windows_reads_the_parents_once_and_no_status(monkeypatch):
+    """2026-12-08: p.ppid() and p.status() per process took 2.7 of the 3.0 s the sweep cost each new session."""
+    asked = []
+    monkeypatch.setitem(sys.modules, "psutil", _fake_psutil(asked, lambda: {10: 1, 11: 10}))
+    monkeypatch.setattr(leaks.sys, "platform", "win32")
+    rows, _ = leaks.snapshot()
+    assert "ppid" not in asked and "status" not in asked
+    assert [(r["pid"], r["ppid"], r["cmd"], r["status"]) for r in rows] == [(10, 1, "a x", ""), (11, 10, "", "")]
+
+
+def test_snapshot_never_guesses_a_parent(monkeypatch):
+    """A process missing from the map is left out: ppid 0 would read as "creator gone" and could stop a live process."""
+    monkeypatch.setitem(sys.modules, "psutil", _fake_psutil([], lambda: {10: 1}))
+    monkeypatch.setattr(leaks.sys, "platform", "win32")
+    assert [r["pid"] for r in leaks.snapshot()[0]] == [10]
+
+
+def test_snapshot_without_the_map_asks_each_process(monkeypatch):
+    def gone():
+        raise AttributeError("_ppid_map")
+    asked = []
+    monkeypatch.setitem(sys.modules, "psutil", _fake_psutil(asked, gone))
+    monkeypatch.setattr(leaks.sys, "platform", "win32")
+    assert [r["ppid"] for r in leaks.snapshot()[0]] == [1, 10] and "ppid" in asked
+
+
+def test_snapshot_on_linux_still_sees_zombies(monkeypatch):
+    monkeypatch.setitem(sys.modules, "psutil", _fake_psutil([], lambda: {}))
+    monkeypatch.setattr(leaks.sys, "platform", "linux")
+    assert [r["status"] for r in leaks.snapshot()[0]] == ["running", "zombie"]

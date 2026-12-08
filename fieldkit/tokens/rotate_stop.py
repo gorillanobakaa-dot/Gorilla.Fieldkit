@@ -47,6 +47,62 @@ def _said_dir():
     return Path(root) / "said"
 
 
+def read_mark(mark):
+    """-> the mark. Raises OSError or ValueError when it cannot be read; a file being replaced (Windows) is tried again."""
+    import time
+    for wait in (0.01, 0.03, None):
+        try:
+            d = json.loads(mark.read_text(encoding="utf-8"))
+            break
+        except FileNotFoundError:
+            raise
+        except OSError:
+            if wait is None:
+                raise
+            time.sleep(wait)
+    if not isinstance(d, dict) or d.get("level") not in ("OK", "WARN", "ROTATE"):
+        raise ValueError(f"not a rotate mark: {mark}")
+    return d
+
+
+def write_mark(mark, record):
+    """Write the whole mark to a temporary file, then rename it: a reader never sees half of one."""
+    import time
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    tmp = mark.with_name(f"{mark.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(record), encoding="utf-8")
+    for wait in (0.01, 0.03, None):
+        try:
+            os.replace(tmp, mark)
+            return
+        except PermissionError:                           # another hook has it open (Windows)
+            if wait is None:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(wait)
+
+
+def repair_mark(stem, level, how="handover"):
+    """Write the session's mark when it is missing or damaged; a good one is the prompt hook's and stays. -> bool."""
+    import time
+    mark = _said_dir() / (stem + ".json")
+    try:
+        read_mark(mark)
+        return False
+    except (OSError, ValueError):
+        write_mark(mark, {"level": level, "t": time.time(), "owner": False, "how": how})
+        return True
+
+
+def _successor(stem):
+    """-> the record of this session's confirmed successor (state/rotate/rotated), or None."""
+    try:
+        d = json.loads((_said_dir().parent / "rotated" / (stem + ".json")).read_text(encoding="utf-8"))
+        return d if d.get("successor") else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def _optout_log(why):
     """Every use of the FIELDKIT_ROTATE=off opt-out is logged (owner O4, 2026-11-22). Never raises."""
     try:
@@ -77,10 +133,34 @@ def _handover_call(tool, ti):
     return tool.startswith("mcp__ccd_") or tool in ("antigravity_start_session", "mcp_fieldkit_antigravity_start_session")
 
 
+#: a transcript this large with no readable model call is not a new session (another product's format): not judged OK
+NEW_MAX_BYTES = 200_000
+
+
+def _measure_new(tp, mark):
+    """No mark yet: measure the session now, write its mark, -> the mark (owner, 2026-12-06: a new session is measured,
+    not blocked). Raises when it cannot be measured, so the caller still fails closed."""
+    import time
+
+    from . import rotate, session_cost as sc
+    path = Path(tp)
+    size = path.stat().st_size
+    adapter, _ = sc.resolve(str(path), [])
+    if adapter is not None and adapter.name != "claude-code":
+        return {"level": "OK", "how": "advise"}             # not a Claude Code session: this stop is not for it
+    row = rotate.judged(rotate.measure(sc.ClaudeCode(), path))
+    if not row["calls"] and size > NEW_MAX_BYTES:
+        raise ValueError("no model call could be read from a long transcript")
+    m = {"level": row["level"], "t": time.time(), "owner": False, "how": rotate.surface(row)["how"]}
+    write_mark(mark, m)
+    return m
+
+
 def stop_refusal(call):
     """PreToolUse: -> the refusal text when this session is over the ROTATE line (or its state is unknown) and the call
-    is not part of handing over, else None. Fails CLOSED (owner O4, 2026-11-22: an unreadable or missing mark blocks
-    every tool except the handover); every tool counts, Read, Grep and Agent included."""
+    is not part of handing over, else None. A missing mark is measured at once (owner, 2026-12-06). Fails CLOSED (owner
+    O4, 2026-11-22): an unreadable mark, or a session that cannot be measured, blocks every tool except the handover;
+    every tool counts, Read, Grep and Agent included."""
     try:
         if os.environ.get("FIELDKIT_JOB_DIR"):
             return None                                   # inside an autopilot job the budget hook enforces it
@@ -94,17 +174,21 @@ def stop_refusal(call):
             return None                                   # owner 2026-11-09: Session 0 never rotates
         tool = (call.get("tool_name") or "").lower()
         ti = call.get("tool_input") or {}
+        mark = _said_dir() / (Path(tp).stem + ".json")
         try:
-            said = json.loads((_said_dir() / (Path(tp).stem + ".json")).read_text(encoding="utf-8"))
-            level = said.get("level")
-        except Exception:  # noqa: BLE001 - no mark, unreadable mark: the state is unknown
+            m = read_mark(mark) if mark.exists() else _measure_new(tp, mark)
+        except Exception:  # noqa: BLE001 - unreadable mark, or not measurable: the state is unknown
             if _handover_call(tool, ti):
                 return None
-            return ("SESSION ROTATION STOP (unknown state): the rotate mark for this session is missing or "
-                    "unreadable, so only the handover runs (fail closed). Run `python -m fieldkit rotate check` "
-                    "to write it; set FIELDKIT_ROTATE=off only to repair this (each use is logged).")
-        if level != "ROTATE" or _handover_call(tool, ti):
+            return ("SESSION ROTATION STOP (unknown state): the rotate mark for this session is unreadable, or it has "
+                    "none and could not be measured, so only the handover runs (fail closed). Run `python -m fieldkit rotate check "
+                    f"--session {Path(tp).stem}` to write it; set FIELDKIT_ROTATE=off only to repair this (each use is logged).")
+        if m["level"] != "ROTATE" or _handover_call(tool, ti) or m.get("how") in ("in-place", "advise"):
             return None
+        if m.get("how") == "window":                      # a terminal: locked only after its successor is confirmed
+            rec = _successor(Path(tp).stem)
+            return rec and (f"SESSION ROTATION STOP: the work goes on in {rec.get('where') or 'another terminal window'} "
+                            f"(session {rec['successor']}). This session is locked; stop here.")
         return _BLOCK
     except Exception:  # noqa: BLE001 - the check itself broke: fail closed
         return _BLOCK

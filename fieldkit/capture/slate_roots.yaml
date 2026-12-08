@@ -1,0 +1,18 @@
+# Where agents leave the scripts they write on the fly (owner, 2026-12-06: show them all, with the path, and let me wipe them).
+# wipe: true = `fieldkit capture slate --wipe` moves its items to the Recycle Bin. No wipe = shown and counted, never touched.
+# One row per folder; * matches in the last part; ~ and %VAR% expand; a folder missing here is skipped.
+roots:
+  - {agent: Fieldkit scratch,    path: "C:/fk-scratch",                      wipe: true, only: windows}
+  - {agent: Fieldkit scratch,    path: "~/.cache/fieldkit-scratch",          wipe: true}
+  - {agent: Claude Code,         path: "~/AppData/Local/Temp/claude",        wipe: true, only: windows}
+  - {agent: Claude Code,         path: "/tmp/claude-*",                      wipe: true, only: linux}
+  - {agent: Claude Code,         path: "~/.claude/shell-snapshots",          wipe: true}
+  - {agent: Gemini CLI,          path: "~/.gemini/tmp",                      wipe: true}
+  - {agent: Antigravity,         path: "~/.gemini/antigravity/scratch",      wipe: true}
+  - {agent: Antigravity,         path: "~/.gemini/antigravity/brain/*/scratch", wipe: true}
+  - {agent: Kiro,                path: "~/.kiro/crew/scratch",               wipe: true}
+  - {agent: Gorilla OpenCode,    path: "~/AppData/Local/gorilla-opencode/tmp",   wipe: true, only: windows}
+  - {agent: Gorilla OpenCode,    path: "~/.local/share/gorilla-opencode/tmp",    wipe: true, only: linux}
+  - {agent: Codex,               path: "~/.codex/tmp",                       why: "Codex launcher runtime, in use"}
+  - {agent: Codex,               path: "~/.codex/.tmp",                      why: "Codex plugin staging"}
+  - {agent: Fieldkit peer link,  path: "~/.fieldkit/link/work",              why: "run trees of the peer link: check with fieldkit peers link first"}

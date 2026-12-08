@@ -1637,6 +1637,16 @@
    "harness-opencode"
   ]
  },
+ "capture slate": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "capture-slate"
+  ]
+ },
  "ci": {
   "platforms": [
    "darwin",
@@ -1896,6 +1906,17 @@
   "why": "",
   "ids": [
    "explain"
+  ]
+ },
+ "find": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "fieldkit-find"
   ]
  },
  "firefox": {
@@ -2510,6 +2531,16 @@
    "mandate-renew"
   ]
  },
+ "many": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "many"
+  ]
+ },
  "mcp-eval": {
   "platforms": [
    "darwin",
@@ -2529,6 +2560,16 @@
   "why": "",
   "ids": [
    "mcp-probe"
+  ]
+ },
+ "mcp-remote": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "mcp-remote"
   ]
  },
  "merge-driver": {
@@ -2563,6 +2604,17 @@
    "modelcatalog"
   ]
  },
+ "models bench": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "models-bench"
+  ]
+ },
  "models gguf": {
   "platforms": [
    "darwin",
@@ -2583,6 +2635,17 @@
   "why": "",
   "ids": [
    "models-menu"
+  ]
+ },
+ "models preset": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "models-preset"
   ]
  },
  "models remember": {
@@ -3591,6 +3654,16 @@
    "rotate"
   ]
  },
+ "roundup": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "roundup"
+  ]
+ },
  "route": {
   "platforms": [
    "darwin",
@@ -3665,6 +3738,16 @@
   "why": "",
   "ids": [
    "sessions"
+  ]
+ },
+ "sessions hidden": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "sessions-hidden"
   ]
  },
  "sessions tag": {
@@ -4460,6 +4543,16 @@
    "web-doctor"
   ]
  },
+ "web download": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "web-download"
+  ]
+ },
  "web fetch": {
   "platforms": [
    "darwin",
@@ -4469,6 +4562,16 @@
   "why": "",
   "ids": [
    "web-fetch"
+  ]
+ },
+ "web more": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "web-more"
   ]
  },
  "web search": {

@@ -1,0 +1,146 @@
+# `fieldkit find` in Occitan. Written by a model from knowledge of the language and its neighbours: expect mistakes.
+# reviewed: true only after a fluent speaker has read all of it and used the search.
+name: Occitan
+reviewed: false
+say:
+  nothere: "Aquò fonciona pas sus aqueste ordenador. Es fach per : {found}. Res es pas estat aviat."
+  wnone: "Ai pas trobat de carta Wi-Fi dins aqueste ordenador."
+  woff: "Lo Wi-Fi es atudat. Alucatz-lo."
+  wnot: "Lo Wi-Fi es alucat, mas es connectat a cap de ret."
+  wconn: "Lo Wi-Fi es connectat a : {found}"
+  wgood: "Lo senhal es bon : {found}%."
+  wweak: "Lo senhal es feble : {found}%. Sarratz-vos del router."
+  wnet: "Internet respond."
+  wnonet: "Internet respond pas. Atudatz lo router, esperatz una minuta, alucatz-lo."
+  wsafe: "Res es pas estat cambiat. Cap de senhal secret es pas estat legit."
+  nosteps: "I a pas encara d'etapas escritas per aquò. Res es pas estat aviat."
+  technical: "Per qualqu'un que s'i coneis:"
+  title: Recèrca amb Fieldkit
+  ask: Qué voletz far?
+  example: 'Podètz escriure, per exemple: mon ordinador se calfa tròp'
+  see: Veire çò que pòdi far
+  about: De qué s'agís?
+  more: Mai
+  back: Tornar
+  leave: Sortir
+  prompt: 'Escrivètz çò que voletz o causissètz un numèro:'
+  heading: 'Per «{typed}»:'
+  corrected: 'Per «{typed}» ai cercat «{found}»:'
+  nothing: Ai pas res trobat de semblable a «{typed}». Ensajatz d'autres mots o quichatz Entrada per veire çò que i a.
+  wrong: Aquel numèro es pas a l'ecran.
+  start: Far aquò ara
+  file: 'Quin fichièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Entrada: tornar.'
+  folder: 'Quin dorsièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Entrada: vòstre dorsièr.'
+  words: 'Quins mots? Entrada: tornar.'
+  address: 'Quina adreça web? Entrada: tornar.'
+  gone: O tròbi pas. Agachatz tornarmai lo nom.
+  wait: Un moment...
+  would: Vaquí çò que se passariá. Res a pas encara cambiat.
+  yesword: òc
+  sure: 'Per o far, escrivètz: {typed}. Quichatz Entrada per cambiar pas res.'
+  kept: Res a pas cambiat.
+  done: Es fait.
+  failed: A pas foncionat.
+  heat: Lo processor es a {found} gras.
+  cool: Es normal.
+  hot: Es caud. Tampatz los programas grands e verificatz que l'aire pòsca passar.
+  busy: 'Aqueles programas son los que mai utilizan ara. Lo darrièr nombre es la memòria:'
+  bin: 'Aquò anariá a l''escobilhièr. Lo podètz tornar prene d''aquí:'
+  read: Legir cossí s'utiliza
+  closed: 'L''explicacion s''es pas dobèrta aicí. Escrivètz:'
+  language: Lenga
+  maybe: Per «{typed}», voliatz dire «{found}»?
+  none: 'Ai pas res trobat de semblable. Ensajatz d''autres mots o escrivètz: fieldkit find'
+  type: 'Escrivètz:'
+  needs: 'A besonh de:'
+  add: 'Podètz apondre:'
+  value: una valor
+  reads: Fa pas que legir.
+  changes: Pòt cambiar de causas sus aquel ordinador.
+  english: Las explicacions çaijós son en anglés.
+menu:
+  can: Trobar çò que pòdi far
+  names: "Veire los noms corts de las comandas"
+  pick: "Escrivètz çò que voletz o causissètz un numèro. Entrada: sortir."
+topics:
+  Files and documents: Fichièrs e documents
+  My computer: Mon ordinador
+  Search the web: Cercar sus internet
+  Pictures, sound and video: Imatges, son e vidèo
+  AI models on this computer: Modèls d'IA sus aquel ordinador
+  Build, fix and publish software: Construire, reparar e publicar de logicials
+  What is going on: Çò que se passa
+goals:
+  gorilla-size-find:
+  - cercar un fichièr
+  gorilla-size:
+  - çò que prend de plaça sul disc
+  gorilla-size-recycle:
+  - suprimir un fichièr
+  gorilla-size-dupes:
+  - trobar de fichièrs en doble
+  office-read:
+  - legir un PDF
+  office-convert:
+  - convertir un document
+  office-deliver:
+  - verificar un document abans de l'enviar
+  fieldkit-backup:
+  - far una còpia de seguretat
+  hog:
+  - mon ordinador es lent
+  thermal-monitor:
+  - mon ordinador se calfa tròp
+  power-investigate:
+  - perqué l'ordinador s'es atudat
+  wifi-doctor:
+  - mon internet es lent
+  laptop-sound:
+  - i a pas de son
+  gorilla-size-free:
+  - quant de plaça liura demòra
+  update-check:
+  - çò que cal actualizar
+  web-search:
+  - cercar sus internet
+  web-fetch:
+  - legir una pagina web
+  web-more:
+  - legir la seguida d'una pagina web
+  web-download:
+  - descargar un fichièr sus internet
+  web-browsers:
+  - quins navigadors ai
+  image-ocr:
+  - legir lo tèxte d'un imatge
+  videokit:
+  - copar una vidèo
+  fieldkit-icons:
+  - las icònas son trèblas
+  models-menu:
+  - causir un modèl d'IA
+  lmstudio-log:
+  - perqué mon modèl local es lent
+  models-bench:
+  - ensajar un modèl local
+  models-preset:
+  - reglatges de LM Studio
+  models-tune:
+  - accelerar un modèl local
+  triage:
+  - perqué la compilacion a fracassat
+  ship:
+  - trabalhar amb GitHub
+  privacy-scan:
+  - cercar de senhals abans de publicar
+  release-verify:
+  - verificar una version publicada
+  sitrep:
+  - ont ne sèm
+  sync:
+  - sincronizar mos ordinadors
+  peers-list:
+  - quinas sessions d'IA son dobèrtas
+  orchestrate-load:
+  - quant mos ordinadors son ocupats
+little: a al als amb aquel aquela ara cossi d de del dels e es far i l la las lo los ma mai mas mes mon o per que se son sus tròp trop un una vòli voli

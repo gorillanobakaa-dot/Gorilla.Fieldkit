@@ -16,8 +16,10 @@ import sys
 SHELL_TOOLS = {"bash", "execute_bash", "shell", "run_command", "powershell", "execute_powershell", "terminal"}
 
 
-#: P44: the tool router's search routes, enforced at this boundary too (its other routes stay Claude Code's teaching)
-SEARCH_ROUTES = {"recursive-file-search", "text-search-in-tree", "folder-size", "static-file-read"}
+#: P44: the tool router's search routes, enforced at this boundary too (its other routes stay Claude Code's teaching),
+#: and the loop that starts a program per file (owner, 2026-12-07: standard for all agents)
+SEARCH_ROUTES = {"recursive-file-search", "text-search-in-tree", "folder-size", "static-file-read",
+                 "process-per-file-loop"}
 #: P44: these agents' own search tools, refused with the same route as the raw shell search. Their file reading tools
 #: stay open: both agents require a read before an edit.
 NATIVE_SEARCH = {"grep": "text", "grep_search": "text", "grepsearch": "text", "search_file_content": "text",

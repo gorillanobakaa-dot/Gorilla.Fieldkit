@@ -1,0 +1,18 @@
+[package]
+name = "fieldkit-find"
+version = "0.1.0"
+edition = "2021"
+description = "Find what Fieldkit can do, in your own words: offline, read-only, std only"
+license = "MIT"
+publish = false
+
+[lib]
+name = "fieldkit_find"
+
+[[bin]]
+name = "fieldkit-find"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+strip = true

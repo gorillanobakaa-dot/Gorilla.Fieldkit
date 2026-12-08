@@ -359,7 +359,13 @@ def _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, not
     if row is None:
         gh.gh("release", "create", tag, "-R", gh.slug, "--draft", "--verify-tag", "--latest=false",
               "--title", title, "--notes-file", str(notes_path))
-        row = gh.release(tag)
+        pause = getattr(gh, "pause", time.sleep)
+        for attempt in range(4):
+            row = gh.release(tag)
+            if row is not None and row["draft"]:
+                break
+            if attempt < 3:
+                pause(2)
         if row is None or not row["draft"]:
             raise Refused("the new draft could not be confirmed")
     release_id = row["id"]

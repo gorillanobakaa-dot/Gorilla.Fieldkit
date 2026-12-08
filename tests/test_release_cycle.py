@@ -111,8 +111,8 @@ def test_the_whole_cycle_runs_stage_by_stage_and_ends_with_nothing_left(project)
     opening = ("## What this is\nA small app.\n\n## Should you download it\nYes, if you use it.\n\n"
                "## Why it matters\nIt starts faster.\n")
     for k, text in (("opening", opening),
-                    ("layman", "## In plain words\nWhat changed, in full words.\n"),
-                    ("developer", "## For developers\nThe commits and the proof.\n")):
+                    ("layman", "## In plain words\nWhat changed, in full words.\n\n## How to install\nStep 1.\n\n*Auto-generated plain-language release notes.*\n"),
+                    ("developer", "## For developers\nThe commits and the proof.\n\n*Auto-generated DITA-structured technical release notes.*\n")):
         (repo / "notes" / f"{k}.md").write_text(text)
     rep = pl.run()
     assert not rep["ok"] and _next(pl)["stage"] == "on-base"           # notes and shots are not on main yet

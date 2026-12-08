@@ -1,0 +1,1482 @@
+# One everyday sentence for what the search can show, in English and Romanian.
+# One line: ID|English.|Romanian.   No ; and no | inside a sentence. goals.yaml and find_languages/ro.yaml win.
+alias:antigravity|Works with the Antigravity coding program.|Lucrează cu programul de cod Antigravity.
+alias:rules|Shows the main rules every AI helper follows.|Arată regulile de bază ale ajutoarelor AI.
+alias:shot|Reads the numbers from a picture of the screen.|Citește numerele dintr-o poză a ecranului.
+build-recipe:agy-tools|Makes the small Antigravity helper programs.|Construiește micile programe ajutătoare pentru Antigravity.
+build-recipe:apple-superdrive-enabler|Checks the project that makes an Apple DVD drive work.|Verifică proiectul care face să meargă unitatea DVD Apple.
+build-recipe:black-gorilla-theme|Makes the dark Black Gorilla look for a Linux desktop.|Construiește aspectul întunecat Black Gorilla pentru Linux.
+build-recipe:code-review-toolkit|Checks the code review project.|Verifică proiectul pentru revizuit cod.
+build-recipe:debian-kernel|Builds the core of Linux as installable packages.|Construiește nucleul Linux ca pachete de instalat.
+build-recipe:dual-track-doc-generator|Checks the program that writes the guides.|Verifică programul care scrie ghidurile.
+build-recipe:fieldkit|Checks Fieldkit itself after a change.|Verifică Fieldkit după o modificare.
+build-recipe:fieldkit-find|Builds this search program.|Construiește acest program de căutare.
+build-recipe:fieldkit-find-opencode|Puts this search inside Gorilla OpenCode.|Pune această căutare în Gorilla OpenCode.
+build-recipe:fieldkit-find-packaged|Brings the ready search programs into Fieldkit.|Aduce în Fieldkit programele de căutare gata făcute.
+build-recipe:firefox-debian|Builds the Gorilla browser for Debian Linux.|Construiește navigatorul Gorilla pentru Debian Linux.
+build-recipe:firefox-windows|Builds the Gorilla browser for Windows.|Construiește navigatorul Gorilla pentru Windows.
+build-recipe:gorilla-audit|Builds the program that audits a folder.|Construiește programul care verifică un dosar.
+build-recipe:gorilla-hdmi-harness|Checks the tools for a TV or screen on HDMI.|Verifică uneltele pentru televizor sau ecran pe HDMI.
+build-recipe:gorilla-hook|Builds the guard that watches the AI helpers.|Construiește paznicul care supraveghează ajutoarele AI.
+build-recipe:gorilla-opencode|Builds every file of Gorilla OpenCode.|Construiește toate fișierele Gorilla OpenCode.
+build-recipe:gorilla-portable-network-hub|Builds the portable network program.|Construiește programul portabil de rețea.
+build-recipe:gorilla-size|Builds the program that shows what takes space.|Construiește programul care arată ce ocupă spațiu.
+build-recipe:gorilla-tidy|Builds the program that cleans up projects.|Construiește programul care face ordine în proiecte.
+build-recipe:gorilla-tpfancontrol|Builds the fan control program for ThinkPad laptops.|Construiește programul de control al ventilatorului ThinkPad.
+build-recipe:gorillanobakaa-dot|Checks the project of the public profile page.|Verifică proiectul paginii publice de profil.
+build-recipe:kernel-6.19.13-ultimate|Checks the stored Linux core release 6.19.13.|Verifică versiunea păstrată a nucleului Linux 6.19.13.
+build-recipe:kernel-7.0.5-release|Checks the stored Linux core release 7.0.5.|Verifică versiunea păstrată a nucleului Linux 7.0.5.
+build-recipe:kernel-7.0.9-unleashed|Checks the stored Linux core release 7.0.9.|Verifică versiunea păstrată a nucleului Linux 7.0.9.
+build-recipe:model-eval|Checks the program that grades AI models.|Verifică programul care notează modelele AI.
+build-recipe:opencode-pfind-linux|Builds the fast file search for Linux.|Construiește căutarea rapidă de fișiere pentru Linux.
+build-recipe:pfind|Checks the fast file search program.|Verifică programul de căutare rapidă de fișiere.
+build-recipe:respect-your-llms|Checks the project about treating AI models well.|Verifică proiectul despre folosirea cu grijă a modelelor AI.
+build-recipe:searchfox-tools|Checks the tools that search browser source code.|Verifică uneltele care caută în codul navigatorului.
+build-recipe:sensors-gorilla|Checks the program that reads temperatures on Linux.|Verifică programul care citește temperaturile pe Linux.
+build-recipe:speaker-loudness-fix|Checks the fix for quiet laptop speakers.|Verifică reparația pentru difuzoare prea încete.
+build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifică scripturile de îmbunătățire pentru Windows 11.
+pipeline:debian-kernel|Builds your own Linux core, step by step.|Construiește pas cu pas propriul nucleu Linux.
+pipeline:firefox-linux|Builds the Gorilla browser on Debian, step by step.|Construiește pas cu pas navigatorul Gorilla pe Debian.
+pipeline:firefox-windows|Builds the Gorilla browser on Windows, step by step.|Construiește pas cu pas navigatorul Gorilla pe Windows.
+pipeline:go-app|Builds a program written in the Go language.|Construiește un program scris în limbajul Go.
+pipeline:gorilla-documentation-ibm-style|Writes the guides for beginners and for programmers.|Scrie ghidurile pentru începători și pentru programatori.
+pipeline:gorilla-opencode|Builds Gorilla OpenCode the same way as its releases.|Construiește Gorilla OpenCode la fel ca versiunile publicate.
+pipeline:office-deliver|Makes a Word, Excel or PDF file safe to send.|Face un fișier Word, Excel sau PDF sigur de trimis.
+procedure:claude-code-on-macos-10-13|How to run Claude Code on an old Mac.|Cum rulezi Claude Code pe un Mac vechi.
+procedure:double-click-installer-for-mac|How to give a Mac user an installer to double-click.|Cum faci pentru Mac un instalator cu dublu clic.
+procedure:go-binary-for-macos-10-13|How to make a Go program start on an old Mac.|Cum faci un program Go să pornească pe un Mac vechi.
+procedure:inline-tui-debris-after-narrowing|How to fix leftover lines when a terminal window gets narrow.|Cum repari rândurile rămase când îngustezi fereastra terminalului.
+skill:fieldkit-academic|Helps a student with deadlines, writing and references.|Ajută un student cu termene, scris și referințe.
+skill:fieldkit-autopilot|Lets long work run on its own.|Lasă munca lungă să meargă singură.
+skill:fieldkit-build|Runs a long build in steps and says what went wrong.|Face o construire lungă pe pași și spune ce a mers prost.
+skill:fieldkit-career|Helps with your CV and looking for a job.|Ajută la CV și la căutarea unui loc de muncă.
+skill:fieldkit-emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
+skill:fieldkit-evidence|Collects research sources that can be checked.|Strânge surse de cercetare care se pot verifica.
+skill:fieldkit-find-skills|Finds the right instructions before a job.|Găsește instrucțiunile potrivite înaintea unei lucrări.
+skill:fieldkit-github|Sets up GitHub step by step and checks it.|Configurează GitHub pas cu pas și verifică.
+skill:fieldkit-gpudecode|Checks if your browser plays video on the graphics chip.|Verifică dacă navigatorul redă video pe placa grafică.
+skill:fieldkit-hog|Finds what eats memory, processor or disk and frees it safely.|Găsește ce consumă memorie, procesor sau disc și eliberează sigur.
+skill:fieldkit-icons|Repairs blurry icons on the desktop.|Repară pictogramele neclare de pe desktop.
+skill:fieldkit-installed|Keeps the installed Fieldkit up to date.|Ține Fieldkit instalat la zi.
+skill:fieldkit-lifecycle|Manages background jobs so they need no attention.|Se ocupă de lucrările de fundal ca să nu te deranjeze.
+skill:fieldkit-linux-leftovers|Finds and cleans leftovers on a Linux desktop, with undo.|Găsește și curăță resturi pe Linux, cu anulare.
+skill:fieldkit-macair-browser|Builds the Gorilla browser for old Intel Macs.|Construiește navigatorul Gorilla pentru Mac-uri Intel vechi.
+skill:fieldkit-machine-catchup|Brings the AI helper on another computer up to date.|Aduce la zi ajutorul AI de pe alt calculator.
+skill:fieldkit-methods|Explains how work is done here, as ready tools.|Explică cum se lucrează aici, prin unelte gata făcute.
+skill:fieldkit-net|Shows which AI helper is in charge and who answers.|Arată ce ajutor AI conduce și cine răspunde.
+skill:fieldkit-network|Helps with Wi-Fi, router and connection problems.|Ajută cu probleme de Wi-Fi, router și conexiune.
+skill:fieldkit-office|Reads, makes and cleans Word, Excel, PowerPoint and PDF files.|Citește, face și curăță fișiere Word, Excel, PowerPoint și PDF.
+skill:fieldkit-old-mac|Connects to an old Mac to help it.|Se conectează la un Mac vechi ca să îl ajute.
+skill:fieldkit-overhead|Shows where a job lost time.|Arată unde s-a pierdut timp într-o lucrare.
+skill:fieldkit-peers|Sends messages between AI helpers.|Trimite mesaje între ajutoarele AI.
+skill:fieldkit-profile-repair|Repairs Windows after your user folder was renamed.|Repară Windows după redenumirea dosarului de utilizator.
+skill:fieldkit-property-inventory|Compares your photos with a rented home inventory.|Compară pozele tale cu inventarul unei locuințe închiriate.
+skill:fieldkit-repair|Applies small fixes for errors that come back.|Aplică reparații mici pentru erori care se repetă.
+skill:fieldkit-scratch|Keeps test files in one throwaway place.|Ține fișierele de probă într-un loc de unică folosință.
+skill:fieldkit-screen-compare|Compares two screen pictures and shows the difference.|Compară două poze de ecran și arată diferența.
+skill:fieldkit-ship|Sends your work to GitHub safely.|Trimite munca ta pe GitHub în siguranță.
+skill:fieldkit-sitrep|Writes a short report of what was done and what is left.|Scrie un raport scurt: ce s-a făcut și ce a rămas.
+skill:fieldkit-size|Shows folder sizes and what takes the space.|Arată mărimea dosarelor și ce ocupă spațiul.
+skill:fieldkit-skills|Checks and installs instruction packs for AI helpers.|Verifică și instalează pachete de instrucțiuni pentru AI.
+skill:fieldkit-tidy|Compares local projects with GitHub without losing work.|Compară proiectele locale cu GitHub fără să pierzi nimic.
+skill:fieldkit-token-audit|Shows what the AI helpers cost.|Arată cât au costat ajutoarele AI.
+skill:fieldkit-tools|Finds a tool you already have for a job.|Găsește o unealtă pe care o ai deja pentru o treabă.
+skill:fieldkit-video-edit|Shortens, steadies and brightens a video, offline.|Scurtează, stabilizează și luminează un video, fără internet.
+skill:fieldkit-voice|Repairs the spoken warning voice on Linux.|Repară vocea care rostește avertismente pe Linux.
+skill:fieldkit-win11|Changes Windows 11 settings safely, with undo.|Schimbă setări Windows 11 în siguranță, cu anulare.
+skill:gorilla-documentation-ibm-style|Writes clear guides for beginners and programmers.|Scrie ghiduri clare pentru începători și programatori.
+tool:academic-accessed|Adds today's date to a web source you used.|Pune data de azi la o sursă web folosită.
+tool:academic-brief|Reads the assignment instructions and says what is asked.|Citește cerința temei și spune ce se cere.
+tool:academic-build|Makes the finished Word file, slides or poster.|Face documentul Word, prezentarea sau posterul final.
+tool:academic-check|Checks your work before you hand it in.|Verifică lucrarea înainte să o predai.
+tool:academic-countries|Shows the study rules for each of seven countries.|Arată regulile de studiu pentru șapte țări.
+tool:academic-dashes|Finds long dashes that may count against you.|Găsește liniile lungi care te pot dezavantaja.
+tool:academic-date|Finds the hand-in date in the instructions.|Găsește data de predare în cerință.
+tool:academic-extract|Reads all your study files so you can search them.|Citește fișierele de studiu ca să le poți căuta.
+tool:academic-finish|Adds your student number and page numbers to a Word file.|Adaugă numărul de student și numere de pagină în Word.
+tool:academic-init|Starts your student profile.|Creează profilul tău de student.
+tool:academic-language|Finds sentences in the wrong language or spelling.|Găsește propoziții în limba sau ortografia greșită.
+tool:academic-local|Copies assignments from cloud folders onto this computer.|Copiază temele din dosare cloud pe acest calculator.
+tool:academic-menu|Shows the student menu with numbers.|Arată meniul pentru studenți, cu numere.
+tool:academic-next|Shows days left and the next thing to do.|Arată zilele rămase și următorul pas.
+tool:academic-plagiarism|Finds text copied from your sources.|Găsește text copiat din surse.
+tool:academic-portfolio|Turns a portfolio draft into a Word document.|Face din ciorna de portofoliu un document Word.
+tool:academic-preflight|Checks that the student tools work here.|Verifică dacă uneltele de student merg aici.
+tool:academic-record|Keeps your marks and what markers keep saying.|Păstrează notele și observațiile care se repetă.
+tool:academic-refs|Checks that every citation is in the reference list.|Verifică dacă fiecare citare e în lista de referințe.
+tool:academic-search|Finds words in your study materials, with the page.|Găsește cuvinte în materiale, cu pagina.
+tool:academic-setup|Prepares a folder for a new assignment.|Pregătește un dosar pentru o temă nouă.
+tool:academic-shortcut|Puts a student menu shortcut on the desktop.|Pune pe desktop scurtătura meniului pentru studenți.
+tool:academic-structure|Shows which sections your document is missing.|Arată ce secțiuni lipsesc din document.
+tool:academic-style|Puts references in the style your school asks for.|Aranjează referințele în stilul cerut de școală.
+tool:academic-template|Makes an empty Word or slide template.|Face un șablon gol de Word sau prezentare.
+tool:academic-types|Lists the kinds of academic documents and their parts.|Listează tipurile de lucrări și părțile lor.
+tool:academic-words|Counts the words that are marked.|Numără cuvintele care se punctează.
+tool:accept|Tests Gorilla OpenCode with everyday jobs.|Testează Gorilla OpenCode cu treburi de zi cu zi.
+tool:admit|Lets only a few heavy jobs run at once.|Lasă doar câteva lucrări grele în același timp.
+tool:agent-models|Keeps AI helpers on cheaper models.|Ține ajutoarele AI pe modele mai ieftine.
+tool:agents|Lets one AI helper ask another.|Lasă un ajutor AI să întrebe altul.
+tool:antigravity-bridge|Talks to Antigravity coding sessions.|Vorbește cu sesiunile de cod Antigravity.
+tool:antigravity-check|Checks an Antigravity settings file.|Verifică un fișier de setări Antigravity.
+tool:antigravity-doors|Lists the outside connections your AI programs have.|Listează legăturile externe ale programelor AI.
+tool:antigravity-harness|Lists, saves or removes Antigravity sessions.|Listează, arhivează sau șterge sesiuni Antigravity.
+tool:antigravity-migrate-workflows|Moves old Antigravity instructions to the new place, with undo.|Mută instrucțiunile vechi Antigravity la locul nou, cu anulare.
+tool:antigravity.start-session|Opens a new Antigravity session you can see.|Deschide o sesiune Antigravity vizibilă.
+tool:app|Finds and starts a program by its name.|Găsește și pornește un program după nume.
+tool:appcapture|Records what a desktop program sends over the network.|Înregistrează ce trimite un program în rețea.
+tool:autoaccept|Accepts finished work only after its checks pass.|Acceptă o lucrare doar după ce trece verificările.
+tool:autopilot|Runs AI helpers on their own, within limits.|Pornește ajutoare AI singure, cu limite.
+tool:bh-about-pages|Opens and checks the browser's internal pages.|Deschide și verifică paginile interne ale navigatorului.
+tool:bh-about-registry|Lists the internal pages the browser can have.|Listează paginile interne posibile ale navigatorului.
+tool:bh-accept|The owner accepts waiting browser changes at once.|Proprietarul acceptă dintr-o dată modificările în așteptare.
+tool:bh-api-drift|Finds changes from Firefox that affect the Gorilla code.|Găsește schimbări din Firefox care afectează codul Gorilla.
+tool:bh-approve|The owner approves the planned steps before they run.|Proprietarul aprobă pașii planificați înainte să ruleze.
+tool:bh-archive-gap|Finds changes of the old patch set not carried over.|Găsește modificări vechi care nu au fost aduse.
+tool:bh-audit|Checks that the build supervisor was not tampered with.|Verifică dacă supraveghetorul construirii nu a fost umblat.
+tool:bh-awake|Keeps the computer awake until a job ends.|Ține calculatorul treaz până se termină o lucrare.
+tool:bh-binary-patches|Checks and restores changed pictures and icons.|Verifică și pune la loc imaginile și pictogramele modificate.
+tool:bh-brief|Shows one open decision in full.|Arată complet o decizie în așteptare.
+tool:bh-briefs|Shows all decisions that wait for the owner.|Arată toate deciziile care așteaptă proprietarul.
+tool:bh-build-gate|Checks that everything is ready before building.|Verifică dacă totul e gata înainte de construire.
+tool:bh-build-run|Builds the browser on Windows and watches it.|Construiește navigatorul pe Windows și urmărește.
+tool:bh-build-verify|Checks the built browser after building.|Verifică navigatorul după construire.
+tool:bh-calibrate|Proves that the checks catch broken packages.|Dovedește că verificările prind pachetele stricate.
+tool:bh-capture|Records all network traffic of the built browser.|Înregistrează tot traficul de rețea al navigatorului.
+tool:bh-carry|Notes that a hand change is already saved.|Notează că o modificare manuală e deja salvată.
+tool:bh-check-change|Checks every change to the source code.|Verifică fiecare modificare a codului.
+tool:bh-claims|Compares what is promised with what the browser does.|Compară ce se promite cu ce face navigatorul.
+tool:bh-clip-check|Finds cut-off text in the browser's windows.|Găsește text tăiat în ferestrele navigatorului.
+tool:bh-companions|Finds the missing half of a change after a build error.|Găsește jumătatea lipsă a unei modificări după o eroare.
+tool:bh-compare|Compares the result with one made by a person.|Compară rezultatul cu unul făcut de un om.
+tool:bh-creep|Finds new uses of parts that were removed on purpose.|Găsește folosiri noi ale părților scoase intenționat.
+tool:bh-decide|The owner writes their answer to a decision.|Proprietarul își scrie răspunsul la o decizie.
+tool:bh-decisions|Checks that the owner's product decisions are really applied.|Verifică dacă deciziile proprietarului sunt chiar aplicate.
+tool:bh-decode-test|Checks if the browser plays video on the graphics chip.|Verifică dacă navigatorul redă video pe placa grafică.
+tool:bh-deferred|Shows steps that were put aside, and why.|Arată pașii puși deoparte și de ce.
+tool:bh-describe|Explains one step of a job in full words.|Explică în cuvinte un pas al lucrării.
+tool:bh-drive|Lets a local AI model do a job step by step.|Lasă un model AI local să facă lucrarea pas cu pas.
+tool:bh-drop|Removes whole changes from a job and keeps a record.|Scoate modificări întregi dintr-o lucrare și notează.
+tool:bh-export-hand|Saves changes made by hand as patches.|Salvează ca patch-uri modificările făcute de mână.
+tool:bh-fluent-check|Checks the browser's translated texts.|Verifică textele traduse ale navigatorului.
+tool:bh-follow|Shows the progress of a running window as it happens.|Arată pe loc mersul unei lucrări din altă fereastră.
+tool:bh-herald|Says out loud what is happening in a long job.|Spune cu voce ce se întâmplă într-o lucrare lungă.
+tool:bh-hidden-pages-doc|Explains the browser's hidden pages one by one.|Explică pe rând paginile ascunse ale navigatorului.
+tool:bh-images|Counts the pictures inside the installed browser.|Numără imaginile din navigatorul instalat.
+tool:bh-install|Installs a checked browser build, with a backup first.|Instalează navigatorul verificat, după o copie de siguranță.
+tool:bh-latest|Finds the newest Firefox or Linux core release.|Găsește cea mai nouă versiune Firefox sau nucleu Linux.
+tool:bh-leakgate|Checks that the browser sends nothing it should not.|Verifică dacă navigatorul trimite ceva ce nu trebuie.
+tool:bh-leakgate-approve|The owner approves allowed network addresses.|Proprietarul aprobă adresele de rețea permise.
+tool:bh-leakgate-baseline|The owner saves a good network result as the reference.|Proprietarul salvează un rezultat bun de rețea ca reper.
+tool:bh-leakgate-ci|Runs the network leak check on GitHub.|Rulează pe GitHub verificarea scurgerilor de rețea.
+tool:bh-leakgate-context|Shows where each network address appears in the browser.|Arată unde apare fiecare adresă în navigator.
+tool:bh-leakgate-dispositions|The owner approves what to do about each finding.|Proprietarul aprobă ce se face cu fiecare constatare.
+tool:bh-leakgate-proposal|Turns reviewers' answers into a proposal to approve.|Face din răspunsurile verificatorilor o propunere de aprobat.
+tool:bh-leakgate-propose|Proposes allowed addresses from the last network check.|Propune adrese permise din ultima verificare de rețea.
+tool:bh-leakgate-rejudge|Judges the saved network evidence again.|Judecă din nou dovezile de rețea păstrate.
+tool:bh-leakgate-scope|Shows if recent changes could affect the network.|Arată dacă schimbările recente pot atinge rețeaua.
+tool:bh-leakgate-selftest|Checks if the leak check can run on this Linux computer.|Verifică dacă testul de scurgeri poate rula pe acest Linux.
+tool:bh-leakgate-status|Shows how far the network leak check got.|Arată unde a ajuns verificarea scurgerilor de rețea.
+tool:bh-leakgate-summary|Explains a network check result in plain words.|Explică simplu rezultatul unei verificări de rețea.
+tool:bh-lessons|Shows lessons from hand fixes that have no rule yet.|Arată lecțiile din reparații care încă nu au regulă.
+tool:bh-lists-refresh|Updates the browser's built-in security lists.|Actualizează listele de securitate din navigator.
+tool:bh-log|Shows the last events of a job.|Arată ultimele evenimente ale unei lucrări.
+tool:bh-loss-audit|Checks that no earlier change was lost.|Verifică să nu se fi pierdut vreo modificare veche.
+tool:bh-migrate|Controls the move to a new browser version, stage by stage.|Conduce trecerea la o versiune nouă, pe etape.
+tool:bh-netbench|Measures how fast the browser loads over a network.|Măsoară cât de repede încarcă navigatorul prin rețea.
+tool:bh-next|Hands out the next small job.|Dă următoarea sarcină mică.
+tool:bh-platform-steps|Shows what to do on this operating system.|Arată ce ai de făcut pe acest sistem.
+tool:bh-post-install|Checks the installed browser point by point.|Verifică punct cu punct navigatorul instalat.
+tool:bh-pref-bisect|Finds which setting makes video stutter.|Găsește ce setare face video-ul să sacadeze.
+tool:bh-preflight|Checks the computer is ready before a long job.|Verifică dacă calculatorul e gata înaintea unei lucrări lungi.
+tool:bh-probe|Tries a question or fix in a throwaway browser copy.|Încearcă o întrebare sau reparație într-o copie de probă.
+tool:bh-probe-compare|Compares two saved browser answers.|Compară două răspunsuri salvate ale navigatorului.
+tool:bh-profile-check|Shows which browser profile each launcher opens.|Arată ce profil deschide fiecare scurtătură a navigatorului.
+tool:bh-profile-diff|Compares your browser profile with a fresh one.|Compară profilul tău cu unul nou.
+tool:bh-profile-fresh|Moves your data into a clean browser profile.|Mută datele tale într-un profil curat.
+tool:bh-profile-keep|Finds which profile holds your saved passwords.|Găsește profilul care ține parolele salvate.
+tool:bh-proposals|Shows changes that wait for the owner.|Arată modificările care așteaptă proprietarul.
+tool:bh-rebase-set|Moves the set of changes onto a new release.|Mută setul de modificări pe o versiune nouă.
+tool:bh-record|Records a change made by a person.|Înregistrează o modificare făcută de un om.
+tool:bh-release-check|Says if this build is ready to publish.|Spune dacă versiunea e gata de publicat.
+tool:bh-release-cover|Checks the release page names every decision.|Verifică dacă pagina versiunii numește fiecare decizie.
+tool:bh-release-page|Puts together the text of a release page.|Alcătuiește textul paginii unei versiuni.
+tool:bh-release-roundtrip|Downloads the published browser, installs and checks it.|Descarcă versiunea publicată, o instalează și o verifică.
+tool:bh-release-shots|Takes the screen pictures for a release page.|Face pozele de ecran pentru pagina versiunii.
+tool:bh-repair|Repairs known errors from moving to a new version.|Repară erori cunoscute de la trecerea la versiune nouă.
+tool:bh-replay|Proves the public changes give exactly the built code.|Dovedește că modificările publice dau exact codul construit.
+tool:bh-report|Reports what happened in a whole AI run.|Raportează ce s-a întâmplat într-o rulare AI.
+tool:bh-repro|Builds again to prove the result is the same.|Construiește din nou ca să dovedească același rezultat.
+tool:bh-request|Lets an AI ask to skip or retry a step.|Lasă un AI să ceară sărirea sau reluarea unui pas.
+tool:bh-rewind|Undoes a step that passed but is wrong.|Anulează un pas trecut dar greșit.
+tool:bh-runbook|Runs a written list of steps.|Rulează o listă scrisă de pași.
+tool:bh-satellite|Tests the browser's slow connection mode.|Testează modul navigatorului pentru conexiune slabă.
+tool:bh-search-strip|Removes leftover icons of other search engines.|Scoate pictogramele rămase ale altor motoare de căutare.
+tool:bh-set-proof|Proves the changes apply on every system.|Dovedește că modificările se aplică pe fiecare sistem.
+tool:bh-snapshot|Saves everything changed in a built source folder.|Salvează tot ce s-a schimbat într-un cod construit.
+tool:bh-start|Plans the move of the browser to the newest version.|Planifică trecerea navigatorului la cea mai nouă versiune.
+tool:bh-stats|Counts builds, tries and stops of a job.|Numără construirile, încercările și opririle unei lucrări.
+tool:bh-status|Shows how far a job is.|Arată unde a ajuns o lucrare.
+tool:bh-stops|Sorts the runs that did not pass, and why.|Sortează rulările nereușite și de ce.
+tool:bh-submit|Checks the current change and keeps it or undoes it.|Verifică modificarea curentă și o păstrează sau anulează.
+tool:bh-symptom|Finds the ready tool for a problem you can see.|Găsește unealta pentru o problemă pe care o vezi.
+tool:bh-techniques|Checks that earlier fixes still work.|Verifică dacă reparațiile vechi încă țin.
+tool:bh-timebombs|Finds dates that would switch protections off later.|Găsește date care ar opri protecții mai târziu.
+tool:bh-truthbound|Checks that every change has an explanation.|Verifică dacă fiecare modificare are o explicație.
+tool:bh-ui-check|Checks that screens are readable and work.|Verifică dacă ecranele se citesc și merg.
+tool:bh-unblock|The owner unblocks a stuck step.|Proprietarul deblochează un pas oprit.
+tool:bh-vault|Looks after the untouched copies of the original code.|Păstrează copiile neatinse ale codului original.
+tool:bh-verify|Checks what the code really holds.|Verifică ce conține codul cu adevărat.
+tool:bh-visual|Checks that icons are sharp and pages are aligned.|Verifică pictogramele clare și paginile aliniate.
+tool:bh-watch|Shows problems of a running job as they appear.|Arată problemele unei lucrări pe măsură ce apar.
+tool:bh-weigh|Measures how much memory and processor a page uses.|Măsoară memoria și procesorul folosite de o pagină.
+tool:bh-whole-files|Checks that added files are all present.|Verifică dacă toate fișierele adăugate există.
+tool:bh-window|Runs a job in its own window that keeps going.|Rulează o lucrare în fereastra ei, care continuă singură.
+tool:bh-withdraw|Takes back a proposal, with a reason.|Retrage o propunere, cu motiv.
+tool:board|Notes each finished session on the project board.|Notează fiecare sesiune terminată pe tablă.
+tool:brace-parity-check|Finds missing brackets before a long build.|Găsește paranteze lipsă înaintea unei construiri lungi.
+tool:canary|Proves that a check can really fail.|Dovedește că o verificare poate chiar pica.
+tool:capture|Saves the scripts and commands an AI makes.|Salvează scripturile și comenzile făcute de un AI.
+tool:capture-clean|Shows temporary AI files that can be cleaned.|Arată fișierele temporare AI care se pot curăța.
+tool:capture-slate|Shows where AI helpers leave scripts, and clears them.|Arată unde lasă ajutoarele AI scripturi și le curăță.
+tool:catchup|Prepares what another computer needs to catch up.|Pregătește ce îi trebuie altui calculator ca să ajungă la zi.
+tool:ci|Records how long each test takes.|Notează cât durează fiecare test.
+tool:ciaudit|Measures where the automatic checks lose time.|Măsoară unde pierd timp verificările automate.
+tool:clean-slate-audit|Looks at throwaway folders without changing anything.|Se uită în dosarele temporare fără să schimbe nimic.
+tool:cmd|Checks a command before you are given it.|Verifică o comandă înainte să ți-o dea.
+tool:code-review|Looks for mistakes in program code.|Caută greșeli în codul unui program.
+tool:code-review-doctor|Shows which code checkers are missing and how to add them.|Arată ce verificatoare de cod lipsesc și cum se adaugă.
+tool:compileonce|Prepares Fieldkit's code so it starts faster.|Pregătește codul Fieldkit ca să pornească mai repede.
+tool:core-doctor|Shows what this computer still needs.|Arată ce îi mai trebuie acestui calculator.
+tool:cost|Shows what AI cost in one day.|Arată cât a costat AI într-o zi.
+tool:cost-firstcall|Measures what an AI session loads at the start.|Măsoară cât încarcă o sesiune AI la pornire.
+tool:cp1252-stdout-fix|Repairs a letter error that stops Python on Windows.|Repară o eroare de litere care oprește Python pe Windows.
+tool:debian-kernel-project|Holds the changes for your own Linux core.|Păstrează modificările pentru nucleul Linux propriu.
+tool:drift|Checks that a made file still matches its maker.|Verifică dacă un fișier generat mai corespunde.
+tool:dual-track-cleanup|Moves working files out of a finished guide folder.|Mută fișierele de lucru din dosarul unui ghid gata.
+tool:dual-track-code-render|Turns filled forms into finished guides and checks them.|Face ghiduri din formulare completate și le verifică.
+tool:dual-track-generator|Prepares a plain guide and a programmer guide.|Pregătește un ghid simplu și unul pentru programatori.
+tool:dual-track-precheck|Finds forgotten mistakes in code, offline.|Găsește greșeli uitate în cod, fără internet.
+tool:dual-track-release-prep|Prepares release notes from a list of changes.|Pregătește notele de versiune din lista de schimbări.
+tool:dual-track-release-render|Turns filled forms into release notes.|Face note de versiune din formulare completate.
+tool:dual-track-session-prep|Prepares documents about the work just done.|Pregătește documente despre munca abia făcută.
+tool:dual-track-session-render|Turns filled forms into work reports.|Face rapoarte de lucru din formulare completate.
+tool:economy|Keeps AI helpers within cheap limits.|Ține ajutoarele AI în limite ieftine.
+tool:emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
+tool:escalate|Tries a job cheaply first, then stronger if needed.|Încearcă întâi ieftin, apoi mai puternic dacă trebuie.
+tool:eta|Says how long a job will take.|Spune cât va dura o lucrare.
+tool:evidence-check|Checks every claim in a research.|Verifică fiecare afirmație dintr-o cercetare.
+tool:evidence-fetch|Saves web pages as proof.|Salvează pagini web ca dovadă.
+tool:evidence-import|Brings research findings in as records.|Aduce rezultatele cercetării ca înregistrări.
+tool:evidence-macho-extract|Shows what an old or new Mac program needs.|Arată de ce are nevoie un program de Mac.
+tool:evidence-render|Makes a report from checked research.|Face un raport din cercetarea verificată.
+tool:evidence-search|Searches free science and data sources.|Caută în surse științifice și de date gratuite.
+tool:evidence-show|Shows the saved copy of a web page.|Arată copia salvată a unei pagini web.
+tool:evidence-sources-check|Checks the list of research sources.|Verifică lista surselor de cercetare.
+tool:evidence-sources-find|Finds a research source for your subject.|Găsește o sursă de cercetare pentru subiectul tău.
+tool:evidence-sources-probe|Checks if research sources are still online.|Verifică dacă sursele de cercetare mai sunt online.
+tool:explain|Shows a written explanation, without using AI.|Arată o explicație scrisă, fără AI.
+tool:fieldkit-audio|Shows why sound is bad on Linux and how to fix it.|Arată de ce sună prost pe Linux și cum se repară.
+tool:fieldkit-backup-remind|Reminds you when your last backup is old.|Îți amintește când ultima copie de siguranță e veche.
+tool:fieldkit-backup-usb|Copies your backup to a USB stick and checks it.|Copiază backup-ul pe un stick USB și îl verifică.
+tool:fieldkit-cookbook|Loads what is known about a project.|Încarcă ce se știe despre un proiect.
+tool:fieldkit-cv|Checks your CV and writes it.|Îți verifică și scrie CV-ul.
+tool:fieldkit-find|Finds what can be done from your own words.|Găsește ce se poate face din cuvintele tale.
+tool:fieldkit-firefox|Shows how the browser build stands on each system.|Arată cum stă construirea navigatorului pe fiecare sistem.
+tool:fieldkit-firmware-check|Finds why a plugged-in device does not work.|Găsește de ce nu merge un dispozitiv conectat.
+tool:fieldkit-gtk-theme-check|Finds why Linux window looks go wrong.|Găsește de ce se strică aspectul ferestrelor pe Linux.
+tool:fieldkit-icons-cache|Shows why desktop icons look blurry.|Arată de ce pictogramele par neclare.
+tool:fieldkit-jobs|Searches UK jobs and prepares applications.|Caută joburi în Marea Britanie și pregătește aplicații.
+tool:fieldkit-leftovers|Finds leftovers of removed programs on Linux.|Găsește resturi de programe șterse pe Linux.
+tool:fieldkit-mac|Connects to an old Mac on your network.|Se conectează la un Mac vechi din rețea.
+tool:fieldkit-macair|Builds the browser for an old MacBook Air.|Construiește navigatorul pentru un MacBook Air vechi.
+tool:fk-aliases|Gives short names to long commands.|Dă nume scurte comenzilor lungi.
+tool:flaky|Explains a test that fails only sometimes.|Explică un test care pică doar uneori.
+tool:friction|Finds what makes work wait for a person.|Găsește ce face munca să aștepte un om.
+tool:github|Sets up GitHub for a beginner, step by step.|Configurează GitHub pentru începători, pas cu pas.
+tool:goal|Splits a big goal into small jobs and does them.|Împarte un scop mare în lucrări mici și le face.
+tool:gorilla-audit|Audits a folder, file or link.|Verifică amănunțit un dosar, fișier sau link.
+tool:gorilla-opencode-release-build|Makes all the download files of Gorilla OpenCode.|Face toate fișierele de descărcat Gorilla OpenCode.
+tool:gorilla-size-age|Lists files from newest or oldest.|Listează fișierele de la cele mai noi sau vechi.
+tool:gorilla-size-apply|Carries out a large move you already reviewed.|Execută o mutare mare pe care ai verificat-o.
+tool:gorilla-size-bench|Times two programs against each other.|Cronometrează două programe unul față de altul.
+tool:gorilla-size-compare|Shows what grew or vanished between two measurements.|Arată ce a crescut sau dispărut între două măsurători.
+tool:gorilla-size-copy|Copies files and checks every byte.|Copiază fișiere și verifică fiecare octet.
+tool:gorilla-size-empty|Finds empty folders and empty files.|Găsește dosare și fișiere goale.
+tool:gorilla-size-hash|Makes a fingerprint to prove a file is unchanged.|Face o amprentă care dovedește că fișierul e neschimbat.
+tool:gorilla-size-move|Moves files safely, with undo.|Mută fișiere în siguranță, cu anulare.
+tool:gorilla-size-profile|Shows how fast this computer can measure files.|Arată cât de repede măsoară acest calculator fișierele.
+tool:gorilla-size-reparse|Lists folder links and the broken ones.|Listează legăturile de dosare și pe cele stricate.
+tool:gorilla-size-trash|Shows the Recycle Bin and puts things back.|Arată Coșul de reciclare și pune lucrurile înapoi.
+tool:gorilla-size-types|Shows which kinds of files take the space.|Arată ce tipuri de fișiere ocupă spațiul.
+tool:gorilla-size-undo|Undoes a copy, move or delete.|Anulează o copiere, mutare sau ștergere.
+tool:gorilla-size-watch|Warns when a folder grows too fast.|Te anunță când un dosar crește prea repede.
+tool:gpudecode|Checks that video runs on the graphics chip.|Verifică dacă video-ul rulează pe placa grafică.
+tool:handoff|Finds a saved coding session and passes it on.|Găsește o sesiune salvată și o dă mai departe.
+tool:handover|Prepares a fix to give to someone else.|Pregătește o reparație de dat altcuiva.
+tool:harness-firefox|Shows the steps and tools for the Gorilla browser.|Arată pașii și uneltele pentru navigatorul Gorilla.
+tool:harness-kernel|Shows the steps and tools for the Linux core.|Arată pașii și uneltele pentru nucleul Linux.
+tool:harness-opencode|Shows the steps and tools for Gorilla OpenCode.|Arată pașii și uneltele pentru Gorilla OpenCode.
+tool:harvest-find|Finds your own script that does a job.|Găsește scriptul tău care face o treabă.
+tool:hdmi-diag|Checks why the laptop and TV do not connect.|Verifică de ce laptopul și televizorul nu se leagă.
+tool:hdmi-doctor|Checks if the TV tools can run here.|Verifică dacă uneltele pentru TV merg aici.
+tool:hdmi-fix|Connects the TV now.|Conectează televizorul acum.
+tool:hdmi-profile-list|Shows the best picture modes for the TV.|Arată cele mai bune moduri de imagine pentru TV.
+tool:hdmi-status|Says if the TV is connected right now.|Spune dacă televizorul e conectat acum.
+tool:hdmi-test-quick|Does a quick test of the TV connection.|Face un test rapid al legăturii cu televizorul.
+tool:hdmi-tv-info|Finds the TV on your network and shows details.|Găsește televizorul în rețea și arată detalii.
+tool:hdmi-tv-wake|Turns the TV on over the network.|Pornește televizorul prin rețea.
+tool:hdmi-tv-wifi-report|Shows why the TV cannot join your Wi-Fi.|Arată de ce televizorul nu intră pe Wi-Fi.
+tool:heal-round|Repairs a failing build one idea at a time.|Repară o construire care pică, câte o idee pe rând.
+tool:hog-churn|Counts how many processes the helpers start.|Numără câte procese pornesc ajutoarele.
+tool:hog-consoles|Shows which program owns each hidden console.|Arată ce program deține fiecare consolă ascunsă.
+tool:hookd|Keeps one helper running so checks are faster.|Ține un ajutor pornit ca verificările să fie rapide.
+tool:i18n|Checks that translations are complete.|Verifică dacă traducerile sunt complete.
+tool:ideas|Writes down an idea for later.|Notează o idee pentru mai târziu.
+tool:idle-report|Shows when work waited and nobody acted.|Arată când munca a așteptat și nimeni nu a făcut nimic.
+tool:image-accept|Checks the picture reading tools really work.|Verifică dacă uneltele de citit imagini chiar merg.
+tool:image-compare|Shows the differences between two pictures.|Arată diferențele dintre două poze.
+tool:image-doctor|Shows which picture tools are installed.|Arată ce unelte de imagini sunt instalate.
+tool:image-privacy|Finds and hides personal text in pictures.|Găsește și ascunde text personal din poze.
+tool:image-squash|Makes pictures smaller.|Micșorează pozele.
+tool:inbox|Shows what only the owner can do.|Arată ce poate face doar proprietarul.
+tool:install-preflight|Checks that an install can start safely.|Verifică dacă o instalare poate începe sigur.
+tool:install-ps1|Installs Fieldkit on Windows.|Instalează Fieldkit pe Windows.
+tool:install-sh|Installs Fieldkit on a Mac or Linux.|Instalează Fieldkit pe Mac sau Linux.
+tool:install-verify|Installs or removes a program and proves it.|Instalează sau șterge un program și dovedește.
+tool:installed|Keeps the installed Fieldkit up to date.|Ține Fieldkit instalat la zi.
+tool:installer-test|Tests the Windows installer for real.|Testează cu adevărat instalatorul Windows.
+tool:integration|Checks that a new feature is fully built in.|Verifică dacă o funcție nouă e complet integrată.
+tool:inventory|Counts what is in each project folder.|Numără ce se află în fiecare dosar de proiect.
+tool:keep-both|Settles a clash in a log by keeping both sides.|Rezolvă un conflict într-un jurnal păstrând ambele părți.
+tool:keeper-tick|Nudges waiting work forward on a timer.|Împinge lucrările în așteptare, la intervale.
+tool:laptop-alerts-say|Plays the three spoken warnings.|Redă cele trei avertismente vorbite.
+tool:laptop-cpu|Checks if the processor is stuck slow.|Verifică dacă procesorul e blocat lent.
+tool:laptop-rules|Keeps the AI rule files identical.|Ține identice fișierele de reguli AI.
+tool:laptop-video|Restores the NVIDIA settings program.|Readuce programul de setări NVIDIA.
+tool:laptop-volume|Reads or sets the sound volume.|Arată sau schimbă volumul sunetului.
+tool:leakgate-runs|Lists saved network checks.|Listează verificările de rețea păstrate.
+tool:lifecycle|Installs a program, removes it and finds what stayed.|Instalează, șterge și caută ce a rămas.
+tool:linkcheck|Sets up and checks a cable between two computers.|Pregătește și verifică un cablu între două calculatoare.
+tool:liveness|Shows whether long jobs are still alive.|Arată dacă lucrările lungi mai trăiesc.
+tool:longpath|Handles file paths that are too long.|Se descurcă cu căi de fișiere prea lungi.
+tool:machine|Gives this computer a short name tag.|Dă acestui calculator o etichetă scurtă.
+tool:mandate|Keeps the owner's one approval for a project.|Păstrează aprobarea unică a proprietarului pentru un proiect.
+tool:mandate-doctor|Checks that the approval is working here.|Verifică dacă aprobarea merge aici.
+tool:mandate-gate|Lets a push go only when it was approved.|Lasă trimiterea doar dacă a fost aprobată.
+tool:mandate-install-hooks|Installs the push guard in each project.|Instalează paznicul de trimitere în fiecare proiect.
+tool:mandate-prereqs|Lists what this computer must have allowed first.|Arată ce trebuie permis pe acest calculator.
+tool:mandate-receive|Installs an approval sent from your other computer.|Instalează aprobarea trimisă de la celălalt calculator.
+tool:mandate-renew|Renews an approval for a new period.|Reînnoiește o aprobare pentru o perioadă nouă.
+tool:mcp-eval|Grades a tool server by asking a model questions.|Notează un server de unelte punând întrebări unui model.
+tool:mcp-probe|Checks what a tool server offers.|Verifică ce oferă un server de unelte.
+tool:mcp-remote|Looks at a tool server on the internet.|Se uită la un server de unelte de pe internet.
+tool:merge-driver|Joins two people's additions without a clash.|Unește adăugările din două locuri fără conflict.
+tool:merge-train|Merges finished changes one after another.|Integrează pe rând modificările gata.
+tool:metrics|Shows how the helpers did over many days.|Arată cum au mers ajutoarele în multe zile.
+tool:missing-import-fix|Finds and adds missing import lines in Python.|Găsește și adaugă liniile de import lipsă în Python.
+tool:model-eval|Ranks AI models by how honest they are.|Clasează modelele AI după cât de sincere sunt.
+tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI salvate, fără internet.
+tool:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
+tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
+tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
+tool:mutate|Breaks something on purpose to prove a test notices.|Strică intenționat ca să dovedească că testul observă.
+tool:net-antenna|Shows which antenna your mobile signal needs.|Arată de ce antenă are nevoie semnalul mobil.
+tool:net-route|Shows which connection the internet really uses.|Arată pe ce legătură merge de fapt internetul.
+tool:network|Helps with Wi-Fi, router and home network.|Ajută cu Wi-Fi, router și rețeaua de acasă.
+tool:network-connect|Turns Wi-Fi on and connects to a known network.|Pornește Wi-Fi și se conectează la o rețea știută.
+tool:network-diagnose|Finds why the Wi-Fi or network does not work.|Găsește de ce nu merge Wi-Fi sau rețeaua.
+tool:network-show|Shows your Wi-Fi, router and devices.|Arată Wi-Fi, routerul și dispozitivele.
+tool:next-step|Shows the one next thing to do in a build.|Arată următorul pas dintr-o construire.
+tool:night-pack|Prepares the owner's steps before a night run.|Pregătește pașii proprietarului înaintea nopții.
+tool:observe|Shows which program is holding a file or port.|Arată ce program ține un fișier sau un port.
+tool:office|Reads, makes, checks and cleans office files.|Citește, face, verifică și curăță fișiere de birou.
+tool:office-check|Checks a document is not broken before sending.|Verifică dacă documentul nu e stricat înainte de trimitere.
+tool:office-scrub|Removes names hidden inside a document.|Scoate numele ascunse într-un document.
+tool:once|Skips a command that already succeeded.|Sare peste o comandă care a reușit deja.
+tool:onestart|Asks the owner everything at the start of a long job.|Cere totul proprietarului la începutul unei lucrări lungi.
+tool:orchestrate|Shows your computers and what each is doing.|Arată calculatoarele tale și ce face fiecare.
+tool:orchestrate-job|Sends a job to another of your computers.|Trimite o lucrare pe alt calculator al tău.
+tool:orchestrate-offload|Runs the checks on an idle Linux computer.|Rulează verificările pe un Linux liber.
+tool:orchestrate-place|Runs tests where there is free room.|Rulează testele unde e loc liber.
+tool:orchestrate-session|Starts an AI job on another computer without clicks.|Pornește o lucrare AI pe alt calculator fără clicuri.
+tool:orchestrate-split|Shows what each of your computers can run.|Arată ce poate rula fiecare calculator.
+tool:overhead|Shows where a build lost time.|Arată unde a pierdut timp o construire.
+tool:parity|Checks your computers have the same versions.|Verifică dacă calculatoarele au aceleași versiuni.
+tool:parity-helpers|Checks the helper programs match on every system.|Verifică dacă ajutoarele sunt la fel pe fiecare sistem.
+tool:parity-installed|Compares the installed Gorilla OpenCode on two computers.|Compară Gorilla OpenCode instalat pe două calculatoare.
+tool:parity-os|Finds what works on only one system.|Găsește ce merge doar pe un sistem.
+tool:pdf-bbox-check|Finds overlapping boxes in a PDF form.|Găsește căsuțe suprapuse într-un formular PDF.
+tool:pdf-fillable-check|Counts the fields you can fill in a PDF.|Numără câmpurile completabile dintr-un PDF.
+tool:peers-link|Connects AI helpers on two computers by cable.|Leagă ajutoarele AI de pe două calculatoare prin cablu.
+tool:peers-link-agents|Shows which AI programs this computer has.|Arată ce programe AI are acest calculator.
+tool:peers-link-check|Checks common cable link problems first.|Verifică întâi problemele obișnuite ale legăturii prin cablu.
+tool:peers-link-find|Finds your other computer.|Găsește celălalt calculator al tău.
+tool:peers-link-heal|Finds why a device does not answer.|Găsește de ce un dispozitiv nu răspunde.
+tool:peers-link-keepalive|Keeps the cable link running by itself.|Ține legătura prin cablu pornită singură.
+tool:peers-link-probe|Asks the other computer simple read-only questions.|Întreabă celălalt calculator lucruri fără să schimbe nimic.
+tool:peers-link-relay|Waits for notes from the other computer.|Așteaptă mesaje de la celălalt calculator.
+tool:peers-link-rescue|Opens a spare door to reach the other computer.|Deschide o intrare de rezervă spre celălalt calculator.
+tool:peers-link-restart|Restarts the cable link on this computer.|Repornește legătura prin cablu pe acest calculator.
+tool:peers-link-setup|Sets up the cable link with one command.|Pregătește legătura prin cablu cu o comandă.
+tool:peers-link-startcheck|Checks before starting a job for the other computer.|Verifică înainte de a porni o lucrare pentru celălalt.
+tool:peers-link-toolset|Checks the tools needed for the cable link.|Verifică uneltele necesare legăturii prin cablu.
+tool:peers-link-verify-start|Waits for proof that a remote job finished.|Așteaptă dovada că lucrarea de la distanță s-a terminat.
+tool:peers-link-watchdog|Restarts the cable link when it stops.|Repornește legătura prin cablu când se oprește.
+tool:peers-send|Sends a short message to another AI session.|Trimite un mesaj scurt altei sesiuni AI.
+tool:peers-wait|Waits for messages from other sessions.|Așteaptă mesaje de la alte sesiuni.
+tool:permanence-check|Finds work that could be lost when a session ends.|Găsește munca ce s-ar putea pierde la închidere.
+tool:pfind|Searches files by name or content.|Caută fișiere după nume sau conținut.
+tool:photokit|Sorts and compares photos.|Sortează și compară fotografii.
+tool:pid-guarded-stop|Stops exactly the program you meant, nothing else.|Oprește exact programul dorit, nimic altceva.
+tool:pins|Checks that downloaded helpers cannot be swapped.|Verifică dacă ajutoarele descărcate nu pot fi înlocuite.
+tool:pipeline|Runs a long job in steps you can resume.|Rulează o lucrare lungă în pași ce se pot relua.
+tool:pipeline-plan|Shows what a long job would do, without doing it.|Arată ce ar face o lucrare lungă, fără să o facă.
+tool:plan|Shows where the project plan stands.|Arată unde a ajuns planul proiectului.
+tool:plan-row-insert|Adds one row to a table in a text file.|Adaugă un rând într-un tabel dintr-un fișier.
+tool:platform-check|Checks each tool says honestly where it works.|Verifică dacă fiecare unealtă spune corect unde merge.
+tool:pool-plan|Decides which AI sessions to keep or reuse.|Hotărăște ce sesiuni AI se păstrează sau refolosesc.
+tool:power-audit|Checks the computer can record who started a program.|Verifică dacă se poate afla cine a pornit un program.
+tool:power-drift|Checks the laptop did not fall asleep during work.|Verifică dacă laptopul nu a adormit în timpul lucrului.
+tool:power-incidents|Shows why the computer shut down or slept.|Arată de ce s-a închis sau a adormit calculatorul.
+tool:pptx-chart-check|Finds broken charts in a PowerPoint file.|Găsește grafice stricate într-un PowerPoint.
+tool:pptx-master-check|Finds a design fault in a PowerPoint file.|Găsește o problemă de design într-un PowerPoint.
+tool:pptx-schema-verdict|Says whether a PowerPoint error is serious.|Spune dacă o eroare PowerPoint e gravă.
+tool:pref-conflicts|Finds browser settings defined twice differently.|Găsește setări ale navigatorului definite diferit de două ori.
+tool:prefix-diff|Shows what changed between two AI requests.|Arată ce s-a schimbat între două cereri AI.
+tool:preflight|Guards the computer during heavy work.|Păzește calculatorul în timpul lucrărilor grele.
+tool:prepare|Finds everything a job needs before it starts.|Găsește tot ce trebuie înainte să înceapă o lucrare.
+tool:procs|Shows the processes Fieldkit started and stuck ones.|Arată procesele pornite de Fieldkit și pe cele blocate.
+tool:profilefix|Repairs a renamed Windows user folder or removes a program.|Repară un dosar de utilizator redenumit sau șterge un program.
+tool:ps-compat-check|Fixes PowerShell scripts that fail on older Windows.|Repară scripturi PowerShell care pică pe Windows mai vechi.
+tool:publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
+tool:pwsh-parent-chains|Shows who opened all those console windows.|Arată cine a deschis toate ferestrele de consolă.
+tool:pwsh-syntax-check|Finds mistakes in PowerShell scripts.|Găsește greșeli în scripturi PowerShell.
+tool:pycache-audit|Checks Python code is prepared in advance.|Verifică dacă codul Python e pregătit dinainte.
+tool:pycache-compare|Compares startup speed of two copies.|Compară viteza de pornire a două copii.
+tool:pycache-profile|Shows where Python spends its time.|Arată unde își petrece timpul Python.
+tool:pycache-warm|Prepares Python code so it starts faster.|Pregătește codul Python ca să pornească mai repede.
+tool:pyliterals|Finds wrong backslashes in Python text.|Găsește bare oblice greșite în text Python.
+tool:refcheck|Finds files that are named but missing.|Găsește fișiere pomenite care lipsesc.
+tool:refusals|Shows errors that keep coming back.|Arată erorile care tot revin.
+tool:regress|Compares test failures before and after a change.|Compară testele picate înainte și după o modificare.
+tool:release-check|Proves a published release is what was tested.|Dovedește că versiunea publicată e cea testată.
+tool:release-cycle|Takes one release through every stage.|Duce o versiune prin toate etapele.
+tool:release-page|Writes the whole page of a release.|Scrie toată pagina unei versiuni.
+tool:release-publish|Publishes a release after proving everything.|Publică o versiune după ce dovedește totul.
+tool:release-table|Makes the file table of a release page.|Face tabelul cu fișiere al paginii versiunii.
+tool:repro-compare|Compares two builds byte by byte.|Compară două construiri octet cu octet.
+tool:review|Shows everything waiting for the owner, in one go.|Arată tot ce așteaptă proprietarul, dintr-o dată.
+tool:room|Shows what other AI sessions did on shared things.|Arată ce au făcut alte sesiuni AI în comun.
+tool:rotate|Says when an AI session should be replaced.|Spune când o sesiune AI trebuie înlocuită.
+tool:roundup|Gathers all open AI sessions into one list.|Adună toate sesiunile AI deschise într-o listă.
+tool:route|Chooses how many helpers and which models.|Alege câte ajutoare și ce modele.
+tool:rules|Manages the rules every AI follows.|Administrează regulile urmate de fiecare AI.
+tool:rules-song|Checks all projects give AI the same instructions.|Verifică dacă toate proiectele dau AI aceleași instrucțiuni.
+tool:runbook|Runs a written procedure step by step.|Rulează o procedură scrisă pas cu pas.
+tool:scratch|Makes and cleans a throwaway test folder.|Face și curăță un dosar de probă.
+tool:searchfox|Searches the Firefox source code online.|Caută online în codul sursă Firefox.
+tool:searchfox-blast-radius|Shows which Firefox files mention a name.|Arată ce fișiere Firefox pomenesc un nume.
+tool:searchfox-deps|Shows what one Firefox file depends on.|Arată de ce depinde un fișier Firefox.
+tool:searchfox-file|Gives the web address of a Firefox file.|Dă adresa web a unui fișier Firefox.
+tool:searchfox-includers|Shows which Firefox files use a header.|Arată ce fișiere Firefox folosesc un antet.
+tool:searchfox-map|Shows where a Firefox class is made and used.|Arată unde e definită și folosită o clasă Firefox.
+tool:searchfox-svg-keeplist|Checks if a Firefox drawing is used anywhere.|Verifică dacă un desen Firefox e folosit undeva.
+tool:searchfox-symbol|Shows where a Firefox name is defined and used.|Arată unde e definit și folosit un nume Firefox.
+tool:sensors-gorilla|Shows temperatures and other sensors on Linux.|Arată temperaturile și alți senzori pe Linux.
+tool:session-cost|Shows what an AI session costs.|Arată cât costă o sesiune AI.
+tool:session-review|Finds and saves old AI sessions.|Găsește și salvează sesiuni AI vechi.
+tool:sessions|Shows finished sessions that still use memory.|Arată sesiunile terminate care încă ocupă memorie.
+tool:sessions-hidden|Finds AI sessions you cannot see.|Găsește sesiuni AI pe care nu le vezi.
+tool:sessions-tag|Checks each session title says which computer.|Verifică dacă titlul spune pe ce calculator e sesiunea.
+tool:ship-batch-build|Joins several changes into one.|Unește mai multe modificări într-una.
+tool:ship-batch-collect|Finds changes that can be merged together.|Găsește modificările care pot fi unite.
+tool:ship-batch-run|Merges many finished changes in one go.|Integrează multe modificări gata dintr-o dată.
+tool:ship-batch-select|Chooses the tests for joined changes.|Alege testele pentru modificările unite.
+tool:ship-batch-status|Shows how the joined merge is going.|Arată cum merge integrarea în grup.
+tool:ship-gh-release|Publishes a release on GitHub, fully checked.|Publică o versiune pe GitHub, complet verificată.
+tool:ship-push-tag|Sends one new version mark to GitHub.|Trimite pe GitHub un marcaj de versiune nou.
+tool:ship-tags|Sorts the version marks of a project.|Sortează marcajele de versiune ale unui proiect.
+tool:shot|Reads numbers from a screen picture.|Citește numere dintr-o poză de ecran.
+tool:shot-look|Compares two screen pictures like a person would.|Compară două poze de ecran ca un om.
+tool:shot-speedtest|Reads the internet speed from a picture.|Citește viteza internetului dintr-o poză.
+tool:shot-verdict|Says what is slowing your internet.|Spune ce îți încetinește internetul.
+tool:skill-frontmatter-check|Checks an instruction pack is well formed.|Verifică dacă un pachet de instrucțiuni e corect.
+tool:skill-package|Packs an instruction folder into one file.|Împachetează un dosar de instrucțiuni într-un fișier.
+tool:skill-sets|Chooses which instruction packs are listed.|Alege ce pachete de instrucțiuni se afișează.
+tool:skills|Lists and checks instruction packs.|Listează și verifică pachetele de instrucțiuni.
+tool:snapshot-diff|Shows what changed between two saved states.|Arată ce s-a schimbat între două stări salvate.
+tool:speaker-loudness-fix|Makes quiet laptop speakers louder, with undo.|Face difuzoarele laptopului mai tari, cu anulare.
+tool:speaker-loudness-status|Says if the louder sound fix is on.|Spune dacă amplificarea sunetului e pornită.
+tool:stranger|Tries your project the way a stranger would.|Încearcă proiectul ca un om străin.
+tool:strikes|Parks work that failed the checks twice.|Pune deoparte munca picată de două ori.
+tool:survey|Gives the facts about a code project.|Dă informațiile despre un proiect de cod.
+tool:take-drive-ownership|Takes ownership of a whole Windows drive.|Preia proprietatea unui disc întreg pe Windows.
+tool:take-ownership|Takes ownership of a Windows file or folder.|Preia proprietatea unui fișier sau dosar Windows.
+tool:task|Starts a job that runs without you.|Pornește o lucrare care merge fără tine.
+tool:teach|Shows every command a session ran, as a lesson.|Arată fiecare comandă dintr-o sesiune, ca lecție.
+tool:telemetry|Finds and removes spying and tracking code.|Găsește și scoate codul care urmărește utilizatorul.
+tool:terminal|Opens a terminal with a command ready for you.|Deschide un terminal cu o comandă pregătită.
+tool:testcost|Picks the cheapest tests that are enough.|Alege cele mai ieftine teste suficiente.
+tool:thermal-ensure|Makes sure the heat guard is running.|Se asigură că paznicul de temperatură merge.
+tool:thermal-profile|Shows or changes how the laptop cools.|Arată sau schimbă modul de răcire al laptopului.
+tool:thermal-profile-daemon|Adjusts the fan of a Sony VAIO by itself.|Reglează singur ventilatorul unui Sony VAIO.
+tool:tidy|Shows which work is not yet published.|Arată ce muncă nu e încă publicată.
+tool:tidy-plan|Shows what a cleanup would do.|Arată ce ar face o curățare.
+tool:tidy-prove|Proves whether local changes are already published.|Dovedește dacă modificările locale sunt deja publicate.
+tool:tidy-run|Cleans up projects, with a way back.|Face ordine în proiecte, cu cale de întoarcere.
+tool:tidy-status|Looks for old and forgotten work, read-only.|Caută muncă veche și uitată, fără modificări.
+tool:tidy-verify|Checks local copies match GitHub.|Verifică dacă copiile locale sunt ca pe GitHub.
+tool:token-audit|Shows where AI usage went.|Arată unde s-a dus consumul AI.
+tool:toolrouter|Steers AI to use the ready tools.|Îndrumă AI să folosească uneltele gata făcute.
+tool:tools-external|Reads another tool list without running it.|Citește altă listă de unelte fără să o ruleze.
+tool:tpfan-config-verify|Changes the fan control mode safely.|Schimbă în siguranță modul ventilatorului.
+tool:trashmenu|Adds an empty-the-bin choice to the right-click menu.|Adaugă golirea coșului în meniul de clic dreapta.
+tool:many|Runs many commands at once in one window, without overloading the computer.|Rulează mai multe comenzi deodată, într-o singură fereastră, fără să încarce prea tare calculatorul.
+tool:trim|Shortens long command output for an AI.|Scurtează textul lung al comenzilor pentru AI.
+tool:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
+tool:voice|Gives Linux a pleasant speaking voice.|Dă lui Linux o voce plăcută.
+tool:voice-clean|Removes unused voice files.|Șterge fișierele de voce nefolosite.
+tool:voice-doctor|Checks what speech needs on this computer.|Verifică ce îi trebuie vorbirii pe acest calculator.
+tool:voice-install|Installs a natural voice.|Instalează o voce naturală.
+tool:voice-say|Says one sentence out loud.|Rostește o propoziție cu voce tare.
+tool:wait|Waits until something happens.|Așteaptă până se întâmplă ceva.
+tool:watchdog|Keeps the laptop online or warns you.|Ține laptopul pe internet sau te anunță.
+tool:watchdog-install|Starts the internet guard when you log in.|Pornește paznicul de internet la autentificare.
+tool:watchdog-pause|Silences the internet alarm for a while.|Oprește un timp alarma de internet.
+tool:watchdog-status|Says if the laptop is online and on which network.|Spune dacă ești online și pe ce rețea.
+tool:watchdog-test|Plays the no-internet warning once.|Redă o dată avertismentul de lipsă internet.
+tool:web-doctor|Shows which browsers cannot be controlled and why.|Arată ce navigatoare nu pot fi controlate și de ce.
+tool:webtest|Starts a local website and tests it.|Pornește un site local și îl testează.
+tool:wifi|Finds why the Wi-Fi is slow.|Găsește de ce e lent Wi-Fi.
+tool:wifi-card|Shows what your Wi-Fi card can really do.|Arată ce poate de fapt placa ta Wi-Fi.
+tool:wifi-channels|Finds the least crowded Wi-Fi channel.|Găsește cel mai liber canal Wi-Fi.
+tool:wifi-scan|Lists the Wi-Fi networks around you.|Listează rețelele Wi-Fi din jur.
+tool:wifi-upgrade|Says if the Wi-Fi card can be replaced.|Spune dacă placa Wi-Fi se poate înlocui.
+tool:win11-app-debloat|Removes apps that came with Windows.|Șterge aplicațiile venite cu Windows.
+tool:win11-app-debloat-check|Shows which preinstalled apps are still there.|Arată ce aplicații preinstalate au rămas.
+tool:win11-copilot|Turns Copilot off.|Oprește Copilot.
+tool:win11-copilot-check|Shows if Copilot is on.|Arată dacă e pornit Copilot.
+tool:win11-fit|Shows which service changes are wrong for this computer.|Arată ce schimbări de servicii nu se potrivesc aici.
+tool:win11-modules|Checks the Windows improvement parts are complete.|Verifică dacă modulele pentru Windows sunt complete.
+tool:win11-oem|Shows who made this computer and its button services.|Arată producătorul și serviciile butoanelor.
+tool:win11-onedrive|Blocks OneDrive.|Blochează OneDrive.
+tool:win11-onedrive-check|Shows if OneDrive is blocked.|Arată dacă OneDrive e blocat.
+tool:win11-recommendations|Turns off Start menu ads and tips.|Oprește reclamele și sfaturile din meniul Start.
+tool:win11-recommendations-check|Shows if Start menu ads are on.|Arată dacă reclamele din Start sunt pornite.
+tool:win11-services|Turns off background services you do not need.|Oprește servicii de fundal inutile.
+tool:win11-services-check|Shows which background services are on.|Arată ce servicii de fundal sunt pornite.
+tool:win11-text-input-guard|Stops the stuck touch keyboard that eats the processor.|Oprește tastatura tactilă blocată care consumă procesorul.
+tool:win11-text-input-guard-check|Shows if the touch keyboard guard is on.|Arată dacă paznicul tastaturii tactile e activ.
+tool:win11-update-deferral|Delays big Windows updates for some months.|Amână câteva luni actualizările mari Windows.
+tool:win11-update-deferral-check|Shows if big updates are delayed.|Arată dacă actualizările mari sunt amânate.
+tool:win11-update-distribution|Stops sharing updates with other computers.|Oprește partajarea actualizărilor cu alte calculatoare.
+tool:win11-update-distribution-check|Shows if updates are shared with others.|Arată dacă actualizările se partajează.
+tool:win11-visual-effects|Turns off animations and see-through effects.|Oprește animațiile și efectele transparente.
+tool:win11-visual-effects-check|Shows if animations are on.|Arată dacă animațiile sunt pornite.
+tool:win11-xbox-services|Turns off the Xbox background services.|Oprește serviciile Xbox din fundal.
+tool:win11-xbox-services-check|Shows if Xbox services are on.|Arată dacă serviciile Xbox sunt pornite.
+tool:wintrace|Looks for signs that someone broke into this computer.|Caută semne că cineva a intrat în calculator.
+tool:worktree-classify-recycle|Sorts old project copies and recycles finished ones.|Sortează copiile vechi de proiect și le reciclează pe cele gata.
+tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
+tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
+tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
+command:hdmi|Checks a screen or TV connected with an HDMI cable.|Verifică un ecran sau un televizor legat cu cablu HDMI.
+command:hog act|Unloads idle AI models and stops leftover programs that slow the computer.|Descarcă modelele AI nefolosite și oprește programele rămase care încetinesc.
+command:hog check|Checks once what slows this computer and says what it found.|Verifică o dată ce încetinește calculatorul și spune ce a găsit.
+command:hog churn hooks|Counts how many programs start behind each step of the AI assistant.|Numără câte programe pornesc la fiecare pas al asistentului AI.
+command:hog churn scan|Reads the code for places that start extra programs, without running them.|Caută în cod locurile care pornesc programe în plus, fără să le ruleze.
+command:hog churn trace|Watches which new background programs start on this computer.|Urmărește ce programe noi pornesc în fundal pe acest calculator.
+command:hog doctor|Checks that the slow-computer guard itself works.|Verifică dacă paznicul contra încetinirii merge bine.
+command:hog install|Sets the slow-computer guard to run by itself every few minutes.|Pune paznicul contra încetinirii să ruleze singur la câteva minute.
+command:hog leaks|Looks for programs left running or started twice by mistake.|Caută programe rămase pornite sau pornite de două ori din greșeală.
+command:hog log|Shows what the slow-computer guard did lately.|Arată ce a făcut în ultima vreme paznicul contra încetinirii.
+command:hog preflight|Checks that this computer is ready before a heavy job.|Verifică dacă acest calculator e pregătit înainte de o treabă grea.
+command:hog register|Notes a program Fieldkit started, so it can be stopped if left behind.|Notează un program pornit de Fieldkit, ca să fie oprit dacă rămâne uitat.
+command:hog watch|Checks, unloads and stops what is safe, and writes it down, as scheduled.|Verifică, descarcă și oprește ce e sigur și notează, ca la program.
+command:image|Works with pictures on this computer, without internet.|Lucrează cu imagini pe acest calculator, fără internet.
+command:image fetch|Downloads the picture tools, only the exact ones on the list, and checks them.|Descarcă uneltele pentru imagini, doar cele din listă, și le verifică.
+command:laptop|Everyday repairs for a laptop: sound, volume, screen, processor.|Reparații de zi cu zi pentru laptop: sunet, volum, ecran, procesor.
+command:laptop alerts|Speaks aloud when an AI assistant has finished or needs you.|Spune cu voce când un asistent AI a terminat sau are nevoie de tine.
+command:laptop wallpaper|Draws the desktop picture again without restarting Windows Explorer.|Redesenează imaginea de pe ecran fără să repornească Explorer.
+command:net|Shows which connection your internet really uses and what kind it is.|Arată pe ce legătură merge de fapt internetul și de ce fel este.
+command:net cellular|Reads the mobile signal from a saved page of your internet box.|Citește semnalul mobil dintr-o pagină salvată de la routerul de internet.
+command:net compare|Downloads the same file over each connection to see which is faster.|Descarcă același fișier pe fiecare legătură ca să vezi care e mai rapidă.
+command:net kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:net risk|Says what a wrong password on your router would cost, before you try.|Spune ce se întâmplă dacă greșești parola routerului, înainte să încerci.
+command:net router|Says what your router is, without logging in or changing anything.|Spune ce router ai, fără să intre în el și fără să schimbe ceva.
+command:office create|Makes a new Word, Excel or PowerPoint file.|Face un fișier nou Word, Excel sau PowerPoint.
+command:office render|Draws the pages of an Office file as pictures, so you can look at them.|Face imagini din paginile unui fișier Office, ca să le poți privi.
+command:ownership|Takes control of a Windows file or folder that refuses you.|Preia controlul unui fișier sau folder din Windows care nu te lasă.
+command:ownership install-explorer|Adds the take-control choice to the Windows right-click menu.|Adaugă alegerea de preluare a controlului în meniul de clic dreapta.
+command:power|Looks for why the computer shut down or went to sleep.|Caută de ce s-a închis sau a adormit calculatorul.
+command:privacy|Looks for passwords and personal details before you publish something.|Caută parole și date personale înainte să publici ceva.
+command:privacy install-hook|Makes every project check for personal details by itself before sending.|Face ca un proiect să caute singur date personale înainte de trimitere.
+command:privacy push-check|Checks the changes about to be sent online for personal details.|Verifică modificările care urmează să fie trimise online să nu aibă date personale.
+command:scratch bench|Measures how fast temporary test files can be deleted.|Măsoară cât de repede se șterg fișierele temporare de probă.
+command:scratch clean|Deletes for good temporary test folders, yours or old ones.|Șterge definitiv foldere temporare de test, ale tale sau vechi.
+command:scratch doctor|Checks that the folder for temporary files is set up correctly.|Verifică dacă folderul pentru fișiere temporare e pregătit corect.
+command:scratch new|Makes a new folder for temporary files and shows where it is.|Face un folder nou pentru fișiere temporare și arată unde este.
+command:scratch owner-script|Writes a script that asks Windows not to scan the temporary folder.|Scrie un script care cere Windows să nu mai scaneze folderul temporar.
+command:scratch report|Shows the temporary folders, how big and how old they are.|Arată folderele temporare, cât de mari și de vechi sunt.
+command:telemetry machine|Checks whether tools on this computer still send usage data out.|Verifică dacă uneltele de pe acest calculator mai trimit date despre folosire.
+command:telemetry scan|Looks in a project for code that sends usage data out.|Caută într-un proiect codul care trimite date despre folosire.
+command:thermal|Shows and controls how hot the processor gets.|Arată și controlează cât de tare se încinge procesorul.
+command:thermal autostart|Turns on or off starting the temperature watch when you log in.|Pornește sau oprește supravegherea temperaturii la deschiderea calculatorului.
+command:thermal journal|Writes the processor temperature to disk, so a crash leaves a record.|Scrie temperatura procesorului pe disc, ca o cădere să lase urme.
+command:thermal log|Records the processor temperature over time.|Înregistrează temperatura procesorului în timp.
+command:thermal prove|Checks that the temperature sensor really reacts when the processor works.|Verifică dacă senzorul chiar reacționează când procesorul muncește.
+command:thermal status|Shows the processor temperature and the cooling mode now.|Arată temperatura procesorului și modul de răcire de acum.
+command:thermal watch|Watches the temperature and slows the processor before it gets too hot.|Urmărește temperatura și încetinește procesorul înainte să se încingă prea tare.
+command:trashmenu|Adds a move-to-trash choice to the Windows 11 right-click menu.|Adaugă în meniul de clic dreapta din Windows 11 o alegere de mutat la gunoi.
+command:trashmenu build|Makes the package for the right-click menu choice.|Construiește pachetul pentru alegerea din meniul de clic dreapta.
+command:trashmenu install-admin|Tells Windows to trust the menu package, it needs an administrator.|Spune Windows să aibă încredere în pachetul de meniu, cere administrator.
+command:trashmenu recycle-dir|Shows what is in a folder, asks once, then moves it to the Recycle Bin.|Arată ce e într-un folder, întreabă o dată, apoi îl mută în Coșul de reciclare.
+command:trashmenu register|Adds the menu choice for your Windows account.|Adaugă alegerea în meniu pentru contul tău de Windows.
+command:trashmenu status|Says whether the menu choice is installed.|Spune dacă alegerea din meniu este instalată.
+command:web|Reads and searches web pages with a browser that shows no window.|Citește și caută pagini web cu un browser fără fereastră.
+command:wifi calibrate|Works out how signal strength changes with distance from your measurements.|Calculează cum scade semnalul cu distanța, din măsurătorile tale.
+command:wifi devices|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wifi gui|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:wifi help|Explains the Wi-Fi checks.|Explică verificările pentru Wi-Fi.
+command:wifi rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:wifi watch|Follows one Wi-Fi network and shows how its signal changes.|Urmărește o rețea Wi-Fi și arată cum i se schimbă semnalul.
+command:win11|Changes Windows 11 settings, each with a check and an undo.|Schimbă setări din Windows 11, fiecare cu verificare și anulare.
+command:win11 run|Runs one Windows 11 change, or only shows what is on now.|Rulează o schimbare în Windows 11 sau doar arată ce e activ acum.
+command:win11 run app-debloat|Removes apps that came with Windows.|Scoate aplicațiile venite odată cu Windows.
+command:win11 run copilot|Turns Copilot off.|Oprește Copilot.
+command:win11 run onedrive|Blocks OneDrive on this computer.|Blochează OneDrive pe acest calculator.
+command:win11 run recommendations|Turns off tips and suggestions in the Start menu.|Oprește sfaturile și sugestiile din meniul Start.
+command:win11 run services|Turns off Windows background services you do not need.|Oprește servicii din fundal ale Windows de care nu ai nevoie.
+command:win11 run text-input-guard|Adds a guard that ends the stuck on-screen keyboard program.|Adaugă un paznic care închide programul blocat al tastaturii de pe ecran.
+command:win11 run update-deferral|Delays big Windows updates for some months, safety updates still come.|Amână actualizările mari ale Windows câteva luni, cele de siguranță vin.
+command:win11 run update-distribution|Stops Windows Update sharing downloads with other computers.|Oprește Windows Update să dea descărcările altor calculatoare.
+command:win11 run visual-effects|Turns off Windows animations and see-through effects.|Oprește animațiile și efectele transparente din Windows.
+command:win11 run xbox-services|Turns off the Xbox programs that run in the background.|Oprește programele Xbox care merg în fundal.
+command:network adapters|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network air|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:network antenna|Works out which antenna and cable a 4G or 5G router needs.|Calculează ce antenă și ce cablu cere un router 4G sau 5G.
+command:network auto-metric|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:network calibrate|Works out how signal strength changes with distance from your measurements.|Calculează cum scade semnalul cu distanța, din măsurătorile tale.
+command:network can-upgrade|Says what can be known about changing the Wi-Fi card inside.|Spune ce se poate afla despre schimbarea plăcii Wi-Fi din calculator.
+command:network card|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network cards|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network cellular|Works out which antenna and cable a 4G or 5G router needs.|Calculează ce antenă și ce cablu cere un router 4G sau 5G.
+command:network channel|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:network channels|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:network cheatsheet|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:network check|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network check all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network check devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network check events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network check networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network check profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network check radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network check router|Shows what your router says.|Arată ce spune routerul.
+command:network check routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network check watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network compare|Tries each internet connection of this computer to compare them.|Încearcă fiecare legătură de internet a calculatorului ca să le compari.
+command:network connect|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:network demote|Moves the internet off one connection while it stays plugged in.|Mută internetul de pe o legătură, care rămâne totuși conectată.
+command:network deprioritize|Moves the internet off one connection while it stays plugged in.|Mută internetul de pe o legătură, care rămâne totuși conectată.
+command:network devices|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:network diag|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network diagnose|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network disable|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:network doctor|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network down|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:network enable|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:network ensure|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:network events|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:network examples|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:network free-channel|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:network gateway|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:network guard|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
+command:network guard install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:network guard pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
+command:network guard resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:network guard run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:network guard status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:network guard test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:network guard uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:network guard windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:network gui|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:network guide|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:network hardware|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network help|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:network history|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:network hotspot-prefer|Switches off every other Wi-Fi card, so the hotspot uses the one you name.|Oprește toate celelalte plăci Wi-Fi, ca hotspotul să o folosească pe cea numită.
+command:network hub|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:network ifaces|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:network info|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network info all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network info devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network info events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network info networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network info profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network info radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network info router|Shows what your router says.|Arată ce spune routerul.
+command:network info routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network info watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network interfaces|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:network join|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:network keep-online|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
+command:network keep-online install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:network keep-online pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
+command:network keep-online resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:network keep-online run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:network keep-online status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:network keep-online test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:network keep-online uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:network keep-online windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:network kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:network known|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:network lan|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:network line-kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:network link-rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:network list|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:network logs|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:network meter|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:network nearby|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:network neighbors|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:network neighbours|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:network off|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:network on|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:network overview|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network overview all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network overview devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network overview events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network overview networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network overview profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network overview radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network overview router|Shows what your router says.|Arată ce spune routerul.
+command:network overview routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network overview watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network prefer-iface|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:network prefer-radio|Switches off every other Wi-Fi card, so the hotspot uses the one you name.|Oprește toate celelalte plăci Wi-Fi, ca hotspotul să o folosească pe cea numită.
+command:network prefer-route|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:network profiles|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:network radios|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:network rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:network reconnect|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:network rejoin|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:network restore|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:network restore-route|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:network route|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:network router|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:network routes|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:network saved|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:network scan|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:network show|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network show all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network show devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network show events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network show networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network show profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network show radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network show router|Shows what your router says.|Arată ce spune routerul.
+command:network show routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network show watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network speed-code|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:network speed-compare|Tries each internet connection of this computer to compare them.|Încearcă fiecare legătură de internet a calculatorului ca să le compari.
+command:network status|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:network status all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:network status devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:network status events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:network status networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:network status profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:network status radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:network status router|Shows what your router says.|Arată ce spune routerul.
+command:network status routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:network status watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:network survey|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:network troubleshoot|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network unprefer|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:network up|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:network upgrade|Says what can be known about changing the Wi-Fi card inside.|Spune ce se poate afla despre schimbarea plăcii Wi-Fi din calculator.
+command:network use-interface|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:network watch|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:network watch-signal|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:network watchdog|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
+command:network watchdog install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:network watchdog pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
+command:network watchdog resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:network watchdog run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:network watchdog status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:network watchdog test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:network watchdog uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:network watchdog windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:network why|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:network window|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:show all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:show devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:show events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:show networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:show profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:show radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:show router|Shows what your router says.|Arată ce spune routerul.
+command:show routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:show watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan|Checks and fixes Wi-Fi and internet.|Verifică și repară Wi-Fi-ul și internetul.
+command:wlan adapters|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan air|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:wlan antenna|Works out which antenna and cable a 4G or 5G router needs.|Calculează ce antenă și ce cablu cere un router 4G sau 5G.
+command:wlan auto-metric|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:wlan calibrate|Works out how signal strength changes with distance from your measurements.|Calculează cum scade semnalul cu distanța, din măsurătorile tale.
+command:wlan can-upgrade|Says what can be known about changing the Wi-Fi card inside.|Spune ce se poate afla despre schimbarea plăcii Wi-Fi din calculator.
+command:wlan card|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan cards|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan cellular|Works out which antenna and cable a 4G or 5G router needs.|Calculează ce antenă și ce cablu cere un router 4G sau 5G.
+command:wlan channel|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:wlan channels|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:wlan cheatsheet|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:wlan check|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan check all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan check devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan check events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan check networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan check profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan check radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan check router|Shows what your router says.|Arată ce spune routerul.
+command:wlan check routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan check watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan compare|Tries each internet connection of this computer to compare them.|Încearcă fiecare legătură de internet a calculatorului ca să le compari.
+command:wlan connect|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:wlan demote|Moves the internet off one connection while it stays plugged in.|Mută internetul de pe o legătură, care rămâne totuși conectată.
+command:wlan deprioritize|Moves the internet off one connection while it stays plugged in.|Mută internetul de pe o legătură, care rămâne totuși conectată.
+command:wlan devices|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wlan diag|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan diagnose|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan disable|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:wlan doctor|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan down|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:wlan enable|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:wlan ensure|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:wlan events|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:wlan examples|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:wlan free-channel|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:wlan gateway|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:wlan guard|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
+command:wlan guard install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:wlan guard pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
+command:wlan guard resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:wlan guard run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:wlan guard status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:wlan guard test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:wlan guard uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:wlan guard windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:wlan gui|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:wlan guide|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:wlan hardware|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan help|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:wlan history|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:wlan hotspot-prefer|Switches off every other Wi-Fi card, so the hotspot uses the one you name.|Oprește toate celelalte plăci Wi-Fi, ca hotspotul să o folosească pe cea numită.
+command:wlan hub|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:wlan ifaces|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:wlan info|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan info all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan info devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan info events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan info networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan info profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan info radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan info router|Shows what your router says.|Arată ce spune routerul.
+command:wlan info routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan info watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan interfaces|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:wlan join|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:wlan keep-online|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
+command:wlan keep-online install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:wlan keep-online pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
+command:wlan keep-online resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:wlan keep-online run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:wlan keep-online status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:wlan keep-online test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:wlan keep-online uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:wlan keep-online windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:wlan kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:wlan known|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:wlan lan|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wlan line-kind|Says whether your internet is a cable line or a mobile network.|Spune dacă internetul vine pe cablu sau din rețeaua mobilă.
+command:wlan link-rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:wlan list|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:wlan logs|Shows what happened to the network in the last hours.|Arată ce s-a întâmplat cu rețeaua în ultimele ore.
+command:wlan meter|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:wlan nearby|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:wlan neighbors|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wlan neighbours|Lists the devices on your home network.|Arată aparatele din rețeaua ta de acasă.
+command:wlan off|Switches off the Wi-Fi card you name.|Oprește placa Wi-Fi pe care o numești.
+command:wlan on|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:wlan overview|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan overview all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan overview devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan overview events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan overview networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan overview profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan overview radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan overview router|Shows what your router says.|Arată ce spune routerul.
+command:wlan overview routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan overview watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan prefer-iface|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:wlan prefer-radio|Switches off every other Wi-Fi card, so the hotspot uses the one you name.|Oprește toate celelalte plăci Wi-Fi, ca hotspotul să o folosească pe cea numită.
+command:wlan prefer-route|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:wlan profiles|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:wlan radios|Shows the Wi-Fi cards in this computer and what they can do.|Arată plăcile Wi-Fi din calculator și ce pot face.
+command:wlan rate|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:wlan reconnect|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:wlan rejoin|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:wlan restore|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:wlan restore-route|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:wlan route|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:wlan router|Finds your router and reads what it says without logging in.|Găsește routerul și citește ce spune, fără să intre în el.
+command:wlan routes|Shows every network connection and tests whether each reaches the internet.|Arată fiecare legătură de rețea și verifică dacă ajunge la internet.
+command:wlan saved|Lists the Wi-Fi networks this computer remembers, without passwords.|Arată rețelele Wi-Fi ținute minte de calculator, fără parole.
+command:wlan scan|Lists the Wi-Fi networks around you and how strong they are.|Arată rețelele Wi-Fi din jur și cât de puternice sunt.
+command:wlan show|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan show all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan show devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan show events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan show networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan show profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan show radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan show router|Shows what your router says.|Arată ce spune routerul.
+command:wlan show routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan show watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan speed-code|Explains the connection speed number a device shows.|Explică numărul de viteză a legăturii afișat de un aparat.
+command:wlan speed-compare|Tries each internet connection of this computer to compare them.|Încearcă fiecare legătură de internet a calculatorului ca să le compari.
+command:wlan status|Shows how your network and Wi-Fi are doing now.|Arată cum stau acum rețeaua și Wi-Fi-ul tău.
+command:wlan status all|Shows everything about your network.|Arată tot despre rețeaua ta.
+command:wlan status devices|Shows the devices on your home network.|Arată aparatele din rețeaua de acasă.
+command:wlan status events|Shows what happened to the network lately.|Arată ce s-a întâmplat cu rețeaua în ultima vreme.
+command:wlan status networks|Shows the Wi-Fi networks around you.|Arată rețelele Wi-Fi din jur.
+command:wlan status profiles|Shows the Wi-Fi networks this computer remembers.|Arată rețelele Wi-Fi ținute minte de calculator.
+command:wlan status radios|Shows the Wi-Fi cards of this computer.|Arată plăcile Wi-Fi din calculator.
+command:wlan status router|Shows what your router says.|Arată ce spune routerul.
+command:wlan status routes|Shows which connection your internet uses.|Arată pe ce legătură merge internetul.
+command:wlan status watchdog|Shows the state of the internet watcher.|Arată starea paznicului de internet.
+command:wlan survey|Says which Wi-Fi channel around you is the least crowded.|Spune care canal Wi-Fi din jur e cel mai liber.
+command:wlan troubleshoot|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan unprefer|Lets the system choose the internet connection by itself again.|Lasă sistemul să aleagă iar singur legătura de internet.
+command:wlan up|Switches Wi-Fi back on.|Pornește la loc Wi-Fi-ul.
+command:wlan upgrade|Says what can be known about changing the Wi-Fi card inside.|Spune ce se poate afla despre schimbarea plăcii Wi-Fi din calculator.
+command:wlan use-interface|Makes the internet go through the connection you choose.|Face internetul să treacă prin legătura pe care o alegi.
+command:wlan watch|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:wlan watch-signal|Measures one Wi-Fi network's signal several times, to compare two places.|Măsoară de mai multe ori semnalul unei rețele Wi-Fi, ca să compari două locuri.
+command:wlan watchdog|Says whether the internet watcher is running.|Spune dacă paznicul de internet este pornit.
+command:wlan watchdog install|Shows how the internet watcher would start by itself, or sets it up.|Arată cum ar porni singur paznicul de internet sau îl instalează.
+command:wlan watchdog pause|Pauses the internet watcher: no warnings and no reconnecting for some minutes.|Pune pauză paznicului de internet: fără avertizări și reconectări câteva minute.
+command:wlan watchdog resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:wlan watchdog run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:wlan watchdog status|Says whether the internet watcher is running.|Spune dacă paznicul de internet merge.
+command:wlan watchdog test|Says a test warning aloud, to check that you hear it.|Spune cu voce un avertisment de probă, să vezi dacă îl auzi.
+command:wlan watchdog uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:wlan watchdog windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:wlan why|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:wlan window|Opens the Wi-Fi channel check in a window you can click.|Deschide verificarea canalelor Wi-Fi într-o fereastră cu butoane.
+command:show help|Shows all the network commands, with examples.|Arată toate comenzile pentru rețea, cu exemple.
+command:capture absorb|Moves records saved in a side folder into the main record store.|Mută în arhiva principală înregistrările rămase într-un folder separat.
+command:capture adopted|Lists the tools made from recorded work, or runs one of them.|Arată uneltele făcute din munca înregistrată sau pornește una.
+command:capture classify|Gives every open recorded item a final state, with proof.|Dă fiecărui lucru înregistrat o stare finală, cu dovadă.
+command:capture coverage|Says which AI assistant histories were read and which were not, and why.|Spune ce istorii ale asistenților AI au fost citite, care nu și de ce.
+command:capture distill|Turns recorded work into reusable patterns, without any AI.|Transformă munca înregistrată în tipare refolosibile, fără AI.
+command:capture distill intents|Groups recorded work by what was being asked for.|Grupează munca înregistrată după ce s-a cerut.
+command:capture distill pairs|Finds failures and the fixes that followed them in recorded work.|Găsește greșelile și reparațiile care le-au urmat în munca înregistrată.
+command:capture distill recipes|Builds a step by step recipe from one group of recorded work.|Face o rețetă pas cu pas dintr-un grup de munci înregistrate.
+command:capture distill refusals|Makes a table of what was refused in recorded work.|Face un tabel cu ce a fost refuzat în munca înregistrată.
+command:capture episodes|Saves each request together with the steps it took.|Salvează fiecare cerere împreună cu pașii făcuți pentru ea.
+command:capture find|Searches the recorded work for your words.|Caută cuvintele tale în munca înregistrată.
+command:capture hook|Records one event sent by an AI assistant, only while recording is on.|Notează un eveniment trimis de un asistent AI, doar cât înregistrarea e pornită.
+command:capture ledger|Lists every recorded item and its state.|Arată fiecare lucru înregistrat și starea lui.
+command:capture off|Stops recording what the AI assistants do.|Oprește înregistrarea muncii asistenților AI.
+command:capture on|Records what AI assistants do, for one lesson and a limited time.|Înregistrează ce fac asistenții AI, pentru o lecție și un timp limitat.
+command:capture project|Shows a project's saved procedures, in order.|Arată procedurile salvate ale unui proiect, în ordine.
+command:capture requests|Measures how well the real request is picked out of the noise.|Măsoară cât de bine se alege cererea adevărată din zgomot.
+command:capture scan|Reads in what was missed by the current recording.|Adună ce a scăpat înregistrării în curs.
+command:capture self-test|Checks in a safe corner that recording really works.|Verifică într-un loc separat că înregistrarea chiar merge.
+command:capture start|Cleans old leftovers, then starts recording for one project.|Curăță resturile vechi, apoi pornește înregistrarea pentru un proiect.
+command:capture state|Says whether recording is on, why and until when.|Spune dacă înregistrarea e pornită, de ce și până când.
+command:capture status|Shows the last record, the size of the store and the setup.|Arată ultima înregistrare, cât ocupă arhiva și cum e instalată.
+command:capture verify|Checks that the recorded history was not damaged or altered.|Verifică dacă istoria înregistrată nu a fost stricată sau schimbată.
+command:capture weaktest|Tries the saved recipes against rules and a small AI model.|Încearcă rețetele salvate cu reguli și cu un model AI mic.
+command:capture workflow|Gives out the saved recipes, one step at a time.|Dă rețetele salvate, câte un pas pe rând.
+command:capture workflow list|Lists the saved recipes.|Arată rețetele salvate.
+command:capture workflow offer|Finds the saved recipe that fits your request.|Găsește rețeta salvată care se potrivește cererii tale.
+command:capture workflow show|Shows one saved recipe.|Arată o rețetă salvată.
+command:mandate allows|Shows whether an approval would allow one action, without doing it.|Arată dacă o aprobare ar permite o acțiune, fără să o facă.
+command:mandate approve|The owner reads what a project may do and approves it with the passphrase.|Proprietarul vede ce poate face un proiect și îl aprobă cu fraza secretă.
+command:mandate ask|Writes down a question for the owner, to be read in one report.|Notează o întrebare pentru proprietar, de citit într-un singur raport.
+command:mandate boss|Shows the computers seen and which one should lead.|Arată calculatoarele văzute și care ar trebui să conducă.
+command:mandate install|Runs an install within the allowed disk space and writes it down.|Face o instalare în limita de spațiu aprobată și o notează.
+command:mandate job|Sends work to the other computer and follows its result.|Trimite o lucrare celuilalt calculator și urmărește rezultatul.
+command:mandate keygen|Makes the owner's secret signing key, once.|Face o singură dată cheia secretă de semnare a proprietarului.
+command:mandate ledger|Shows the history of what was done under the approval.|Arată istoria a ce s-a făcut pe baza aprobării.
+command:mandate quiet|Installs a guard so AI sessions do not ask the owner while an approval holds.|Instalează o gardă ca sesiunile AI să nu întrebe proprietarul cât ține acordul.
+command:mandate report|Writes the one summary of what happened, for the owner.|Face un singur rezumat cu ce s-a întâmplat, pentru proprietar.
+command:mandate resume|Lists unfinished jobs and asks the other computer to send results again.|Arată lucrările neterminate și cere celuilalt calculator rezultatele din nou.
+command:mandate review-key|Makes this computer's key for signing its checks, once.|Face o singură dată cheia cu care acest calculator semnează verificările.
+command:mandate share|Sends the approval to the other computer.|Trimite aprobarea celuilalt calculator.
+command:mandate start|Checks at the start of a session what is approved and what comes next.|Verifică la începutul unei sesiuni ce e aprobat și ce urmează.
+command:mandate status|Shows which approvals exist here and whether they are valid.|Arată ce aprobări există aici și dacă sunt valabile.
+command:mandate stop|The owner cancels an approval.|Proprietarul anulează o aprobare.
+command:mandate tasks|Keeps the task list, a task passes only with proof.|Ține lista de sarcini, una trece doar cu dovadă.
+command:mandate trust|Teaches this computer the owner's public key, once.|Învață acest calculator cheia publică a proprietarului, o singură dată.
+command:mandate trust-reviewer|The owner accepts the other computer's checking key.|Proprietarul acceptă cheia de verificare a celuilalt calculator.
+command:mandate verdict|Runs the tests of one change by hand and prints the result.|Rulează de mână testele unei modificări și arată rezultatul.
+command:mandate verify|Checks that an approval is real, unchanged and still valid.|Verifică dacă o aprobare e adevărată, neschimbată și încă valabilă.
+command:zero ack|Confirms that you received a message.|Confirmă că ai primit un mesaj.
+command:zero check|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
+command:zero comms|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
+command:zero checkin|A session reports in with what it is doing.|O sesiune se anunță și spune la ce lucrează.
+command:zero close|The coordinating session ends the group of AI sessions.|Sesiunea coordonatoare închide grupul de sesiuni AI.
+command:zero doctor|Checks that the system linking the AI sessions is healthy.|Verifică dacă sistemul care leagă sesiunile AI e sănătos.
+command:zero establish|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
+command:zero open|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
+command:zero handover|Passes the coordinator role to another session.|Trece rolul de coordonator altei sesiuni.
+command:zero log|Shows the messages and events between the AI sessions.|Arată mesajele și evenimentele dintre sesiunile AI.
+command:zero orders|Lists the jobs the coordinator has given out.|Arată lucrările date de coordonator.
+command:zero release|The coordinator closes one job it gave out.|Coordonatorul închide o lucrare pe care a dat-o.
+command:zero retire|Says whether this session may be put away.|Spune dacă această sesiune poate fi arhivată.
+command:zero rollcall|Asks every AI session to report where it is.|Cere fiecărei sesiuni AI să spună unde a ajuns.
+command:zero sitrep|Asks every AI session to report where it is.|Cere fiecărei sesiuni AI să spună unde a ajuns.
+command:zero schedule|Shows or sets the automatic check every 15 minutes.|Arată sau pune verificarea automată la fiecare 15 minute.
+command:zero send|Sends a message to another AI session.|Trimite un mesaj altei sesiuni AI.
+command:zero status|Says who coordinates and which AI sessions are present.|Spune cine coordonează și ce sesiuni AI sunt prezente.
+command:zero task|The coordinator gives one session its job and its files.|Coordonatorul dă unei sesiuni lucrarea și fișierele ei.
+command:zero time|Checks that the clocks of the computers agree.|Verifică dacă ceasurile calculatoarelor sunt la fel.
+command:ship audit|Checks whether finished work is merged and released.|Verifică dacă munca terminată a fost integrată și publicată.
+command:ship ci-local|Runs the online checks on this computer when the online service is down.|Rulează aici verificările online când serviciul de verificare e căzut.
+command:ship ci-record|Remembers that the online checks passed for one change.|Ține minte că verificările online au trecut pentru o modificare.
+command:ship ci-wait|Waits for the online checks, runs them again after a network fault.|Așteaptă verificările online și le repornește după o problemă de rețea.
+command:ship commit|Saves the prepared changes into the project history.|Salvează modificările pregătite în istoria proiectului.
+command:ship freeze|Marks a project folder that must not change for now.|Marchează un folder de proiect care nu trebuie schimbat deocamdată.
+command:ship unfreeze|Lets a frozen project folder change again.|Permite iar modificarea unui folder de proiect blocat.
+command:ship merge|Adds a finished change to the main version, only with approval.|Adaugă o modificare gata în versiunea principală, doar cu aprobare.
+command:ship overlap|Shows who else is changing the same files.|Arată cine mai modifică aceleași fișiere.
+command:ship plan|Writes down one delivery job, so it can be followed and resumed.|Notează o lucrare de livrare, ca să poată fi urmărită și reluată.
+command:ship proof|Checks that a combined change added nothing of its own.|Verifică dacă o îmbinare nu a adăugat nimic de la ea.
+command:ship prune|Deletes online side branches that are proven finished.|Șterge online ramurile secundare dovedit terminate.
+command:ship push|Sends your saved changes online, safely.|Trimite online, în siguranță, modificările salvate.
+command:ship ready|Declares that a proposed change is final.|Declară că o modificare propusă e finală.
+command:ship release|Publishes a new version when every check agrees.|Publică o versiune nouă când toate verificările sunt de acord.
+command:ship release-ready|Says what still stops a new version from being published, without publishing.|Spune ce mai împiedică publicarea unei versiuni, fără să publice.
+command:ship status|Shows where your work stands compared with the online copy.|Arată unde e munca ta față de copia online.
+command:ship sync|Brings your branch up to date so it can be sent without overwriting.|Aduce ramura la zi ca să poată fi trimisă fără să suprascrie.
+command:ship update|Mixes the newest main version into your work.|Aduce în munca ta cea mai nouă versiune principală.
+command:mac add|Remembers a Mac so it can be reached later.|Ține minte un Mac ca să poată fi accesat mai târziu.
+command:mac authorize|Lets another computer log in to the Mac with its public key.|Permite altui calculator să intre în Mac cu cheia lui publică.
+command:mac doctor|Checks that the connection to the Mac works.|Verifică dacă legătura cu Mac-ul merge.
+command:mac find|Finds the Mac's current address on your network.|Găsește adresa de acum a Mac-ului în rețea.
+command:mac fix-alias|Fixes the short name used to connect to the Mac.|Repară numele scurt cu care te legi la Mac.
+command:mac info|Shows what the Mac is: model, memory, system and disk.|Arată ce Mac e: model, memorie, sistem și disc.
+command:mac keep-awake|Keeps the Mac from sleeping during a long job.|Ține Mac-ul treaz în timpul unei lucrări lungi.
+command:mac keys|Types a key or pastes a file into a Terminal window on the Mac.|Apasă o tastă sau lipește un fișier într-o fereastră Terminal de pe Mac.
+command:mac list|Lists the Macs this computer knows.|Arată calculatoarele Mac cunoscute de acest calculator.
+command:mac open-app|Opens an app on the Mac and answers its folder question.|Deschide o aplicație pe Mac și răspunde întrebării despre foldere.
+command:mac release-install|Installs the published version on the Mac, as a new user would.|Instalează pe Mac versiunea publicată, ca un utilizator nou.
+command:mac run|Runs a command on the Mac.|Rulează o comandă pe Mac.
+command:mac screen-text|Reads the text shown in a Terminal window on the Mac.|Citește textul dintr-o fereastră Terminal de pe Mac.
+command:mac sensors|Shows the Mac's temperatures, fan, battery and memory.|Arată temperaturile, ventilatorul, bateria și memoria Mac-ului.
+command:mac shot|Takes a picture of the Mac's screen and brings it here.|Face o poză a ecranului Mac-ului și o aduce aici.
+command:mac tui-start|Clicks through the first screens of Gorilla OpenCode on the Mac.|Trece prin primele ecrane Gorilla OpenCode de pe Mac.
+command:mac wait-text|Waits until a text appears in a Terminal window on the Mac.|Așteaptă să apară un text într-o fereastră Terminal de pe Mac.
+command:mac watch-dialogs|Answers and records the permission questions on the Mac.|Răspunde și notează întrebările de permisiune de pe Mac.
+command:testcost budget|Says how long a kind of test usually takes.|Spune cât durează de obicei un fel de test.
+command:testcost docs-only|Tells the save step that only documents changed, so tests may be skipped.|Spune pasului de salvare că s-au schimbat doar documente și testele pot lipsi.
+command:testcost flags|Shows which test savings the owner has switched on.|Arată ce economii la teste a pornit proprietarul.
+command:testcost key|Gives a fingerprint of the project files as the tests see them.|Dă o amprentă a fișierelor proiectului, așa cum le văd testele.
+command:testcost plan|Lists the tests that cover what you changed.|Arată testele care acoperă ce ai modificat.
+command:testcost record|Writes down the result of a check.|Notează rezultatul unei verificări.
+command:testcost record-files|Notes that some test files passed on this version.|Notează că unele teste au trecut pe această versiune.
+command:testcost report|Shows the time spent on tests and the time saved.|Arată timpul pierdut cu testele și timpul economisit.
+command:testcost run|Runs only the tests that cover what you changed.|Rulează doar testele care acoperă ce ai modificat.
+command:testcost seen|Says whether a check already passed on exactly these files.|Spune dacă o verificare a trecut deja exact pe aceste fișiere.
+command:testcost staged|Lists the tests for the changes you are about to save.|Arată testele pentru modificările pe care urmează să le salvezi.
+command:testcost unmapped|Lists the files that no test covers.|Arată fișierele pe care nu le acoperă niciun test.
+command:docs|Writes and checks the project documents.|Scrie și verifică documentele proiectului.
+command:docs assign|Puts code files that have no document group into one.|Pune într-un grup fișierele de cod rămase fără documentație.
+command:docs check|Checks that the documents cover the code and follow the rules.|Verifică dacă documentele acoperă codul și respectă regulile.
+command:docs fill|Says which document parts are still missing or wrong.|Spune ce părți de document lipsesc sau sunt greșite.
+command:docs guide|Shows how to write for someone who never opened a terminal.|Arată cum se scrie pentru cineva care n-a deschis niciodată un terminal.
+command:docs index|Writes the list of all the documents.|Scrie lista tuturor documentelor.
+command:docs philosophy|Shows why this work is done: the open source principles.|Arată de ce se face această muncă: principiile sursei deschise.
+command:docs plan|Shows which documents are up to date and what to write next.|Arată ce documente sunt la zi și ce urmează de scris.
+command:docs prep|Prepares the material for writing a document.|Pregătește materialul pentru scrierea unui document.
+command:docs release|Checks a new version's documents against their sources.|Verifică documentele unei versiuni noi față de sursele lor.
+command:docs render|Builds the final documents and checks them.|Construiește documentele finale și le verifică.
+command:icons build|Makes recolored icons in every size from one picture.|Face pictograme recolorate în toate mărimile dintr-o imagine.
+command:icons check-ico|Checks that an icon file is sharp in every size.|Verifică dacă o pictogramă e clară în toate mărimile.
+command:icons compare|Shows several icons side by side on your wallpaper.|Arată mai multe pictograme alăturate, pe fundalul tău.
+command:icons desktop-size|Says the size Windows really draws desktop icons at.|Spune la ce mărime desenează Windows de fapt pictogramele.
+command:icons frames|Shows the pictures hidden inside an icon file.|Arată imaginile din interiorul unei pictograme.
+command:icons install-fix-button|Adds a button on the desktop that fixes blurry icons.|Pune pe ecran un buton care repară pictogramele neclare.
+command:icons uninstall-fix-button|Removes the button that fixes blurry icons.|Scoate butonul care repară pictogramele neclare.
+command:icons restore|Puts desktop shortcuts back to their old icons.|Pune la loc pictogramele vechi ale scurtăturilor.
+command:icons set-icon|Gives desktop shortcuts a new icon, keeping a copy of the old.|Pune scurtăturilor o pictogramă nouă, cu copie la cea veche.
+command:icons shortcuts|Lists the desktop shortcuts and where they point.|Arată scurtăturile de pe ecran și unde duc.
+command:icons tih-check|Checks whether the Windows typing program is stuck using the processor.|Verifică dacă programul de tastare din Windows s-a blocat și consumă.
+command:emerge export|Saves the fingerprints of what a build produced.|Salvează amprentele a ceea ce a produs o construire.
+command:emerge forget|Forgets the saved build results, so the steps run again.|Uită rezultatele salvate, ca pașii să ruleze din nou.
+command:emerge lint|Checks that a build recipe works on any machine.|Verifică dacă o rețetă de construire merge pe orice calculator.
+command:emerge list|Lists the build recipes.|Arată rețetele de construire.
+command:emerge manifest|Fingerprints the source files of a build recipe.|Ia amprentele fișierelor sursă ale unei rețete.
+command:emerge plan|Shows what a build would do, without running it.|Arată ce ar face o construire, fără să o pornească.
+command:emerge repair|Fixes a small fault straight in the installed program.|Repară o greșeală mică direct în programul instalat.
+command:emerge repro|Checks whether a build elsewhere gave exactly the same files.|Verifică dacă o construire din altă parte a dat exact aceleași fișiere.
+command:emerge run|Builds a program from its recipe.|Construiește un program după rețeta lui.
+command:emerge status|Shows how the last build went.|Arată cum a mers ultima construire.
+command:macair app-check|Checks that nothing removed on purpose is in the built Mac app.|Verifică dacă aplicația de Mac nu conține ceva scos intenționat.
+command:macair budget|Calculates whether the screens fit the small MacBook Air.|Calculează dacă ecranele încap pe MacBook Air mic.
+command:macair export-patches|Packs our own Mac changes into one archive.|Strânge modificările noastre pentru Mac într-o arhivă.
+command:macair heat|Measures heat, fan and memory while a web page runs on the Mac.|Măsoară căldura, ventilatorul și memoria pe Mac cu o pagină deschisă.
+command:macair heat-report|Compares all the heat measurements.|Compară toate măsurătorile de căldură.
+command:macair install|Checks the built app, copies it to the Mac and installs it.|Verifică aplicația construită, o copiază pe Mac și o instalează.
+command:macair preflight|Checks that the Mac choices are still in the source code.|Verifică dacă alegerile pentru Mac sunt încă în codul sursă.
+command:macair recreate|Rebuilds the Mac version from the recorded steps.|Reconstruiește versiunea de Mac după pașii notați.
+command:macair status|Shows where the Mac version stands.|Arată în ce stadiu e versiunea de Mac.
+command:macair verify|Checks on the Mac that fonts load and thin text is readable.|Verifică pe Mac dacă fonturile se încarcă și textul subțire se vede.
+command:goal approve|Gives your yes to a goal that waits for it.|Dă acordul unui obiectiv care îl așteaptă.
+command:goal new|Creates a goal with the checks that prove it done.|Creează un obiectiv cu verificările care dovedesc că e gata.
+command:goal report|Writes the report of one goal.|Scrie raportul unui obiectiv.
+command:goal resume|Starts a stopped goal again.|Repornește un obiectiv oprit.
+command:goal reverify|Checks one finished job of a goal again.|Verifică din nou o lucrare terminată a unui obiectiv.
+command:goal run|Works on goals until their checks pass.|Lucrează la obiective până trec verificările.
+command:goal status|Shows how far each goal is.|Arată cât s-a avansat la fiecare obiectiv.
+command:goal stop|Stops a goal.|Oprește un obiectiv.
+command:goal supervisor-script|Writes the script that keeps goals running.|Scrie scriptul care ține obiectivele în lucru.
+command:observe conns|Shows the network connections of one program.|Arată conexiunile de rețea ale unui program.
+command:observe dns|Shows which address servers a program talks to.|Arată cu ce servere de adrese vorbește un program.
+command:observe events|Finds your words in the system log.|Caută cuvintele tale în jurnalul sistemului.
+command:observe open-file|Says which program holds a file, so it cannot be deleted.|Spune ce program ține un fișier de nu se poate șterge.
+command:observe port|Says which program uses a network port.|Spune ce program folosește un port de rețea.
+command:observe proc|Shows details about one running program.|Arată detalii despre un program care rulează.
+command:observe trace|Shows the files and programs one program opens.|Arată fișierele și programele pe care le deschide un program.
+command:observe usage|Follows the processor, memory and disk use of a program.|Urmărește cât procesor, memorie și disc folosește un program.
+command:observe watch|Shows what changes inside a folder.|Arată ce se schimbă într-un folder.
+command:rotate check|Says whether a long AI session should be replaced by a fresh one.|Spune dacă o sesiune AI lungă trebuie înlocuită cu una nouă.
+command:rotate doctor|Shows the limits and folders used to judge session length.|Arată limitele și folderele după care se judecă lungimea sesiunilor.
+command:rotate endcheck|Checks that a session does not stop while its work is still unwatched.|Verifică dacă o sesiune nu se oprește cu munca lăsată nesupravegheată.
+command:rotate finished|Lists ended sessions that can be archived.|Arată sesiunile terminate care pot fi arhivate.
+command:rotate handover|Writes the notes a fresh session needs to carry on.|Scrie notele de care are nevoie o sesiune nouă ca să continue.
+command:rotate log|Shows the latest judgments about session length.|Arată ultimele aprecieri despre lungimea sesiunilor.
+command:rotate rule|Gives the session length rule to AI tools that cannot check themselves.|Dă regula despre sesiuni uneltelor AI care nu se pot verifica singure.
+command:rotate successor|Starts a new visible session that continues the work.|Pornește o sesiune nouă, vizibilă, care continuă munca.
+command:rotate takeover|The new session picks up the work left for it.|Sesiunea nouă preia munca lăsată pentru ea.
+command:github apply|Changes GitHub settings to a chosen profile, asking before each one.|Schimbă setările GitHub după un profil ales, întrebând la fiecare.
+command:github check|Looks for wrong or risky GitHub settings, without changing them.|Caută setări GitHub greșite sau riscante, fără să le schimbe.
+command:github doctor|Says what is missing before GitHub can be set up.|Spune ce lipsește înainte de a pregăti GitHub.
+command:github explain|Explains each setting of a GitHub profile in plain words.|Explică pe înțeles fiecare setare a unui profil GitHub.
+command:github menu|Opens a guided menu for setting up GitHub.|Deschide un meniu ghidat pentru pregătirea GitHub.
+command:github plan|Shows what would change on GitHub, without changing anything.|Arată ce s-ar schimba pe GitHub, fără să schimbe nimic.
+command:github profiles|Describes the ready GitHub setups.|Descrie pregătirile gata făcute pentru GitHub.
+command:github undo|Puts the GitHub settings back as they were.|Pune setările GitHub cum erau.
+command:rules build|Writes the common rules file for the AI assistants.|Scrie fișierul comun de reguli pentru asistenții AI.
+command:rules check|Checks that every assistant's rules file is current and small.|Verifică dacă regulile fiecărui asistent sunt la zi și scurte.
+command:rules hooks|Checks the automatic rule guards of the assistants.|Verifică paznicii automați de reguli ai asistenților.
+command:rules install|Puts the common rules into each assistant's settings, keeping a copy.|Pune regulile comune în setările fiecărui asistent, cu copie de siguranță.
+command:rules inventory|Lists every project's instruction files and their size.|Arată fișierele cu instrucțiuni din toate proiectele și mărimea lor.
+command:rules lint|Looks for repeated or contradicting rules.|Caută reguli repetate sau care se contrazic.
+command:rules prove|Checks that each rule's guard really catches a violation.|Verifică dacă paznicul fiecărei reguli chiar prinde o încălcare.
+command:rules sync|Checks that both laptops have the same rules.|Verifică dacă ambele laptopuri au aceleași reguli.
+command:eta build|Says how long a program build will still take, from past builds.|Spune cât mai durează o construire, după cele din trecut.
+command:eta calibrate|Measures how fast this computer is, to correct time estimates.|Măsoară cât de rapid e calculatorul, ca să corecteze estimările de timp.
+command:eta copy|Says how long copying files would take, without copying them.|Spune cât ar dura copierea fișierelor, fără să le copieze.
+command:eta delete|Says how long deleting would take, without deleting your files.|Spune cât ar dura ștergerea, fără să îți șteargă fișierele.
+command:eta history|Shows how long past steps took.|Arată cât au durat pașii trecuți.
+command:eta leakgate|Says how long the leak check will still take.|Spune cât mai durează verificarea de scurgeri.
+command:eta record|Writes down how long a step took.|Notează cât a durat un pas.
+command:firefox handover|Packs what the other system needs to build this Firefox version.|Pregătește ce îi trebuie celuilalt sistem pentru această versiune Firefox.
+command:firefox knowledge|Says where each piece of Firefox know-how is kept.|Spune unde e păstrată fiecare informație despre Firefox.
+command:firefox lessons|Lists what was learned while porting Firefox.|Arată lecțiile învățate la adaptarea Firefox.
+command:firefox names|Checks the official product names for a Firefox release.|Verifică numele oficiale ale produsului pentru o versiune Firefox.
+command:firefox next|Says the one next step for building Firefox, with its command.|Spune următorul pas pentru construirea Firefox, cu comanda lui.
+command:firefox release|Shows every step of publishing a Firefox version.|Arată toți pașii publicării unei versiuni Firefox.
+command:firefox status|Shows where Firefox stands on each system.|Arată în ce stadiu e Firefox pe fiecare sistem.
+command:cards|Shows the description cards of the tools.|Arată fișele de prezentare ale uneltelor.
+command:cards check|Checks that every tool card is complete and correct.|Verifică dacă fiecare fișă de unealtă e completă și corectă.
+command:cards draft|Writes a first version of a card for a new tool.|Scrie o primă variantă de fișă pentru o unealtă nouă.
+command:cards export|Saves the tool cards as one catalog file.|Salvează fișele uneltelor într-un singur catalog.
+command:cards list|Lists all the tools.|Arată toate uneltele.
+command:cards show|Shows everything about one tool.|Arată totul despre o unealtă.
+command:ideas add|Saves an idea for later, without changing the current plan.|Pune deoparte o idee, fără să schimbe planul de acum.
+command:ideas brief|Shows each saved idea and what it would do.|Arată fiecare idee păstrată și ce ar face.
+command:ideas built|Marks a saved idea as already built.|Marchează o idee păstrată ca deja construită.
+command:ideas defect|Moves an idea that is really a fault to the fault list.|Mută la defecte o idee care e de fapt o greșeală.
+command:ideas list|Lists the saved ideas.|Arată ideile păstrate.
+command:ideas review|The owner reads and decides the saved ideas and questions.|Proprietarul citește și hotărăște ideile și întrebările păstrate.
+command:inbox add|Leaves something for the owner to do or decide.|Lasă ceva de făcut sau de hotărât pentru proprietar.
+command:inbox done|Marks a waiting item as finished.|Marchează ca rezolvat un lucru care aștepta.
+command:inbox ledger|Shows the items kept for the assistants, not for the owner.|Arată lucrurile păstrate pentru asistenți, nu pentru proprietar.
+command:inbox list|Lists what waits for the owner.|Arată ce îl așteaptă pe proprietar.
+command:inbox self-test|Checks that the waiting list works.|Verifică dacă lista de așteptare merge.
+command:inbox show|Shows one waiting item in full.|Arată în întregime un lucru care așteaptă.
+command:kernel|Helps adapt and tune the Linux kernel.|Ajută la adaptarea și reglarea nucleului Linux.
+command:kernel fragment|Turns a settings script into a list of kernel options.|Transformă un script de setări într-o listă de opțiuni de nucleu.
+command:kernel localversion|Makes the version name for your own kernel.|Face numele de versiune pentru nucleul tău.
+command:kernel migrate-apply|Moves your kernel changes to a new version when it is unambiguous.|Mută modificările tale în nucleul nou, când nu există dubii.
+command:kernel migrate-check|Shows what carries over to a new kernel, before changing anything.|Arată ce se poate muta în nucleul nou, înainte de orice schimbare.
+command:kernel migrate-verify|Checks after the move that nothing was lost.|Verifică după mutare că nu s-a pierdut nimic.
+command:parity align|Brings this computer to the agreed program versions.|Aduce calculatorul la versiunile de programe stabilite.
+command:parity baseline|Shows or records the machine settings results are compared under.|Arată sau notează setările la care se compară rezultatele.
+command:parity compare|Compares program versions between two computers.|Compară versiunile programelor între două calculatoare.
+command:parity doctor|Checks that the version matching between computers is set up.|Verifică dacă potrivirea versiunilor între calculatoare e pregătită.
+command:parity manifest|Lists the exact versions of the important programs here.|Arată versiunile exacte ale programelor importante de aici.
+command:parity preflight|Checks versions before a long job.|Verifică versiunile înainte de o treabă lungă.
+command:sitrep check|Checks that a status report is short and clear.|Verifică dacă un raport de stare e scurt și clar.
+command:sitrep doctor|Checks that the status report tool works.|Verifică dacă unealta de rapoarte merge.
+command:sitrep example|Shows a sample status report.|Arată un exemplu de raport de stare.
+command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
+command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
+command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
+command:task lint|Checks the written instructions of a side job.|Verifică instrucțiunile scrise ale unei lucrări secundare.
+command:task report|A side job says how it ended.|O lucrare secundară spune cum s-a terminat.
+command:task start|Starts a side job that works on its own.|Pornește o lucrare secundară care merge singură.
+command:task status|Shows every side job and its report.|Arată toate lucrările secundare și rapoartele lor.
+command:task stop|Stops a side job.|Oprește o lucrare secundară.
+command:task watch|Waits for side jobs and flags the stuck or failed ones.|Așteaptă lucrările secundare și semnalează pe cele blocate sau căzute.
+command:agent|The safe way for an AI to find and run a tool.|Calea sigură prin care un AI găsește și rulează o unealtă.
+command:agent describe|Shows what one tool needs and what it changes.|Arată de ce are nevoie o unealtă și ce schimbă.
+command:agent discover|Finds up to five tools for a goal.|Găsește cel mult cinci unelte pentru un scop.
+command:agent run|Runs one tool after checking what you gave it.|Rulează o unealtă după ce verifică ce i-ai dat.
+command:agent undo|Reverses what a tool did, when it can be reversed.|Dă înapoi ce a făcut o unealtă, când se poate.
+command:agent-models audit|Shows which AI models the helpers really used.|Arată ce modele AI au folosit de fapt ajutoarele.
+command:agent-models check|Checks that AI helpers are set to the cheap model.|Verifică dacă ajutoarele AI sunt puse pe modelul ieftin.
+command:agent-models doctor|Shows or installs the cheap model setting on this computer.|Arată sau pune setarea de model ieftin pe acest calculator.
+command:agent-models enforce|Puts the cheap model setting back.|Pune la loc setarea de model ieftin.
+command:agent-models template|Shows the setting files for the cheap model.|Arată fișierele de setare pentru modelul ieftin.
+command:appcapture recycle|Moves the recorded app traffic to the Recycle Bin.|Mută la Coșul de reciclare traficul înregistrat al aplicației.
+command:appcapture show|Shows what a desktop app really sends.|Arată ce trimite de fapt o aplicație de pe calculator.
+command:appcapture start|Starts an app with a recorder in front of its traffic.|Pornește o aplicație cu un înregistrator pe traficul ei.
+command:appcapture status|Says whether app traffic is being recorded.|Spune dacă se înregistrează traficul unei aplicații.
+command:appcapture stop|Stops the traffic recorder and that app.|Oprește înregistratorul și aplicația respectivă.
+command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
+command:cookbook hook|Gives an assistant the project summary when a session starts.|Dă asistentului rezumatul proiectului la începutul sesiunii.
+command:cookbook list|Lists the known projects.|Arată proiectele cunoscute.
+command:cookbook load|Gives a short summary of a project.|Dă un rezumat scurt al unui proiect.
+command:cookbook show|Shows one project's record.|Arată fișa unui proiect.
+command:once check|Says whether a command already succeeded, without running it.|Spune dacă o comandă a reușit deja, fără să o ruleze.
+command:once forget|Allows a finished command to run again.|Permite rularea din nou a unei comenzi reușite.
+command:once list|Lists the commands that already ran.|Arată comenzile care au rulat deja.
+command:once run|Runs a command only if it has not succeeded already.|Rulează o comandă doar dacă nu a reușit deja.
+command:once watch|Tells whether a watcher's output changed since last time.|Spune dacă ce arată un supraveghetor s-a schimbat de data trecută.
+command:recipes|Step by step solutions to known problems.|Soluții pas cu pas pentru probleme cunoscute.
+command:recipes capture|Saves how a problem was solved as a new recipe.|Salvează cum s-a rezolvat o problemă, ca rețetă nouă.
+command:recipes check|Checks that the saved recipes are valid.|Verifică dacă rețetele salvate sunt corecte.
+command:recipes list|Lists the saved solutions.|Arată soluțiile salvate.
+command:recipes show|Shows one solution step by step.|Arată o soluție pas cu pas.
+command:skills align|Brings assistant skills to the common format.|Aduce abilitățile asistenților la formatul comun.
+command:skills doors|Looks for places where a skill could reach the internet.|Caută locurile unde o abilitate ar putea ieși pe internet.
+command:skills installed|Compares the installed skills with their sources.|Compară abilitățile instalate cu sursele lor.
+command:skills validate|Checks that skills are written correctly.|Verifică dacă abilitățile sunt scrise corect.
+command:skills vendor|Copies outside skills in, removing what is not allowed.|Aduce abilități din afară, scoțând ce nu e permis.
+command:strikes check|Counts a branch's failed online checks.|Numără verificările online picate ale unei ramuri.
+command:strikes list|Shows failed rounds and which branches are set aside.|Arată rundele picate și ramurile puse deoparte.
+command:strikes park|Sets a branch aside by hand.|Pune de mână o ramură deoparte.
+command:strikes recount|Counts a branch's failures again, only those that are its own.|Renumără eșecurile unei ramuri, doar pe cele ale ei.
+command:strikes unpark|The owner lets a set aside branch be tried again.|Proprietarul permite o nouă încercare pentru o ramură pusă deoparte.
+command:academic|Helps with school work: deadline, references, style, language and the next step.|Ajută la lucrările de școală: termen, referințe, stil, limbă și pasul următor.
+command:accept list|Lists the everyday jobs used to test Gorilla OpenCode.|Arată treburile de zi cu zi cu care se testează Gorilla OpenCode.
+command:accept report|Shows which AI models passed the everyday jobs.|Arată ce modele AI au trecut treburile de zi cu zi.
+command:accept run|Tests one AI model on the everyday jobs.|Testează un model AI pe treburile de zi cu zi.
+command:admit status|Shows which heavy jobs are running and which wait their turn.|Arată ce lucrări grele rulează și care își așteaptă rândul.
+command:admit suite|Runs a project's tests when it is their turn.|Rulează testele unui proiect când le vine rândul.
+command:adopt|Moves a tool into your private tool folder and fixes the links to it.|Mută o unealtă în folderul tău privat și repară legăturile spre ea.
+command:agents ask|Starts a visible session of another AI assistant.|Pornește o sesiune vizibilă a altui asistent AI.
+command:agents doctor|Checks which AI assistants are installed and ready.|Verifică ce asistenți AI sunt instalați și pregătiți.
+command:app find|Finds a program by name and says where it is.|Găsește un program după nume și spune unde este.
+command:app start|Starts a program by name and checks that it started.|Pornește un program după nume și verifică dacă a pornit.
+command:audit|Gathers all the checks of past work in one place.|Strânge într-un loc toate verificările muncii făcute.
+command:autoaccept list|Lists the work accepted automatically that you have not seen.|Arată munca acceptată automat pe care n-ai văzut-o.
+command:autoaccept seen|Marks the automatically accepted work as seen by you.|Marchează ca văzută de tine munca acceptată automat.
+command:autoaccept status|Shows how automatic acceptance of work is set.|Arată cum e setată acceptarea automată a muncii.
+command:autopilot agy|Lets the Antigravity AI work alone on your request.|Lasă AI-ul Antigravity să lucreze singur la cererea ta.
+command:autopilot antigravity|Lets the Antigravity AI work alone on your request.|Lasă AI-ul Antigravity să lucreze singur la cererea ta.
+command:autopilot claude|Lets Claude work alone on your request.|Lasă Claude să lucreze singur la cererea ta.
+command:autopilot codex|Lets the Codex AI work alone on your request.|Lasă AI-ul Codex să lucreze singur la cererea ta.
+command:autopilot gemini|Lets the Gemini AI work alone on your request.|Lasă AI-ul Gemini să lucreze singur la cererea ta.
+command:autopilot gorilla-opencode|Lets Gorilla OpenCode work alone on your request.|Lasă Gorilla OpenCode să lucreze singur la cererea ta.
+command:autopilot login|Opens Claude in its own window so you can sign in.|Deschide Claude într-o fereastră proprie ca să te autentifici.
+command:autopilot off|Turns off unattended AI work.|Oprește munca AI fără supraveghere.
+command:autopilot on|Turns on unattended AI work.|Pornește munca AI fără supraveghere.
+command:autopilot quiet|Closes every program that uses the network and keeps it closed during a test.|Închide toate programele care folosesc rețeaua și le ține închise la un test.
+command:autopilot resume|Continues stopped unattended work.|Reia munca fără supraveghere oprită.
+command:autopilot status|Shows whether unattended AI work is on.|Arată dacă munca AI fără supraveghere e pornită.
+command:autopilot stop|Stops unattended AI work and notes why.|Oprește munca AI fără supraveghere și notează de ce.
+command:autopilot workspace|Makes a folder where Claude works without asking permission, guards stay on.|Face un folder unde Claude lucrează fără să ceară voie, cu gărzile pornite.
+command:board add|Adds a finished session's line to the project plan.|Adaugă în planul proiectului rândul unei sesiuni terminate.
+command:board check|Checks that every finished session is written in the plan.|Verifică dacă fiecare sesiune terminată e trecută în plan.
+command:board cost|Shows the cost of the work noted in the plan.|Arată costul muncii trecute în plan.
+command:build-harness|Guided building of Firefox and the Linux kernel, with checkpoints.|Construire ghidată pentru Firefox și nucleul Linux, cu puncte de reluare.
+command:canary list|Lists the planted faults used to test the checks.|Arată greșelile puse intenționat pentru a testa verificările.
+command:canary run|Plants a fault and sees that the check catches it.|Pune o greșeală intenționată și vede dacă verificarea o prinde.
+command:canary witness|Compares a check with an independent reading of the result.|Compară o verificare cu o citire independentă a rezultatului.
+command:ci durations|Keeps how long each online test takes.|Ține minte cât durează fiecare test online.
+command:ci durations fetch|Downloads the latest test timings.|Descarcă ultimele durate ale testelor.
+command:ci durations merge|Combines new test timings with the old ones.|Îmbină duratele noi ale testelor cu cele vechi.
+command:ci plan|Shows how the online tests are split into groups.|Arată cum sunt împărțite testele online în grupe.
+command:ci-steps|Runs on this computer the steps of the online checks.|Rulează pe acest calculator pașii verificărilor online.
+command:cmd check|Checks that the commands written in a text really exist.|Verifică dacă comenzile scrise într-un text chiar există.
+command:cmd stale|Says whether the stored list of commands is out of date.|Spune dacă lista salvată de comenzi e învechită.
+command:cmd tree|Shows every command in a tree.|Arată toate comenzile ca un arbore.
+command:cmd write|Saves the current list of commands.|Salvează lista actuală de comenzi.
+command:compileonce build|Prepares the program files in advance so they start faster.|Pregătește dinainte fișierele programului ca să pornească mai repede.
+command:compileonce check|Checks that the prepared program files are current.|Verifică dacă fișierele pregătite sunt la zi.
+command:cost daily|Shows what the AI cost yesterday or on a chosen day.|Arată cât a costat AI-ul ieri sau într-o zi aleasă.
+command:cost report|Shows the AI cost over a period, for both computers.|Arată costul AI pe o perioadă, pentru ambele calculatoare.
+command:cv check|Checks a CV against fixed rules.|Verifică un CV după reguli fixe.
+command:cv import|Takes your details from an existing CV into your profile.|Preia datele dintr-un CV existent în profilul tău.
+command:cv init|Creates your empty CV profile.|Creează profilul tău de CV, gol.
+command:cv render|Writes the CV document from your profile.|Scrie documentul CV din profilul tău.
+command:diag|Looks for why the Wi-Fi or internet does not work.|Caută de ce nu merge Wi-Fi-ul sau internetul.
+command:doctor|Says what this computer still needs and how to install it.|Spune ce îi mai trebuie calculatorului și cum se instalează.
+command:economy apply|Applies the money saving settings of the AI tools.|Aplică setările de economie ale uneltelor AI.
+command:economy check|Checks that the money saving settings are in place.|Verifică dacă setările de economie sunt puse.
+command:economy restore|Puts the settings back as they were.|Pune setările cum erau.
+command:economy strip|Removes the costly extras from the AI tool settings.|Scoate adaosurile scumpe din setările uneltelor AI.
+command:escalate cache|Checks the settings that make repeated AI requests cheaper.|Verifică setările care ieftinesc cererile AI repetate.
+command:escalate ledger|Shows the past attempts and what they cost.|Arată încercările trecute și cât au costat.
+command:escalate run|Tries the cheap AI first and a stronger one only if the check fails.|Încearcă întâi AI-ul ieftin, apoi unul mai puternic doar dacă nu trece.
+command:evidence|Saves web sources and checks that claims match them.|Păstrează surse de pe web și verifică dacă afirmațiile se potrivesc.
+command:evidence sources|Searches the register of trusted research sources.|Caută în registrul surselor de cercetare de încredere.
+command:exam|Tests AI models on a fixed set of tasks.|Testează modele AI pe un set fix de sarcini.
+command:exam report|Shows the results of past AI model tests.|Arată rezultatele testelor de modele AI.
+command:exam run|Gives the test tasks to an AI model.|Dă sarcinile de test unui model AI.
+command:firmware|Checks that devices have the firmware their drivers need, on Linux.|Verifică pe Linux dacă aparatele au firmware-ul cerut de drivere.
+command:firmware doctor|Checks that the firmware check has what it needs.|Verifică dacă verificarea de firmware are ce îi trebuie.
+command:flaky log|Measures again the tests noted as failing now and then.|Măsoară din nou testele notate că pică uneori.
+command:flaky repeat|Runs a test many times to see if it fails now and then.|Rulează un test de multe ori ca să vezi dacă pică uneori.
+command:flaky scan|Looks for tests that can disturb each other.|Caută teste care se pot încurca între ele.
+command:friction ack|Marks something waiting on a person as handled.|Marchează ca rezolvat un lucru care aștepta un om.
+command:friction check|Lists everything that can wait for a person, with the fix.|Arată tot ce poate aștepta un om, cu rezolvarea.
+command:friction local|Lists what waits for a person on this computer only.|Arată ce așteaptă un om doar pe acest calculator.
+command:gather|Collects the source of the outside tools and prepares them.|Adună sursele uneltelor din afară și le pregătește.
+command:gtk-theme|Finds why a Linux look theme changes or a fix does not show.|Află de ce o temă Linux se schimbă sau o reparație nu se vede.
+command:guard|Runs a heavy job while watching heat and fan.|Rulează o lucrare grea supraveghind căldura și ventilatorul.
+command:harvest|Indexes your scripts so you can find one by plain words.|Face un index al scripturilor tale, ca să le găsești cu vorbe simple.
+command:heal-round end|Keeps a repair attempt only if there are fewer errors, else undoes it.|Păstrează o încercare de reparare doar dacă scad erorile, altfel o anulează.
+command:heal-round start|Starts one repair attempt for a failed build, with one idea.|Începe o încercare de reparare a unei construiri, cu o singură idee.
+command:heal-round status|Shows every repair attempt and its outcome.|Arată fiecare încercare de reparare și rezultatul.
+command:honesty|Checks that a report's claims have proof.|Verifică dacă afirmațiile dintr-un raport au dovadă.
+command:honesty check|Compares a report with what the tools really printed.|Compară un raport cu ce au afișat uneltele de fapt.
+command:hookd|Switches the assistant's automatic checks to a faster helper.|Mută verificările automate ale asistentului pe un ajutor mai rapid.
+command:host|Shows what kind of computer this is.|Arată ce fel de calculator e acesta.
+command:i18n check|Checks that translation tables are complete and without repeats.|Verifică dacă tabelele de traduceri sunt complete și fără dubluri.
+command:idle|Shows the gaps when work waited and nothing happened.|Arată pauzele în care munca aștepta și nu s-a întâmplat nimic.
+command:install app|Installs your own program so the desktop can find it.|Instalează un program al tău ca să-l găsească sistemul.
+command:install purge|Removes a program and its leftovers, moving the files to the trash.|Scoate un program și resturile lui, mutând fișierele la gunoi.
+command:install self-test|Checks that the install checker works.|Verifică dacă verificatorul de instalări merge.
+command:install verify|Checks that a program is installed the way its release says.|Verifică dacă un program e instalat cum spune versiunea publicată.
+command:installed check|Says whether the installed Fieldkit is up to date.|Spune dacă Fieldkit instalat e la zi.
+command:installed sync|Brings the installed Fieldkit up to date.|Aduce la zi Fieldkit instalat.
+command:installed where|Shows where Fieldkit is installed.|Arată unde e instalat Fieldkit.
+command:integration cache|Checks that the AI settings keep repeated requests cheap.|Verifică dacă setările AI țin ieftine cererile repetate.
+command:integration check|Checks that a new feature is fully built in and tested.|Verifică dacă o noutate e integrată complet și testată.
+command:integration self-test|Checks that the built in check catches what is missing.|Verifică dacă verificarea de integrare prinde ce lipsește.
+command:jobs add|Adds job adverts from a file to your list.|Adaugă în listă anunțuri de muncă dintr-un fișier.
+command:jobs apply|Prepares an application for a job, it never sends it.|Pregătește o candidatură, fără să o trimită vreodată.
+command:jobs check-letter|Checks the cover letter for a job.|Verifică scrisoarea de intenție pentru un post.
+command:jobs export|Saves your job list to a file.|Salvează lista de posturi într-un fișier.
+command:jobs ingest-advert|Adds the full text of one job advert.|Adaugă textul întreg al unui anunț.
+command:jobs list|Lists the jobs found.|Arată posturile găsite.
+command:jobs pack|Puts together the documents for one job.|Adună documentele pentru un post.
+command:jobs rescore|Scores the jobs again.|Recalculează notele posturilor.
+command:jobs run|Searches for jobs in the UK and scores them.|Caută posturi în Marea Britanie și le dă note.
+command:jobs salary|Shows what is known about a job's pay.|Arată ce se știe despre salariul unui post.
+command:jobs status|Records where an application stands.|Notează în ce stadiu e o candidatură.
+command:jobs takehome|Calculates the money left after tax.|Calculează banii rămași după taxe.
+command:jobs verify|Notes where a job detail was confirmed.|Notează de unde a fost confirmat un detaliu al postului.
+command:join|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:reconnect|Switches Wi-Fi on if needed, joins a saved network and sets it to join by itself.|Pornește Wi-Fi dacă trebuie, se leagă la o rețea salvată și o pune pe automat.
+command:keeper|Keeps unfinished work moving without anyone watching.|Ține munca neterminată în mișcare fără să stea cineva de pază.
+command:keeper install|Sets the keeper to run on a timer.|Pune paznicul de lucrări să ruleze la intervale.
+command:keeper remove|Removes the keeper's timer.|Scoate cronometrul paznicului de lucrări.
+command:keeper status|Shows what work is open.|Arată ce lucrări sunt deschise.
+command:leftovers clean|Cleans what removed programs left behind on Linux.|Curăță pe Linux resturile programelor șterse.
+command:leftovers doctor|Checks that the leftover finder has what it needs.|Verifică dacă căutătorul de resturi are ce îi trebuie.
+command:leftovers restore|Brings back what the leftover cleaning moved.|Aduce înapoi ce a mutat curățarea de resturi.
+command:leftovers scan|Lists what removed programs left behind, without touching it.|Arată resturile programelor șterse, fără să le atingă.
+command:liveness check|Says whether long jobs are working, stuck or abandoned.|Spune dacă lucrările lungi merg, s-au blocat sau au fost abandonate.
+command:liveness doctor|Checks that the job watching works here.|Verifică dacă supravegherea lucrărilor merge aici.
+command:liveness modes|Lists the ways a job can fail and how each is caught.|Arată cum poate eșua o lucrare și cum e prinsă.
+command:liveness status|Shows the state of the long jobs.|Arată starea lucrărilor lungi.
+command:machine hook|Tells a new AI session which computer it is on.|Spune unei sesiuni AI noi pe ce calculator este.
+command:machine list|Lists your computers and when they were last seen.|Arată calculatoarele tale și când au fost văzute ultima oară.
+command:machine name|Shows this computer's short name tag.|Arată eticheta scurtă a acestui calculator.
+command:machine reach|Tries to reach each of your computers.|Încearcă să ajungă la fiecare calculator al tău.
+command:mcp|Offers Fieldkit's tools to other AI programs.|Pune uneltele Fieldkit la dispoziția altor programe AI.
+command:mcp-remote call|Runs one tool on a remote server, without installing anything.|Rulează o unealtă de pe un server din internet, fără instalare.
+command:mcp-remote inspect|Shows what a remote tool server offers.|Arată ce oferă un server de unelte din internet.
+command:mcp-remote list|Lists the tools of a remote server.|Arată uneltele unui server din internet.
+command:modelcatalog verify|Checks an app's list of AI models against what the service answers.|Verifică lista de modele AI a unei aplicații cu răspunsul serviciului.
+command:models|Shows and limits which AI models may be started, and their cost.|Arată și limitează ce modele AI pot fi pornite și cât costă.
+command:orchestrate devices|Shows your computers at a glance.|Arată dintr-o privire calculatoarele tale.
+command:orchestrate note|Sends one note to several of your computers.|Trimite aceeași notă mai multor calculatoare.
+command:peers|Messages between the AI sessions on this computer.|Mesaje între sesiunile AI de pe acest calculator.
+command:permanence|Checks that no work would be lost when a session ends.|Verifică să nu se piardă muncă la închiderea unei sesiuni.
+command:pfind|Searches files on this computer very fast.|Caută foarte repede fișiere pe calculator.
+command:pins check|Checks that downloaded helper sources are fixed and verified.|Verifică dacă sursele descărcate sunt fixate și verificate.
+command:pins self-test|Checks that the source checker works.|Verifică dacă verificatorul de surse merge.
+command:pipeline list|Lists the multi step build plans.|Arată planurile de construire în mai mulți pași.
+command:pipeline reset|Forgets how far a build plan got.|Uită până unde ajunsese un plan de construire.
+command:pipeline run|Runs a build plan step by step.|Rulează un plan de construire pas cu pas.
+command:pipeline status|Shows how far a build plan got.|Arată până unde a ajuns un plan de construire.
+command:plan next|Shows what comes next in the project plan.|Arată ce urmează în planul proiectului.
+command:pool|Plans which AI sessions to keep, reuse or archive.|Plănuiește ce sesiuni AI se păstrează, refolosesc sau arhivează.
+command:procs check|Looks for stuck or abandoned programs Fieldkit started.|Caută programe blocate sau abandonate pornite de Fieldkit.
+command:procs reap|Stops the abandoned programs that Fieldkit started.|Oprește programele abandonate pornite de Fieldkit.
+command:profile|Repairs a renamed Windows user folder and removes a program fully.|Repară un folder de utilizator Windows redenumit și șterge complet un program.
+command:pycache|Checks and speeds up how Python programs start.|Verifică și grăbește pornirea programelor Python.
+command:readiness|Counts how many tools can be relied on.|Numără pe câte unelte te poți baza.
+command:refcheck manifest|Checks that the files named in a list are there.|Verifică dacă fișierele numite într-o listă există.
+command:refcheck markdown|Looks for broken links in documents.|Caută legături stricate în documente.
+command:refcheck python|Looks for names in Python code that point nowhere.|Caută în cod Python nume care nu duc nicăieri.
+command:refcheck regex|Checks references that match a pattern you give.|Verifică trimiterile care se potrivesc unui tipar dat de tine.
+command:refusals close|Closes a repeated refusal once a test proves it fixed.|Închide un refuz repetat când un test dovedește repararea.
+command:refusals list|Lists what keeps being refused.|Arată ce tot este refuzat.
+command:refusals record|Notes one refusal.|Notează un refuz.
+command:refusals sync|Merges the refusal list of both computers.|Unește lista de refuzuri a ambelor calculatoare.
+command:regress compare|Shows which tests broke after a change.|Arată ce teste s-au stricat după o modificare.
+command:regress record|Runs tests and keeps which passed and failed.|Rulează testele și ține minte care au trecut și care nu.
+command:regress show|Shows a saved test result.|Arată un rezultat de teste salvat.
+command:release|Checks that what is published is what was tested.|Verifică dacă ce se publică e ce s-a testat.
+command:release prove|Proves a release's claims with measurements.|Dovedește prin măsurători ce afirmă o versiune.
+command:release-page|Builds or checks the page of a new version.|Construiește sau verifică pagina unei versiuni noi.
+command:release-page check|Checks the page of a new version.|Verifică pagina unei versiuni noi.
+command:release-page compose|Writes the page of a new version, plain words first.|Scrie pagina unei versiuni noi, întâi pe înțeles.
+command:repair|Small tools that find and fix common file mistakes.|Unelte mici care găsesc și repară greșeli obișnuite în fișiere.
+command:repro|Checks whether two builds are identical.|Verifică dacă două construiri sunt identice.
+command:roundup handover|Writes a short note for each open AI session.|Scrie o notă scurtă pentru fiecare sesiune AI deschisă.
+command:roundup retire|Lists the AI sessions that can be archived.|Arată sesiunile AI care pot fi arhivate.
+command:roundup sitreps|Reads where every open AI session stands.|Citește unde a ajuns fiecare sesiune AI deschisă.
+command:runbook check|Checks a step by step script file before running it.|Verifică un fișier cu pași înainte să fie rulat.
+command:runbook run|Runs the steps of a script file.|Rulează pașii dintr-un fișier.
+command:runbook start|Runs the steps in their own window.|Rulează pașii într-o fereastră separată.
+command:runbook status|Shows how far the steps got.|Arată până unde au ajuns pașii.
+command:session-review export|Saves one past AI conversation as a text file.|Salvează o conversație AI veche într-un fișier text.
+command:session-review find|Finds past AI conversations by title.|Găsește conversații AI vechi după titlu.
+command:session-review guide|Guides you step by step to save past conversations.|Te ghidează pas cu pas să salvezi conversații vechi.
+command:session-review select|Picks past conversations by filters and previews them.|Alege conversații vechi după filtre și le arată.
+command:sessions doctor|Checks that the handling of AI sessions is set up.|Verifică dacă gestionarea sesiunilor AI e pregătită.
+command:sessions protocol|Shows the steps every session follows when done.|Arată pașii pe care îi face orice sesiune la final.
+command:sessions rule|Writes the finishing rule into the assistants' instructions.|Scrie regula de final în instrucțiunile asistenților.
+command:sessions sweep|Lists idle AI sessions that waste memory.|Arată sesiunile AI inactive care consumă memorie.
+command:sessions-nested|Protects side sessions from being archived by mistake.|Ferește sesiunile secundare de arhivare din greșeală.
+command:sessions-nested check|Shows side sessions still attached to a session.|Arată sesiunile secundare încă legate de o sesiune.
+command:sessions-nested ok|Notes that a side session has separated itself.|Notează că o sesiune secundară s-a desprins.
+command:shot read|Reads numbers from a screenshot.|Citește numere dintr-o captură de ecran.
+command:snapshot|Records the state of the computer, to see later what changed.|Fotografiază starea calculatorului, ca să vezi apoi ce s-a schimbat.
+command:snapshot list|Lists the saved states.|Arată stările salvate.
+command:snapshot take|Saves the current state of files, programs and services.|Salvează starea actuală a fișierelor, programelor și serviciilor.
+command:sweep|Looks for scripts not yet added to the tool collection.|Caută scripturi încă neadăugate în colecția de unelte.
+command:terminal ask|Opens a window with a command ready and waits for your Enter.|Deschide o fereastră cu comanda pregătită și așteaptă să apeși Enter.
+command:terminal doctor|Checks that a command window can be opened.|Verifică dacă se poate deschide o fereastră de comenzi.
+command:terminal history|Shows the commands opened this way before.|Arată comenzile deschise astfel până acum.
+command:terminal run|Opens a window and runs a command in it.|Deschide o fereastră și rulează o comandă în ea.
+command:tools|Finds and lists Fieldkit's tools.|Găsește și arată uneltele Fieldkit.
+command:tools check|Checks that the tool files are there and readable, without running them.|Verifică dacă fișierele uneltelor există și se pot citi, fără să le pornească.
+command:tools find|Finds a tool by what you want to do.|Găsește o unealtă după ce vrei să faci.
+command:tools list|Lists all the tools.|Arată toate uneltele.
+command:triage-learn|Teaches the error recognizer a fix that worked.|Învață recunoașterea de erori o reparație care a mers.
+command:watchdog resume|Ends the pause of the internet watcher.|Încheie pauza paznicului de internet.
+command:watchdog run|Starts the internet watcher in this window.|Pornește paznicul de internet în această fereastră.
+command:watchdog uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
+command:watchdog windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
+command:where|Shows the folder Fieldkit is in.|Arată în ce folder este Fieldkit.

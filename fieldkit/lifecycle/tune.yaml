@@ -7,6 +7,9 @@ context:
 threads:
   # performance cores only: the efficiency cores slow a memory-bound decode (every thread waits for the slowest)
   use: performance_cores
+  # with fewer performance cores than this, all physical cores. Measured 2026-12-06, 2 performance + 8 efficiency cores, Gemma 4
+  # 26B without the GPU: 4.7 tokens/s on 2 threads, 6.4 on 8 and on 10. Not measured on other processors: `models bench run`.
+  min_performance: 4
   fallback: physical_cores
 gpu:
   min_vram_gb: 2.0        # below this an integrated GPU is not worth offloading to
@@ -26,6 +29,21 @@ ttl_seconds: 3600
 batch: {eval: 2048, physical: 512}
 # One user, one request at a time, mapped from disk and (when it fits in free RAM) locked there.
 serving: {parallel: 1, unified_kv: true, mmap: true, keep_in_memory: true}
+# What a benchmark on this kind of machine found, used instead of the rules above for the model it names. Measured
+# 2026-12-05 in LM Studio 0.4.30 (2 generations of 160 tokens per setting, 420 to 507 for LFM2.5, context 4096, MTP off).
+# The rules had this machine at 2 threads without the GPU. ram_gb is what the load took from the free RAM at that setting.
+measured:
+  reserve_gb: 15          # free RAM that must be left after the load, else the GPU share is not used
+  up_to_context: 32768    # above this the GPU share is not used; the benchmark itself ran at 4096
+  hosts:
+    - cores: {performance: 2, efficiency: 8}
+      gpu: Iris
+      models:
+        - {name: gemma-4-26b-a4b-it-q4_k_m, gpu: 0.78, threads: 10, ram_gb: 28, tps: 11.1, cpu_only: 5.6 to 6.8}
+        - {name: qwen3.6-35b-a3b-uncensored-heretic-native-mtp-preserved-q4_k_s, gpu: 0.78, threads: 10, ram_gb: 33, tps: 13.1, cpu_only: 8.3 to 8.9}
+        - {name: qwen4-35b-a3b-q4_k_m, gpu: 0.78, threads: 10, ram_gb: 34, tps: 11.0, kv_cache: q8_0}
+        - {name: lfm2.5-24b-a2b-qad-q2_k_l, gpu: 0, threads: 8, ram_gb: 9, note: "the GPU was slower: 9.7 tokens/s at half, 16.6 without"}
+      batch: {eval: 512, physical: 128}
 lms_flags:
   context: ["--context-length"]
   gpu: ["--gpu"]

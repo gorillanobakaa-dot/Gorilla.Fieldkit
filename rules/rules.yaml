@@ -78,6 +78,17 @@ core:
   serial_reason: 2026-10-27 04:14 the L15 shut down from heat with two heavy jobs at once (fieldkit guard's slot)
   text: |-
     TESTS ONCE. Tests run in GitHub CI, not locally unless the owner says so. Windows heavy commands: `fieldkit guard --`.
+- id: MANY COMMANDS
+  subject: many commands or files at once
+  audience: all
+  enforced_by:
+  - fieldkit/autopilot/loops.py (the tool router and the OpenCode and Kiro hook refuse a program per file in a loop)
+  - fieldkit/loop_gate.py (CI refuses new Fieldkit code that starts a program per item of a loop)
+  - fieldkit/hog/rules.py (scattered_consoles names the process)
+  owner: "2026-12-07 (\"Trebuie ca asta să devină standard procedure\")"
+  text: |-
+    MANY COMMANDS. Many commands or files: `fieldkit many LIST` or `fieldkit many --files LIST -- PROG {}` (one console,
+    safe pace), never a loop that starts a program per file.
 - id: TWO STRIKES
   subject: failed CI
   audience: all
@@ -96,6 +107,14 @@ core:
   owner: 2026-10-30
   text: |-
     WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
+- id: ROUNDUP
+  subject: roundup
+  audience: all
+  enforced_by:
+  - fieldkit/lifecycle/roundup.py (sitreps, handover, retire read from disk; the tool router refuses a send_message to a third session in 15 minutes)
+  owner: 2026-12-06
+  text: |-
+    ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
 - id: MODELS
   subject: models
   audience: all
@@ -153,9 +172,9 @@ core:
   enforced_by:
   - fieldkit/autopilot/toolrouter.py (Agent/Task spawns checked against the session mode; Grep/Glob refused)
   - fieldkit/lifecycle/sessionmode.py
-  owner: 2026-11-22
+  owner: 2026-11-22; cheap read/search sub-agent in Economy 2026-12-03
   text: |-
-    SUB-AGENTS. Economy mode: none; search via `fieldkit size find`.
+    SUB-AGENTS. Economy mode: only Explore on haiku to read/search (3); else `fieldkit size find`.
 - id: DONE
   subject: ending a job
   audience: all

@@ -8,7 +8,7 @@
     fieldkit antigravity skills list|park|unpark [--name NAME ...] [--root PATH] [--json]
     fieldkit antigravity export [ARGS...]   (delegates to fieldkit session-review, defaulting --source antigravity)
     fieldkit antigravity dispatch [BRIEF] [--agent A] [--model M] [--thinking L] [--on PEER] [--dry-run] [--json]
-    fieldkit antigravity sweep [ID ...] [--mark-superseded] [--archive-done] [--revive ID] [--hours N] [--stale-hours N] [--json]
+    fieldkit antigravity sweep [ID ...] [--mark-superseded] [--archive-done] [--include-finished] [--check-gh] [--idle-minutes N] [--dry-run] [--revive ID] [--hours N] [--stale-hours N] [--json]
     fieldkit antigravity mark-superseded [--dry-run] [--limit N] [--json]
     fieldkit antigravity watchdog [--minutes N] [--json]
 
@@ -634,25 +634,34 @@ def dispatch_task(
         raise ValueError(f"surface must be auto, ide, or cli; got {surface!r}")
     has_ls = bool(str(e.get("ANTIGRAVITY_LS_ADDRESS") or "").strip() and str(e.get("ANTIGRAVITY_CSRF_TOKEN") or "").strip())
     can_ide_model = chosen_model.lower() in session_start.MODEL_ALIASES
-    if chosen_agent == "antigravity" and not on and ((surf == "ide") or (surf == "auto" and has_ls)) and can_ide_model:
-        job_title = title or brief_text.splitlines()[0][:100]
-        res = (side_opener or session_start.open_side_sessions)(
-            [job_title],
-            prompt=brief_text,
-            model=chosen_model,
-            env=e,
-            tags=["fieldkit-dispatch", "economy"],
-        )
-        return {
-            "ok": True,
-            "how": "antigravity ide side-session",
-            "agent": chosen_agent,
-            "model": chosen_model,
-            "thinking": chosen_thinking,
-            "on": "here",
-            "brief": str(bp),
-            **res,
-        }
+    if chosen_agent in ("antigravity", "agy") and not on:
+        target_surf = None
+        if (surf == "ide" or (surf == "auto" and chosen_agent == "antigravity" and has_ls)) and can_ide_model:
+            target_surf = "ide"
+        elif surf == "cli" or (surf == "auto" and chosen_agent == "agy"):
+            target_surf = "cli"
+        if target_surf:
+            job_title = title or brief_text.splitlines()[0][:100]
+            res = (side_opener or session_start.open_side_sessions)(
+                [job_title],
+                prompt=brief_text,
+                model=chosen_model,
+                effort=chosen_thinking,
+                surface=target_surf,
+                cwd=cwd,
+                env=e,
+                tags=["fieldkit-dispatch", "economy"],
+            )
+            return {
+                "ok": True,
+                "how": f"antigravity {target_surf} side-session",
+                "agent": chosen_agent,
+                "model": chosen_model,
+                "thinking": chosen_thinking,
+                "on": "here",
+                "brief": str(bp),
+                **res,
+            }
 
     rec = (task_starter or tasks.start)(
         str(bp),
@@ -706,6 +715,47 @@ def _rotate_rows_by_id(ids: list[str], hours: float, rotate_checker=None) -> dic
     return out
 
 
+_PR_URL_RE = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
+
+
+def _session_pr_urls(cid: str, home_dir: Path | None = None, max_bytes: int = 524_288) -> list[str]:
+    """Return unique GitHub PR URLs mentioned in an Antigravity session's transcript tail (read-only, bounded)."""
+    h = home_dir or bridge.home()
+    found: list[str] = []
+    seen: set[str] = set()
+    for prod in ("antigravity", "antigravity-cli", "antigravity-ide"):
+        tp = h.joinpath(".gemini", prod, "brain", cid, ".system_generated", "logs", "transcript.jsonl")
+        if not tp.is_file():
+            continue
+        try:
+            size = tp.stat().st_size
+            with tp.open("rb") as fh:
+                if size > max_bytes:
+                    fh.seek(size - max_bytes)
+                raw = fh.read().decode("utf-8", "replace")
+        except OSError:
+            continue
+        for url in _PR_URL_RE.findall(raw):
+            if url not in seen:
+                seen.add(url)
+                found.append(url)
+    return found
+
+
+def _gh_pr_state(url: str) -> str | None:
+    """Return uppercase GitHub PR state ('OPEN', 'MERGED', 'CLOSED') or None on error (fail-closed)."""
+    from .. import proc as fkproc
+
+    try:
+        r = fkproc.run(["gh", "pr", "view", url, "--json", "state", "-q", ".state"], capture_output=True, text=True, timeout=20)
+    except Exception:  # noqa: BLE001
+        return None
+    if r.returncode != 0:
+        return None
+    val = (r.stdout or "").strip().upper()
+    return val if val in ("OPEN", "MERGED", "CLOSED") else None
+
+
 def sweep_sessions(
     ids: list[str] | None = None,
     *,
@@ -713,21 +763,30 @@ def sweep_sessions(
     limit: int = 50,
     hours: float = 168.0,
     stale_hours: float = 24.0,
+    idle_minutes: float = 10.0,
     mark_superseded: bool = False,
     archive_done: bool = False,
+    include_finished: bool = False,
+    check_gh: bool = False,
+    dry_run: bool = False,
     revive_id: str | None = None,
     title: str | None = None,
     model: str | None = None,
     env: dict | None = None,
+    home_dir: Path | None = None,
     http_post=None,
     rotate_checker=None,
     side_opener=None,
+    pr_urls_fn=None,
+    pr_state_fn=None,
     now: float | None = None,
 ) -> dict:
-    """Combine `ListConversations` + `rotate check` to classify idle >=300k ROTATE / stale IDE sessions.
+    """Combine `ListConversations` + `rotate check` to classify idle ROTATE / stale / finished IDE sessions.
 
-    Supports `--archive-done` (archives specified or finished idle sessions) and `--revive ID`
-    (archives the old session and opens a fresh 0-context sidebar successor).
+    Supports `--archive-done` (archives specified or actionable idle sessions), `--include-finished` + `--check-gh`
+    (also classifies recent idle sessions >= `--idle-minutes` with 0 open GitHub PRs as `finished-idle`, fail-closed),
+    `--dry-run` (previews `would_archive` without mutating), and `--revive ID` (retires old session and opens a fresh
+    0-context sidebar successor).
     """
     e = os.environ if env is None else env
     now_ts = time.time() if now is None else float(now)
@@ -736,6 +795,9 @@ def sweep_sessions(
     listed = list_conversations(include_archived=include_archived, limit=limit, env=e, http_post=http_post)
     convs = listed["conversations"]
     rot_map = _rotate_rows_by_id([c["id"] for c in convs], hours=hours, rotate_checker=rotate_checker)
+    pr_cache: dict[str, str | None] = {}
+    state_reader = pr_state_fn or _gh_pr_state
+    url_reader = pr_urls_fn or (lambda cid: _session_pr_urls(cid, home_dir=home_dir))
 
     rows: list[dict] = []
     by_id: dict[str, dict] = {}
@@ -746,10 +808,13 @@ def sweep_sessions(
         ctx_last = int(rr.get("context_last") or 0)
         upd_ts = _parse_iso_ts(c.get("update_time"))
         idle_hours = round((now_ts - upd_ts) / 3600.0, 2) if upd_ts is not None and now_ts >= upd_ts else None
+        idle_mins = ((now_ts - upd_ts) / 60.0) if upd_ts is not None and now_ts >= upd_ts else None
         is_caller = bool(caller_id and cid == caller_id)
         is_idle = c["run_state"] == "RUN_STATE_IDLE"
         is_rotate = level == "ROTATE"
         is_stale = idle_hours is not None and idle_hours >= float(stale_hours)
+        open_prs: list[str] = []
+        unverified_prs: list[str] = []
 
         if is_caller:
             status = "caller"
@@ -763,12 +828,40 @@ def sweep_sessions(
             status = "rotate-idle"
         elif is_stale:
             status = "stale-idle"
+        elif include_finished and idle_mins is not None and idle_mins >= float(idle_minutes):
+            urls = list(url_reader(cid) or [])
+            if check_gh and urls:
+                for u in urls:
+                    if u not in pr_cache:
+                        try:
+                            pr_cache[u] = state_reader(u)
+                        except Exception:  # noqa: BLE001
+                            pr_cache[u] = None
+                    st = pr_cache[u]
+                    if st == "OPEN":
+                        open_prs.append(u)
+                    elif st not in ("MERGED", "CLOSED"):
+                        unverified_prs.append(u)
+                if open_prs:
+                    status = "open-pr"
+                elif unverified_prs:
+                    status = "idle"
+                else:
+                    status = "finished-idle"
+            elif urls and not check_gh:
+                status = "idle"
+            else:
+                status = "finished-idle"
         elif level == "WARN":
             status = "warn-idle"
         else:
             status = "idle"
 
-        actionable = (not is_caller) and (not c["archived"]) and status in ("superseded", "rotate-idle", "stale-idle")
+        actionable = (
+            (not is_caller)
+            and (not c["archived"])
+            and status in ("superseded", "rotate-idle", "stale-idle", "finished-idle")
+        )
         row = {
             **c,
             "level": level,
@@ -777,12 +870,14 @@ def sweep_sessions(
             "sweep_status": status,
             "actionable": actionable,
             "is_caller": is_caller,
+            "open_prs": open_prs,
+            "unverified_prs": unverified_prs,
         }
         rows.append(row)
         by_id[cid] = row
 
     revived = None
-    if revive_id:
+    if revive_id and not dry_run:
         rid = _check_not_caller([revive_id], env=e)[0]
         old_row = by_id.get(rid) or {}
         revive_title = str(title or old_row.get("title") or f"Revived {rid[:8]}").strip()
@@ -799,22 +894,30 @@ def sweep_sessions(
         )
 
     marked_superseded: list[dict] = []
-    if mark_superseded:
+    if mark_superseded and not dry_run:
         marked_superseded = mark_superseded_conversations(limit=limit, env=e, http_post=http_post)["marked"]
 
     archived: list[dict] = []
+    would_archive: list[dict] = []
     if archive_done:
         targets = _check_not_caller(ids, env=e) if ids else [r["id"] for r in rows if r["actionable"]]
-        if targets:
+        if dry_run:
+            would_archive = [
+                {"id": tid, "sweep_status": (by_id.get(tid) or {}).get("sweep_status", "explicit"), "title": (by_id.get(tid) or {}).get("title", "")}
+                for tid in targets
+            ]
+        elif targets:
             archived = archive_conversations(targets, env=e, http_post=http_post)["results"]
 
     return {
         "ok": True,
+        "dry_run": bool(dry_run),
         "count": len(rows),
         "candidates": sum(1 for r in rows if r["actionable"]),
         "sessions": rows,
         "marked_superseded": marked_superseded,
         "archived": archived,
+        "would_archive": would_archive,
         "revived": revived,
     }
 
@@ -1085,8 +1188,12 @@ def main(cmd: str, rest: list[str]) -> int:
         ap.add_argument("--limit", type=int, default=50)
         ap.add_argument("--hours", type=float, default=168.0)
         ap.add_argument("--stale-hours", type=float, default=24.0)
+        ap.add_argument("--idle-minutes", type=float, default=10.0, help="Min idle minutes before --include-finished marks a session finished-idle (default: 10)")
         ap.add_argument("--mark-superseded", action="store_true", help="Rename rotated sessions to [SUPERSEDED -> ...] and unpin without archiving")
         ap.add_argument("--archive-done", action="store_true", help="Archive finished/ROTATE/stale idle sessions")
+        ap.add_argument("--include-finished", action="store_true", help="Also classify recent idle sessions (>= --idle-minutes) with 0 open PRs as finished-idle")
+        ap.add_argument("--check-gh", action="store_true", help="Verify PRs mentioned in session transcripts against GitHub (fail-closed)")
+        ap.add_argument("--dry-run", action="store_true", help="Preview would_archive without archiving or reviving")
         ap.add_argument("--revive", dest="revive_id", help="Retire ID and open a fresh 0-context sidebar successor")
         ap.add_argument("--title", help="Optional title override when using --revive")
         ap.add_argument("--model", help="Optional model when using --revive")
@@ -1098,8 +1205,12 @@ def main(cmd: str, rest: list[str]) -> int:
             limit=a.limit,
             hours=a.hours,
             stale_hours=a.stale_hours,
+            idle_minutes=a.idle_minutes,
             mark_superseded=a.mark_superseded,
             archive_done=a.archive_done,
+            include_finished=a.include_finished,
+            check_gh=a.check_gh,
+            dry_run=a.dry_run,
             revive_id=a.revive_id,
             title=a.title,
             model=a.model,
@@ -1110,9 +1221,12 @@ def main(cmd: str, rest: list[str]) -> int:
             for r in res["sessions"]:
                 ctx_k = f"{round(r['context_last'] / 1000)}k" if r["context_last"] else "-"
                 age_s = f"{r['idle_hours']}h" if r["idle_hours"] is not None else "-"
+                pr_note = f" [OPEN PRs: {len(r['open_prs'])}]" if r.get("open_prs") else ""
                 print(
-                    f"{r['id']} | {r['sweep_status']:<11} | {r['level']:<7} | ctx={ctx_k:<5} | idle={age_s:<7} | {r['title']}"
+                    f"{r['id']} | {r['sweep_status']:<13} | {r['level']:<7} | ctx={ctx_k:<5} | idle={age_s:<7} | {r['title']}{pr_note}"
                 )
+            for item in res.get("would_archive") or []:
+                print(f"WOULD ARCHIVE: {item['id']} ({item['sweep_status']}) | {item['title']}")
             for item in res["archived"]:
                 print(f"ARCHIVED: {item['id']}")
             if res["revived"]:
@@ -1120,11 +1234,11 @@ def main(cmd: str, rest: list[str]) -> int:
                     print(f"REVIVED: old={a.revive_id} -> new={s['id']} ({s['title']})")
             if res["candidates"] and not a.archive_done and not a.revive_id:
                 print(
-                    f"NEXT: {res['candidates']} idle ROTATE/stale session(s): "
-                    "fieldkit antigravity sweep --archive-done  or  fieldkit antigravity sweep --revive ID"
+                    f"NEXT: {res['candidates']} actionable session(s): "
+                    "fieldkit antigravity sweep --archive-done --include-finished --check-gh --dry-run"
                 )
             elif not res["candidates"]:
-                print("NEXT: no idle ROTATE or stale Antigravity IDE sessions")
+                print("NEXT: no actionable Antigravity IDE sessions")
         return 0
 
     if cmd == "watchdog":

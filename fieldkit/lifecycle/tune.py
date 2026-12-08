@@ -275,7 +275,7 @@ def kv_bytes_per_token(info, kv_type="f16"):
     emb, heads = info.get("embedding") or 0, info.get("heads") or 0
     head = info.get("key_length") or ((emb // heads) if emb and heads else 128)
     per = {"f16": 2.0, "q8_0": 34 / 32, "q4_0": 18 / 32}.get(kv_type, 2.0)
-    return int(2 * attn_layers * heads_kv * head * per)
+    return int(2 * (info.get("kv_heads_total") or attn_layers * heads_kv) * head * per)
 
 
 def pick_context(info, free_ram_gb, rules, wanted=None):
@@ -297,11 +297,13 @@ def pick_context(info, free_ram_gb, rules, wanted=None):
 def pick_threads(host, rules):
     cpu = host["cpu"]
     n = cpu.get("performance") if rules["threads"]["use"] == "performance_cores" else None
-    return int(n or cpu.get(rules["threads"]["fallback"]) or cpu.get("logical") or 1)
+    if n and cpu.get("efficiency") and n < rules["threads"]["min_performance"]:
+        n = None
+    return int(n or cpu.get(rules["threads"]["fallback"].removesuffix("_cores")) or cpu.get("logical") or 1)
 
 
-def pick_gpu(host, info, weights_gb, rules):
-    """-> (fraction 0..1, why). Offload only to a discrete GPU with enough VRAM; an iGPU shares system RAM."""
+def own_memory_gpu(host, rules):
+    """The GPU with the most memory of its own, or None when every GPU shares the system RAM or has too little."""
     g = rules["gpu"]
     best = None
     for x in host["gpus"]:
@@ -309,6 +311,12 @@ def pick_gpu(host, info, weights_gb, rules):
             continue
         if x["vram_gb"] >= g["min_vram_gb"] and (best is None or x["vram_gb"] > best["vram_gb"]):
             best = x
+    return best
+
+
+def pick_gpu(host, info, weights_gb, rules):
+    """-> (fraction 0..1, why). Offload only to a discrete GPU with enough VRAM; an iGPU shares system RAM."""
+    g, best = rules["gpu"], own_memory_gpu(host, rules)
     if not best:
         return 0.0, "no discrete GPU with enough VRAM (an integrated GPU shares system RAM: offload gives no bandwidth)"
     usable = max(best["vram_gb"] - g["vram_reserve_gb"], 0)
@@ -324,7 +332,49 @@ def pick_kv_type(host, weights_gb, kv_f16_gb, rules):
     return k["roomy_type"], f"model + KV {weights_gb + kv_f16_gb:.1f} GB fits {total:.0f} GB RAM"
 
 
-def decide(host, info, rules=None, wanted_ctx=None):
+def rules_here():
+    """The rules, with what `fieldkit models bench` measured on this computer."""
+    from . import lmbench
+    r = load_rules()
+    r["measured"]["here"] = lmbench.measured_here()
+    return r
+
+
+def measured_row(host, name, rules):
+    """The benchmark row for this model file, with the batch it ran at, or None: measured on this computer first, then on
+    this kind of machine (cores and GPU). A run here that left settings out gives way to a faster row of this kind of machine."""
+    stem = (name or "").replace("\\", "/").split("/")[-1].lower().removesuffix(".gguf")
+    own = ((rules.get("measured") or {}).get("here") or {}).get(stem)
+    own = own and dict(own, where="on this computer")
+    if own and not own.get("partial"):
+        return own
+    for h in (rules.get("measured") or {}).get("hosts", []):
+        if all(host["cpu"].get(k) == n for k, n in h["cores"].items()) and any(h["gpu"] in g["name"] for g in host["gpus"]):
+            for m in h["models"]:
+                if stem == m["name"] and not (own and own["tps"] >= m.get("tps", 0)):
+                    return dict(m, batch=h["batch"], where="on this kind of machine")
+    return own
+
+
+def use_measured(row, s, why, host, rules):
+    """Put the measured values over the rules' own, with the reason. The GPU share only where it was safe to use."""
+    m = rules["measured"]
+    speed = row.get("note") or f"{row['tps']} tokens/s" + (f", without the GPU {row['cpu_only']}" if row.get("cpu_only") else "")
+    s["threads"], why["threads"] = row["threads"], f"measured {row['where']}"
+    s["mtp"], why["mtp"] = False, "off: it was off in the benchmark"
+    s["batch"] = row["batch"]
+    if row.get("kv_cache"):
+        s["kv_cache"], why["kv_cache"] = row["kv_cache"], f"measured {row['where']}"
+    need = round(row["ram_gb"] + row.get("reserve_gb", m["reserve_gb"]), 1)
+    if row["gpu"] and s["context"] > m["up_to_context"]:
+        why["gpu"] = f"{row['gpu']} was measured ({speed}), not used above a context of {m['up_to_context']}"
+    elif row["gpu"] and host["ram_free_gb"] < need:
+        why["gpu"] = f"{row['gpu']} was measured ({speed}) but needs {need} GB free RAM, {host['ram_free_gb']} GB is free: close programs"
+    else:
+        s["gpu"], why["gpu"] = row["gpu"], f"measured {row['where']} at a context of {row.get('context', 4096)}: {speed}"
+
+
+def decide(host, info, rules=None, wanted_ctx=None, name=""):
     """-> settings dict with a reason per setting and warnings. Pure: no probe, no load."""
     r = rules or load_rules()
     weights = info["tensor_bytes"] / 2 ** 30
@@ -344,11 +394,18 @@ def decide(host, info, rules=None, wanted_ctx=None):
          "experts_used": info.get("experts_used") or 0, "fits_ram": weights * (1 - gpu) + kvq <= host["ram_free_gb"],
          "kv_gb": round(kvq, 2), "weights_gb": round(weights, 2), "expected_ram_gb": round(weights * (1 - gpu) + kvq, 1)}
     why = {"context": ctx_why, "threads": f"{s['threads']} performance cores of {host['cpu']['logical']} logical (efficiency cores slow a memory-bound decode)"
-           if host["cpu"].get("efficiency") else f"{s['threads']} physical cores",
+           if host["cpu"].get("efficiency") and s["threads"] == host["cpu"].get("performance") else f"{s['threads']} physical cores",
            "gpu": gpu_why, "kv_cache": kv_why,
            "flash_attention": "on: needed for a quantized KV cache and cheaper at long context",
            "mtp": (f"{info['mtp_tensors']} MTP tensors in the file" if mtp else
                    "no MTP tensors in the file" if not info.get("mtp_tensors") else "too little free RAM for a draft")}
+    row = measured_row(host, name, r)
+    if row:
+        use_measured(row, s, why, host, r)
+        s["kv_gb"] = round(kv_bytes_per_token(info, s["kv_cache"]) * ctx / 2 ** 30, 2)
+        # An integrated GPU's share is system RAM too, so nothing is taken off for it.
+        s["expected_ram_gb"] = round(max(weights + s["kv_gb"], row["ram_gb"] if s["gpu"] else 0), 1)
+        s["fits_ram"] = s["expected_ram_gb"] <= host["ram_free_gb"]
     return {"settings": s, "why": why, "warnings": warn}
 
 
@@ -460,15 +517,15 @@ def lms_name(ls_json, key, home=None):
 
 def default_fields(s, rules):
     """The settings `lms load` has no flag for, in the shape of LM Studio's per-model default file."""
-    b = rules["batch"]
+    b = s.get("batch") or rules["batch"]
     load = [("llm.load.llama.cpuThreadPoolSize", s["threads"]), ("llm.load.llama.flashAttention", s["flash_attention"]),
             ("llm.load.llama.evalBatchSize", b["eval"]), ("llm.load.llama.physicalBatchSize", b["physical"])]
     v = rules["serving"]
     # mlock on a model that does not fit would starve the machine, so keep-in-memory follows the fit.
     load += [("llm.load.numParallelSessions", v["parallel"]), ("llm.load.useUnifiedKvCache", v["unified_kv"]),
              ("llm.load.llama.tryMmap", v["mmap"]), ("llm.load.llama.keepModelInMemory", v["keep_in_memory"] and s["fits_ram"])]
-    if s["gpu"] == 0:
-        load.append(("llm.load.offloadKVCacheToGpu", False))
+    if s["gpu"] == 0 or s.get("batch"):                  # the benchmark kept the KV cache where the model was
+        load.append(("llm.load.offloadKVCacheToGpu", s["gpu"] != 0))
     if s["kv_cache"] != "f16":
         load += [(f"llm.load.llama.{k}CacheQuantizationType", {"checked": True, "value": s["kv_cache"]}) for k in "kv"]
     pack = lambda rows: {"fields": [{"key": k, "value": v} for k, v in rows]}
@@ -684,7 +741,7 @@ def main(argv):
         print(f"ERROR  {e}")
         return 1
     host = probe_host()
-    plan = decide(host, info, wanted_ctx=wanted)
+    plan = decide(host, info, rules_here(), wanted, key)
     ok = True
     lines = []
     if "--apply" in a:

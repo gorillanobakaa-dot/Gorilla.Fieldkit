@@ -1,0 +1,27 @@
+# The ready-made search programs that come with Fieldkit (fieldkit/desk/find_bin): taken from one successful run of
+# .github/workflows/find-binaries.yml built from this checkout's Rust sources. Commit what it writes.
+name: fieldkit-find-packaged
+description: >-
+  Bring the ready fieldkit-find programs for Windows x64, Linux x64 (static) and macOS (x64, arm64) from the CI run
+  --var run=ID into fieldkit/desk/find_bin, with the manifest of their SHA-256 and source fingerprint.
+baseline_minutes: 2
+vars:
+  src: "${FIELDKIT}"
+  run: ""
+sources:
+  - {id: src, git: "{src}", track: tree}
+preflight: {disk_gb: 1, ram_gb: 1, path: "{src}"}
+docs_only: {source: src}
+stages:
+  - id: fetch
+    run: {python: "fieldkit.desk.findbin:fetch", args: {run: "{run}", src: "{src}"}}
+    uses: []
+    needs: []
+    always_run: true
+
+  - id: privacy
+    run: {python: "fieldkit.emerge.stages:telemetry_scan", args: {path: "{src}/rust/fieldkit-find"}}
+    uses: [sources]
+    needs: []
+    privacy: true
+    bucket: tests

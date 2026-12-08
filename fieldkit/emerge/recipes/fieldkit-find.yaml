@@ -1,0 +1,79 @@
+# fieldkit-find: the search behind `fieldkit find` (rust/fieldkit-find, zero external crates): offline, read-only.
+# The list it searches is made by fieldkit/desk/findlist.py. the program suffix is automatic (${EXE}).
+name: fieldkit-find
+description: >-
+  fieldkit-find (Rust, std only) from rust/fieldkit-find: cargo test, the release binary, SHA256SUMS pinning it, a telemetry
+  scan; with --mode release a second build in another target folder must give the same bytes.
+baseline_minutes: 2
+vars:
+  src: "${FIELDKIT}"
+  exe: "${EXE}"                     # ".exe" on Windows, empty elsewhere; --var exe=... overrides
+sources:
+  - {id: src, git: "{src}", track: tree}
+config:
+  files: ["{src}/rust/fieldkit-find/Cargo.toml", "{src}/rust/fieldkit-find/Cargo.lock"]
+toolenv:
+  path_if_missing: {cargo: ["~/.cargo/bin"]}
+  tmpdir: {min_free_gb: 1, fallback: "~/.cache/fieldkit-scratch/tmp"}
+toolchain:
+  - [cargo, --version]
+  - [rustc, --version]
+preflight: {disk_gb: 1, ram_gb: 1, path: "{src}"}
+docs_only: {source: src}
+stages:
+  - id: test
+    run: {cmd: [cargo, test, --release, --offline, --locked, -q], cwd: "{src}/rust/fieldkit-find"}
+    timeout: 1800
+    inputs: ["{src}/rust/fieldkit-find/src/**/*.rs"]
+    uses: [config, toolchain, inputs]
+    needs: []
+    bucket: tests
+
+  - id: build
+    run: {cmd: [cargo, build, --release, --offline, --locked], cwd: "{src}/rust/fieldkit-find"}
+    timeout: 1800
+    inputs: ["{src}/rust/fieldkit-find/src/**/*.rs"]
+    outputs: ["{src}/rust/fieldkit-find/target/release/fieldkit-find{exe}"]
+    uses: [config, toolchain, inputs]
+    needs: []
+
+  - id: checksums
+    run:
+      python: "fieldkit.emerge.stages:sha256sums"
+      args: {files: ["{src}/rust/fieldkit-find/target/release/fieldkit-find{exe}"],
+             out: "{src}/rust/fieldkit-find/target/release/SHA256SUMS"}
+    outputs: ["{src}/rust/fieldkit-find/target/release/SHA256SUMS"]
+    uses: []
+    needs: [build, test]
+
+  - id: install
+    run: {python: "fieldkit.desk.finder:install", args: {}}
+    uses: []
+    needs: [checksums]
+
+  # How long a search takes on the installed list and on lists of about 100,000 and 1,000,000 records (examples/speed.rs). It only tells.
+  - id: speed
+    run: {python: "fieldkit.desk.finder:speed", args: {src: "{src}"}}
+    uses: []
+    needs: [install]
+    tier: release
+    advisory: true
+
+  - id: privacy
+    run: {python: "fieldkit.emerge.stages:telemetry_scan", args: {path: "{src}/rust/fieldkit-find"}}
+    uses: [sources]
+    needs: []
+    privacy: true
+    bucket: tests
+
+  - id: repro
+    run: {cmd: [cargo, build, --release, --offline, --locked, --target-dir, "{src}/rust/fieldkit-find/target-emerge-repro"], cwd: "{src}/rust/fieldkit-find"}
+    timeout: 1800
+    outputs: ["{src}/rust/fieldkit-find/target-emerge-repro/release/fieldkit-find{exe}"]
+    verify:
+      - python: {target: "fieldkit.emerge.stages:same_bytes",
+                 args: {a: "{src}/rust/fieldkit-find/target/release/fieldkit-find{exe}", b: "{src}/rust/fieldkit-find/target-emerge-repro/release/fieldkit-find{exe}"}}
+    uses: [config, toolchain]
+    needs: [build]
+    tier: release
+    advisory: true

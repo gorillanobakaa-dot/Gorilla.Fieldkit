@@ -450,3 +450,38 @@ def test_job_with_one_branch_takes_the_normal_path_and_a_parked_one_is_refused(w
     monkeypatch.setattr(strikes, "refusal", lambda branches: f"{branches} parked")
     with pytest.raises(RuntimeError):
         batch.job_ship(repo, "j2", normal=lambda: {"ok": True})
+
+
+def test_keeper_tick_alone_turns_three_waiting_prs_into_one_batch(world, monkeypatch):
+    """The e2e proof (owner 2026-12-06): three PRs wait with auto-merge on, one is BEHIND; ONE keeper tick, no agent call,
+    ends in ONE batch PR with all three members, one auto-merge, one merge. A bare repository plays GitHub."""
+    from fieldkit.lifecycle import keeper
+    w, gh = world, world["gh"]
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(w["tmp"] / "k"))
+    monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    for i, c in enumerate("abc", 1):
+        w["pr"](i, f"feat/{c}", card=f"{c}.txt")
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None: _collect(g))
+    started = []
+
+    class Ports:
+        repo = str(w["repo"])
+        def ledger(self): return {}
+        def prs(self):
+            return [dict(p, mergeStateStatus="BEHIND" if p["number"] > 1 else "CLEAN") for p in gh.batch_prs()]
+        def ci_state(self, sha): return ("green", "")
+        def parked(self, b): return False
+        def watch_findings(self, led): return []
+        def room(self, obj, detail): pass
+        def timer_off(self): return "removed"
+        def update_branch(self, n, head): raise AssertionError("one update-branch each is the old serial queue")
+        def batch_alive(self, pid): return False
+        def batch_start(self):                           # the real one spawns `ship batch run`; here the same function runs inline
+            started.append(batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": True}))
+            return {"ok": True, "pid": 1}
+
+    cfg = {"every_min": 5, "hours": 24, "rules": {"batch_join": {"enabled": True}, "behind_update": {"enabled": True}}}
+    r = keeper.tick(Ports(), cfg, 1.8e9)
+    assert any(a["rule"] == "batch_join" and a["ok"] for a in r["actions"]), r["actions"]
+    assert len(started) == 1 and started[0]["state"] == "merged" and sorted(started[0]["merged"]) == [1, 2, 3], started
+    assert gh.merged == [100] and gh.auto == [100] and list(gh.prs_).count(100) == 1, "ONE batch PR, merged once"

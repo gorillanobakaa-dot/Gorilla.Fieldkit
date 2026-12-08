@@ -50,7 +50,7 @@ groups:
     sources: [observe/*.py, appcapture/*.py, modelcatalog/*.py]
   - name: lifecycle
     title: Zero friction - everything that can wait on the owner's click found on every machine, side jobs started headless instead of as session cards, and finished or idle sessions listed with the RAM they hold for archiving
-    sources: [lifecycle/*.py, handoff.py, session_review.py, session_selection.py]
+    sources: [lifecycle/*.py, lifecycle/lmbench/*.py, handoff.py, session_review.py, session_selection.py]
   - name: zero
     title: The agent net, the military way - Zero (net control) established with a fencing epoch, a 2IC, check-ins on a lease, roll calls with a fixed sitrep, clocks, an append-only net log
     sources: [zero/*.py]
@@ -164,7 +164,9 @@ groups:
       - refusals.py
       - review.py
       - lmstudio.py
+      - loop_gate.py
       - man.py
+      - many.py
       - metrics.py
       - no_console.py
       - orchestrate.py
@@ -297,6 +299,11 @@ groups:
   - name: methods
     title: "How the work gets done, as tools (wait, mutate, regress, drift, mcp-probe, survey, i18n, ship, handover)"
     sources: ["method/*.py", "tidy/*.py", "integration/*.py", "capture/*.py", "pins/*.py"]
+    exclude: ["method/mcp_remote.py"]
+
+  - name: mcp-remote
+    title: "One-shot remote HTTP/SSE MCP client - inspect server tools, preview with --dry-run, or run one tool call without installing the server permanently"
+    sources: ["method/mcp_remote.py"]
 
   - name: icons
     title: "Sharp desktop icons on any computer (IconKit: the icon cache, .ico frames and checks, crisp recoloured icons)"

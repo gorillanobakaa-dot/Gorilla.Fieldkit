@@ -1,0 +1,164 @@
+# Version: 1.0.0 · updated 26-12-06
+"""The batch decision: when PRs wait BEHIND each other, the harness joins them, nobody has to remember to.
+
+One pure judge, three callers (the owner, 2026-12-06: deterministic workflows run by themselves, "the harness, not the
+agent's memory, must do the batching"):
+
+    keeper tick (rule batch_join)   every 5 minutes while PRs are open
+    ship push --auto                right after it turned auto-merge on, when it sees 2+ PRs waiting
+    rotate hook line                a session is told, with the exact command, when PRs were BEHIND for over 15 minutes
+
+What happened: `ship push --auto` left PRs 840 845 843 846 with auto-merge on; every merge made the others BEHIND and
+nothing joined them for hours. The old keeper rule (behind_update) updated the branches one by one, which restarts every
+CI and is the very serial queue the batch exists to remove; `keeper tick --dry-run` changes nothing, so it said "nothing
+to move on".
+
+decide() -> {"action": "run" | "none", "why", "waiting": [PR numbers], "behind": [PR numbers]}:
+    run     2+ open PRs have auto-merge on (not draft, not a batch branch, not parked) and at least one is BEHIND main
+            (eager=True, used right after a push: 2+ waiting is enough) and no batch is in flight
+    none    otherwise, with the reason. A batch in flight (an open night/batch- PR, or a live marker of ours younger than
+            inflight_h) is never doubled.
+start() runs `fieldkit ship batch run` detached (collect + build + one PR + auto-merge + wait; the mandate door is
+ship push inside it) and writes the marker. A PR whose own CI is red is never batched: batch collect leaves it out with
+the reason, and tell_red() posts the failing test ids on that PR once per head so its owner session reads them.
+stuck() finds runs in progress longer than stuck_after_min; the caller cancels and re-runs them once per head.
+"""
+import contextlib
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from .. import proc as fkproc
+
+BEHIND_HINT_S = 15 * 60
+STUCK_AFTER_MIN = 30
+INFLIGHT_H = 4
+
+
+def _dir():
+    from ..lifecycle import keeper
+    return keeper.state_dir()
+
+
+def waiting_of(prs, parked=lambda b: False):
+    """The PRs a batch could take by their own declaration: open, not draft, auto-merge on, not a batch branch, not parked."""
+    return [p for p in prs if isinstance(p, dict) and not p.get("isDraft") and p.get("autoMergeRequest")
+            and not str(p.get("headRefName") or "").startswith("night/batch-") and not parked(p.get("headRefName") or "")]
+
+
+def inflight(prs, now=None, alive=None):
+    """-> why a batch is already running ('' when none): an open batch PR, or our own marker with a live process."""
+    now = time.time() if now is None else now
+    if any(str(p.get("headRefName") or "").startswith("night/batch-") for p in prs if isinstance(p, dict)):
+        return "a batch PR is open"
+    try:
+        m = json.loads((_dir() / "batch-inflight.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    if alive is None:
+        from . import ci_wake
+        alive = ci_wake.pid_alive
+    if now - float(m.get("at") or 0) < INFLIGHT_H * 3600 and alive(m.get("pid")):
+        return f"batch run pid {m.get('pid')} started {time.strftime('%H:%M', time.localtime(float(m.get('at') or 0)))}"
+    return ""
+
+
+def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, green=None):
+    """green(head sha) -> bool: count only the PRs `batch collect` would take (it refuses a red or pending one)."""
+    now = time.time() if now is None else now
+    wait = [p for p in waiting_of(prs, parked) if green is None or green(p.get("headRefOid"))]
+    nums = sorted(p["number"] for p in wait)
+    behind = sorted(p["number"] for p in wait if p.get("mergeStateStatus") == "BEHIND")
+    rep = {"waiting": nums, "behind": behind}
+    if len(wait) < 2:
+        return dict(rep, action="none", why=f"{len(wait)} {'' if green is None else 'green '}PR(s) wait with auto-merge on: nothing to join")
+    if not behind and not eager:
+        return dict(rep, action="none", why="none of them is BEHIND main yet")
+    busy = inflight(prs, now, alive)
+    if busy:
+        return dict(rep, action="none", why=f"never two batches at once: {busy}")
+    return dict(rep, action="run", why=f"{len(wait)} PRs wait with auto-merge on" +
+                (f", {len(behind)} BEHIND main" if behind else "") + ": one branch, one CI, one merge")
+
+
+def command(repo=None):
+    return "fieldkit ship batch run" + (f' --repo "{repo}"' if repo else "")
+
+
+def start(repo, spawn=None, now=None):
+    """Run the batch detached; the marker keeps a second one from starting. -> {"ok", "pid"|"error"}."""
+    now = time.time() if now is None else now
+    argv = [sys.executable, "-m", "fieldkit", "ship", "batch", "run", "--repo", str(repo)]
+    try:
+        if spawn:
+            pid = spawn(argv)
+        else:
+            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(repo)}
+            if os.name == "nt":
+                kw["creationflags"] = fkproc.BACKGROUND
+            else:
+                kw["start_new_session"] = True
+            pid = fkproc.Popen(argv, **kw).pid
+            with contextlib.suppress(Exception):
+                from ..core import procs
+                procs.record(pid, "batch-run", "fieldkit ship batch run started by the keeper / ship push --auto")
+        (_dir() / "batch-inflight.json").write_text(json.dumps({"pid": pid, "at": now, "repo": str(repo)}), encoding="utf-8")
+        return {"ok": True, "pid": pid}
+    except Exception as e:  # noqa: BLE001 - a courtesy start never breaks the caller
+        return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+
+def observe(prs, parked=lambda b: False, now=None):
+    """Remember since when 2+ waiting PRs have been BEHIND (the hook line reads it; no network in a hook)."""
+    now = time.time() if now is None else now
+    f = _dir() / "behind.json"
+    d = decide(prs, parked=parked, now=now, alive=lambda pid: False)
+    if not d["behind"] or len(d["waiting"]) < 2:
+        f.unlink(missing_ok=True)
+        return None
+    try:
+        since = float(json.loads(f.read_text(encoding="utf-8")).get("since"))
+    except (OSError, ValueError, TypeError):
+        since = now
+    f.write_text(json.dumps({"since": since, "waiting": d["waiting"], "behind": d["behind"]}), encoding="utf-8")
+    return since
+
+
+def hook_line(now=None, after_s=BEHIND_HINT_S):
+    """-> one line for a session's context when PRs have been BEHIND for over 15 minutes and no batch runs, else ''."""
+    try:
+        now = time.time() if now is None else now
+        d = json.loads((_dir() / "behind.json").read_text(encoding="utf-8"))
+        age = now - float(d["since"])
+        if age < after_s or inflight([], now):
+            return ""
+        return (f"BATCH WAIT: PR(s) {', '.join(map(str, d.get('behind') or []))} have been BEHIND main for {int(age / 60)} min "
+                f"({len(d.get('waiting') or [])} wait with auto-merge on). Run now: {command()} "
+                "(joins them into one branch, one CI, one merge; the keeper timer does it too: `fieldkit keeper status`).")
+    except Exception:  # noqa: BLE001 - a courtesy line
+        return ""
+
+
+def stuck(runs, now=None, after_min=STUCK_AFTER_MIN):
+    """-> ids of runs `in_progress` or `queued` for longer than after_min. `runs`: gh run list rows (databaseId, status, createdAt)."""
+    now = time.time() if now is None else now
+    out = []
+    for r in runs or []:
+        if r.get("status") not in ("in_progress", "queued"):
+            continue
+        try:
+            t = time.mktime(time.strptime(str(r.get("createdAt"))[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+        except ValueError:
+            continue
+        if now - t > after_min * 60 and r.get("databaseId"):
+            out.append(r["databaseId"])
+    return out
+
+
+def red_note(n, head, tests):
+    names = ", ".join(sorted(tests)) or "no pytest id in the log: read `gh pr checks`"
+    return (f"fieldkit batch: PR {n} is not joined into a batch because its own CI is red at {head[:10]}. "
+            f"Failing tests: {names}. Fix them on this branch and `fieldkit ship push --auto`; it joins the next batch.")

@@ -230,8 +230,23 @@ def listing(aliases):
     return out
 
 
+VERSION_ARGS = ("--version", "-version", "-V", "-v", "version", "-release", "--release")
+
+
 def main(argv=None, run=fkproc.run):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        from . import front, pager
+
+        def listing():
+            with pager.budget(argv):
+                print("\n".join(front.menu(load_all()[0])))
+
+        done = front.first(listing)                  # before the pager: a person's first screen is one screen
+        if done is not None:
+            return done
+    if argv and argv[0] in VERSION_ARGS:
+        return _main(argv, run)
     # `fk NAME` runs a child that limits itself; only fk's own pages are limited here
     if argv and argv[0] not in MANUAL and argv[0] not in FRONT and not argv[0].startswith("-"):
         return _main(argv, run)
@@ -241,6 +256,13 @@ def main(argv=None, run=fkproc.run):
 
 
 def _main(argv, run):
+    if argv and argv[0] in VERSION_ARGS and all(x == "--json" for x in argv[1:]):
+        from . import __version__
+        if "--json" in argv[1:]:
+            print(json.dumps({"program": "fieldkit", "version": __version__, "root": str(ROOT)}))
+        else:
+            print(f"fieldkit {__version__}")
+        return 0
     if argv and argv[0] in MANUAL:
         from .man import main as man
         return man(argv[1:])
@@ -283,10 +305,17 @@ def _main(argv, run):
     name, rest = argv[0], argv[1:]
     show = "--show" in rest
     rest = [r for r in rest if r != "--show"]
+    from .desk import finder
+    # `fk find` looks for files. A sentence after it is no file: "fk find my computer is too hot".
+    sentence = name == "find" and len(rest) > 2 and not any(Path(r).exists() or set(r) & set("*?/\\") for r in rest)
+    if name not in aliases or sentence or finder.not_a_subcommand([name, *rest]):
+        answered = None if show else finder.spoken(rest if sentence else [name, *rest])
+        if answered is not None:
+            return answered
     if name not in aliases:
         near = difflib.get_close_matches(name, list(aliases), n=3, cutoff=0.5)
         print(f"fk: no short name '{name}'." + (f" Did you mean: {', '.join(near)}?" if near else "") +
-              " (fk alone lists them all)")
+              " (fk alone lists them all; fk ask WORDS finds it in your own words)")
         return 2
     words, missing = expand(aliases[name], rest, defaults)
     full = "fieldkit " + shlex.join(words)

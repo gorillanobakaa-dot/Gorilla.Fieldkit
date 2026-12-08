@@ -73,6 +73,7 @@ Each line is one thing you can now do. Technical words are translated in bracket
 - Set up GitHub with every step checked.
 - Install Gorilla Size and Gorilla Trash for your account on Windows and Linux.
 - Take ownership of a file or folder from the Windows right-click menu.
+- Talk once to any remote HTTP or SSE MCP server (`fk mcp-inspect`, `fk mcp-call`) to inspect its tools, preview a call with `--dry-run`, or run one tool without installing the server permanently.
 
 ## Part 2: for developers
 
@@ -102,3 +103,4 @@ Grouped by release. PR numbers refer to this repository.
 | v0.10.18 | Antigravity rotation thresholds; `fieldkit antigravity start-session`; Antigravity hooks v2.0.0; model catalog and session modes. |
 | v0.10.19 | Skills on demand (#748); `fieldkit trim` and the output hook (#730, #736); `ship push --auto --job/--hold` (#724-#747); TPFanControl fault guard (#746); `session-review`, `handoff --list/--dry-run`; `gorilla-audit` (Rust); `office convert`; model tuning; CI fallback split. |
 | after v0.10.19 | `fk` menu fits 80 columns; `fk man`, `fk help`; PowerShell Tab menu with tooltips; `doctor` repairs a stale `fk`; `fk audit` (I-43); tool router one-line refusals and bounded reads (I-41); `size find --head/--tail/--lines`; `fk review` full-screen index, approve-all confirmation, redraw on resize (#785-#788). |
+| next release | `fieldkit mcp-remote inspect\|call` (`fk mcp-inspect`, `fk mcp-call`) one-shot Streamable HTTP / SSE MCP client with `--dry-run`, `--arg k=v`, `--bearer-env`, plain `http://` guard, and AOT bytecode (#838); dual-track release docs pre-rendered in `docs/dual-track/mcp-remote/`. |

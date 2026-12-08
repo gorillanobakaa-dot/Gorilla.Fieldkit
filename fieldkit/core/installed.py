@@ -256,6 +256,47 @@ def _smoke(tree, run=fkproc.run):
     return r.returncode == 0, (out[-1] if out else "no output")[:160]
 
 
+def _precompile(root):
+    """Pre-compile .pyc bytecode ahead-of-time when `root` holds a fieldkit/ package."""
+    p = Path(root)
+    if not (p / "fieldkit").is_dir():
+        return ""
+    try:
+        from .. import compileonce
+        res = compileonce.build(p)
+        if res.get("ok"):
+            return f"; pyc {res['fresh']}/{res['total']} fresh"
+        return f"; pyc stale={res.get('stale_count', '?')}"
+    except Exception as exc:  # noqa: BLE001
+        return f"; pyc error: {str(exc)[:80]}"
+
+
+def _same_common_dir(a, b):
+    ca, cb = _git(a, "rev-parse", "--git-common-dir")[1], _git(b, "rev-parse", "--git-common-dir")[1]
+    if not ca or not cb:
+        return False
+    norm = lambda p, d: os.path.normcase(str((Path(d) if Path(d).is_absolute() else Path(p) / d).resolve()))  # noqa: E731
+    return norm(a, ca) == norm(b, cb)
+
+
+def _sync_sibling_installed(tree, target_sha):
+    """Keep a sibling `Fieldkit-installed` worktree in step with `tree` so hooks (guard.py) never run stale code."""
+    base = Path(tree).resolve()
+    sib = base.parent / "Fieldkit-installed"
+    if sib == base or not (sib / ".git").exists() or not _same_common_dir(base, sib):
+        return ""
+    srow = inspect(sib, fetch=False)
+    if srow.get("dirty") or srow["verdict"] in ("DIRTY", "DIVERGED", "ERROR", "NOT-FOUND"):
+        return f"; Fieldkit-installed skipped ({srow['verdict']})"
+    if srow.get("head") == target_sha:
+        return ""
+    code, _, err = _git(sib, "checkout", "--detach", "--quiet", target_sha)
+    if code:
+        return f"; Fieldkit-installed checkout failed ({err[:80]})"
+    pyc = _precompile(sib)
+    return f"; Fieldkit-installed moved {srow['head'][:10]} -> {target_sha[:10]}{pyc}"
+
+
 def sync(tree=None, fetch=True, run=fkproc.run):
     """Fetch, fast-forward the installed tree to origin/main, verify. Never resets, never deletes."""
     tree = tree if tree is not None else locate()
@@ -268,8 +309,9 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if row.get("fetched") is False:
         return _fail(row, f"refused: could not fetch origin ({row.get('fetch_error', '')})")
     if row["verdict"] == "OK":
+        sib = _sync_sibling_installed(tree, row["head"])
         ok, ver = _smoke(tree, run)
-        return _done(row, ok, f"already level at {row['head'][:10]}; {ver}" if ok else f"level but fieldkit does not load: {ver}")
+        return _done(row, ok, f"already level at {row['head'][:10]}{sib}; {ver}" if ok else f"level but fieldkit does not load: {ver}")
     from . import checkout_hold               # a running build reads this tree
     held = checkout_hold.busy(str(tree))
     if held:
@@ -288,11 +330,13 @@ def sync(tree=None, fetch=True, run=fkproc.run):
         if r.returncode:
             return _fail(row, f"moved {old[:10]} -> {new[:10]}{pip}")
     _, head, _ = _git(tree, "rev-parse", "HEAD")
+    pyc = _precompile(tree)
+    sib = _sync_sibling_installed(tree, head)
     ok, ver = _smoke(tree, run)
     if head != new:
         return _fail(row, f"HEAD {head[:10]} != origin/{BRANCH} {new[:10]} after the move")
     row["head"], row["behind"], row["verdict"] = head, 0, "OK"
-    return _done(row, ok, f"moved {old[:10]} -> {new[:10]} ({row.pop('moved_n', '')}HEAD = origin/{BRANCH}){pip}; {ver}"
+    return _done(row, ok, f"moved {old[:10]} -> {new[:10]} ({row.pop('moved_n', '')}HEAD = origin/{BRANCH}){pip}{pyc}{sib}; {ver}"
                  if ok else f"moved to {new[:10]} but fieldkit does not load: {ver}")
 
 

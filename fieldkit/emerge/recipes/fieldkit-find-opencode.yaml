@@ -1,0 +1,53 @@
+# The search of `fieldkit find` inside Gorilla OpenCode: one WebAssembly module with no imports (it can reach neither
+# files nor the network), the list it searches and the tool catalogue, all from this commit, written into
+# internal/fieldkit of a checkout. Needs once: rustup target add wasm32-unknown-unknown
+name: fieldkit-find-opencode
+description: >-
+  The fieldkit-find search as a WebAssembly module (rust/fieldkit-find/src/wasm.rs), with its list and the tool catalogue,
+  written into a Gorilla OpenCode checkout: --var opencode=CHECKOUT. Commit the result there.
+baseline_minutes: 2
+vars:
+  src: "${FIELDKIT}"
+  opencode: ""
+sources:
+  - {id: src, git: "{src}", track: tree}
+config:
+  files: ["{src}/rust/fieldkit-find/Cargo.toml", "{src}/rust/fieldkit-find/Cargo.lock"]
+toolenv:
+  path_if_missing: {cargo: ["~/.cargo/bin"]}
+  tmpdir: {min_free_gb: 1, fallback: "~/.cache/fieldkit-scratch/tmp"}
+toolchain:
+  - [cargo, --version]
+  - [rustc, --version]
+preflight: {disk_gb: 1, ram_gb: 1, path: "{src}"}
+docs_only: {source: src}
+stages:
+  - id: test
+    run: {cmd: [cargo, test, --release, --offline, --locked, -q], cwd: "{src}/rust/fieldkit-find"}
+    timeout: 1800
+    inputs: ["{src}/rust/fieldkit-find/src/**/*.rs"]
+    uses: [config, toolchain, inputs]
+    needs: []
+    bucket: tests
+
+  - id: wasm
+    run: {cmd: [cargo, rustc, --release, --offline, --locked, --lib, --crate-type, cdylib, --target, wasm32-unknown-unknown],
+          cwd: "{src}/rust/fieldkit-find"}
+    timeout: 1800
+    inputs: ["{src}/rust/fieldkit-find/src/**/*.rs"]
+    outputs: ["{src}/rust/fieldkit-find/target/wasm32-unknown-unknown/release/fieldkit_find.wasm"]
+    uses: [config, toolchain, inputs]
+    needs: []
+
+  - id: carry
+    run: {python: "fieldkit.desk.finder:carry", args: {opencode: "{opencode}"}}
+    uses: []
+    needs: [test, wasm]
+    always_run: true
+
+  - id: privacy
+    run: {python: "fieldkit.emerge.stages:telemetry_scan", args: {path: "{src}/rust/fieldkit-find"}}
+    uses: [sources]
+    needs: []
+    privacy: true
+    bucket: tests

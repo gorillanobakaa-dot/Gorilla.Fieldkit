@@ -6,6 +6,33 @@ use std::path::PathBuf;
 
 pub fn for_cmd(cmd: &str) -> Option<&'static str> {
     Some(match cmd {
+        "audit" => "ga a PATH [--repo R ...] [--repos-under D] [--since 7d|DATE] [--offline] [--out DIR] [--fresh] [--dry-run]
+  aliases: audit, a, audit-folder, audit-project     privilege: none   network: GitHub, read only (--offline: none)
+  The whole audit in 14 stages, with no AI model. It reads the folder, every repository in it or named in its
+  plans, and GitHub. It compares what the plans say with the code, and says what to do first.
+  It changes nothing: the run is kept in the state folder of this program, or in --out, which must be outside.
+  It runs no tests: it reads the results of the checks of the current commit.
+    --fresh     do every stage again      --dry-run   only say what would be read and where the run would be
+  exit: 0 all was checked and nothing was found | 1 error | 2 bad usage | 3 findings, or something was not checked
+EXAMPLES
+  Windows:  ga a \"C:\\Users\\me\\Desktop\\Improvements\" --repos-under \"C:\\Users\\me\\src\"
+  POSIX:    ga a ~/plans --repo ~/src/app --since 14d
+  JSON:     ga a . --offline --format json
+NEXT: ga report
+",
+        "status" | "resume" | "report" | "evidence" => "ga status|resume|report|evidence [RUN] [--finding F-..] [--limit N]
+  aliases: st; continue; rep; ev     privilege: none   network: only resume (GitHub, read only)
+  RUN is the name of a run (A-..), its first characters, or its folder. Without it: the last one.
+    status      every run, or the stages of one      resume   go on with a run that was stopped
+    report      the report in plain words; says no if a file of it was changed
+    evidence    the findings, one JSON line each (20, or --limit N)
+  exit: 0 fine | 1 no such run, or it is not finished or was changed | 2 bad usage | 3 findings or not all was checked
+EXAMPLES
+  Windows:  ga report
+  POSIX:    ga evidence A-12ab --limit 100
+  JSON:     ga status --format json
+NEXT: repair the first finding, then ga a PATH again
+",
         "convert" => "ga md PATH|URL ... [--out FILE.md]
   aliases: convert, md, to-md          privilege: none   network: none (YouTube: yt-dlp, only if installed)
   Any file to Markdown: txt, code, PDF, docx, xlsx, pptx, odt, epub, zip, html, csv, json, ipynb, xml, sqlite,

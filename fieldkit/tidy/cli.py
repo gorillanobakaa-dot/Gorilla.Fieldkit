@@ -16,6 +16,31 @@ def headline(issues):
     return f"TIDY {len(issues)} open" if issues else "TIDY OK"
 
 
+def one_line(text, limit=160):
+    """A proof can be a whole git output (440 lines, 2026-12-08): a person gets its start, --json has all of it."""
+    s = " ".join(str(text or "").split())
+    return s if len(s) <= limit else s[:limit - 3] + "..."
+
+
+def report_lines(data):
+    """-> the lines for a person about one repository: what is open first, then one line per proved item."""
+    out = [f"{data['repo']}  {data.get('before', '')}  {data['verdict']}"]
+    rows = data.get("proof", {}).get("rows", [])
+    if rows:
+        n = {}
+        for r in rows:
+            n[r["class"]] = n.get(r["class"], 0) + 1
+        out.append("items: " + ", ".join(f"{k} {v}" for k, v in sorted(n.items(), key=lambda x: (-x[1], x[0]))))
+    out += [one_line(m, 300) for m in data.get("results", [])]
+    out += [f"open: {one_line(s, 300)}" for s in data["open"]]
+    for c in data.get("proof", {}).get("claims", []):
+        out.append(one_line(f"{c['verdict']} {c['claim']}: {c['evidence']}", 300))
+    out += [f"{r['item']}\t{r['class']}\t{one_line(r['proof'])}\t{one_line(r['state'])}" for r in rows]
+    if any(r["class"] == "REAL-WORK" for r in rows):
+        out.append("NEXT: in each REAL-WORK tree: fieldkit ship commit --message-file MESSAGE.txt")
+    return out
+
+
 def peers(repo, slug, end):
     reports = {}
     household = link.household() or {}
@@ -149,16 +174,7 @@ def main(argv=None):
         print(headline(issues))
         if not a.quiet:
             for data in reports:
-                print(f"{data['repo']}  {data.get('before', '')}  {data['verdict']}")
-                for r in data.get("proof", {}).get("rows", []):
-                    print(f"{r['item']}\t{r['class']}\t{r['proof']}\t{r['state']}")
-                    if r["class"] == "REAL-WORK":
-                        print("NEXT: fieldkit ship commit --message-file MESSAGE.txt")
-                for c in data.get("proof", {}).get("claims", []):
-                    print(f"{c['verdict']} {c['claim']}: {c['evidence']}")
-                for msg in data.get("results", []):
-                    print(msg)
-                for s in data["open"]:
-                    print(f"{s} NEXT: {nxt}")
+                for ln in report_lines(data):
+                    print(ln)
         print(f"NEXT: {nxt}")
     return 3 if issues else 0

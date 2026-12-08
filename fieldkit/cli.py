@@ -37,6 +37,7 @@
     fieldkit release check releases/X.yaml       published == tested, and every claim proven (no --force)
     fieldkit release prove releases/X.yaml       run the tag's tests HERE; record evidence for this platform
     fieldkit mcp                                 the agent interface over MCP (LM Studio, Gorilla OpenCode, Claude)
+    fieldkit mcp-remote inspect|call URL ...     speak MCP to any remote HTTP / SSE server (inspect tools, one-shot call, --dry-run)
     fieldkit cards list [--level L] | show ID    the contract of every tool, with its trust level
     fieldkit readiness [--write-docs]            how much of the collection an agent can rely on
     fieldkit sweep [--run-tests]                 the weekly walk through the scratch folders: what is not in the harness yet
@@ -45,6 +46,7 @@
     fieldkit once run|check|watch|forget|list    a command that already succeeded is not run or asked again (done:true JSON)
     fieldkit guard -- CMD ...                    any compile job with the fan check and the ~70 C build governor
     fieldkit admit [--kind K] -- CMD | suite | status   one machine-wide gate: at most N heavy jobs at once, the rest queue
+    fieldkit many LIST | --files LIST -- PROG {}   many commands in one console: workers, ceilings, one result each
     fieldkit liveness check [--act] [--json]     every harness long run: OK, STALLED or ORPHAN (exit 3); --act stops its own
     fieldkit appcapture start|show|stop|recycle|status APP   a desktop app's real requests via a local proxy, tokens redacted
     fieldkit modelcatalog verify --provider P ...  a client's model ids, headers, catalogue vs the backend's real reply (exit 3)
@@ -543,7 +545,11 @@ def cmd_tools(a):
     if a.action == "find":
         if not a.words:
             raise SystemExit("fieldkit tools find WORDS")
-        rows = tools_find(a.words, registry.load())[:15]
+        known = registry.load()
+        from .desk import finder                     # the one search first, then every card that has the words
+        found = [x[5:] for x in finder.search(a.words, "tool") or []]
+        rows = [t for name in found for t in known if t["id"] == name]
+        rows = (rows + [t for t in tools_find(a.words, known) if t["id"] not in found])[:15]
         _emit(rows, a.json, lambda rs: print("\n".join(f"{t['id']:<26} {t.get('title', '')}" for t in rs)
                                              + ("\n" if rs else "") + (f"NEXT: fieldkit cards show {rs[0]['id']}"
                                                                         if rs else "nothing matches: NEXT: fieldkit tools list --all")))
@@ -1763,6 +1769,7 @@ METHODS = {
     "merge-driver": ("mergedriver", "cards and generated indexes merged entry by entry, so two branches adding cards "
                                     "never conflict (check | install)"),
     "mcp-probe": ("mcp_probe", "speak MCP to a server as a client does: handshake, tools and their size, one call"),
+    "mcp-remote": ("mcp_remote", "speak MCP to any remote HTTP/SSE server: inspect tools or run one-shot calls without installing it"),
     "i18n": ("i18n", "translation tables: complete, unique per language, every used string covered; disjoint word lists"),
     "ship": ("ship", "the git side of shipping: status, sync a squash-merged branch (merge -s ours), push, "
                      "merge into main only under a project mandate; never forces"),
@@ -1789,7 +1796,7 @@ METHODS = {
 
 def build_parser():
     ap = argparse.ArgumentParser(prog="fieldkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--version", action="version", version=f"fieldkit {__version__}")
+    ap.add_argument("-V", "-v", "--version", action="version", version=f"fieldkit {__version__}")
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", help="machine-readable output")
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
@@ -1906,6 +1913,9 @@ def build_parser():
     ag.set_defaults(fn=cmd_agents)
     from .tidy.cli import configure as configure_tidy
     configure_tidy(sub.add_parser("tidy", help="prove and reconcile repository drift"))
+    fi = sub.add_parser("find", add_help=False,
+                        help="say what you want to do, in your own words, and see what Fieldkit has for it (files: size find)")
+    fi.add_argument("args", nargs=argparse.REMAINDER)
     au = sub.add_parser("audit", add_help=False,
                         help="every audit: requests, ci, claims, supervisor, slate, tokens; and gorilla-audit (md, sessions, deps, "
                              "folder and Git audits; same as the short `ga` (fieldkit audit --help)")
@@ -1948,6 +1958,9 @@ def build_parser():
                    help="one machine-wide gate for heavy jobs (suite, mutate, builds, go test): N at once, the rest "
                         "queue and never ask (fieldkit admit status)")
 
+    sub.add_parser("many", add_help=False,
+                   help="run many commands at once in one console, without overloading the computer: a list of "
+                        "commands, or one command and many files (fieldkit many --help)")
     pf = sub.add_parser("pfind", add_help=False, help="search locally with prepared pfind bytecode")
     pf.add_argument("args", nargs=argparse.REMAINDER)
     pf.set_defaults(_external_parser=True)
@@ -2020,8 +2033,9 @@ def build_parser():
                        ("models", "the cost guard's ledger: expensive model starts and refusals per device and day "
                                   "(models report); models gguf FILE|URL: dense or MoE, active parameters and the expected "
                                   "tokens/s on this machine before a local model is loaded; models tune MODEL [--apply]: "
-                                  "the load settings that suit this host, loaded through lms "
-                                  "(fieldkit/lifecycle/models.py, gguf.py, tune.py)"),
+                                  "the load settings that suit this host, loaded through lms; models bench run: measure "
+                                  "them; models preset: LM Studio presets "
+                                  "(fieldkit/lifecycle/models.py, gguf.py, tune.py, lmbench/)"),
                        ("task", "start a job from a brief with no click: headless autopilot here, the peer's link "
                                 "listener with --on; status, report (fieldkit/lifecycle)"),
                        ("keeper", "work never waits for a model turn: a timer-run pass updates BEHIND PRs, starts one fix job for "
@@ -2042,7 +2056,10 @@ def build_parser():
                                    "with tag, OS, address, last seen; `machine reach`: each device of household.yaml by its "
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
                        ("board", "every finished session has its Board row in PLAN.md: check (with / all today), "
-                                 "add from the transcript, no model (fieldkit/lifecycle/board.py)")):
+                                 "add from the transcript, no model (fieldkit/lifecycle/board.py)"),
+                       ("roundup", "read every open desktop session from disk (sitreps), write one brief each plus a "
+                                   "finisher brief (handover), list the ones ready to archive (retire); wakes "
+                                   "nobody, no model (fieldkit/lifecycle/roundup.py)")):
         sub.add_parser(name, add_help=False, help=text).add_argument("args", nargs=argparse.REMAINDER)
     pr = sub.add_parser("prepare", add_help=False,
                         help="before a job starts: find every missing tool and dependency from the requirements table, "
@@ -3356,6 +3373,19 @@ def main(argv=None):
     from .core import asuser
     asuser.adopt()                                   # under sudo: act for the invoking user (P27), files chowned back at exit
     args = sys.argv[1:] if argv is None else list(argv)
+    if args and args[0] in ("--version", "-version", "-V", "-v", "version", "-release", "--release") and all(x == "--json" for x in args[1:]):
+        if "--json" in args[1:]:
+            print(json.dumps({"program": "fieldkit", "version": __version__,
+                              "root": str(Path(__file__).resolve().parent.parent)}))
+        else:
+            print(f"fieldkit {__version__}")
+        return 0
+    if len(args) > 1 and sys.stdin and sys.stdin.isatty():        # "fieldkit wifi merge prost" from a person
+        from .desk import finder
+        if finder.not_a_subcommand(args):
+            answered = finder.spoken(args)
+            if answered is not None:
+                return answered
     from . import front
     front.say_first(args)                            # on a person's screen only: what this command is and does
     # The platform gate (2026-10-20), never a refusal since P9 (2026-11-11): a command whose card names another
@@ -3368,6 +3398,9 @@ def main(argv=None):
     if args[:1] == ["tidy"]:
         from .tidy import cli as tidy
         return tidy.main(args[1:])
+    if args[:1] == ["find"]:                          # every word after it is the person's own: no option parsing here
+        from .desk import finder
+        return finder.main(args[1:])
     if args[:1] == ["audit"]:                         # gorilla-audit has its own parser: every argument goes to it
         from . import auditall
         return auditall.main(args[1:])
@@ -3438,6 +3471,9 @@ def main(argv=None):
     if args[:1] == ["admit"]:                         # the machine-wide gate for heavy jobs (fieldkit/admission.py)
         from . import admission
         return admission.main(args[1:])
+    if args[:1] == ["many"]:                          # many commands, one console, no overload (fieldkit/many.py)
+        from . import many
+        return many.main(args[1:])
     if args[:1] == ["orchestrate"]:                   # the boss's side of the household (fieldkit/orchestrate.py)
         from . import orchestrate
         return orchestrate.main(args[1:])
@@ -3508,7 +3544,7 @@ def main(argv=None):
     if args[:1] == ["models"]:                        # the cost guard's ledger (fieldkit/lifecycle/models.py)
         from .lifecycle import models
         return models.main(args[1:])
-    if args[:1] in (["friction"], ["task"], ["sessions"], ["board"]):   # zero friction; every session's Board row
+    if args[:1] in (["friction"], ["task"], ["sessions"], ["board"], ["roundup"]):   # zero friction; every session's Board row
         from . import lifecycle
         return lifecycle.main(args if args[0] != "sessions" else args[1:])
     if args[:1] == ["keeper"]:                        # P9: work never waits for a model turn (lifecycle/keeper.py)
@@ -3631,15 +3667,24 @@ def main(argv=None):
         return mod.main(args[1:], prog=f"fieldkit {args[0]}")
     # key=value arguments are accepted after --flags too (2026-10-18: `probe ... --install-dir D file=a=b` was
     # refused as "unrecognized arguments", and the fast CSS loop looked broken); anything else unknown still fails
+    if not args:                                      # a person who typed only `fieldkit`: ask what they want
+        from .desk import finder
+        answered = finder.spoken([])
+        if answered is not None:
+            return answered
     _p = build_parser()
     if args and not args[0].startswith("-"):          # a mistyped verb: one short line and the nearest names, never
         _sub = next(x for x in _p._actions if getattr(x, "dest", None) == "cmd")   # argparse's wall of 200 verbs
         if args[0] not in _sub.choices:
+            from .desk import finder
+            answered = finder.spoken(args)            # "fieldkit my computer is too hot"
+            if answered is not None:
+                return answered
             import difflib
             near = difflib.get_close_matches(args[0], list(_sub.choices), n=4, cutoff=0.5)
             print(f"fieldkit: unknown command '{args[0]}'." + (f" Did you mean: {', '.join(near)}?" if near else ""),
                   file=sys.stderr)
-            print("NEXT: `fieldkit --help` lists every command; `fieldkit network help` shows the Wi-Fi and network "
+            print("NEXT: `fieldkit find WORDS` finds what you want in your own words; `fieldkit --help` lists every command; `fieldkit network help` shows the Wi-Fi and network "
                   "examples.", file=sys.stderr)
             return 2
     a, extra = _p.parse_known_args(argv)

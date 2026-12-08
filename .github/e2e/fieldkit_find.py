@@ -1,0 +1,146 @@
+"""End to end: test and build fieldkit-find, then use it only through `fieldkit find`, on the real list."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from fieldkit.desk import finder, findlist
+
+ROOT = Path(__file__).resolve().parents[2]
+os.environ["FIELDKIT_LANG"] = "en"
+for verb in ("test", "build"):
+    subprocess.run(["cargo", verb, "--release", "--offline", "--locked"], cwd=ROOT / "rust" / "fieldkit-find", check=True)
+
+
+def find(*words, typed=None):
+    r = subprocess.run([sys.executable, "-m", "fieldkit", "find", *words], input=typed, capture_output=True, text=True,
+                       encoding="utf-8", timeout=120)
+    assert r.returncode == 0, (words, r.stdout, r.stderr)
+    return r.stdout
+
+
+def ids(*words):
+    line = find("--json", *words)
+    assert len(line.encode()) < 513, line
+    return [x["id"] for x in json.loads(line)["results"]]
+
+
+# The searches that went wrong in the audit of 2026-12-05, and the one on the opening screen.
+for words, want in (
+        ("tool lmstudio", "tool:lmstudio-log"),
+        ("why is my local model slow", "tool:lmstudio-log"),
+        ("LLM", "tool:models-menu"),
+        ("my computer gets too hot", "tool:thermal-monitor"),
+        ("keep my laptop cool", "tool:thermal-monitor"),
+        ("word file safe to send", "tool:office-deliver"),
+        ("calculatorul se incinge", "tool:thermal-monitor"),
+        ("delete a file", "tool:gorilla-size-recycle"),
+        ("fna", "tool:thermal-monitor"),
+        ("SITREP", "tool:sitrep"),
+        ("tool list", "command:tools list"),
+        ("size find", "tool:gorilla-size-find"),
+        ("dude i wanna make my computer faster", "tool:hog"),
+        ("vreau să curăț discul", "tool:gorilla-size"),
+        ("caut un fișier", "tool:gorilla-size-find"),
+        ("send my branch to github", "command:ship push"),
+        ("move files to the trash", "tool:gorilla-size-recycle"),
+        ("find duplicates", "tool:gorilla-size-dupes")):
+    got = ids(*words.split())
+    assert want in got[:1], (words, want, got)
+assert "build-recipe:firefox-windows" in ids("build", "firefox", "windows"), ids("build", "firefox", "windows")
+assert "build-recipe:firefox-windows" in ids("firfox", "bild", "windos"), ids("firfox", "bild", "windos")
+assert "did you mean" in find("lmstudoi"), find("lmstudoi")
+assert "fieldkit cards show lmstudio-log" in find("--show", "tool:lmstudio-log")
+assert ids("bake", "a", "chocolate", "cake", "tomorrow") == [], ids("bake", "a", "chocolate", "cake", "tomorrow")
+guided = find(typed="my computer gets too hot\n1\n1\n0\n")
+assert "What do you want to do?" in guided and "1. My computer gets too hot" in guided, guided
+offers = "1. Read how to use it" if sys.platform == "darwin" else "1. Do it now\n2. Read how to use it"   # no heat check on macOS
+assert offers in guided and "fieldkit cards show" not in guided, guided
+shelf = find(typed="1\n2\n1\n0\n")                # numbers only: things I can do, My computer, the first one
+assert "2. My computer" in shelf and "1. Do it now" in shelf and "fieldkit cards show" not in shelf, shelf
+assert "Which" not in find(typed="LLM\n0\n") and "AI models on this computer:" in find(typed="LLM\n0\n")
+# Started from its screen: the question, the answer, and no change without a person who writes yes.
+with tempfile.TemporaryDirectory() as home:
+    note = Path(home) / "a note.txt"
+    note.write_text("keep me", encoding="utf-8")
+    if shutil.which("gorilla-size"):
+        said = find("--start", "tool:gorilla-size-recycle", typed=f"{note}\nyes\n")
+        assert "Nothing was changed." in said and note.is_file(), said
+    if sys.platform != "darwin":                          # privacy-scan does not run on a Mac, and is not asked about there
+        assert "Which folder?" in find("--start", "tool:privacy-scan", typed=f"{home}\n")
+# The same at a real terminal, with no command but the sentence: found, started, answered, left.
+sys.path.insert(0, str(Path(__file__).parent))
+import at_terminal  # noqa: E402
+seen = at_terminal.screen([sys.executable, "-m", "fieldkit", "my", "computer", "is", "slow"], "1\n1\n0\n")
+assert "1. My computer is slow" in seen and "1. Do it now" in seen and "These programs use the most now" in seen, seen
+seen = at_terminal.screen([sys.executable, "-m", "fieldkit"], "0\n")
+assert "What do you want to do?" in seen, seen
+seen = at_terminal.screen([sys.executable, "-m", "fieldkit.aliases"], "my computer is slow\n0\n")
+assert "1. Find what I can do" in seen and "1. My computer is slow" in seen, seen
+# Everyday sentences: nearly all of those the words were written for, and most of those they were not.
+import yaml  # noqa: E402
+os.environ["FIELDKIT_LANG"] = "en"
+for name, tools in yaml.safe_load(ROOT.joinpath(".github/e2e/find_sentences.yaml").read_text(encoding="utf-8")).items():
+    said = [(tool, words) for tool, langs in tools.items() for words in langs.values()]
+    missed = [(words, tool) for tool, words in said if (finder.search(words.split()) or [])[:1] != ["tool:" + tool]]
+    print(f"sentences, {name}: {len(said) - len(missed)} of {len(said)}")
+    assert len(missed) <= ({"unseen": 15, "unseen_other": 14}.get(name, 3)), (name, missed)
+# Dyslexic typing in Romanian, and a request about something else stays without an answer (tester, 2026-12-07).
+os.environ["FIELDKIT_LANG"] = "ro"
+assert ids("calculatoru", "e", "pre", "cladd")[:1] == ["tool:thermal-monitor"], ids("calculatoru", "e", "pre", "cladd")
+assert ids("vreau", "sa", "coc", "o", "prajitura", "maine") == [], ids("vreau", "sa", "coc", "o", "prajitura", "maine")
+os.environ["FIELDKIT_LANG"] = "en"
+# A Romanian screen has no English row where a Romanian sentence exists (tester, 2026-12-07).
+os.environ["FIELDKIT_LANG"] = "ro"
+back = find(typed="retele wifi din jur\n0\n")
+assert "rețelele Wi-Fi din jur" in back and "Show wifi networks" not in back, back
+os.environ["FIELDKIT_LANG"] = "en"
+# The same jobs in every language, with the screens in English and then in that language.
+for code, words, want in (
+        ("ro", "laptopul e fierbinte", "tool:thermal-monitor"), ("ro", "curat discul", "tool:gorilla-size"),
+        ("es", "mi computadora esta lenta", "tool:hog"), ("es", "borrar un archivo", "tool:gorilla-size-recycle"),
+        ("pt", "o meu computador esta lento", "tool:hog"), ("pt", "arquivos duplicados", "tool:gorilla-size-dupes"),
+        ("fr", "mon ordinateur rame", "tool:hog"), ("fr", "je veux suprimer un fichier", "tool:gorilla-size-recycle"),
+        ("it", "il portatile scotta, la ventola fa rumore", "tool:thermal-monitor"), ("it", "leggere un pdf", "tool:office-read"),
+        ("ca", "el meu ordinador va lent", "tool:hog"), ("gl", "facer unha copia de seguridade", "tool:fieldkit-backup"),
+        ("de", "mein rechner ist langsam", "tool:hog"), ("de", "doppelte dateien", "tool:gorilla-size-dupes"),
+        ("ru", "компьютер тормозит", "tool:hog"), ("ru", "удалить файлы", "tool:gorilla-size-recycle"),
+        ("ru", "rjvgm.nth njhvjpbn", "tool:hog")):
+    for screens in ("en", code):
+        os.environ["FIELDKIT_LANG"] = screens
+        assert want in ids(*words.split())[:1], (screens, words, want, ids(*words.split()))
+    back = find(typed="1\n2\n1\n2\n0\n")                # numbers only: things I can do, My computer, the first one, read it
+    from fieldkit.desk import findlist      # hog is answered by Fieldkit itself: its page gives no command to type
+    reads = findlist.languages()[code]["say"]["reads"]
+    assert reads in back and "fieldkit hog" not in back and "What do you want to do?" not in back, back
+os.environ["FIELDKIT_LANG"] = "en"
+assert "computer" in finder.complete(["comp"]), finder.complete(["comp"])
+# The other searches give the same first answer. `agent discover` offers only what runs on this system.
+hot = "power-investigate" if sys.platform == "darwin" else "thermal-monitor"
+for command, want in ((["tools", "find", "fna"], "thermal-monitor"), (["agent", "discover", "fna"], hot),
+                      (["skills", "find", "what", "was", "done", "and", "what", "is", "left"], "fieldkit-sitrep")):
+    r = subprocess.run([sys.executable, "-m", "fieldkit", *command], capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert want in r.stdout, (command, r.stdout, r.stderr)
+# Copied somewhere else, without Python, PATH or a home folder: the program and its list are enough.
+with tempfile.TemporaryDirectory(prefix="căutare ") as folder:
+    alone = Path(folder) / finder.EXE
+    shutil.copy2(ROOT / "rust" / "fieldkit-find" / "target" / "release" / finder.EXE, alone)
+    findlist.fresh(alone.with_name("fieldkit-find.tsv"))
+    bare = {k: v for k, v in os.environ.items() if k.upper() == "SYSTEMROOT"}
+    r = subprocess.run([alone], input="ordinateur lent\n1\n1\n0\n", capture_output=True, text=True, encoding="utf-8", cwd=folder,
+                       env={**bare, "LANG": "fr_FR.UTF-8"}, timeout=60)
+    assert r.returncode == 0 and "fieldkit cards show hog" in r.stdout and "What do you want" not in r.stdout, (r.stdout, r.stderr)
+if os.environ.get("CI"):                                # never on somebody's own desktop
+    made = find("--shortcut")
+    assert "Find with Fieldkit" in made and "nothing to do" in find("--shortcut", "--check"), made
+    if sys.platform == "darwin":                        # what Finder does with a double-click
+        opened = subprocess.run([Path.home() / "Desktop" / "Find with Fieldkit.command"], input="0\n", capture_output=True,
+                                text=True, encoding="utf-8", timeout=120)
+        assert "What do you want to do?" in opened.stdout, (opened.stdout, opened.stderr)
+    find("--shortcut", "--remove")
+print("E2E fieldkit-find: PASS")
+# And as a person gets it: the downloaded zip, the installer, no Rust (find_new_computer.py).
+subprocess.run([sys.executable, str(Path(__file__).with_name("find_new_computer.py"))], check=True)

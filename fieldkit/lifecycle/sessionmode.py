@@ -9,6 +9,14 @@ The owner's five modes, word for word from the sabotage findings (sabotage-why-t
     5  Multiplayer     (2 to 100 computers via a Zero coordinator)  5a Economy (zero sub-agents per node),
                        5b Time-Sensitive (max 6 per node), 5c Fast (max 1000)
 
+Owner change 2026-12-03: in the Economy modes (1, 4a, 5a) a read/search sub-agent on the cheapest model is allowed
+(Claude Code Explore on Haiku, Antigravity research on flash_lite), at most ECONOMY_SEARCHES per session: reading many
+files on the session's own model costs more. Every other sub-agent is still refused there.
+
+Owner change 2026-12-06 (subslots.py): in a Claude Code session the limit is on sub-agents RUNNING at once (Economy 1,
+Time-Sensitive 2, Fast 4) and the Economy searches of one job cost at most 1 USD; ECONOMY_SEARCHES stays for the products
+whose running sub-agents cannot be read. The caps on starts (6, 1000) stay as they are.
+
 Economy is the default: no mode file means Economy, cap 0, before the model's first turn. The choice is one file per
 session, state/mode/<session>.json, written by `fieldkit route choose --session-mode CODE`. The file carries the caps,
 so the PreToolUse hook (fieldkit/autopilot/toolrouter.py) reads one small JSON and needs no yaml and no lifecycle
@@ -32,14 +40,18 @@ MODES = {
 }
 CAPS = {"economy": 0, "time-sensitive": 6, "fast": 1000}
 DEFAULT = "1"
+#: read/search sub-agents an Economy session may start (owner 2026-12-03)
+ECONOMY_SEARCHES = 3
+#: sub-agent kind -> the word its model must carry to count as the cheap search
+CHEAP_SEARCH = {"explore": "haiku", "research": "flash_lite"}
 QUESTION = "How would you like this session to be run?"
 LABELS = {
-    "1": "Economy: single agent, single model, zero sub-agents",
+    "1": "Economy: single agent, single model; only read/search sub-agents on the cheapest model",
     "2": "Time-Sensitive: max 6 total (3 agents and 3 sub-agents)",
     "3": "Fast: max 1000 agents, sub-agents and swarms",
     "4": "Single Player (local active device only): 4a Economy, 4b Time-Sensitive (max 6 total), 4c Fast (max 1000)",
     "5": "Multiplayer (2 to 100 computers via a Zero coordinator): 5a Economy (single agent, single model per node, "
-         "zero sub-agents), 5b Time-Sensitive (max 6 total per node), 5c Fast (max 1000)",
+         "only cheap read/search sub-agents), 5b Time-Sensitive (max 6 total per node), 5c Fast (max 1000)",
 }
 SAFE = re.compile(r"[^A-Za-z0-9._-]")
 
@@ -100,26 +112,33 @@ def asked(sid):
     return _path(sid).exists()
 
 
-def write(sid, code, caps=None):
+def write(sid, code, caps=None, second_search=False, search_spent=0.0):
+    """second_search: the owner opened the second Economy search slot. search_spent: USD the job's earlier sessions spent
+    on searches; choosing a mode again never lowers it."""
     rec = record(code, caps)
+    before = max(float(search_spent or 0), float(current(sid).get("search_spent") or 0))
+    if before > 0:
+        rec["search_spent"] = round(before, 4)
+    if second_search:
+        rec["second_search"] = True
     p = _path(sid)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(rec), encoding="utf-8")
     return rec
 
 
-def spawned(sid):
+def spawned(sid, suffix=".spawns"):
     try:
-        return int(_path(sid, ".spawns").read_text(encoding="utf-8").strip() or 0)
+        return int(_path(sid, suffix).read_text(encoding="utf-8").strip() or 0)
     except (OSError, ValueError):
         return 0
 
 
-def count_spawn(sid, delta=1):
+def count_spawn(sid, delta=1, suffix=".spawns"):
     try:
-        p = _path(sid, ".spawns")
+        p = _path(sid, suffix)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(str(spawned(sid) + max(1, int(delta))), encoding="utf-8")
+        p.write_text(str(spawned(sid, suffix) + max(1, int(delta))), encoding="utf-8")
     except OSError:
         pass
 
@@ -187,13 +206,33 @@ def spawn_refusal(call):
     sid = session_id(call)
     rec = current(sid)
     cap = int(rec["cap"])
+    economy = rec.get("speed") == "economy"
+    tool = str(call.get("tool_name") or "").strip().lower()
+    cheap = CHEAP_SEARCH.get(kind)
+    from . import subslots
+    live = tool in ("agent", "task") and subslots.known(call)
+    if economy and cheap and cheap in model and live:
+        why = subslots.admit(call, rec, _path(sid, ".running.json"))
+        return why and (f"SESSION MODE {rec['mode']} (economy): {why}. Until then do the work yourself with "
+                        "`python -m fieldkit size find`.")
+    if economy and cheap and cheap in model and tool in ("agent", "task", "invoke_subagent"):
+        used = spawned(sid, ".searches")
+        if used < ECONOMY_SEARCHES:
+            count_spawn(sid, suffix=".searches")
+            return None
+        return (f"SESSION MODE {rec['mode']} (economy): all {ECONOMY_SEARCHES} read/search sub-agents are used. "
+                "Do the work yourself with `python -m fieldkit size find`.")
     already = spawned(sid)
     n = already + want - 1
     if n >= cap:
-        who = "zero sub-agents" if cap == 0 else f"at most {cap} in all"
+        who = (f'only read/search sub-agents (subagent_type "Explore", model "haiku", {ECONOMY_SEARCHES} per session)'
+               if economy else f"at most {cap} in all")
         return (f"SESSION MODE {rec['mode']} ({rec['speed']}): {who}; {already} already spawned. Do the work yourself with "
                 "the harness tools (pfind for text, `fieldkit size find` for files). Only the owner changes the mode: "
                 "`python -m fieldkit route choose --session-mode 2|3|4a|4b|4c|5a|5b|5c` after they say so; never raise it "
                 "yourself.")
+    why = subslots.admit(call, rec, _path(sid, ".running.json")) if live else None
+    if why:
+        return f"SESSION MODE {rec['mode']} ({rec['speed']}): {why}."
     count_spawn(sid, want)
     return None

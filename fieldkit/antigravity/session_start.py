@@ -28,14 +28,18 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
-from . import bridge
+from . import bridge, reads
 
 from fieldkit import proc as fkproc
 
 ALLOWED_MODELS = ("gemini-4-hydrogen", "gemini-4-neon-medium", "gemini-4-carbon-medium")
 DEFAULT_MODEL = "gemini-4-hydrogen"
+ALLOWED_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+DEFAULT_EFFORT = "medium"
+CLI_MODEL_RE = re.compile(r"^(?:gemini|claude|gpt-oss)-[a-z0-9._-]+$")
 MODEL_ALIASES = {
     "hydrogen": "gemini-4-hydrogen",
     "hydrogen-low": "gemini-4-hydrogen",
@@ -140,23 +144,37 @@ def _detect_session_model(
     return ""
 
 
+def resolve_effort(effort: str | None = None) -> str:
+    """Resolve `agy` CLI reasoning effort (low|medium|high|xhigh|max); defaults to medium."""
+    raw = str(effort or "").strip().lower()
+    if not raw:
+        return DEFAULT_EFFORT
+    if raw == "lowest":
+        raw = "low"
+    if raw not in ALLOWED_EFFORTS:
+        raise ValueError(f"unsupported effort {effort!r}; allowed: {', '.join(ALLOWED_EFFORTS)}")
+    return raw
+
+
 def resolve_model(
     model: str | None = None,
     session_id: str | None = None,
     transcript_path: str | None = None,
     env: dict | None = None,
 ) -> str:
-    """Resolve target rotation model.
+    """Resolve target model.
 
-    - Explicit `--model`: resolved via MODEL_ALIASES (Neon only when explicitly passed).
+    - Explicit `--model`: resolved via MODEL_ALIASES (or explicit `agy` CLI model id such as `gemini-4-neon-high`).
     - Otherwise: inherit parent model (`hydrogen` or `carbon`); never auto-select Neon.
     - Fallback when parent model cannot be found: `gemini-4-hydrogen`.
     """
     raw = str(model or "").strip().lower()
     if raw:
-        if raw not in MODEL_ALIASES:
-            raise ValueError(f"unsupported rotation model {model!r}; allowed: {', '.join(ALLOWED_MODELS)}")
-        return MODEL_ALIASES[raw]
+        if raw in MODEL_ALIASES:
+            return MODEL_ALIASES[raw]
+        if CLI_MODEL_RE.fullmatch(raw):
+            return raw
+        raise ValueError(f"unsupported rotation model {model!r}; allowed: {', '.join(ALLOWED_MODELS)}")
     detected = _detect_session_model(session_id, transcript_path, env=env).lower()
     if "hydrogen" in detected:
         return "gemini-4-hydrogen"
@@ -203,11 +221,29 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
         )
     if scope_plan and str(scope_plan) not in body:
         extra.append(f"Original Approved Plan (SHA-256 snapshot): {scope_plan}")
+    from fieldkit.lifecycle import sessionmode as _sm
+    from fieldkit.tokens import rotate
+    try:
+        mode_rec = _sm.record(session_mode)
+    except ValueError:
+        mode_rec = _sm.default_record()
+    if mode_rec.get("speed") == "economy":
+        mode_line = (
+            f"EXECUTION MODE: Session Mode {mode_rec['mode']} (Economy: no general subagents or swarms; "
+            f"up to {_sm.ECONOMY_SEARCHES} read-only research subagents via "
+            'invoke_subagent(TypeName="research", Model="flash_lite") ARE allowed to offload broad file/log reads '
+            "and protect main context)."
+        )
+    else:
+        mode_line = (
+            f"EXECUTION MODE: Session Mode {mode_rec['mode']} ({mode_rec['speed']}, cap = {mode_rec['cap']})."
+        )
     extra.append(
-        f"EXECUTION MODE: Session Mode {session_mode} (Economy, cap = 0: ZERO agents, ZERO subagents, ZERO swarms). "
+        f"{mode_line} "
         "One command per tool call, never use ; or &&. Never discard or reset files. "
         "If a guard blocks a command, use the command it names. "
-        "Use `fieldkit size find` for all searches and bounded reads. At 300k tokens, commit cleanly and call "
+        "Use `fieldkit size find` for all searches and bounded reads. "
+        f"At {round(rotate.cfg_for_source('antigravity')['ctx_rotate'] / 1000)}k tokens, commit cleanly and call "
         "`antigravity_start_session` (or `fieldkit antigravity start-session`) to auto-rotate without asking the user."
     )
     full = body + ("\n\n" + "\n".join(extra) if extra else "")
@@ -253,7 +289,12 @@ def _http_post_json(url: str, body: dict, csrf_token: str, timeout: float = 15.0
     return json.loads(raw) if raw.strip() else {}
 
 
-def _write_successor_mode(new_id: str, session_mode: str, chosen_model: str) -> None:
+def _write_successor_mode(
+    new_id: str,
+    session_mode: str,
+    chosen_model: str,
+    effort: str = DEFAULT_EFFORT,
+) -> None:
     from ..lifecycle import session_choice, sessionmode
 
     sessionmode.write(new_id, session_mode)
@@ -263,7 +304,7 @@ def _write_successor_mode(new_id: str, session_mode: str, chosen_model: str) -> 
         "agent": "antigravity",
         "provider": "google",
         "model": chosen_model,
-        "thinking": "medium",
+        "thinking": effort,
         "inherited": True,
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
@@ -283,6 +324,19 @@ def _mark_rotated(old_id: str, record: dict) -> Path | None:
     return p
 
 
+def _read_rotated_record(path: Path) -> dict | None:
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) and d.get("successor") else None
+    except (OSError, ValueError):
+        return None
+
+
+def _id_prefix_match(a: str, b: str) -> bool:
+    al, bl = a.lower(), b.lower()
+    return min(len(al), len(bl)) >= 8 and (al.startswith(bl) or bl.startswith(al))
+
+
 def is_rotated(conversation_id: str) -> dict | None:
     """Return the rotation record if `conversation_id` has already spawned a verified successor, else None."""
     from ..tokens import rotate
@@ -291,14 +345,66 @@ def is_rotated(conversation_id: str) -> dict | None:
     if not oid or oid == "?":
         return None
     clean = re.sub(r"[^A-Za-z0-9._-]", "_", oid)[:80]
-    p = rotate.state_dir() / "rotated" / f"{clean}.json"
-    if not p.is_file():
+    rdir = rotate.state_dir() / "rotated"
+    exact = _read_rotated_record(rdir / f"{clean}.json")
+    if exact is not None:
+        return exact
+    if len(clean) < 8 or not rdir.is_dir():
         return None
-    try:
-        d = json.loads(p.read_text(encoding="utf-8"))
-        return d if isinstance(d, dict) and d.get("successor") else None
-    except (OSError, ValueError):
-        return None
+    short = _read_rotated_record(rdir / f"{clean[:8]}.json")
+    if short is not None:
+        rec_old = str(short.get("old_session") or "").strip()
+        if not rec_old or _id_prefix_match(clean, rec_old):
+            return short
+    for cand in sorted(rdir.glob("*.json")):
+        if not _id_prefix_match(clean, cand.stem):
+            continue
+        rec = _read_rotated_record(cand)
+        if rec is None:
+            continue
+        rec_old = str(rec.get("old_session") or "").strip()
+        if not rec_old or _id_prefix_match(clean, rec_old):
+            return rec
+    return None
+
+
+def _runs_in_terminal(old_id: str, transcript_path: str | None = None) -> bool:
+    """True when the session to rotate is an `agy` terminal session. `agy` may give its commands a language server
+    address too, and a successor made there would be a conversation in the IDE that nobody in the terminal sees."""
+    if transcript_path:
+        return "antigravity-cli" in str(transcript_path).lower()
+    brains = {p: (bridge.home() / ".gemini" / p / "brain" / old_id).is_dir() for p in ("antigravity", "antigravity-cli")}
+    return bool(old_id) and brains["antigravity-cli"] and not brains["antigravity"]
+
+
+def _resolve_full_old_id(
+    old_id: str,
+    *,
+    transcript_path: str | None = None,
+    row_session: str | None = None,
+    env: dict | None = None,
+) -> str:
+    """Upgrade a missing or short-prefix conversation ID to its full UUID when available."""
+    cur = str(old_id or "").strip()
+    candidates: list[str] = []
+    if env:
+        candidates.append(str(env.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip())
+    if row_session:
+        candidates.append(str(row_session).strip())
+    if transcript_path:
+        tp = Path(transcript_path)
+        if tp.name == "transcript.jsonl" and len(tp.parents) >= 3 and tp.parents[1].name == ".system_generated":
+            candidates.append(tp.parents[2].name)
+        elif tp.suffix == ".db":
+            candidates.append(tp.stem)
+    for cand in candidates:
+        if not cand or cand == "?":
+            continue
+        if not cur:
+            cur = cand
+        elif cand.lower().startswith(cur.lower()) and len(cand) > len(cur):
+            cur = cand
+    return cur
 
 
 def _supports_effort(model: str) -> bool:
@@ -311,8 +417,14 @@ def sanitize_cli_prompt(prompt: str) -> str:
     return str(prompt or "").replace('"', "'")
 
 
-def cli_argv(prompt: str, model: str, project: str | None = None, agy: str | None = None) -> list[str]:
-    """Build exact `agy` CLI argv for visible fresh successor spawn (no --continue)."""
+def cli_argv(
+    prompt: str,
+    model: str,
+    project: str | None = None,
+    agy: str | None = None,
+    effort: str | None = None,
+) -> list[str]:
+    """Build exact `agy` CLI argv for visible fresh session spawn (no --continue)."""
     exe = agy or bridge.find_agy() or "agy"
     argv = [exe]
     if project:
@@ -322,9 +434,11 @@ def cli_argv(prompt: str, model: str, project: str | None = None, agy: str | Non
         "--dangerously-skip-permissions",
         "--model", model,
     ]
-    if _supports_effort(model):
-        argv += ["--effort", "medium"]
-    argv += ["-i", sanitize_cli_prompt(prompt)]
+    chosen_effort = resolve_effort(effort)
+    if _supports_effort(model) or effort is not None:
+        argv += ["--effort", chosen_effort]
+    if str(prompt or "").strip():
+        argv += ["-i", sanitize_cli_prompt(prompt)]
     return argv
 
 
@@ -332,12 +446,14 @@ def _ps_quote(s: str) -> str:
     """Quote a string for PowerShell without literal newlines on the command line."""
     text = str(s).replace("\r\n", "\n").replace("\r", "\n")
     parts = ["'" + part.replace("'", "''") + "'" for part in text.split("\n")]
-    return ' + "`n" + '.join(parts)
+    joined = ' + "`n" + '.join(parts)
+    # comma binds tighter than + in a PowerShell array: parenthesize so a multi-line arg stays ONE element
+    return f"({joined})" if len(parts) > 1 else joined
 
 
 def _window_title(title: str) -> str:
     t = str(title or "Antigravity job").strip()
-    return t if t.lower().startswith("agy:") else f"agy: {t}"
+    return t if t.lower().startswith(("agy:", "claude:")) else f"agy: {t}"
 
 
 def launch_visible_argv(
@@ -464,16 +580,17 @@ def _mark_old_conversation_superseded(
     old_info: dict | None,
     successor_title: str,
     successor_id: str,
-) -> None:
-    """Rename and unpin the rotated predecessor in the IDE sidebar (never deletes or auto-archives)."""
+    fallback_title: str = "",
+) -> dict:
+    """Rename and unpin the rotated predecessor in the IDE sidebar; return old and superseded sidebar titles."""
     if not old_id:
-        return
+        return {}
+    conv_data = (old_info or {}).get("conversation") or (old_info or {})
+    ann = conv_data.get("annotations") or {}
+    st = conv_data.get("state") or {}
+    old_title = str(ann.get("title") or st.get("summary") or fallback_title or old_id[:8]).strip()
+    new_title = _superseded_title(old_title, successor_title, successor_id)
     try:
-        conv_data = (old_info or {}).get("conversation") or (old_info or {})
-        ann = conv_data.get("annotations") or {}
-        st = conv_data.get("state") or {}
-        old_title = str(ann.get("title") or st.get("summary") or old_id[:8]).strip()
-        new_title = _superseded_title(old_title, successor_title, successor_id)
         user_tags = list(ann.get("tags") or [])
         if "superseded" not in user_tags:
             user_tags.append("superseded")
@@ -487,6 +604,7 @@ def _mark_old_conversation_superseded(
         )
     except Exception:  # noqa: BLE001
         pass
+    return {"old_title": old_title, "superseded_title": new_title}
 
 
 def start_session(
@@ -498,9 +616,11 @@ def start_session(
     done: str = "",
     next_: str = "",
     not_verified: str = "-",
+    learned: str = "",
     job_id: str | None = None,
     plan_file: str | None = None,
     model: str | None = None,
+    effort: str | None = None,
     session_mode: str = "1",
     surface: str = "auto",
     project_id: str | None = None,
@@ -516,15 +636,21 @@ def start_session(
     from ..tokens import rotate, session_cost as sc
 
     e = os.environ if env is None else env
-    old_id = str(session_id or e.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip()
+    old_id = _resolve_full_old_id(
+        str(session_id or e.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip(),
+        transcript_path=transcript_path,
+        env=e,
+    )
     numbered = _numbered_title(title, now=now)
     chosen_model = resolve_model(model, session_id=old_id, transcript_path=transcript_path, env=e)
+    chosen_effort = resolve_effort(effort)
 
     # Step B: Handover + Original Plan snapshot + idempotent reserve_launch
     note_path = None
     scope_plan = None
     brief_text = ""
     reserved = False
+    ho_old_title = ""
     if brief_path:
         bp = Path(brief_path)
         if not bp.is_file():
@@ -535,6 +661,8 @@ def start_session(
                 job_id = line.removeprefix("Work ID: ").strip()
             elif line.startswith("Handoff note: ") and not note_path:
                 note_path = line.removeprefix("Handoff note: ").strip()
+            elif line.startswith("Approved plan (governance reference): ") and not scope_plan:
+                scope_plan = line.removeprefix("Approved plan (governance reference): ").split(" (SHA-256")[0].strip()
             elif line.startswith("Before taking action read the complete approved plan at ") and not scope_plan:
                 scope_plan = line.removeprefix("Before taking action read the complete approved plan at ").split(". ")[0].strip()
         if job_id and note_path:
@@ -557,7 +685,7 @@ def start_session(
             try:
                 ho = rotate.handover(
                     target, numbered, next_, done=done, not_verified=not_verified or "-",
-                    now=now, job_id=job_id, plan_file=plan_file,
+                    now=now, job_id=job_id, plan_file=plan_file, cwd=cwd, learned=learned,
                 )
             except FileNotFoundError:
                 ho = None
@@ -566,8 +694,13 @@ def start_session(
             note_path = ho["note"]
             job_id = ho.get("job_id") or job_id
             scope_plan = ho.get("scope_plan") or plan_file
-            if not old_id and ho.get("row"):
-                old_id = ho["row"].get("session") or ""
+            ho_old_title = str((ho.get("row") or {}).get("title") or "").strip()
+            old_id = _resolve_full_old_id(
+                old_id,
+                transcript_path=transcript_path,
+                row_session=(ho.get("row") or {}).get("session"),
+                env=e,
+            )
             if job_id and note_path:
                 if not rotate.reserve_launch(job_id, note_path):
                     return {
@@ -585,7 +718,7 @@ def start_session(
                 f"Working folder: {cwd or os.getcwd()}\n"
                 f"Done: {done}\nNext: {next_}\nNOT verified: {not_verified or '-'}\n"
                 f"SESSION TITLE: {numbered}\n"
-            )
+            ) + reads.brief_section(None, learned)
             if plan_file:
                 scope_plan = plan_file
 
@@ -600,7 +733,7 @@ def start_session(
     if surf not in ("auto", "ide", "cli"):
         raise ValueError(f"surface must be auto, ide, or cli; got {surface!r}")
     if surf == "auto":
-        surf = "ide" if (ls_addr and csrf) else "cli"
+        surf = "ide" if (ls_addr and csrf and not _runs_in_terminal(old_id, transcript_path)) else "cli"
 
     if surf == "ide":
         if not ls_addr or not csrf:
@@ -610,6 +743,7 @@ def start_session(
         post = http_post or _http_post_json
 
         proj = str(project_id or e.get("ANTIGRAVITY_PROJECT_ID") or "").strip()
+        env_id = str(e.get("ANTIGRAVITY_ENVIRONMENT_ID") or "").strip()
         old_info: dict = {}
         if old_id:
             try:
@@ -617,6 +751,8 @@ def start_session(
                 md = (old_info.get("conversation") or old_info).get("metadata") or {}
                 if not proj:
                     proj = str(md.get("projectId") or "").strip()
+                if not env_id:
+                    env_id = str(md.get("environmentId") or "").strip()
             except Exception:  # noqa: BLE001
                 pass
 
@@ -631,6 +767,8 @@ def start_session(
         }
         if proj:
             create_body["projectId"] = proj
+            if env_id:
+                create_body["environmentId"] = env_id
         try:
             created = post(f"{base_url}/CreateConversation", create_body, csrf)
         except Exception:
@@ -644,29 +782,59 @@ def start_session(
                 rotate.release_launch(job_id, note_path)
             raise RuntimeError(f"CreateConversation returned no conversation id: {created}")
 
-        # Pin at top of left sidebar
+        # Pin at top of left sidebar (explicitly unarchived so it is always visible)
         post(
             f"{base_url}/UpdateConversation",
-            {"conversationId": new_id, "annotations": {"title": numbered, "pinned": bool(pin)}},
+            {"conversationId": new_id, "annotations": {"title": numbered, "pinned": bool(pin), "archived": False}},
             csrf,
         )
 
-        # Verify alive
+        # Verify alive and visible in the workspace sidebar list
         check = post(f"{base_url}/GetConversation", {"conversationId": new_id}, csrf)
-        state_obj = (check.get("conversation") or check).get("state") or check.get("state") or {}
+        check_conv = check.get("conversation") or check
+        check_md = check_conv.get("metadata") or {}
+        actual_proj = str(check_md.get("projectId") or proj).strip()
+        actual_env = str(check_md.get("environmentId") or env_id).strip()
+        state_obj = check_conv.get("state") or check.get("state") or {}
         run_state = str(state_obj.get("runState") or "RUN_STATE_RUNNING")
         if run_state not in ("RUN_STATE_RUNNING", "RUN_STATE_IDLE"):
             raise RuntimeError(f"successor conversation {new_id} is not running (runState={run_state})")
 
-        # Mark rotated predecessor clearly as [SUPERSEDED -> ...] and unpin in sidebar
-        _mark_old_conversation_superseded(base_url, csrf, post, old_id, old_info, numbered, new_id)
+        visible_in_sidebar = None
+        try:
+            list_req: dict = {"pageSize": 50, "includeArchived": False}
+            if actual_proj:
+                list_req["projectId"] = actual_proj
+            listed = post(f"{base_url}/ListConversations", list_req, csrf) or {}
+            if isinstance(listed, dict) and "conversations" in listed:
+                visible_in_sidebar = any(
+                    str((c or {}).get("id") or (c or {}).get("conversationId") or "") == new_id
+                    for c in (listed.get("conversations") or [])
+                )
+        except Exception:  # noqa: BLE001
+            visible_in_sidebar = None
 
-        _write_successor_mode(new_id, session_mode, chosen_model)
+        # Mark rotated predecessor clearly as [SUPERSEDED -> ...] and unpin in sidebar
+        sup = _mark_old_conversation_superseded(
+            base_url, csrf, post, old_id, old_info, numbered, new_id, fallback_title=ho_old_title
+        )
+        old_title = str(sup.get("old_title") or ho_old_title or "").strip()
+        superseded_title = str(sup.get("superseded_title") or "").strip()
+        close_label = superseded_title or old_title or (old_id[:8] if old_id else "current tab")
+        close_tab_hint = (
+            f"Close tab: {close_label} ({old_id[:8]})" if old_id else f"Close tab: {close_label}"
+        )
+
+        _write_successor_mode(new_id, session_mode, chosen_model, effort=chosen_effort)
         rot_rec = {
             "old_session": old_id,
+            "old_title": old_title,
+            "superseded_title": superseded_title,
+            "close_tab_hint": close_tab_hint,
             "successor": new_id,
             "pid": None,
             "model": chosen_model,
+            "effort": chosen_effort,
             "title": numbered,
             "where": f"IDE conversation {numbered}",
             "open_hint": f"open Antigravity > Agent panel > conversation {numbered}",
@@ -674,6 +842,9 @@ def start_session(
             "job_id": job_id or "",
             "scope_plan": str(scope_plan or ""),
             "surface": "ide",
+            "project_id": actual_proj,
+            "environment_id": actual_env,
+            "visible_in_sidebar": visible_in_sidebar,
             "pinned": bool(pin),
             "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now or time.time())),
         }
@@ -687,34 +858,49 @@ def start_session(
     bfile = briefs_dir / f"agy-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now or time.time()))}-{slug}.md"
     bfile.write_text(full_prompt, encoding="utf-8")
 
+    from ..tokens import rotate_window
     proj_arg = project_id or cwd or os.getcwd()
-    argv = cli_argv(full_prompt, chosen_model, project=proj_arg)
-    if popen is not None:
-        proc = popen(argv)
-    else:
-        launch_argv, kw = launch_visible_argv(argv, numbered, cwd=proj_arg)
-        proc = fkproc.Popen(launch_argv, **kw)
-    if grace > 0:
-        time.sleep(grace)
-    if proc.poll() not in (None, 0):
-        raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
-
-    new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
+    launch_id = f"fk-launch-{uuid.uuid4().hex}"
+    argv = cli_argv(f"{full_prompt}\n\nLaunch ID: {launch_id}", chosen_model, project=proj_arg, effort=effort)
+    started = time.time()
+    try:
+        proc = _spawn_cli_process(argv, numbered, proj_arg, popen=popen, grace=grace)
+        new_id = rotate_window.wait_for(lambda: rotate_window.agy_session(bridge.home(), launch_id, started))
+        if not new_id:
+            raise RuntimeError(f"the new agy session wrote no record in {rotate_window.CONFIRM_S} s. This session is not "
+                               f"locked: go on here, and close the window \"{_window_title(numbered)}\" if it is open")
+    except Exception:
+        if reserved and job_id and note_path:
+            rotate.release_launch(job_id, note_path)
+        raise
+    sup: dict = {}
     if old_id and ls_addr and csrf:
         try:
             host, port = validate_ls_address(ls_addr)
             base_url = f"http://{host}:{port}/product.v1.ConversationService"
             post = http_post or _http_post_json
             cli_old_info = post(f"{base_url}/GetConversation", {"conversationId": old_id}, csrf) or {}
-            _mark_old_conversation_superseded(base_url, csrf, post, old_id, cli_old_info, numbered, new_id)
+            sup = _mark_old_conversation_superseded(
+                base_url, csrf, post, old_id, cli_old_info, numbered, new_id, fallback_title=ho_old_title
+            )
         except Exception:  # noqa: BLE001
             pass
-    _write_successor_mode(new_id, session_mode, chosen_model)
+    old_title = str(sup.get("old_title") or ho_old_title or "").strip()
+    superseded_title = str(sup.get("superseded_title") or (_superseded_title(old_title, numbered, new_id) if old_title else "")).strip()
+    close_label = superseded_title or old_title or (old_id[:8] if old_id else "current tab")
+    close_tab_hint = (
+        f"Close tab: {close_label} ({old_id[:8]})" if old_id else f"Close tab: {close_label}"
+    )
+    _write_successor_mode(new_id, session_mode, chosen_model, effort=chosen_effort)
     rot_rec = {
         "old_session": old_id,
+        "old_title": old_title,
+        "superseded_title": superseded_title,
+        "close_tab_hint": close_tab_hint,
         "successor": new_id,
         "pid": getattr(proc, "pid", None),
         "model": chosen_model,
+        "effort": chosen_effort,
         "title": numbered,
         "where": f"window {_window_title(numbered)}",
         "note": str(note_path or ""),
@@ -729,39 +915,117 @@ def start_session(
     return {"ok": True, "session_mode": session_mode, "argv": argv, **rot_rec}
 
 
+def _spawn_cli_process(argv: list[str], title: str, cwd: str, *, popen=None, grace: float = START_GRACE):
+    """Launch a visible `agy` CLI process and verify it survives the startup grace window."""
+    if popen is not None:
+        proc = popen(argv)
+    else:
+        launch_argv, kw = launch_visible_argv(argv, title, cwd=cwd)
+        proc = fkproc.Popen(launch_argv, **kw)
+    if grace > 0:
+        time.sleep(grace)
+    if proc.poll() not in (None, 0):
+        raise RuntimeError(f"agy CLI exited immediately with code {proc.returncode}")
+    return proc
+
+
 def open_side_sessions(
     titles: list[str],
     *,
     prompt: str = "",
     exact_title: bool = False,
     model: str | None = None,
+    effort: str | None = None,
     session_mode: str = "1",
+    surface: str = "auto",
     project_id: str | None = None,
+    cwd: str | None = None,
     pin: bool = True,
     replace_ids: list[str] | None = None,
     delete_old: bool = False,
+    goal: bool = True,
     tags: list[str] | None = None,
     env: dict | None = None,
     http_post=None,
+    popen=None,
+    grace: float = START_GRACE,
     now: float | None = None,
 ) -> dict:
-    """Open one or more fresh, visible Antigravity IDE sidebar sessions without rotating the caller.
+    """Open one or more fresh, visible Antigravity IDE or `agy` CLI sessions without rotating or replacing the caller.
 
-    Optionally retires inactive/full-context sessions via `--replace` (archives and unpins by default,
+    Optionally retires inactive/full-context IDE sessions via `--replace` (archives and unpins by default,
     or deletes via `DeleteConversation` when `delete_old=True`), replacing them with fresh 0-context sessions.
     """
     e = os.environ if env is None else env
     ls_addr = str(e.get("ANTIGRAVITY_LS_ADDRESS") or "").strip()
     csrf = str(e.get("ANTIGRAVITY_CSRF_TOKEN") or "").strip()
+    surf = str(surface or "auto").strip().lower()
+    if surf not in ("auto", "ide", "cli"):
+        raise ValueError(f"surface must be auto, ide, or cli; got {surface!r}")
+    if surf == "auto":
+        surf = "ide" if (ls_addr and csrf) else "cli"
+
+    clean_titles = [str(t or "").strip() for t in (titles or []) if str(t or "").strip()]
+    if not clean_titles:
+        raise ValueError("open_side_sessions requires at least one non-empty --title")
+
+    chosen_model = resolve_model(model, env=e)
+    chosen_effort = resolve_effort(effort)
+    prompt_text = str(prompt or "").strip()
+
+    if surf == "cli":
+        if replace_ids:
+            raise ValueError("--replace is only supported on IDE surface")
+        final_prompt = ""
+        if prompt_text:
+            final_prompt = _build_goal_prompt(prompt_text, session_mode=session_mode) if goal else prompt_text
+        proj_arg = project_id or cwd or os.getcwd()
+        opened: list[dict] = []
+        briefs_dir = None
+        if final_prompt:
+            from ..tokens import rotate
+            briefs_dir = rotate.state_dir() / "briefs"
+            briefs_dir.mkdir(parents=True, exist_ok=True)
+        for raw_title in clean_titles:
+            final_title = raw_title if exact_title else _numbered_title(raw_title, now=now)
+            if briefs_dir is not None:
+                slug = re.sub(r"[^A-Za-z0-9._-]+", "-", final_title).strip("-._")[:40] or "side"
+                bfile = briefs_dir / f"agy-side-{time.strftime('%Y%m%d-%H%M%S', time.localtime(now or time.time()))}-{slug}.md"
+                bfile.write_text(final_prompt, encoding="utf-8")
+            argv = cli_argv(final_prompt, chosen_model, project=proj_arg, effort=effort)
+            proc = _spawn_cli_process(argv, final_title, proj_arg, popen=popen, grace=grace)
+            new_id = f"agy-cli-{getattr(proc, 'pid', int(time.time()))}"
+            _write_successor_mode(new_id, session_mode, chosen_model, effort=chosen_effort)
+            opened.append(
+                {
+                    "id": new_id,
+                    "pid": getattr(proc, "pid", None),
+                    "title": final_title,
+                    "model": chosen_model,
+                    "effort": chosen_effort,
+                    "pinned": False,
+                    "idle": not bool(final_prompt),
+                    "cwd": proj_arg,
+                    "where": f"window {_window_title(final_title)}",
+                    "argv": argv,
+                }
+            )
+        return {
+            "ok": True,
+            "surface": "cli",
+            "mode": "side",
+            "model": chosen_model,
+            "effort": chosen_effort,
+            "session_mode": session_mode,
+            "sessions": opened,
+            "retired": [],
+        }
+
     if not ls_addr or not csrf:
         raise ValueError("IDE side sessions require ANTIGRAVITY_LS_ADDRESS and ANTIGRAVITY_CSRF_TOKEN")
     host, port = validate_ls_address(ls_addr)
     base_url = f"http://{host}:{port}/product.v1.ConversationService"
     post = http_post or _http_post_json
-
-    clean_titles = [str(t or "").strip() for t in (titles or []) if str(t or "").strip()]
-    if not clean_titles:
-        raise ValueError("open_side_sessions requires at least one non-empty --title")
 
     caller_id = str(e.get("ANTIGRAVITY_CONVERSATION_ID") or "").strip()
     clean_replace = [str(r or "").strip() for r in (replace_ids or []) if str(r or "").strip()]
@@ -769,20 +1033,25 @@ def open_side_sessions(
         if caller_id and rid == caller_id:
             raise ValueError(f"refusing to replace the active caller conversation {rid!r}")
 
-    chosen_model = resolve_model(model, env=e)
     proj = str(project_id or e.get("ANTIGRAVITY_PROJECT_ID") or "").strip()
+    env_id = str(e.get("ANTIGRAVITY_ENVIRONMENT_ID") or "").strip()
     probe_id = clean_replace[0] if clean_replace else caller_id
-    if not proj and probe_id:
+    if (not proj or not env_id) and probe_id:
         try:
             info = post(f"{base_url}/GetConversation", {"conversationId": probe_id}, csrf)
             md = (info.get("conversation") or info).get("metadata") or {}
-            proj = str(md.get("projectId") or "").strip()
+            if not proj:
+                proj = str(md.get("projectId") or "").strip()
+            if not env_id:
+                env_id = str(md.get("environmentId") or "").strip()
         except Exception:  # noqa: BLE001
             pass
 
     session_tags = list(tags) if tags else ["fieldkit-side", "economy"]
-    prompt_text = str(prompt or "").strip()
-    opened: list[dict] = []
+    ide_prompt = ""
+    if prompt_text:
+        ide_prompt = _build_goal_prompt(prompt_text, session_mode=session_mode) if goal else prompt_text
+    opened = []
     for raw_title in clean_titles:
         final_title = raw_title if exact_title else _numbered_title(raw_title, now=now)
         create_body: dict = {
@@ -792,8 +1061,10 @@ def open_side_sessions(
         }
         if proj:
             create_body["projectId"] = proj
-        if prompt_text:
-            create_body["prompt"] = [{"text": prompt_text}]
+            if env_id:
+                create_body["environmentId"] = env_id
+        if ide_prompt:
+            create_body["prompt"] = [{"text": ide_prompt}]
         created = post(f"{base_url}/CreateConversation", create_body, csrf)
         conv_obj = created.get("conversation") or created
         new_id = str(conv_obj.get("id") or conv_obj.get("conversationId") or "").strip()
@@ -801,17 +1072,18 @@ def open_side_sessions(
             raise RuntimeError(f"CreateConversation returned no conversation id: {created}")
         post(
             f"{base_url}/UpdateConversation",
-            {"conversationId": new_id, "annotations": {"title": final_title, "pinned": bool(pin)}},
+            {"conversationId": new_id, "annotations": {"title": final_title, "pinned": bool(pin), "archived": False}},
             csrf,
         )
-        _write_successor_mode(new_id, session_mode, chosen_model)
+        _write_successor_mode(new_id, session_mode, chosen_model, effort=chosen_effort)
         opened.append(
             {
                 "id": new_id,
                 "title": final_title,
                 "model": chosen_model,
+                "effort": chosen_effort,
                 "pinned": bool(pin),
-                "idle": not bool(prompt_text),
+                "idle": not bool(ide_prompt),
                 "project_id": proj,
             }
         )
@@ -834,6 +1106,7 @@ def open_side_sessions(
         "surface": "ide",
         "mode": "side",
         "model": chosen_model,
+        "effort": chosen_effort,
         "session_mode": session_mode,
         "sessions": opened,
         "retired": retired,
@@ -865,9 +1138,11 @@ def main(argv=None) -> int:
     ap.add_argument("--done", default="")
     ap.add_argument("--next", dest="next_", default="")
     ap.add_argument("--not-verified", default="-")
+    ap.add_argument("--learned", default="", help="what the files read taught: file, lines, finding")
     ap.add_argument("--job-id")
     ap.add_argument("--plan-file")
     ap.add_argument("--model")
+    ap.add_argument("--effort", "--thinking", dest="effort", help="agy CLI reasoning effort (low|medium|high|xhigh|max)")
     ap.add_argument("--session-mode", default="1")
     ap.add_argument("--surface", default="auto", choices=("auto", "ide", "cli"))
     ap.add_argument("--project-id")
@@ -876,14 +1151,24 @@ def main(argv=None) -> int:
     ap.add_argument("--json", action="store_true", dest="as_json")
     a = ap.parse_args(argv)
     try:
-        if a.side:
+        use_side = bool(a.side or (a.prompt and not a.done and not a.next_ and not a.brief_path))
+        if use_side:
+            side_prompt = a.prompt
+            if not side_prompt and a.brief_path:
+                bp = Path(a.brief_path)
+                if not bp.is_file():
+                    raise FileNotFoundError(f"brief file not found: {a.brief_path}")
+                side_prompt = bp.read_text(encoding="utf-8")
             res = open_side_sessions(
                 a.title,
-                prompt=a.prompt,
+                prompt=side_prompt,
                 exact_title=a.exact_title,
                 model=a.model,
+                effort=a.effort,
                 session_mode=a.session_mode,
+                surface=a.surface,
                 project_id=a.project_id,
+                cwd=a.cwd,
                 pin=not a.no_pin,
                 replace_ids=a.replace_ids,
                 delete_old=a.delete_old,
@@ -897,9 +1182,11 @@ def main(argv=None) -> int:
                 done=a.done,
                 next_=a.next_,
                 not_verified=a.not_verified,
+                learned=a.learned,
                 job_id=a.job_id,
                 plan_file=a.plan_file,
                 model=a.model,
+                effort=a.effort,
                 session_mode=a.session_mode,
                 surface=a.surface,
                 project_id=a.project_id,
@@ -915,11 +1202,13 @@ def main(argv=None) -> int:
     if a.as_json:
         print(json.dumps(res, ensure_ascii=False))
     elif res.get("mode") == "side":
+        surf = res.get("surface", "ide")
         for s in res.get("sessions") or []:
             state_lbl = "idle" if s.get("idle") else "running"
             print(
-                f"ANTIGRAVITY SIDE SESSION OPENED (ide): id={s['id']} "
-                f"model={s['model']} pinned={s['pinned']} state={state_lbl} title={s['title']}"
+                f"ANTIGRAVITY SIDE SESSION OPENED ({surf}): id={s['id']} "
+                f"model={s['model']} effort={s.get('effort', '-')} "
+                f"pinned={s['pinned']} state={state_lbl} title={s['title']}"
             )
         for r in res.get("retired") or []:
             print(f"RETIRED OLD SESSION: id={r['id']} action={r['action']}")
@@ -937,6 +1226,8 @@ def main(argv=None) -> int:
         if res.get("surface") == "ide":
             print(f"IDE conversation id: {res.get('successor')}")
             print(f"open Antigravity > Agent panel > conversation {res.get('title')}")
+        if res.get("close_tab_hint"):
+            print(res["close_tab_hint"])
         if res.get("note"):
             print(f"NOTE: {res['note']}")
         print("NEXT: stop this rotated session immediately; the successor is running.")
