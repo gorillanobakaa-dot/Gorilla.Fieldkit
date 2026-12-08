@@ -213,7 +213,7 @@ def test_opencode_cached_meter_keeps_the_totals_until_the_row_changes(tmp_path):
     con.commit()
     con.close()
     r = rotate.judged(rotate.measure(a, a.sessions()[0]), CFG)
-    assert (r["calls"], r["context_last"], r["level"]) == (5, 360_000, "ROTATE")
+    assert (r["calls"], r["context_last"], r["level"]) == (5, 360_000, "WARN")     # summarized in its own window, never ROTATE (A4.2)
 
 
 def test_opencode_child_session_is_billed_to_its_parent_and_not_listed(tmp_path):
