@@ -84,3 +84,6 @@
 - file: fieldkit/tokens/session_cost.py
   swap: ["    return root\n", "    return old\n"]
   why: "the folder in use, not the one before the move"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    if surface(facts)[\"how\"] == \"in-place\" and level != \"OK\":", "    if False:"]
+  why: "Gorilla OpenCode is never told to rotate"

@@ -223,10 +223,71 @@ def test_hook_knows_an_event_turn_from_the_owners_words(tmp_path):
     assert rotate.owner_turn({"prompt": "please rotate"}) and not rotate.owner_turn({})
 
 
-def test_cli_session_is_told_to_start_claude_not_archive(tmp_path):
+def test_cli_session_is_told_to_open_a_window_not_archive(tmp_path):
     p = write(tmp_path / "projects" / "proj" / "cli.jsonl", [line(mid="a", read=400_000, entrypoint="cli")])
     text = rotate.hook_line(call(p, "UserPromptSubmit"), "UserPromptSubmit")
     assert "fresh `claude` in C:/work/repo" in text and "archive_session" not in text
+    assert "rotate successor" in text and "terminal window" in text
+
+
+def test_a_terminal_session_is_locked_only_after_its_successor_is_confirmed(tmp_path, monkeypatch):
+    from fieldkit.tokens import budget as token_budget, rotate_window
+    p = write(tmp_path / "projects" / "proj" / "term-0001.jsonl", [line(mid="a", read=400_000, entrypoint="cli")])
+    desk = monster(tmp_path, name="desk-0001")
+    work = dict(tool_name="Bash", tool_input={"command": "make"})
+    for f in (p, desk):
+        rotate.hook_line(call(f, "UserPromptSubmit"), "UserPromptSubmit")
+    assert rotate.stop_refusal({**work, "transcript_path": str(desk)}).startswith("SESSION ROTATION STOP")   # unchanged
+    assert rotate.stop_refusal({**work, "transcript_path": str(p)}) is None
+    monkeypatch.setattr(sc, "adapters_for", lambda source: [sc.ClaudeCode(tmp_path / "projects")])
+    for k in ("ANTIGRAVITY_CONVERSATION_ID", "CODEX_THREAD_ID", "CODEX_SESSION_ID"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "term-0001")
+    monkeypatch.setenv("CLAUDECODE", "1")
+    brief = tmp_path / "brief.md"
+    brief.write_text("the brief", encoding="utf-8")
+    seen = {}
+
+    class Proc:
+        def poll(self):
+            return 0
+
+    def start(writes):
+        def popen(argv, **kw):
+            seen.update(argv=argv, env=kw["env"])
+            if writes:
+                sid = argv[argv.index("--session-id") + 1]
+                write(tmp_path / "projects" / "proj" / f"{sid}.jsonl", [line("user")])
+            return Proc()
+        return lambda row, b, title: rotate_window.start_claude(
+            row, b, title, popen=popen, projects=tmp_path / "projects", timeout=0,
+            launch=lambda argv, title, cwd=None: (["term", title, *argv], {"cwd": cwd}))
+    r = token_budget.start_successor(str(brief), "job", "user", window=start(False))
+    assert r["step"] == "window-failed" and "no record" in r["line"]
+    assert rotate.stop_refusal({**work, "transcript_path": str(p)}) is None                    # the old one goes on
+    r = token_budget.start_successor(str(brief), "job", "user", window=start(True))
+    assert r["step"] == "window" and "window claude: job" in r["line"]
+    assert seen["argv"][:2] == ["term", "claude: job"] and str(brief.resolve()) in seen["argv"][-1]
+    assert not {"CLAUDECODE", "CLAUDE_CODE_SESSION_ID"} & set(seen["env"])
+    assert "window claude: job" in rotate.stop_refusal({**work, "transcript_path": str(p)})
+
+
+def test_a_claude_window_opens_on_every_system_or_says_so(tmp_path, monkeypatch):
+    from fieldkit.antigravity import session_start
+    from fieldkit.tokens import rotate_window
+    for k in ("SSH_CONNECTION", "SSH_TTY", "TMUX"):
+        monkeypatch.delenv(k, raising=False)
+    argv = ["claude", "--session-id", "x", "go on"]
+    win, _ = session_start.launch_visible_argv(argv, "claude: job", platform_name="win32", which=lambda n: "C:/ps/" + n)
+    assert "'claude: job'" in win[-1] and "agy:" not in win[-1]
+    lin, _ = session_start.launch_visible_argv(argv, "claude: job", platform_name="linux",
+                                               which=lambda n: "/usr/bin/" + n if n == "gnome-terminal" else None)
+    assert lin == ["/usr/bin/gnome-terminal", "--title", "claude: job", "--", *argv]
+    mac, _ = session_start.launch_visible_argv(argv, "claude: job", platform_name="darwin", which=lambda n: None)
+    assert 'custom title of w to "claude: job"' in mac[-1]
+    with pytest.raises(RuntimeError, match="no terminal program"):
+        rotate_window.start_claude({"session": "s"}, tmp_path / "b.md", "job", popen=lambda *a, **k: pytest.fail("started"),
+                                   launch=lambda argv, title, cwd=None: (argv, {}))
 
 
 # ---------------------------------------------------------------- handover

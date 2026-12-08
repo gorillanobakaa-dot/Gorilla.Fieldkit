@@ -163,3 +163,9 @@
 - file: fieldkit/tokens/rotate.py
   swap: ["            rotate_stop.repair_mark(p.stem, r[\"level\"])", "            pass"]
   why: "rotate check --session repairs a damaged mark"
+- file: fieldkit/tokens/rotate_stop.py
+  swap: ["        if m.get(\"how\") == \"window\": ", "        if False: "]
+  why: "a terminal session is not blocked before its successor is confirmed"
+- file: fieldkit/tokens/rotate_window.py
+  swap: ["    if wait_for(first_record, timeout) is None:", "    if False:"]
+  why: "the lock comes after the successor's first record"
