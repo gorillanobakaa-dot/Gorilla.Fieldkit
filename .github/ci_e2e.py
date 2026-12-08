@@ -13,6 +13,7 @@ TRIGGERS = {
         "fieldkit/office/convert.py", "tests/test_office_convert.py", "tests/fixtures/office-convert.csv",
         "fieldkit/leakgate/**", "fieldkit/integration/**", "fieldkit/capture/**", "fieldkit/zero/**",
         "fieldkit/lifecycle/pool*", "fieldkit/lifecycle/choice*", "fieldkit/core/prepare*", "fieldkit/once.py",
+        "fieldkit/web/**", "tests/test_web_fetch.py",
     ),
     "e2e_l15": (
         "fieldkit/tidy/**", "rust/gorilla-tidy/**", "fieldkit/emerge/recipes/gorilla-tidy.yaml",

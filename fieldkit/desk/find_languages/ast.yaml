@@ -105,6 +105,10 @@ goals:
   - guetar n'internet
   web-fetch:
   - lleer una páxina web
+  web-more:
+  - lleer el restu d'una páxina web
+  web-download:
+  - descargar un ficheru d'internet
   web-browsers:
   - qué restoladores tengo
   image-ocr:

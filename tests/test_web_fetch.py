@@ -586,3 +586,133 @@ def test_search_asks_gorilla_web_first_and_goes_on_when_it_has_nothing():
     got = search.search("guide", program="no-such-program", http=lambda url, timeout: "<html></html>",
                         browse=lambda url, timeout: {"html": "<html></html>"})
     assert got["results"] == [] and got["tried"][0].startswith("gorilla-web:")
+
+
+def test_gorilla_fetch_more_download_and_errors(tmp_path):
+    from fieldkit.web import gorilla
+
+    class Said:
+        def __init__(self, stdout):
+            self.stdout = stdout
+
+    doc_json = json.dumps({
+        "status": "PARTIAL",
+        "url": "https://example.org/doc",
+        "title": "Docs",
+        "retrieved_at": "2026-12-08T00:00:00Z",
+        "notes": ["1 link left out"],
+        "tokens_estimate": 120,
+        "tokenizer": "estimate-v1",
+        "blocks": [{"kind": "text", "text": "Intro"}, {"kind": "code", "text": "let x = 1;", "lang": "rust"}],
+        "next": "0123456789abcdef:2.0",
+    }) + "\n"
+    seen_cmds = []
+
+    def run_ok(cmd, **kw):
+        seen_cmds.append(cmd)
+        return Said(doc_json)
+
+    got = gorilla.fetch("https://example.org/doc", max_tokens=500, js="on", links=True, program="gw", run=run_ok)
+    assert got["via"] == "gorilla-web" and got["status"] == "PARTIAL" and got["next"] == "0123456789abcdef:2.0"
+    assert "```rust\nlet x = 1;\n```" in got["text"]
+    assert "--js" in seen_cmds[0] and "on" in seen_cmds[0] and "--links" in seen_cmds[0]
+
+    more_got = gorilla.more("0123456789abcdef:2.0", max_tokens=400, program="gw", run=run_ok)
+    assert more_got["blocks"][0]["text"] == "Intro"
+
+    dl_json = json.dumps({
+        "status": "OK",
+        "url": "https://example.org/f.bin",
+        "file": str(tmp_path / "f.bin"),
+        "bytes": 42,
+        "content_type": "application/octet-stream",
+        "sha256": "ab" * 32,
+    }) + "\n"
+    dl_got = gorilla.download("https://example.org/f.bin", tmp_path / "f.bin", program="gw", run=lambda *a, **k: Said(dl_json))
+    assert dl_got["bytes"] == 42 and dl_got["sha256"] == "ab" * 32
+
+    err_json = json.dumps({"status": "RATE_LIMITED", "detail": "slow down", "retryable": True, "retry_after": 30}) + "\n"
+    with pytest.raises(gorilla.GorillaWebError) as exc:
+        gorilla.fetch("https://example.org/x", program="gw", run=lambda *a, **k: Said(err_json))
+    assert exc.value.status == "RATE_LIMITED" and exc.value.retryable and exc.value.retry_after == 30
+
+
+def test_gorilla_stdio_client_roundtrip(tmp_path):
+    import sys
+    from fieldkit.web import gorilla
+
+    server = tmp_path / "fake_gw.py"
+    server.write_text(
+        "import json, sys\n"
+        "assert sys.argv[1:] == ['agent', '--stdio']\n"
+        "for line in sys.stdin:\n"
+        "    req = json.loads(line)\n"
+        "    op = req['op']\n"
+        "    if op == 'ping':\n"
+        "        resp = {'id': req['id'], 'status': 'OK', 'ops': ['ping', 'fetch', 'more', 'download']}\n"
+        "    elif op == 'fetch':\n"
+        "        resp = {'id': req['id'], 'status': 'PARTIAL', 'url': req['url'], 'title': 'T', "
+        "'retrieved_at': '2026-12-08T00:00:00Z', 'tokens_estimate': 10, 'tokenizer': 'estimate-v1', "
+        "'blocks': [{'kind': 'text', 'text': 'Slice 1'}], 'next': 'aaaa1111bbbb2222:1.0'}\n"
+        "    elif op == 'more':\n"
+        "        resp = {'id': req['id'], 'status': 'OK', 'url': 'https://e.org', 'title': 'T', "
+        "'retrieved_at': '2026-12-08T00:00:00Z', 'tokens_estimate': 10, 'tokenizer': 'estimate-v1', "
+        "'blocks': [{'kind': 'text', 'text': 'Slice 2'}], 'next': None}\n"
+        "    else:\n"
+        "        resp = {'id': req['id'], 'status': 'INVALID_REQUEST', 'detail': 'bad', 'retryable': False}\n"
+        "    print(json.dumps(resp), flush=True)\n",
+        encoding="utf-8",
+    )
+
+    def popen(cmd, **kw):
+        assert cmd == ["gw", "agent", "--stdio"]
+        return subprocess.Popen([sys.executable, str(server), *cmd[1:]], **kw)
+
+    with gorilla.StdioClient(program="gw", timeout=5.0, popen=popen) as client:
+        assert client.ping()["status"] == "OK"
+        f = client.fetch("https://e.org")
+        assert f["status"] == "PARTIAL" and f["next"] == "aaaa1111bbbb2222:1.0"
+        m = client.more(f["next"])
+        assert m["status"] == "OK" and m["text"] == "Slice 2"
+
+
+def test_cli_fetch_uses_gorilla_web_fallback_and_obeys_captcha(monkeypatch):
+    from fieldkit.web import gorilla
+
+    calls = []
+    monkeypatch.setattr(gorilla, "fetch", lambda url, **kw: calls.append(url) or {
+        "ok": True, "via": "gorilla-web", "status": "OK", "url": url, "final_url": url,
+        "title": "JS Page", "retrieved_at": "2026-12-08T00:00:00Z", "notes": [],
+        "tokens_estimate": 50, "tokenizer": "estimate-v1", "blocks": [], "text": "x" * 300, "next": None,
+    })
+    r = cli.fetch("https://x/", http=lambda u, t: (GOOD | {"status": 403}, ""),
+                  browse=lambda *a, **k: pytest.fail("browser must not run"), program="gw")
+    assert r["via"] == "gorilla-web" and r["reason"] == "HTTP 403" and calls == ["https://x/"]
+
+    def captcha(*a, **k):
+        raise gorilla.GorillaWebError("CAPTCHA_REQUIRED", "challenge")
+
+    monkeypatch.setattr(gorilla, "fetch", captcha)
+    r2 = cli.fetch("https://x/", http=lambda u, t: (GOOD | {"status": 403}, ""),
+                   browse=lambda *a, **k: pytest.fail("captcha must not fall back to browser"), program="gw")
+    assert not r2["ok"] and r2["status"] == "CAPTCHA_REQUIRED"
+
+
+def test_cli_more_and_download_commands(monkeypatch, capsys):
+    from fieldkit.web import gorilla
+
+    monkeypatch.setattr(gorilla, "more", lambda cursor, max_tokens=2000: {
+        "ok": True, "via": "gorilla-web", "status": "OK", "url": "https://x/", "final_url": "https://x/",
+        "title": "T", "retrieved_at": "2026-12-08T00:00:00Z", "notes": [], "tokens_estimate": 20,
+        "tokenizer": "estimate-v1", "blocks": [], "text": "More text", "next": None,
+    })
+    assert cli.main(["more", "0123456789abcdef:1.0", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["text"] == "More text"
+
+    monkeypatch.setattr(gorilla, "download", lambda url, output, **kw: {
+        "ok": True, "via": "gorilla-web", "status": "OK", "url": url,
+        "file": str(output), "bytes": 12, "content_type": "text/plain", "sha256": "cd" * 32,
+    })
+    assert cli.main(["download", "https://x/a.txt", "--output", "a.txt", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["bytes"] == 12
+

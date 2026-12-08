@@ -90,6 +90,8 @@ goals:
   update-check: ["qué hay que actualizar", "programas antiguos"]
   web-search: ["buscar en internet"]
   web-fetch: ["leer una página web", "guardar el texto de una página"]
+  web-more: ["leer el resto de una página web", "siguiente parte de la página"]
+  web-download: ["descargar un archivo de internet", "guardar un archivo desde una dirección web"]
   web-browsers: ["qué navegadores tengo"]
   image-ocr: ["leer el texto de una imagen", "texto de una captura de pantalla"]
   videokit: ["editar un vídeo del móvil", "cortar un vídeo"]

@@ -105,6 +105,10 @@ goals:
   - tschertgar en l'internet
   web-fetch:
   - leger ina pagina web
+  web-more:
+  - leger il rest d'ina pagina web
+  web-download:
+  - telechargiar ina datoteca da l'internet
   web-browsers:
   - tge navigaturs hai jau
   image-ocr:

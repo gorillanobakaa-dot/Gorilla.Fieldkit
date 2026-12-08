@@ -105,6 +105,10 @@ goals:
   - buscar en internet
   web-fetch:
   - leyer una pachina web
+  web-more:
+  - leyer a resta d'una pachina web
+  web-download:
+  - descargar un fichero d'internet
   web-browsers:
   - qué navegadors tiengo
   image-ocr:

@@ -105,6 +105,10 @@ goals:
   - cirî in internet
   web-fetch:
   - lei une pagjine web
+  web-more:
+  - lei il rest di une pagjine web
+  web-download:
+  - discjamâ un file di internet
   web-browsers:
   - ce navigadôrs che o ai
   image-ocr:

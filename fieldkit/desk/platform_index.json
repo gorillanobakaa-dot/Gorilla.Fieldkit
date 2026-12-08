@@ -4543,6 +4543,16 @@
    "web-doctor"
   ]
  },
+ "web download": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "web-download"
+  ]
+ },
  "web fetch": {
   "platforms": [
    "darwin",
@@ -4552,6 +4562,16 @@
   "why": "",
   "ids": [
    "web-fetch"
+  ]
+ },
+ "web more": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "web-more"
   ]
  },
  "web search": {

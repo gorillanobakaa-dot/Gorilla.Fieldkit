@@ -2693,21 +2693,60 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
 
 - id: web-fetch
-  title: "A web page as text: the HTTP reader first, an installed headless browser (Chromium family dump-dom, Firefox 129+ over WebDriver BiDi, Safari) only when blocked or empty; throwaway profile, vendor channels off, nothing installed"
+  title: "A web page as text: the HTTP reader first, Gorilla.Web (sandboxed QuickJS) or an installed headless browser (Chromium family dump-dom, Firefox 129+ over WebDriver BiDi, Safari) only when blocked or empty; throwaway profile, vendor channels off, nothing installed"
   harness: research
   entry: [python, -m, fieldkit, web, fetch]
   path: ${FIELDKIT}/fieldkit/web/cli.py
   inputs:
     - {name: url, flag: null, type: str, required: true, help: "an http(s) URL"}
-    - {name: browser, flag: --browser, type: str, required: false, help: "auto (default) or part of a browser name: edge, chrome, firefox, gorilla, safari"}
+    - {name: browser, flag: --browser, type: str, required: false, help: "auto (default), gorilla-web, or part of a browser name: edge, chrome, firefox, gorilla, safari"}
     - {name: engine, flag: --engine, type: str, required: false, help: "chromium, gecko or webkit"}
     - {name: timeout, flag: --timeout, type: str, required: false, help: "seconds"}
+    - {name: max_tokens, flag: --max-tokens, type: int, required: false, help: "token limit when using Gorilla.Web (default 2000)"}
+    - {name: js, flag: --js, type: str, required: false, help: "Gorilla.Web JS mode: auto (default), on or off"}
+    - {name: links, flag: --links, type: flag, required: false, help: "number links [n] and append their URLs (Gorilla.Web)"}
   effects: [network, writes-files]
   safety: reversible
   output: third-party
   exits: {1: error, 3: findings}
   answer_lines: 30
   platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
+
+- id: web-more
+  title: "Next slice of a long web page or search saved by Gorilla.Web, using its cursor without re-downloading"
+  harness: research
+  entry: [python, -m, fieldkit, web, more]
+  path: ${FIELDKIT}/fieldkit/web/gorilla.py
+  inputs:
+    - {name: cursor, flag: null, type: str, required: true, help: "cursor from a PARTIAL fetch or search response (id:block.offset)"}
+    - {name: max_tokens, flag: --max-tokens, type: int, required: false, help: "token limit for this slice (default 2000)"}
+  effects: [reads-files]
+  safety: read-only
+  output: third-party
+  exits: {1: error}
+  answer_lines: 30
+  platforms: [windows, linux]
+  e2e: {windows: e2e-web-windows, linux: e2e-web-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
+
+- id: web-download
+  title: "Download a URL to a new local file through Gorilla.Web (no decompression, never overwrites, prints bytes and SHA-256)"
+  harness: research
+  entry: [python, -m, fieldkit, web, download]
+  path: ${FIELDKIT}/fieldkit/web/gorilla.py
+  inputs:
+    - {name: url, flag: null, type: str, required: true, help: "an http(s) URL"}
+    - {name: output, flag: --output, type: str, required: true, help: "new local destination file path"}
+    - {name: max_bytes, flag: --max-bytes, type: int, required: false, help: "maximum download size in bytes"}
+    - {name: timeout, flag: --timeout, type: str, required: false, help: "seconds (default 600)"}
+  effects: [network, writes-files]
+  safety: reversible
+  output: third-party
+  exits: {1: error}
+  answer_lines: 15
+  platforms: [windows, linux]
+  e2e: {windows: e2e-web-windows, linux: e2e-web-linux}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_web_fetch.py"]
 
 - id: web-search
@@ -2718,6 +2757,7 @@ tools:
   inputs:
     - {name: query, flag: null, type: str, required: true, help: "the search words"}
     - {name: engine, flag: --engine, type: str, required: false, help: "brave, ecosia, mojeek or marginalia"}
+    - {name: n, flag: -n, type: int, required: false, help: "number of results (default 10)"}
   effects: [network, writes-files]
   safety: reversible
   output: third-party

@@ -105,6 +105,10 @@ goals:
   - cercar sus internet
   web-fetch:
   - legir una pagina web
+  web-more:
+  - legir la seguida d'una pagina web
+  web-download:
+  - descargar un fichièr sus internet
   web-browsers:
   - quins navigadors ai
   image-ocr:

@@ -105,6 +105,10 @@ goals:
   - circà in internet
   web-fetch:
   - leghje una pagina web
+  web-more:
+  - leghje u seguitu di una pagina web
+  web-download:
+  - scaricà un schedariu da internet
   web-browsers:
   - chì navigatori aghju
   image-ocr:

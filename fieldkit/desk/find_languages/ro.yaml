@@ -92,6 +92,8 @@ goals:
   update-check: ["ce trebuie actualizat", "programe vechi"]
   web-search: ["caut pe internet"]
   web-fetch: ["citesc o pagină web", "salvez textul unei pagini"]
+  web-more: ["citesc continuarea paginii web", "următoarea parte a paginii"]
+  web-download: ["descarc un fișier de pe internet", "salvez un fișier de la o adresă web"]
   web-browsers: ["ce browsere am instalate"]
   image-ocr: ["citesc textul dintr-o poză", "text dintr-o captură de ecran"]
   videokit: ["editez un film", "tai un video de pe telefon"]
@@ -124,6 +126,8 @@ does:
   fieldkit-backup: "Face o copie de siguranță a folderului Fieldkit și verifică dacă e completă. Nu copiază celelalte fișiere ale tale."
   web-search: "Caută pe internet și arată o listă scurtă de pagini."
   web-fetch: "Arată textul unei pagini web, fără restul paginii."
+  web-more: "Arată următoarea parte dintr-o pagină web salvată de Gorilla.Web."
+  web-download: "Descarcă un fișier de la o adresă web și îi arată amprenta SHA-256."
   web-browsers: "Arată browserele de pe acest calculator și versiunile lor."
   image-ocr: "Citește cuvintele dintr-o poză și ți le dă ca text."
   videokit: "Taie și repară filme făcute cu telefonul."
