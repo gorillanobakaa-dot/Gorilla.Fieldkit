@@ -63,6 +63,7 @@ goals:
   win11-app-debloat: [remove preinstalled apps, uninstall bloatware, sterg aplicatiile preinstalate, bloatware junk useless apps preinstalled came with]
   win11-update-deferral: [delay windows updates, postpone the big update, aman actualizarea windows, update upgrade delay later postpone not yet]
   win11-xbox-services: [turn off xbox services, I do not use xbox, opresc serviciile xbox, xbox games gaming disable]
+  agent-sessions: [read what another AI agent did, find an old Claude Code or Codex conversation, export a Kiro or Bob session, citeste conversatia altui agent, session history transcript chat export claude codex antigravity agy kiro bob opencode chatgpt]
   take-ownership: [access denied on a folder, I cannot open a file because of permission, acces refuzat la dosar, permission denied allowed owner locked folder]
   win-kb-find: [how do I fix a Windows error, search the Microsoft documentation, look up a Windows setting or registry key, find the Microsoft article about, cauta in documentatia Microsoft, Microsoft docs learn article PowerShell cmdlet win32 api driver Windows Server]
   win-kb-get: [install the Microsoft documentation index, download the Windows knowledge base, instaleaza baza de cunostinte Microsoft]

@@ -83,5 +83,6 @@ commands:
   hdmi test-quick: {route: none, why: "the HDMI Harness drives this Windows PC's display stack"}
   hdmi tv-info: {route: none, why: "the HDMI Harness reads the TV through Windows"}
   hdmi tv-wifi-report: {route: none, why: "the HDMI Harness reads the TV through Windows"}
+  recyclebin: {route: none, why: "the Windows Recycle Bin viewer reads this PC's $Recycle.Bin folders; Linux has its own trash and no viewer is written here"}
   win11: {route: none, why: "the Windows 11 framework changes Windows itself (registry, services, apps)"}
   recyclebin: {route: none, why: "the Recycle Bin viewer reads the Windows Recycle Bin ($Recycle.Bin and the shell folder)"}

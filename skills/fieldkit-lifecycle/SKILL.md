@@ -166,3 +166,12 @@ Prepare first, execute second (P9): `fieldkit prepare JOB|BRIEF|RECIPE` runs bef
   - `fieldkit antigravity sweep [--archive-done] [--revive ID]`: combine `ListConversations` + `rotate check` for `RUN_STATE_IDLE` sessions at the ROTATE line or stale.
   - `fieldkit antigravity watchdog [--minutes 15]`: detect pinned `RUN_STATE_IDLE` sessions silent past threshold (exit 3 if found) with follow-up commands.
   - `fieldkit antigravity audit [--economy]`, `fieldkit antigravity skills list|park|unpark`, `fieldkit antigravity export`, `fieldkit antigravity check|doors|migrate-workflows`.
+
+## Reading what another agent did (fieldkit agent-sessions)
+
+One reader, one interface, for Claude Code, Codex, Antigravity IDE, agy, Gorilla OpenCode, Kiro, IBM Bob and a
+downloaded ChatGPT export; no agent is the default. `fieldkit agent-sessions agents` says where each keeps its sessions
+and which of those exist here; `find WORDS [--text]`, `list`, `read ID [--depth full]`, `export ID --out F.md`,
+`export-all --into DIR` (Markdown + manifest.json). Read-only: a store is copied (with its -wal) before it is read, so a
+running app is never locked. Secrets are redacted in what it prints. `session-review find/export` and `handoff` keep
+working. Transcripts are personal: never commit one; the test fixtures are synthetic (tests/agent_sessions_fixtures.py).

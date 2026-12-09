@@ -1,0 +1,199 @@
+"""fieldkit agent-sessions: list, find, read and export the sessions of every coding agent with one interface.
+
+    fieldkit agent-sessions agents                         which agents, and which stores exist on this computer
+    fieldkit agent-sessions list [--agent A] [--project P] [--limit N]
+    fieldkit agent-sessions find WORDS [--text]            by id, title or project; --text also searches the messages
+    fieldkit agent-sessions read ID [--agent A] [--depth dialogue|full] [--max-chars N]
+    fieldkit agent-sessions export ID --out FILE.md        a new private Markdown file
+    fieldkit agent-sessions export-all --into DIR [--agent A]   one Markdown file per session and a manifest.json
+
+Every verb takes --json. Read-only: a store is copied before it is read. A store that is absent here lists nothing."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+from pathlib import Path
+
+from .adapters import ADAPTERS
+from .core import Ctx, redact_text, render, safe
+
+AGENTS = tuple(ADAPTERS)
+
+
+def sessions_of(ctx, agents=None, project=""):
+    """Every session of the chosen agents (all by default), newest first. One broken store never hides the others."""
+    found, problems = [], []
+    for name in agents or AGENTS:
+        try:
+            found.extend(ADAPTERS[name].discover(ctx))
+        except Exception as exc:    # a store of an agent this program has never seen: report it, keep going
+            problems.append(f"{name}: {type(exc).__name__}: {exc}")
+    if project:
+        found = [s for s in found if project.casefold() in s.project.casefold()]
+    found.sort(key=lambda s: (s.updated, s.agent, s.sid), reverse=True)
+    return found, problems
+
+
+def messages_of(ctx, session):
+    return list(ADAPTERS[session.agent].messages(ctx, session))
+
+
+def matches(ctx, session, query, text):
+    query = query.casefold()
+    if query in f"{session.sid} {session.title} {session.project}".casefold():
+        return True
+    if text and session.readable:
+        try:
+            return any(query in m.text.casefold() for m in ADAPTERS[session.agent].messages(ctx, session))
+        except (ValueError, OSError):
+            return False
+    return False
+
+
+def pick(ctx, sid, agents):
+    found, _ = sessions_of(ctx, agents)
+    exact = [s for s in found if s.sid == sid]
+    if not exact:
+        exact = [s for s in found if s.sid.startswith(sid)] if len(sid) >= 6 else []
+    if len(exact) != 1:
+        raise ValueError(f"{len(exact)} sessions match {sid!r}; give --agent or a longer id (find lists them)")
+    return exact[0]
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="fieldkit agent-sessions", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--json", action="store_true", help="machine-readable output")
+    subs = parser.add_subparsers(dest="action", required=True)
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--agent", action="append", choices=AGENTS, help="only this agent (repeat for several)")
+    common.add_argument("--home", type=Path, help="look in this home folder instead of this user's")
+    common.add_argument("--chatgpt", type=Path, help="downloaded ChatGPT export ZIP or conversations JSON")
+    common.add_argument("--database", type=Path, help="custom Gorilla OpenCode database")
+    common.add_argument("--dir", action="append", type=Path, default=[], help="folder with exported bob-tasks-*.json")
+    common.add_argument("--json", action="store_true", dest="json_sub", help="machine-readable output")
+    subs.add_parser("agents", parents=[common], help="the agents and where their stores are on this computer")
+    lst = subs.add_parser("list", parents=[common], help="every session, newest first")
+    lst.add_argument("--project", default="", help="workspace contains this text")
+    lst.add_argument("--limit", type=int, default=0)
+    find = subs.add_parser("find", parents=[common], help="sessions by id, title or project")
+    find.add_argument("query")
+    find.add_argument("--text", action="store_true", help="also search message bodies")
+    find.add_argument("--limit", type=int, default=0)
+    read = subs.add_parser("read", parents=[common], help="print one session")
+    read.add_argument("id")
+    read.add_argument("--depth", choices=("dialogue", "full"), default="dialogue")
+    read.add_argument("--max-chars", type=int, default=0, help="stop after this many characters (0: all)")
+    export = subs.add_parser("export", parents=[common], help="write one session to a new Markdown file")
+    export.add_argument("id")
+    export.add_argument("--out", required=True, type=Path)
+    export.add_argument("--depth", choices=("dialogue", "full"), default="dialogue")
+    every = subs.add_parser("export-all", parents=[common], help="one Markdown file per session and a manifest")
+    every.add_argument("--into", required=True, type=Path)
+    every.add_argument("--depth", choices=("dialogue", "full"), default="dialogue")
+    every.add_argument("--project", default="")
+    # The top help lists every subcommand's options, so one --help shows the whole command (the card check reads it).
+    parser.epilog = "".join(sub.format_usage() for sub in subs.choices.values())
+    return parser
+
+
+def publish(path, content):
+    path = Path(path)
+    if path.suffix.lower() != ".md":
+        raise ValueError("output must be a new .md file")
+    with open(path, "xb") as stream:     # refuses to overwrite
+        stream.write(content.encode("utf-8"))
+
+
+def say(args, data, lines):
+    if args.json or getattr(args, "json_sub", False):
+        print(json.dumps(data, ensure_ascii=False))
+    else:
+        for line in lines:
+            print(line)
+
+
+def run(args):
+    ctx = Ctx(chatgpt=args.chatgpt, database=args.database, dirs=list(args.dir))
+    if args.home:
+        ctx.home = Path(args.home)
+        ctx.env = {k: v for k, v in os.environ.items() if k not in ("CODEX_HOME", "CLAUDE_CONFIG_DIR", "APPDATA",
+                                                                    "XDG_CONFIG_HOME", "XDG_DATA_HOME")}
+    agents = args.agent
+    try:
+        if args.action == "agents":
+            rows = []
+            for name in agents or AGENTS:
+                adapter = ADAPTERS[name]
+                stores = [{"label": label, "path": str(path), "present": Path(path).exists()}
+                          for label, path in adapter.stores(ctx)]
+                rows.append({"agent": name, "what": adapter.label, "stores": stores})
+            say(args, rows, [f"{r['agent']:17} {r['what']}\n" + "".join(
+                f"    {'yes' if s['present'] else 'no ':3} {s['label']}: {s['path']}\n" for s in r["stores"]).rstrip()
+                             for r in rows])
+            return 0
+        if args.action in ("list", "find"):
+            found, problems = sessions_of(ctx, agents, getattr(args, "project", ""))
+            if args.action == "find":
+                found = [s for s in found if matches(ctx, s, args.query, args.text)]
+            if args.limit:
+                found = found[:args.limit]
+            say(args, {"sessions": [s.row() for s in found], "problems": problems},
+                [f"{s.agent}\t{s.sid}\t{s.updated[:19]}\t{'readable' if s.readable else 'native only'}\t"
+                 f"{' '.join(redact_text(s.title).split())}" for s in found])
+            for problem in problems:
+                print(f"agent-sessions: {problem}", file=sys.stderr)
+            return 0
+        if args.action in ("read", "export"):
+            session = pick(ctx, args.id, agents)
+            text = render(session, messages_of(ctx, session), args.depth)
+            if args.action == "export":
+                publish(args.out, text)
+                say(args, {"exported": str(args.out), "agent": session.agent, "id": session.sid},
+                    [f"Exported {args.out}"])
+            else:
+                if args.max_chars:
+                    text = text[:args.max_chars]
+                say(args, {"agent": session.agent, "id": session.sid, "text": text}, [text])
+            return 0
+        if args.action == "export-all":
+            found, problems = sessions_of(ctx, agents, args.project)
+            args.into.mkdir(parents=True, exist_ok=True)
+            manifest = []
+            for session in found:
+                row = session.row()
+                try:
+                    text = render(session, messages_of(ctx, session), args.depth)
+                    name = f"{session.agent}__{safe(session.sid, 48)}__{safe(session.title, 40)}.md"
+                    publish(args.into / name, text)
+                    row.update(file=name, sha256=hashlib.sha256(text.encode("utf-8")).hexdigest())
+                except FileExistsError:
+                    row["error"] = "file exists, not overwritten"
+                except (ValueError, OSError) as exc:
+                    row["error"] = str(exc)
+                manifest.append(row)
+            (args.into / "manifest.json").write_text(
+                json.dumps({"sessions": manifest, "problems": problems}, indent=2, ensure_ascii=False), encoding="utf-8")
+            ok = sum(1 for r in manifest if "file" in r)
+            say(args, {"exported": ok, "total": len(manifest), "into": str(args.into)},
+                [f"Exported {ok} of {len(manifest)} sessions to {args.into}"])
+            return 0
+    except (ValueError, OSError, FileExistsError) as exc:
+        print(f"agent-sessions: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        ctx.snap.close()
+    return 2
+
+
+def main(argv=None):
+    if os.name == "nt" and hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    return run(build_parser().parse_args(argv))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

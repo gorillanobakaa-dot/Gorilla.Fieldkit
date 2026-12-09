@@ -301,6 +301,17 @@
    "agent-models"
   ]
  },
+ "agent-sessions": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "agent-sessions"
+  ]
+ },
  "agents": {
   "platforms": [
    "linux",
