@@ -741,6 +741,15 @@ aliases:
   recipes-check: {does: check recipes and report problems, run: recipes check}
   recipes-list: {does: list the recipes entries, run: recipes list}
   recipes-show: {does: show one recipes entry or the current state, run: recipes show}
+  recyclebin: {does: Windows Recycle Bin viewer, run: recyclebin}
+  recyclebin-copy: {does: run copy in recyclebin, run: recyclebin copy}
+  recyclebin-gui: {does: run gui in recyclebin, run: recyclebin gui}
+  recyclebin-install-explorer: {does: 'run install explorer in recyclebin: the right-click entry, current user only', run: recyclebin install-explorer}
+  recyclebin-list: {does: list the recyclebin entries, run: recyclebin list}
+  recyclebin-open: {does: open one recyclebin entry, run: recyclebin open}
+  recyclebin-preview: {does: run preview in recyclebin, run: recyclebin preview}
+  recyclebin-restore: {does: run restore in recyclebin, run: recyclebin restore}
+  recyclebin-uninstall-explorer: {does: run uninstall explorer in recyclebin, run: recyclebin uninstall-explorer}
   refcheck: {does: see fk man refcheck, run: refcheck}
   refcheck-manifest: {does: 'run manifest in refcheck: every named thing must exist', run: refcheck manifest}
   refcheck-markdown: {does: run markdown in refcheck, run: refcheck markdown}
