@@ -93,6 +93,10 @@ Read the code of such a tool instead of running it.
 `fieldkit audit s export ID` exports a session; `fieldkit audit deps plan PATH`, then `deps install PLAN_ID`
 installs missing tools after one typed yes (UAC on Windows, sudo on Linux). `fieldkit audit CMD --help` has examples.
 
+## Installed programs become tools
+
+`fieldkit programs find` lists the command-line programs on this computer (PowerToys, Sysinternals, scoop and winget installs, the rest of PATH) with the harness each belongs to; `fieldkit programs cards --apply` writes their cards to this computer's local/tools.yaml (never the public list). Safety not read from programs.yaml is irreversible.
+
 ## Before any commit, push or release
 
 ```
