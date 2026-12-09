@@ -43,6 +43,11 @@ projects:
     seen: recipe
     path: fieldkit/winkb (in this repository), the pack is built from the public MicrosoftDocs repos
     builds: {lang: python, outputs: [win-kb.sqlite.xz, win-kb.manifest.json, ATTRIBUTION.txt]}
+  lex:
+    recipe: lex
+    seen: recipe
+    path: fieldkit/lex (in this repository), the pack is built from the Acts published by legislation.gov.uk
+    builds: {lang: python, outputs: [lex.sqlite.xz, lex.manifest.json, ATTRIBUTION.txt]}
   fieldkit-find-opencode:
     recipe: fieldkit-find-opencode
     seen: recipe

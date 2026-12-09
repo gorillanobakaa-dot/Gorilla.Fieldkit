@@ -3007,6 +3007,78 @@
     }
    }
   },
+  "lex": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "build": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--out": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "find": {
+     "c": [],
+     "f": {
+      "--act": 1,
+      "--help": 0,
+      "--json": 0,
+      "-h": 0,
+      "-n": 1
+     },
+     "open": false,
+     "v": {}
+    },
+    "get": {
+     "c": [],
+     "f": {
+      "--from-source": 0,
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "silence": {
+     "c": [],
+     "f": {
+      "--asked": 1,
+      "--help": 0,
+      "--json": 0,
+      "--reply": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "sources": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "status": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
+  },
   "lifecycle": {
    "c": [],
    "f": {

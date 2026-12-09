@@ -105,6 +105,18 @@ def build_db(db, folders, src, log=say, pack=True):
     return done, left_out
 
 
+def pack_xz(db, xz):
+    """Compress the index into the release asset. -> its sha256 (shared by the other packs, e.g. fieldkit lex)."""
+    h = hashlib.sha256()
+    with open(db, "rb") as fi, lzma.open(xz, "wb", preset=9 | lzma.PRESET_EXTREME) as fo:
+        for chunk in iter(lambda: fi.read(1 << 20), b""):
+            fo.write(chunk)
+    with open(xz, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def make_pack(src, out, folders, log=say, confirmed=True):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -115,14 +127,8 @@ def make_pack(src, out, folders, log=say, confirmed=True):
     built = index.stamp()
     (out / "ATTRIBUTION.txt").write_text(attribution(src, built), encoding="utf-8")
     xz = out / src["pack"]["asset"]
-    h = hashlib.sha256()
-    with open(db, "rb") as fi, lzma.open(xz, "wb", preset=9 | lzma.PRESET_EXTREME) as fo:
-        for chunk in iter(lambda: fi.read(1 << 20), b""):
-            fo.write(chunk)
-    with open(xz, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    manifest = {"asset": xz.name, "sha256": h.hexdigest(), "bytes": xz.stat().st_size, "unpacked_bytes": db.stat().st_size,
+    digest = pack_xz(db, xz)
+    manifest = {"asset": xz.name, "sha256": digest, "bytes": xz.stat().st_size, "unpacked_bytes": db.stat().st_size,
                 "built": built, "repos": done, "left_out": left_out, "articles": sum(r["articles"] for r in done),
                 "licence": src["attribution"]["licence"], "redistributable": confirmed}
     (out / src["pack"]["manifest"]).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
@@ -146,7 +152,7 @@ def fetch(url, dest):
 
 
 def release_assets(src):
-    """-> (manifest dict, {asset name: url}) of the newest win-kb-* release, or (None, {}) when none is published."""
+    """-> (tag, {asset name: url}) of the newest release with the pack's tag prefix, or (None, {}) when none is published."""
     p = src["pack"]
     req = urllib.request.Request(f"https://api.github.com/repos/{p['repo']}/releases?per_page=30",
                                  headers={"User-Agent": "fieldkit-win-kb", "Accept": "application/vnd.github+json"})
@@ -160,12 +166,12 @@ def release_assets(src):
     return None, {}
 
 
-def install_xz(xz, dest):
+def install_xz(xz, dest, db_name=DB_NAME):
     dest.mkdir(parents=True, exist_ok=True)
-    tmp = dest / (DB_NAME + ".part")
+    tmp = dest / (db_name + ".part")
     with lzma.open(xz, "rb") as fi, open(tmp, "wb") as fo:
         shutil.copyfileobj(fi, fo, 1 << 20)
-    os.replace(tmp, dest / DB_NAME)
+    os.replace(tmp, dest / db_name)
 
 
 def cmd_get(a):

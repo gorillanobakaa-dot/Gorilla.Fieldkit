@@ -35,6 +35,13 @@ domains:
     ids: [peers, orchestrate, linkcheck, catchup, machine, mcp-remote, sync, task]
     harness: [peers]
     paths: [/fieldkit/peers/]
+  lawyer:
+    # owner, 2026-12-09: law as a harness: UK legislation (legislation.gov.uk, Open Government Licence) searched offline
+    # with the address to cite. The owner's own method and case material are personal and live in local/, never here.
+    title: Law (UK legislation searched offline, with the address to cite)
+    ids: [lex, law-, lawyer]
+    harness: [lawyer]
+    paths: [/fieldkit/lex/]
   network:
     title: Network (Wi-Fi, cable, hotspot, TV, peers)
     ids: [wifi, wlan, net-, network, hdmi, gpnh, tb-hdmi, tb-gpnh]

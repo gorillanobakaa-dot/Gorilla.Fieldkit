@@ -284,6 +284,10 @@ groups:
     title: "Microsoft's own Windows documentation searched offline: the index, the pack, the word search with the address to cite"
     sources: ["winkb/*.py"]
 
+  - name: lex
+    title: "UK legislation searched offline: the index built from legislation.gov.uk, the pack, the word search with the address to cite"
+    sources: ["lex/*.py"]
+
   - name: app
     title: "Find and start any program by name on Windows, Linux and macOS: every match, how it was found, started detached and verified"
     sources: ["app/*.py"]

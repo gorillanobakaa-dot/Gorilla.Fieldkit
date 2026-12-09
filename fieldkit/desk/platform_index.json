@@ -2444,6 +2444,36 @@
    "fieldkit-leftovers"
   ]
  },
+ "lex find": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lex-find"
+  ]
+ },
+ "lex get": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lex-get"
+  ]
+ },
+ "lex silence": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lex-silence"
+  ]
+ },
  "lifecycle": {
   "platforms": [
    "linux",

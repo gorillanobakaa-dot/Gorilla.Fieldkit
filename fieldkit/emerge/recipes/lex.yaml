@@ -1,0 +1,42 @@
+# lex: the pack of UK legislation for `fieldkit lex get` (G9.13), built from the Acts published by legislation.gov.uk
+# (Open Government Licence v3.0, checked at build, fail closed) listed in fieldkit/lex/sources.yaml, never from anyone's own
+# folder. Output: lex.sqlite.xz (SQLite FTS5 index), the manifest with its sha256 and ATTRIBUTION.txt. Needs network
+# (legislation.gov.uk, one request a second). Published by the workflow lex-pack.yml as a release asset; this recipe only
+# builds and checks it.
+name: lex
+description: >-
+  The UK legislation pack: fetch each Act of sources.yaml from legislation.gov.uk, refuse unless the site still offers
+  it under the OGL v3.0 and every title matches, index the provisions (FTS5), compress with xz, write the manifest and
+  ATTRIBUTION.txt, then prove it by searching the unpacked pack.
+baseline_minutes: 25
+vars:
+  src: "${FIELDKIT}"
+  py: python
+  out: "${FIELDKIT}/state/lex-pack"
+sources:
+  - {id: src, git: "{src}", track: tree}
+config:
+  files: ["{src}/fieldkit/lex/sources.yaml"]
+toolchain:
+  - ["{py}", --version]
+  - [git, --version]
+preflight: {disk_gb: 6, ram_gb: 2, path: "{src}"}
+docs_only: {source: src}
+stages:
+  - id: pack
+    run: {cmd: ["{py}", -P, -m, fieldkit, lex, build, --out, "{out}"], cwd: "{src}"}
+    timeout: 5400
+    inputs: ["{src}/fieldkit/lex/*.py", "{src}/fieldkit/winkb/*.py", "{src}/fieldkit/lex/sources.yaml"]
+    outputs: ["{out}/lex.sqlite.xz", "{out}/lex.manifest.json", "{out}/ATTRIBUTION.txt"]
+    uses: [config, toolchain, inputs]
+    needs: []
+    bucket: tools
+
+  - id: proof
+    run: {cmd: ["{py}", -P, -m, fieldkit.lex.proof, "{out}"], cwd: "{src}"}
+    timeout: 1800
+    inputs: ["{out}/lex.sqlite.xz", "{out}/lex.manifest.json"]
+    uses: [toolchain, inputs]
+    needs: [pack]
+    fix: false
+    bucket: tests

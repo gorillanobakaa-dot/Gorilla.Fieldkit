@@ -1497,6 +1497,10 @@ command:watchdog run|Starts the internet watcher in this window.|Pornește pazni
 command:watchdog uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
 command:watchdog windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
 command:where|Shows the folder Fieldkit is in.|Arată în ce folder este Fieldkit.
+command:lex|Searches UK legislation offline and gives the legislation.gov.uk address to cite.|Caută offline în legislația Regatului Unit și dă adresa legislation.gov.uk de citat.
+command:lex build|Makes the downloadable pack of the UK legislation index.|Face pachetul descărcabil cu indexul legislației UK.
+command:lex sources|Lists which Acts are included, the licence, and what is left out.|Arată ce legi sunt incluse, licența și ce rămâne afară.
+command:lex status|Says whether the UK legislation index is installed.|Spune dacă indexul legislației UK e instalat.
 command:ff-ftl-repair dedup-brand|Removes a doubled brand word from Firefox text files, after a preview.|Scoate cuvântul de brand dublat din fișierele de text Firefox, după o previzualizare.
 command:ff-ftl-repair gate|Checks that no Firefox text file is broken.|Verifică dacă vreun fișier de text Firefox este stricat.
 command:ff-ftl-repair graft|Copies missing messages into Firefox text files from a clean copy.|Copiază mesajele lipsă în fișierele de text Firefox dintr-o copie curată.
