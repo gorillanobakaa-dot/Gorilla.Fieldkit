@@ -23,3 +23,9 @@ def test_readiness_counts_by_harness():
                                 {"id": "take-ownership", "draft": False, "domain": "windows"}], public=None)
     assert r["domains"] == {"github": 1, "windows": 1}
     assert any(line.startswith("by harness (the job it does): github 1, windows 1") for line in readiness.lines(r))
+
+
+def test_the_cable_and_the_other_computer_have_their_own_harness():
+    for tid in ("peers-link", "peers-link-relay", "orchestrate-offload", "linkcheck", "catchup", "sync", "task"):
+        assert cards.domain({"id": tid}) == "devices", tid
+    assert cards.domain({"id": "wifi-status"}) == "network" and cards.domain({"id": "hdmi-status"}) == "network"
