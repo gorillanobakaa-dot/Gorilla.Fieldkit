@@ -225,16 +225,18 @@ def landing(tid, man, req, link):
     (fieldkit scratch: short root, Defender exclusion, deleted directly with `fieldkit scratch clean link-<tid>
     --claim`); kind link (a hand-over: whoever asked for it may claim it), keep (never stale on its own). The same tid
     is the same job, so a resumed transfer finds its .partial there. Without a usable scratch root: the old place."""
+    from . import link_inbox
+    final = link_inbox.durable_dir(req.get("from_host"))     # G9.16: Documents/Fieldkit-inbox/<peer>/<date>/
     if use_scratch():
         try:
             from .. import scratch
             job = scratch.ensure(f"link-{tid}", kind="link", keep=True, owner_pid=os.getpid(),
                                  purpose=f"link put-stream {str(man.get('name'))[:80]} from {req.get('from_host')}")
-            return job, job / ".partial"
+            return (final or job), job / ".partial"
         except Exception as e:      # no scratch root here, or a folder of that name that is not a job
             link._log(f"stream {tid}: scratch root not used ({e}); landing in {link.home() / 'received'}")
     received = link.home() / "received"
-    return received, received / ".partial" / tid
+    return (final or received), received / ".partial" / tid
 
 
 def _save_done(part, done):
@@ -388,7 +390,11 @@ def _finish(w, req, tid, man, files, rows, bad, resumed, total, received, part, 
         Path(longpath.extended(tree / d)).mkdir(parents=True, exist_ok=True)
     name = link.safe_name(man.get("name"))
     dest = _free(received, name)
-    os.replace(tree / files[0][0] if man["kind"] == "file" else tree, dest)
+    src = tree / files[0][0] if man["kind"] == "file" else tree
+    try:
+        os.replace(src, dest)
+    except OSError:                                    # another volume: scratch root -> Documents
+        shutil.move(str(src), str(dest))
     shutil.rmtree(part, ignore_errors=True)           # this transfer's own scratch: manifest.json, done.json
     nbytes = sum(f[1] for f in files)
     rec = link.home() / "receipts"
@@ -399,6 +405,13 @@ def _finish(w, req, tid, man, files, rows, bad, resumed, total, received, part, 
     (rec / f"{time.strftime('%Y%m%d-%H%M%S')}-{tid}.json").write_text(json.dumps(receipt, indent=0), encoding="utf-8")
     ans = {"ok": True, "saved": [str(dest)], "files": len(files), "bytes": nbytes, "resumed_bytes": resumed,
            "received_bytes": total, "digest": receipt["digest"]}
+    from . import link_inbox
+    if link_inbox.durable_root() is not None and Path(dest).parent.parent.parent == link_inbox.durable_root():
+        link_inbox.manifest_add(Path(dest).parent, {"name": dest.name, "kind": man["kind"], "files": len(files),
+                                                    "bytes": nbytes, "digest": receipt["digest"],
+                                                    "sha256": rows[0][1] if man["kind"] == "file" and rows else "",
+                                                    "from": req.get("from_host"), "receipt": f"receipts/{tid}"})
+        ans["manifest"] = str(Path(dest).parent / "manifest.json")
     if man["kind"] == "file" and len(rows) == 1:
         ans["sha256"] = rows[0][1]
     folders = link.requested_folders(req)
