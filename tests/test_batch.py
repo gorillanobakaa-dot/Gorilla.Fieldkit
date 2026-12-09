@@ -187,6 +187,19 @@ def test_before_pr_ships_one_combined_tree_without_individual_prs(world):
     assert git(bare, "for-each-ref", "--format=%(refname)", "refs/heads/feat/") == ""
 
 
+def test_collect_with_only_reads_no_ci_of_a_pr_not_asked_for(world):
+    """2026-12-09: `ship batch build --only 0` read the CI of every open PR; GitHub rate-limited the e2e jobs."""
+    w, gh = world, world["gh"]
+    w["pr"](2, "feat/b", card="b.txt")
+    w["pr"](3, "feat/c", card="c.txt")
+    asked = []
+    real = gh.required_ok
+    gh.required_ok = lambda head, need: asked.append(head) or real(head, need)
+    assert batch.collect(gh, POL, parked=no_parked, only=[0]) == {"take": [], "left": []}
+    assert asked == []
+    assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked, only=[3])["take"]] == [3] and len(asked) == 1
+
+
 # -- 1. collect: only PRs green at their own head ----------------------------------------------------------------------
 def test_collect_takes_only_green_nondraft_automerge_unparked_oldest_first(world):
     w, gh = world, world["gh"]
