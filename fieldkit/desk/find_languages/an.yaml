@@ -1,6 +1,7 @@
 # `fieldkit find` in Aragonés. Written by a model from knowledge of the language and its neighbours: expect mistakes.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: Aragonés
+english_name: Aragonese
 reviewed: false
 say:
   nothere: "Isto no funciona en iste ordinador. Ye feito ta: {found}. No s'ha encetau cosa."

@@ -156,7 +156,7 @@ def test_every_language_says_everything_and_names_only_what_exists(monkeypatch):
         assert not any(c in p for p in [*doc["say"].values(), *sum(doc["goals"].values(), [])] for c in "|\t"), code
         assert not any(";" in p for p in sum(doc["goals"].values(), [])), code
     rows = {r.split("\t")[0]: r.split("\t") for r in findlist.text(findlist.export()).splitlines()[1:]}
-    assert rows["lang:ro"][2] == "Română" and "back=Înapoi" in rows["lang:ro"][4].split("|")
+    assert rows["lang:ro"][2] == "Romanian (Română)" and "back=Înapoi" in rows["lang:ro"][4].split("|")
     assert "de=mein Computer ist langsam;" in rows["tool:hog"][6]
     with pytest.raises(ValueError, match="no-such-tool"):
         findlist.speak(findlist.export(), {"xx": {"name": "X", "say": {}, "goals": {"no-such-tool": ["x"]}}})
@@ -174,6 +174,36 @@ def test_the_language_is_asked_for_then_chosen_then_the_system_s(monkeypatch, tm
     assert finder.language() == "de"
     monkeypatch.setenv("FIELDKIT_LANG", "ro")
     assert finder.language() == "ro"
+
+
+def test_a_host_default_comes_after_the_choice_and_the_first_line_says_where_from(monkeypatch, tmp_path):
+    monkeypatch.setattr(finder, "home", lambda: tmp_path)
+    monkeypatch.setattr(finder.sys, "platform", "linux")
+    for name in ("FIELDKIT_LANG", "LC_ALL", "LC_MESSAGES"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LANG", "ro_RO.UTF-8")
+    monkeypatch.setenv("FIELDKIT_LANG_DEFAULT", "en")
+    assert finder.language_and_source() == ("en", "the program that opened Find")
+    (tmp_path / "find-language").write_text("ro", encoding="utf-8")
+    code, source = finder.language_and_source()
+    assert code == "ro" and str(tmp_path) in source
+    assert finder.where_from(code, source).startswith("Language: Romanian (Română), from your choice")
+    assert finder.where_from("en_US.UTF-8", "x").startswith("Language: English, from x.")
+
+
+def test_every_language_has_an_english_name_and_the_menu_shows_it_first():
+    for code, doc in findlist.languages().items():
+        assert doc.get("english_name"), f"find_languages/{code}.yaml has no english_name"
+        shown = findlist.shown_name(doc)
+        assert shown == doc["english_name"] if doc["english_name"] == doc["name"] else shown.startswith(doc["english_name"] + " (")
+
+
+def test_every_language_says_every_screen_word():
+    """/find works in every language it offers (owner, 2026-12-09): no screen word falls back to another language."""
+    said = findlist.languages()
+    every = set().union(*(set(doc["say"]) for doc in said.values()))
+    gaps = {code: sorted(every - set(doc["say"])) for code, doc in said.items() if every - set(doc["say"])}
+    assert not gaps, f"screen words missing: {gaps}"
 
 
 def test_a_page_in_another_language_says_what_is_still_english(monkeypatch):

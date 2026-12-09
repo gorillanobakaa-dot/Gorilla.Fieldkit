@@ -1,6 +1,7 @@
 # `fieldkit find` in Asturianu. Written by a model from knowledge of the language and its neighbours: expect mistakes.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: Asturianu
+english_name: Asturian
 reviewed: false
 say:
   nothere: "Esto nun funciona nesti ordenador. Ta fecho pa: {found}. Nun s'anició nada."

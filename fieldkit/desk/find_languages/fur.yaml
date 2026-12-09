@@ -1,6 +1,7 @@
 # `fieldkit find` in Furlan. Written by a model from knowledge of the language and its neighbours: expect mistakes.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: Furlan
+english_name: Friulian
 reviewed: false
 say:
   nothere: "Chest nol funzione su chest ordenadôr. Al è fat par: {found}. Nol è stât inviât nuie."

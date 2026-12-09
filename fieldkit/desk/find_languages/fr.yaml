@@ -1,6 +1,7 @@
 # `fieldkit find` in Français. The first phrase of a goal is what it is called on the screen.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: "Français"
+english_name: French
 reviewed: false
 say:
   nothere: "Ceci ne marche pas sur cet ordinateur. C'est fait pour : {found}. Rien n'a été lancé."

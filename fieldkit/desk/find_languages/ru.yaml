@@ -1,6 +1,7 @@
 # `fieldkit find` in Русский. The first phrase of a goal is what it is called on the screen.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: "Русский"
+english_name: Russian
 reviewed: false
 say:
   nothere: "Это не работает на этом компьютере. Сделано для: {found}. Ничего не запущено."

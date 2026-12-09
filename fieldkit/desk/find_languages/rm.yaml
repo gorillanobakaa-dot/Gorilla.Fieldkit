@@ -1,6 +1,7 @@
 # `fieldkit find` in Rumantsch. Written by a model from knowledge of the language and its neighbours: expect mistakes.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: Rumantsch
+english_name: Romansh
 reviewed: false
 say:
   nothere: "Quai na funcziuna betg sin quest computer. Igl è fatg per: {found}. Nagut n'è vegnì avià."

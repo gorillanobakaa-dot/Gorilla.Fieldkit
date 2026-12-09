@@ -1,6 +1,7 @@
 # `fieldkit find` in Deutsch. The first phrase of a goal is what it is called on the screen.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: "Deutsch"
+english_name: German
 reviewed: false
 say:
   nothere: "Das funktioniert auf diesem Computer nicht. Es ist gemacht für: {found}. Nichts wurde gestartet."

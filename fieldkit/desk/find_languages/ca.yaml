@@ -1,6 +1,7 @@
 # `fieldkit find` in Català. The first phrase of a goal is what it is called on the screen.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: "Català"
+english_name: Catalan
 reviewed: false
 say:
   nothere: "Això no funciona en aquest ordinador. Està fet per a: {found}. No s'ha engegat res."

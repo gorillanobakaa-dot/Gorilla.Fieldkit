@@ -1,6 +1,7 @@
 # `fieldkit find` in Galego. The first phrase of a goal is what it is called on the screen.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: "Galego"
+english_name: Galician
 reviewed: false
 say:
   nothere: "Isto non funciona neste ordenador. Está feito para: {found}. Non se iniciou nada."
