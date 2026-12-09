@@ -79,7 +79,7 @@ goals:
   models-tune: ["fer que un model local arrenqui més de pressa", "millor configuració per a un model local"]
   gorilla-size: ["què ocupa espai al disc", "el disc és ple", "netejar el disc", "carpetes més grosses", "no em queda espai al disc", "no tinc espai", "el disc dur està ple", "ple espai lloc"]
   gorilla-size-dupes: ["trobar fitxers duplicats", "el mateix fitxer dues vegades"]
-  gorilla-size-find: ["cercar un fitxer a l’ordinador", "buscar un fitxer", "cercar text en fitxers", "no trobo un fitxer", "he perdut un fitxer", "on és el meu document", "on he posat el fitxer", "busco trobo perdut foto imatge document fitxer desat", "trobar el fitxer", "on és el fitxer", "on són els meus fitxers"]
+  gorilla-size-find: ["Trobar un fitxer a l'ordinador", "cercar un fitxer a l’ordinador", "buscar un fitxer", "cercar text en fitxers", "no trobo un fitxer", "he perdut un fitxer", "on és el meu document", "on he posat el fitxer", "busco trobo perdut foto imatge document fitxer desat", "trobar el fitxer", "on és el fitxer", "on són els meus fitxers"]
   gorilla-size-recycle: ["esborrar un fitxer", "eliminar un fitxer", "moure fitxers a la paperera"]
   gorilla-size-free: ["quant espai lliure em queda", "espai lliure al disc"]
   office-deliver: ["enviar un document de Word amb seguretat", "revisar un document abans d’enviar-lo"]

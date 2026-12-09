@@ -79,7 +79,7 @@ goals:
   models-tune: ["ein lokales Modell schneller starten", "beste Einstellungen für ein lokales Modell"]
   gorilla-size: ["was belegt Platz auf der Festplatte", "die Festplatte ist voll", "Festplatte aufräumen", "größte Ordner", "Speicherplatz", "kein Platz mehr auf der Festplatte", "kein Speicherplatz", "voll Platz Speicher"]
   gorilla-size-dupes: ["doppelte Dateien finden", "dieselbe Datei zweimal"]
-  gorilla-size-find: ["eine Datei auf dem Computer suchen", "Datei finden", "Text in Dateien suchen", "ich finde eine Datei nicht", "Datei verloren", "wo ist mein Dokument", "wo habe ich die Datei gespeichert", "suche finde verloren Foto Bild Dokument Datei gespeichert", "Datei suchen und finden", "wo ist die Datei", "wo sind meine Dateien"]
+  gorilla-size-find: ["Eine Datei auf dem Computer finden", "eine Datei auf dem Computer suchen", "Datei finden", "Text in Dateien suchen", "ich finde eine Datei nicht", "Datei verloren", "wo ist mein Dokument", "wo habe ich die Datei gespeichert", "suche finde verloren Foto Bild Dokument Datei gespeichert", "Datei suchen und finden", "wo ist die Datei", "wo sind meine Dateien"]
   gorilla-size-recycle: ["eine Datei löschen", "Dateien in den Papierkorb verschieben"]
   gorilla-size-free: ["wie viel freier Platz ist übrig", "freier Speicherplatz"]
   office-deliver: ["ein Word-Dokument sicher verschicken", "ein Dokument vor dem Senden prüfen"]

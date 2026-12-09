@@ -75,6 +75,7 @@ goals:
   capture-clean: ["netâ lis aplicazions di IA: profîl, cronologjie, cache", "scancelâ lis sessions vecjis di Claude Kiro Codex", "profil cronologjie cache sessions claude kiro codex antigravity copilot gemini qwen opencode"]
   gorilla-audit: ["ce che al reste di finî tal progjet", "controlâ la cartele dal progjet", "il gno lavôr isal salvât e publicât"]
   gorilla-size-find:
+  - "Cjatâ un file sul computer"
   - cirî un file
   - "no cjati un file"
   - "o ai pierdût un file"
@@ -201,4 +202,4 @@ does:
   sync: "Al confronte i tiei computers cun GitHub e al dîs cuâl che al è restât indaûr."
   peers-list: "Al mostre lis sessions di IA viertis su chest computer che a puedin ricevi un messaç."
   orchestrate-load: "Al mostre trop che al è impegnât ogni to computer."
-little: a al ce che cun di e fâ fa gno i il in la lis o par un une
+little: a al ce che cun di e fâ fa gno i il in la lis o par un une dula isal
