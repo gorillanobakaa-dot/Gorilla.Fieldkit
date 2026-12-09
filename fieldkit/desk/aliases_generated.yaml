@@ -731,6 +731,9 @@ aliases:
   procs-check: {does: check procs and report problems, run: procs check}
   procs-reap: {does: run reap in procs, run: procs reap}
   profile: {does: Windows, run: profile}
+  programs: {does: installed programs, run: programs}
+  programs-cards: {does: write their cards to local/tools.yaml, run: programs cards}
+  programs-find: {does: find programs entries by words, run: programs find}
   publish: {does: push after the privacy checks and a typed yes, run: publish}
   pycache: {does: Python compiled once on the hot path, run: pycache}
   pycache-audit: {does: audit pycache for problems, run: pycache audit}
