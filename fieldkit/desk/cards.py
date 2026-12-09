@@ -220,6 +220,28 @@ def _entry_for(path, language):
     return None
 
 
+_DOMAINS = None
+
+
+def domains() -> dict:
+    """fieldkit/desk/domains.yaml: the harness of each tool by the job it does (owner, 2026-12-09)."""
+    global _DOMAINS
+    if _DOMAINS is None:
+        _DOMAINS = (yaml.safe_load(Path(__file__).with_name("domains.yaml").read_text(encoding="utf-8")) or {})["domains"]
+    return _DOMAINS
+
+
+def domain(tool: dict) -> str:
+    """The first domain whose rule matches: a prefix of the id, the code harness, or a folder in the path; else "other"."""
+    tid, harness = str(tool.get("id", "")).lower(), tool.get("harness") or ""
+    path = str(tool.get("path") or "").replace("\\", "/")
+    for name, rule in domains().items():
+        if (any(tid.startswith(p) for p in rule.get("ids") or []) or harness in (rule.get("harness") or [])
+                or any(part in path for part in rule.get("paths") or [])):
+            return name
+    return "other"
+
+
 def curated_card(tool):
     """A tools.yaml entry -> card. Fields it lacks are filled from the code, marked as such."""
     card = {"id": tool["id"], "title": tool.get("title", ""), "path": tool.get("path"), "entry": tool.get("entry"),
@@ -235,7 +257,8 @@ def curated_card(tool):
             "answer_lines": int(tool.get("answer_lines") or 15),
             # one sentence put FIRST in the answer, filled from the tool's own "key: value" lines (2026-10-19: Gemma
             # read past "profile: balanced" on line 3 and said the tool needs a choice). None: no headline.
-            "headline": tool.get("headline")}
+            "headline": tool.get("headline"),
+            "domain": domain(tool)}
     if card["safety"] is None:                        # tools.yaml "changes" is the reviewed judgement
         card["safety"] = "read-only" if tool.get("changes") is False else "unknown"
     p = card["path"]

@@ -1,0 +1,62 @@
+# The harness of every tool by the job it does (owner, 2026-12-09): tools that do similar work are put together, and
+# merged where they can be. `cards.domain(card)` takes the first domain whose rule matches the card: `ids` are prefixes of
+# the card's id, `harness` its code harness, `paths` parts of its path (folders of the toolbox or of fieldkit/).
+# A card no rule matches is "other": `fieldkit readiness` counts them, and the count may only go down.
+domains:
+  github:
+    title: GitHub (push, pull requests, CI, releases, branches)
+    ids: [ship, github, gh-, pr-, release-, ci-, merge-, prune, tags]
+    paths: [/fieldkit/github/, /fieldkit/ship/, /fieldkit/tidy/]
+  firefox:
+    title: Firefox (builds, patches, profiles)
+    ids: [firefox, ff-, searchfox, gorilla-web]
+    paths: [/firefox-working-scripts/, /searchfox-tools/, /fieldkit/firefox/, /black-gorilla-theme/]
+  kernel:
+    title: Linux kernel (builds, patches, drivers)
+    ids: [kernel, debian-kernel, tb-debian-kernel]
+    paths: [/debian-kernel/]
+  gorilla-opencode:
+    title: Gorilla OpenCode
+    ids: [opencode, gorilla-opencode, agy-, antigravity]
+    harness: [opencode]
+  windows:
+    # owner, 2026-12-09: anything about Windows goes here: services and maintenance (the ~150 services closed, settings,
+    # removed programs), the Microsoft knowledge base index, take ownership and the trash menu on right-click, the
+    # Recycle Bin viewer, PowerToys and Sysinternals
+    title: Windows (services and maintenance, settings, right-click tools, the knowledge base)
+    ids: [win11, windows-, win-, take-ownership, trashmenu, gorilla-trash, tb-gorilla-trash, wintrace, recycle,
+          powertoys, sysinternals, tb-windows-tweaks]
+    harness: [win11]
+    paths: [/windows-tweaks/]
+  network:
+    title: Network (Wi-Fi, cable, hotspot, TV, peers)
+    ids: [wifi, wlan, net-, network, peers, hdmi, gpnh, tb-hdmi, tb-gpnh]
+    harness: [wifi, net, peers]
+    paths: [/hdmi-harness/, /gpnh-bench/, /fieldkit/network/, /fieldkit/peers/]
+  thermal:
+    title: Heat, fans and power
+    ids: [thermal, fan, tpfan, power-, hog, laptop-]
+    harness: [thermal, laptop, watchdog]
+    paths: [/tpfanctrl2/, /sensors-gorilla/, /speaker-loudness-fix/, /fieldkit/thermal/]
+  files:
+    title: Files, sizes, search and the recycle bin
+    ids: [gorilla-size, size-, tb-gorilla-size, pfind, tb-pfind, office-]
+    harness: [office]
+    paths: [/gorilla-size/, /pfind/]
+  models:
+    title: AI models on this computer
+    ids: [models, lmstudio, model-, luna-]
+    paths: [/model-eval/, /luna-eval-tools/]
+  academic:
+    title: Study and career
+    harness: [academic, research, teach]
+    paths: [/academic-harness/, /job-hunting-harness/, /dual-track-doc-generator/]
+  media:
+    title: Pictures, sound and video
+    ids: [image-, video, voice, shot, screen-, icon]
+    harness: [voice, shot]
+    paths: [/crisp-icon-kit/]
+  fieldkit:
+    title: Fieldkit itself (sessions, rules, builds, the harness)
+    harness: [core, desk, lifecycle, method, methods, fieldkit, skills, sitrep, explain, terminal, build]
+    paths: [/claude-playground/, /code-review-toolkit/, /agent-guard/, /leak-gate-launcher/, /codex-agent-sandbox/, /herald/]
