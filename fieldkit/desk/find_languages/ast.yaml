@@ -72,8 +72,14 @@ topics:
   Build, fix and publish software: Construir, iguar y publicar programes
   What is going on: Lo que ta pasando
 goals:
+  capture-clean: ["llimpiar les apps d'IA: perfil, historial, caché", "borrar sesiones vieyes de Claude Kiro Codex", "perfil historial cache sesiones claude kiro codex antigravity copilot gemini qwen opencode"]
+  gorilla-audit: ["qué queda ensin acabar nel proyeutu", "revisar la carpeta del proyeutu", "ta'l mio trabayu guardáu y asoleyáu"]
   gorilla-size-find:
   - buscar un ficheru
+  - "nun alcuentro un ficheru"
+  - "perdí un ficheru"
+  - "ónde guardé'l documentu"
+  - "ficheru documentu foto perdíu alcontrar buscar"
   gorilla-size:
   - qué ocupa sitiu nel discu
   gorilla-size-recycle:
@@ -90,8 +96,15 @@ goals:
   - facer una copia de seguridá
   hog:
   - el mio ordenador va amodo
+  - "l'ordenador va mui lentu"
+  - "qué fai que l'ordenador vaya amodo"
+  - "lentu amodo trabáu ordenador portátil pc"
   thermal-monitor:
   - el mio ordenador calez abondo
+  - "l'ordenador caliéntase muncho"
+  - "el portátil ta mui caliente"
+  - "el ventilador fai muncho ruíu"
+  - "caliente calor quema ordenador portátil pc"
   power-investigate:
   - por qué s'apagó l'ordenador
   wifi-doctor:
@@ -144,4 +157,43 @@ goals:
   - qué sesiones d'IA hai abiertes
   orchestrate-load:
   - lo ocupaos que tán los mios ordenadores
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Amuesa qué fai lentu l'ordenador: los programes qu'usen demasiada memoria, procesador o discu."
+  thermal-monitor: "Amuesa lo caliente que ta l'ordenador y lo rápido que xira'l ventilador."
+  power-investigate: "Busca por qué l'ordenador s'apagó o se reanició solu."
+  wifi-doctor: "Comprueba la conexón Wi-Fi y diz qué-y pasa."
+  laptop-sound: "Comprueba'l soníu del portátil y ayuda cuando suena enforma baxo."
+  gorilla-size-free: "Amuesa cuánto espaciu llibre tien cada discu."
+  update-check: "Amuesa qué programes d'equí son más vieyos que la última versión y cómo anovalos."
+  gorilla-size-find: "Alcuentra ficheros pol nome o pol testu que tienen dientro."
+  gorilla-size: "Amuesa qué carpetes y ficheros ocupen más espaciu."
+  gorilla-audit: "Mira una carpeta de proyeutu y diz qué ta ensin acabar o ensin guardar n'otru sitiu. Nun camuda nada del proyeutu."
+  gorilla-size-recycle: "Mueve ficheros a la papelera. D'ellí pues recuperalos."
+  gorilla-size-dupes: "Alcuentra ficheros iguales pa que guardes namás ún."
+  office-read: "Amuesa'l testu d'un PDF o d'un documentu."
+  office-convert: "Convierte un documentu n'otru tipu de ficheru, por exemplu un PDF en testu."
+  office-deliver: "Revisa un documentu enantes d'unvialu, pa que nun quede nada priváu nél."
+  fieldkit-backup: "Fai una copia de seguridá de la carpeta de Fieldkit y comprueba que ta completa. Nun copia los tos otros ficheros."
+  web-search: "Busca n'Internet y amuesa una llista curtia de páxines."
+  web-fetch: "Amuesa'l testu d'una páxina web ensin el restu de la páxina."
+  web-more: "Amuesa la siguiente parte d'una páxina web guardada por Gorilla.Web."
+  web-download: "Descarga un ficheru d'una direición web y amuesa la so buelga SHA-256."
+  web-browsers: "Amuesa los navegadores d'esti ordenador y les sos versiones."
+  image-ocr: "Llee les pallabres d'una imaxe y dáteles como testu."
+  videokit: "Corta y igua vídeos fechos col móvil."
+  fieldkit-icons: "Igua iconos borrosos o vieyos y fai iconos nidios."
+  models-menu: "Amuesa los modelos d'IA que pues usar y ayúdate a escoyer ún."
+  lmstudio-log: "Amuesa qué fixo LM Studio y ónde pierde tiempu un modelu llocal."
+  models-bench: "Prueba lo rápidu y lo bonu qu'ye un modelu d'IA llocal n'esti ordenador."
+  models-preset: "Crea y comprueba axustes pa LM Studio."
+  models-tune: "Escueye bonos axustes pa un modelu d'IA llocal n'esti ordenador y diz por qué."
+  triage: "Llee los mensaxes d'una compilación fallida y diz qué salió mal."
+  ship: "Unvia'l to trabayu a GitHub pasu ente pasu, con comprobaciones enantes de cada pasu."
+  privacy-scan: "Busca contraseñes y datos personales nos ficheros enantes de que los asoleyes."
+  release-verify: "Descarga una versión asoleyada en GitHub y comprueba que los sos ficheros tán bien."
+  sitrep: "Revisa un informe curtiu: qué se fixo, qué pasa agora, qué queda."
+  sync: "Compara los tos ordenadores con GitHub y diz cuál quedó atrás."
+  peers-list: "Amuesa les sesiones d'IA abiertes n'esti ordenador que pueden recibir un mensaxe."
+  orchestrate-load: "Amuesa lo ocupáu que ta caún de los tos ordenadores."
 little: a al col con d de del el en esti esta facer la les los mio o pa por que quiero se so un una y ye

@@ -69,6 +69,8 @@ topics:
   "Build, fix and publish software": "Creare, riparare e pubblicare programmi"
   "What is going on": "Che cosa succede"
 goals:
+  capture-clean: ["pulire le app di IA: profilo, cronologia, cache", "cancellare vecchie sessioni di Claude Kiro Codex", "profilo cronologia cache sessioni claude kiro codex antigravity copilot gemini qwen opencode"]
+  gorilla-audit: ["cosa resta incompiuto nel progetto", "controllare la cartella del progetto", "il mio lavoro è salvato e pubblicato"]
   thermal-monitor: ["il mio computer si scalda troppo", "il portatile è bollente", "la ventola fa rumore", "temperatura del processore", "il computer è troppo caldo", "il portatile scotta", "si surriscalda", "il portatile si scalda", "caldo scalda bollente scotta brucia computer portatile pc"]
   lmstudio-log: ["perché il mio modello locale è lento", "il modello locale è lento"]
   models-bench: ["provare un modello locale", "confrontare modelli sul mio computer"]
@@ -84,7 +86,7 @@ goals:
   office-read: ["leggere un PDF", "aprire un documento come testo"]
   office-convert: ["convertire un documento", "da PDF a testo"]
   fieldkit-backup: ["fare una copia di sicurezza", "backup"]
-  hog: ["il mio computer è lento", "che cosa usa la memoria", "il portatile è molto lento", "il computer è lento", "il computer si blocca", "il computer è lentissimo", "lento lenta piano bloccato computer portatile pc"]
+  hog: ["il mio computer è lento", "che cosa usa la memoria", "il portatile è molto lento", "il computer è lento", "il computer si blocca", "il computer è lentissimo", "lento lenta piano bloccato computer portatile pc", "cosa rallenta il computer", "perché il computer è lento", "rallenta lento bloccato"]
   power-investigate: ["perché il computer si è spento", "il computer si è riavviato da solo"]
   wifi-doctor: ["il mio internet è lento", "il wifi cade sempre", "il wifi non funziona", "non ho internet", "internet non funziona", "il wifi si disconnette", "wifi internet connessione cade disconnette"]
   laptop-sound: ["il suono è troppo basso", "non si sente l’audio", "non si sente niente", "non sento niente", "l’audio non funziona", "non c’è audio", "non c’è suono", "suono audio casse altoparlanti sente sentono muto computer portatile pc"]
@@ -105,6 +107,45 @@ goals:
   sync: ["sincronizzare i miei computer", "i miei computer sono aggiornati"]
   peers-list: ["quali sessioni di IA sono aperte"]
   orchestrate-load: ["quanto sono occupati i miei computer"]
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Mostra cosa rallenta il computer: i programmi che usano troppa memoria, processore o disco."
+  thermal-monitor: "Mostra quanto è caldo il computer e quanto velocemente gira la ventola."
+  power-investigate: "Cerca il motivo per cui il computer si è spento o riavviato da solo."
+  wifi-doctor: "Controlla la connessione Wi-Fi e dice cosa non va."
+  laptop-sound: "Controlla l'audio del portatile e aiuta quando è troppo basso."
+  gorilla-size-free: "Mostra quanto spazio libero ha ogni disco."
+  update-check: "Mostra quali programmi qui sono più vecchi dell'ultima versione e come aggiornarli."
+  gorilla-size-find: "Trova file per nome o per il testo che contengono."
+  gorilla-size: "Mostra quali cartelle e file occupano più spazio."
+  gorilla-audit: "Guarda in una cartella di progetto e dice cosa è incompiuto o non salvato altrove. Non cambia nulla nel progetto."
+  gorilla-size-recycle: "Sposta file nel cestino. Da lì puoi recuperarli."
+  gorilla-size-dupes: "Trova file identici, così ne tieni solo uno."
+  office-read: "Mostra il testo di un PDF o di un documento."
+  office-convert: "Trasforma un documento in un altro tipo di file, per esempio un PDF in testo."
+  office-deliver: "Controlla un documento prima di inviarlo, perché non vi resti nulla di privato."
+  fieldkit-backup: "Fa una copia di sicurezza della cartella Fieldkit e controlla che sia completa. Non copia gli altri tuoi file."
+  web-search: "Cerca su Internet e mostra un breve elenco di pagine."
+  web-fetch: "Mostra il testo di una pagina web, senza il resto della pagina."
+  web-more: "Mostra la parte successiva di una pagina web salvata da Gorilla.Web."
+  web-download: "Scarica un file da un indirizzo web e mostra la sua impronta SHA-256."
+  web-browsers: "Mostra i browser su questo computer e le loro versioni."
+  image-ocr: "Legge le parole in un'immagine e te le dà come testo."
+  videokit: "Taglia e ripara video girati con il telefono."
+  fieldkit-icons: "Ripara le icone sfocate o vecchie e ne crea di nitide."
+  models-menu: "Mostra i modelli di IA che puoi usare e ti aiuta a sceglierne uno."
+  lmstudio-log: "Mostra cosa ha fatto LM Studio e dove un modello locale perde tempo."
+  models-bench: "Prova quanto è veloce e quanto è buono un modello di IA locale su questo computer."
+  models-preset: "Crea e controlla impostazioni per LM Studio."
+  models-tune: "Sceglie buone impostazioni per un modello di IA locale su questo computer e spiega perché."
+  triage: "Legge i messaggi di una compilazione fallita e dice cosa è andato storto."
+  ship: "Invia il tuo lavoro su GitHub passo dopo passo, con controlli prima di ogni passo."
+  privacy-scan: "Cerca password e dati personali nei file prima che tu li pubblichi."
+  release-verify: "Scarica una versione pubblicata su GitHub e controlla che i suoi file siano corretti."
+  sitrep: "Controlla un breve rapporto: cosa è stato fatto, cosa succede ora, cosa resta."
+  sync: "Confronta i tuoi computer con GitHub e dice quale è rimasto indietro."
+  peers-list: "Mostra le sessioni di IA aperte su questo computer che possono ricevere un messaggio."
+  orchestrate-load: "Mostra quanto è occupato ciascuno dei tuoi computer."
 # Words that say nothing about the job, written without accents.
 little: >-
   ad adesso aiuto al alla che chi ci come con cosa cosi cui da dal dei del della delle di dove e ed era fare gli grazie ha ho i il io lo loro mi mia mie miei mio molto ne nei nel nella no noi non oggi per perche piu posso puo questa questo qui se sei serve si sono su sul sulla tanto troppo tu uno voglio vorrei

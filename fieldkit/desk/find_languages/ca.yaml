@@ -69,6 +69,8 @@ topics:
   "Build, fix and publish software": "Crear, arreglar i publicar programes"
   "What is going on": "Què està passant"
 goals:
+  capture-clean: ["netejar les apps d'IA: perfil, historial, memòria cau", "esborrar sessions velles de Claude Kiro Codex", "perfil historial cache sessions claude kiro codex antigravity copilot gemini qwen opencode"]
+  gorilla-audit: ["què queda per acabar al projecte", "revisar la carpeta del projecte", "la meva feina està desada i publicada"]
   thermal-monitor: ["el meu ordinador s’escalfa massa", "el portàtil crema", "el ventilador fa soroll", "temperatura del processador", "l’ordinador està massa calent", "el portàtil està calent", "se sobreescalfa", "el portàtil s’escalfa", "calent escalfa crema bull ordinador portàtil pc"]
   lmstudio-log: ["per què va lent el meu model local", "el model local és lent"]
   models-bench: ["provar un model local", "comparar models al meu ordinador"]
@@ -77,14 +79,14 @@ goals:
   models-tune: ["fer que un model local arrenqui més de pressa", "millor configuració per a un model local"]
   gorilla-size: ["què ocupa espai al disc", "el disc és ple", "netejar el disc", "carpetes més grosses", "no em queda espai al disc", "no tinc espai", "el disc dur està ple", "ple espai lloc"]
   gorilla-size-dupes: ["trobar fitxers duplicats", "el mateix fitxer dues vegades"]
-  gorilla-size-find: ["cercar un fitxer a l’ordinador", "buscar un fitxer", "cercar text en fitxers", "no trobo un fitxer", "he perdut un fitxer", "on és el meu document", "on he posat el fitxer", "busco trobo perdut foto imatge document fitxer desat"]
+  gorilla-size-find: ["cercar un fitxer a l’ordinador", "buscar un fitxer", "cercar text en fitxers", "no trobo un fitxer", "he perdut un fitxer", "on és el meu document", "on he posat el fitxer", "busco trobo perdut foto imatge document fitxer desat", "trobar el fitxer", "on és el fitxer", "on són els meus fitxers"]
   gorilla-size-recycle: ["esborrar un fitxer", "eliminar un fitxer", "moure fitxers a la paperera"]
   gorilla-size-free: ["quant espai lliure em queda", "espai lliure al disc"]
   office-deliver: ["enviar un document de Word amb seguretat", "revisar un document abans d’enviar-lo"]
   office-read: ["llegir un PDF", "obrir un document com a text"]
   office-convert: ["convertir un document", "de PDF a text"]
   fieldkit-backup: ["fer una còpia de seguretat"]
-  hog: ["el meu ordinador va lent", "què fa servir la memòria", "el portàtil va molt lent", "l’ordinador es queda bloquejat", "l’ordinador és molt lent", "lent lenta a poc a poc bloquejat triga ordinador portàtil pc"]
+  hog: ["el meu ordinador va lent", "què fa servir la memòria", "el portàtil va molt lent", "l’ordinador es queda bloquejat", "l’ordinador és molt lent", "lent lenta a poc a poc bloquejat triga ordinador portàtil pc", "què fa lent l'ordinador", "per què l'ordinador va lent", "alenteix lent penjat"]
   power-investigate: ["per què s’ha apagat l’ordinador", "l’ordinador s’ha reiniciat sol"]
   wifi-doctor: ["el meu internet va lent", "el wifi es talla", "el wifi no funciona", "no tinc internet", "internet no funciona", "el wifi es desconnecta", "wifi internet connexió cau desconnecta"]
   laptop-sound: ["el so és massa baix", "no hi ha so", "no se sent res", "no sento res", "el so no funciona", "el portàtil no té so", "so àudio altaveus sent sonen mut ordinador portàtil pc"]
@@ -105,6 +107,45 @@ goals:
   sync: ["sincronitzar els meus ordinadors", "els meus ordinadors estan al dia"]
   peers-list: ["quines sessions d’IA hi ha obertes"]
   orchestrate-load: ["com d’ocupats estan els meus ordinadors"]
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Mostra què alenteix l'ordinador: els programes que fan servir massa memòria, processador o disc."
+  thermal-monitor: "Mostra com d'escalfat està l'ordinador i com de ràpid gira el ventilador."
+  power-investigate: "Busca per què l'ordinador s'ha apagat o reiniciat tot sol."
+  wifi-doctor: "Comprova la connexió Wi-Fi i diu què hi falla."
+  laptop-sound: "Comprova el so del portàtil i ajuda quan sona massa fluix."
+  gorilla-size-free: "Mostra quant espai lliure té cada disc."
+  update-check: "Mostra quins programes d'aquí són més antics que l'última versió i com actualitzar-los."
+  gorilla-size-find: "Troba fitxers pel nom o pel text que contenen."
+  gorilla-size: "Mostra quines carpetes i fitxers ocupen més espai."
+  gorilla-audit: "Mira una carpeta de projecte i diu què està per acabar o no està desat enlloc més. No canvia res del projecte."
+  gorilla-size-recycle: "Mou fitxers a la paperera. D'allà els pots recuperar."
+  gorilla-size-dupes: "Troba fitxers idèntics perquè en guardis només un."
+  office-read: "Mostra el text d'un PDF o d'un document."
+  office-convert: "Converteix un document en un altre tipus de fitxer, per exemple un PDF en text."
+  office-deliver: "Revisa un document abans d'enviar-lo, perquè no hi quedi res privat."
+  fieldkit-backup: "Fa una còpia de seguretat de la carpeta de Fieldkit i comprova que és completa. No copia els teus altres fitxers."
+  web-search: "Cerca a Internet i mostra una llista curta de pàgines."
+  web-fetch: "Mostra el text d'una pàgina web sense la resta de la pàgina."
+  web-more: "Mostra la part següent d'una pàgina web desada per Gorilla.Web."
+  web-download: "Baixa un fitxer d'una adreça web i en mostra l'empremta SHA-256."
+  web-browsers: "Mostra els navegadors d'aquest ordinador i les seves versions."
+  image-ocr: "Llegeix les paraules d'una imatge i te les dona com a text."
+  videokit: "Retalla i repara vídeos fets amb el mòbil."
+  fieldkit-icons: "Arregla icones borroses o velles i en fa de nítides."
+  models-menu: "Mostra els models d'IA que pots fer servir i t'ajuda a triar-ne un."
+  lmstudio-log: "Mostra què ha fet LM Studio i on perd temps un model local."
+  models-bench: "Prova com de ràpid i com de bo és un model d'IA local en aquest ordinador."
+  models-preset: "Crea i comprova configuracions per a LM Studio."
+  models-tune: "Tria una bona configuració per a un model d'IA local en aquest ordinador i diu per què."
+  triage: "Llegeix els missatges d'una compilació fallida i diu què ha anat malament."
+  ship: "Envia la teva feina a GitHub pas a pas, amb comprovacions abans de cada pas."
+  privacy-scan: "Busca contrasenyes i dades personals als fitxers abans que els publiquis."
+  release-verify: "Baixa una versió publicada a GitHub i comprova que els seus fitxers són correctes."
+  sitrep: "Revisa un informe curt: què s'ha fet, què passa ara, què queda."
+  sync: "Compara els teus ordinadors amb GitHub i diu quin s'ha quedat enrere."
+  peers-list: "Mostra les sessions d'IA obertes en aquest ordinador que poden rebre un missatge."
+  orchestrate-load: "Mostra com d'ocupat està cadascun dels teus ordinadors."
 # Words that say nothing about the job, written without accents.
 little: >-
   ajuda al als amb aquest aquesta aquests ara avui com d del dels el els em en era es esta fer gracies ha hi ho i jo l les li massa mes meu meva molt necessito no o per pero perque pots puc quan que qui s se sense si soc son sota tant teva tinc tu una vull

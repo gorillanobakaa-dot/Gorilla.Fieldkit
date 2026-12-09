@@ -11,7 +11,7 @@ goals:
   models-menu: [choose an llm, which llm or ai model to use, ce model sa folosesc]
   gorilla-size: [what takes up space on my disk, disk is full, biggest folders, clean my disk, ce ocupa loc pe disc, curat discul, cat spatiu mai am pe disc, I have no space left, no room on my disk, my hard drive is full, full space room storage]
   gorilla-size-dupes: [find duplicate files, find duplicates, same file twice, fisiere duplicate]
-  gorilla-size-find: [find a file on my computer, search text in files, caut un fisier, I lost a file, I cannot find my file, where is my document, where did I put my file, find lost search photo picture document file saved]
+  gorilla-size-find: [find a file on my computer, find a file, find my file, search text in files, caut un fisier, I lost a file, I cannot find my file, where is my document, where did I put my file, find lost search photo picture document file saved]
   gorilla-size-recycle: [delete a file, move files to the trash, delete safely, put in the recycle bin, sterg un fisier]
   office-deliver: [make a word file safe to send, check a document before sending it, trimit un document word]
   hog: [my computer is slow, what makes it slow, make my computer faster, what uses my memory, calculatorul merge greu, my laptop is very slow, my computer is stuck, everything takes forever, my pc is slow, slow sluggish lags freezes stuck forever computer laptop pc notebook]
