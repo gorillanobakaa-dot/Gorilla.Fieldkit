@@ -45,6 +45,8 @@ except ImportError:                     # pragma: no cover - psutil is a require
 
 IS_WIN = os.name == "nt"
 POLL_S = 1.0                            # how often a waiting container looks at its tree
+# 2026-12-09: durations use time.perf_counter(): on Windows time.monotonic() ticks in about 15.6 ms, so a quick command
+# read 0.0 s and the e2e-many check that every command took time failed (PR 967).
 IDLE_CPU_S = 2.0                        # CPU seconds within the idle window that still count as progress
 BUSY_CORES = 0.5                        # FM-10: a lone step process above this share of a core, silent, is a spin
 TAIL_KEEP = 8000                       # characters of output kept on disk after a timeout or a stall
@@ -583,7 +585,7 @@ class Container:
         out_p = Path(stdout_path) if stdout_path else tmp / "out.txt"
         err_p = out_p if merge else tmp / "err.txt"
         in_p = tmp / "in.txt"
-        t0 = time.monotonic()
+        t0 = time.perf_counter()
         self.open_step(cmd, deadline_s)
         try:
             if stdin_text is not None:
@@ -604,7 +606,7 @@ class Container:
                 warned, busy_why = False, ""
                 prog = _Progress(self, (out_p, err_p), idle_s)
                 while True:
-                    left = None if not deadline_s else deadline_s - (time.monotonic() - t0)
+                    left = None if not deadline_s else deadline_s - (time.perf_counter() - t0)
                     try:
                         rc = p.wait(timeout=POLL_S if left is None else max(0.0, min(POLL_S, left)))
                         break
@@ -630,7 +632,7 @@ class Container:
                             p.kill()
                         status, rc = "stalled", 124
                         break
-                    if deadline_s and time.monotonic() - t0 >= deadline_s:
+                    if deadline_s and time.perf_counter() - t0 >= deadline_s:
                         self.kill("deadline")
                         try:
                             p.wait(timeout=10)
@@ -664,7 +666,7 @@ class Container:
                 why = f"{busy_why}: the container was stopped ({len(self.killed)} process(es))"
             if leftovers:
                 why = f"{len(leftovers)} process(es) left running by it were stopped: {leftovers}"
-            o = Outcome(status, rc, out, err, time.monotonic() - t0, p.pid, list(self.killed), leftovers,
+            o = Outcome(status, rc, out, err, time.perf_counter() - t0, p.pid, list(self.killed), leftovers,
                         self.contained, why or self.why)
             if status in ("timeout", "stalled"):
                 o.tail_file = keep_tail_file(self.label, out, err, why)
@@ -818,15 +820,15 @@ def _tail(p, n):
 
 def _run_seam(popen, cmd, cwd, env, stdin_text, deadline_s):
     """A test's fake Popen: the old communicate() contract, so callers keep one code path."""
-    t0 = time.monotonic()
+    t0 = time.perf_counter()
     p = popen(cmd, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
               text=True, encoding="utf-8", errors="replace")
     try:
         so, se = p.communicate(stdin_text, timeout=deadline_s)
     except subprocess.TimeoutExpired:
-        return Outcome("timeout", 124, "", "", time.monotonic() - t0, getattr(p, "pid", None))
+        return Outcome("timeout", 124, "", "", time.perf_counter() - t0, getattr(p, "pid", None))
     rc = p.returncode
-    return Outcome("ok" if rc == 0 else "fail", rc, so or "", se or "", time.monotonic() - t0, getattr(p, "pid", None))
+    return Outcome("ok" if rc == 0 else "fail", rc, so or "", se or "", time.perf_counter() - t0, getattr(p, "pid", None))
 
 
 def run(cmd, label="", deadline_s=None, beacon=None, **kw):
@@ -875,7 +877,7 @@ def wait_inherit(cmd, label="", deadline_s=None, on_tick=None):
         except OSError as e:
             print(f"[fieldkit] could not start {cmd[0]}: {e}", file=sys.stderr)
             return 127
-        t0 = time.monotonic()
+        t0 = time.perf_counter()
         while True:
             try:
                 rc = p.wait(timeout=POLL_S)
@@ -884,7 +886,7 @@ def wait_inherit(cmd, label="", deadline_s=None, on_tick=None):
                 c.track(stale=bool(reap_orphans()))
                 if on_tick:
                     on_tick()
-                if deadline_s and time.monotonic() >= t0 + deadline_s:
+                if deadline_s and time.perf_counter() >= t0 + deadline_s:
                     killed = c.kill("deadline")
                     print(f"[fieldkit] TIMEOUT: {label or cmd[0]} passed its wall deadline of {deadline_s:.0f} s; "
                           f"stopped {len(killed)} process(es) {killed}", file=sys.stderr)
