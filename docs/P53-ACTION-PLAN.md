@@ -323,6 +323,7 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | Step | What | Roadmap | Repo | State |
 |---|---|---|---|---|
 | G0.1 | Font: `defaultWinSize` 18 -> **22** (owner decision 2026-12-09, supersedes idea I-53 and the 20-point test exe). Replace the uncommitted 20-point edits in the main checkout with a worktree PR; the override test uses 24 | F1 | G | TODO |
+| G0.1b | `EnsureConsoleFont` overwrites any font at every start (found 2026-12-08 in session "Qwen4 35B tokens per second slowdown"): leave a TrueType font the user or the shortcut chose alone; set the default only over Raster fonts; `GORILLA_FONT`/`GORILLA_FONT_SIZE` still force | - | G | TODO |
 | G0.2 | `state/` untracked in Gorilla (`git rm --cached`, `.gitignore`), keep plan-named docs | O4 | G | TODO |
 | G0.3 | Recycle the 2 stale `.claude/worktrees/` copies; add the folder to search ignores; `fieldkit tidy` flags it | O6 | G | TODO |
 | G0.4 | One version source stamped by `fieldkit emerge`; no release build from a dirty tree (`VERSION` 0.1.172 vs binary 0.1.173+dirty) | O5 | G | TODO |
