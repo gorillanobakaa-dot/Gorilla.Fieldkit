@@ -1908,6 +1908,36 @@
    "explain"
   ]
  },
+ "ff-ftl-repair": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ff-ftl-repair"
+  ]
+ },
+ "ff-lesson-preflight": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ff-lesson-preflight"
+  ]
+ },
+ "ff-manifest-verify": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ff-manifest-verify"
+  ]
+ },
  "find": {
   "platforms": [
    "darwin",
@@ -2326,6 +2356,16 @@
    "keeper-tick"
   ]
  },
+ "kernel-preflight": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "kernel-preflight"
+  ]
+ },
  "laptop alerts say": {
   "platforms": [
    "linux",
@@ -2699,6 +2739,16 @@
   "why": "",
   "ids": [
    "net-route"
+  ]
+ },
+ "net-webrtc-diag": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "net-webrtc-diag"
   ]
  },
  "network": {
@@ -4147,6 +4197,16 @@
   "why": "",
   "ids": [
    "gorilla-size-watch"
+  ]
+ },
+ "size-dupfuncs": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "size-dupfuncs"
   ]
  },
  "skills": {

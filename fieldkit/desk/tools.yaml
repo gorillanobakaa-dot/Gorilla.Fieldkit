@@ -8907,6 +8907,125 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Owner 2026-12-06: an untitled Remote Control session was running and needs_input but not in the sidebar, and archive_session refused it (sitrep gate). Reads the app's session records, the claude CLI process list and the transcript tail only; never writes claude-code-sessions (hardlines.py)."
 
+- id: ff-ftl-repair
+  title: Fluent (.ftl) locale files damaged by a brand rename repaired - doubled brand words collapsed, brand words taken out of PLATFORM() variant keys, messages the vanilla tree has grafted back, and a parse gate (0 Junk)
+  harness: firefox
+  entry: [python, -m, fieldkit, ff-ftl-repair]
+  path: ${FIELDKIT}/fieldkit/firefox/ftl_repair.py
+  inputs:
+    - {name: command, flag: null, type: str, required: true, choices: [dedup-brand, variant-keys, graft, gate], help: "which repair; gate only checks"}
+    - {name: tree, flag: null, type: str, required: true, help: "the Firefox source tree (the folder holding browser/ and toolkit/)"}
+    - {name: vault, flag: --vault, type: str, required: false, help: "graft: the pristine tree the missing messages come from"}
+    - {name: brands, flag: --brands, type: str, required: false, help: "brand words, comma separated (default Gorilla,Unleashed)"}
+    - {name: apply, flag: --apply, type: bool, required: false, help: "write the repair (default: a dry run that only counts)"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {3: "something to repair, or the gate found Junk", 2: "bad usage"}
+  platforms: [windows, linux]
+  changes: true
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
+  notes: "G9.15, from SECOND.BRAIN Firefox.Scripts.Used.For.Fixes (2026-07-31 sed-rebrand incident): Fluent Junk is silent, the UI loses text with no error. Run the gate after ANY .ftl edit. Dry run unless --apply; originals stay in git."
+
+- id: ff-manifest-verify
+  title: A source tree checked against sha256 manifests of a snapshot - which files are missing and which differ, after a restore or on suspicion of drift
+  harness: firefox
+  entry: [python, -m, fieldkit, ff-manifest-verify]
+  path: ${FIELDKIT}/fieldkit/firefox/manifest_verify.py
+  inputs:
+    - {name: source, flag: null, type: str, required: true, help: "a MANIFEST.txt, or a folder holding snapshot folders that each have one"}
+    - {name: tree, flag: null, type: str, required: true, help: "the source tree to check"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {3: "a file is missing or differs", 2: "bad usage"}
+  platforms: [windows, linux]
+  changes: false
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
+  notes: "G9.15, from SECOND.BRAIN snapshot_manifest_verify.sh. A DIFFERS can be a later deliberate change: read the change log first."
+
+- id: ff-lesson-preflight
+  title: Firefox source tree checked for the failures the 154 build already paid for (transparent window pref, the clang 21 binding alias, black-void about logo, duplicate settings groups) and a prefs file checked against the telemetry-off list (Glean, Normandy, Merino, crash reports)
+  harness: firefox
+  entry: [python, -m, fieldkit, ff-lesson-preflight]
+  path: ${FIELDKIT}/fieldkit/firefox/lesson_preflight.py
+  inputs:
+    - {name: command, flag: null, type: str, required: true, choices: [tree, prefs], help: "tree = source checks, prefs = telemetry prefs of a user.js, prefs.js or StaticPrefList.yaml"}
+    - {name: path, flag: null, type: str, required: true, help: "the source tree, or the prefs file"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {3: "a check failed", 2: "bad usage"}
+  platforms: [windows, linux]
+  changes: false
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
+  notes: "G9.15, from SECOND.BRAIN ERROR_DATABASE, Lessons.Dual.Track and Telemetry.Forensics. The prefs list is data: fieldkit/firefox/telemetry_prefs.yaml."
+
+- id: kernel-preflight
+  title: A kernel build script and patch registry checked before the 25-minute build - .deb names without the doubled version, every patched file named in the registry, the read-only vault never written
+  harness: build
+  entry: [python, -m, fieldkit, kernel-preflight]
+  path: ${FIELDKIT}/fieldkit/build/kernel_lessons.py
+  inputs:
+    - {name: script, flag: --script, type: str, required: false, help: "the build script (deb-names, vault)"}
+    - {name: version, flag: --version, type: str, required: false, help: "the kernel version, e.g. 7.1.2"}
+    - {name: patched_dir, flag: --patched-dir, type: str, required: false, help: "folder of patched sources"}
+    - {name: registry, flag: --registry, type: str, required: false, help: "the patch registry file"}
+    - {name: vault, flag: --vault, type: str, required: false, help: "the read-only vault folder"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {3: "a check failed", 2: "bad usage"}
+  platforms: [windows, linux]
+  changes: false
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
+  notes: "G9.15, from SECOND.BRAIN Kernel.Lessons. The log-side lessons are triage signatures in build/signatures/debian-kernel.yaml (fixdep-race, deb-double-version, patched-file-skipped, lto-needs-clang)."
+
+- id: net-webrtc-diag
+  title: WebRTC diagnosis for a Firefox-based browser - CPU per process role (tab, decoder, socket, GPU) and the UDP sockets held over a call, or a tshark capture summarised as packets, bytes, spacing and jitter
+  harness: net
+  entry: [python, -m, fieldkit, net-webrtc-diag]
+  path: ${FIELDKIT}/fieldkit/network/webrtc_diag.py
+  inputs:
+    - {name: command, flag: null, type: str, required: true, choices: [monitor, packets], help: "monitor = processes and sockets with psutil, packets = a tshark capture"}
+    - {name: name, flag: --name, type: str, required: false, help: "monitor: part of the process name (default firefox)"}
+    - {name: duration, flag: --duration, type: int, required: false, help: "seconds (default 60)"}
+    - {name: interval, flag: --interval, type: int, required: false, help: "monitor: seconds between samples (default 5)"}
+    - {name: interface, flag: --interface, type: str, required: false, help: "packets: the capture interface"}
+    - {name: out, flag: --out, type: str, required: false, help: "also write the JSON report to this file"}
+  effects: [reads-files, network]
+  safety: read-only
+  output: own
+  exits: {1: "no such process, or tshark is not installed", 2: "bad usage"}
+  platforms: [windows, linux]
+  changes: false
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
+  notes: "G9.15, from SECOND.BRAIN Scripts/analysis webrtc_diagnostic.py and webrtc_wireshark.py (Linux only, pgrep/ss/intel_gpu_top, a fixed report path). packets needs Wireshark's tshark."
+
+- id: size-dupfuncs
+  title: Python functions defined under the same name in more than one file of a folder (copy-paste drift, dead twins), found with ast
+  harness: core
+  entry: [python, -m, fieldkit, size-dupfuncs]
+  path: ${FIELDKIT}/fieldkit/core/dupfuncs.py
+  inputs:
+    - {name: folder, flag: null, type: str, required: true, help: "the folder to scan"}
+    - {name: min_files, flag: --min-files, type: int, required: false, help: "report names defined in at least this many files (default 2)"}
+    - {name: ignore, flag: --ignore, type: str, required: false, help: "names to skip (main, setUp, run and test_* are always skipped)"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {3: "duplicates found", 2: "bad usage"}
+  platforms: [windows, linux]
+  changes: false
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
+  notes: "G9.15, from SECOND.BRAIN Scripts/analysis/ast_duplicate_function_scanner.py (a fixed path, printed every name)."
+
 - id: win-kb-find
   title: Search Microsoft's own Windows documentation (win32, drivers, Windows Server, PowerShell, WSL, Sysinternals) offline and get passages with the learn.microsoft.com address to cite
   harness: windows

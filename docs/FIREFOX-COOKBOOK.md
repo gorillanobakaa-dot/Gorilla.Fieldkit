@@ -101,6 +101,26 @@ None of them is a second procedure.
 - The L15: Gorilla.firefox (`harness/gorilla_build.py`, `config/versions.lock.json`, `mozconfig.win64`).
 - The skills fieldkit-build, fieldkit-emerge and fieldkit-macair-browser point here.
 
+## Repairs and checks (G9.15)
+
+The scripts of the 154 build became tools, and each has a place in the procedure. The data is the `repairs:` block of
+`fieldkit/firefox/cookbook.yaml`; the lessons behind them are rules in `fieldkit/firefox/lesson_rules.yaml`.
+
+| when | command | gate |
+|---|---|---|
+| after ANY .ftl edit (Fluent Junk is silent) | `fieldkit ff-ftl-repair gate TREE` | 0 Junk, no poisoned variant key |
+| doubled brand text, dead menus after a rebrand | `ff-ftl-repair dedup-brand`, then `variant-keys` (both `--apply`), then `gate` | gate 0; rebuild, flush startupCache |
+| blank UI strings | `ff-ftl-repair graft TREE --vault PRISTINE_TREE` | nothing missing |
+| after a tree restore or on suspected drift | `fieldkit ff-manifest-verify SNAPSHOT TREE` | exit 0 |
+| before a build and after the patch set | `fieldkit ff-lesson-preflight tree TREE` | exit 0 |
+| prefs and telemetry | `fieldkit ff-lesson-preflight prefs FILE` and `fieldkit telemetry scan TREE` | exit 0 |
+| a build failed | `fieldkit triage LOG --set firefox-linux` | a named signature, or a new one |
+| a call is slow | `fieldkit net-webrtc-diag monitor` / `packets` | compared with a quiet run |
+
+Iron rules kept from the 154 work: rebuild without the agent-detection variable (`env -u CLAUDECODE`), flush the
+startupCache of the profile you launch, never rename a brand blindly (visible text only, never inside `{ }`, variant
+keys or `data-l10n-*`), grep the tree before trusting an identifier from an old note, and the vault is vanilla.
+
 ## A new lesson
 
 When a port step says `lesson: ...`, first check whether it belongs to an existing family in `lesson_rules.yaml`.
