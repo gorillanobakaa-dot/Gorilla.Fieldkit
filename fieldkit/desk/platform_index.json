@@ -3370,6 +3370,16 @@
    "procs"
   ]
  },
+ "programs": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "programs"
+  ]
+ },
  "publish": {
   "platforms": [
    "linux",

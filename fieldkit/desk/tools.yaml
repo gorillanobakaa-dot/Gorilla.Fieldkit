@@ -6536,6 +6536,23 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Self-signed (key stays in the user store, only the public .cer is trusted via install-admin through the elevate tool). Whether the virtual Recycle Bin shows the entry is proven live, not by this card."
 
+- id: programs
+  title: Installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness; cards go to this computer's local/tools.yaml only
+  harness: method
+  entry: [python, -m, fieldkit, programs]
+  path: ${FIELDKIT}/fieldkit/desk/programs.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [find, cards], help: "find lists them, cards writes local/tools.yaml (with --apply)"}
+    - {name: apply, flag: --apply, type: flag, required: false, help: "cards: write the file; without it only count"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_programs.py"]
+  e2e: {linux: e2e-programs-linux, windows: e2e-programs-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  notes: "find reads PATH and known folders and starts nothing. cards rewrites only its marked block in local/tools.yaml (git-ignored). A program not named in programs.yaml is carded as irreversible: unknown means irreversible."
+
 - id: recycle-bin-viewer
   title: Windows Recycle Bin viewer - list, preview, open, copy out and restore chosen items; right-click "View with Fieldkit"; never deletes
   harness: desk
