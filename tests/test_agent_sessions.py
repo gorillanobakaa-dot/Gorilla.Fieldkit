@@ -258,4 +258,4 @@ def test_registered_everywhere():
     plain = (ROOT / "fieldkit" / "desk" / "find_plain.txt").read_text(encoding="utf-8")
     assert "command:agent-sessions read|" in plain
     tree = json.loads((ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))
-    assert {"agents", "list", "find", "read", "export", "export-all"} <= set(tree["agent-sessions"]["v"])
+    assert {"agents", "list", "find", "read", "export", "export-all"} <= set(tree["v"]["agent-sessions"]["v"])
