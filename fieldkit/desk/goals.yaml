@@ -68,6 +68,7 @@ goals:
   lex-find: [what does the law say about, search UK legislation, which section of which Act, find the Act and section to cite, is this lawful in the UK, cauta in legislatia Marii Britanii, Human Rights Act Equality Act Employment Rights Act section]
   lex-get: [install the UK legislation index, download UK law offline, instaleaza baza de legislatie UK]
   win-kb-get: [install the Microsoft documentation index, download the Windows knowledge base, instaleaza baza de cunostinte Microsoft]
+  recycle-bin-viewer: [see what is in the recycle bin, preview a deleted picture, copy a file out of the recycle bin, restore only some deleted files, vad ce e in cosul de gunoi, recycle bin trash deleted browse view restore]
   trashmenu: [empty the trash from the right click menu, add empty recycle bin to menu, golesc cosul de gunoi, empty bin trash right click menu]
   wintrace: [has someone broken into my computer, am I hacked, cineva mi-a spart calculatorul, hacked hacker intruder broke into virus]
   telemetry: [stop programs tracking me, find spying code, urmarire si spionaj, spy spying tracking tracks watching privacy]

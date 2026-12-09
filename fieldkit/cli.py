@@ -1797,6 +1797,7 @@ METHODS = {
     "install": ("installverify", "a program is installed, purged or verified on Linux and Windows: binary, .desktop/.lnk, icons, caches, registry (verify PRODUCT | self-test | app SRC --name APP | purge APP)"),
     "xzcheck": ("xzcheck", "an xz archive (.xz, .tar.xz, a .deb's members) is as small as xz makes it and unpacks within a memory cap (FILE... [--cap-mib 128])"),
     "escalate": ("escalate", "Low effort first, a fresh high-effort retry only on a failed check (run | cache | ledger)"),
+    "recyclebin": ("recyclebin", "Windows Recycle Bin viewer: list, preview, open, copy out, restore chosen items, never delete (list | preview | open | copy | restore | gui | install-explorer | uninstall-explorer)"),
     "trashmenu": ("trashmenu", "Windows 11 first right-click menu: Empty with Gorilla Trash... (build | install-admin | register | status)"),
 }
 
@@ -3686,6 +3687,9 @@ def main(argv=None):
     if args[:1] == ["trashmenu"]:                     # Windows 11 first-menu Gorilla Trash (fieldkit/desk/trashmenu.py)
         from .desk import trashmenu
         return trashmenu.main(args[1:])
+    if args[:1] == ["recyclebin"]:                    # Windows Recycle Bin viewer (fieldkit/desk/recyclebin.py)
+        from .desk import recyclebin
+        return recyclebin.main(args[1:])
     if args[:1] and args[0] in METHODS:              # methods as tools (docs/METHODS.md): each has its own parser
         import importlib
         mod = importlib.import_module(f".method.{METHODS[args[0]][0]}", __package__)

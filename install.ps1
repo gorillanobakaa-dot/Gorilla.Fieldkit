@@ -373,6 +373,14 @@ for name in sys.argv[1:]:
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: the shortcut Find with Fieldkit (desktop, Start menu). Remove: $vpy -m fieldkit find --shortcut --remove (from $Target)"
         }
     }
+    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\desk\recyclebin.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and
+        (Read-Answer 'Add "View with Fieldkit" to the Recycle Bin right-click menu (see, preview, copy out or restore chosen items)?')) {
+        Push-Location -LiteralPath $Target
+        try { & $vpy -m fieldkit recyclebin install-explorer | Out-Null; $menu = $LASTEXITCODE -eq 0 } finally { Pop-Location }
+        if ($menu) {
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: View with Fieldkit on the Recycle Bin right-click menu (this user only). Remove: $vpy -m fieldkit recyclebin uninstall-explorer (from $Target)"
+        }
+    }
     Write-Host $open
     exit 0
 } finally {

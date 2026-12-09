@@ -1491,3 +1491,11 @@ command:lex build|Makes the downloadable pack of the UK legislation index.|Face 
 command:lex sources|Lists which Acts are included, the licence, and what is left out.|Arată ce legi sunt incluse, licența și ce rămâne afară.
 command:lex status|Says whether the UK legislation index is installed.|Spune dacă indexul legislației UK e instalat.
 command:lex silence|Reports which points of your message a reply left unanswered and the evasion tactics it uses.|Arată ce puncte din mesajul tău a lăsat fără răspuns un răspuns și ce tactici de evitare folosește.
+command:recyclebin list|List what is in the Recycle Bin: name, folder, date deleted, size.|Arată ce e în Coșul de reciclare: nume, folder, data ștergerii, mărime.
+command:recyclebin preview|Preview a picture or text file from the Recycle Bin.|Previzualizează o poză sau un text din Coșul de reciclare.
+command:recyclebin open|Open a Recycle Bin item with an image viewer, Paint or another program.|Deschide un element din Coș cu un vizualizator de poze, Paint sau alt program.
+command:recyclebin copy|Copy items out of the Recycle Bin without restoring them.|Copiază elemente din Coș fără să le restaurezi.
+command:recyclebin restore|Restore only the chosen Recycle Bin items.|Restaurează doar elementele alese din Coș.
+command:recyclebin gui|Open the Recycle Bin viewer window.|Deschide fereastra de vizualizare a Coșului.
+command:recyclebin install-explorer|Add View with Fieldkit to the Recycle Bin right-click menu.|Adaugă View with Fieldkit în meniul clic dreapta al Coșului.
+command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle Bin right-click menu.|Scoate View with Fieldkit din meniul clic dreapta al Coșului.
