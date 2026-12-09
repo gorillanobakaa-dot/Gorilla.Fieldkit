@@ -4,6 +4,7 @@ name: Corsu
 english_name: Corsican
 reviewed: false
 say:
+  how: "cumu funziuna;cumu si usa;cumu s'adopra;chì poi fà;aiutu"
   nothere: "Què ùn marchja micca nant'à st'urdinatore. Hè fattu per: {found}. Nunda hè statu lanciatu."
   wnone: "Ùn aghju trovu carta Wi-Fi in st'urdinatore."
   woff: "U Wi-Fi hè spentu. Accendilu."
