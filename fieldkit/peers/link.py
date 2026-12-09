@@ -1860,7 +1860,8 @@ def main(argv=None):
         # address, the durable file inbox and the rescue door (port + 1) that restarts this listener
         print("serve: listening on the cable for the paired peer; notes reach sessions by address, files land in "
               "Documents/Fieldkit-inbox, and the rescue door (port+1) runs too.", flush=True)
-        threading.Thread(target=_rescue_door, args=(a.seconds, lb), daemon=True).start()
+        if a.seconds is None:                      # serving for good; a timed run (tests, checks) is the listener alone
+            threading.Thread(target=_rescue_door, args=(a.seconds, lb), daemon=True).start()
         serve(a.seconds, allow_loopback=lb)
         return 0
     if a.action == "devices":

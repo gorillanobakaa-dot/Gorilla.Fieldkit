@@ -274,7 +274,8 @@ def deliver(item, start=None, now=None, log=None):
     if not allowed:                           # nothing approved in link.yaml: never started, and said so
         log(f"note #{item['n']} for {name}: no reader and NOT STARTED - link.yaml allows no agent to start ({why})")
         return {"how": "not-started", "heard": False, "why": f"no session reads it and none may be started ({why}); "
-                "it waits for the next session that runs `fieldkit peers link inbox`"}
+                "it waits for the next session that runs `fieldkit peers link inbox`. For an order: "
+                "`fieldkit task start BRIEF --on DEVICE`"}
     start = start or link.start_session
     try:
         ok, said = start(chosen, brief_for(item), item.get("from_host"))
