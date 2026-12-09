@@ -124,7 +124,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/desk/recyclebin.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows Recycle Bin ($Recycle.Bin pairs, Shell undelete) exists only on Windows; Linu… | M |  | fieldkit/desk/recyclebin.py:76 |
 | `module:fieldkit/hog/consoles.py` | windows | linux | NATIVE-ONLY | CREATE | console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exi… | M |  | fieldkit/hog/consoles.py:57 |
 | `module:fieldkit/hog/flash.py` | windows | linux | NATIVE-ONLY | CREATE | only Windows gives a program without a console a new window on the screen; on Linux a chi… | M |  | fieldkit/hog/flash.py:32 |
-| `module:fieldkit/peers/link.py` | windows | linux | NATIVE-ONLY | CREATE | _win_known_folder reads Windows Known Folders (SHGetKnownFolderPath/winreg) only on Windo… | M |  | fieldkit/peers/link.py:893 |
+| `module:fieldkit/peers/link.py` | windows | linux | NATIVE-ONLY | CREATE | _win_known_folder reads Windows Known Folders (SHGetKnownFolderPath/winreg) only on Windo… | M |  | fieldkit/peers/link.py:894 |
 | `module:fieldkit/thermal/pdh.py` | windows | linux | NATIVE-ONLY | CREATE | reads Windows performance counters through pdh.dll in-process (no PowerShell, no console… | M |  | fieldkit/thermal/pdh.py:28 |
 | `module:fieldkit/thermal/sensors.py` | windows | linux | NATIVE-ONLY | CREATE | reads the window of TPFanControl, a ThinkPad fan program for Windows; Linux reads hwmon d… | M |  | fieldkit/thermal/sensors.py:48 |
 | `skill:fieldkit-linux-leftovers` | linux | windows | NATIVE-ONLY | CREATE | XDG autostart, desktop menu entries, systemd user units and dpkg leftovers exist only on… | M |  | skills/fieldkit-linux-leftovers/SKILL.md:3 |
