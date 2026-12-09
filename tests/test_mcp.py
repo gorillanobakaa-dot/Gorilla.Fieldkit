@@ -1,5 +1,6 @@
 """MCP server: speaks the protocol over real stdio, and never lets a model approve anything."""
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -48,7 +49,10 @@ def test_the_count_is_measured_and_the_way_to_it_is_named():
     assert "how many tools" in desc["readiness"]
     text, err = mcp.call_tool("readiness", {})
     first = text.splitlines()[0]
-    assert not err and first.split()[0].isdigit() and first.split()[1] == "tools:"
+    # 2026-12-09: the first line counts the public tools (Stage F8), the second all of them.
+    second = text.splitlines()[1]
+    assert not err and re.match(r"product \(public tools\): \d+ total", first)
+    assert second.split()[0].isdigit() and second.split()[1] == "tools:"
 
 
 def test_describe_a_real_card():

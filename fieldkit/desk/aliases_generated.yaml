@@ -224,6 +224,7 @@ aliases:
   capture-verify: {does: check that capture really holds, run: capture verify}
   capture-weaktest: {does: 'run weaktest in capture: P18 stage 6', run: capture weaktest}
   capture-workflow: {does: 'run workflow in capture: P18 stage 7', run: capture workflow}
+  cards-adopt: {does: run adopt in cards, run: cards adopt}
   cards-cmd: {does: see fk man cards, run: cards}
   cards-draft: {does: write a draft cards entry for review, run: cards draft}
   cards-export: {does: export cards to a file, run: cards export}

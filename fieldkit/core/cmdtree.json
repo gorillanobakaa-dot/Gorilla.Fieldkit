@@ -992,6 +992,7 @@
   },
   "cards": {
    "c": [
+    "adopt",
     "check",
     "draft",
     "export",
@@ -1002,6 +1003,7 @@
     "--help": 0,
     "--json": 0,
     "--level": 1,
+    "--write": 0,
     "-h": 0
    },
    "open": false,

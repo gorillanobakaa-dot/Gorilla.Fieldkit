@@ -1154,6 +1154,13 @@ def cmd_cards(a):
               [print(f"note {n}") for n in d["not_here"]] and None or
               print(f"{d['checked']} card(s) checked, {d['failing']} failing"))
         return 0 if r["ok"] else 3
+    if a.action == "adopt":
+        r = cards.adopt(a.id or "", write=a.write)
+        _emit({k: v for k, v in r.items() if k != "cards"}, a.json, lambda d: print(
+            f"{d['adopted']} script(s) {'carded in local/tools.yaml' if d['written'] else 'would be carded'}"
+            + "".join(f"\n  skipped {n}: {why}" for why, n in d["skipped"].items())
+            + ("" if d["written"] else "\nNEXT: fieldkit cards adopt " + (a.id or "") + " --write")))
+        return 0
     all_c = cards.all_cards()
     results = cards.test_results()
     if a.action == "export":
@@ -2327,9 +2334,11 @@ def build_parser():
     sub.add_parser("mcp", help="serve the agent interface over MCP (stdio)").set_defaults(fn=cmd_mcp, json=False)
 
     cd = sub.add_parser("cards", parents=[common])
-    cd.add_argument("action", choices=["list", "show", "check", "draft", "export"],
+    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt"],
                     help="check: every reviewed card against its command; draft FILE.py: a card to review; "
-                         "export [FILE]: the catalogue Gorilla OpenCode embeds (carded or better)")
+                         "export [FILE]: the catalogue Gorilla OpenCode embeds (carded or better); "
+                         "adopt [FOLDER]: card the toolbox scripts that have none, into local/tools.yaml (--write)")
+    cd.add_argument("--write", action="store_true", help="adopt: write the cards (without it: only count)")
     cd.add_argument("id", nargs="?")
     cd.add_argument("--level", choices=["gathered", "carded", "tested", "verified"])
     cd.set_defaults(fn=cmd_cards)
