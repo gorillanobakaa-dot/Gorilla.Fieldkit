@@ -4,6 +4,7 @@ name: Occitan
 english_name: Occitan
 reviewed: false
 say:
+  how: "cossí fonciona;cossí s'utiliza;qué podes far;ajuda"
   nothere: "Aquò fonciona pas sus aqueste ordenador. Es fach per : {found}. Res es pas estat aviat."
   wnone: "Ai pas trobat de carta Wi-Fi dins aqueste ordenador."
   woff: "Lo Wi-Fi es atudat. Alucatz-lo."

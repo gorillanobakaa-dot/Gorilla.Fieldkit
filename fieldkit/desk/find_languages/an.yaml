@@ -4,6 +4,7 @@ name: Aragonés
 english_name: Aragonese
 reviewed: false
 say:
+  how: "cómo funciona;cómo se fa servir;cómo se usa;qué puedes fer;aduya"
   nothere: "Isto no funciona en iste ordinador. Ye feito ta: {found}. No s'ha encetau cosa."
   wnone: "No he trobau garra tarcheta Wi-Fi en iste ordinador."
   woff: "O Wi-Fi ye amortau. Enciende-lo."

@@ -4,6 +4,7 @@ name: "Español"
 english_name: Spanish
 reviewed: false
 say:
+  how: "cómo funciona;cómo se usa;cómo lo uso;cómo se utiliza;qué puedes hacer;ayuda"
   nothere: "Esto no funciona en este ordenador. Está hecho para: {found}. No se ha iniciado nada."
   wnone: "No he encontrado una tarjeta Wi-Fi en este ordenador."
   woff: "El Wi-Fi está apagado. Enciéndelo."

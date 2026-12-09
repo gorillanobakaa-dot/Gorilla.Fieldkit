@@ -4,6 +4,7 @@ name: Asturianu
 english_name: Asturian
 reviewed: false
 say:
+  how: "cómo funciona;cómo s'usa;cómo se usa;qué pues facer;ayuda"
   nothere: "Esto nun funciona nesti ordenador. Ta fecho pa: {found}. Nun s'anició nada."
   wnone: "Nun atopé una tarxeta Wi-Fi nesti ordenador."
   woff: "El Wi-Fi ta apagáu. Enciéndilu."
