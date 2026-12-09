@@ -6927,6 +6927,68 @@
    "open": false,
    "v": {}
   },
+  "win-kb": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "build": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--local": 1,
+      "--out": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "find": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "--repo": 1,
+      "-h": 0,
+      "-n": 1
+     },
+     "open": false,
+     "v": {}
+    },
+    "get": {
+     "c": [],
+     "f": {
+      "--from-source": 0,
+      "--help": 0,
+      "--local": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "sources": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "status": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
+  },
   "win11": {
    "c": [],
    "f": {

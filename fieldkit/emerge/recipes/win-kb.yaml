@@ -1,0 +1,42 @@
+# win-kb: the pack of Microsoft's Windows documentation for `fieldkit win-kb get` (G9.7), built from the public
+# MicrosoftDocs repos at the commits pinned in fieldkit/winkb/sources.yaml (never from anyone's own folder), so CI or
+# anyone gets the same pack. Output: win-kb.sqlite.xz (SQLite FTS5 index with the article text), the manifest with its
+# sha256 and ATTRIBUTION.txt (CC BY 4.0). Needs git and network (GitHub). The pack is published by the workflow
+# win-kb-pack.yml as a release asset; this recipe only builds and checks it.
+name: win-kb
+description: >-
+  The Microsoft Windows documentation pack: clone the pinned MicrosoftDocs repos, keep only repos whose LICENSE.md is
+  CC BY 4.0, index the articles (FTS5), compress with xz, write the manifest and ATTRIBUTION.txt, then prove it by
+  searching the unpacked pack.
+baseline_minutes: 20
+vars:
+  src: "${FIELDKIT}"
+  py: python
+  out: "${FIELDKIT}/state/win-kb-pack"
+sources:
+  - {id: src, git: "{src}", track: tree}
+config:
+  files: ["{src}/fieldkit/winkb/sources.yaml"]
+toolchain:
+  - ["{py}", --version]
+  - [git, --version]
+preflight: {disk_gb: 6, ram_gb: 2, path: "{src}"}
+docs_only: {source: src}
+stages:
+  - id: pack
+    run: {cmd: ["{py}", -P, -m, fieldkit, win-kb, build, --out, "{out}"], cwd: "{src}"}
+    timeout: 5400
+    inputs: ["{src}/fieldkit/winkb/*.py", "{src}/fieldkit/winkb/sources.yaml"]
+    outputs: ["{out}/win-kb.sqlite.xz", "{out}/win-kb.manifest.json", "{out}/ATTRIBUTION.txt"]
+    uses: [config, toolchain, inputs]
+    needs: []
+    bucket: tools
+
+  - id: proof
+    run: {cmd: ["{py}", -P, -m, fieldkit.winkb.proof, "{out}"], cwd: "{src}"}
+    timeout: 1800
+    inputs: ["{out}/win-kb.sqlite.xz", "{out}/win-kb.manifest.json"]
+    uses: [toolchain, inputs]
+    needs: [pack]
+    fix: false
+    bucket: tests

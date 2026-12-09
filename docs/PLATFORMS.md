@@ -172,7 +172,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `ownership take-drive` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | recursive Windows drive ownership uses Windows ACLs and interactive UAC on this machine |
 | `power audit` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | Security 4688 and Event Log Readers are Windows |
 | `power drift` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | ibmpmsvc.exe is Lenovo's Windows power service |
-| `recyclebin` | windows | REFUSED (exit 2) | NO ROW (test fails) | The Recycle Bin ($Recycle.Bin, Shell.Application namespace 10) and the Explorer right-click menu exist only on Windows; Linux has a plain trash folder that file managers already browse |
+| `recyclebin` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the Recycle Bin viewer reads the Windows Recycle Bin ($Recycle.Bin and the shell folder) |
 | `update` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | compares this machine's Linux installs with what was published; the Windows side is not written yet |
 | `voice` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | Linux speech (piper / speech-dispatcher); Windows SAPI is not wired yet |
 | `voice clean` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | Linux speech files |

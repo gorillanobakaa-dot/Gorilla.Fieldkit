@@ -38,6 +38,11 @@ projects:
     seen: recipe
     path: rust/fieldkit-find (in this repository)
     builds: {lang: rust, outputs: [fieldkit-find, SHA256SUMS]}
+  win-kb:
+    recipe: win-kb
+    seen: recipe
+    path: fieldkit/winkb (in this repository), the pack is built from the public MicrosoftDocs repos
+    builds: {lang: python, outputs: [win-kb.sqlite.xz, win-kb.manifest.json, ATTRIBUTION.txt]}
   fieldkit-find-opencode:
     recipe: fieldkit-find-opencode
     seen: recipe

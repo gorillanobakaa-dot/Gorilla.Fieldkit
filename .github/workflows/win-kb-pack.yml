@@ -1,0 +1,41 @@
+# The Microsoft Windows documentation pack (fieldkit win-kb, plan G9.7): built from the public MicrosoftDocs repos at the
+# commits pinned in fieldkit/winkb/sources.yaml, through the emerge recipe `win-kb`, proven (sha256, a search per source,
+# ATTRIBUTION.txt), kept as a workflow artifact. Only a person starting this workflow with publish=true makes the
+# release `win-kb-DATE` (a data release, its own tag, never moved); `fieldkit win-kb get` reads the newest one.
+name: win-kb-pack
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Also publish the pack as the release win-kb-DATE"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python -m fieldkit emerge run win-kb --var out=${{ runner.temp }}/win-kb-pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-kb-pack
+          path: ${{ runner.temp }}/win-kb-pack/win-kb.*
+          retention-days: 30
+      - if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="win-kb-$(date -u +%Y-%m-%d)"
+          cd "${{ runner.temp }}/win-kb-pack"
+          gh release create "$tag" win-kb.sqlite.xz win-kb.manifest.json ATTRIBUTION.txt --repo "${{ github.repository }}" \
+            --title "Microsoft Windows documentation pack $tag" --latest=false \
+            --notes "Search index of Microsoft's Windows documentation for fieldkit win-kb. Text by Microsoft, CC BY 4.0, reformatted; sources and commits in ATTRIBUTION.txt. Install: fieldkit win-kb get"
