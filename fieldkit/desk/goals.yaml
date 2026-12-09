@@ -42,7 +42,7 @@ goals:
   web-browsers: [which browsers do I have, list installed browsers, what web browsers are installed, ce browsere am instalate]
   fieldkit-icons: [my icons are blurry, fix blurry icons, blurry desktop icons, sharp icons, iconite neclare, repar iconitele]
   models-tune: [start a local model faster, tune a local model, optimize local llm settings, setari bune pentru model local, optimizez modelul local]
-  triage: [why did my build fail, what does this build error mean, explain build failure, de ce a esuat buildul, eroare la compilare]
+  triage: [why did my build fail, what does this build error mean, de ce a esuat buildul, eroare la compilare]
   release-verify: [check a published release, verify github release files, verifica o versiune publicata]
   peers-list: [which ai sessions are running, active ai sessions, open agent sessions, ce sesiuni ai ruleaza]
   orchestrate-load: [how busy are my computers, check computer load, cpu load across laptops, cat de incarcate sunt calculatoarele]
