@@ -35,6 +35,12 @@ aliases:
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "agent-sessions list", does: "every coding agent's sessions on this computer, newest first"}
   sessions-where: {run: "agent-sessions agents", does: "where each coding agent keeps its sessions on this computer, and which of those exist"}
+  msdocs:       {run: "win-kb find {words}", does: "search Microsoft's own Windows documentation offline: passages and the address to cite"}
+  msdocs-get:   {run: "win-kb get", does: "install the Microsoft Windows documentation index (download, or --from-source, or --local PATH)"}
+  msdocs-status:  {run: "win-kb status", does: "is the Microsoft documentation index installed, how many articles, from which sources"}
+  msdocs-sources: {run: "win-kb sources", does: "which Microsoft documentation repos are in the pack and which are left out, and why"}
+  msdocs-pack:  {run: "win-kb build --out {out}", does: "make the release pack of the Microsoft documentation index (what the emerge recipe win-kb runs)"}
+
   lesson-start: {run: "capture start --project {project} --lesson {why}", does: "start recording a lesson after the slate is clean"}
   lesson-stop:  {run: "capture off --distill", does: "stop the lesson and distill what was recorded"}
   lesson-state: {run: "capture state", does: "is a lesson recording, for which lesson, until when"}

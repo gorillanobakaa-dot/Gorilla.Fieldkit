@@ -4673,6 +4673,26 @@
    "wifi-upgrade"
   ]
  },
+ "win-kb find": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "win-kb-find"
+  ]
+ },
+ "win-kb get": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "win-kb-get"
+  ]
+ },
  "win11 fit": {
   "platforms": [
    "windows"

@@ -280,6 +280,10 @@ groups:
     title: "One reader for the sessions of every coding agent: an adapter per agent, read-only copies of their stores, list, find, read, export"
     sources: ["agentsessions/*.py"]
 
+  - name: winkb
+    title: "Microsoft's own Windows documentation searched offline: the index, the pack, the word search with the address to cite"
+    sources: ["winkb/*.py"]
+
   - name: app
     title: "Find and start any program by name on Windows, Linux and macOS: every match, how it was found, started detached and verified"
     sources: ["app/*.py"]

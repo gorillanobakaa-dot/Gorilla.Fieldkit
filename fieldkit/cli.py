@@ -1983,6 +1983,11 @@ def build_parser():
                               "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
     asn.add_argument("args", nargs=argparse.REMAINDER)
     asn.set_defaults(fn=lambda a: __import__("fieldkit.agentsessions.cli", fromlist=["main"]).main(a.args))
+    wkb = sub.add_parser("win-kb", add_help=False,
+                         help="Microsoft's own Windows documentation, searched offline, with the learn.microsoft.com "
+                              "address to cite (get | find WORDS | status | sources)")
+    wkb.add_argument("args", nargs=argparse.REMAINDER)
+    wkb.set_defaults(fn=lambda a: __import__("fieldkit.winkb.cli", fromlist=["main"]).main(a.args))
     lm = sub.add_parser("lmstudio-log", add_help=False,
                         help="why a local model is slow: LM Studio's server log per request, Vulkan device lost "
                              "and its fix (fieldkit lmstudio-log)")
@@ -3676,6 +3681,9 @@ def main(argv=None):
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])
+    if args[:1] == ["win-kb"]:                        # Microsoft's Windows documentation, searched offline (fieldkit/winkb, G9.7)
+        from .winkb import cli as winkb_cli
+        return winkb_cli.main(args[1:])
     if args[:1] == ["trashmenu"]:                     # Windows 11 first-menu Gorilla Trash (fieldkit/desk/trashmenu.py)
         from .desk import trashmenu
         return trashmenu.main(args[1:])

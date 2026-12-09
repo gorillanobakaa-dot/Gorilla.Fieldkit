@@ -1,0 +1,102 @@
+# The Microsoft documentation that `fieldkit win-kb` indexes. Data only: Fieldkit's git repository holds no Microsoft text.
+# Every repo here is public on GitHub under MicrosoftDocs. A repo is in the pack only when its licence is confirmed
+# redistributable (CC-BY-4.0) at build time: the build reads LICENSE.md of the pinned commit and refuses the repo
+# when it does not say "Attribution 4.0". Fail closed: anything else stays out and is listed under `excluded`.
+# `commit` is the commit the pack was built from (a pin: the same list gives the same pack). Bump it with
+# `fieldkit win-kb sources --update`, review the diff, merge.
+# `url_map` turns a file path into its learn.microsoft.com address, first matching prefix wins; a file no prefix
+# matches has no learn URL (the answer still carries the GitHub source link at the pinned commit).
+# Checked 2026-12-09 with the GitHub API and the repos' .openpublishing.publish.config.json.
+attribution:
+  licence: CC-BY-4.0
+  licence_url: https://creativecommons.org/licenses/by/4.0/
+  holder: Microsoft Corporation and contributors
+  note: >-
+    Source: the MicrosoftDocs repositories on GitHub (listed below with the commit each was built from). The text was
+    reformatted for the search index (front matter removed into fields, nothing else rewritten). No endorsement by
+    Microsoft is implied. The pack is licensed under CC BY 4.0 like its sources.
+repos:
+  - id: win32
+    repo: MicrosoftDocs/win32
+    branch: docs
+    commit: bc82a65f74ef2c4f2f44a3d7db5f7cfebfdc3583
+    roots: [desktop-src]
+    url_map:
+      - {prefix: desktop-src/, url: "https://learn.microsoft.com/windows/win32/"}
+  - id: windows-driver-docs
+    repo: MicrosoftDocs/windows-driver-docs
+    branch: staging
+    commit: 9b24163ddfe7406961ccf9f362382b1fe49c3495
+    roots: [windows-driver-docs-pr]
+    url_map:
+      - {prefix: windows-driver-docs-pr/, url: "https://learn.microsoft.com/windows-hardware/drivers/"}
+  - id: windows-dev-docs
+    repo: MicrosoftDocs/windows-dev-docs
+    branch: docs
+    commit: a3812316d9d6678be4e526ffb4b1c4f3958d956d
+    roots: [WSL, hub, terminal, uwp, windows-apps-src]
+    url_map:
+      - {prefix: WSL/, url: "https://learn.microsoft.com/windows/wsl/"}
+      - {prefix: terminal/, url: "https://learn.microsoft.com/windows/terminal/"}
+      - {prefix: uwp/, url: "https://learn.microsoft.com/windows/uwp/"}
+      - {prefix: hub/, url: "https://learn.microsoft.com/windows/apps/"}
+  - id: windowsserverdocs
+    repo: MicrosoftDocs/windowsserverdocs
+    branch: main
+    commit: 4dc51609d4d3ff94d8152f20b73495d3d9789520
+    roots: [WindowsServerDocs, HyperVServerDocs, EssentialsDocs]
+    url_map:
+      - {prefix: WindowsServerDocs/, url: "https://learn.microsoft.com/windows-server/"}
+  - id: windows-iotcore-docs
+    repo: MicrosoftDocs/windows-iotcore-docs
+    branch: main
+    commit: 5ce0ec708c82a33d6ba0900d9d6ba4a6d2ce5877
+    roots: [windows-iotcore]
+    url_map:
+      - {prefix: windows-iotcore/, url: "https://learn.microsoft.com/windows/iot-core/"}
+  - id: windows-ai-docs
+    repo: MicrosoftDocs/windows-ai-docs
+    branch: docs
+    commit: c754d52e07811b19243bf6c3f2aa09f66143850c
+    roots: [docs]
+    url_map:
+      - {prefix: docs/, url: "https://learn.microsoft.com/windows/ai/"}
+  - id: PowerShell-Docs
+    repo: MicrosoftDocs/PowerShell-Docs
+    branch: main
+    commit: 7807d45376c932941f7b10b2ca7199785458463d
+    roots: [reference]
+    # The API reports this repo's licence as unknown (NOASSERTION); its LICENSE.md is the CC BY 4.0 text and
+    # LICENSE-CODE.md (MIT) covers code only. The build reads LICENSE.md and refuses the repo if that ever changes.
+    exclude: [reference/5.1/, reference/7.4/, reference/7.5/]    # older copies of the same cmdlet pages
+    url_map:
+      - {prefix: reference/docs-conceptual/, url: "https://learn.microsoft.com/powershell/scripting/"}
+      - {regex: '^reference/[0-9.]+/(?P<t>.+)\.md$', url: "https://learn.microsoft.com/powershell/module/"}
+  - id: sysinternals
+    repo: MicrosoftDocs/sysinternals
+    branch: main
+    commit: eaffda1ba2389ac9ff7cd4a0baa9fe0d6fe9e388
+    roots: [sysinternals]
+    url_map:
+      - {prefix: sysinternals/, url: "https://learn.microsoft.com/sysinternals/"}
+# Never in the pack, and why (each one is listed by `fieldkit win-kb sources`):
+excluded:
+  - {id: windows-itpro-docs, why: "MicrosoftDocs/windows-itpro-docs answers 404 on 2026-12-09: the IT-pro articles (client management, security, deployment) are published from a repository that is not public under that name, so no licence can be confirmed. Follow-up: find where they are published, or leave them to the owner's --local copy."}
+  - {id: windows-powershell-docs, why: "MicrosoftDocs/windows-powershell-docs answers 404 on 2026-12-09 (not public); the PowerShell-Docs repo is in the pack."}
+  - {id: windows-uwp, why: "renamed: MicrosoftDocs/windows-uwp is now windows-dev-docs, which is in the pack."}
+  - {id: windows-driver-docs-ddi, why: "CC-BY-4.0, left out of the first pack for size (driver interface reference, 300 MB of source); add when asked."}
+  - {id: m365copilot-docs, why: "not about Windows."}
+# The released pack (filled by the maintainer after the pack workflow published it; `get` refuses an asset whose
+# sha256 differs from the one here when this is set).
+pack:
+  repo: gorillanobakaa-dot/Fieldkit
+  tag_prefix: win-kb-
+  asset: win-kb.sqlite.xz
+  manifest: win-kb.manifest.json
+  sha256: ""
+# Used only by `get --local PATH` (a folder the person already has, such as a copy of these repos): never in a pack.
+# Their articles are indexed with the licence "not confirmed" and no redistribution.
+local_only:
+  - id: windows-itpro-docs
+    url_map:
+      - {prefix: "", url: "https://learn.microsoft.com/windows/"}

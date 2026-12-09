@@ -1001,6 +1001,7 @@ aliases:
   wifi-show: {does: 'quick overview of Wi-Fi radios, active link, routes, profiles, devices, router & watchdog', run: show}
   wifi-upgrade: {does: 'run upgrade in wifi: can this machine''s card be replaced, and is it worth it', run: wifi upgrade}
   wifi-watch: {does: watch wifi and print changes, run: wifi watch}
+  win-kb: {does: 'Microsoft''s own Windows documentation, searched offline, with the learn.microsoft.com', run: win-kb}
   win11: {does: the Windows 11 tweaks framework, run: win11}
   win11-fit: {does: 'run fit in win11: which service-profile entries would be WRONG on this PC', run: win11 fit}
   win11-modules: {does: 'run modules in win11: the ten modules', run: win11 modules}
