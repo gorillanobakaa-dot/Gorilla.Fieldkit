@@ -367,7 +367,8 @@ def _build_cards():
     from . import registry
     from .. import gather, harvest
     curated = [curated_card(t) for t in registry.load()]
-    have = {str(Path(c["path"]).resolve()) for c in curated if c.get("path")}
+    # A card names its file as ${FIELDKIT}/...: expanded, or every adopted script is counted twice (card and draft).
+    have = {str(Path(settings.expand(c["path"], strict=False)).resolve()) for c in curated if c.get("path")}
     drafts = []
     if gather.TOOLBOX.is_dir():
         for e in harvest.build(gather.TOOLBOX):

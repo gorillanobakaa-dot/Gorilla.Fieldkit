@@ -35,6 +35,21 @@ def test_adopt_cards_scripts_fail_closed_and_writes_only_the_private_list(monkey
     assert cards.adopt(folder="tools", today="2026-12-09")["adopted"] == 0      # already carded now
 
 
+def test_an_adopted_script_is_counted_once_as_a_card_not_also_as_a_draft(monkeypatch, tmp_path):
+    from fieldkit import gather
+    from fieldkit.core import settings
+    (tmp_path / "toolbox" / "tweaks").mkdir(parents=True)
+    for name in ("carded.ps1", "loose.ps1"):
+        (tmp_path / "toolbox" / "tweaks" / name).write_text("Write-Output hi\n", encoding="utf-8")
+    monkeypatch.setattr(settings, "ROOT", tmp_path)
+    monkeypatch.setattr(gather, "TOOLBOX", tmp_path / "toolbox")
+    monkeypatch.setattr(cards, "curated_card", lambda t: dict(t))
+    monkeypatch.setattr(registry, "load", lambda strict=False: [
+        {"id": "tb-tweaks-carded", "path": "${FIELDKIT}/toolbox/tweaks/carded.ps1"}])
+    drafts = [c["id"].replace("\\", "/") for c in cards._build_cards() if c.get("draft")]
+    assert drafts == ["tweaks/loose.ps1"]
+
+
 def test_adopt_takes_only_the_folder_asked_for(monkeypatch, tmp_path):
     monkeypatch.setattr(cards, "_build_cards", _drafts)
     monkeypatch.setattr(registry, "load", lambda strict=False: [])
