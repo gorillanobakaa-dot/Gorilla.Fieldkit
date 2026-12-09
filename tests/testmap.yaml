@@ -7,6 +7,7 @@
 - {glob: "projects/*/project.yaml", tests: [tests/test_cookbook_registry.py, tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/release-policy/**", tests: [tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/session-review.json", tests: [tests/test_session_review.py]}
+- {glob: "tests/agent_sessions_fixtures.py", tests: [tests/test_agent_sessions.py]}
 - {glob: "fieldkit/session_selection.py", tests: [tests/test_session_review.py]}
 - {glob: "fieldkit/loop_allow.yaml", tests: [tests/test_loop_gate.py]}
 - {glob: ".gitattributes", tests: [tests/test_mergedriver.py]}
