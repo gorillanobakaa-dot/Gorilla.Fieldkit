@@ -4,6 +4,7 @@ name: "Português"
 english_name: Portuguese
 reviewed: false
 say:
+  how: "como funciona;como se usa;como uso;como usar;o que podes fazer;o que você pode fazer;ajuda"
   nothere: "Isto não funciona neste computador. Foi feito para: {found}. Nada foi iniciado."
   wnone: "Não encontrei uma placa Wi-Fi neste computador."
   woff: "O Wi-Fi está desligado. Ligue-o."

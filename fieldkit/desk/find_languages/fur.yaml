@@ -4,6 +4,7 @@ name: Furlan
 english_name: Friulian
 reviewed: false
 say:
+  how: "cemût funzionie;cemût si dopre;ce puedistu fâ;jutori"
   nothere: "Chest nol funzione su chest ordenadôr. Al è fat par: {found}. Nol è stât inviât nuie."
   wnone: "No ai cjatât une schede Wi-Fi in chest ordenadôr."
   woff: "Il Wi-Fi al è distudât. Impiilu."
