@@ -6492,6 +6492,22 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Self-signed (key stays in the user store, only the public .cer is trusted via install-admin through the elevate tool). Whether the virtual Recycle Bin shows the entry is proven live, not by this card."
 
+- id: recycle-bin-viewer
+  title: Windows Recycle Bin viewer - list, preview, open, copy out and restore chosen items; right-click "View with Fieldkit"; never deletes
+  harness: desk
+  entry: [python, -m, fieldkit, recyclebin]
+  path: ${FIELDKIT}/fieldkit/desk/recyclebin.py
+  inputs:
+    - {name: cmd, flag: null, type: str, required: true, choices: [list, preview, open, copy, restore, gui, install-explorer, uninstall-explorer], help: "list | preview ID | open ID | copy ID --to DIR | restore ID | gui | install-explorer | uninstall-explorer"}
+  effects: [writes-files, registry]
+  safety: needs-approval
+  output: own
+  platforms: [windows]
+  platforms_why: "The Recycle Bin ($Recycle.Bin, Shell.Application namespace 10) and the Explorer right-click menu exist only on Windows; Linux has a plain trash folder that file managers already browse"
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_recyclebin.py"]
+  skill: skills/fieldkit-methods/SKILL.md
+  notes: "Reads the $I/$R pairs, copies with the real name (never overwrites), restores only the chosen items through the Shell undelete verb. Nothing is deleted or emptied. Whether the entry shows on a bin item inside Explorer is proven live, not by this card."
+
 - id: xzcheck
   title: An xz archive is as small as xz can make it and unpacks within a memory cap (.xz, .tar.xz, a .deb's members)
   harness: method
