@@ -233,6 +233,8 @@ def domains() -> dict:
 
 def domain(tool: dict) -> str:
     """The first domain whose rule matches: a prefix of the id, the code harness, or a folder in the path; else "other"."""
+    if tool.get("domain") in domains():          # a card that names its harness (a found program, G9.10)
+        return tool["domain"]
     tid, harness = str(tool.get("id", "")).lower(), tool.get("harness") or ""
     path = str(tool.get("path") or "").replace("\\", "/")
     for name, rule in domains().items():
@@ -472,6 +474,16 @@ def adopt(folder: str = "", write: bool = False, today: str = "") -> dict:
 CATALOGUE_LEVELS = ("carded", "tested", "verified")
 
 
+def harness_lines(tools: list) -> list:
+    """One line per harness for the model (G9.11): its id, what it is for and how many catalogue tools it holds. Counted
+    from the same tools the catalogue lists, so the list and the tools can never disagree."""
+    count: dict = {}
+    for t in tools:
+        count[t["harness"]] = count.get(t["harness"], 0) + 1
+    return [{"id": name, "title": (domains().get(name) or {}).get("title", name), "tools": n}
+            for name, n in sorted(count.items())]
+
+
 def catalogue(cards=None, results=None, public_only=True):
     """The tool catalogue Gorilla OpenCode embeds: every non-retired card at carded level or better, with what a model
     needs to pick one (id, title, trust, safety, inputs). Drafts and gathered scripts are left out: a model is never
@@ -491,7 +503,7 @@ def catalogue(cards=None, results=None, public_only=True):
         level, _ = trust(c, results)
         if level not in CATALOGUE_LEVELS:
             continue
-        tools.append({"id": c["id"], "title": c.get("title", ""), "trust": level, "safety": c.get("safety"),
+        tools.append({"id": c["id"], "title": c.get("title", ""), "harness": domain(c), "trust": level, "safety": c.get("safety"),
                       "online": "network" in (c.get("effects") or []),
                       "inputs": [{"name": i["name"], "required": bool(i.get("required"))} for i in c.get("inputs") or []]})
     tools.sort(key=lambda t: t["id"])
@@ -506,4 +518,4 @@ def catalogue(cards=None, results=None, public_only=True):
     recipes = sorted(({"id": r["id"], "title": r.get("title", ""), "problem": r.get("problem", ""),
                        "tags": list(r.get("tags") or []), "platforms": list(r.get("platforms") or [])}
                       for r in recipemod.load(public_only=public_only)), key=lambda r: r["id"])
-    return {"schema": 2, "fieldkit_commit": commit, "tools": tools, "recipes": recipes}
+    return {"schema": 2, "fieldkit_commit": commit, "harnesses": harness_lines(tools), "tools": tools, "recipes": recipes}

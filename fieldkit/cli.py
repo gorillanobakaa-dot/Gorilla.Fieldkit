@@ -1799,6 +1799,7 @@ METHODS = {
     "escalate": ("escalate", "Low effort first, a fresh high-effort retry only on a failed check (run | cache | ledger)"),
     "recyclebin": ("recyclebin", "Windows Recycle Bin viewer: list, preview, open, copy out, restore chosen items, never delete (list | preview | open | copy | restore | gui | install-explorer | uninstall-explorer)"),
     "trashmenu": ("trashmenu", "Windows 11 first right-click menu: Empty with Gorilla Trash... (build | install-admin | register | status)"),
+    "programs": ("programs", "installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness (find | cards [--apply])"),
 }
 
 
@@ -3681,6 +3682,9 @@ def main(argv=None):
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])
+    if args[:1] == ["programs"]:                      # installed programs become tool cards (fieldkit/desk/programs.py)
+        from .desk import programs
+        return programs.main(args[1:])
     if args[:1] == ["win-kb"]:                        # Microsoft's Windows documentation, searched offline (fieldkit/winkb, G9.7)
         from .winkb import cli as winkb_cli
         return winkb_cli.main(args[1:])

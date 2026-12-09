@@ -3055,6 +3055,16 @@
    "peers-link-check"
   ]
  },
+ "peers link connect": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "peers-link-connect"
+  ]
+ },
  "peers link find": {
   "platforms": [
    "linux",
@@ -3073,6 +3083,16 @@
   "why": "run live on Windows 2026-10-26: during the incident the ladder said REFUSED on 47077 with ping 3/3 and ARP 02-00-5e-10-00-01 (listener down, host up), and found this end deaf too; after both listeners came back every rung was OK. --revive and the rescue door were run only offline (the VAIO does not run the door yet)",
   "ids": [
    "peers-link-heal"
+  ]
+ },
+ "peers link inbox": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "peers-link-inbox"
   ]
  },
  "peers link keepalive": {
@@ -3359,6 +3379,16 @@
   "why": "Linux: zombies and the child subreaper (contain.reap_orphans). Windows: no zombies; orphaned trees and the job object give the same verdicts. macOS has no subreaper (prctl) and no test runner here: not claimed.",
   "ids": [
    "procs"
+  ]
+ },
+ "programs": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "programs"
   ]
  },
  "publish": {
