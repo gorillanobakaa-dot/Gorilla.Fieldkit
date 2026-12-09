@@ -2,13 +2,9 @@
 the right tool first, every language explains every tool it names, and the list of known misses only shrinks."""
 from fieldkit.desk import finder, findlist
 
-# Misses measured 2026-12-09 (plan G3.3): a query whose only meaningful word is "file" ties the general file search
-# with the duplicate finder, and the search program breaks the tie by list order. Fixed in the program, then removed.
-KNOWN_MISSES = {
-    ("de", "eine Datei finden"), ("de", "wo ist meine Datei"), ("es", "dónde está mi archivo"),
-    ("pt", "encontrar um ficheiro"), ("ca", "trobar un fitxer"), ("ca", "on és el meu fitxer"),
-    ("fur", "cjatâ un file"), ("fur", "dulà isal il gno file"),
-}
+# Misses measured 2026-12-09 were 8, all fixed by the tie-break on the screen name (rust/fieldkit-find/src/lib.rs
+# on_screen) and the file search labels. A miss that cannot be fixed at once is written here with its reason.
+KNOWN_MISSES: set = set()
 
 
 def test_golden_queries_find_the_right_tool_in_every_language():

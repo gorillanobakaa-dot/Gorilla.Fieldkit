@@ -565,7 +565,14 @@ impl Index {
     }
 
     fn view(&self, layer: usize) -> View<'_> {
-        View { records: &self.records, own: &self.layers[layer], base: (layer > 0).then(|| &self.layers[0]), every_word: false }
+        View {
+            records: &self.records,
+            own: &self.layers[layer],
+            base: (layer > 0).then(|| &self.layers[0]),
+            every_word: false,
+            code: layer.checked_sub(1).map(|at| self.languages[at].code.as_str()),
+            screen: layer == self.language,
+        }
     }
 
     /// The words may be in any language of the list, whatever the language of the screens. The language that knows most
@@ -645,6 +652,10 @@ struct View<'a> {
     own: &'a Layer,
     base: Option<&'a Layer>,
     every_word: bool,
+    /// The language of `own`; None for English.
+    code: Option<&'a str>,
+    /// `own` is the language of the screens: only there is a name on the screen something the person reads.
+    screen: bool,
 }
 
 impl<'a> View<'a> {
@@ -758,10 +769,20 @@ impl<'a> View<'a> {
         // Somebody's whole phrase is the answer; a long text that happens to have the same words is not.
         let phrase_only = guess || (fit.0 && words.len() > 1);
         touched.retain(|id| scores[*id].0 > 0 || (!phrase_only && scores[*id].1 >= best.1));
+        // Between equals, the one whose name on the screen has more of the words: "wo ist meine Datei" is the file
+        // search ("Eine Datei ... finden"), not the duplicate finder ("Doppelte Dateien finden") that only shares a
+        // word (qwen.4 trial, 2026-12-09: the list order decided). Counted only for the best, a handful.
+        let top = touched.iter().map(|id| scores[*id]).max().unwrap_or_default();
+        let named: HashMap<usize, usize> = touched
+            .iter()
+            .filter(|id| self.screen && scores[**id] == top)
+            .map(|id| (*id, self.on_screen(*id, words)))
+            .collect();
         let order = |a: &usize, b: &usize| {
-            // Between equals, what somebody described in plain words in other languages too, then the name.
+            // Then what somebody described in plain words in other languages too, then the name.
+            let shown = || named.get(b).unwrap_or(&0).cmp(named.get(a).unwrap_or(&0));
             let described = || self.records.bare(*a).cmp(&self.records.bare(*b));
-            scores[*b].cmp(&scores[*a]).then_with(described).then_with(|| self.records.by_id(*a, *b))
+            scores[*b].cmp(&scores[*a]).then_with(shown).then_with(described).then_with(|| self.records.by_id(*a, *b))
         };
         if touched.len() > LIMIT {
             touched.select_nth_unstable_by(LIMIT - 1, order);
@@ -770,6 +791,13 @@ impl<'a> View<'a> {
         touched.sort_unstable_by(order);
         let records = touched.into_iter().map(|id| self.records.record(id)).collect();
         (fit, records)
+    }
+
+    /// How many of the words are in the record's name on the screen: its label in this language, else its name.
+    fn on_screen(&self, id: usize, words: &BTreeSet<String>) -> usize {
+        let record = self.records.record(id);
+        let label = self.code.and_then(|code| record.labels.get(code)).unwrap_or(&record.name);
+        tokens(label).filter(|word| words.contains(word)).count()
     }
 
     /// The same word with another ending ("discul": disc, "duplicates": duplicate), at most three letters apart.
