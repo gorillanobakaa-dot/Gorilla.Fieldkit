@@ -65,6 +65,8 @@ goals:
   win11-xbox-services: [turn off xbox services, I do not use xbox, opresc serviciile xbox, xbox games gaming disable]
   take-ownership: [access denied on a folder, I cannot open a file because of permission, acces refuzat la dosar, permission denied allowed owner locked folder]
   win-kb-find: [how do I fix a Windows error, search the Microsoft documentation, look up a Windows setting or registry key, find the Microsoft article about, cauta in documentatia Microsoft, Microsoft docs learn article PowerShell cmdlet win32 api driver Windows Server]
+  lex-find: [what does the law say about, search UK legislation, which section of which Act, find the Act and section to cite, is this lawful in the UK, cauta in legislatia Marii Britanii, Human Rights Act Equality Act Employment Rights Act section]
+  lex-get: [install the UK legislation index, download UK law offline, instaleaza baza de legislatie UK]
   win-kb-get: [install the Microsoft documentation index, download the Windows knowledge base, instaleaza baza de cunostinte Microsoft]
   trashmenu: [empty the trash from the right click menu, add empty recycle bin to menu, golesc cosul de gunoi, empty bin trash right click menu]
   wintrace: [has someone broken into my computer, am I hacked, cineva mi-a spart calculatorul, hacked hacker intruder broke into virus]

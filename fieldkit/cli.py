@@ -1982,6 +1982,11 @@ def build_parser():
                               "address to cite (get | find WORDS | status | sources)")
     wkb.add_argument("args", nargs=argparse.REMAINDER)
     wkb.set_defaults(fn=lambda a: __import__("fieldkit.winkb.cli", fromlist=["main"]).main(a.args))
+    lexp = sub.add_parser("lex", add_help=False,
+                          help="UK legislation searched offline, with the legislation.gov.uk address to cite "
+                               "(get | find WORDS | status | sources)")
+    lexp.add_argument("args", nargs=argparse.REMAINDER)
+    lexp.set_defaults(fn=lambda a: __import__("fieldkit.lex.cli", fromlist=["main"]).main(a.args))
     lm = sub.add_parser("lmstudio-log", add_help=False,
                         help="why a local model is slow: LM Studio's server log per request, Vulkan device lost "
                              "and its fix (fieldkit lmstudio-log)")
@@ -3675,6 +3680,9 @@ def main(argv=None):
     if args[:1] == ["win-kb"]:                        # Microsoft's Windows documentation, searched offline (fieldkit/winkb, G9.7)
         from .winkb import cli as winkb_cli
         return winkb_cli.main(args[1:])
+    if args[:1] == ["lex"]:                           # UK legislation searched offline (fieldkit/lex, G9.13)
+        from .lex import cli as lex_cli
+        return lex_cli.main(args[1:])
     if args[:1] == ["trashmenu"]:                     # Windows 11 first-menu Gorilla Trash (fieldkit/desk/trashmenu.py)
         from .desk import trashmenu
         return trashmenu.main(args[1:])

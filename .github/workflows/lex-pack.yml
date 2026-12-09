@@ -1,0 +1,41 @@
+# The UK legislation pack (fieldkit lex, plan G9.13): built from legislation.gov.uk (OGL v3.0) through the emerge recipe
+# `lex`, proven (sha256, a search per Act, ATTRIBUTION.txt), kept as a workflow artifact. Only a person starting this
+# workflow with publish=true makes the release `lex-DATE` (a data release, its own tag, never moved); `fieldkit lex get`
+# reads the newest one.
+name: lex-pack
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Also publish the pack as the release lex-DATE"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python -m fieldkit emerge run lex --var out=${{ runner.temp }}/lex-pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lex-pack
+          path: ${{ runner.temp }}/lex-pack/lex.*
+          retention-days: 30
+      - if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="lex-$(date -u +%Y-%m-%d)"
+          cd "${{ runner.temp }}/lex-pack"
+          gh release create "$tag" lex.sqlite.xz lex.manifest.json ATTRIBUTION.txt --repo "${{ github.repository }}" \
+            --title "UK legislation pack $tag" --latest=false \
+            --notes "Search index of UK Acts for fieldkit lex. Text is Crown copyright from legislation.gov.uk, Open Government Licence v3.0, reformatted; Acts and licence in ATTRIBUTION.txt. Not legal advice. Install: fieldkit lex get"

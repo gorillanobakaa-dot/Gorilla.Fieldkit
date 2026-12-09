@@ -35,6 +35,11 @@ aliases:
   msdocs-get:   {run: "win-kb get", does: "install the Microsoft Windows documentation index (download, or --from-source, or --local PATH)"}
   msdocs-status:  {run: "win-kb status", does: "is the Microsoft documentation index installed, how many articles, from which sources"}
   msdocs-sources: {run: "win-kb sources", does: "which Microsoft documentation repos are in the pack and which are left out, and why"}
+  law:          {run: "lex find {words}", does: "search UK legislation offline: passages and the legislation.gov.uk address to cite (not legal advice)"}
+  law-get:      {run: "lex get", does: "install the UK legislation index (download, or --from-source from legislation.gov.uk)"}
+  law-status:   {run: "lex status", does: "is the UK legislation index installed, which Acts, how many provisions"}
+  law-sources:  {run: "lex sources", does: "which Acts are in the pack, the licence, and what is left out and why"}
+  law-pack:     {run: "lex build --out {out}", does: "make the release pack of the UK legislation index (what the emerge recipe lex runs)"}
   msdocs-pack:  {run: "win-kb build --out {out}", does: "make the release pack of the Microsoft documentation index (what the emerge recipe win-kb runs)"}
 
   lesson-start: {run: "capture start --project {project} --lesson {why}", does: "start recording a lesson after the slate is clean"}
