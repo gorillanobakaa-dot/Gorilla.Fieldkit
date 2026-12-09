@@ -215,6 +215,8 @@ def _entry_for(path, language):
         return ["bash", p]
     if p.endswith((".cmd", ".bat")):
         return ["cmd", "/c", p]
+    if p.endswith((".js", ".mjs")):
+        return ["node", p]
     return None
 
 
@@ -369,6 +371,10 @@ def _build_cards():
     curated = [curated_card(t) for t in registry.load()]
     # A card names its file as ${FIELDKIT}/...: expanded, or every adopted script is counted twice (card and draft).
     have = {str(Path(settings.expand(c["path"], strict=False)).resolve()) for c in curated if c.get("path")}
+    # A card whose path is a folder is a project (a kernel, a Rust program): the sources in it that cannot be started
+    # alone (driver .c files, main.rs) are reached through that card, not counted as tools of their own (owner,
+    # 2026-12-09: "where functions are similar, merge them together").
+    projects = [Path(p) for p in have if Path(p).is_dir()]
     drafts = []
     if gather.TOOLBOX.is_dir():
         for e in harvest.build(gather.TOOLBOX):
@@ -377,7 +383,10 @@ def _build_cards():
             path = gather.TOOLBOX / e["id"]
             if str(path.resolve()) in have:
                 continue
-            drafts.append(draft_card(dict(e, path=str(path))))
+            card = draft_card(dict(e, path=str(path)))
+            if not card.get("entry") and any(path.resolve().is_relative_to(p) for p in projects):
+                continue
+            drafts.append(card)
     return curated + drafts
 
 
@@ -397,7 +406,7 @@ def adopt(folder: str = "", write: bool = False, today: str = "") -> dict:
     from .. import gather
     from . import registry
     today = today or datetime.date.today().isoformat()
-    taken = {t["id"] for t in registry.load()}
+    taken = {t["id"]: str(t.get("path") or "") for t in registry.load()}
     cards, skipped = [], {}
     for c in _build_cards():
         if not c.get("draft") or not c["id"].replace("\\", "/").startswith(folder.strip("/") + "/" if folder else ""):
@@ -407,11 +416,14 @@ def adopt(folder: str = "", write: bool = False, today: str = "") -> dict:
             continue
         rel = c["id"].replace("\\", "/")
         tid = _slug(rel)
+        path = "${FIELDKIT}/" + Path(gather.TOOLBOX).name + "/" + rel
+        mine = {path, settings.expand(path, strict=False)}
+        if tid in taken and taken[tid] not in mine:   # pfind.py beside pfind.cmd: same name, the file kind tells them apart
+            tid = f"{tid}-{rel.rsplit('.', 1)[-1].lower()}"
         if tid in taken:
             skipped.setdefault("already carded under that id", []).append(c["id"])
             continue
-        taken.add(tid)
-        path = "${FIELDKIT}/" + Path(gather.TOOLBOX).name + "/" + rel
+        taken[tid] = path
         entry = [path if str(word) == c["path"] else word for word in c["entry"]]
         unknown = c.get("safety") in (None, "unknown")
         suffix = rel.rsplit(".", 1)[-1].lower()

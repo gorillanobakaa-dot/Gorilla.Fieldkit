@@ -54,3 +54,28 @@ def test_adopt_takes_only_the_folder_asked_for(monkeypatch, tmp_path):
     monkeypatch.setattr(cards, "_build_cards", _drafts)
     monkeypatch.setattr(registry, "load", lambda strict=False: [])
     assert [c["id"] for c in cards.adopt(folder="tweaks")["cards"]] == ["tb-tweaks-set-power"]
+
+
+def test_a_project_card_covers_the_sources_that_cannot_start_alone(monkeypatch, tmp_path):
+    """A kernel's driver .c files and a Rust main.rs are reached through the project's card (owner, 2026-12-09)."""
+    from fieldkit import gather
+    from fieldkit.core import settings
+    (tmp_path / "toolbox" / "kernel").mkdir(parents=True)
+    (tmp_path / "toolbox" / "kernel" / "driver.c").write_text("int x;\n", encoding="utf-8")
+    (tmp_path / "toolbox" / "kernel" / "fix.ps1").write_text("Write-Output hi\n", encoding="utf-8")
+    (tmp_path / "toolbox" / "other.c").write_text("int y;\n", encoding="utf-8")
+    monkeypatch.setattr(settings, "ROOT", tmp_path)
+    monkeypatch.setattr(gather, "TOOLBOX", tmp_path / "toolbox")
+    monkeypatch.setattr(cards, "curated_card", lambda t: dict(t))
+    monkeypatch.setattr(registry, "load", lambda strict=False: [{"id": "kernel", "path": "${FIELDKIT}/toolbox/kernel"}])
+    drafts = sorted(c["id"].replace("\\", "/") for c in cards._build_cards() if c.get("draft"))
+    assert drafts == ["kernel/fix.ps1", "other.c"]       # a startable script still needs its own card
+
+
+def test_a_script_beside_its_launcher_gets_its_own_id_and_node_starts_javascript(monkeypatch):
+    monkeypatch.setattr(cards, "_build_cards", lambda: [
+        {"id": "pfind/pfind.py", "path": "/tb/pfind/pfind.py", "draft": True, "entry": ["python", "/tb/pfind/pfind.py"],
+         "safety": "read-only"}])
+    monkeypatch.setattr(registry, "load", lambda strict=False: [{"id": "tb-pfind-pfind"}])
+    assert [c["id"] for c in cards.adopt()["cards"]] == ["tb-pfind-pfind-py"]
+    assert cards._entry_for("/tb/cv/build-cv.js", None) == ["node", "/tb/cv/build-cv.js"]
