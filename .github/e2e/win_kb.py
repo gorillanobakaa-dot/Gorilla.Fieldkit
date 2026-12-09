@@ -1,0 +1,29 @@
+"""e2e: the real `fieldkit win-kb` entry point on this OS: index a folder, find with an address, pack, prove. No network."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+d = Path(tempfile.mkdtemp())
+art = d / "mine" / "docs" / "win32" / "desktop-src" / "fs" / "createfile.md"
+art.parent.mkdir(parents=True)
+art.write_text("---\ntitle: CreateFile function\n---\n\n# CreateFile function\n\nCreates or opens a file or I/O device. " + "word " * 20, encoding="utf-8")
+env = dict(os.environ, FIELDKIT_WINKB_DIR=str(d / "data"))
+
+
+def fk(*a, expect=0):
+    r = subprocess.run([sys.executable, "-m", "fieldkit", "win-kb", *a], capture_output=True, text=True, env=env)
+    print(r.stdout, r.stderr)
+    assert r.returncode == expect, f"{a}: exit {r.returncode}, wanted {expect}"
+    return r
+
+
+fk("find", "createfile", expect=3)                       # nothing installed: it says how, exit 3
+fk("get", "--local", str(d / "mine"))
+hits = json.loads(fk("find", "open", "a", "file", "--json").stdout)["results"]
+assert hits and hits[0]["url"] == "https://learn.microsoft.com/windows/win32/fs/createfile", hits
+fk("sources")
+fk("status")
+print("PASS: win-kb e2e")
