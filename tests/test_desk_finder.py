@@ -211,7 +211,9 @@ def test_a_page_in_another_language_says_what_is_still_english(monkeypatch):
     card = {"id": "hog", "title": "Does x", "safety": "read-only", "inputs": [{"name": "deep"}]}
     said = finder.page(card, findlist.languages()["ro"], "Plain.")
     assert said.startswith("Calculatorul merge greu\n\nArată ce") and "în engleză" in said and said.endswith("Doar citește.")
-    assert "Does x" not in said and finder.page(card, findlist.languages()["de"], "Plain.").split("\n")[2] == "Plain."
+    de = findlist.languages()["de"]
+    assert "Does x" not in said and finder.page(card, de, "Plain.").split("\n")[2] == de["does"]["hog"]
+    assert finder.page(card, dict(de, does={}), "Plain.").split("\n")[2] == "Plain."     # not explained yet: English
 
 
 def test_everything_on_a_shelf_is_explained_in_short_plain_sentences():

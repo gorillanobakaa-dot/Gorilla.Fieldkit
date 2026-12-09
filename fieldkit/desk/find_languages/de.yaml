@@ -69,6 +69,8 @@ topics:
   "Build, fix and publish software": "Programme bauen, reparieren und veröffentlichen"
   "What is going on": "Was gerade los ist"
 goals:
+  capture-clean: ["KI-Apps aufräumen: Profil, Verlauf, Cache", "alte Sitzungen von Claude Kiro Codex löschen", "Profil Verlauf Cache Sitzungen claude kiro codex antigravity copilot gemini qwen opencode"]
+  gorilla-audit: ["was im Projekt unfertig ist", "den Projektordner prüfen", "ist meine Arbeit gesichert und veröffentlicht"]
   thermal-monitor: ["mein Computer wird zu heiß", "der Laptop ist heiß", "der Lüfter ist laut", "Temperatur des Prozessors", "der Rechner ist zu warm", "der Laptop überhitzt", "der Laptop wird heiß", "heiß warm überhitzt glüht Computer Rechner Laptop PC"]
   lmstudio-log: ["warum ist mein lokales Modell langsam", "das lokale Modell ist langsam"]
   models-bench: ["ein lokales Modell testen", "Modelle auf meinem Computer vergleichen"]
@@ -77,14 +79,14 @@ goals:
   models-tune: ["ein lokales Modell schneller starten", "beste Einstellungen für ein lokales Modell"]
   gorilla-size: ["was belegt Platz auf der Festplatte", "die Festplatte ist voll", "Festplatte aufräumen", "größte Ordner", "Speicherplatz", "kein Platz mehr auf der Festplatte", "kein Speicherplatz", "voll Platz Speicher"]
   gorilla-size-dupes: ["doppelte Dateien finden", "dieselbe Datei zweimal"]
-  gorilla-size-find: ["eine Datei auf dem Computer suchen", "Datei finden", "Text in Dateien suchen", "ich finde eine Datei nicht", "Datei verloren", "wo ist mein Dokument", "wo habe ich die Datei gespeichert", "suche finde verloren Foto Bild Dokument Datei gespeichert"]
+  gorilla-size-find: ["eine Datei auf dem Computer suchen", "Datei finden", "Text in Dateien suchen", "ich finde eine Datei nicht", "Datei verloren", "wo ist mein Dokument", "wo habe ich die Datei gespeichert", "suche finde verloren Foto Bild Dokument Datei gespeichert", "Datei suchen und finden", "wo ist die Datei", "wo sind meine Dateien"]
   gorilla-size-recycle: ["eine Datei löschen", "Dateien in den Papierkorb verschieben"]
   gorilla-size-free: ["wie viel freier Platz ist übrig", "freier Speicherplatz"]
   office-deliver: ["ein Word-Dokument sicher verschicken", "ein Dokument vor dem Senden prüfen"]
   office-read: ["ein PDF lesen", "ein Dokument als Text öffnen"]
   office-convert: ["ein Dokument umwandeln", "PDF in Text"]
   fieldkit-backup: ["eine Sicherungskopie machen", "Datensicherung"]
-  hog: ["mein Computer ist langsam", "mein Rechner ist langsam", "was braucht so viel Arbeitsspeicher", "der Laptop ist sehr langsam", "der Computer hängt", "der PC ist langsam", "langsam lahm ewig hängt träge Computer Rechner Laptop PC"]
+  hog: ["mein Computer ist langsam", "mein Rechner ist langsam", "was braucht so viel Arbeitsspeicher", "der Laptop ist sehr langsam", "der Computer hängt", "der PC ist langsam", "langsam lahm ewig hängt träge Computer Rechner Laptop PC", "was bremst den Rechner", "was verlangsamt meinen Computer", "bremst verlangsamt langsam"]
   power-investigate: ["warum ging mein Computer aus", "der Rechner hat sich selbst neu gestartet"]
   wifi-doctor: ["mein Internet ist langsam", "das WLAN bricht ab", "das WLAN geht nicht", "ich habe kein Internet", "das Internet funktioniert nicht", "das Internet ist weg", "WLAN Internet Verbindung bricht getrennt"]
   laptop-sound: ["der Ton ist zu leise", "kein Ton", "ich höre nichts", "man hört nichts", "der Ton geht nicht", "Ton Sound Lautsprecher höre stumm Computer Rechner Laptop PC"]
@@ -105,6 +107,45 @@ goals:
   sync: ["meine Computer abgleichen", "sind meine Computer auf dem neuesten Stand"]
   peers-list: ["welche KI-Sitzungen laufen"]
   orchestrate-load: ["wie ausgelastet sind meine Computer"]
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Zeigt, was den Computer langsam macht: Programme, die zu viel Speicher, Prozessor oder Festplatte brauchen."
+  thermal-monitor: "Zeigt, wie heiß der Computer ist und wie schnell der Lüfter dreht."
+  power-investigate: "Sucht den Grund, warum sich der Computer von selbst ausgeschaltet oder neu gestartet hat."
+  wifi-doctor: "Prüft die WLAN-Verbindung und sagt, was daran nicht stimmt."
+  laptop-sound: "Prüft den Ton des Laptops und hilft, wenn er zu leise ist."
+  gorilla-size-free: "Zeigt, wie viel Platz auf jedem Laufwerk frei ist."
+  update-check: "Zeigt, welche Programme hier älter als die neueste Version sind und wie man sie aktualisiert."
+  gorilla-size-find: "Findet Dateien nach Namen oder nach dem Text darin."
+  gorilla-size: "Zeigt, welche Ordner und Dateien am meisten Platz belegen."
+  gorilla-audit: "Sieht sich einen Projektordner an und sagt, was unfertig ist oder nirgendwo sonst gesichert. Ändert nichts am Projekt."
+  gorilla-size-recycle: "Verschiebt Dateien in den Papierkorb. Von dort können Sie sie zurückholen."
+  gorilla-size-dupes: "Findet gleiche Dateien, damit Sie nur eine behalten."
+  office-read: "Zeigt den Text aus einem PDF oder einem Dokument."
+  office-convert: "Wandelt ein Dokument in eine andere Dateiart um, zum Beispiel ein PDF in Text."
+  office-deliver: "Prüft ein Dokument, bevor Sie es verschicken, damit nichts Privates darin bleibt."
+  fieldkit-backup: "Sichert den Fieldkit-Ordner und prüft, ob die Sicherung vollständig ist. Ihre anderen Dateien werden nicht kopiert."
+  web-search: "Sucht im Internet und zeigt eine kurze Liste von Seiten."
+  web-fetch: "Zeigt den Text einer Webseite ohne den Rest der Seite."
+  web-more: "Zeigt den nächsten Teil einer Webseite, die Gorilla.Web gespeichert hat."
+  web-download: "Lädt eine Datei von einer Webadresse herunter und zeigt ihren SHA-256-Fingerabdruck."
+  web-browsers: "Zeigt die Browser auf diesem Computer und ihre Versionen."
+  image-ocr: "Liest die Wörter auf einem Bild und gibt sie Ihnen als Text."
+  videokit: "Schneidet und repariert Videos vom Handy."
+  fieldkit-icons: "Repariert unscharfe oder alte Symbole und macht scharfe."
+  models-menu: "Zeigt die KI-Modelle, die Sie nutzen können, und hilft bei der Wahl."
+  lmstudio-log: "Zeigt, was LM Studio getan hat und wo ein lokales Modell Zeit verliert."
+  models-bench: "Testet, wie schnell und wie gut ein lokales KI-Modell auf diesem Computer ist."
+  models-preset: "Erstellt und prüft Einstellungen für LM Studio."
+  models-tune: "Wählt gute Einstellungen für ein lokales KI-Modell auf diesem Computer und sagt, warum."
+  triage: "Liest die Meldungen eines fehlgeschlagenen Builds und sagt, was schiefging."
+  ship: "Schickt Ihre Arbeit Schritt für Schritt zu GitHub, mit Prüfungen vor jedem Schritt."
+  privacy-scan: "Sucht Passwörter und persönliche Daten in Dateien, bevor Sie sie veröffentlichen."
+  release-verify: "Lädt eine auf GitHub veröffentlichte Version herunter und prüft, ob ihre Dateien stimmen."
+  sitrep: "Prüft einen kurzen Bericht: was getan wurde, was jetzt läuft, was noch fehlt."
+  sync: "Vergleicht Ihre Computer mit GitHub und sagt, welcher zurückliegt."
+  peers-list: "Zeigt die offenen KI-Sitzungen auf diesem Computer, die eine Nachricht empfangen können."
+  orchestrate-load: "Zeigt, wie ausgelastet jeder Ihrer Computer ist."
 # Words that say nothing about the job, written without accents.
 little: >-
   aber als am an auch auf aus bei beim bin bitte brauche das dass dem den der des die diese dieser du ein eine einem einen einer er es etwas fur ganz habe haben hat heute hier hilfe ich ihr im in ist jetzt kann kein keine man mein meine meinem meinen meiner mich mir mit mochte muss nach nicht noch nur oder schon sehr sein sich sie sind so soll um und uns vom von vor warum was welche wenn wer wie will wir wird wo zu zum zur

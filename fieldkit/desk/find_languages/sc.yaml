@@ -72,8 +72,14 @@ topics:
   Build, fix and publish software: Fraigare, acontzare e publicare programmas
   What is going on: Ite est sutzedende
 goals:
+  capture-clean: ["limpiare sas aplicatziones de IA: profilu, cronologia, cache", "cantzellare sessiones betzas de Claude Kiro Codex", "profilu cronologia cache sessiones claude kiro codex antigravity copilot gemini qwen opencode"]
+  gorilla-audit: ["ite abarrat de agabbare in su progetu", "controllare sa cartella de su progetu", "est su traballu meu sarvadu e publicadu"]
   gorilla-size-find:
   - chircare un'archìviu
+  - "non agato unu documentu"
+  - "apo pèrdidu unu documentu"
+  - "in ue apo sarvadu su documentu"
+  - "documentu fotografia pèrdidu agatare chircare"
   gorilla-size:
   - ite pigat logu in su discu
   gorilla-size-recycle:
@@ -90,8 +96,15 @@ goals:
   - fàghere una còpia de seguresa
   hog:
   - su computer meu est lentu
+  - "su computer est meda lentu"
+  - "pro ite su computer est lentu"
+  - "lentu bloccadu computer portàtile pc"
   thermal-monitor:
   - su computer meu s'iscaldit tropu
+  - "su computer si caentat tropu"
+  - "su portàtile est meda caente"
+  - "su ventiladore faghet tropu romore"
+  - "caente calore caentat computer portàtile pc"
   power-investigate:
   - proite su computer s'est istudadu
   wifi-doctor:
@@ -144,4 +157,43 @@ goals:
   - cales sessiones de IA sunt abbertas
   orchestrate-load:
   - cantu sunt impinnados sos computer meos
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Mustrat ite faghet lentu su computer: sos programas chi impreant tropu memòria, protzessore o discu."
+  thermal-monitor: "Mustrat cantu est caente su computer e cantu girat lestru su ventiladore."
+  power-investigate: "Chircat pro ite su computer s'est istudadu o torradu a allumare a sa sola."
+  wifi-doctor: "Controllat sa connessione Wi-Fi e narat ite non funtzionat."
+  laptop-sound: "Controllat su sonu de su portàtile e agiudat cando est tropu bassu."
+  gorilla-size-free: "Mustrat cantu logu lìberu tenet onni discu."
+  update-check: "Mustrat cales programas inoghe sunt prus betzos de s'ùrtima versione e comente los agiornare."
+  gorilla-size-find: "Agatat documentos pro nùmene o pro su testu chi tenent a intro."
+  gorilla-size: "Mustrat cales cartellas e documentos pigant prus logu."
+  gorilla-audit: "Abbaidat una cartella de progetu e narat ite no est agabbadu o no est sarvadu in àteru logu. Non cambiat nudda in su progetu."
+  gorilla-size-recycle: "Mòvet documentos a su cestinu. Dae inie los podes torrare a pigare."
+  gorilla-size-dupes: "Agatat documentos uguales pro nde mantènnere unu ebbia."
+  office-read: "Mustrat su testu de unu PDF o de unu documentu."
+  office-convert: "Trasformat unu documentu in àteru tipu de documentu, a esempru unu PDF in testu."
+  office-deliver: "Controllat unu documentu in antis de l'imbiare, pro chi non bi abarret nudda de privadu."
+  fieldkit-backup: "Faghet una còpia de seguresa de sa cartella de Fieldkit e controllat chi siat cumpleta. Non còpiat sos àteros documentos tuos."
+  web-search: "Chircat in Internet e mustrat una lista curtza de pàginas."
+  web-fetch: "Mustrat su testu de una pàgina web chene su restu de sa pàgina."
+  web-more: "Mustrat sa parte imbeniente de una pàgina web sarvada dae Gorilla.Web."
+  web-download: "Iscàrrigat unu documentu dae un'indiritzu web e nde mustrat s'imprenta SHA-256."
+  web-browsers: "Mustrat sos navigadores de custu computer e sas versiones issoro."
+  image-ocr: "Leghet sas paràulas de un'immàgine e ti las dat comente testu."
+  videokit: "Segat e acontzat vìdeos fatos cun su telèfonu."
+  fieldkit-icons: "Acontzat iconas pagu craras o betzas e nde faghet de craras."
+  models-menu: "Mustrat sos modellos de IA chi podes impreare e t'agiudat a nd'issèbere unu."
+  lmstudio-log: "Mustrat ite at fatu LM Studio e in ue unu modellu locale perdet tempus."
+  models-bench: "Proat cantu est lestru e bonu unu modellu de IA locale in custu computer."
+  models-preset: "Creat e controllat impostatziones pro LM Studio."
+  models-tune: "Issèberat impostatziones bonas pro unu modellu de IA locale in custu computer e narat pro ite."
+  triage: "Leghet sos messàgios de una compilatzione faddida e narat ite est andadu male."
+  ship: "Imbiat su traballu tuo a GitHub passu passu, cun controllos in antis de onni passu."
+  privacy-scan: "Chircat crae e datos personales in sos documentos in antis chi los publiches."
+  release-verify: "Iscàrrigat una versione publicada in GitHub e controllat chi sos documentos suos siant curretos."
+  sitrep: "Controllat unu raportu curtzu: ite est istadu fatu, ite est capitende como, ite abarrat."
+  sync: "Cunfrontat sos computers tuos cun GitHub e narat cale est abarradu a segus."
+  peers-list: "Mustrat sas sessiones de IA abertas in custu computer chi podent retzire unu messàgiu."
+  orchestrate-load: "Mustrat cantu est impreadu onni computer tuo."
 little: a cun custu custa de e est in meu meos no o pro sa sas so sos su sunt tropu un una unu

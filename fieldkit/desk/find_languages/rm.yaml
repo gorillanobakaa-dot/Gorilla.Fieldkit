@@ -72,8 +72,14 @@ topics:
   Build, fix and publish software: Construir, reparar e publitgar programs
   What is going on: Tge che capita
 goals:
+  capture-clean: ["nettegiar las apps d'IA: profil, istorgia, cache", "stizzar sessiuns veglias da Claude Kiro Codex", "profil istorgia cache sessiuns claude kiro codex antigravity copilot gemini qwen opencode"]
+  gorilla-audit: ["tge che n'è betg terminà en il project", "controllar l'ordinatur dal project", "è mia lavur segirada e publitgada"]
   gorilla-size-find:
   - tschertgar ina datoteca
+  - "jau na chat betg ina datoteca"
+  - "jau hai pers ina datoteca"
+  - "nua hai jau memorisà il document"
+  - "datoteca document foto pers chattar tschertgar"
   gorilla-size:
   - tge che dovra plaz sin il disc
   gorilla-size-recycle:
@@ -90,8 +96,17 @@ goals:
   - far ina copia da segirezza
   hog:
   - mes computer è plaun
+  - "il computer è fitg plaun"
+  - "pertge è il computer plaun"
+  - "plaun bloccà computer laptop pc"
+  - "tge fa plaun il computer"
+  - "pertge che il computer è plaun"
   thermal-monitor:
   - mes computer vegn memia chaud
+  - "il computer vegn memia chaud"
+  - "il laptop è fitg chaud"
+  - "il ventilatur fa memia canera"
+  - "chaud chalur scaldar computer laptop pc"
   power-investigate:
   - pertge ha il computer stizzà
   wifi-doctor:
@@ -144,4 +159,43 @@ goals:
   - tge sessiuns d'IA èn avertas
   orchestrate-load:
   - quant occupads èn mes computers
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Mussa tge che fa plaun il computer: ils programs che dovran memia bler memoria, processur u disc."
+  thermal-monitor: "Mussa quant chaud ch'il computer è e quant svelt che il ventilatur gira."
+  power-investigate: "Tschertga pertge ch'il computer è sa stizzà u sa reaviaà sez."
+  wifi-doctor: "Controllescha la connexiun Wi-Fi e di tge che na funcziuna betg."
+  laptop-sound: "Controllescha il tun dal laptop e gida sch'el è memia bass."
+  gorilla-size-free: "Mussa quant spazi liber che mintga disc ha."
+  update-check: "Mussa tge programs qua èn pli vegls che l'ultima versiun e co actualisar els."
+  gorilla-size-find: "Chatta datotecas tenor il num u tenor il text en ellas."
+  gorilla-size: "Mussa tge ordinaturs e datotecas occupan il pli bler spazi."
+  gorilla-audit: "Guarda en in ordinatur da project e di tge che n'è betg terminà u betg segirà en in auter lieu. Na mida nagut en il project."
+  gorilla-size-recycle: "Metta datotecas en il chanaster da rument. Da là pos ti prender enavos ellas."
+  gorilla-size-dupes: "Chatta datotecas identicas, uschia che ti tegnas mo ina."
+  office-read: "Mussa il text d'in PDF u d'in document."
+  office-convert: "Transfurma in document en in auter tip da datoteca, per exempel in PDF en text."
+  office-deliver: "Controllescha in document avant che ti al tramettas, uschia che nagut privat na resta en el."
+  fieldkit-backup: "Fa ina copia da segirezza da l'ordinatur Fieldkit e controllescha ch'ella saja cumpletta. Na copiescha betg tias autras datotecas."
+  web-search: "Tschertga en l'internet e mussa ina curta glista da paginas."
+  web-fetch: "Mussa il text d'ina pagina web senza il rest da la pagina."
+  web-more: "Mussa la proxima part d'ina pagina web memorisada da Gorilla.Web."
+  web-download: "Chargia giu ina datoteca d'ina adressa web e mussa ses impronta SHA-256."
+  web-browsers: "Mussa ils navigaturs sin quest computer e lur versiuns."
+  image-ocr: "Legia ils pleds sin in maletg e ta dat els sco text."
+  videokit: "Taglia e repara videos fatgs cun il telefonin."
+  fieldkit-icons: "Repara icons nunclers u vegls e fa icons clers."
+  models-menu: "Mussa ils models d'IA che ti pos duvrar e ta gida a tscherner in."
+  lmstudio-log: "Mussa tge che LM Studio ha fatg e nua ch'in model local perda temp."
+  models-bench: "Testescha quant svelt e quant bun ch'in model d'IA local è sin quest computer."
+  models-preset: "Fa e controllescha parameters per LM Studio."
+  models-tune: "Tscherna buns parameters per in model d'IA local sin quest computer e di pertge."
+  triage: "Legia ils messadis d'ina compilaziun fallida e di tge ch'è ì mal."
+  ship: "Trametta tia lavur a GitHub pass per pass, cun controllas avant mintga pass."
+  privacy-scan: "Tschertga pleds-clav e datas persunalas en datotecas avant che ti las publitgeschas."
+  release-verify: "Chargia giu ina versiun publitgada sin GitHub e controllescha che sias datotecas èn correctas."
+  sitrep: "Controllescha in curt rapport: tge ch'è vegnì fatg, tge che capita ussa, tge che resta."
+  sync: "Cumpareglia tes computers cun GitHub e di tgenin ch'è restà enavos."
+  peers-list: "Mussa las sessiuns d'IA avertas sin quest computer che pon retschaiver in messadi."
+  orchestrate-load: "Mussa quant occupà che mintga da tes computers è."
 little: a cun d da e en è èn il in ina jau la las mes per quest sin tge u

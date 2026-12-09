@@ -149,6 +149,33 @@ def speed(ctx=None, src: str = "") -> dict:
     return {"ok": r.returncode == 0, "detail": (r.stdout or r.stderr).strip()[-600:]}
 
 
+def golden(exe: Path | None = None) -> dict:
+    """{language: [(query, wanted, first result or "")]} for every golden query that does not put the wanted tool first
+    (find_golden.yaml). Each query is asked in its own language, all of them through fieldkit.many (one console)."""
+    from fieldkit import many
+    exe = exe or find_binary()
+    if exe is None:
+        return {"": [("", "", "the search program is not on this computer")]}
+    listed = str(snapshot())
+    asked = [(code, query, tool)
+             for code, wanted in findlist.read_yaml(Path(__file__).with_name("find_golden.yaml")).items()
+             for tool, queries in wanted.items() for query in queries]
+    report = many.run([[str(exe), "--snapshot", listed, "--lang", code, "--compact", query] for code, query, _ in asked],
+                      timeout=120)
+    rows = sorted((json.loads(line) for line in Path(report["results"]).read_text(encoding="utf-8").splitlines()),
+                  key=lambda row: row["n"])
+    wrong = {}
+    for (code, query, tool), row in zip(asked, rows):
+        try:
+            answer = json.loads(Path(row["output"]).read_text(encoding="utf-8").strip() or "{}")
+        except (OSError, ValueError):
+            answer = {}
+        first = ((answer.get("results") or [{}])[0].get("id") or "").removeprefix("tool:")
+        if first != tool:
+            wrong.setdefault(code, []).append((query, tool, first))
+    return wrong
+
+
 def carried(records: dict, catalogue: dict) -> dict:
     """What Gorilla OpenCode may point a model at: a tool only when the catalogue has it (reviewed), and nothing of the
     menus. Its search (`offer`) does not use the other languages, so they are left out too."""

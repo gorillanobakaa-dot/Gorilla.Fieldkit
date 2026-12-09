@@ -69,6 +69,8 @@ topics:
   "Build, fix and publish software": "Crear, arranxar e publicar programas"
   "What is going on": "Que está a pasar"
 goals:
+  capture-clean: ["limpar as apps de IA: perfil, historial, caché", "borrar sesións vellas de Claude Kiro Codex", "perfil historial cache sesions claude kiro codex antigravity copilot gemini qwen opencode"]
+  gorilla-audit: ["que queda sen rematar no proxecto", "revisar o cartafol do proxecto", "está o meu traballo gardado e publicado"]
   thermal-monitor: ["o meu ordenador quéntase demasiado", "o portátil está moi quente", "o ventilador fai ruído", "temperatura do procesador", "o ordenador está demasiado quente", "o portátil queima", "sobrequéntase", "o portátil quenta", "quente quenta arde ardendo queima ordenador portátil pc"]
   lmstudio-log: ["por que vai lento o meu modelo local", "o modelo local é lento"]
   models-bench: ["probar un modelo local", "comparar modelos no meu ordenador"]
@@ -84,7 +86,7 @@ goals:
   office-read: ["ler un PDF", "abrir un documento como texto"]
   office-convert: ["converter un documento", "de PDF a texto"]
   fieldkit-backup: ["facer unha copia de seguridade"]
-  hog: ["o meu ordenador vai lento", "que usa a memoria", "o portátil vai moi lento", "o ordenador queda bloqueado", "o ordenador está lentísimo", "lento lenta amodo bloqueado tarda ordenador portátil pc"]
+  hog: ["o meu ordenador vai lento", "que usa a memoria", "o portátil vai moi lento", "o ordenador queda bloqueado", "o ordenador está lentísimo", "lento lenta amodo bloqueado tarda ordenador portátil pc", "que fai lento o ordenador", "por que vai lento o ordenador"]
   power-investigate: ["por que se apagou o meu ordenador", "o ordenador reiniciouse só"]
   wifi-doctor: ["o meu internet vai lento", "a wifi córtase", "o wifi non funciona", "non teño internet", "internet non funciona", "o wifi desconéctase", "wifi internet conexión cae desconecta"]
   laptop-sound: ["o son está moi baixo", "non hai son", "non se oe nada", "non oio nada", "o son non funciona", "o portátil non ten son", "son audio altofalantes oe soan mudo ordenador portátil pc"]
@@ -105,6 +107,45 @@ goals:
   sync: ["sincronizar os meus ordenadores", "os meus ordenadores están ao día"]
   peers-list: ["que sesións de IA están abertas"]
   orchestrate-load: ["canto traballan agora os meus ordenadores"]
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Amosa o que fai lento o ordenador: os programas que usan demasiada memoria, procesador ou disco."
+  thermal-monitor: "Amosa o quente que está o ordenador e o rápido que xira o ventilador."
+  power-investigate: "Busca por que o ordenador se apagou ou se reiniciou só."
+  wifi-doctor: "Comproba a conexión Wi-Fi e di que lle pasa."
+  laptop-sound: "Comproba o son do portátil e axuda cando soa demasiado baixo."
+  gorilla-size-free: "Amosa canto espazo libre ten cada disco."
+  update-check: "Amosa que programas de aquí son máis vellos ca última versión e como actualizalos."
+  gorilla-size-find: "Atopa ficheiros polo nome ou polo texto que levan dentro."
+  gorilla-size: "Amosa que cartafoles e ficheiros ocupan máis espazo."
+  gorilla-audit: "Mira un cartafol de proxecto e di que está sen rematar ou sen gardar noutro sitio. Non cambia nada do proxecto."
+  gorilla-size-recycle: "Move ficheiros ao lixo. De alí podes recuperalos."
+  gorilla-size-dupes: "Atopa ficheiros idénticos para que gardes só un."
+  office-read: "Amosa o texto dun PDF ou dun documento."
+  office-convert: "Converte un documento noutro tipo de ficheiro, por exemplo un PDF en texto."
+  office-deliver: "Revisa un documento antes de envialo, para que non quede nada privado nel."
+  fieldkit-backup: "Fai unha copia de seguridade do cartafol de Fieldkit e comproba que está completa. Non copia os teus outros ficheiros."
+  web-search: "Busca en Internet e amosa unha lista curta de páxinas."
+  web-fetch: "Amosa o texto dunha páxina web sen o resto da páxina."
+  web-more: "Amosa a seguinte parte dunha páxina web gardada por Gorilla.Web."
+  web-download: "Descarga un ficheiro dun enderezo web e amosa a súa pegada SHA-256."
+  web-browsers: "Amosa os navegadores deste ordenador e as súas versións."
+  image-ocr: "Le as palabras dunha imaxe e dáchas como texto."
+  videokit: "Corta e arranxa vídeos feitos co móbil."
+  fieldkit-icons: "Arranxa iconas borrosas ou vellas e fai iconas nítidas."
+  models-menu: "Amosa os modelos de IA que podes usar e axúdache a escoller un."
+  lmstudio-log: "Amosa que fixo LM Studio e onde perde tempo un modelo local."
+  models-bench: "Proba o rápido e o bo que é un modelo de IA local neste ordenador."
+  models-preset: "Crea e comproba axustes para LM Studio."
+  models-tune: "Escolle bos axustes para un modelo de IA local neste ordenador e di por que."
+  triage: "Le as mensaxes dunha compilación fallida e di que saíu mal."
+  ship: "Envía o teu traballo a GitHub paso a paso, con comprobacións antes de cada paso."
+  privacy-scan: "Busca contrasinais e datos persoais nos ficheiros antes de que os publiques."
+  release-verify: "Descarga unha versión publicada en GitHub e comproba que os seus ficheiros son correctos."
+  sitrep: "Revisa un informe curto: que se fixo, que pasa agora, que queda."
+  sync: "Compara os teus ordenadores con GitHub e di cal quedou atrás."
+  peers-list: "Amosa as sesións de IA abertas neste ordenador que poden recibir unha mensaxe."
+  orchestrate-load: "Amosa o ocupado que está cada un dos teus ordenadores."
 # Words that say nothing about the job, written without accents.
 little: >-
   agora algo ao aos as axuda co coa como con da das demasiado do dos dun dunha e el en era esta este eu facer hai hoxe mais me meu mina moi na no non nos os ou para pero podo por porque preciso que quero se sen si son sua tan tanto teno un unha

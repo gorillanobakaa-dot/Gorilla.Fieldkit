@@ -72,8 +72,17 @@ topics:
   Build, fix and publish software: Costruî, comedâ e publicâ programs
   What is going on: Ce che al sta sucedint
 goals:
+  capture-clean: ["netâ lis aplicazions di IA: profîl, cronologjie, cache", "scancelâ lis sessions vecjis di Claude Kiro Codex", "profil cronologjie cache sessions claude kiro codex antigravity copilot gemini qwen opencode"]
+  gorilla-audit: ["ce che al reste di finî tal progjet", "controlâ la cartele dal progjet", "il gno lavôr isal salvât e publicât"]
   gorilla-size-find:
   - cirî un file
+  - "no cjati un file"
+  - "o ai pierdût un file"
+  - "dulà aio metût il document"
+  - "file document foto pierdût cjatâ cirî"
+  - "cjatâ il file"
+  - "dulà al è il file"
+  - "no cjati il file"
   gorilla-size:
   - ce che al cjape puest tal disc
   gorilla-size-recycle:
@@ -90,8 +99,17 @@ goals:
   - fâ une copie di sigurece
   hog:
   - il gno computer al è lent
+  - "il computer al è une vore lent"
+  - "parcè il computer al va lent"
+  - "lent blocât computer portatil pc"
+  - "ce che al fâs lent il computer"
+  - "parcè che il computer al è lent"
   thermal-monitor:
   - il gno computer si scjalde masse
+  - "il computer si scjalde masse"
+  - "il portatil al è une vore cjalt"
+  - "il ventiladôr al fâs masse businar"
+  - "cjalt calôr scjalde computer portatil pc"
   power-investigate:
   - parcè il computer si è distudât
   wifi-doctor:
@@ -144,4 +162,43 @@ goals:
   - ce sessions di IA che a son viertis
   orchestrate-load:
   - trop ocupâts che a son i miei computers
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Al mostre ce che al fâs lent il computer: i programs che a doprin masse memorie, procesôr o disc."
+  thermal-monitor: "Al mostre trop che al è cjalt il computer e trop svelt che al zire il ventiladôr."
+  power-investigate: "Al cîr parcè che il computer si è distudât o tornât a inviâ di bessôl."
+  wifi-doctor: "Al controle la conession Wi-Fi e al dîs ce che no va."
+  laptop-sound: "Al controle il sun dal portatil e al jude cuant che al è masse bas."
+  gorilla-size-free: "Al mostre trop spazi libar che al à ogni disc."
+  update-check: "Al mostre cuai programs achì a son plui vecjos de ultime version e cemût inzornâju."
+  gorilla-size-find: "Al cjate files pal non o pal test che a àn dentri."
+  gorilla-size: "Al mostre cualis cartelis e files a cjapin plui spazi."
+  gorilla-audit: "Al cjale une cartele di progjet e al dîs ce che nol è finît o nol è salvât in altri lûc. Nol cambie nuie tal progjet."
+  gorilla-size-recycle: "Al môf files te scovacere. Di li tu puedis tornâju a cjapâ."
+  gorilla-size-dupes: "Al cjate files compagns par che tu tegnis dome un."
+  office-read: "Al mostre il test di un PDF o di un document."
+  office-convert: "Al trasforme un document in altri gjenar di file, par esempli un PDF in test."
+  office-deliver: "Al controle un document prime che tu lu mandis, par che nol resti nuie di privât."
+  fieldkit-backup: "Al fâs une copie di sigurece de cartele di Fieldkit e al controle che e sedi complete. Nol copie i tiei altris files."
+  web-search: "Al cîr su Internet e al mostre une liste curte di pagjinis."
+  web-fetch: "Al mostre il test di une pagjine web cence il rest de pagjine."
+  web-more: "Al mostre la part daspò di une pagjine web salvade di Gorilla.Web."
+  web-download: "Al discjame un file di une direzion web e al mostre la sô impronte SHA-256."
+  web-browsers: "Al mostre i navigadôrs di chest computer e lis lôr versions."
+  image-ocr: "Al lei lis peraulis di une imagjin e tes da come test."
+  videokit: "Al taie e al comede videos fats cul telefonin."
+  fieldkit-icons: "Al comede iconis sfuladis o vecjis e al fâs icônis nitidis."
+  models-menu: "Al mostre i modei di IA che tu puedis doprâ e ti jude a sielzint un."
+  lmstudio-log: "Al mostre ce che al à fat LM Studio e dulà che un model locâl al pierd timp."
+  models-bench: "Al prove trop svelt e trop bon che al è un model di IA locâl su chest computer."
+  models-preset: "Al cree e al controle impostazions par LM Studio."
+  models-tune: "Al sielç bunis impostazions par un model di IA locâl su chest computer e al dîs parcè."
+  triage: "Al lei i messaçs di une compilazion falide e al dîs ce che al è lât mâl."
+  ship: "Al mande il to lavôr su GitHub pas par pas, cun controi prime di ogni pas."
+  privacy-scan: "Al cîr passwords e dâts personâi tai files prime che tu ju publichis."
+  release-verify: "Al discjame une version publicade su GitHub e al controle che i siei files a sedin juscj."
+  sitrep: "Al controle un resonont curt: ce che al è stât fat, ce che al sucêt cumò, ce che al reste."
+  sync: "Al confronte i tiei computers cun GitHub e al dîs cuâl che al è restât indaûr."
+  peers-list: "Al mostre lis sessions di IA viertis su chest computer che a puedin ricevi un messaç."
+  orchestrate-load: "Al mostre trop che al è impegnât ogni to computer."
 little: a al ce che cun di e fâ fa gno i il in la lis o par un une
