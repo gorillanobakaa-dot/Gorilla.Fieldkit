@@ -4,6 +4,7 @@ name: "Italiano"
 english_name: Italian
 reviewed: false
 say:
+  how: "come funziona;come si usa;come lo uso;cosa puoi fare;che cosa puoi fare;aiuto"
   nothere: "Questo non funziona su questo computer. È fatto per: {found}. Non è stato avviato nulla."
   wnone: "Non ho trovato una scheda Wi-Fi in questo computer."
   woff: "Il Wi-Fi è spento. Accendilo."

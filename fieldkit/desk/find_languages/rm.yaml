@@ -4,6 +4,7 @@ name: Rumantsch
 english_name: Romansh
 reviewed: false
 say:
+  how: "co funcziuna quai;co funcziuna;co dovrar;tge pos ti far;agid"
   nothere: "Quai na funcziuna betg sin quest computer. Igl è fatg per: {found}. Nagut n'è vegnì avià."
   wnone: "Jau n'hai chattà nagina carta Wi-Fi en quest computer."
   woff: "Il Wi-Fi è stizzà. Envida el."

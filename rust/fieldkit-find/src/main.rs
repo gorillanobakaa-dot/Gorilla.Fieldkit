@@ -75,6 +75,9 @@ fn looked_for(index: &Index, typed: String) -> Screen {
     if let Some(topic) = index.broad(&typed) {
         return Screen::Shelf(topic, 0);
     }
+    if index.asks_how(&typed) {
+        return Screen::Topics;
+    }
     let found = index.search(&typed, None);
     let ids = found.hits.iter().map(|r| r.id.clone()).collect();
     Screen::Results(typed, found.correction, ids, 0)
@@ -528,6 +531,18 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         assert!(said.contains("My computer:\n\n1. Cool the computer\n"), "{said}");
         let (said, _) = session_on(&list, "laptop fourth\n0\n");
         assert!(!said.contains("My computer:"), "{said}");
+    }
+
+    #[test]
+    fn asking_how_it_works_shows_what_it_can_do_and_a_question_about_a_tool_still_searches() {
+        // The owner's two sentences (qwen.4 trial, 2026-12-09): nothing found, and a wrong tool.
+        let list = LIST.replace("FIND\t1\n", "FIND\t2\nlang:ro\tlang\tRomână\tvreau vad sa\thow=cum funcționează;cum se folosește|about=Despre ce este vorba?\t\t\n");
+        for asked in ["vreau sa vad cum functioneaza", "cum se foloseste", "how does it work", "help"] {
+            let (said, _) = session_on(&list, &format!("romana\n{asked}\n0\n"));
+            assert!(said.contains("Despre ce este vorba?\n\n1. My computer\n"), "{asked}: {said}");
+        }
+        let (said, _) = session_on(&list, "how to use the computer hot\n0\n");
+        assert!(said.contains("1. Cool the computer") && !said.contains("What is it about?"), "{said}");
     }
 
     #[test]

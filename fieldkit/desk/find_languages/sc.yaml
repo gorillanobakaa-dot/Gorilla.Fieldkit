@@ -4,6 +4,7 @@ name: Sardu
 english_name: Sardinian
 reviewed: false
 say:
+  how: "comente funtzionat;comente s'impreat;ite podes fàghere;agiudu"
   nothere: "Custu non funtzionat in custu elaboradore. Est fatu pro: {found}. Nudda est istadu allutu."
   wnone: "No apo agatadu un'ischeda Wi-Fi in custu elaboradore."
   woff: "Su Wi-Fi est istudadu. Allùghelu."

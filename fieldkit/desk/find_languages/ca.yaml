@@ -4,6 +4,7 @@ name: "Català"
 english_name: Catalan
 reviewed: false
 say:
+  how: "com funciona;com s'utilitza;com es fa servir;què pots fer;ajuda"
   nothere: "Això no funciona en aquest ordinador. Està fet per a: {found}. No s'ha engegat res."
   wnone: "No he trobat cap targeta Wi-Fi en aquest ordinador."
   woff: "El Wi-Fi està apagat. Engega'l."

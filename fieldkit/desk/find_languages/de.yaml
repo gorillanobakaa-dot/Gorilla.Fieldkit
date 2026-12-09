@@ -4,6 +4,7 @@ name: "Deutsch"
 english_name: German
 reviewed: false
 say:
+  how: "wie funktioniert das;wie funktioniert es;wie benutze ich das;wie benutzt man das;wie geht das;was kannst du;hilfe"
   nothere: "Das funktioniert auf diesem Computer nicht. Es ist gemacht für: {found}. Nichts wurde gestartet."
   wnone: "Ich habe in diesem Computer keine WLAN-Karte gefunden."
   woff: "Das WLAN ist ausgeschaltet. Schalte es ein."

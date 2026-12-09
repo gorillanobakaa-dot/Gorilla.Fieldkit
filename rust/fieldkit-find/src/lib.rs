@@ -296,6 +296,8 @@ const ENGLISH: &[(&str, &str)] = &[
     ("language", "Language"),
     ("maybe", "For “{typed}”, did you mean “{found}”?"),
     ("none", "I couldn't find a close match. Try other words, or run: fieldkit find"),
+    // Not a screen: phrases that ask how Find is used (`asks_how`), separated by ";".
+    ("how", "how does it work;how does this work;how it works;how do i use it;how do i use this;how to use it;how to use this;how to use;what can you do;what can i do;help"),
 ];
 
 /// The letters of a Russian keyboard on the keys of an English one, for words typed with the wrong one on.
@@ -503,6 +505,27 @@ impl Index {
     pub fn broad(&self, query: &str) -> Option<usize> {
         let words: Vec<_> = tokens(query).collect();
         self.topics.iter().position(|topic| words.len() == 1 && topic.broad.contains(&words[0]))
+    }
+
+    /// "how does it work", "cum se foloseste": the person asks how Find itself is used, not for a tool. The answer is
+    /// what it can do, by topic, the same as Enter (owner, qwen.4 trial 2026-12-09: these found nothing or a wrong
+    /// tool). One of the phrases of `how` (English and the language on), and every other word a little one.
+    pub fn asks_how(&self, query: &str) -> bool {
+        let words: Vec<_> = tokens(query).collect();
+        let little = |word: &String| {
+            LITTLE_WORDS.contains(&word.as_str())
+                || self.layers[0].little.contains(word)
+                || self.layers[self.language].little.contains(word)
+        };
+        let english = ENGLISH.iter().find(|(k, _)| *k == "how").map_or("", |(_, v)| v);
+        [english, self.say("how")].iter().flat_map(|said| said.split(';')).any(|phrase| {
+            let asked: Vec<_> = tokens(phrase).collect();
+            !asked.is_empty()
+                && (0..words.len().saturating_sub(asked.len() - 1)).any(|at| {
+                    words[at..at + asked.len()] == asked[..]
+                        && words[..at].iter().chain(&words[at + asked.len()..]).all(little)
+                })
+        })
     }
 
     pub fn on_shelf(&self, topic: &Topic) -> Vec<&Record> {

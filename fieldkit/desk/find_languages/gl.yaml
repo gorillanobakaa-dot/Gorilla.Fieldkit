@@ -4,6 +4,7 @@ name: "Galego"
 english_name: Galician
 reviewed: false
 say:
+  how: "como funciona;como se usa;como o uso;que podes facer;axuda"
   nothere: "Isto non funciona neste ordenador. Está feito para: {found}. Non se iniciou nada."
   wnone: "Non atopei unha tarxeta Wi-Fi neste ordenador."
   woff: "O Wi-Fi está apagado. Acéndeo."
