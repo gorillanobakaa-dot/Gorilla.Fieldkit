@@ -2,6 +2,7 @@
 
     fieldkit lex get [--from-source]            fetch the pack (default), or build the index here from legislation.gov.uk
     fieldkit lex find WORDS [-n 8] [--act ID] [--json]   word search: the passage and the address of the section
+    fieldkit lex silence --asked F --reply F    what a reply left unanswered and which evasion tactics it uses (no model)
     fieldkit lex status | sources               what is installed; what is in the pack and what is left out, and why
     fieldkit lex build --out DIR                make the release pack (what the emerge recipe `lex` runs)
 
@@ -261,6 +262,10 @@ def cmd_build(a):
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["silence"]:                      # what a reply did not answer: fieldkit/lex/silence.py
+        from . import silence
+        return silence.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit lex", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     g = sub.add_parser("get", help="fetch the pack, or build the index here")

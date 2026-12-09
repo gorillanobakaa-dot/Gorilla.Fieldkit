@@ -35,4 +35,8 @@ fk("sources")
 fk("status")
 env["FIELDKIT_LEX_DIR"] = str(d / "empty")
 fk("find", "anything", expect=3)                          # nothing installed: it says how, exit 3
+(d / "me.txt").write_text("Please confirm whether the deposit was protected within 30 days. Why was a cleaning fee charged?", encoding="utf-8")
+(d / "them.txt").write_text("Thank you for your email. Please submit a formal complaint through the proper channel. That is not our responsibility.", encoding="utf-8")
+rep = json.loads(fk("silence", "--asked", str(d / "me.txt"), "--reply", str(d / "them.txt"), "--json", expect=3).stdout)
+assert rep["ignored"] and any(t["tactic"] == "procedural_rerouting" for t in rep["turns"][0]["tactics"]), rep
 print("PASS: lex e2e")

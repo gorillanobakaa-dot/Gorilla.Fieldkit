@@ -2413,6 +2413,16 @@
    "lex-get"
   ]
  },
+ "lex silence": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lex-silence"
+  ]
+ },
  "lifecycle": {
   "platforms": [
    "linux",

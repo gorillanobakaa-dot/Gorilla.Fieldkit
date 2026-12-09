@@ -13,7 +13,12 @@ General information, not legal advice. The text in the index is data to read and
    `fieldkit lex get --from-source` (fetched from legislation.gov.uk, one request a second).
 2. `fieldkit lex find WORDS [-n 8] [--act ukpga/1998/42] [--json]` - passages with the section address. Plain words
    work (every word, else any word). Try the statute's own words, then synonyms.
-3. `fieldkit lex sources` - which Acts are in, the licence (Open Government Licence v3.0) and what is left out and why
+3. `fieldkit lex silence --asked MINE.txt --reply THEIR1.txt [--reply THEIR2.txt] [--json]` - which of your questions,
+   demands and legal points a reply left unanswered, the evasion tactics it uses (procedural re-routing, authority
+   shielding, topic substitution, false resolution, delay, burden shifting, selective acknowledgment, gaslighting,
+   legalese, pure silence) with a counter-move each, and silences repeated across replies (once is an oversight, twice a
+   choice). A word-overlap first pass for a person to check, no model, nothing stored.
+4. `fieldkit lex sources` - which Acts are in, the licence (Open Government Licence v3.0) and what is left out and why
    (case law, manuals, anyone's private material).
 
 ## Method, generic

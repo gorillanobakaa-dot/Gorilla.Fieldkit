@@ -8904,3 +8904,22 @@ tools:
   e2e: {linux: e2e-lex-linux, windows: e2e-lex-windows}
   skill: skills/fieldkit-lawyer/SKILL.md
   notes: "Writes one file, ~/.fieldkit/lex/lex.sqlite (FIELDKIT_LEX_DIR overrides); undo is deleting it with fieldkit size recycle. GitHub sees the download (like installing Fieldkit); --from-source tells legislation.gov.uk which Acts are fetched. The pack is checked by sha256 against its manifest and the pin in sources.yaml."
+
+- id: lex-silence
+  title: Report which questions, demands and legal points of your message a reply left unanswered (resolved, refused, partial, ignored), the evasion tactics it uses with counter-moves, and silences repeated across replies
+  harness: lawyer
+  entry: [python, -m, fieldkit, lex, silence]
+  path: ${FIELDKIT}/fieldkit/lex/silence.py
+  inputs:
+    - {name: asked, flag: --asked, type: str, required: true, help: "text file: the message you wrote (the points you raised)"}
+    - {name: reply, flag: --reply, type: str, required: true, help: "text file: the reply; repeat the flag for a thread, oldest first"}
+    - {name: json, flag: --json, type: bool, required: false, help: "JSON: points, per-reply resolutions, tactics, persistent silences, verdict"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {2: "no file, or no points found in the asked text", 3: "at least one point ignored or refused"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_lex.py"]
+  e2e: {linux: e2e-lex-linux, windows: e2e-lex-windows}
+  skill: skills/fieldkit-lawyer/SKILL.md
+  notes: "Deterministic first pass by shared words and the tactic keyword registry (fieldkit/lex/evasion.py): no model, no network, nothing stored. A person checks each flag; it is not a legal conclusion. Give it your own correspondence as files; nothing is kept by the tool."

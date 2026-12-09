@@ -131,3 +131,49 @@ def test_the_cards_the_command_the_domain_and_the_recipe_are_wired():
     assert "lawyer" in dom and "/fieldkit/lex/" in dom["lawyer"]["paths"]
     recipe = yaml.safe_load((ROOT / "fieldkit/emerge/recipes/lex.yaml").read_text(encoding="utf-8"))
     assert [s["id"] for s in recipe["stages"]] == ["pack", "proof"]
+
+
+# ---- fieldkit lex silence: made-up letters, no real correspondence ----
+from fieldkit.lex import silence
+
+ASKED = ("Dear Agent. Please confirm in writing whether the deposit was protected within 30 days of receipt. "
+         "Why was a cleaning fee charged when the Tenant Fees Act 2019 section 1 prohibits it? "
+         "Please provide the full name and address of the landlord within 7 days.")
+REPLY1 = ("Thank you for your email. We have noted your concerns. Please submit a formal complaint through the proper channel. "
+          "The cleaning fee was charged because the property needed cleaning.")
+REPLY2 = ("Following our earlier message, this is not our responsibility and is a matter for the landlord. "
+          "We cannot disclose the landlord address.")
+
+
+def test_points_are_questions_demands_and_legal_points():
+    props = silence.propositions(ASKED)
+    assert [p["type"] for p in props] == ["demand", "legal_point", "demand"]
+    assert not silence.propositions("Thank you for the keys. The flat is nice and warm today.")
+
+
+def test_a_reply_is_audited_point_by_point_and_the_tactics_are_named():
+    rep = silence.analyse(ASKED, [REPLY1])
+    res = {r["point"]: r["resolution"] for r in rep["turns"][0]["points"]}
+    assert res[1] == "ignored" and res[3] == "ignored" and res[2] in ("resolved", "partial")
+    names = {t["tactic"] for t in rep["turns"][0]["tactics"]}
+    assert "procedural_rerouting" in names and rep["verdict"] in ("MODERATE", "HIGH")
+    assert all(t["counter_moves"] for t in rep["turns"][0]["tactics"])
+
+
+def test_silence_repeated_across_replies_is_called_a_choice():
+    rep = silence.analyse(ASKED, [REPLY1, REPLY2])
+    assert 1 in rep["persistent_silences"] and rep["verdict"] == "HIGH"
+    assert rep["turns"][1]["points"][2]["resolution"] == "refused"
+    assert "PERSISTENT SILENCE" in silence.render(rep)
+
+
+def test_a_full_answer_is_not_flagged(tmp_path):
+    answer = ("The deposit was protected within 30 days of receipt, and we confirm that in writing. "
+              "The cleaning fee was charged in error under the Tenant Fees Act 2019 section 1 and is refunded. "
+              "The full name and address of the landlord is Mr A Landlord, 1 High Street, within the 7 days.")
+    (tmp_path / "a.txt").write_text(ASKED, encoding="utf-8")
+    (tmp_path / "r.txt").write_text(answer, encoding="utf-8")
+    assert silence.main(["--asked", str(tmp_path / "a.txt"), "--reply", str(tmp_path / "r.txt")]) == 0
+    (tmp_path / "r.txt").write_text(REPLY1, encoding="utf-8")
+    assert silence.main(["--asked", str(tmp_path / "a.txt"), "--reply", str(tmp_path / "r.txt")]) == 3
+    assert cli.main(["silence", "--asked", str(tmp_path / "nope.txt"), "--reply", str(tmp_path / "r.txt")]) == 2

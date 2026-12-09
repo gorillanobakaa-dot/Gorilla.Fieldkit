@@ -1490,3 +1490,4 @@ command:lex|Searches UK legislation offline and gives the legislation.gov.uk add
 command:lex build|Makes the downloadable pack of the UK legislation index.|Face pachetul descărcabil cu indexul legislației UK.
 command:lex sources|Lists which Acts are included, the licence, and what is left out.|Arată ce legi sunt incluse, licența și ce rămâne afară.
 command:lex status|Says whether the UK legislation index is installed.|Spune dacă indexul legislației UK e instalat.
+command:lex silence|Reports which points of your message a reply left unanswered and the evasion tactics it uses.|Arată ce puncte din mesajul tău a lăsat fără răspuns un răspuns și ce tactici de evitare folosește.
