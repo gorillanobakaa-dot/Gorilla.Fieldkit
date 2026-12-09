@@ -29,6 +29,8 @@ import json
 import re
 from pathlib import Path
 
+import yaml
+
 from ..core import settings
 
 TEST_RESULTS = settings.state_root() / "state" / "test-results.json"
@@ -376,6 +378,59 @@ def _build_cards():
                 continue
             drafts.append(draft_card(dict(e, path=str(path))))
     return curated + drafts
+
+
+def _slug(rel: str) -> str:
+    stem = rel.replace("\\", "/").rsplit(".", 1)[0]
+    return "tb-" + re.sub(r"[^a-z0-9]+", "-", stem.lower()).strip("-")
+
+
+def adopt(folder: str = "", write: bool = False, today: str = "") -> dict:
+    """Card the gathered toolbox scripts that have none (owner, 2026-12-09: every command gets a card). A model writes
+    each card from the script's own code into local/tools.yaml, never the public list: its id, title, how to start it,
+    its inputs and what it changes. An unknown safety is written as irreversible (fail closed). Every card says
+    `reviewed_by: model`, so a person can find and read them; the catalogue a model may start from stays public tools
+    only. folder: only the scripts under this toolbox folder. write: append them; otherwise only count."""
+    import datetime
+
+    from .. import gather
+    from . import registry
+    today = today or datetime.date.today().isoformat()
+    taken = {t["id"] for t in registry.load()}
+    cards, skipped = [], {}
+    for c in _build_cards():
+        if not c.get("draft") or not c["id"].replace("\\", "/").startswith(folder.strip("/") + "/" if folder else ""):
+            continue
+        if not c.get("entry"):
+            skipped.setdefault("no way to start it (not a script a person runs)", []).append(c["id"])
+            continue
+        rel = c["id"].replace("\\", "/")
+        tid = _slug(rel)
+        if tid in taken:
+            skipped.setdefault("already carded under that id", []).append(c["id"])
+            continue
+        taken.add(tid)
+        path = "${FIELDKIT}/" + Path(gather.TOOLBOX).name + "/" + rel
+        entry = [path if str(word) == c["path"] else word for word in c["entry"]]
+        unknown = c.get("safety") in (None, "unknown")
+        suffix = rel.rsplit(".", 1)[-1].lower()
+        system = {"ps1": "windows", "psm1": "windows", "cmd": "windows", "bat": "windows", "sh": "linux"}.get(suffix)
+        card = {"id": tid, "title": c.get("title") or f"{rel.rsplit('/', 1)[-1]} (toolbox script)", "harness": "toolbox",
+                "entry": entry, "path": path, "inputs": c.get("inputs") or [], "effects": c.get("effects") or [],
+                "safety": "irreversible" if unknown else c["safety"],
+                "safety_basis": ("it changes things and the code does not show they can be undone: treated as irreversible" if unknown
+                                 else "inferred from the code"),
+                "reviewed_by": f"model, from the code, {today}; a person has not read it"}
+        if system:
+            card["platforms"], card["platforms_why"] = [system], f"a {suffix} script runs on {system} only"
+        cards.append(card)
+    if write and cards:
+        text = yaml.safe_dump(cards, allow_unicode=True, sort_keys=False, width=120)
+        with open(registry.LOCAL_REGISTRY, "a", encoding="utf-8", newline="\n") as out:
+            out.write(f"# Carded by `fieldkit cards adopt` on {today}: written by a model from each script's code.\n")
+            out.write(text)
+    return {"ok": True, "adopted": len(cards), "written": bool(write and cards),
+            "skipped": {why: len(ids) for why, ids in skipped.items()}, "cards": cards}
 
 
 CATALOGUE_LEVELS = ("carded", "tested", "verified")

@@ -1192,6 +1192,7 @@ command:firefox next|Says the one next step for building Firefox, with its comma
 command:firefox release|Shows every step of publishing a Firefox version.|Arată toți pașii publicării unei versiuni Firefox.
 command:firefox status|Shows where Firefox stands on each system.|Arată în ce stadiu e Firefox pe fiecare sistem.
 command:cards|Shows the description cards of the tools.|Arată fișele de prezentare ale uneltelor.
+command:cards adopt|Writes a card for every script of yours that has none.|Scrie o fișă pentru fiecare script de-al tău care nu are una.
 command:cards check|Checks that every tool card is complete and correct.|Verifică dacă fiecare fișă de unealtă e completă și corectă.
 command:cards draft|Writes a first version of a card for a new tool.|Scrie o primă variantă de fișă pentru o unealtă nouă.
 command:cards export|Saves the tool cards as one catalog file.|Salvează fișele uneltelor într-un singur catalog.

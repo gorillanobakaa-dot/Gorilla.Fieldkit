@@ -1,0 +1,41 @@
+"""fieldkit cards adopt: every toolbox script gets a card in the private list, written from its code, never a guess that
+it is safe (owner, 2026-12-09: "over 1,700 commands need cards")."""
+import yaml
+
+from fieldkit.desk import cards, registry
+
+
+def _drafts():
+    return [
+        {"id": "tweaks/set-power.ps1", "title": "", "path": "/tb/tweaks/set-power.ps1", "draft": True,
+         "entry": ["powershell", "-File", "/tb/tweaks/set-power.ps1"], "inputs": [], "effects": ["registry"],
+         "safety": "unknown"},
+        {"id": "tools/read.py", "title": "Reads a log", "path": "/tb/tools/read.py", "draft": True,
+         "entry": ["python", "/tb/tools/read.py"], "inputs": [{"name": "path"}], "effects": [], "safety": "read-only"},
+        {"id": "lib/helper.c", "title": "", "path": "/tb/lib/helper.c", "draft": True, "entry": None, "safety": "unknown"},
+        {"id": "hog", "title": "curated", "path": "x", "draft": False, "entry": ["python"], "safety": "read-only"},
+    ]
+
+
+def test_adopt_cards_scripts_fail_closed_and_writes_only_the_private_list(monkeypatch, tmp_path):
+    local = tmp_path / "tools.yaml"
+    local.write_text("tools:\n- id: mine\n  title: x\n", encoding="utf-8")
+    monkeypatch.setattr(cards, "_build_cards", _drafts)
+    monkeypatch.setattr(registry, "load", lambda strict=False: yaml.safe_load(local.read_text(encoding="utf-8"))["tools"])
+    monkeypatch.setattr(registry, "LOCAL_REGISTRY", local)
+    counted = cards.adopt(today="2026-12-09")
+    assert counted["adopted"] == 2 and not counted["written"] and local.read_text(encoding="utf-8").count("- id:") == 1
+    assert counted["skipped"] == {"no way to start it (not a script a person runs)": 1}
+    written = cards.adopt(write=True, today="2026-12-09")
+    tools = {t["id"]: t for t in yaml.safe_load(local.read_text(encoding="utf-8"))["tools"]}
+    power, read = tools["tb-tweaks-set-power"], tools["tb-tools-read"]
+    assert written["written"] and power["safety"] == "irreversible" and read["safety"] == "read-only"
+    assert power["platforms"] == ["windows"] and power["entry"][-1] == "${FIELDKIT}/toolbox/tweaks/set-power.ps1"
+    assert all("model" in t["reviewed_by"] for t in (power, read))
+    assert cards.adopt(folder="tools", today="2026-12-09")["adopted"] == 0      # already carded now
+
+
+def test_adopt_takes_only_the_folder_asked_for(monkeypatch, tmp_path):
+    monkeypatch.setattr(cards, "_build_cards", _drafts)
+    monkeypatch.setattr(registry, "load", lambda strict=False: [])
+    assert [c["id"] for c in cards.adopt(folder="tweaks")["cards"]] == ["tb-tweaks-set-power"]
