@@ -3461,6 +3461,15 @@
    "pyliterals"
   ]
  },
+ "recyclebin": {
+  "platforms": [
+   "windows"
+  ],
+  "why": "The Recycle Bin ($Recycle.Bin, Shell.Application namespace 10) and the Explorer right-click menu exist only on Windows; Linux has a plain trash folder that file managers already browse",
+  "ids": [
+   "recycle-bin-viewer"
+  ]
+ },
  "refcheck": {
   "platforms": [
    "linux",

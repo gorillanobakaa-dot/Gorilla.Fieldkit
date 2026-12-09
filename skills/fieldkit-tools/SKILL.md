@@ -78,6 +78,8 @@ Read the code of such a tool instead of running it.
 
 ## Windows 11 first right-click menu (Gorilla Trash)
 
+`fieldkit recyclebin list|preview|open|copy|restore|gui` (Windows) is the Recycle Bin viewer: it lists what is in the bin (name, folder, date, size), previews a picture or text file, opens an item in any program, copies items out and restores only the chosen ones, and never deletes; `install-explorer` / `uninstall-explorer` add or remove "View with Fieldkit" on the right-click menu (card `recycle-bin-viewer`).
+
 `fieldkit trashmenu build|install-admin|register|status` builds, trusts (elevated, via the elevate tool) and registers the signed sparse package that puts "Empty with Gorilla Trash..." in the first menu. Windows only.
 
 ## Find by what you want to do
