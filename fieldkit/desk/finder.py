@@ -32,15 +32,36 @@ def home() -> Path:
 
 
 def language() -> str:
-    """The language of the screens: FIELDKIT_LANG, else the one chosen before, else the system's."""
+    """The language of the screens: FIELDKIT_LANG, else the one chosen before, else the host's default
+    (FIELDKIT_LANG_DEFAULT: Gorilla OpenCode sets `en`), else the system's."""
+    return language_and_source()[0]
+
+
+def language_and_source() -> tuple[str, str]:
+    """(language, where it came from, in words), so the first screen can say why it is in that language."""
     if os.environ.get("FIELDKIT_LANG"):
-        return os.environ["FIELDKIT_LANG"]
+        return os.environ["FIELDKIT_LANG"], "FIELDKIT_LANG"
+    saved = home() / "find-language"
     try:
-        chosen = (home() / "find-language").read_text(encoding="utf-8").strip()
+        chosen = saved.read_text(encoding="utf-8").strip()
     except (OSError, ValueError):
         chosen = ""
     if chosen:
-        return chosen
+        return chosen, f"your choice, kept in {saved}"
+    if os.environ.get("FIELDKIT_LANG_DEFAULT"):
+        return os.environ["FIELDKIT_LANG_DEFAULT"], "the program that opened Find"
+    return system_language(), "this computer's language"
+
+
+def where_from(code: str, source: str) -> str:
+    """One English line over the first screen: the owner saw Romanian screens and could not tell why (qwen.4 trial)."""
+    short = code.lower().replace("-", "_").split("_")[0].split(".")[0]
+    doc = findlist.languages().get(short)
+    name = findlist.shown_name(doc) if doc else "English"
+    return f"Language: {name}, from {source}. To change it, choose Language (2)."
+
+
+def system_language() -> str:
     if sys.platform == "win32":
         import ctypes
         import locale
@@ -293,6 +314,8 @@ def main(argv: list[str]) -> int:
         argv = [option, *argv[1:]] if option else [words, *(argv[1:] if argv[0] == "--" else argv)]
     else:
         argv = []
+    if not argv and findstart.person():
+        print(where_from(*language_and_source()))
     columns = shutil.get_terminal_size((0, 0)).columns if findstart.person() else 0
     if columns:
         os.environ["FIELDKIT_WIDTH"] = str(columns - 1)

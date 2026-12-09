@@ -1,6 +1,7 @@
 # `fieldkit find` in Corsu. Written by a model from knowledge of the language and its neighbours: expect mistakes.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: Corsu
+english_name: Corsican
 reviewed: false
 say:
   nothere: "Què ùn marchja micca nant'à st'urdinatore. Hè fattu per: {found}. Nunda hè statu lanciatu."

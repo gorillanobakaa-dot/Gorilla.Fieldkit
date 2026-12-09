@@ -1,6 +1,7 @@
 # `fieldkit find` in Română. The first phrase of a goal is what it is called on the screen.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: "Română"
+english_name: Romanian
 reviewed: false
 say:
   nothere: "Asta nu merge pe acest calculator. Este făcută pentru: {found}. Nimic nu a fost pornit."

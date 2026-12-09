@@ -1,6 +1,7 @@
 # `fieldkit find` in Sardu. Written by a model from knowledge of the language and its neighbours: expect mistakes.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: Sardu
+english_name: Sardinian
 reviewed: false
 say:
   nothere: "Custu non funtzionat in custu elaboradore. Est fatu pro: {found}. Nudda est istadu allutu."

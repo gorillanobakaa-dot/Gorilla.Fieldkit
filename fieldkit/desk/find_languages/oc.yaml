@@ -1,6 +1,7 @@
 # `fieldkit find` in Occitan. Written by a model from knowledge of the language and its neighbours: expect mistakes.
 # reviewed: true only after a fluent speaker has read all of it and used the search.
 name: Occitan
+english_name: Occitan
 reviewed: false
 say:
   nothere: "Aquò fonciona pas sus aqueste ordenador. Es fach per : {found}. Res es pas estat aviat."

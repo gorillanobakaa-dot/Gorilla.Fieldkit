@@ -97,8 +97,15 @@ def speak(records, spoken):
                 records[record].append({})
             records[record][6][code] = [clean(p) for p in phrases]
     for code, doc in spoken.items():
-        add(records, "lang", code, doc["name"], doc.get("little"))
+        add(records, "lang", code, shown_name(doc), doc.get("little"))
         records[f"lang:{code}"][4] = {f"{k}={v}" for k, v in doc["say"].items()}
+
+
+def shown_name(doc: dict) -> str:
+    """The language's name on the menu: English first, its own name in brackets (owner, qwen.4 trial 2026-12-09: an
+    English menu listed Aragonés, Asturianu ... and the owner could not read which was which)."""
+    english, own = doc.get("english_name") or "", doc["name"]
+    return f"{english} ({own})" if english and english != own else own
 
 
 def records_id(name):
