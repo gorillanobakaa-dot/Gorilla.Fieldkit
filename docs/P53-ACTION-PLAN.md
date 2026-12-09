@@ -2,7 +2,7 @@
 
 Owner order, 2026-12-08: put all the open plans into one, work on it, and do not lose it when a session rotates.
 
-This file is the one plan. It covers rows P53 to P58 of `docs/HARNESS-PLAN.md`. The older plans listed at the end are
+This file is the one plan. It covers rows P53 to P59 of `docs/HARNESS-PLAN.md`. The older plans listed at the end are
 sources: read them for detail, do not work from them.
 
 ## How a session works from this plan
@@ -31,6 +31,9 @@ States: `TODO`, `STARTED`, `DONE`, `OWNER` (only the owner can do it).
 | D | P56 | Gorilla.Web finished | nothing |
 | E | P57 | The remaining small items, then one real test of everything | A to D |
 | F | P58 | Each project in one place, fewer overlapping tools, and a written answer to "is it ready for other people?" | F1 to F3: nothing; F4 after C; F9 last |
+| G | P59 | The qwen.4 trial findings fixed: no lost answers, fewer tokens, commands that work while the agent works, readable screens, `/find` in English | G0 first; G1 and G2 before the rest |
+
+Owner, 2026-12-09: stage G goes first, then the open steps of B to F.
 
 Work in this order. B, C and D touch different files from A, so a second session may take one of them, but only if the
 owner asks for parallel work.
@@ -297,6 +300,121 @@ To decide, one by one, with `fieldkit tidy`. Nothing is deleted before its conte
 
 W10 (Fieldkit inside Gorilla OpenCode) stays held by the owner. This stage does not start it.
 
+## Stage G: the qwen.4 trial audit (row P59)
+
+Owner, 2026-12-09: one plan for the findings in `Desktop\qwen.4 trial` (the 54-line list `1. SESSION MANAGEMENT, EXECUTION, A.txt`,
+`Use economy mode session with haiku.txt`, the bug report, the LM Studio log, the screenshots) plus everything the earlier stages left
+open. The detail for every row (root cause with `file:line`, fix, test) is in Gorilla.Opencode `docs/AUDIT-ROADMAP-2026-12-09.md`
+(PRs 201 to 208, merged). Rows below use that file's numbers. **On 2026-12-09 none of them was fixed in code**: the audit session wrote
+the roadmap only (its own reply, 2026-12-09 11:44).
+
+Rules for this stage, learned from the audit session:
+
+1. Before "done", map every sentence of the owner's text to a row (the roadmap's coverage table). Never write a row from memory of a heading.
+2. Copy nothing from the roadmap that it marks withdrawn or corrected: 5.2 bold advice (bold stays, spacing is the fix, section S), the red
+   status bar (owner decision 2026-10-28), 7.1 Windows-language cause (wrong, see R1), 7.2 missing `back:`/`leave:` (wrong, see O).
+3. Gorilla changes go through a worktree and a PR; the main checkout belongs to Zero. Builds only through `fieldkit emerge`; never copy an
+   exe over the installed program by hand (X2).
+
+States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
+
+### G0. Clean start
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G0.1 | Font: `defaultWinSize` 18 -> **22** (owner decision 2026-12-09, supersedes idea I-53 and the 20-point test exe). Replace the uncommitted 20-point edits in the main checkout with a worktree PR; the override test uses 24 | F1 | G | TODO |
+| G0.2 | `state/` untracked in Gorilla (`git rm --cached`, `.gitignore`), keep plan-named docs | O4 | G | TODO |
+| G0.3 | Recycle the 2 stale `.claude/worktrees/` copies; add the folder to search ignores; `fieldkit tidy` flags it | O6 | G | TODO |
+| G0.4 | One version source stamped by `fieldkit emerge`; no release build from a dirty tree (`VERSION` 0.1.172 vs binary 0.1.173+dirty) | O5 | G | TODO |
+
+### G1. Stability (P0): the answer is never lost
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G1.1 | On-machine models: the 60 s `FirstByte` header timeout is scaled by prompt size and measured reading speed, or replaced by a stall timer | 1.1, X5 | G | TODO |
+| G1.2 | `/compact` works on a local model: streaming or stall timer, chunked summary, `reasoning_content` fallback, real error shown | 1.1 | G | TODO |
+| G1.3 | A timeout we caused is shown: "timed out after N s waiting for the model to read X tokens at Y tok/s" | 1.4 | G | TODO |
+| G1.4 | The model can never kill its own host (`Stop-Process` of the running gorilla-opencode PID or image); tool and hook refuse with the reason | 1.6, X1 | G+F | TODO |
+| G1.5 | Steer now: a key and Enter-while-busy reach the model at the next stream chunk, not the next tool boundary; queue shows its age | 4.2, 1.7, class E | G | TODO |
+| G1.6 | Prefix stability: hash the request prefix per turn, log the first differing offset, move volatile text after the stable prefix (LM Studio `f_sim_best = 0.237`) | 1.2, X6 | G | TODO |
+| G1.7 | High re-sent share with no prefix cache: trim old tool results before the next request (no model call) | second pass | G | TODO |
+
+### G2. Cost (P0): fewer tokens per request
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G2.1 | Tool budget: CI bound on total tool tokens (target under 2,000 for the default set), the five biggest descriptions cut to one line + one example | 2.2, R3 | G | TODO |
+| G2.2 | Compact schema (variant B or C) default for on-machine models after the benchmark. Order 17 Part 5 is PARTIAL (cloud 92/96, local 1/96) and Part 6.1 (`patch`/`files` deferred) NOT DONE: finish both, then decide | 2.3, Order 17 | G | TODO |
+| G2.3 | `tool_search`: at most 3 one-line hits, capped results, "tools sent / deferred" in `/context`, regression bound in `toolsearch_saving_test.go` | 2.3 | G | TODO |
+| G2.4 | `/work economy` says honestly "limits helpers only"; add real levers: per-turn token ceiling, cheapest reader for read-only helpers, high-effort warning, session budget stop | 3.1 | G | TODO |
+| G2.5 | No persona openers in shipped prompts (`coder-modern.txt:1`, fallback `prompt.go:45`); CI grep test | 2.1, X7 | G | TODO |
+| G2.6 | `files list`/`find` on a home or drive root: refused or capped; small-model prompt line "start from the file the user named, search with find/pfind"; append to a plan file with one small edit per step | 2.5, R2, second pass | G | TODO |
+| G2.7 | "Change one constant" benchmark task in CI with a turn and token budget | 2.5, R2 | G | TODO |
+
+### G3. Fieldkit side: `/find`, routers, economy
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G3.1 | Gorilla passes its own language to `/find` (`FIELDKIT_LANG`, default `en`); first screen says where the language came from; tests never write the real `find-language` (guard test) | 7.1, R1 | G+F | TODO |
+| G3.2 | English mode shows English language names (the owner's list: English, Aragonese ... Sardinian, Back, Exit); endonyms only as a second column | 7.2, R1 | F | TODO |
+| G3.3 | Natural-language matching: per-language stopwords and intent aliases, similarity floor on typo correction, "closest: ..." with score; golden queries start with the owner's two | 7.3 | F | TODO |
+| G3.4 | Card explanations at parity (37 `does:` in `ro.yaml`, 0 elsewhere) or say plainly which languages have them; "machine-translated, not reviewed" notice | O1, O2 | F | TODO |
+| G3.5 | Economy router rewrites an Explore spawn (inject `model=haiku`, low effort) instead of refusing; 2-3 concurrent read-only readers behind a setting | 3.2 | F | TODO |
+| G3.6 | Raw `go build`/`go install` refused with the `fieldkit emerge` command; `go test` refusal names `fieldkit ship ci-wait` | 1.3, 1.5a | F | TODO |
+| G3.7 | Shell guard stops rewriting PowerShell `(...).Hash` into `fieldkit size hash` (test with the exact failing string) | 1.5b | F | TODO |
+| G3.8 | The static "FK ..." primer leaves per-prompt context; only top-3 relevant hits with a char budget; size logged per request | 2.4 | F | TODO |
+| G3.9 | Router refusals name the direct `find`/`pfind` tool call, not a long python line | O11 | F | TODO |
+| G3.10 | A card for every command (draft from argparse), CI gate "commands without a card = 0", Gorilla's embedded catalogue exported from the same list | F3, O10 | F+G | TODO |
+
+### G4. Commands and screen (P1)
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G4.1 | One command table in the registry (name, aliases, class A-E, busy behaviour, help); help, dispatch, docs and the busy warning generated from it; every alias in `docs/COMMANDS.md` registered | 4.1, 4.3, 4.5, O7, O9 | G | TODO |
+| G4.2 | Classes A and B run while busy; C queued with a banner; D obeys the helper leash with the real reason. Four tests per command | command audit | G | TODO |
+| G4.3 | `/clear`: one prompt, one status bar, no old text, popup dismissed (PTY golden test, 5x `/clear`) | 4.4, 5.1 | G | TODO |
+| G4.4 | Spacing model in the scrollback printer: one blank line between block kinds, diffs keep blank context lines, footer on its own line | S, 5.3 | G | TODO |
+| G4.5 | Toasts: one line, no emoji frame, identical ones merged with a count, errors in a dismissible block | second pass | G | TODO |
+| G4.6 | Details pages: height from terminal rows, one column layout, wrap instead of cut (`shortPreview` 48/56 and `fit()`), test at 80x24 and 169x43 | 5.4, 5.5 | G | TODO |
+| G4.7 | `files` tool labelled Listed/Read/Searched with the path, never "Edited" with raw JSON | second pass | G | TODO |
+| G4.8 | `/settings`: one total (28 vs 40), name column as wide as the longest name, own ON/OFF text per setting | second pass | G | TODO |
+| G4.9 | `/find` runs in an alternate screen or dialog, not under the status bar | second pass | G | TODO |
+| G4.10 | Model-answer pages render markdown | X9 | G | TODO |
+
+### G5. `/context` and the token meter (P1)
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G5.1 | Live meter on a second bottom line while a request runs: reading time, prompt tokens, est. speed, ETA; then writing tok/s; last values kept; no tok/s for calls under 1 s or 20 tokens | 6.1, M | G | TODO |
+| G5.2 | Unreported cache never printed as 0 (check against Order 16 Part 2.5, which added three texts: the trial still showed `cache read 0`) | 6.2 | G | TODO |
+| G5.3 | Session line in plain words (R4 text) | 6.3, R4 | G | TODO |
+| G5.4 | One sentence per Details category (R4 text), "1 token is about 4 characters" | 6.4, R4 | G | TODO |
+| G5.5 | Colour grid 2-3 rows, full width, legend, "each cell = 2%"; quota bar green = plenty, plain sentence | 6.5, quota block | G | TODO |
+| G5.6 | Show the effective auto-summary threshold (not `autoCompactMaxTokens=150,000` on a 32K window); clamp the answer reserve on small windows | second pass | G | TODO |
+
+### G6. What the program can do, told to the user and the model
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G6.1 | `arsenal` tool for the model (list, need, offer) from the same manifest as the dialog; one stable line in the system prompt | A 1-2 | G | TODO |
+| G6.2 | Missing helper: one "install now? y/n/never" prompt, runs the shown package command only on yes; first-run offer; `/settings` and `/arsenal` tips in first run and `/help` | A 3-4, 2.6 | G | TODO |
+| G6.3 | `/fieldkit` command (dialog, search, card, read-only run) and one system-prompt line for the model | F2 | G | TODO |
+
+### G7. Smaller items and checks not finished
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G7.1 | `BUG-*.md` export carries the last provider errors, timeouts and compaction status | X4 | G | TODO |
+| G7.2 | Answer language follows a rule, not the owner's history; stop words for more languages or the stop key only | X10, O3 | G | TODO |
+| G7.3 | Review the 126 discarded errors in tui/agent/provider; lint: new `_ =` needs a comment | O8 | G | TODO |
+| G7.4 | The 7 audit checks the router blocked (tests writing real user folders, goroutines without recover, hard-coded Windows paths, provider cache parity, settings defaults, Fieldkit scripts without README, every dialog at 80x24) | O, "checks I did not finish" | G+F | TODO |
+| G7.5 | The 5 unread screenshots (080455, 082241, 082418, 083011, 081542) | screenshot table | - | TODO |
+| G7.6 | Release: fixes merged in both repos ship in the next public release of each (CORE DONE rule) | - | G+F | TODO |
+
+### Still open from stages B to F (carried here so this is the one list)
+
+B1.3, B1.4, B1.5, B3.2; C1 to C9; D8; E4 to E9; F1, F2, F4 to F7. E10 and F10 are OWNER. Their rows above are unchanged.
+
 ## Not known yet
 
 - Why one new Claude Code session's rotate mark could not be read on 2026-12-08 (A2.2).
@@ -318,3 +436,4 @@ In the owner's Review folder, kept as a backup:
 | `PLAN-session-limits-20261203.md` | E4 |
 | `PLAN-slm-fieldkit-fix-20261203.md`, `FINDINGS-slm-fieldkit-20261203.md` | E5 |
 | `CONSOLIDATED-REQUESTS.md` | E6 |
+| `Desktop\qwen.4 trial\*` and Gorilla.Opencode `docs/AUDIT-ROADMAP-2026-12-09.md` | G |
