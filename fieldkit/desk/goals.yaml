@@ -65,6 +65,7 @@ goals:
   win11-xbox-services: [turn off xbox services, I do not use xbox, opresc serviciile xbox, xbox games gaming disable]
   agent-sessions: [read what another AI agent did, find an old Claude Code or Codex conversation, export a Kiro or Bob session, citeste conversatia altui agent, session history transcript chat export claude codex antigravity agy kiro bob opencode chatgpt]
   take-ownership: [access denied on a folder, I cannot open a file because of permission, acces refuzat la dosar, permission denied allowed owner locked folder]
+  recycle-bin-viewer: [see what is in the recycle bin, preview a deleted picture, copy a file out of the recycle bin, restore only some deleted files, vad ce e in cosul de gunoi, recycle bin trash deleted browse view restore]
   trashmenu: [empty the trash from the right click menu, add empty recycle bin to menu, golesc cosul de gunoi, empty bin trash right click menu]
   wintrace: [has someone broken into my computer, am I hacked, cineva mi-a spart calculatorul, hacked hacker intruder broke into virus]
   telemetry: [stop programs tracking me, find spying code, urmarire si spionaj, spy spying tracking tracks watching privacy]
