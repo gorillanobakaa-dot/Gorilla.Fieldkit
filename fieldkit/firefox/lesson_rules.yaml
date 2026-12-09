@@ -106,3 +106,45 @@
   kind: no-rule
   match: "extra empty keys in a done\\(\\) answer"
   because: "harmless by the lesson's own words: nothing reads those keys, so no check or rule would change a result"
+
+# -- G9.15 (owner 2026-12-09): lessons of the 154 build (SECOND.BRAIN), now rules of the Firefox harness -----------------
+- id: brand-rename-damages-ftl
+  kind: tool
+  match: "gorilla gorilla|doubled brand|brand word.*variant key|platform\\(\\) ->.*gorilla|sed.*rebrand|fluent junk"
+  tool: "ff-ftl-repair: dedup-brand, variant-keys, graft and the parse gate (0 Junk) over browser/ and toolkit/ locales; run the gate after any .ftl edit"
+  test: tests/test_second_brain_lessons.py
+- id: tree-drift-after-restore
+  kind: tool
+  match: "restore.*(tree|snapshot)|snapshot manifest|sha256 manifest|tree (drift|tamper)"
+  tool: "ff-manifest-verify: the tree against the sha256 manifests of a snapshot (missing, differs)"
+  test: tests/test_second_brain_lessons.py
+- id: transparent-window-pref
+  kind: tool
+  match: "transparent-windows|browser (content )?area.*transparent|transparent browser"
+  tool: "ff-lesson-preflight tree: widget.transparent-windows must not be true in StaticPrefList.yaml"
+  test: tests/test_second_brain_lessons.py
+- id: about-logo-black-void
+  kind: tool
+  match: "about-logo|black void logo|logo.*png.*404"
+  tool: "ff-lesson-preflight tree: every branding folder with about-logo.svg has real copies under the legacy .png names"
+  test: tests/test_second_brain_lessons.py
+- id: duplicate-setting-group
+  kind: tool
+  match: "setting group .* already registered|duplicate (browserLayout|setting group)|about:preferences.*(dead|silent)"
+  tool: "ff-lesson-preflight tree (a group registered twice) and the triage signature setting-group-duplicate"
+  test: tests/test_second_brain_lessons.py
+- id: telemetry-doors-by-pref
+  kind: tool
+  match: "merino|glean upload|normandy|telemetry pref|crash report"
+  tool: "ff-lesson-preflight prefs FILE against fieldkit/firefox/telemetry_prefs.yaml; doctrine: stubs and soft gates, never a retry of excision"
+  test: tests/test_second_brain_lessons.py
+- id: clang21-compile-lessons
+  kind: tool
+  match: "clang[- ]?21|incomplete type|mIsSome|bufferSourceBindingFwd|OwningArrayBufferView|strip-all.*emit-relocs|dependentlibs|couldn.t load xpcom"
+  tool: "triage signatures of the firefox-linux set (clang21-incomplete-type-trait, binding-alias-conflict, lld-strip-emit-relocs, xpcom-load-symlink, ...): fieldkit triage LOG --set firefox-linux"
+  test: tests/test_second_brain_lessons.py
+- id: webrtc-cpu-and-jitter
+  kind: tool
+  match: "webrtc.*(cpu|jitter|udp|diagnos)"
+  tool: "net-webrtc-diag monitor|packets: CPU per process role, UDP sockets, packet spacing and jitter"
+  test: tests/test_second_brain_lessons.py

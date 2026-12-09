@@ -272,3 +272,18 @@ def test_signature_files_still_parse_with_unique_ids():
         sigs = triage.load_signatures(name)
         assert len({s["id"] for s in sigs}) == len(sigs)
     assert json.dumps(sorted(FIREFOX_LOGS))
+
+
+def test_firefox_harness_holds_the_repairs_and_lesson_rules():
+    import yaml
+    from pathlib import Path
+    from fieldkit.buildh import lessonrules
+    root = Path(__file__).resolve().parent.parent / "fieldkit" / "firefox"
+    book = yaml.safe_load((root / "cookbook.yaml").read_text(encoding="utf-8"))
+    runs = " ".join(r["run"] for r in book["repairs"])
+    for tool in ("ff-ftl-repair", "ff-manifest-verify", "ff-lesson-preflight", "net-webrtc-diag", "triage"):
+        assert tool in runs
+    assert len({r["id"] for r in book["repairs"]}) == len(book["repairs"])
+    assert lessonrules.rule_for("a rebrand left Gorilla Gorilla in the menus")["tool"].startswith("ff-ftl-repair")
+    assert lessonrules.rule_for("about-logo.png returns 404")["id"] == "about-logo-black-void"
+    assert lessonrules.rule_for("a lesson nobody wrote a rule for") is None
