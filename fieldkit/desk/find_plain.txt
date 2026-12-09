@@ -35,6 +35,8 @@ build-recipe:searchfox-tools|Checks the tools that search browser source code.|V
 build-recipe:sensors-gorilla|Checks the program that reads temperatures on Linux.|Verifică programul care citește temperaturile pe Linux.
 build-recipe:speaker-loudness-fix|Checks the fix for quiet laptop speakers.|Verifică reparația pentru difuzoare prea încete.
 build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifică scripturile de îmbunătățire pentru Windows 11.
+command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
+command:programs find|Lists the programs installed on this computer, by what they are for.|Arată programele instalate pe acest calculator, după ce folosesc.
 pipeline:debian-kernel|Builds your own Linux core, step by step.|Construiește pas cu pas propriul nucleu Linux.
 pipeline:firefox-linux|Builds the Gorilla browser on Debian, step by step.|Construiește pas cu pas navigatorul Gorilla pe Debian.
 pipeline:firefox-windows|Builds the Gorilla browser on Windows, step by step.|Construiește pas cu pas navigatorul Gorilla pe Windows.
@@ -412,6 +414,8 @@ tool:peers-link-agents|Shows which AI programs this computer has.|Arată ce prog
 tool:peers-link-check|Checks common cable link problems first.|Verifică întâi problemele obișnuite ale legăturii prin cablu.
 tool:peers-link-find|Finds your other computer.|Găsește celălalt calculator al tău.
 tool:peers-link-heal|Finds why a device does not answer.|Găsește de ce un dispozitiv nu răspunde.
+tool:peers-link-connect|Joins two computers and proves it with a test note each way.|Leagă două calculatoare și dovedește cu o notă de test în fiecare sens.
+tool:peers-link-inbox|Shows the new notes from the other computer, once, to the session they are for.|Arată notele noi de la celălalt calculator, o dată, sesiunii cărora le sunt adresate.
 tool:peers-link-keepalive|Keeps the cable link running by itself.|Ține legătura prin cablu pornită singură.
 tool:peers-link-probe|Asks the other computer simple read-only questions.|Întreabă celălalt calculator lucruri fără să schimbe nimic.
 tool:peers-link-relay|Waits for notes from the other computer.|Așteaptă mesaje de la celălalt calculator.

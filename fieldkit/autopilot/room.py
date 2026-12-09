@@ -491,6 +491,33 @@ def _plan(call, event, ctx):
     return ctx
 
 
+def _link(call, event):
+    """G9.16: the notes from the other computer addressed to this session, once each (fieldkit/peers/link_inbox.py).
+    Not in a headless run; never fails the hook."""
+    if os.environ.get("FIELDKIT_AUTOPILOT") == "1" or event not in ("UserPromptSubmit", "PreToolUse", "SessionStart"):
+        return ""
+    try:
+        # cheap first: no link inbox on this computer, or nothing new since this session last looked (one listing,
+        # no import of the link code); the hook process must stay fast (tests/test_zero_command.py)
+        inbox = Path(os.environ.get("FIELDKIT_LINK_HOME") or (Path.home() / ".fieldkit" / "link")) / "inbox"
+        if not inbox.is_dir():
+            return ""
+        stamp = ROOM_DIR / "room-cursors" / f"{re.sub(r'[^A-Za-z0-9_-]', '_', str(call.get('session_id')))}.link"
+        try:
+            last = float(stamp.read_text(encoding="utf-8") or 0)
+        except (OSError, ValueError):
+            last = 0.0
+        if inbox.stat().st_mtime <= last and event == "PreToolUse":     # the folder changes when a note arrives
+            return ""
+        from ..peers import link_inbox
+        out = link_inbox.hook_lines(call, call.get("_agent_kind") or "claude")
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(str(time.time()), encoding="utf-8")
+        return out
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _ear(call, event):
     """I-27 (owner, 2026-11-10: "that is not real-time communication"): every session runs its own ear, `relay listen
     --as STATION` as a background command (fieldkit/peers/link_relay.py): it ends when net traffic for the station
@@ -670,8 +697,8 @@ def _context(call, event):
     ctx = _ideas(call, event, ctx)
     ctx = _refusals(call, event, ctx)
     ctx = _workflows(call, event, ctx)
-    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event)) if x)
-    try:                                              # P37: the riders on a byte budget, and what was injected counted
+    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event)) if x)
+    try:                                            # P37: the riders on a byte budget, and what was injected counted
         from .. import rules_song
         out = rules_song.apply_cap(out, event)
         if out:
