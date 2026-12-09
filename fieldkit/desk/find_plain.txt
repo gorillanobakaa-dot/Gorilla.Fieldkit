@@ -412,6 +412,8 @@ tool:peers-link-agents|Shows which AI programs this computer has.|Arată ce prog
 tool:peers-link-check|Checks common cable link problems first.|Verifică întâi problemele obișnuite ale legăturii prin cablu.
 tool:peers-link-find|Finds your other computer.|Găsește celălalt calculator al tău.
 tool:peers-link-heal|Finds why a device does not answer.|Găsește de ce un dispozitiv nu răspunde.
+tool:peers-link-connect|Joins two computers and proves it with a test note each way.|Leagă două calculatoare și dovedește cu o notă de test în fiecare sens.
+tool:peers-link-inbox|Shows the new notes from the other computer, once, to the session they are for.|Arată notele noi de la celălalt calculator, o dată, sesiunii cărora le sunt adresate.
 tool:peers-link-keepalive|Keeps the cable link running by itself.|Ține legătura prin cablu pornită singură.
 tool:peers-link-probe|Asks the other computer simple read-only questions.|Întreabă celălalt calculator lucruri fără să schimbe nimic.
 tool:peers-link-relay|Waits for notes from the other computer.|Așteaptă mesaje de la celălalt calculator.

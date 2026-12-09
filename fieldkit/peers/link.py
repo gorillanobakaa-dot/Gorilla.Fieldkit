@@ -11,7 +11,8 @@
     fieldkit peers link send TEXT [--to NAME]          a note for the peer's agents (stored there; handed to a
                                                        session of that name through fieldkit peers when one runs)
     fieldkit peers link ask --agent claude --brief F   ask the peer to start a session of that agent to talk to
-    fieldkit peers link inbox [--wait S]               what arrived from the peer, fenced as text from it
+    fieldkit peers link inbox [--all] [--since 2h|DATE|N] [--json] [--for NAME]   the UNREAD notes, fenced; `inbox status|clean`
+    fieldkit peers link connect [--device NAME]        pairing, listeners, keep-alive and a note both ways, one line
     fieldkit peers link relay listen|brief|status|doctor  a session that only listens, so notes are heard as they come
     fieldkit peers link toolset|startcheck|restart|verify-start   the 2026-10-22 night's manual steps (link_ops.py)
     fieldkit peers link doctor                         key, address, peer, approval, firewall hint
@@ -1063,8 +1064,16 @@ def receive(req, desktop=None, dirs=None):
         if u["path"].stat().st_size != u["size"] or got != u["sha256"]:
             u["path"].unlink(missing_ok=True)
             return {"ok": False, "error": "checksum or size mismatch: the file was discarded"}
-        dest = _free(home() / "received", u["name"])
-        os.replace(u["path"], dest)
+        from . import link_inbox
+        land = link_inbox.durable_dir(u["from"]) or home() / "received"      # G9.16: a durable inbox, not scratch
+        dest = _free(land, u["name"])
+        try:
+            os.replace(u["path"], dest)
+        except OSError:
+            shutil.move(str(u["path"]), str(dest))
+        if land != home() / "received":
+            link_inbox.manifest_add(land, {"name": dest.name, "kind": "file", "bytes": u["size"], "sha256": got,
+                                           "from": u["from"]})
         eff_dirs = dict(dirs or {})
         if desktop is not None and "desktop" not in eff_dirs:
             eff_dirs["desktop"] = desktop
@@ -1187,6 +1196,9 @@ def handle(req, verifier, popen=fkproc.Popen, inbox_add=None, agents_fn=agents, 
         return {"ok": False, "error": f"{verb} is answered on the cable only, until the mandate gate covers the LAN"}
     if verb in ("put-begin", "put-chunk", "put-end"):
         return receive(req)
+    if verb == "echo":                                    # `peers link connect`: send a test note back
+        from . import link_connect
+        return link_connect.echo_back(req)
     if verb == "hello":
         # toolset: the peer diffs it against its own (owner, 2026-10-22: the same tools on both); time: the asking
         # side measures the clock skew the Verifier would refuse (link_checks clock)
@@ -1268,8 +1280,16 @@ def handle(req, verifier, popen=fkproc.Popen, inbox_add=None, agents_fn=agents, 
             link_receipt.mark_handed(item["n"], took)
         # the receipt (plan C7, 2026-10-28): an idle computer stored Zero's hand-off and answered only "ok"
         heard, why = link_receipt.heard(took)
+        how = "session" if took else ("relay" if heard else "")
+        if not took and not heard and "NET1 {" not in str(item.get("text", "")):
+            # G9.16: by address - a reader's hook shows it; with none, a session is started (within link.yaml) and
+            # the log says so, never silent
+            from . import link_inbox
+            d = link_inbox.deliver(item)
+            heard, why, how = d["heard"], d["why"], d["how"]
         _log(f"message #{item['n']} from {req.get('from_host')}{handed}{'' if heard else '; NOT HEARD'}")
-        return {"ok": True, "stored": item["n"], "note": handed.strip("; "), "heard": heard, "heard_why": why}
+        return {"ok": True, "stored": item["n"], "note": handed.strip("; "), "heard": heard, "heard_why": why,
+                "delivered_by": how}
     if verb == "mandate-receive":
         # `fieldkit mandate share` on the other side (2026-10-26): install the pair it just put here, ONLY if the owner
         # key pinned on THIS computer verifies it (mandate.receive); every other answer is a refusal, and logged
@@ -1762,7 +1782,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit peers link", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["agents", "pair", "approve", "serve", "hello", "send", "ask", "inbox", "doctor",
-                                       "put", "devices", "probe", "start-app"])
+                                       "put", "devices", "probe", "start-app", "connect"])
     ap.add_argument("--device", help="hello/send/ask/put: which device of the household (fieldkit peers link devices)")
     ap.add_argument("--bundle", help="put: a git bundle of every ref of this repository")
     ap.add_argument("--retries", type=int, default=3, help="put: reconnect and resume this many times after a drop")
@@ -1795,7 +1815,11 @@ def main(argv=None):
     ap.add_argument("--brief")
     ap.add_argument("--seconds", type=float)
     ap.add_argument("--wait", type=float, default=0)
-    ap.add_argument("--since", type=int, default=0)
+    ap.add_argument("--since", default="", help="inbox: a note number, or a time: 2h, 30m, 1d, 2026-12-09")
+    ap.add_argument("--all", action="store_true", help="inbox: every note, not only the unread ones")
+    ap.add_argument("--peek", action="store_true", help="inbox: show without marking read")
+    ap.add_argument("--for", dest="for_name", help="inbox: the notes for this session or agent, unread, marked read for it")
+    ap.add_argument("--apply", action="store_true", help="inbox clean: really move the old read notes")
     ap.add_argument("--out")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--loopback-test", action="store_true", help=argparse.SUPPRESS)   # tests only: 127.x allowed
@@ -1832,6 +1856,11 @@ def main(argv=None):
             return approve(**kw)
         return approve()
     if a.action == "serve":
+        # owner, 2026-12-09: one command is the whole cable: the listener, the delivery of notes to sessions by
+        # address, the durable file inbox and the rescue door (port + 1) that restarts this listener
+        print("serve: listening on the cable for the paired peer; notes reach sessions by address, files land in "
+              "Documents/Fieldkit-inbox, and the rescue door (port+1) runs too.", flush=True)
+        threading.Thread(target=_rescue_door, args=(a.seconds, lb), daemon=True).start()
         serve(a.seconds, allow_loopback=lb)
         return 0
     if a.action == "devices":
@@ -1872,8 +1901,12 @@ def main(argv=None):
             # [NEEDS YOU] is for the owner; a note to a session is not an owner wait (plan C7: misused 5 times)
             print(f"REFUSED: --needs-you is for the owner, not session {a.to}: drop one of them")
             return 2
-        r = call({"verb": "message", "text": " ".join(a.rest), "to": a.to, "needs_you": a.needs_you, "done": a.done,
-                  "evidence": a.evidence}, device=a.device)
+        from . import link_ssh
+        if link_ssh.is_ssh(a.device):             # one peer list: household.yaml says cable or ssh per device
+            r = link_ssh.send(a.device, " ".join(a.rest), a.to, a.done, a.needs_you, a.evidence or "")
+        else:
+            r = call({"verb": "message", "text": " ".join(a.rest), "to": a.to, "needs_you": a.needs_you,
+                      "done": a.done, "evidence": a.evidence}, device=a.device)
         print(json.dumps(r, ensure_ascii=False))
         if r.get("ok") and r.get("heard") is False:
             print(f"NOT HEARD on the other computer: {r.get('heard_why')}", file=sys.stderr)
@@ -1898,15 +1931,23 @@ def main(argv=None):
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") and r.get("started") else 2 if r.get("ok") else 3
     if a.action == "inbox":
-        from . import link_receipt
-        items = inbox(a.wait, a.since)
-        print("\n".join(fenced(items)))
-        link_receipt.mark_seen(max([i["n"] for i in items] or [0]))     # read: no `unread` row in friction
-        return 0
+        from . import link_inbox                  # G9.16: unread by default, --since TIME, --json, status, clean
+        return link_inbox.cli(a)
     if a.action == "put":
         return put_main(a)
+    if a.action == "connect":
+        from . import link_connect                # G9.16: pairing, listeners, keep-alive, a note both ways, one line
+        return link_connect.cli(a)
     return doctor()
 
+
+def _rescue_door(seconds, allow_loopback):
+    """The spare door beside the listener (link_rescue): a failure there is logged, never the listener's problem."""
+    try:
+        from . import link_rescue
+        link_rescue.serve(seconds, allow_loopback=allow_loopback)
+    except BaseException as e:  # noqa: BLE001 - SystemExit when the port is taken or nothing is paired
+        _log(f"rescue door not started by serve: {type(e).__name__}: {e}")
 
 def _progress(sent, total):
     print(f"  ... {sent / 1e6:,.0f} of {total / 1e6:,.0f} MB", file=sys.stderr, flush=True)
@@ -1941,9 +1982,12 @@ def put_main(a):
         return 2
     code = 0
     try:
+        from . import link_ssh
+        ssh = link_ssh.is_ssh(a.device)
         for f in items:
-            r = put(f, "desktop" in folders, device=a.device, retries=a.retries,
-                    progress=None if a.json else _progress, to_folders=folders or None)
+            r = link_ssh.put(a.device, f) if ssh else put(
+                f, "desktop" in folders, device=a.device, retries=a.retries,
+                progress=None if a.json else _progress, to_folders=folders or None)
             if a.json:
                 print(json.dumps(r, ensure_ascii=False))
             elif r.get("ok"):

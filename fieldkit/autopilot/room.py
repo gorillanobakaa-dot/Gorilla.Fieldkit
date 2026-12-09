@@ -491,6 +491,18 @@ def _plan(call, event, ctx):
     return ctx
 
 
+def _link(call, event):
+    """G9.16: the notes from the other computer addressed to this session, once each (fieldkit/peers/link_inbox.py).
+    Not in a headless run; never fails the hook."""
+    if os.environ.get("FIELDKIT_AUTOPILOT") == "1" or event not in ("UserPromptSubmit", "PreToolUse", "SessionStart"):
+        return ""
+    try:
+        from ..peers import link_inbox
+        return link_inbox.hook_lines(call, call.get("_agent_kind") or "claude")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _ear(call, event):
     """I-27 (owner, 2026-11-10: "that is not real-time communication"): every session runs its own ear, `relay listen
     --as STATION` as a background command (fieldkit/peers/link_relay.py): it ends when net traffic for the station
@@ -670,8 +682,8 @@ def _context(call, event):
     ctx = _ideas(call, event, ctx)
     ctx = _refusals(call, event, ctx)
     ctx = _workflows(call, event, ctx)
-    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event)) if x)
-    try:                                              # P37: the riders on a byte budget, and what was injected counted
+    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event)) if x)
+    try:                                            # P37: the riders on a byte budget, and what was injected counted
         from .. import rules_song
         out = rules_song.apply_cap(out, event)
         if out:
