@@ -5238,6 +5238,92 @@
    "open": false,
    "v": {}
   },
+  "recyclebin": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "copy": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--to": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "gui": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--select": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "install-explorer": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "list": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "open": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--with": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "preview": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "restore": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "uninstall-explorer": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
+  },
   "refcheck": {
    "c": [
     "manifest",
