@@ -15,7 +15,7 @@ import argparse
 import json
 import re
 import shutil
-import subprocess
+from fieldkit import proc
 import sys
 import time
 
@@ -125,7 +125,7 @@ def parse_tshark(text):
     return rows
 
 
-def packets(duration=30, interface=None, run=subprocess.run):
+def packets(duration=30, interface=None, run=proc.run):
     exe = shutil.which("tshark")
     if not exe:
         return {"error": "tshark is not installed (Wireshark): install it, then run this again"}
