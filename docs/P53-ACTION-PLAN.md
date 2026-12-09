@@ -333,10 +333,11 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | Step | What | Roadmap | Repo | State |
 |---|---|---|---|---|
 | G1.1 | On-machine models: the 60 s `FirstByte` header timeout is scaled by prompt size and measured reading speed, or replaced by a stall timer | 1.1, X5 | G | DONE: Gorilla.Opencode PR 210 (local server or LAN: 30 min header wait, `GORILLA_OPENCODE_LOCAL_FIRST_BYTE_TIMEOUT`) |
-| G1.2 | `/compact` works on a local model: streaming or stall timer, chunked summary, `reasoning_content` fallback, real error shown | 1.1 | G | STARTED: PR 212 (`/compact` streams, thinking fallback), PR 214 (mid-turn summary streams). Chunked summary of a history larger than the window still TODO |
+| G1.2 | `/compact` works on a local model: streaming or stall timer, chunked summary, `reasoning_content` fallback, real error shown | 1.1 | G | DONE: PR 212 (`/compact` streams, thinking fallback), PR 214 (mid-turn summary streams, blocking fallback). Chunked summary for a history larger than the window: G1.2b |
 | G1.3 | A timeout we caused is shown: "timed out after N s waiting for the model to read X tokens at Y tok/s" | 1.4 | G | DONE: Gorilla.Opencode PR 211 (local timeout says prompt reading, not shared-endpoint start-up) |
-| G1.4 | The model can never kill its own host (`Stop-Process` of the running gorilla-opencode PID or image); tool and hook refuse with the reason | 1.6, X1 | G+F | STARTED: Gorilla tool refuses it, PR 213. Fieldkit hook side TODO |
-| G1.5 | Steer now: a key and Enter-while-busy reach the model at the next stream chunk, not the next tool boundary; queue shows its age | 4.2, 1.7, class E | G | TODO |
+| G1.4 | The model can never kill its own host (`Stop-Process` of the running gorilla-opencode PID or image); tool and hook refuse with the reason | 1.6, X1 | G+F | STARTED: Gorilla tool refuses it, PR 213 (merged). Fieldkit hook side TODO |
+| G1.5 | Steer now: a key and Enter-while-busy reach the model at the next stream chunk, not the next tool boundary; queue shows its age | 4.2, 1.7, class E | G | STARTED: PR 215 (Enter while the model writes stops the answer, keeps it, sends the steer; a running tool finishes first) |
+| G1.2b | Chunked summary when the history is larger than the window (summarize old half, then the rest) | 1.1c | G | TODO |
 | G1.6 | Prefix stability: hash the request prefix per turn, log the first differing offset, move volatile text after the stable prefix (LM Studio `f_sim_best = 0.237`) | 1.2, X6 | G | TODO |
 | G1.7 | High re-sent share with no prefix cache: trim old tool results before the next request (no model call) | second pass | G | TODO |
 
@@ -365,6 +366,7 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | G3.7 | Shell guard stops rewriting PowerShell `(...).Hash` into `fieldkit size hash` (test with the exact failing string) | 1.5b | F | TODO |
 | G3.8 | The static "FK ..." primer leaves per-prompt context; only top-3 relevant hits with a char budget; size logged per request | 2.4 | F | TODO |
 | G3.9 | Router refusals name the direct `find`/`pfind` tool call, not a long python line | O11 | F | TODO |
+| G3.11 | `/find` works in **every language it advertises** (owner, 2026-12-09): for each of the 16 language files, the menu, prompts, navigation words, card explanations and help text are in that language; golden queries per language (at least "how does it work", "my computer is hot", "find a file") return the right card; a CI test fails for a missing key or a query that finds nothing. A language that cannot reach this is removed from the menu or marked "partial" there | 7.1-7.3, O1, O2 | F | TODO |
 | G3.10 | A card for every command (draft from argparse), CI gate "commands without a card = 0", Gorilla's embedded catalogue exported from the same list | F3, O10 | F+G | TODO |
 
 ### G4. Commands and screen (P1)
@@ -420,7 +422,7 @@ Measured 2026-12-09 on the Windows laptop with Fieldkit's own commands, no model
 
 | Step | What | Evidence | Repo | State |
 |---|---|---|---|---|
-| G8.1 | Every public tool (614) gets a reviewed card: one-line English description, inputs, safety class, a way to start it, an example, and a passing test on its systems. CI gate: the number of public tools without these only goes down, new ones cannot be added without them. Report the count per step in this row | readiness above | F | TODO |
+| G8.1 | Every one of the **1,648 commands and tools** (owner, 2026-12-09: "over 1,700 commands need cards") gets a card: the 614 public ones first, then the 1,034 gathered drafts (each carded, or moved out of the count with a written reason). Every public tool (614) gets a reviewed card: one-line English description, inputs, safety class, a way to start it, an example, and a passing test on its systems. CI gate: the number of public tools without these only goes down, new ones cannot be added without them. Report the count per step in this row | readiness above | F | TODO |
 | G8.2 | The card counts disagree between commands: `cards list` showed 14 rows to the audit session, `readiness` says 522 carded and 1,648 tools. One definition, one number, used by `cards`, `readiness`, `/find` and Gorilla's embedded catalogue | audit session O10 vs readiness | F | TODO |
 | G8.3 | `fieldkit readiness` prints `SyntaxWarning: invalid escape sequence '\,'` and `'\S'` (compiled from a string, file shown as `<unknown>`): find the source, fix, and add a test that runs the command with warnings as errors | seen 2026-12-09 | F | TODO |
 | G8.4 | `fieldkit find` corrects good words into wrong ones: "archive gate sitrep shown in chat" became "did you mean ... shown in what". Add to the golden queries of G3.3 | seen 2026-12-09 | F | TODO |
