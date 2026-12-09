@@ -152,10 +152,15 @@ def index_file(path, root):
     return entry
 
 
+# Folders of other people's code or of build output: no tool of the owner's lives there. "vendor" alone held 561 Rust
+# crate files that were counted as tools without a card (qwen.4 trial audit, 2026-12-09).
+NOT_TOOLS = {"__pycache__", ".git", "target", "node_modules", "vendor", ".venv", "venv", "site-packages", "dist"}
+
+
 def build(root):
     root = Path(root)
     files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in LANG
-                   and not ({"__pycache__", ".git", "target", "node_modules"} & set(p.parts)))
+                   and not (NOT_TOOLS & set(p.relative_to(root).parts)))
     return [index_file(p, root) for p in files]
 
 
