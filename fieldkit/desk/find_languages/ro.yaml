@@ -78,7 +78,7 @@ goals:
   gorilla-size: ["ce ocupă loc pe disc", "discul e plin", "curăț discul", "cele mai mari foldere", "nu mai am loc pe disc", "nu mai am spațiu", "s-a umplut discul", "plin umplut loc spațiu"]
   gorilla-audit: ["ce a rămas neterminat în proiect", "verifică dosarul proiectului", "ce am uitat să termin", "e salvată și publicată munca mea"]
   gorilla-size-dupes: ["găsesc fișiere duplicate", "același fișier de două ori"]
-  gorilla-size-find: ["caut un fișier pe calculator", "caut un text în fișiere", "nu găsesc un fișier", "am pierdut un fișier", "unde este documentul meu", "unde am pus fișierul", "caut găsesc pierdut poză fotografie document fișier salvat"]
+  gorilla-size-find: ["caut un fișier pe calculator", "caut un text în fișiere", "nu găsesc un fișier", "am pierdut un fișier", "unde este documentul meu", "unde am pus fișierul", "caut găsesc pierdut poză fotografie document fișier salvat", "găsește fișierul", "găsesc un fișier", "nu găsesc fișierul"]
   capture-clean: ["curăț profilul și istoricul aplicațiilor AI", "șterg cache și sesiuni vechi Claude Kiro Codex Antigravity", "curăț fișierele temporare lăsate de agenți", "curat profil istoric cache sesiuni claude kiro codex antigravity copilot gemini qwen opencode bob"]
   gorilla-size-recycle: ["șterg un fișier", "mut fișiere la coșul de gunoi"]
   gorilla-size-free: ["cât spațiu liber mai am", "spațiu liber pe disc"]

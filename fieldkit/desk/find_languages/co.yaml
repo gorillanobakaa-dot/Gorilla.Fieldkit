@@ -72,8 +72,14 @@ topics:
   Build, fix and publish software: Custruisce, accuncià è publicà prugrammi
   What is going on: Ciò chì succede
 goals:
+  capture-clean: ["pulisce l'applicazioni d'IA: prufilu, crunulugia, cache", "squassà e vechje sessioni di Claude Kiro Codex", "prufilu crunulugia cache sessioni claude kiro codex antigravity copilot gemini qwen opencode"]
+  gorilla-audit: ["ciò chì ferma da finisce in u prughjettu", "verificà u cartulare di u prughjettu", "u mo travagliu hè salvatu è publicatu"]
   gorilla-size-find:
   - circà un schedariu
+  - "ùn trovu un schedariu"
+  - "aghju persu un schedariu"
+  - "induve aghju messu u ducumentu"
+  - "schedariu ducumentu foto persu truvà circà"
   gorilla-size:
   - ciò chì piglia piazza nant'à u discu
   gorilla-size-recycle:
@@ -90,8 +96,15 @@ goals:
   - fà una copia di salvezza
   hog:
   - u mo urdinatore hè lentu
+  - "l'urdinatore hè assai lentu"
+  - "perchè l'urdinatore hè lentu"
+  - "rallenta lentu bluccatu urdinatore purtatile pc"
   thermal-monitor:
   - u mo urdinatore scalda troppu
+  - "l'urdinatore si scalda troppu"
+  - "u purtatile hè assai caldu"
+  - "u ventilatore face troppu rimore"
+  - "caldu calore scalda urdinatore purtatile pc"
   power-investigate:
   - perchè l'urdinatore s'hè spentu
   wifi-doctor:
@@ -144,4 +157,43 @@ goals:
   - chì sessioni d'IA sò aperte
   orchestrate-load:
   - quantu i mo urdinatori sò occupati
+# What it does, as in goals.yaml. A language without these shows the English sentence.
+does:
+  hog: "Mostra ciò chì rallenta l'urdinatore: i prugrammi chì impieganu troppu memoria, prucessore o discu."
+  thermal-monitor: "Mostra quantu hè caldu l'urdinatore è quantu prestu gira u ventilatore."
+  power-investigate: "Cerca perchè l'urdinatore s'hè spentu o rilanciatu da per ellu."
+  wifi-doctor: "Verifica a cunnessione Wi-Fi è dice ciò chì ùn và."
+  laptop-sound: "Verifica u sonu di u purtatile è aiuta quandu hè troppu bassu."
+  gorilla-size-free: "Mostra quantu spaziu liberu hà ogni discu."
+  update-check: "Mostra quali prugrammi quì sò più vechji cà l'ultima versione è cumu aghjurnalli."
+  gorilla-size-find: "Trova schedarii per u nome o per u testu ch'elli cuntenenu."
+  gorilla-size: "Mostra quali cartulari è schedarii piglianu u più spaziu."
+  gorilla-audit: "Guarda un cartulare di prughjettu è dice ciò chì ùn hè finitu o ùn hè salvatu in altrò. Ùn cambia nunda in u prughjettu."
+  gorilla-size-recycle: "Move schedarii in a pattumiera. Da quallà i pudete ricuperà."
+  gorilla-size-dupes: "Trova schedarii identichi per tene ne unu solu."
+  office-read: "Mostra u testu di un PDF o di un ducumentu."
+  office-convert: "Trasforma un ducumentu in un altru tipu di schedariu, per esempiu un PDF in testu."
+  office-deliver: "Verifica un ducumentu nanzu di mandallu, chì ùn ci fermi nunda di privatu."
+  fieldkit-backup: "Face una copia di salvezza di u cartulare Fieldkit è verifica ch'ella hè cumpleta. Ùn copia micca l'altri vostri schedarii."
+  web-search: "Cerca nant'à Internet è mostra una lista corta di pagine."
+  web-fetch: "Mostra u testu di una pagina web senza u restu di a pagina."
+  web-more: "Mostra a parte seguente di una pagina web salvata da Gorilla.Web."
+  web-download: "Scarica un schedariu da un indirizzu web è ne mostra l'impronta SHA-256."
+  web-browsers: "Mostra i navigatori di st'urdinatore è e so versioni."
+  image-ocr: "Leghje e parolle di una fiura è vi e dà in testu."
+  videokit: "Taglia è ripara filmi fatti cù u telefuninu."
+  fieldkit-icons: "Ripara l'icone sfucate o vechje è ne face di nette."
+  models-menu: "Mostra i mudelli d'IA chì pudete impiegà è aiuta à sceglie ne unu."
+  lmstudio-log: "Mostra ciò ch'hà fattu LM Studio è induve un mudellu lucale perde u tempu."
+  models-bench: "Prova quantu hè prestu è bonu un mudellu d'IA lucale nant'à st'urdinatore."
+  models-preset: "Crea è verifica parametri per LM Studio."
+  models-tune: "Sceglie boni parametri per un mudellu d'IA lucale nant'à st'urdinatore è dice perchè."
+  triage: "Leghje i messaghji di una cumpilazione fallita è dice ciò chì ùn hà andatu."
+  ship: "Manda u vostru travagliu nant'à GitHub passu à passu, cù verificazioni nanzu ogni passu."
+  privacy-scan: "Cerca parolle d'intrata è dati persunali in i schedarii nanzu ch'è vo i publicheghjite."
+  release-verify: "Scarica una versione publicata nant'à GitHub è verifica chì i so schedarii sò curretti."
+  sitrep: "Verifica un raportu cortu: ciò chì hè statu fattu, ciò chì accade avà, ciò chì ferma."
+  sync: "Paraguneghja i vostri urdinatori cù GitHub è dice qualessu hè in ritardu."
+  peers-list: "Mostra e sessioni d'IA aperte nant'à st'urdinatore chì ponu riceve un messaghju."
+  orchestrate-load: "Mostra quantu hè occupatu ognunu di i vostri urdinatori."
 little: a à chi cù cu d di e è fa fà i in l la le lu mo nant per perchè so sò st sta u un una vogliu

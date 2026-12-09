@@ -149,6 +149,25 @@ def speed(ctx=None, src: str = "") -> dict:
     return {"ok": r.returncode == 0, "detail": (r.stdout or r.stderr).strip()[-600:]}
 
 
+def golden(exe: Path | None = None) -> dict:
+    """{language: [(query, wanted, first result or "")]} for every golden query that does not put the wanted tool first
+    (find_golden.yaml). One search program per language, the queries through --stdio."""
+    exe = exe or find_binary()
+    if exe is None:
+        return {"": [("", "", "the search program is not on this computer")]}
+    wrong = {}
+    for code, wanted in findlist.read_yaml(Path(__file__).with_name("find_golden.yaml")).items():
+        asked = [(query, tool) for tool, queries in wanted.items() for query in queries]
+        r = fkproc.run([str(exe), "--snapshot", str(snapshot()), "--lang", code, "--stdio"], capture_output=True,
+                       text=True, encoding="utf-8", input="".join(query + "\n" for query, _ in asked), timeout=120)
+        answers = [json.loads(line) for line in r.stdout.splitlines() if line.startswith("{")]
+        for (query, tool), answer in zip(asked, answers + [{}] * len(asked)):
+            first = ((answer.get("results") or [{}])[0].get("id") or "").removeprefix("tool:")
+            if first != tool:
+                wrong.setdefault(code, []).append((query, tool, first))
+    return wrong
+
+
 def carried(records: dict, catalogue: dict) -> dict:
     """What Gorilla OpenCode may point a model at: a tool only when the catalogue has it (reviewed), and nothing of the
     menus. Its search (`offer`) does not use the other languages, so they are left out too."""

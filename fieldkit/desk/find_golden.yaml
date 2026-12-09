@@ -1,0 +1,71 @@
+# Golden queries for `fieldkit find`: in every language the search offers, everyday sentences a person types and the
+# result that must come first. tests/test_desk_find_golden.py runs them; a language that cannot pass is not offered.
+# Owner, 2026-12-09: "/find works in all the other languages that are being advertised".
+en:
+  thermal-monitor: ["my computer is hot", "the laptop overheats"]
+  gorilla-size-find: ["find a file", "where is my file"]
+  hog: ["my computer is slow", "what slows down my computer"]
+ro:
+  thermal-monitor: ["calculatorul e fierbinte", "laptopul se încălzește"]
+  gorilla-size-find: ["găsește un fișier", "unde e fișierul meu"]
+  hog: ["calculatorul merge greu", "ce îmi încetinește calculatorul"]
+de:
+  thermal-monitor: ["mein Computer ist heiß", "der Laptop überhitzt"]
+  gorilla-size-find: ["eine Datei finden", "wo ist meine Datei"]
+  hog: ["mein Computer ist langsam", "was bremst meinen Computer"]
+fr:
+  thermal-monitor: ["mon ordinateur est chaud", "le portable surchauffe"]
+  gorilla-size-find: ["trouver un fichier", "où est mon fichier"]
+  hog: ["mon ordinateur est lent", "qu'est-ce qui ralentit mon ordinateur"]
+es:
+  thermal-monitor: ["mi ordenador está caliente", "el portátil se calienta"]
+  gorilla-size-find: ["buscar un archivo", "dónde está mi archivo"]
+  hog: ["mi ordenador va lento", "qué hace lento mi ordenador"]
+it:
+  thermal-monitor: ["il mio computer è caldo", "il portatile si surriscalda"]
+  gorilla-size-find: ["trovare un file", "dov'è il mio file"]
+  hog: ["il mio computer è lento", "cosa rallenta il mio computer"]
+pt:
+  thermal-monitor: ["o meu computador está quente", "o portátil aquece"]
+  gorilla-size-find: ["encontrar um ficheiro", "onde está o meu ficheiro"]
+  hog: ["o meu computador está lento", "o que deixa o computador lento"]
+ca:
+  thermal-monitor: ["l'ordinador està calent", "el portàtil s'escalfa"]
+  gorilla-size-find: ["trobar un fitxer", "on és el meu fitxer"]
+  hog: ["l'ordinador va lent", "què alenteix l'ordinador"]
+gl:
+  thermal-monitor: ["o ordenador está quente", "o portátil quéntase"]
+  gorilla-size-find: ["atopar un ficheiro", "onde está o meu ficheiro"]
+  hog: ["o ordenador vai lento", "que fai lento o ordenador"]
+ru:
+  thermal-monitor: ["мой компьютер горячий", "ноутбук перегревается"]
+  gorilla-size-find: ["найти файл", "где мой файл"]
+  hog: ["мой компьютер тормозит", "что тормозит компьютер"]
+ast:
+  thermal-monitor: ["l'ordenador ta caliente", "el portátil caliéntase"]
+  gorilla-size-find: ["alcontrar un ficheru", "ónde ta'l mio ficheru"]
+  hog: ["l'ordenador va lentu", "qué fai lentu l'ordenador"]
+an:
+  thermal-monitor: ["l'ordinador ye calient", "o portatil se calienta"]
+  gorilla-size-find: ["trobar un ficher", "án ye o mío ficher"]
+  hog: ["l'ordinador va lento", "qué fa lento l'ordinador"]
+oc:
+  thermal-monitor: ["l'ordinador es caud", "lo portable s'escaufa"]
+  gorilla-size-find: ["trobar un fichièr", "ont es mon fichièr"]
+  hog: ["l'ordinador es lent", "qué fa lent l'ordinador"]
+co:
+  thermal-monitor: ["l'urdinatore hè caldu", "u purtatile si scalda"]
+  gorilla-size-find: ["truvà un schedariu", "induv'hè u mo schedariu"]
+  hog: ["l'urdinatore hè lentu", "ciò chì rallenta l'urdinatore"]
+fur:
+  thermal-monitor: ["il computer al è cjalt", "il portatil si scjalde"]
+  gorilla-size-find: ["cjatâ un file", "dulà isal il gno file"]
+  hog: ["il computer al è lent", "ce che al fâs lent il computer"]
+rm:
+  thermal-monitor: ["il computer è chaud", "il laptop vegn chaud"]
+  gorilla-size-find: ["chattar ina datoteca", "nua è mia datoteca"]
+  hog: ["il computer è plaun", "tge fa plaun il computer"]
+sc:
+  thermal-monitor: ["su computer est caente", "su portàtile si caentat"]
+  gorilla-size-find: ["agatare unu documentu", "in ue est su documentu meu"]
+  hog: ["su computer est lentu", "ite faghet lentu su computer"]
