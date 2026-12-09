@@ -170,11 +170,7 @@ def merge(existing: str, cards: list[dict]) -> str:
     """local/tools.yaml with the programs block replaced (or appended); the rest is kept as it is."""
     block = render(cards)
     if not re.search(r"^tools:", existing, re.M):            # the block continues a `tools:` list, so the file needs one
-        existing = "tools:
-" + existing if not existing.strip() else existing.rstrip("
-") + "
-tools:
-"
+        existing = "tools:\n" + existing if not existing.strip() else existing.rstrip("\n") + "\ntools:\n"
     if BEGIN in existing and END in existing:
         pre, rest = existing.split(BEGIN, 1)
         return pre + block + rest.split(END, 1)[1].lstrip("\n")
