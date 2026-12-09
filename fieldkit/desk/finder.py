@@ -302,13 +302,18 @@ def read(record_id: str, code: str = "") -> int:
         return r.returncode
     return fkproc.call([sys.executable, "-m", *words])
 
+#: sub-words a command's own main() routes by hand, so no argparse tree lists them: `fieldkit peers link serve` is an
+#: exact, valid command and must run, never open the Find menu (owner, 2026-12-09)
+HAND_ROUTED = {"peers": ("link",)}
+
+
 def not_a_subcommand(words: list[str]) -> bool:
     """"wifi merge prost" starts with a command's name, but what follows is nothing that command takes."""
     if len(words) < 2:
         return False
     tree = json.loads((findlist.ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))
     node = (tree.get("v") or {}).get(words[0]) or {}
-    known = {*(node.get("c") or ()), *(node.get("v") or ())}
+    known = {*(node.get("c") or ()), *(node.get("v") or ()), *HAND_ROUTED.get(words[0], ())}
     return bool(known) and not node.get("open") and words[1] not in known | {"help"}
 
 

@@ -1690,6 +1690,11 @@ def main(argv=None, prog="fieldkit zero"):
                 lines.append(f"  RELIEVED {a.relieve}: order {o['id']} is yours: {o['objective']}; ground "
                              f"{', '.join(o['area'])}; done when: {o['done']}")
             lines += [ch.human(e, r["net"]) for e in r["pending"]] or ["  no traffic for you"]
+            try:                                      # G9.16: notes from the other computer for this station, unread
+                from ..peers import link_inbox
+                lines += ["  LINK note: " + x.strip() for x in link_inbox.checkin_lines(me)]
+            except Exception:  # noqa: BLE001
+                pass
             if r["acked"]:
                 lines.append(f"  acked: {', '.join(r['acked'])}")
             lines += pushed_lines(r["remote"])
