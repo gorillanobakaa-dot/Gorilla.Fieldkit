@@ -10,6 +10,7 @@ rows:
   # ---- Windows-only cards: what Linux gets -----------------------------------------------------------------------
   install-ps1: {status: EQUIVALENT, counterpart: install-sh}
   trashmenu: {status: NATIVE-ONLY, reason: "the Windows 11 first right-click menu (sparse MSIX + IExplorerCommand) exists only on Windows; Linux file managers take a plain .desktop action"}
+  recycle-bin-viewer: {status: NATIVE-ONLY, reason: "the Windows Recycle Bin ($Recycle.Bin, Shell namespace 10) and its Explorer menu exist only on Windows; Linux trash is a plain folder (~/.local/share/Trash) any file manager browses"}
   take-ownership: {status: NATIVE-ONLY, reason: "interactive Windows ownership recovery uses Explorer, UAC and Windows security descriptors"}
   take-drive-ownership: {status: NATIVE-ONLY, reason: "recursive Windows drive recovery uses Explorer, UAC and Windows security descriptors"}
   laptop-sound: {status: EQUIVALENT, counterpart: fieldkit-audio}
@@ -93,6 +94,9 @@ items:
     action: DOCUMENT
     status: PARTIAL
     target: git hooks run under Git Bash on Windows; this .sh helper needs no PowerShell twin
+  module:fieldkit/desk/recyclebin.py:
+    reason: the Windows Recycle Bin ($Recycle.Bin pairs, Shell undelete) exists only on Windows; Linux trash is a plain folder any file manager browses
+    status: NATIVE-ONLY
   module:fieldkit/build/kernel.py:
     reason: a Linux kernel is built only on Linux (POSIX date shim, make, dpkg-buildpackage); Windows has no kernel to build
     status: NATIVE-ONLY
