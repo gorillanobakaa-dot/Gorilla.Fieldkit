@@ -5142,17 +5142,12 @@
    "v": {}
   },
   "programs": {
-   "c": [
-    "cards",
-    "find"
-   ],
+   "c": [],
    "f": {
-    "--apply": 0,
     "--help": 0,
-    "--json": 0,
     "-h": 0
    },
-   "open": false,
+   "open": true,
    "v": {}
   },
   "publish": {
