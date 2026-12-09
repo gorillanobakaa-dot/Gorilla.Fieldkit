@@ -28,11 +28,18 @@ domains:
           powertoys, sysinternals, tb-windows-tweaks]
     harness: [win11]
     paths: [/windows-tweaks/]
+  devices:
+    # owner, 2026-12-09: the computers joined by the cable work as one: send files and notes, start sessions and
+    # programs, install and uninstall on the other computer (Linux from Windows and back), put a job where there is room
+    title: Two computers as one (cable, files, sessions and programs on the other computer)
+    ids: [peers, orchestrate, linkcheck, catchup, machine, mcp-remote, sync, task]
+    harness: [peers]
+    paths: [/fieldkit/peers/]
   network:
     title: Network (Wi-Fi, cable, hotspot, TV, peers)
-    ids: [wifi, wlan, net-, network, peers, hdmi, gpnh, tb-hdmi, tb-gpnh]
-    harness: [wifi, net, peers]
-    paths: [/hdmi-harness/, /gpnh-bench/, /fieldkit/network/, /fieldkit/peers/]
+    ids: [wifi, wlan, net-, network, hdmi, gpnh, tb-hdmi, tb-gpnh]
+    harness: [wifi, net]
+    paths: [/hdmi-harness/, /gpnh-bench/, /fieldkit/network/]
   thermal:
     title: Heat, fans and power
     ids: [thermal, fan, tpfan, power-, hog, laptop-]
