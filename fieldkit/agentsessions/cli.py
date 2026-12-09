@@ -95,6 +95,8 @@ def build_parser():
     every.add_argument("--into", required=True, type=Path)
     every.add_argument("--depth", choices=("dialogue", "full"), default="dialogue")
     every.add_argument("--project", default="")
+    # The top help lists every subcommand's options, so one --help shows the whole command (the card check reads it).
+    parser.epilog = "".join(sub.format_usage() for sub in subs.choices.values())
     return parser
 
 

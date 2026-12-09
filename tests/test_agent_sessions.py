@@ -20,12 +20,12 @@ REQUIRED = {"claude", "codex", "antigravity", "agy", "gorilla-opencode", "kiro",
 
 
 def ctx_for(home, fixture=None, **extra):
-    return Ctx(home=home, platform="linux", env={}, **{**(fixture.kwargs if fixture else {}), **extra})
+    return Ctx(home=home, platform=sys.platform, env={}, **{**(fixture.kwargs if fixture else {}), **extra})
 
 
 @pytest.fixture
 def world(tmp_path):
-    return tmp_path, fx.build(tmp_path)
+    return tmp_path, fx.build(tmp_path, sys.platform)
 
 
 def test_every_agent_has_an_adapter_and_a_fixture():
@@ -110,7 +110,7 @@ def test_kiro_cli_v3_session_folder(world):
 def test_bob_every_source_shape(tmp_path):
     """bob.db, an old on-disk task folder and a bob-tasks-*.json export all read; a shape nobody knows is kept raw."""
     fx.bob(tmp_path)
-    task = tmp_path / ".config" / "IBM Bob" / "User" / "globalStorage" / "ibm.bob-code" / "tasks" / "task-old"
+    task = fx.app_data(tmp_path, sys.platform) / "IBM Bob" / "User" / "globalStorage" / "ibm.bob-code" / "tasks" / "task-old"
     task.mkdir(parents=True)
     (task / "api_conversation_history.json").write_text(json.dumps([
         {"role": "user", "content": "SYN-old-USER"},

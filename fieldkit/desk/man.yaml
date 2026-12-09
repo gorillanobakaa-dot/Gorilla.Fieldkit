@@ -35,6 +35,57 @@ pages:
     see:
     - fk slate-wipe
     - fk lesson-start
+  sessions-find:
+    examples:
+    - args:
+      - sessions-find
+      - claude
+      - --show
+      out: 'sessions-find = find a past session of any coding agent (Claude Code, Codex, Antigravity, agy, Gorilla
+        OpenCode, Kiro, IBM Bob, ChatGPT) by id, title or project (full command: fieldkit agent-sessions find claude)'
+    errors:
+    - when: 'agent-sessions: 0 sessions match'
+      next: fk sessions-list
+    see:
+    - fk sessions-read
+    - fk sessions-list
+  sessions-list:
+    examples:
+    - args:
+      - sessions-list
+      - --show
+      out: 'sessions-list = every coding agent''s sessions on this computer, newest first (full command: fieldkit
+        agent-sessions list)'
+    errors:
+    - when: 'agent-sessions: a store is unreadable'
+      next: fk sessions-where
+    see:
+    - fk sessions-find
+    - fk sessions-where
+  sessions-read:
+    examples:
+    - args:
+      - sessions-read
+      - abc123
+      - --show
+      out: 'sessions-read = print one session of any coding agent as readable text, read-only (full command: fieldkit
+        agent-sessions read abc123)'
+    errors:
+    - when: 'agent-sessions: 0 sessions match'
+      next: fk sessions-find
+    see:
+    - fk sessions-find
+    - fk sessions-list
+  sessions-where:
+    examples:
+    - args:
+      - sessions-where
+      - --show
+      out: 'sessions-where = where each coding agent keeps its sessions on this computer, and which of those exist
+        (full command: fieldkit agent-sessions agents)'
+    see:
+    - fk sessions-list
+    - fk sessions-find
   slate-wipe:
     examples:
     - args:

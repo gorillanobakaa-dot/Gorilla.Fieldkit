@@ -106,7 +106,7 @@ class Snapshots:
 @dataclass
 class Ctx:
     """Where to look. Tests and `--home` point it at a synthetic home; by default it is this computer."""
-    home: Path = field(default_factory=Path.home)
+    home: Path = field(default_factory=lambda: Path.home())
     platform: str = field(default_factory=lambda: sys.platform)
     env: dict = field(default_factory=lambda: dict(os.environ))
     snap: Snapshots = field(default_factory=Snapshots)
