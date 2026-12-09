@@ -580,6 +580,10 @@ tool:worktree-classify-recycle|Sorts old project copies and recycles finished on
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
 tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
 tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
+command:win-kb|Searches Microsoft's own Windows documentation offline.|Caută offline în documentația Microsoft pentru Windows.
+command:win-kb build|Makes the downloadable pack of the Microsoft documentation index.|Face pachetul descărcabil cu indexul documentației Microsoft.
+command:win-kb sources|Lists which Microsoft documentation is included and what is left out.|Arată ce documentație Microsoft e inclusă și ce rămâne afară.
+command:win-kb status|Says whether the Microsoft documentation index is installed.|Spune dacă indexul documentației Microsoft e instalat.
 command:hdmi|Checks a screen or TV connected with an HDMI cable.|Verifică un ecran sau un televizor legat cu cablu HDMI.
 command:hog act|Unloads idle AI models and stops leftover programs that slow the computer.|Descarcă modelele AI nefolosite și oprește programele rămase care încetinesc.
 command:hog check|Checks once what slows this computer and says what it found.|Verifică o dată ce încetinește calculatorul și spune ce a găsit.

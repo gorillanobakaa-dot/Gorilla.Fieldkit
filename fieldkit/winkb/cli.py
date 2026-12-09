@@ -15,7 +15,6 @@ import json
 import lzma
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import urllib.request
@@ -23,6 +22,7 @@ from pathlib import Path
 
 import yaml
 
+from .. import proc
 from . import index
 
 HERE = Path(__file__).parent
@@ -51,7 +51,7 @@ def say(msg):
 
 
 def git(*a, cwd=None):
-    r = subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, timeout=3600)
+    r = proc.run(["git", *a], cwd=cwd, capture_output=True, text=True, timeout=3600)
     if r.returncode:
         raise RuntimeError(f"git {' '.join(a[:2])}: {(r.stderr or r.stdout).strip()[:300]}")
     return r.stdout
