@@ -187,6 +187,19 @@ def test_before_pr_ships_one_combined_tree_without_individual_prs(world):
     assert git(bare, "for-each-ref", "--format=%(refname)", "refs/heads/feat/") == ""
 
 
+def test_collect_with_only_reads_no_ci_of_a_pr_not_asked_for(world):
+    """2026-12-09: `ship batch build --only 0` read the CI of every open PR; GitHub rate-limited the e2e jobs."""
+    w, gh = world, world["gh"]
+    w["pr"](2, "feat/b", card="b.txt")
+    w["pr"](3, "feat/c", card="c.txt")
+    asked = []
+    real = gh.required_ok
+    gh.required_ok = lambda head, need: asked.append(head) or real(head, need)
+    assert batch.collect(gh, POL, parked=no_parked, only=[0]) == {"take": [], "left": []}
+    assert asked == []
+    assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked, only=[3])["take"]] == [3] and len(asked) == 1
+
+
 # -- 1. collect: only PRs green at their own head ----------------------------------------------------------------------
 def test_collect_takes_only_green_nondraft_automerge_unparked_oldest_first(world):
     w, gh = world, world["gh"]
@@ -239,7 +252,7 @@ def test_run_green_merges_one_pr_and_closes_the_members(world, monkeypatch):
     w, gh = world, world["gh"]
     for i, c in enumerate("abc", 1):
         w["pr"](i, f"feat/{c}", card=f"{c}.txt")
-    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None: _collect(g))
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
     r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": True})
     assert r["ok"] and r["state"] == "merged" and sorted(r["merged"]) == [1, 2, 3], r
     assert gh.merged == [100] and gh.auto == [100]
@@ -253,7 +266,7 @@ def test_unmapped_file_refuses_the_batch_and_names_it_like_ci_tests(world, monke
     w, gh = world, world["gh"]
     for i, c in enumerate("ab", 1):
         w["pr"](i, f"feat/{c}", card=f"{c}.txt")
-    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None: _collect(g))
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
     monkeypatch.setattr(batch, "select", lambda *a, **k: (_ for _ in ()).throw(
         batch.Unmapped("no test covers fieldkit/x.py: map each in tests/testmap.yaml")))
     r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=lambda n: {"ok": True})
@@ -297,7 +310,7 @@ def finder_with(tmap):
 def test_red_batch_bisects_to_the_culprit_in_log2_runs_and_the_rest_merges(world, monkeypatch, n, bad):
     w, gh = world, world["gh"]
     make_red_world(w, n, bad)
-    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None: _collect(g))
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
     # every member covers the failing test file: ownership alone cannot name the culprit, so it bisects
     tmap = {i: {"tests/test_bad.py"} for i in range(1, n + 1)}
     r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=red_waiter(w), finder=finder_with(tmap))
@@ -314,7 +327,7 @@ def test_red_batch_bisects_to_the_culprit_in_log2_runs_and_the_rest_merges(world
 def test_one_owner_of_every_failing_test_is_the_culprit_with_no_bisect_run(world, monkeypatch):
     w, gh = world, world["gh"]
     make_red_world(w, 3, 3)
-    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None: _collect(g))
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
     tmap = {1: {"tests/test_ok1.py"}, 2: {"tests/test_ok2.py"}, 3: {"tests/test_bad.py"}}
     r = batch.run(w["repo"], gh, pol=POL, push=w["push"], waiter=red_waiter(w), finder=finder_with(tmap))
     assert r["dropped"][0]["pr"] == 3 and r["dropped"][0]["runs"] == 0 and r["state"] == "merged"
@@ -461,7 +474,7 @@ def test_keeper_tick_alone_turns_three_waiting_prs_into_one_batch(world, monkeyp
     monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
     for i, c in enumerate("abc", 1):
         w["pr"](i, f"feat/{c}", card=f"{c}.txt")
-    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None: _collect(g))
+    monkeypatch.setattr(batch, "collect", lambda g, p=None, m=None, only=None: _collect(g))
     started = []
 
     class Ports:
