@@ -322,8 +322,8 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 
 | Step | What | Roadmap | Repo | State |
 |---|---|---|---|---|
-| G0.1 | Font: `defaultWinSize` 18 -> **22** (owner decision 2026-12-09, supersedes idea I-53 and the 20-point test exe). Replace the uncommitted 20-point edits in the main checkout with a worktree PR; the override test uses 24 | F1 | G | TODO |
-| G0.1b | `EnsureConsoleFont` overwrites any font at every start (found 2026-12-08 in session "Qwen4 35B tokens per second slowdown"): leave a TrueType font the user or the shortcut chose alone; set the default only over Raster fonts; `GORILLA_FONT`/`GORILLA_FONT_SIZE` still force | - | G | TODO |
+| G0.1 | Font: `defaultWinSize` 18 -> **22** (owner decision 2026-12-09, supersedes idea I-53 and the 20-point test exe). Replace the uncommitted 20-point edits in the main checkout with a worktree PR; the override test uses 24 | F1 | G | STARTED: Gorilla.Opencode PR 209 |
+| G0.1b | Proposed in session "Qwen4 35B tokens per second slowdown": leave any TrueType font alone. Dropped: conhost's own default (Consolas 16) would then always win and the owner's 22 would never apply. A user keeps their own font with `GORILLA_FONT`, `GORILLA_FONT_SIZE` or `GORILLA_NO_FONT_OVERRIDE` | - | G | DROPPED (reason in this row) |
 | G0.2 | `state/` untracked in Gorilla (`git rm --cached`, `.gitignore`), keep plan-named docs | O4 | G | TODO |
 | G0.3 | Recycle the 2 stale `.claude/worktrees/` copies; add the folder to search ignores; `fieldkit tidy` flags it | O6 | G | TODO |
 | G0.4 | One version source stamped by `fieldkit emerge`; no release build from a dirty tree (`VERSION` 0.1.172 vs binary 0.1.173+dirty) | O5 | G | TODO |
@@ -375,7 +375,7 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | G4.2 | Classes A and B run while busy; C queued with a banner; D obeys the helper leash with the real reason. Four tests per command | command audit | G | TODO |
 | G4.3 | `/clear`: one prompt, one status bar, no old text, popup dismissed (PTY golden test, 5x `/clear`) | 4.4, 5.1 | G | TODO |
 | G4.4 | Spacing model in the scrollback printer: one blank line between block kinds, diffs keep blank context lines, footer on its own line | S, 5.3 | G | TODO |
-| G4.5 | Toasts: one line, no emoji frame, identical ones merged with a count, errors in a dismissible block | second pass | G | TODO |
+| G4.5 | Toasts: one line, no emoji frame, identical ones merged with a count, errors in a dismissible block; bold only for the verb and the title, body in normal weight, one blank line around each system message | second pass | G | TODO |
 | G4.6 | Details pages: height from terminal rows, one column layout, wrap instead of cut (`shortPreview` 48/56 and `fit()`), test at 80x24 and 169x43 | 5.4, 5.5 | G | TODO |
 | G4.7 | `files` tool labelled Listed/Read/Searched with the path, never "Edited" with raw JSON | second pass | G | TODO |
 | G4.8 | `/settings`: one total (28 vs 40), name column as wide as the longest name, own ON/OFF text per setting | second pass | G | TODO |
@@ -411,6 +411,68 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | G7.4 | The 7 audit checks the router blocked (tests writing real user folders, goroutines without recover, hard-coded Windows paths, provider cache parity, settings defaults, Fieldkit scripts without README, every dialog at 80x24) | O, "checks I did not finish" | G+F | TODO |
 | G7.5 | The 5 unread screenshots (080455, 082241, 082418, 083011, 081542) | screenshot table | - | TODO |
 | G7.6 | Release: fixes merged in both repos ship in the next public release of each (CORE DONE rule) | - | G+F | TODO |
+
+### G8. Own audit: what the owner's list did not name (owner, 2026-12-09: "run an audit yourselves and find what is missing")
+
+Measured 2026-12-09 on the Windows laptop with Fieldkit's own commands, no model:
+`fieldkit readiness` = 1,648 tools: **7 verified (0.4 %)**, 44 tested (2.7 %), 522 carded, 1,075 gathered only; public product 614,
+51 ready (8 %); 1,034 cards are unreviewed drafts, 804 have no safety class, 606 have no way to start them, 111 files hard-code a home path.
+
+| Step | What | Evidence | Repo | State |
+|---|---|---|---|---|
+| G8.1 | Every public tool (614) gets a reviewed card: one-line English description, inputs, safety class, a way to start it, an example, and a passing test on its systems. CI gate: the number of public tools without these only goes down, new ones cannot be added without them. Report the count per step in this row | readiness above | F | TODO |
+| G8.2 | The card counts disagree between commands: `cards list` showed 14 rows to the audit session, `readiness` says 522 carded and 1,648 tools. One definition, one number, used by `cards`, `readiness`, `/find` and Gorilla's embedded catalogue | audit session O10 vs readiness | F | TODO |
+| G8.3 | `fieldkit readiness` prints `SyntaxWarning: invalid escape sequence '\,'` and `'\S'` (compiled from a string, file shown as `<unknown>`): find the source, fix, and add a test that runs the command with warnings as errors | seen 2026-12-09 | F | TODO |
+| G8.4 | `fieldkit find` corrects good words into wrong ones: "archive gate sitrep shown in chat" became "did you mean ... shown in what". Add to the golden queries of G3.3 | seen 2026-12-09 | F | TODO |
+| G8.5 | Screen sweep of Gorilla OpenCode: every dialog and every Details page (`/help`, `/context` and its 9 Details pages, `/settings`, `/arsenal`, `/hooks`, `/helpers`, `/models`, `/sessions`, `/find`, quota block, diff view, toasts) captured with the PTY harness (`tui_shots.py`) at 80x24, 120x40 and 200x50, colour and `--plain`; every cut, overlap, duplicate, missing blank line or unexplained number becomes a row here with its picture | owner: layout and interface bugs beyond the list | G | TODO |
+| G8.6 | The same sweep for Fieldkit's own screens: `fieldkit find` / desk menus in English and Romanian, `fk` menu, `sitrep`, `review`, `inbox`, at 80 and 200 columns | owner: "especially in the Fieldkit" | F | TODO |
+| G8.7 | The archive gate checks the *target* session's own transcript for a sitrep (`fieldkit/lifecycle/sitrepgate.py:136-144`), so a coordinating session can never archive sessions the owner asked it to archive. Decide the rule: an owner-ordered archive of an idle, finished session with no unpushed work passes when the coordinating session showed a checked report. Owner decision first (it is a guard): inbox | seen 2026-12-09 | F | OWNER |
+| G8.8 | Run the 7 checks of roadmap section O that the router blocked (G7.4) with `pfind`, and the 5 unread screenshots (G7.5); add a row for each finding | roadmap O | G+F | TODO |
+| G8.9 | Gorilla `fieldkit_run`/`fieldkit_describe` see the same 614 tools with the same cards (export test) | F3 | F+G | TODO |
+
+### Coverage: every point of the owner's text and its step
+
+Checked by the coordinating session against `1. SESSION MANAGEMENT, EXECUTION, A.txt` (54 lines) and `Use economy mode session with haiku.txt` (every paragraph), 2026-12-09.
+
+| Owner's point | Step |
+|---|---|
+| Compaction failed twice | G1.1, G1.2 |
+| Hours re-reading the conversation | G1.6, G1.7, G1.1 |
+| Unintended `go build` | G3.6, G0 rule 3 |
+| Qwen never answered in the UI though LM Studio shows it tried | G1.1, G1.3 |
+| Commands kept failing (go test refused, PowerShell hash rewritten) | G3.6, G3.7 |
+| Silent disconnect, find out why | G1.1, G1.3, G1.4 (cause: 60 s header timeout and the model killed its own host) |
+| Persona prompts ("you are a helpful ...") | G2.5 |
+| Tool descriptions bloated and outdated | G2.1, G2.2 |
+| Tool search / TSCG not filtering, is it working | G2.2, G2.3 |
+| Irrelevant Fieldkit suggestions | G3.8 |
+| Fast (Rust) tools not used, tiny task took forever | G2.6, G2.7, G1.6 |
+| `/arsenal`: models unaware, user never asked to install | G6.1, G6.2 |
+| `/settings`: same discoverability problem | G6.2, G4.8 |
+| `/work economy` really enforced for Gemini, ChatGPT and others | G2.4 (answer: it only sets helpers to 0) |
+| Fieldkit economy mode with Haiku readers implemented? | G3.5 (answer: a gate that refuses, it does not set the model) |
+| Most slash commands refused while the agent works | G4.1, G4.2 |
+| Steering message queued, not sent straight to the model | G1.5 |
+| `/help` misses capabilities | G4.1 (O9: 30+ aliases and hidden commands) |
+| `/clear` does not clear; prompt and status bar duplicated | G4.3 |
+| Audit all commands | G4.1, G4.2, G8.5 |
+| Bold system messages look cluttered, a wall of text | G4.4, G4.5 (bold for the verb and title only, body in normal weight, a blank line around each block) |
+| No space before and after file-edit diffs | G4.4 |
+| Details: Tool calls covered by text from above | G4.6 |
+| Lines cut despite free width (/context, steer message, Your messages, Model answers, Tool results) | G4.6 |
+| Live token meter, double bottom bar, real read/write tok/s | G5.1 |
+| cache read 0 / cache write 0 | G5.2, G1.6 |
+| Cryptic "This session: 32 req ..." line | G5.3 |
+| System prompt / MCP tools / Hook messages lists unexplained | G5.4 |
+| Coloured square bar too small, no legend | G5.5 |
+| `/find` defaults to Romanian | G3.1 |
+| Language menu labels: the owner's English list (English, Aragonese, ... Sardinian, Back, Exit) | G3.2 |
+| English first screen as the owner wrote it: "What do you want to do? You can write something like: my computer gets too hot / 1. See things I can do / 2. Language: English / 0. Leave" | G3.1 |
+| "vreau sa vad cum functioneaza" finds nothing; "cum se foloseste" gives "Calculatorul merge greu" | G3.3, G8.4 |
+| Font 18 -> 20, then 22 | G0.1 (PR 209) |
+| Analyse the screenshots | roadmap screenshot sections; G8.8 for the 5 unread |
+| Run your own audit, find what is missing (layout, interface, Fieldkit, cards ~1 %) | G8 |
+| Economy mode, Haiku readers, do not blow up the quota | how this stage is worked: one session, read-only Haiku readers only |
 
 ### Still open from stages B to F (carried here so this is the one list)
 
