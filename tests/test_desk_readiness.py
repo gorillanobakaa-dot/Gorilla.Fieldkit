@@ -52,3 +52,8 @@ def test_readiness_separates_product_and_collection(monkeypatch):
     doc = readiness.docs_block(r)
     assert "Product (public tools a user gets): 2 total (1 ready" in doc
     assert "Collection (gathered draft scripts): 1." in doc
+
+    # A card of local/tools.yaml (the owner's own, or written by `fieldkit cards adopt`) is not a public tool.
+    split = readiness.report(cards=fake_cards, public={"pub-ready"})
+    assert split["product"] == {"total": 1, "ready": 1} and split["private"] == {"total": 1}
+    assert "private cards (local/tools.yaml): 1;" in readiness.lines(split)[0]
