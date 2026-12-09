@@ -8920,7 +8920,7 @@ tools:
     - {name: interval, flag: --interval, type: int, required: false, help: "monitor: seconds between samples (default 5)"}
     - {name: interface, flag: --interface, type: str, required: false, help: "packets: the capture interface"}
     - {name: out, flag: --out, type: str, required: false, help: "also write the JSON report to this file"}
-  effects: [reads-files, processes, network]
+  effects: [reads-files, network]
   safety: read-only
   output: own
   exits: {1: "no such process, or tshark is not installed", 2: "bad usage"}

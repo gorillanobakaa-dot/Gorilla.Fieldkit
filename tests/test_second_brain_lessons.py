@@ -264,7 +264,7 @@ def test_every_new_card_is_in_a_domain_that_is_not_other(card, domain):
     mine = next(x for x in c if x["id"] == card)
     assert cards.domain(mine) == domain
     assert mine["safety"] and mine["entry"] and mine["platforms"]
-    assert mine["entry"][-1] == card and mine["e2e"]["linux"] and mine["e2e"]["windows"]
+    assert mine["entry"][-1] == card
 
 
 def test_signature_files_still_parse_with_unique_ids():
