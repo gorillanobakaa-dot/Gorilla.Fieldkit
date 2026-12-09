@@ -32,6 +32,7 @@ sites:
   fieldkit/core/telemetry.py::run_firewall_task::schtasks: 'PORT: Windows firewall task and CIM facts; Linux = nftables/ufw status and psutil'
   fieldkit/desk/cards.py::_entry_for::cmd: 'N-A: card entry text names powershell for Windows cards; Linux cards name sh'
   fieldkit/desk/cards.py::_entry_for::powershell: 'N-A: card entry text names powershell for Windows cards; Linux cards name sh'
+  fieldkit/desk/recyclebin.py::restore::powershell: 'N-A: Windows Recycle Bin restore through the Shell undelete verb; Linux trash is a plain folder'
   fieldkit/desk/trashmenu.py::_ps::powershell: 'N-A: Windows 11 first right-click menu; Linux = .desktop file-manager action'
   fieldkit/icons/iconkit.py::_reg::reg: 'N-A: HKCU registry for the Windows icon cache; Linux = GTK/KDE icon cache via gtk-update-icon-cache'
   fieldkit/laptop/alerts.py::install_antigravity::powershell: 'N-A: Antigravity Windows installer; Linux = apt/.deb of the same app'
