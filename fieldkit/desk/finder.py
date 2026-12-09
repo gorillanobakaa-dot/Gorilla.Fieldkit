@@ -3,6 +3,7 @@
 tool when told to (findstart.py); for a script or a model it only finds. Searching FILES is `fieldkit size find`."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -76,9 +77,16 @@ def system_language() -> str:
     return said or "en"
 
 
+def snapshot_name(root: Path | None = None) -> str:
+    """The number is the format's: an older Fieldkit on this computer keeps its own list. The rest names the checkout:
+    two checkouts on one computer (a worktree and the main one) each keep their own list, or the last one to search
+    writes its tools over the other's (2026-12-09: a worktree measured 30 wrong answers against the main checkout's)."""
+    where = os.path.normcase(str(Path(root or findlist.ROOT).resolve()))
+    return f"fieldkit-find-2-{hashlib.sha256(where.encode('utf-8')).hexdigest()[:10]}.tsv"
+
+
 def snapshot() -> Path:
-    """The number is the format's: an older Fieldkit on this computer keeps its own list."""
-    return prepared(findlist.fresh(home() / "fieldkit-find-2.tsv"))
+    return prepared(findlist.fresh(home() / snapshot_name()))
 
 
 def prepared(listed: Path, exe: Path | None = None) -> Path:
