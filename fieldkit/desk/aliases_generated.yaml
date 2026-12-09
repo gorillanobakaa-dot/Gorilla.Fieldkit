@@ -314,6 +314,15 @@ aliases:
   exam-report: {does: write the exam report, run: exam report}
   exam-run: {does: measure models with/without the kit, run: exam run}
   explain: {does: 'a written explanation, from a file', run: explain}
+  ff-ftl-repair: {does: Fluent locale files damaged by a brand rename, run: ff-ftl-repair}
+  ff-ftl-repair-dedup-brand: {does: run dedup brand in ff ftl repair, run: ff-ftl-repair dedup-brand}
+  ff-ftl-repair-gate: {does: run gate in ff ftl repair, run: ff-ftl-repair gate}
+  ff-ftl-repair-graft: {does: run graft in ff ftl repair, run: ff-ftl-repair graft}
+  ff-ftl-repair-variant-keys: {does: run variant keys in ff ftl repair, run: ff-ftl-repair variant-keys}
+  ff-lesson-preflight: {does: 'Firefox source checks from the 154 lessons, and a prefs file against the telemetry-off', run: ff-lesson-preflight}
+  ff-lesson-preflight-prefs: {does: run prefs in ff lesson preflight, run: ff-lesson-preflight prefs}
+  ff-lesson-preflight-tree: {does: run tree in ff lesson preflight, run: ff-lesson-preflight tree}
+  ff-manifest-verify: {does: a source tree against the sha256 manifests of a snapshot, run: ff-manifest-verify}
   firefox: {does: the one Firefox cookbook, run: firefox}
   firefox-handover: {does: 'run handover in firefox: the package for the other system', run: firefox handover}
   firefox-knowledge: {does: 'run knowledge in firefox: where each piece of Firefox knowledge lives', run: firefox knowledge}
@@ -465,6 +474,7 @@ aliases:
   kernel-migrate-apply: {does: write the ported files when every anchor is unambiguous, run: kernel migrate-apply}
   kernel-migrate-check: {does: run migrate check in kernel, run: kernel migrate-check}
   kernel-migrate-verify: {does: run migrate verify in kernel, run: kernel migrate-verify}
+  kernel-preflight: {does: a kernel build script and patch registry checked before the build, run: kernel-preflight}
   laptop: {does: a laptop's everyday repairs, run: laptop}
   laptop-alerts: {does: 'run alerts in laptop: hear the three sentences', run: laptop alerts}
   laptop-cpu: {does: 'run cpu in laptop: a laptop''s everyday repairs', run: laptop cpu}
@@ -563,6 +573,9 @@ aliases:
   net-risk: {does: run risk in net, run: net risk}
   net-route: {does: 'run route in net: which interface carries traffic', run: net route}
   net-router: {does: 'run router in net: what this box is, from read-only signals', run: net router}
+  net-webrtc-diag: {does: WebRTC diagnosis of a Firefox-based browser, run: net-webrtc-diag}
+  net-webrtc-diag-monitor: {does: run monitor in net webrtc diag, run: net-webrtc-diag monitor}
+  net-webrtc-diag-packets: {does: run packets in net webrtc diag, run: net-webrtc-diag packets}
   network: {does: 'unified Wi-Fi, routing, router, LAN & offline-watchdog toolkit with human aliases &', run: network}
   network-adapters: {does: run adapters in network, run: network adapters}
   network-air: {does: run air in network, run: network air}
@@ -885,6 +898,7 @@ aliases:
   sitrep-render: {does: run render in sitrep, run: sitrep render}
   sitrep-template: {does: 'run template in sitrep: a status report a reader can take in pieces', run: sitrep template}
   size: {does: 'how big folders are, where the space went, what can go', run: size}
+  size-dupfuncs: {does: Python functions defined under the same name in more than one file, run: size-dupfuncs}
   skills: {does: Agent Skills, run: skills}
   skills-align: {does: run align in skills, run: skills align}
   skills-doors: {does: run doors in skills, run: skills doors}

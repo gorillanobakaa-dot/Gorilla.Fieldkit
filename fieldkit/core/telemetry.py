@@ -44,7 +44,10 @@ SOURCE_PATTERNS = [
                             r"vortex\.data\.microsoft\.com|telemetry\.mozilla\.org|incoming\.telemetry\.mozilla\.org|"
                             r"browser\.events\.data\.microsoft\.com|mobile\.events\.data\.microsoft\.com|"
                             r"bam\.nr-data\.net|rum\.browser-intake-datadoghq\.com|notify\.bugsnag\.com|"  # telemetry-ok: the scanner's own pattern table
-                            r"api\.rollbar\.com|crash-reports\.mozilla\.com|crash-stats\.mozilla\.org)\b", re.I)),  # telemetry-ok: the scanner's own pattern table
+                            r"api\.rollbar\.com|crash-reports\.mozilla\.com|crash-stats\.mozilla\.org|"
+                            # G9.15: the Firefox forensics (Merino suggest backend, Glean pings) - hosts a browser build must not reach
+                            r"merino\.services\.mozilla\.com|ohttp-gateway-merino\.services\.mozilla\.com|"  # telemetry-ok: the scanner's own pattern table
+                            r"firefox\.settings\.services\.mozilla\.com)\b", re.I)),  # telemetry-ok: the scanner's own pattern table
     ("collector", re.compile(r"\b(sendTelemetry|send_telemetry|trackEvent|track_event|reportCrash|uploadMinidump|"
                              r"telemetry\.(send|submit|record)|captureException|captureMessage)\s*\(", re.I)),
 ]

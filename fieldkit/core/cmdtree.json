@@ -1731,6 +1731,48 @@
    "open": false,
    "v": {}
   },
+  "ff-ftl-repair": {
+   "c": [
+    "dedup-brand",
+    "gate",
+    "graft",
+    "variant-keys"
+   ],
+   "f": {
+    "--apply": 0,
+    "--brands": 1,
+    "--help": 0,
+    "--json": 0,
+    "--vault": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "ff-lesson-preflight": {
+   "c": [
+    "prefs",
+    "tree"
+   ],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "ff-manifest-verify": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "--skip": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "find": {
    "c": [],
    "f": {
@@ -2879,6 +2921,21 @@
     }
    }
   },
+  "kernel-preflight": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "--patched-dir": 1,
+    "--registry": 1,
+    "--script": 1,
+    "--vault": 1,
+    "--version": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "laptop": {
    "c": [
     "alerts",
@@ -3604,6 +3661,24 @@
     "--iface": 1,
     "--ip": 1,
     "--json": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "net-webrtc-diag": {
+   "c": [
+    "monitor",
+    "packets"
+   ],
+   "f": {
+    "--duration": 1,
+    "--help": 0,
+    "--interface": 1,
+    "--interval": 1,
+    "--json": 0,
+    "--name": 1,
+    "--out": 1,
     "-h": 0
    },
    "open": false,
@@ -6202,6 +6277,18 @@
     "-h": 0
    },
    "open": true,
+   "v": {}
+  },
+  "size-dupfuncs": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "--ignore": 1,
+    "--json": 0,
+    "--min-files": 1,
+    "-h": 0
+   },
+   "open": false,
    "v": {}
   },
   "skills": {

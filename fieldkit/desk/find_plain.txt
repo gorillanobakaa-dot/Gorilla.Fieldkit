@@ -1497,6 +1497,14 @@ command:watchdog run|Starts the internet watcher in this window.|Pornește pazni
 command:watchdog uninstall|Stops the internet watcher from starting by itself.|Oprește pornirea automată a paznicului de internet.
 command:watchdog windows-task|Writes the scripts that start the watcher on Windows.|Scrie scripturile care pornesc paznicul pe Windows.
 command:where|Shows the folder Fieldkit is in.|Arată în ce folder este Fieldkit.
+command:ff-ftl-repair dedup-brand|Removes a doubled brand word from Firefox text files, after a preview.|Scoate cuvântul de brand dublat din fișierele de text Firefox, după o previzualizare.
+command:ff-ftl-repair gate|Checks that no Firefox text file is broken.|Verifică dacă vreun fișier de text Firefox este stricat.
+command:ff-ftl-repair graft|Copies missing messages into Firefox text files from a clean copy.|Copiază mesajele lipsă în fișierele de text Firefox dintr-o copie curată.
+command:ff-ftl-repair variant-keys|Fixes platform choices in Firefox text files that a rename damaged.|Repară alegerile pe platformă din fișierele de text Firefox stricate de o redenumire.
+command:ff-lesson-preflight prefs|Checks a Firefox settings file against the list of data-sending switches that must be off.|Verifică un fișier de setări Firefox față de lista comutatoarelor care trimit date și trebuie oprite.
+command:ff-lesson-preflight tree|Checks Firefox source files for mistakes learned in earlier builds.|Verifică fișierele sursă Firefox pentru greșeli învățate la build-urile anterioare.
+command:net-webrtc-diag monitor|Shows which browser parts use the processor and which network connections a call holds.|Arată ce părți ale browserului folosesc procesorul și ce conexiuni ține un apel.
+command:net-webrtc-diag packets|Captures call traffic and shows how evenly the packets arrive.|Înregistrează traficul unui apel și arată cât de regulat ajung pachetele.
 command:recyclebin list|List what is in the Recycle Bin: name, folder, date deleted, size.|Arată ce e în Coșul de reciclare: nume, folder, data ștergerii, mărime.
 command:recyclebin preview|Preview a picture or text file from the Recycle Bin.|Previzualizează o poză sau un text din Coșul de reciclare.
 command:recyclebin open|Open a Recycle Bin item with an image viewer, Paint or another program.|Deschide un element din Coș cu un vizualizator de poze, Paint sau alt program.
