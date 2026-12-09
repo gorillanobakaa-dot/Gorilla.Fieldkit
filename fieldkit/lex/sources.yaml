@@ -66,7 +66,7 @@ acts:
 # Never in the pack, and why (each one is listed by `fieldkit lex sources`):
 excluded:
   - {id: caselaw, why: "Judgments (caselaw.nationalarchives.gov.uk, Find Case Law) are published under the Open Justice Licence, not the OGL, and i.AI Lex itself keeps case law switched off pending that licence. Left out until the owner decides the licence terms; add a source with its own licence check, never under the OGL line."}
-  - {id: field-manuals, why: "Not found in the owner's folder (2026-12-09) and not public data by default: a manual enters only with a distribution statement of Distribution A / approved for public release, checked per manual from its own text. None qualifies today."}
+  - {id: field-manuals, why: "Not public data by default: a manual enters a pack only when its own text states Distribution A / approved for public release, checked per manual. Checked 2026-12-09 on the owner's set: some state it, some are restricted to US government use, some state nothing; none is in the pack, and the owner's use of them stays private in local/."}
   - {id: owner-method, why: "The owner's method, notes and case material are personal: they live in local/ (git-ignored), never in a pack or in the repository."}
   - {id: eu-retained, why: "Content derived from EUR-Lex carries a different licence; only UK Acts (ukpga) are taken."}
 # The released pack (filled by the maintainer after the pack workflow published it; `get` refuses an asset whose

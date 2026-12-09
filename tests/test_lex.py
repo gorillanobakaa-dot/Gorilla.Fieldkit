@@ -92,7 +92,7 @@ def test_the_repository_holds_no_legal_text_or_private_material():
     for p in (ROOT / "fieldkit/lex").rglob("*"):
         assert p.is_dir() or p.suffix in (".py", ".yaml", ".pyc"), p
     text = (ROOT / "fieldkit/lex/sources.yaml").read_text(encoding="utf-8")
-    assert "SECOND.BRAIN" not in text and "lex.Lawyer" not in text
+    assert "SECOND.BRAIN" not in text and "lex.Lawyer" not in text and "Agentic.Lawyer" not in text
 
 
 def test_get_refuses_a_download_that_does_not_match_its_manifest(tmp_path, monkeypatch, capsys):
