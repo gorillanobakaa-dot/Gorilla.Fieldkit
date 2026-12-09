@@ -69,6 +69,7 @@ steps:
 
 # Where the knowledge lives (P38 item 10). The cookbook is the one procedure; these are its sources, never a second truth.
 knowledge:
+  - {place: 'docs/SECOND-BRAIN-SCRIPTS.md, docs/KERNEL-LESSONS.md', holds: 'the scripts and lessons of the 154 build sorted into tools (G9.15); the repairs: block of this file'}
   - {place: "docs/FIREFOX-COOKBOOK.md", holds: "the one procedure (this file in words)"}
   - {place: "docs/THE-BUILD-HARNESS-EXPLAINED.md", holds: "how the build-harness works inside (S0-S9 details)"}
   - {place: "docs/HIDDEN-PAGES.md, docs/ABOUT-PAGES.md", holds: "which about: pages are cut or kept, and why"}
@@ -80,3 +81,16 @@ knowledge:
   - {place: "gorilla-firefox: macos-legacy/recreate-mac.sh", holds: "the public Mac recipe"}
   - {place: "L15: Gorilla.firefox (harness/gorilla_build.py, config/versions.lock.json, mozconfig.win64)", holds: "the Windows harness"}
   - {place: "skills fieldkit-build, fieldkit-emerge, fieldkit-macair-browser", holds: "how an agent drives each system (they point here)"}
+
+# G9.15 (owner 2026-12-09): the repairs and checks that sit beside the steps - when to run each, the ONE command, the
+# gate. They come from the SECOND.BRAIN scripts of the 154 build (docs/SECOND-BRAIN-SCRIPTS.md). `fieldkit firefox
+# next` does not run them; a step that touches the thing they guard names them.
+repairs:
+  - {id: R-ftl-gate, when: "after ANY .ftl edit or locale patch (Fluent Junk is silent: the UI loses text, no error)", run: "fieldkit ff-ftl-repair gate TREE", gate: "exit 0 = 0 Junk and no poisoned variant key"}
+  - {id: R-ftl-brand, when: "the UI shows doubled brand text, or menus and buttons are dead after a rebrand", run: "fieldkit ff-ftl-repair dedup-brand TREE --apply, then variant-keys TREE --apply, then gate", gate: "gate exits 0; rebuild and flush the profile's startupCache"}
+  - {id: R-ftl-graft, when: "UI strings are blank: the branded .ftl files are older than the code", run: "fieldkit ff-ftl-repair graft TREE --vault PRISTINE_TREE (report first, then --apply)", gate: "no id missing; gate exits 0"}
+  - {id: R-restore, when: "after any tree restore, or on suspected drift or tampering", run: "fieldkit ff-manifest-verify SNAPSHOT_DIR TREE", gate: "exit 0; each DIFFERS read against the change log before it is called damage"}
+  - {id: R-preflight, when: "before a build (S5) and after a patch set is applied (S2)", run: "fieldkit ff-lesson-preflight tree TREE", gate: "exit 0: no transparent-windows, no BufferSource alias, real about-logo copies, no duplicate setting group"}
+  - {id: R-telemetry, when: "before S5 and whenever a user.js, prefs.js or StaticPrefList.yaml changes", run: "fieldkit ff-lesson-preflight prefs FILE; fieldkit telemetry scan TREE", gate: "exit 0: Glean, Normandy, Merino and crash-report prefs shut"}
+  - {id: R-build-failed, when: "a build stops with an error", run: "fieldkit triage LOG --set firefox-linux", gate: "a named signature with its fix, or a new signature written (the same failure is never diagnosed twice)"}
+  - {id: R-webrtc, when: "a call is slow or the browser burns CPU during one", run: "fieldkit net-webrtc-diag monitor --duration 60; fieldkit net-webrtc-diag packets", gate: "report compared with a quiet run"}

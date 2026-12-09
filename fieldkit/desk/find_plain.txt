@@ -35,6 +35,8 @@ build-recipe:searchfox-tools|Checks the tools that search browser source code.|V
 build-recipe:sensors-gorilla|Checks the program that reads temperatures on Linux.|Verifică programul care citește temperaturile pe Linux.
 build-recipe:speaker-loudness-fix|Checks the fix for quiet laptop speakers.|Verifică reparația pentru difuzoare prea încete.
 build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifică scripturile de îmbunătățire pentru Windows 11.
+command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
+command:programs find|Lists the programs installed on this computer, by what they are for.|Arată programele instalate pe acest calculator, după ce folosesc.
 pipeline:debian-kernel|Builds your own Linux core, step by step.|Construiește pas cu pas propriul nucleu Linux.
 pipeline:firefox-linux|Builds the Gorilla browser on Debian, step by step.|Construiește pas cu pas navigatorul Gorilla pe Debian.
 pipeline:firefox-windows|Builds the Gorilla browser on Windows, step by step.|Construiește pas cu pas navigatorul Gorilla pe Windows.
@@ -1492,6 +1494,14 @@ command:lex|Searches UK legislation offline and gives the legislation.gov.uk add
 command:lex build|Makes the downloadable pack of the UK legislation index.|Face pachetul descărcabil cu indexul legislației UK.
 command:lex sources|Lists which Acts are included, the licence, and what is left out.|Arată ce legi sunt incluse, licența și ce rămâne afară.
 command:lex status|Says whether the UK legislation index is installed.|Spune dacă indexul legislației UK e instalat.
+command:ff-ftl-repair dedup-brand|Removes a doubled brand word from Firefox text files, after a preview.|Scoate cuvântul de brand dublat din fișierele de text Firefox, după o previzualizare.
+command:ff-ftl-repair gate|Checks that no Firefox text file is broken.|Verifică dacă vreun fișier de text Firefox este stricat.
+command:ff-ftl-repair graft|Copies missing messages into Firefox text files from a clean copy.|Copiază mesajele lipsă în fișierele de text Firefox dintr-o copie curată.
+command:ff-ftl-repair variant-keys|Fixes platform choices in Firefox text files that a rename damaged.|Repară alegerile pe platformă din fișierele de text Firefox stricate de o redenumire.
+command:ff-lesson-preflight prefs|Checks a Firefox settings file against the list of data-sending switches that must be off.|Verifică un fișier de setări Firefox față de lista comutatoarelor care trimit date și trebuie oprite.
+command:ff-lesson-preflight tree|Checks Firefox source files for mistakes learned in earlier builds.|Verifică fișierele sursă Firefox pentru greșeli învățate la build-urile anterioare.
+command:net-webrtc-diag monitor|Shows which browser parts use the processor and which network connections a call holds.|Arată ce părți ale browserului folosesc procesorul și ce conexiuni ține un apel.
+command:net-webrtc-diag packets|Captures call traffic and shows how evenly the packets arrive.|Înregistrează traficul unui apel și arată cât de regulat ajung pachetele.
 command:recyclebin list|List what is in the Recycle Bin: name, folder, date deleted, size.|Arată ce e în Coșul de reciclare: nume, folder, data ștergerii, mărime.
 command:recyclebin preview|Preview a picture or text file from the Recycle Bin.|Previzualizează o poză sau un text din Coșul de reciclare.
 command:recyclebin open|Open a Recycle Bin item with an image viewer, Paint or another program.|Deschide un element din Coș cu un vizualizator de poze, Paint sau alt program.

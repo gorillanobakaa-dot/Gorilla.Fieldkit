@@ -1,0 +1,31 @@
+# Firefox prefs that keep Mozilla's measurement and suggestion channels shut (owner rule 2026-10-18: telemetry is cut at
+# the source). Taken from the telemetry forensics of the 154 build (SECOND.BRAIN Telemetry.Forensics: the intel master,
+# the Merino dossier, the Glean lobotomy report) and Mozilla's own pref names. `want` is the value the pref must have:
+# false, or "" for an address (a door with no address cannot be knocked on). Checked by
+# `python -m fieldkit.firefox.lesson_preflight prefs FILE` (a user.js, a prefs.js or a StaticPrefList.yaml).
+# Doctrine of the 154 work: the shipped mechanism is stubs, const-guards and soft-gates, never a retry of excision; a
+# pref here is the cheap outer door, not the only one.
+prefs:
+- {name: datareporting.glean.enabled,                    want: false,  why: "Glean (FOG) upload switch"}
+- {name: datareporting.healthreport.uploadEnabled,       want: false,  why: "health report upload"}
+- {name: datareporting.policy.dataSubmissionEnabled,     want: false,  why: "master data submission switch"}
+- {name: toolkit.telemetry.enabled,                      want: false,  why: "legacy telemetry"}
+- {name: toolkit.telemetry.unified,                      want: false,  why: "unified telemetry"}
+- {name: toolkit.telemetry.archive.enabled,              want: false,  why: "local telemetry archive"}
+- {name: app.normandy.enabled,                           want: false,  why: "Normandy remote experiments"}
+- {name: app.shield.optoutstudies.enabled,               want: false,  why: "Shield studies"}
+- {name: browser.ping-centre.telemetry,                  want: false,  why: "ping centre (new tab)"}
+- {name: browser.newtabpage.activity-stream.feeds.telemetry, want: false, why: "new tab telemetry feed"}
+- {name: browser.newtabpage.activity-stream.telemetry,   want: false,  why: "new tab telemetry"}
+- {name: browser.urlbar.merino.enabled,                  want: false,  why: "Merino: the address bar sends keystrokes to a Mozilla server"}
+- {name: browser.urlbar.suggest.quicksuggest.all,        want: false,  why: "Merino quick suggest (sponsored and weather)"}
+- {name: browser.urlbar.quicksuggest.online.enabled,     want: false,  why: "Merino online suggestions"}
+- {name: browser.urlbar.quicksuggest.online.available,   want: false,  why: "Merino online suggestions available"}
+- {name: browser.urlbar.merino.endpointURL,              want: "",     why: "Merino suggest endpoint"}
+- {name: browser.urlbar.merino.ohttpRelayURL,            want: "",     why: "Merino OHTTP relay"}
+- {name: browser.urlbar.merino.ohttpConfigURL,           want: "",     why: "Merino OHTTP config"}
+- {name: browser.urlbar.merino.weather.reportEndpointURL, want: "",    why: "Merino weather report"}
+- {name: browser.urlbar.merino.weather.hourlyEndpointURL, want: "",    why: "Merino weather hourly"}
+- {name: browser.newtabpage.activity-stream.discoverystream.merino-provider.endpoint, want: "", why: "Merino recommended stories"}
+- {name: breakpad.reportURL,                             want: "",     why: "crash report address"}
+- {name: browser.tabs.crashReporting.sendReport,         want: false,  why: "tab crash report upload"}

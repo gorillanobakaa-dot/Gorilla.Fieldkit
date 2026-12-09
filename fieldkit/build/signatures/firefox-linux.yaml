@@ -130,3 +130,80 @@ signatures:
   source: Gorilla 158 Linux package stage, 2026-10-15 (rsync code 23 after D-158-08 removed seven AI files)
   cause: The unpacked dev build (D-158-11) keeps symlinks in dist/bin to source files; a file deleted from the tree leaves its link pointing at nothing, and build_deb.sh's rsync refuses it (exit 23).
   fix: The package stage now moves such links to Agents.Work.Trash before packaging (firefox_linux.prune_dangling); a link to anything outside the source tree is refused for a person to look at. Re-run the package stage.
+
+# G9.15 (owner, 2026-12-09): the compile-error and runtime lessons of the 154 build (SECOND.BRAIN
+# Firefox.154.Documentation Lessons.Dual.Track and ERROR_DATABASE). Ones 160 work already names are not repeated.
+- id: xpcom-load-symlink
+  pattern: "Couldn't load XPCOM"
+  check: null
+  source: SECOND.BRAIN ERR-XPCOM-001
+  cause: >-
+    dependentlibs.list in objdir/dist/bin is a relative symlink; rsync -a copied the symlink itself and it breaks in
+    the deployment folder.
+  fix: Deploy with rsync -aL (--copy-links) so the relative symlinks are replaced by their files.
+
+- id: lld-strip-emit-relocs
+  pattern: '--strip-all and --emit-relocs may not be used together'
+  check: null
+  source: SECOND.BRAIN ERROR_DATABASE (ld.lld-21)
+  cause: lld 21 refuses a link that asks for both --strip-all and --emit-relocs (a PGO or relocation flag next to strip).
+  fix: Drop one of the two flags in the mozconfig or linker flags; keep --emit-relocs only for builds that need it.
+
+- id: rust-style-pref-macro
+  pattern: 'no rules expected "layout\.css\.[^"]+" in static_prefs::pref!'
+  check: null
+  source: SECOND.BRAIN ERR-BUILD-005 (style crate, 154)
+  cause: >-
+    StaticPrefList.yaml was replaced by an older copy that lacks layout.css prefs the Rust style crate asks for
+    unconditionally; the pref generator never defined them.
+  fix: Diff the patched StaticPrefList.yaml against the pristine tree's and restore the missing entries in place.
+
+- id: js-prefs-missing-member
+  pattern: 'no member named ''\w+'' in ''JS::Prefs'''
+  check: null
+  source: SECOND.BRAIN ERROR_DATABASE (experimental_source_phase_imports, 154)
+  cause: The JS engine reads a pref that the patched StaticPrefList.yaml no longer defines.
+  fix: Restore the missing JS pref entries from the pristine StaticPrefList.yaml.
+
+- id: clang21-incomplete-type-trait
+  pattern: 'incomplete type .[^'']*. used in type trait expression|is_(?:copy|move)_constructible_v.*incomplete|.mIsSome. is a protected member of .mozilla::detail::MaybeStorage'
+  check: null
+  source: SECOND.BRAIN ERR-BUILD-006 and -007 (Clang 21, WebIDL bindings)
+  cause: >-
+    Maybe.h and MaybeStorageBase.h evaluate std traits on forward-declared types (OwningArrayBufferViewOrArrayBuffer);
+    clang 21 rejects what 18 and 19 tolerated, and Maybe<T> changes base class when T becomes complete.
+  fix: Guard the traits with an IsComplete<T> SFINAE helper and bind the storage type once (using StorageType = detail::MaybeStorage<T>) in Maybe<T>.
+
+- id: binding-alias-conflict
+  pattern: 'definition of type .OwningArrayBufferViewOrArrayBuffer. conflicts with type alias'
+  check: null
+  source: SECOND.BRAIN ERR-BUILD-008
+  cause: >-
+    An old workaround aliased OwningArrayBufferViewOrArrayBuffer in BufferSourceBindingFwd.h; the generated binding
+    headers then redefine the class and the WebIDL generator skips the union definition.
+  fix: Revert BufferSourceBindingFwd.h to the plain forward declaration `class OwningArrayBufferViewOrArrayBuffer;` and rebuild; the IsComplete guard makes the alias unnecessary.
+
+- id: out-of-line-return-type
+  pattern: 'return type of out-of-line definition of .[^'']+. differs from that in the declaration|return type of virtual function .[^'']+. is not covariant'
+  check: null
+  source: SECOND.BRAIN lesson Http3Session_and_HttpChannelParent_Compilation_Errors (154)
+  cause: A patched .cpp defines a function with a const or pointer return type that the header declaration does not have.
+  fix: Make the definition match the header exactly (the same const, the same arguments); a header with an argument the .cpp lacks is the same drift.
+
+- id: setting-group-duplicate
+  pattern: 'Setting group "[^"]+" already registered|PreferenceNotAddedError'
+  check: null
+  source: SECOND.BRAIN lesson Duplicate_browserLayout_Setting_Group_Registration_Error (154)
+  cause: >-
+    A group or pref id was registered twice across the loaded .mjs config modules; init_all() in preferences.js
+    aborts, gMainPane stays undefined and about:preferences links do nothing, with no visible error.
+  fix: Keep one registerGroups / addAll per id; after an edit open about:preferences headless and read the console for this line.
+
+- id: about-logo-missing
+  pattern: 'about-logo[^\s]*\.png.*(?:404|not found|NS_ERROR_FILE_NOT_FOUND)|chrome://branding/content/about-logo'
+  check: null
+  source: SECOND.BRAIN ERR-THEME-001 (black void logo)
+  cause: >-
+    Old .png assets were removed and only about-logo.svg kept, but CSS and code still request the .png names, so
+    the logo area renders as a black void.
+  fix: Copy the master SVG to every legacy name (about-logo.png, about-logo@2x.png, about-logo-private.png) as real files, not symlinks outside the tree.

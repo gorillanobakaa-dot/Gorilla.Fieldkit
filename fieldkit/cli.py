@@ -1799,6 +1799,7 @@ METHODS = {
     "escalate": ("escalate", "Low effort first, a fresh high-effort retry only on a failed check (run | cache | ledger)"),
     "recyclebin": ("recyclebin", "Windows Recycle Bin viewer: list, preview, open, copy out, restore chosen items, never delete (list | preview | open | copy | restore | gui | install-explorer | uninstall-explorer)"),
     "trashmenu": ("trashmenu", "Windows 11 first right-click menu: Empty with Gorilla Trash... (build | install-admin | register | status)"),
+    "programs": ("programs", "installed programs (PowerToys, Sysinternals, the rest on PATH) found and carded in their harness (find | cards [--apply])"),
 }
 
 
@@ -2568,6 +2569,9 @@ def build_parser():
         ("join", "human alias for `fieldkit connect`"),
         ("reconnect", "human alias for `fieldkit connect`"),
     ):
+        sub.add_parser(_n, add_help=False, help=_h).add_argument("args", nargs=argparse.REMAINDER)
+
+    for _n, (_m, _h) in LESSON_TOOLS.items():
         sub.add_parser(_n, add_help=False, help=_h).add_argument("args", nargs=argparse.REMAINDER)
 
     wf = sub.add_parser("wifi", parents=[common], help="why the wifi is slow, answered from the "
@@ -3381,6 +3385,21 @@ def cmd_thermal(a):
     return 0
 
 
+# G9.15 (owner 2026-12-09): the tools made from the SECOND.BRAIN scripts and lessons. name -> (module, what it is).
+LESSON_TOOLS = {
+    "ff-ftl-repair": ("fieldkit.firefox.ftl_repair", "Fluent locale files damaged by a brand rename: collapse doubled "
+                      "brand words, fix PLATFORM() variant keys, graft missing messages, parse gate (dry run unless --apply)"),
+    "ff-manifest-verify": ("fieldkit.firefox.manifest_verify", "a source tree against the sha256 manifests of a snapshot"),
+    "ff-lesson-preflight": ("fieldkit.firefox.lesson_preflight", "Firefox source checks from the 154 lessons, and a prefs "
+                            "file against the telemetry-off list"),
+    "kernel-preflight": ("fieldkit.build.kernel_lessons", "a kernel build script and patch registry checked before the "
+                         "build (.deb names, registry, read-only vault)"),
+    "net-webrtc-diag": ("fieldkit.network.webrtc_diag", "WebRTC diagnosis of a Firefox-based browser: CPU per process "
+                        "role and UDP sockets, or a tshark capture"),
+    "size-dupfuncs": ("fieldkit.core.dupfuncs", "Python functions defined under the same name in more than one file"),
+}
+
+
 @pager.limited                                      # one page of output, never --json
 def main(argv=None):
     from .core import nowindow
@@ -3533,6 +3552,9 @@ def main(argv=None):
     if args[:1] == ["liveness"]:                      # process liveness: STALLED / ORPHAN / OK (fieldkit/core/liveness)
         from .core import liveness
         return liveness.main(args[1:])
+    if args and args[0] in LESSON_TOOLS:              # G9.15: tools made from the SECOND.BRAIN scripts and lessons
+        import importlib
+        return importlib.import_module(LESSON_TOOLS[args[0]][0]).main(args[1:])
     if args[:1] == ["skills"]:                        # Agent Skills: spec checks, doors, installs (fieldkit/skills)
         from . import skills
         return skills.main(args[1:])
@@ -3678,6 +3700,9 @@ def main(argv=None):
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])
+    if args[:1] == ["programs"]:                      # installed programs become tool cards (fieldkit/desk/programs.py)
+        from .desk import programs
+        return programs.main(args[1:])
     if args[:1] == ["win-kb"]:                        # Microsoft's Windows documentation, searched offline (fieldkit/winkb, G9.7)
         from .winkb import cli as winkb_cli
         return winkb_cli.main(args[1:])

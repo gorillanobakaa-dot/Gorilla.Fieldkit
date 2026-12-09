@@ -1,0 +1,77 @@
+"""e2e (G9.15): the real `fieldkit ff-ftl-repair | ff-manifest-verify | ff-lesson-preflight | kernel-preflight |
+size-dupfuncs | net-webrtc-diag` entry points on this OS, each against a small fixture that is wrong and then right:
+exit 3 with the finding named, exit 0 after the repair, nothing written by a dry run, line endings kept."""
+import hashlib
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def fk(*args):
+    r = subprocess.run([sys.executable, "-m", "fieldkit", *args], capture_output=True, text=True, timeout=300,
+                       encoding="utf-8", errors="replace")
+    print("$ fieldkit", *args, "->", r.returncode)
+    print(r.stdout[-1500:], r.stderr[-1500:])
+    assert "Traceback" not in r.stderr, r.stderr
+    return r.returncode, r.stdout
+
+
+tmp = Path(tempfile.mkdtemp(prefix="second-brain-e2e-"))
+
+# ff-ftl-repair: a poisoned variant key and a doubled brand word
+ftl = tmp / "tree" / "browser" / "locales" / "en-US" / "browser" / "x.ftl"
+ftl.parent.mkdir(parents=True)
+bad = b"m = { PLATFORM() ->\r\n    [Gorilla linux] Open Gorilla Gorilla\r\n   *[other] Close\r\n}\r\n"
+ftl.write_bytes(bad)
+rc, out = fk("ff-ftl-repair", "gate", str(tmp / "tree"))
+assert rc == 3 and "1" in out
+rc, _ = fk("ff-ftl-repair", "dedup-brand", str(tmp / "tree"))
+assert rc == 3 and ftl.read_bytes() == bad, "a dry run must not write"
+assert fk("ff-ftl-repair", "variant-keys", str(tmp / "tree"), "--apply")[0] == 3
+assert fk("ff-ftl-repair", "dedup-brand", str(tmp / "tree"), "--apply")[0] == 3
+assert ftl.read_bytes() == b"m = { PLATFORM() ->\r\n    [linux] Open Gorilla\r\n   *[other] Close\r\n}\r\n"
+assert fk("ff-ftl-repair", "gate", str(tmp / "tree"))[0] == 0
+
+# ff-manifest-verify
+tree = tmp / "mtree"
+tree.mkdir()
+(tree / "a.txt").write_text("one")
+snap = tmp / "snap"
+snap.mkdir()
+(snap / "MANIFEST.txt").write_text(hashlib.sha256(b"one").hexdigest() + "  a.txt\n" + "0" * 64 + "  gone.txt\n")
+rc, out = fk("ff-manifest-verify", str(snap), str(tree))
+assert rc == 3 and "MISSING gone.txt" in out
+(snap / "MANIFEST.txt").write_text(hashlib.sha256(b"one").hexdigest() + "  a.txt\n")
+assert fk("ff-manifest-verify", str(snap), str(tree))[0] == 0
+
+# ff-lesson-preflight: the prefs of a user.js
+js = tmp / "user.js"
+js.write_text('user_pref("toolkit.telemetry.enabled", true);\n')
+rc, out = fk("ff-lesson-preflight", "prefs", str(js))
+assert rc == 3 and "toolkit.telemetry.enabled" in out
+js.write_text('user_pref("toolkit.telemetry.enabled", false);\n')
+assert fk("ff-lesson-preflight", "prefs", str(js))[0] == 0
+assert fk("ff-lesson-preflight", "tree", str(tmp / "mtree"))[0] == 0     # no Firefox files: every check n/a
+
+# kernel-preflight
+sh = tmp / "build.sh"
+sh.write_text('make KDEB_PKGVERSION="7.1.2" bindeb-pkg\n')
+rc, out = fk("kernel-preflight", "--script", str(sh), "--version", "7.1.2")
+assert rc == 3 and "FAIL" in out
+sh.write_text('make KDEB_PKGVERSION="1" bindeb-pkg\nname="${base/_1_amd64/_amd64}"\n')
+assert fk("kernel-preflight", "--script", str(sh), "--version", "7.1.2")[0] == 0
+
+# size-dupfuncs
+(tmp / "p").mkdir()
+(tmp / "p" / "a.py").write_text("def load():\n    pass\n")
+(tmp / "p" / "b.py").write_text("def load():\n    pass\n")
+rc, out = fk("size-dupfuncs", str(tmp / "p"))
+assert rc == 3 and "load: a.py, b.py" in out
+(tmp / "p" / "b.py").write_text("def other():\n    pass\n")
+assert fk("size-dupfuncs", str(tmp / "p"))[0] == 0
+
+# net-webrtc-diag: no such process is an honest error, never a faked report
+rc, out = fk("net-webrtc-diag", "monitor", "--name", "no-such-browser-zzz", "--duration", "1", "--interval", "1")
+assert rc == 1 and "no process named like" in out
+print("second_brain e2e: ok on", sys.platform)
