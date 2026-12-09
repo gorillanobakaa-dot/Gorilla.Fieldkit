@@ -45,6 +45,13 @@ def test_the_list_is_written_again_only_when_a_source_is_newer(tmp_path, monkeyp
         findlist.fresh(tmp_path / "none.tsv")
 
 
+def test_each_checkout_keeps_its_own_list(tmp_path):
+    """A worktree and the main checkout on one computer: neither writes its tools over the other's (2026-12-09)."""
+    main, worktree = finder.snapshot_name(tmp_path / "main"), finder.snapshot_name(tmp_path / "wt")
+    assert main != worktree and main.startswith("fieldkit-find-2-") and main.endswith(".tsv")
+    assert finder.snapshot_name(tmp_path / "main") == main
+
+
 def test_the_shelves_hold_only_what_is_in_the_list(monkeypatch):
     rows = [r.split("\t") for r in findlist.text(findlist.export()).splitlines()[1:]]
     ids = {r[0] for r in rows}
