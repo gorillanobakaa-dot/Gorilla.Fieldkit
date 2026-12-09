@@ -276,6 +276,10 @@ groups:
     title: "The Windows 11 tweaks framework, driven safely: modules, fit to this PC, the maker's buttons, elevated runs"
     sources: ["win11/*.py"]
 
+  - name: agentsessions
+    title: "One reader for the sessions of every coding agent: an adapter per agent, read-only copies of their stores, list, find, read, export"
+    sources: ["agentsessions/*.py"]
+
   - name: winkb
     title: "Microsoft's own Windows documentation searched offline: the index, the pack, the word search with the address to cite"
     sources: ["winkb/*.py"]

@@ -8907,6 +8907,35 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   notes: "Owner 2026-12-06: an untitled Remote Control session was running and needs_input but not in the sidebar, and archive_session refused it (sitrep gate). Reads the app's session records, the claude CLI process list and the transcript tail only; never writes claude-code-sessions (hardlines.py)."
 
+- id: agent-sessions
+  title: "List, find, read and export the sessions of every coding agent with one interface, read-only: Claude Code, Codex, Antigravity IDE, agy, Gorilla OpenCode, Kiro, IBM Bob and a downloaded ChatGPT export, from their JSONL, JSON and SQLite (state.vscdb) stores"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, agent-sessions]
+  path: ${FIELDKIT}/fieldkit/agentsessions/cli.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [agents, list, find, read, export, export-all], help: "agents shows where each agent keeps its sessions; find searches by id, title or project; read prints one; export writes one Markdown file"}
+    - {name: selector, flag: null, type: str, required: false, help: "Search words (find) or the exact session id (read, export)"}
+    - {name: agent, flag: --agent, type: str, required: false, choices: [agy, antigravity, bob, chatgpt, claude, codex, gorilla-opencode, kiro], help: "Only this agent; no agent is the default, leave it out to look in all"}
+    - {name: text, flag: --text, type: flag, required: false, help: "find: also search the message bodies"}
+    - {name: depth, flag: --depth, type: str, required: false, choices: [dialogue, full], help: "dialogue: what the user and the assistant said; full: also thinking, tool calls and results"}
+    - {name: max_chars, flag: --max-chars, type: str, required: false, help: "read: stop after this many characters"}
+    - {name: project, flag: --project, type: str, required: false, help: "list, export-all: workspace contains this text"}
+    - {name: chatgpt, flag: --chatgpt, type: str, required: false, help: "Downloaded ChatGPT export ZIP or conversations JSON"}
+    - {name: database, flag: --database, type: str, required: false, help: "Custom Gorilla OpenCode database"}
+    - {name: dir, flag: --dir, type: str, required: false, help: "Folder with exported IBM Bob bob-tasks-*.json files"}
+    - {name: home, flag: --home, type: str, required: false, help: "Look in this home folder instead of this user's"}
+    - {name: out, flag: --out, type: str, required: false, help: "export: a new .md file; it is never overwritten"}
+    - {name: into, flag: --into, type: str, required: false, help: "export-all: a folder; one Markdown file per session and a manifest.json"}
+    - {name: json, flag: --json, type: flag, required: false, help: "Machine-readable output"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_sessions.py"]
+  e2e: {linux: e2e-agent-sessions-linux, windows: e2e-agent-sessions-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Owner 2026-12-09 (G9.14): replaces looking in one agent's folder by hand; session-review find/export and handoff keep working and reach the same agents. Every store is copied (with its -wal and -shm) before it is read, so a running app is never locked or changed. A store that is absent on this system lists nothing. Transcripts are personal: exports are redacted of secrets and the files stay with the owner; fixtures in the repo are synthetic."
+
 - id: ff-ftl-repair
   title: Fluent (.ftl) locale files damaged by a brand rename repaired - doubled brand words collapsed, brand words taken out of PLATFORM() variant keys, messages the vanilla tree has grafted back, and a parse gate (0 Junk)
   harness: firefox

@@ -227,6 +227,118 @@
     }
    }
   },
+  "agent-sessions": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "agents": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--chatgpt": 1,
+      "--database": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "export": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--chatgpt": 1,
+      "--database": 1,
+      "--depth": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--json": 0,
+      "--out": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "export-all": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--chatgpt": 1,
+      "--database": 1,
+      "--depth": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--into": 1,
+      "--json": 0,
+      "--project": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "find": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--chatgpt": 1,
+      "--database": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--json": 0,
+      "--limit": 1,
+      "--text": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "list": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--chatgpt": 1,
+      "--database": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--json": 0,
+      "--limit": 1,
+      "--project": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "read": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--chatgpt": 1,
+      "--database": 1,
+      "--depth": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--json": 0,
+      "--max-chars": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
+  },
   "agents": {
    "c": [],
    "f": {
