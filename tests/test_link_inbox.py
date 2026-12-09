@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fieldkit.peers import link, link_connect, link_inbox, link_ssh
+from fieldkit.peers import link, link_clean, link_connect, link_inbox, link_ssh
 
 
 @pytest.fixture
@@ -106,16 +106,100 @@ def test_reading_marks_read_so_the_next_call_is_empty(home, capsys):
     assert json.loads(capsys.readouterr().out) == []
 
 
-def test_status_counts_and_clean_moves_old_read_notes_never_deletes(home, capsys):
-    old, new = note("ancient", age_h=24 * 30), note("fresh")
-    link.home().joinpath("inbox-read.json").write_text(json.dumps({"last": old}), encoding="utf-8")
+def mark_read(upto):
+    link.home().joinpath("inbox-read.json").write_text(json.dumps({"last": upto}), encoding="utf-8")
+
+
+def test_status_counts_unread_read_old_oldest_and_per_sender_and_addressee(home):
+    old, mid, new = note("ancient", age_h=24 * 30), note("fresh", to="codex", age_h=3), note("newest", to="any")
+    mark_read(old)
     st = link_inbox.status()
-    assert st["total"] == 2 and st["unread"] == 1
-    dry = link_inbox.clean(14)
-    assert dry["would_move"] == 1 and len(link_inbox.numbers()) == 2
-    done = link_inbox.clean(14, apply=True)
-    assert done["moved"] == 1 and list(link_inbox.numbers()) == [new]
-    assert any((link.home() / "inbox-archive").rglob("*.json"))
+    assert (st["total"], st["unread"], st["read"], st["old_read"]) == (3, 2, 1, 1)
+    assert st["oldest_unread"]["n"] == mid and st["oldest_unread"]["age"] == "3h"
+    assert st["unread_by_sender"] == {"vaio": 2} and st["unread_by_addressee"] == {"any": 1, "codex": 1}
+    text = "\n".join(link_inbox.status_lines(st))
+    assert "oldest unread: #%d" % mid in text and "unread by addressee" in text
+
+
+def test_a_listed_note_shows_issued_arrived_age_sender_addressee_and_seq(home):
+    n = note("hello", to="codex")
+    p = link.home() / "inbox" / f"{n:04d}-message.json"
+    d = json.loads(p.read_text(encoding="utf-8"))
+    d.update(seq=7, signed={"ts": 1_700_000_000})
+    p.write_text(json.dumps(d), encoding="utf-8")
+    head = link_inbox.render([d], 0)[0]
+    for part in ("[UNREAD]", "from vaio", "to codex", "seq 7", "issued 2023-", "arrived", "age "):
+        assert part in head, (part, head)
+
+
+def test_clean_previews_by_default_and_never_moves_an_unread_note(home):
+    ancient_unread = note("old but unread", age_h=24 * 90)
+    ancient_read = note("old and read", age_h=24 * 90)
+    mark_read(ancient_read)                                  # the cursor is above the second one only if it is larger
+    assert ancient_unread < ancient_read                     # numbers are in order: the cursor covers both ...
+    late = note("unread late", age_h=24 * 90)                # ... and this one is above the cursor
+    rows = link_clean.run_all(14, apply=False)
+    assert rows[0]["applied"] is False and len(link_inbox.numbers()) == 3          # preview moved nothing
+    rows = link_clean.run_all(14, apply=True)
+    assert late in link_inbox.numbers()                      # an unread note is never archived, however old
+    assert rows[0]["before"]["unread"] == 1 == rows[0]["after"]["unread"]
+    assert rows[0]["after"]["total"] == 1 and any((link.home() / "inbox-archive").rglob("*.json"))
+
+
+def test_clean_moves_exact_duplicates_and_counts_link_check_noise_once(home):
+    keep = note("same text", flags=["[DONE] without evidence"])
+    dup = note("same text", flags=["[DONE] without evidence"])
+    other = note("another", flags=["[DONE] without evidence"])
+    mark_read(other)
+    r = link_clean.clean_link(14, apply=True)
+    assert r["duplicates"] == 1 and dup not in link_inbox.numbers() and keep in link_inbox.numbers()
+    assert (link.home() / "inbox-archive" / "duplicates" / f"{dup:04d}-message.json").is_file()
+    summary = json.loads((link.home() / "inbox-archive" / "noise-summary.json").read_text(encoding="utf-8"))
+    assert summary["[DONE] without evidence"]["count"] == 2                  # one counted entry, not 2 flag lines
+    left = json.loads(link_inbox.numbers()[keep].read_text(encoding="utf-8"))
+    assert left["flags"] == []
+
+
+def test_the_owner_inbox_moves_only_done_items_and_never_an_open_one(tmp_path):
+    d = tmp_path / "inbox"
+    d.mkdir()
+    long_ago = time.strftime(link_inbox.STAMP, time.localtime(time.time() - 40 * 86400))
+    for name, st in (("0001-a.json", "done"), ("0002-b.json", "open"), ("0003-c.json", "done")):
+        (d / name).write_text(json.dumps({"state": st, "done": long_ago if name != "0003-c.json"
+                                          else time.strftime(link_inbox.STAMP)}), encoding="utf-8")
+    assert link_clean.clean_owner(14, False, inbox_dir=d)["old"] == 1 and len(list(d.glob("*.json"))) == 3
+    r = link_clean.clean_owner(14, True, inbox_dir=d)
+    assert r["after"]["total"] == 2 and (d / "0002-b.json").is_file() and (d / "0003-c.json").is_file()
+    assert (tmp_path / "inbox-archive" / "0001-a.json").is_file()
+
+
+def test_the_room_log_keeps_recent_lines_archives_old_ones_and_moves_cursors(tmp_path, monkeypatch):
+    from fieldkit.autopilot import room
+    monkeypatch.setattr(room, "ROOM_DIR", tmp_path)
+    now = time.time()
+    old = time.strftime(link_inbox.STAMP, time.localtime(now - 30 * 86400)) + "\ta\tid\tedit\tx\n"
+    new = time.strftime(link_inbox.STAMP, time.localtime(now)) + "\ta\tid\tedit\ty\n"
+    (tmp_path / "ROOM.log").write_text(old + new, encoding="utf-8", newline="")
+    (tmp_path / "room-cursors").mkdir()
+    (tmp_path / "room-cursors" / "s.json").write_text(json.dumps({"pos": len((old + new).encode())}), encoding="utf-8")
+    assert link_clean.clean_room(7, False)["old"] == 1 and (tmp_path / "ROOM.log").read_text(encoding="utf-8") == old + new
+    r = link_clean.clean_room(7, True)
+    assert r["after"]["total"] == 1 and (tmp_path / "ROOM.log").read_text(encoding="utf-8") == new
+    assert json.loads((tmp_path / "room-cursors" / "s.json").read_text(encoding="utf-8"))["pos"] == len(new.encode())
+    assert old in next((tmp_path / "ROOM-archive").glob("*.log")).read_text(encoding="utf-8")
+
+
+def test_the_keeper_rule_cleans_once_a_day(home, monkeypatch):
+    from fieldkit.lifecycle import keeper
+    mark_read(note("ancient", age_h=24 * 90))
+    monkeypatch.setattr(link_clean, "clean_owner", lambda *a, **k: {"inbox": "owner items", "applied": True, "old": 0,
+                                                                     "before": {}, "after": {}})
+    monkeypatch.setattr(link_clean, "clean_room", lambda *a, **k: {"inbox": "room", "applied": True, "old": 0,
+                                                                   "before": {}, "after": {}})
+    st = {}
+    first = keeper.rule_inbox_clean(None, {"days": 14, "every_h": 24}, st, {"now": time.time()})
+    assert first and not link_inbox.numbers()
+    assert keeper.rule_inbox_clean(None, {"every_h": 24}, st, {"now": time.time()}) == []
 
 
 def test_a_note_for_a_live_reader_is_heard_one_for_nobody_starts_a_session_once_and_logs(home, monkeypatch):

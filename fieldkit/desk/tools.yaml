@@ -2570,7 +2570,7 @@ tools:
   entry: [python, -m, fieldkit, peers, link, inbox]
   path: ${FIELDKIT}/fieldkit/peers/link_inbox.py
   inputs:
-    - {name: action, flag: null, type: str, required: false, choices: [status, clean], help: "status: read/unread per reader and the noise; clean [DAYS]: move read notes older than DAYS (14) to inbox-archive/ with --apply"}
+    - {name: action, flag: null, type: str, required: false, choices: [status, clean], help: "status: unread, read, old, oldest unread, per sender and addressee; clean [DAYS]: PREVIEW of moving read notes older than DAYS (14), exact duplicates and counted LINK CHECK noise to archives, also done owner items and old room lines; --apply does it, never a delete, never an unread note"}
     - {name: since, flag: --since, type: str, required: false, help: "a note number or a time: 2h, 30m, 1d, 2026-12-09"}
     - {name: all, flag: --all, type: bool, required: false, help: "every note, not only the unread ones"}
     - {name: peek, flag: --peek, type: bool, required: false, help: "show without marking read"}

@@ -28,6 +28,10 @@ rules:
   tidy:                   # repository drift check (fieldkit tidy status) every 2 h: tells Zero when anything is stale
     enabled: true
     every_h: 2
+  inbox_clean:            # read notes, duplicates and LINK CHECK noise of the link inbox, done owner items and old room lines
+    enabled: true         # move to archives once a day; unread notes and open owner items are never touched (link_clean.py)
+    every_h: 24
+    days: 14
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
     enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
     headless_after_min: 45

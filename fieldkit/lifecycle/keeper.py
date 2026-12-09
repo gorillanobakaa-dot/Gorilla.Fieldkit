@@ -735,10 +735,24 @@ def rule_tidy(p, cfg, st, ctx):
     return []
 
 
+def rule_inbox_clean(p, cfg, st, ctx):
+    """Clean the link inbox, the done owner items and the room log once a day (peers/link_clean.py): read notes only,
+    moved to an archive, never deleted; an unread note or an open owner item is never touched."""
+    every_s = float(cfg.get("every_h", 24)) * 3600
+    last = float((st.get("done") or {}).get("inbox_clean_at") or 0)
+    if last and (ctx["now"] - last) < every_s:
+        return []
+    st.setdefault("done", {})["inbox_clean_at"] = ctx["now"]
+    from ..peers import link_clean
+    rows = link_clean.run_all(int(cfg.get("days", 14)), apply=True)
+    moved = sum(r.get("old", 0) + r.get("duplicates", 0) for r in rows)
+    return [_act("inbox_clean", "inbox_clean", "; ".join(link_clean.lines(rows))[:300], True)] if moved else []
+
+
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "permanence": rule_permanence,
-         "tidy": rule_tidy, "wake": rule_wake}
+         "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):

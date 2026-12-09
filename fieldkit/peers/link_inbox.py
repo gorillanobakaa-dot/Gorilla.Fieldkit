@@ -335,12 +335,23 @@ def _span(ns):
     return f"#{ns[0]}" if len(ns) == 1 else f"#{ns[0]}..#{ns[-1]}"
 
 
+def age(it, now=None):
+    s = max(0, int((time.time() if now is None else now) - at_epoch(it)))
+    return f"{s // 86400}d" if s >= 86400 else f"{s // 3600}h" if s >= 3600 else f"{s // 60}m"
+
+
+def issued(it):
+    ts = (it.get("signed") or {}).get("ts")
+    return time.strftime(STAMP, time.localtime(ts)) if ts else "?"
+
+
 def render(items, unread_n=0, hidden_flags=True):
     L = []
     for it in items:
         mark = "UNREAD" if it["n"] > unread_n else "read"
-        to = f" to {it['to']}" if it.get("to") else ""
-        L.append(f"--- #{it['n']} {it['kind']} at {it['at']}{to} [{mark}]: {link.FENCE.format(host=it['from_host'])} ---")
+        L.append(f"--- #{it['n']} {it['kind']} [{mark}] from {it.get('from_host')} to {address(it)[1]} "
+                 f"seq {it.get('seq') if it.get('seq') is not None else '-'} | issued {issued(it)} | arrived "
+                 f"{it['at']} | age {age(it)}: {link.FENCE.format(host=it['from_host'])} ---")
         L.append(it.get("text", ""))
         L.append("--- end ---")
     L += flag_lines(items)
@@ -366,39 +377,39 @@ def status(now=None):
             ((link.home() / "readers").glob("*.json") if (link.home() / "readers").is_dir() else [])]
     nobody = [i["n"] for i in items if i["n"] > seen and address(i)[0] == "session"
               and not any(matches(i, r) for r in rids)][:20]
-    return {"total": len(items), "read_upto": seen, "unread": len([i for i in items if i["n"] > seen]),
+    unread_items = [i for i in items if i["n"] > seen]
+    oldest = min(unread_items, key=at_epoch, default=None)
+
+    def by(f):
+        c = {}
+        for i in unread_items:
+            c[f(i)] = c.get(f(i), 0) + 1
+        return dict(sorted(c.items()))
+
+    return {"old_read": len([i for i in items if i["n"] <= seen and at_epoch(i) < now - 14 * 86400]),
+            "read": len(items) - len(unread_items),
+            "oldest_unread": ({"n": oldest["n"], "at": oldest["at"], "age": age(oldest, now)} if oldest else None),
+            "unread_by_sender": by(lambda i: i.get("from_host") or "?"),
+            "unread_by_addressee": by(lambda i: address(i)[1]),
+            "total": len(items), "read_upto": seen, "unread": len([i for i in items if i["n"] > seen]),
             "oldest": min((i["at"] for i in items), default=""), "newest": max((i["at"] for i in items), default=""),
             "link_check_flags": flags, "readers": readers, "addressed_to_nobody": nobody,
             "disk_mb": round(sum(p.stat().st_size for p in nums.values()) / 1e6, 2)}
 
 
 def status_lines(st):
-    L = [f"inbox: {st['total']} note(s), {st['unread']} unread at the console (read up to #{st['read_upto']}), "
-         f"{st['disk_mb']} MB, {st['oldest'] or '-'} .. {st['newest'] or '-'}",
+    o = st["oldest_unread"]
+    L = [f"inbox: {st['total']} note(s): {st['unread']} unread, {st['read']} read, {st['old_read']} read and older "
+         f"than 14 d (read up to #{st['read_upto']}), {st['disk_mb']} MB, {st['oldest'] or '-'} .. {st['newest'] or '-'}",
+         f"oldest unread: {('#%d from %s, %s old' % (o['n'], o['at'], o['age'])) if o else 'none'}",
+         "unread by sender: " + (", ".join(f"{k} {v}" for k, v in st["unread_by_sender"].items()) or "none"),
+         "unread by addressee: " + (", ".join(f"{k} {v}" for k, v in st["unread_by_addressee"].items()) or "none"),
          f"LINK CHECK noise: {st['link_check_flags']} flag(s) in stored notes (shown as one counted line)"]
     L += [f"  reader {r['reader']} ({r['agent'] or '?'}): {r['unread']} unread, seen {r['seen_minutes_ago']} min ago"
           for r in st["readers"]] or ["  no reader has looked yet (no session runs the hook here)"]
     if st["addressed_to_nobody"]:
         L.append(f"  addressed to a session nobody runs: {', '.join('#' + str(n) for n in st['addressed_to_nobody'])}")
     return L
-
-
-def clean(days=14, apply=False, now=None):
-    """Read notes older than `days` move to inbox-archive/YYYY-MM/ (never deleted: the owner recycles that folder).
-    Without --apply it only counts."""
-    now = time.time() if now is None else now
-    from . import link_receipt
-    seen = link_receipt.read_upto()
-    mine = [(n, p) for n, p in sorted(numbers().items()) if n <= seen]
-    old = [(n, p) for n, p in mine if (at_epoch(_read_json(p, {})) or now) < now - days * 86400]
-    if apply:
-        for n, p in old:
-            when = time.strftime("%Y-%m", time.localtime(at_epoch(_read_json(p, {})) or now))
-            dest = _dir("inbox-archive") / when
-            dest.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(p), str(dest / p.name))
-    return {"moved" if apply else "would_move": len(old), "kept": len(numbers()) - (len(old) if apply else 0),
-            "older_than_days": days, "to": str(link.home() / "inbox-archive")}
 
 
 # ---- the command --------------------------------------------------------------------------------------------------
@@ -412,10 +423,9 @@ def cli(a, out=print):
         out(json.dumps(st, indent=1) if a.json else "\n".join(status_lines(st)))
         return 0
     if word == "clean":
-        r = clean(int(a.rest[1]) if len(a.rest) > 1 and a.rest[1].isdigit() else 14, apply=bool(a.apply))
-        out(json.dumps(r) if a.json else (f"inbox clean: {r.get('moved', r.get('would_move'))} read note(s) older than "
-                                          f"{r['older_than_days']} d {'moved to' if a.apply else 'would move to'} {r['to']}"
-                                          + ("" if a.apply else "\nNEXT: add --apply")))
+        from . import link_clean
+        rows = link_clean.run_all(int(a.rest[1]) if len(a.rest) > 1 and a.rest[1].isdigit() else 14, bool(a.apply))
+        out(json.dumps(rows) if a.json else "\n".join(link_clean.lines(rows)))
         return 0
     try:
         since = str(a.since or "")
