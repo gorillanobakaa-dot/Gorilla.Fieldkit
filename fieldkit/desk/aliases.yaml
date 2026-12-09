@@ -31,6 +31,10 @@ aliases:
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
   slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
+  sessions-find:  {run: "agent-sessions find {words}", does: "find a past session of any coding agent (Claude Code, Codex, Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT) by id, title or project"}
+  sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
+  sessions-list:  {run: "agent-sessions list", does: "every coding agent's sessions on this computer, newest first"}
+  sessions-where: {run: "agent-sessions agents", does: "where each coding agent keeps its sessions on this computer, and which of those exist"}
   lesson-start: {run: "capture start --project {project} --lesson {why}", does: "start recording a lesson after the slate is clean"}
   lesson-stop:  {run: "capture off --distill", does: "stop the lesson and distill what was recorded"}
   lesson-state: {run: "capture state", does: "is a lesson recording, for which lesson, until when"}

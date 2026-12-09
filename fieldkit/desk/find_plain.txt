@@ -580,6 +580,14 @@ tool:worktree-classify-recycle|Sorts old project copies and recycles finished on
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
 tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
 tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
+command:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
+command:agent-sessions agents|Shows where each AI coding program keeps its conversations.|Arată unde ține fiecare program AI de cod conversațiile.
+command:agent-sessions export|Saves one past conversation of any AI coding program as a text file.|Salvează o conversație veche a oricărui program AI de cod într-un fișier text.
+command:agent-sessions export-all|Saves every past conversation as text files with a list.|Salvează toate conversațiile vechi ca fișiere text, cu o listă.
+command:agent-sessions find|Finds past conversations of any AI coding program by title or words.|Găsește conversații vechi ale oricărui program AI de cod după titlu sau cuvinte.
+command:agent-sessions list|Lists past conversations of every AI coding program, newest first.|Arată conversațiile vechi ale tuturor programelor AI de cod, cele noi întâi.
+command:agent-sessions read|Shows one past conversation of any AI coding program.|Arată o conversație veche a oricărui program AI de cod.
+tool:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
 command:hdmi|Checks a screen or TV connected with an HDMI cable.|Verifică un ecran sau un televizor legat cu cablu HDMI.
 command:hog act|Unloads idle AI models and stops leftover programs that slow the computer.|Descarcă modelele AI nefolosite și oprește programele rămase care încetinesc.
 command:hog check|Checks once what slows this computer and says what it found.|Verifică o dată ce încetinește calculatorul și spune ce a găsit.

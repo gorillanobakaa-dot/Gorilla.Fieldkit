@@ -17,6 +17,9 @@ from .capture.store import redact, redact_text
 from .capture.session_history import codex_id
 
 SOURCES = ("antigravity", "agy", "codex", "gorilla-opencode", "chatgpt")
+# Agents only the one reader (fieldkit agent-sessions) knows; session-review find/export hand them over, so the old
+# command name keeps working for every agent.
+HUB_ONLY = ("claude", "kiro", "bob")
 CHAT_FILE = re.compile(r"conversations(?:[-_]\d+)?\.json$")
 
 
@@ -358,7 +361,7 @@ def main(argv=None):
     export.add_argument("id")
     export.add_argument("--out", required=True, type=Path)
     for sub in (find, export):
-        sub.add_argument("--source", choices=SOURCES)
+        sub.add_argument("--source", choices=SOURCES + HUB_ONLY)
         sub.add_argument("--chatgpt", type=Path, help="downloaded ChatGPT export ZIP or conversations JSON")
         sub.add_argument("--database", type=Path, help="custom Gorilla OpenCode database")
     # The top help lists every subcommand's options, so one --help shows the whole command (card check reads it).
@@ -368,6 +371,11 @@ def main(argv=None):
     try:
         if args.action in ("select", "guide"):
             return session_selection.run(args)
+        if args.action in ("find", "export") and args.source in HUB_ONLY:
+            from .agentsessions import cli as hub
+            if args.action == "find":
+                return hub.main(["find", args.query, "--agent", args.source] + (["--text"] if args.text else []))
+            return hub.main(["export", args.id, "--agent", args.source, "--out", str(args.out)])
         sessions = sorted(discover(args), key=lambda s: (s.source, s.sid, str(s.path)))
         if args.action == "find":
             name_antigravity(sessions)

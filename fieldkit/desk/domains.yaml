@@ -65,5 +65,7 @@ domains:
     paths: [/crisp-icon-kit/]
   fieldkit:
     title: Fieldkit itself (sessions, rules, builds, the harness)
+    # owner, 2026-12-09 (G9.14): one reader for the sessions of every coding agent
+    ids: [agent-sessions]
     harness: [core, desk, lifecycle, method, methods, fieldkit, skills, sitrep, explain, terminal, build]
     paths: [/claude-playground/, /code-review-toolkit/, /agent-guard/, /leak-gate-launcher/, /codex-agent-sandbox/, /herald/]

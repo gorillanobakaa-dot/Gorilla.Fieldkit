@@ -47,6 +47,9 @@ aliases:
   agent-models-enforce: {does: run enforce in agent models, run: agent-models enforce}
   agent-models-template: {does: print the templates, run: agent-models template}
   agent-run: {does: run agent now, run: agent run}
+  agent-sessions: {does: 'list, find, read and export the sessions of every coding agent', run: agent-sessions}
+  agent-sessions-export: {does: export agent sessions to a file, run: agent-sessions export}
+  agent-sessions-export-all: {does: 'run export all in agent sessions: one Markdown file per session and a manifest.json', run: agent-sessions export-all}
   agent-undo: {does: run undo in agent, run: agent undo}
   agents-ask: {does: run ask in agents, run: agents ask}
   agents-doctor: {does: run doctor in agents, run: agents doctor}

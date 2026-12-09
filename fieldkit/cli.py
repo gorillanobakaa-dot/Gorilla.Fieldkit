@@ -1977,6 +1977,11 @@ def build_parser():
                               "safely (fieldkit win11)")
     w11.add_argument("args", nargs=argparse.REMAINDER)
     w11.set_defaults(fn=lambda a: __import__("fieldkit.win11.cli", fromlist=["main"]).main(a.args))
+    asn = sub.add_parser("agent-sessions", add_help=False,
+                         help="list, find, read and export the sessions of every coding agent: Claude Code, Codex, "
+                              "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
+    asn.add_argument("args", nargs=argparse.REMAINDER)
+    asn.set_defaults(fn=lambda a: __import__("fieldkit.agentsessions.cli", fromlist=["main"]).main(a.args))
     lm = sub.add_parser("lmstudio-log", add_help=False,
                         help="why a local model is slow: LM Studio's server log per request, Vulkan device lost "
                              "and its fix (fieldkit lmstudio-log)")
@@ -3664,6 +3669,9 @@ def main(argv=None):
     if args[:1] == ["evidence"]:                      # and the evidence store (fieldkit/evidence)
         from .evidence import cli as evidence_cli
         return evidence_cli.main(args[1:])
+    if args[:1] == ["agent-sessions"]:                # one reader for every coding agent's sessions (G9.14)
+        from .agentsessions import cli as agentsessions_cli
+        return agentsessions_cli.main(args[1:])
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])

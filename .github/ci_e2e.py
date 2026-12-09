@@ -39,6 +39,9 @@ def both(*names):
 SCOPES = (
     ("e2e", {"fieldkit/session_review.py", "fieldkit/session_selection.py", "tests/test_session_review.py", "tests/fixtures/session-review.json"},
      both("session-review") + ["e2e-session-review-darwin"]),
+    ("e2e", {"fieldkit/agentsessions/adapters.py", "fieldkit/agentsessions/cli.py", "fieldkit/agentsessions/core.py",
+             "tests/test_agent_sessions.py", "tests/agent_sessions_fixtures.py", ".github/e2e/agent_sessions.py"},
+     both("agent-sessions")),
     ("e2e", {"fieldkit/leakgate/gate.py", "fieldkit/leakgate/status.py", "fieldkit/leakgate/restart.py",
              "fieldkit/leakgate/linux.py"}, LEAK_GATE_JOBS),
     ("e2e", {"fieldkit/office/convert.py", "tests/test_office_convert.py", "tests/fixtures/office-convert.csv"},
