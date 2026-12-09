@@ -350,6 +350,17 @@ def all_cards(use_cache=True):
     return cards
 
 
+def runnable(rel: str) -> bool:
+    """A file a person can start: not a C header, and of a Rust program only main.rs and src/bin/*.rs (the other files
+    are its parts, counted 21 times over before)."""
+    parts = rel.replace("\\", "/").split("/")
+    if parts[-1].endswith((".h", ".hpp")):
+        return False
+    if parts[-1].endswith(".rs"):
+        return parts[-1] == "main.rs" or parts[-2:-1] == ["bin"]
+    return True
+
+
 def _build_cards():
     from . import registry
     from .. import gather, harvest
@@ -358,7 +369,7 @@ def _build_cards():
     drafts = []
     if gather.TOOLBOX.is_dir():
         for e in harvest.build(gather.TOOLBOX):
-            if e["is_test"]:
+            if e["is_test"] or not runnable(e["id"]):
                 continue
             path = gather.TOOLBOX / e["id"]
             if str(path.resolve()) in have:

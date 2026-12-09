@@ -54,7 +54,7 @@ PS_PATTERNS = [
         "id": "expand-archive-ps7-broken",
         "pattern": re.compile(r"Expand-Archive\b", re.IGNORECASE),
         "message": "Expand-Archive breaks on windows-latest (pwsh 7): 3-arg ExtractToDirectory removed in .NET 6",
-        "fix": "Replace with: Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory(\, \)",
+        "fix": "Replace with: Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($src, $dst)",
         "auto_fix": lambda line: re.sub(
             r"Expand-Archive\s+-LiteralPath\s+(\S+)\s+-DestinationPath\s+(\S+)",
             r"Add-Type -AssemblyName System.IO.Compression.FileSystem\n    [IO.Compression.ZipFile]::ExtractToDirectory(\1, \2)",
@@ -72,7 +72,7 @@ PS_PATTERNS = [
         "id": "convertfromjson-ashashtable-ps6",
         "pattern": re.compile(r"ConvertFrom-Json\s+-AsHashtable", re.IGNORECASE),
         "message": "ConvertFrom-Json -AsHashtable is PS 6+ only; not available in Windows PowerShell 5.1",
-        "fix": "Remove -AsHashtable or gate with: if (\System.Collections.Hashtable.PSVersion.Major -ge 6)",
+        "fix": "Remove -AsHashtable or gate with: if ($PSVersionTable.PSVersion.Major -ge 6)",
         "auto_fix": None,
     },
 ]
