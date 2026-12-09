@@ -107,14 +107,18 @@ class BatchGH(train.GH):
 
 
 # -- 1. collect --------------------------------------------------------------------------------------------------------
-def collect(gh, pol=None, max_n=None, parked=strikes.parked_for):
-    """-> {"take": [rows], "left": [{pr, why}]}: oldest first. Each PR is judged at its CURRENT head, from GitHub."""
+def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
+    """-> {"take": [rows], "left": [{pr, why}]}: oldest first. Each PR is judged at its CURRENT head, from GitHub.
+    `only` (--only N ...) is applied before any CI read: 2026-12-09 main went red because `build --only 0` still read
+    the CI of every open PR and GitHub answered "slow down" (secondary rate limit) to the e2e jobs."""
     pol = pol or policy()
     limit = max_n or pol.get("max") or 50
     take, left = [], []
     for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
         n, br = pr["number"], pr["headRefName"]
         why = ""
+        if only and n not in only:                    # an empty --only means every PR, as before
+            continue                                  # not asked for: no CI read, not listed
         if pr.get("isDraft"):
             why = "draft"
         elif br.startswith("night/batch-"):
@@ -507,8 +511,8 @@ def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=No
     """collect -> build -> PR -> CI -> merge; on red find the culprit, drop it, rebuild, run again (max_rounds)."""
     pol = pol or policy()
     gh = gh or BatchGH(repo)
-    c = collect(gh, pol, max_n)
-    take = [m for m in c["take"] if not only or m["pr"] in only]
+    c = collect(gh, pol, max_n, only=only)
+    take = c["take"]
     rep = {"collected": [m["pr"] for m in take], "left": list(c["left"]), "rounds": []}
     for x in c["left"]:
         journal(repo, "not-collected", pr=x["pr"], why=x["why"])
@@ -619,14 +623,14 @@ def main(argv=None, prog="fieldkit ship batch"):
             emit(r, a.json, lines)
             return 0
         if a.verb == "select":
-            c = collect(gh)
-            files = {m["pr"]: gh.files(m["pr"]) for m in c["take"] if not a.only or m["pr"] in a.only}
+            c = collect(gh, only=a.only)
+            files = {m["pr"]: gh.files(m["pr"]) for m in c["take"]}
             r = dict(select(a.repo, files), ok=True)
             emit(r, a.json, lambda d: [f"RUN {t}" for t in d["tests"]] + [f"proven (not run): {len(d['proven'])}"])
             return 0
         if a.verb == "build":
-            c = collect(gh, None, a.max_n)
-            r = build(a.repo, [m for m in c["take"] if not a.only or m["pr"] in a.only], a.base)
+            c = collect(gh, None, a.max_n, only=a.only)
+            r = build(a.repo, c["take"], a.base)
             emit(r, a.json, lines)
             return 0 if r["ok"] else 3
         r = run(a.repo, gh, a.base, max_n=a.max_n, only=a.only)

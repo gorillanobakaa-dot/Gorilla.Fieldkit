@@ -35,6 +35,70 @@ pages:
     see:
     - fk slate-wipe
     - fk lesson-start
+  msdocs:
+    examples:
+    - args:
+      - msdocs
+      - disable hibernation
+      - --show
+      out: 'msdocs = search Microsoft''s own Windows documentation offline: passages and the address to cite (full
+        command: fieldkit win-kb find ''disable hibernation'')'
+    errors:
+    - when: no index on this computer yet.
+      next: fk msdocs-get
+    see:
+    - fk msdocs-get
+    - fk msdocs-status
+  msdocs-get:
+    examples:
+    - args:
+      - msdocs-get
+      - --show
+      out: 'msdocs-get = install the Microsoft Windows documentation index (download, or --from-source, or --local
+        PATH) (full command: fieldkit win-kb get)'
+    errors:
+    - when: no win-kb pack is published yet.
+      next: fk man msdocs-get
+    see:
+    - fk msdocs
+    - fk msdocs-sources
+  msdocs-status:
+    examples:
+    - args:
+      - msdocs-status
+      - --show
+      out: 'msdocs-status = is the Microsoft documentation index installed, how many articles, from which sources
+        (full command: fieldkit win-kb status)'
+    errors:
+    - when: not installed
+      next: fk msdocs-get
+    see:
+    - fk msdocs
+  msdocs-sources:
+    examples:
+    - args:
+      - msdocs-sources
+      - --show
+      out: 'msdocs-sources = which Microsoft documentation repos are in the pack and which are left out, and why
+        (full command: fieldkit win-kb sources)'
+    errors:
+    - when: 'error: no sources'
+      next: fk man msdocs-sources
+    see:
+    - fk msdocs-status
+  msdocs-pack:
+    examples:
+    - args:
+      - msdocs-pack
+      - out
+      - --show
+      out: 'msdocs-pack = make the release pack of the Microsoft documentation index (what the emerge recipe win-kb
+        runs) (full command: fieldkit win-kb build --out out)'
+    errors:
+    - when: 'no repo with a confirmed licence: nothing to pack'
+      next: fk msdocs-sources
+    see:
+    - fk msdocs-sources
   slate-wipe:
     examples:
     - args:
