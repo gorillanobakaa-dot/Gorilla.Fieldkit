@@ -321,8 +321,9 @@ def test_echo_only_answers_connect_tests():
     assert r["ok"]
 
 
-def test_the_room_hook_adds_the_link_lines(home, monkeypatch):
+def test_the_room_hook_adds_the_link_lines(home, tmp_path, monkeypatch):
     from fieldkit.autopilot import room
+    monkeypatch.setattr(room, "ROOM_DIR", tmp_path / "room")
     note("from the vaio", to="any")
     monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
     out = room._link({"session_id": "0123456789abcdef"}, "UserPromptSubmit")
