@@ -475,6 +475,7 @@ aliases:
   leftovers-doctor: {does: 'run doctor in leftovers: the programs this tool needs', run: leftovers doctor}
   leftovers-restore: {does: 'run restore in leftovers: put a cleaned run back', run: leftovers restore}
   leftovers-scan: {does: scan for leftovers findings, run: leftovers scan}
+  lex: {does: 'UK legislation searched offline, with the legislation.gov.uk address to cite', run: lex}
   lifecycle: {does: see fk man lifecycle, run: lifecycle}
   liveness: {does: process liveness, run: liveness}
   liveness-check: {does: check liveness and report problems, run: liveness check}

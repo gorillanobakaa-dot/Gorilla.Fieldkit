@@ -2878,6 +2878,18 @@
      "open": false,
      "v": {}
     },
+    "silence": {
+     "c": [],
+     "f": {
+      "--asked": 1,
+      "--help": 0,
+      "--json": 0,
+      "--reply": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "sources": {
      "c": [],
      "f": {
