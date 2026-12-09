@@ -1048,3 +1048,82 @@ pages:
     see:
     - fk slate
     - fieldkit capture clean
+  law:
+    examples:
+    - args:
+      - law
+      - unfair dismissal
+      - --show
+      out: 'law = search UK legislation offline: passages and the legislation.gov.uk address to cite (not legal
+        advice) (full command: fieldkit lex find ''unfair dismissal'')'
+    errors:
+    - when: no index on this computer yet.
+      next: fk law-get
+    see:
+    - fk law-get
+    - fk law-status
+  law-get:
+    examples:
+    - args:
+      - law-get
+      - --show
+      out: 'law-get = install the UK legislation index (download, or --from-source from legislation.gov.uk) (full
+        command: fieldkit lex get)'
+    errors:
+    - when: no lex pack is published yet.
+      next: fk man law-get
+    see:
+    - fk law
+    - fk law-sources
+  law-status:
+    examples:
+    - args:
+      - law-status
+      - --show
+      out: 'law-status = is the UK legislation index installed, which Acts, how many provisions (full command: fieldkit
+        lex status)'
+    errors:
+    - when: not installed
+      next: fk law-get
+    see:
+    - fk law
+  law-sources:
+    examples:
+    - args:
+      - law-sources
+      - --show
+      out: 'law-sources = which Acts are in the pack, the licence, and what is left out and why (full command: fieldkit
+        lex sources)'
+    errors:
+    - when: 'error: no sources'
+      next: fk man law-sources
+    see:
+    - fk law-status
+  law-pack:
+    examples:
+    - args:
+      - law-pack
+      - out
+      - --show
+      out: 'law-pack = make the release pack of the UK legislation index (what the emerge recipe lex runs) (full
+        command: fieldkit lex build --out out)'
+    errors:
+    - when: 'licence page does not name the Open Government Licence: nothing to pack'
+      next: fk law-sources
+    see:
+    - fk law-sources
+  law-silence:
+    examples:
+    - args:
+      - law-silence
+      - mine.txt
+      - theirs.txt
+      - --show
+      out: 'law-silence = what a reply left unanswered and which evasion tactics it uses (word overlap, no model)
+        (full command: fieldkit lex silence --asked mine.txt --reply theirs.txt)'
+    errors:
+    - when: no questions, demands or legal points found in the asked text.
+      next: fk man law-silence
+    see:
+    - fk law
+    - fk law-sources
