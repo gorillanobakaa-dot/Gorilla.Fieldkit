@@ -571,6 +571,7 @@ impl Index {
             base: (layer > 0).then(|| &self.layers[0]),
             every_word: false,
             code: layer.checked_sub(1).map(|at| self.languages[at].code.as_str()),
+            screen: layer == self.language,
         }
     }
 
@@ -653,6 +654,8 @@ struct View<'a> {
     every_word: bool,
     /// The language of `own`; None for English.
     code: Option<&'a str>,
+    /// `own` is the language of the screens: only there is a name on the screen something the person reads.
+    screen: bool,
 }
 
 impl<'a> View<'a> {
@@ -772,7 +775,7 @@ impl<'a> View<'a> {
         let top = touched.iter().map(|id| scores[*id]).max().unwrap_or_default();
         let named: HashMap<usize, usize> = touched
             .iter()
-            .filter(|id| scores[**id] == top)
+            .filter(|id| self.screen && scores[**id] == top)
             .map(|id| (*id, self.on_screen(*id, words)))
             .collect();
         let order = |a: &usize, b: &usize| {
