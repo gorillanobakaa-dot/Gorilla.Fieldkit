@@ -2559,6 +2559,9 @@ def build_parser():
     ):
         sub.add_parser(_n, add_help=False, help=_h).add_argument("args", nargs=argparse.REMAINDER)
 
+    for _n, (_m, _h) in LESSON_TOOLS.items():
+        sub.add_parser(_n, add_help=False, help=_h).add_argument("args", nargs=argparse.REMAINDER)
+
     wf = sub.add_parser("wifi", parents=[common], help="why the wifi is slow, answered from the "
                                                        "hardware: doctor, scan, channels, card, "
                                                        "upgrade, help (fieldkit/wifi)")
@@ -3370,6 +3373,21 @@ def cmd_thermal(a):
     return 0
 
 
+# G9.15 (owner 2026-12-09): the tools made from the SECOND.BRAIN scripts and lessons. name -> (module, what it is).
+LESSON_TOOLS = {
+    "ff-ftl-repair": ("fieldkit.firefox.ftl_repair", "Fluent locale files damaged by a brand rename: collapse doubled "
+                      "brand words, fix PLATFORM() variant keys, graft missing messages, parse gate (dry run unless --apply)"),
+    "ff-manifest-verify": ("fieldkit.firefox.manifest_verify", "a source tree against the sha256 manifests of a snapshot"),
+    "ff-lesson-preflight": ("fieldkit.firefox.lesson_preflight", "Firefox source checks from the 154 lessons, and a prefs "
+                            "file against the telemetry-off list"),
+    "kernel-preflight": ("fieldkit.build.kernel_lessons", "a kernel build script and patch registry checked before the "
+                         "build (.deb names, registry, read-only vault)"),
+    "net-webrtc-diag": ("fieldkit.network.webrtc_diag", "WebRTC diagnosis of a Firefox-based browser: CPU per process "
+                        "role and UDP sockets, or a tshark capture"),
+    "size-dupfuncs": ("fieldkit.core.dupfuncs", "Python functions defined under the same name in more than one file"),
+}
+
+
 @pager.limited                                      # one page of output, never --json
 def main(argv=None):
     from .core import nowindow
@@ -3522,6 +3540,9 @@ def main(argv=None):
     if args[:1] == ["liveness"]:                      # process liveness: STALLED / ORPHAN / OK (fieldkit/core/liveness)
         from .core import liveness
         return liveness.main(args[1:])
+    if args and args[0] in LESSON_TOOLS:              # G9.15: tools made from the SECOND.BRAIN scripts and lessons
+        import importlib
+        return importlib.import_module(LESSON_TOOLS[args[0]][0]).main(args[1:])
     if args[:1] == ["skills"]:                        # Agent Skills: spec checks, doors, installs (fieldkit/skills)
         from . import skills
         return skills.main(args[1:])

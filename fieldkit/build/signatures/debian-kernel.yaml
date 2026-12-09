@@ -88,3 +88,39 @@ signatures:
   source: common
   cause: A patch no longer applies to this kernel version.
   fix: Rebase the patch on the new tree and regenerate it (make_patches.py); never force-apply.
+
+# G9.15 (owner, 2026-12-09): the lessons of the VAIO kernel work (SECOND.BRAIN Kernel.Lessons, 2026-06-27/28).
+- id: fixdep-race
+  pattern: 'fixdep: error opening file: .*\.(o|S)\.d: No such file or directory|fixdep: error opening file'
+  whole_log: true
+  check: null
+  source: SECOND.BRAIN Kernel.Lessons fixdep_race_condition_make_clean (7.0.9, make -j4)
+  cause: >-
+    A race in Kbuild under parallel make: fixdep read a .d file another job had not written yet. It can hit any .o.d
+    file and says nothing about the code.
+  fix: Do not touch the C code or the patch registry. Run make clean and retry the build (lower -j if it repeats).
+
+- id: deb-double-version
+  pattern: 'linux-(?:image|headers|libc-dev)-(\d+\.\d+\.\d+)\S*_\1_amd64\.deb'
+  check: kernel-preflight
+  source: SECOND.BRAIN Kernel.Lessons deb_filename_redundancy_fix (7.1.2)
+  cause: >-
+    KDEB_PKGVERSION equals the kernel version, so bindeb-pkg appends it a second time to every .deb name.
+  fix: Set KDEB_PKGVERSION to a plain "1" and strip the redundant suffix when the .debs are moved (python -m fieldkit.build.kernel_lessons --script BUILD.sh --version X.Y.Z checks it before a build).
+
+- id: patched-file-skipped
+  pattern: 'ALC269_FIXUP_\w+ (?:is )?(?:missing|not present|not found)|patched file .* (?:not in|missing from) (?:the )?registry'
+  whole_log: true
+  check: kernel-preflight
+  source: SECOND.BRAIN Kernel.Lessons clean_kernel_rebuild_success (alc269.c skipped in the first 7.1.2 build)
+  cause: >-
+    A patched source file was not named in the patch registry, so the installer skipped it and the build went on
+    without the fix (the sound fix of alc269.c). Nothing failed; the verification step found the symbol missing.
+  fix: Add the file to the registry and the installer, then rebuild. kernel-preflight --patched-dir DIR --registry FILE lists every file the registry does not name.
+
+- id: lto-needs-clang
+  pattern: 'CONFIG_LTO_CLANG\w*.*(?:requires|needs).*(?:clang|LLVM)|LTO_CLANG.*not set|clang: command not found'
+  check: kernel-config
+  source: SECOND.BRAIN Kernel.Lessons wave2_kernel_tuning (CONFIG_LTO_CLANG_THIN=y "requires the Clang compiler")
+  cause: LTO_CLANG_THIN is only offered when the kernel is built with LLVM=1; with gcc the option drops silently or the build asks for clang.
+  fix: Build with make LLVM=1 (clang, lld, llvm-ar installed), or leave LTO off for a gcc build.
