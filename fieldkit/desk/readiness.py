@@ -76,6 +76,7 @@ def report(cards=None, public=None):
         "hard_coded_home_files": sum(1 for c in cards if c.get("portable") is False),
         "by_source": {k: dict(v) for k, v in sorted(by_source.items())},
         "top_blockers": blockers.most_common(10),
+        "domains": dict(collections.Counter(c.get("domain") or "other" for c in registered).most_common()),
         "rows": rows,
     }
 
@@ -96,6 +97,7 @@ def lines(r):
            f"registered {r['registered']} ({r['registered_without_test']} without a test); gathered Python "
            f"{r['gathered_python']} ({r['gathered_not_probe_safe']} not safe to start blind); "
            f"{r['hard_coded_home_files']} files hard-code a home path.",
+           "by harness (the job it does): " + ", ".join(f"{d} {n}" for d, n in (r.get("domains") or {}).items()),
            "top blockers:"]
     out += [f"  {n:>4}  {w}" for w, n in r["top_blockers"]]
     return out

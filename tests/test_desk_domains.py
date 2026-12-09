@@ -1,0 +1,25 @@
+"""Every tool belongs to the harness of the job it does (owner, 2026-12-09): GitHub, Firefox, kernel, Gorilla OpenCode,
+Windows, Fieldkit, ... (fieldkit/desk/domains.yaml)."""
+import yaml
+
+from fieldkit.desk import cards, readiness
+
+
+def test_every_public_tool_has_a_harness_for_its_job():
+    public = yaml.safe_load(open(cards.Path(cards.__file__).with_name("tools.yaml"), encoding="utf-8"))["tools"]
+    homeless = sorted(t["id"] for t in public if cards.domain(t) == "other")
+    assert not homeless, f"add a rule to fieldkit/desk/domains.yaml for: {homeless}"
+
+
+def test_windows_holds_everything_about_windows():
+    for tid in ("take-ownership", "trashmenu", "win11-onedrive", "tb-windows-tweaks-services-off", "tb-gorilla-trash"):
+        assert cards.domain({"id": tid}) == "windows", tid
+    assert cards.domain({"id": "x", "path": "C:\\tb\\windows-tweaks\\a.ps1"}) == "windows"
+    assert cards.domain({"id": "ship"}) == "github" and cards.domain({"id": "no-such-thing"}) == "other"
+
+
+def test_readiness_counts_by_harness():
+    r = readiness.report(cards=[{"id": "ship", "draft": False, "domain": "github"},
+                                {"id": "take-ownership", "draft": False, "domain": "windows"}], public=None)
+    assert r["domains"] == {"github": 1, "windows": 1}
+    assert any(line.startswith("by harness (the job it does): github 1, windows 1") for line in readiness.lines(r))
