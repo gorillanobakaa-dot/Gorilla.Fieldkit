@@ -9,6 +9,8 @@ families:
   powertoys:
     title: Microsoft PowerToys
     domain: windows
+    platforms: [windows]
+    install: "winget install Microsoft.PowerToys (asks the owner first; never automatic)"
     dirs: ["%PROGRAMFILES%/PowerToys", "%LOCALAPPDATA%/PowerToys", "%LOCALAPPDATA%/Microsoft/PowerToys"]
     exes:
       PowerToys: {title: "PowerToys settings and tray host"}
@@ -22,7 +24,9 @@ families:
   sysinternals:
     title: Sysinternals Suite
     domain: windows
-    dirs: ["%PROGRAMFILES%/SysinternalsSuite", "C:/Sysinternals", "C:/SysinternalsSuite", "%USERPROFILE%/scoop/apps/sysinternals/current",
+    platforms: [windows]
+    install: "winget install Microsoft.Sysinternals (asks the owner first; never automatic). Fallbacks: scoop install sysinternals, or the live share at live.sysinternals.com/TOOL.exe"
+    dirs: ["%USERPROFILE%/Documents/SysinternalsSuite", "%PROGRAMFILES%/SysinternalsSuite", "C:/Sysinternals", "C:/SysinternalsSuite", "%USERPROFILE%/scoop/apps/sysinternals/current",
            "%LOCALAPPDATA%/Microsoft/WinGet/Packages/Microsoft.Sysinternals.Suite_Microsoft.Winget.Source_8wekyb3d8bbwe"]
     exes:
       accesschk: {safety: read-only, title: "Who has which access to a file, key, service or process"}
@@ -59,6 +63,72 @@ families:
       bginfo: {title: "Write system facts on the desktop"}
       zoomit: {title: "Screen zoom and annotate"}
       ctrl2cap: {title: "Remap Caps Lock to Control (a driver)"}
+      tcpview: {title: "TCP and UDP endpoints with their processes (graphical; tcpvcon is the command-line form)"}
+      adexplorer: {safety: read-only, title: "Active Directory viewer and snapshot tool"}
+      adinsight: {safety: read-only, title: "Live LDAP trace"}
+      adrestore: {title: "Restore deleted Active Directory objects"}
+      accessenum: {safety: read-only, title: "Who can reach which folders and registry keys"}
+      autologon: {title: "Set automatic logon (stores a password)"}
+      cacheset: {title: "Set the file system cache size"}
+      clockres: {safety: read-only, title: "System clock resolution"}
+      dbgview: {title: "Show debug output of the system (graphical)"}
+      dbgviewcli: {title: "Capture debug output of the system on the command line"}
+      desktops: {title: "Extra virtual desktops"}
+      disk2vhd: {title: "Turn a physical disk into a VHD"}
+      diskmon: {title: "Disk activity monitor"}
+      efsdump: {safety: read-only, title: "Who can decrypt an EFS-encrypted file"}
+      findlinks: {safety: read-only, title: "Hard links of a file"}
+      hex2dec: {safety: read-only, title: "Convert hexadecimal and decimal numbers"}
+      ldmdump: {safety: read-only, title: "Dump the Logical Disk Manager database"}
+      loadord: {safety: read-only, title: "Driver and service load order"}
+      loadordc: {safety: read-only, title: "Driver and service load order (command line)"}
+      logonsessions: {safety: read-only, title: "Active logon sessions"}
+      notmyfault: {title: "Crash the computer on purpose (graphical)"}
+      notmyfaultc: {title: "Crash the computer on purpose (command line)"}
+      ntfsinfo: {safety: read-only, title: "NTFS volume details"}
+      pipelist: {safety: read-only, title: "Named pipes on this computer"}
+      portmon: {title: "Serial and parallel port monitor"}
+      psfile: {title: "Files opened remotely (can close them)"}
+      psgetsid: {safety: read-only, title: "Security identifier of a computer or user"}
+      psloggedon: {safety: read-only, title: "Who is logged on"}
+      psloglist: {safety: read-only, title: "Event log records"}
+      pspasswd: {title: "Change an account password"}
+      psping: {title: "Network latency and bandwidth tests (goes online)"}
+      psservice: {title: "List and control services"}
+      psshutdown: {title: "Shut down, restart or log off a computer"}
+      pssuspend: {title: "Suspend or resume a process"}
+      rdcman: {title: "Remote Desktop Connection Manager"}
+      regdelnull: {title: "Delete registry keys with embedded null characters"}
+      regjump: {title: "Open Regedit at a registry path"}
+      ru: {safety: read-only, title: "Registry usage of a key"}
+      shareenum: {safety: read-only, title: "File shares on a network"}
+      shellrunas: {title: "Run a program as another user from the right-click menu"}
+      sysmon: {title: "System Monitor service: logs process, network and file events"}
+      volumeid: {title: "Change a disk volume ID"}
+      winobj: {safety: read-only, title: "The object manager namespace"}
+  windows-builtins:
+    # owner, 2026-12-09: programs that ship inside Windows, which coding agents rarely think of, for maintenance,
+    # troubleshooting and operating the system. Each has switches that change the system, so none is read-only.
+    title: Windows built-in command-line tools
+    domain: windows
+    platforms: [windows]
+    install: "built into Windows: nothing to install"
+    dirs: ["%SYSTEMROOT%/System32"]
+    exes:
+      robocopy: {title: "Robust file copy and mirror (a mirror deletes at the target)"}
+      dism: {title: "Windows image servicing: features, packages, component store repair"}
+      sfc: {title: "Check and repair protected system files"}
+      wevtutil: {title: "Query, export and clear event logs"}
+      pnputil: {title: "Manage driver packages and devices"}
+      powercfg: {title: "Power plans, sleep states, battery and energy reports"}
+      netsh: {title: "Network configuration: Wi-Fi profiles, firewall, interfaces"}
+      sc: {title: "Query and control Windows services"}
+      reg: {title: "Read, write and delete registry keys"}
+      icacls: {title: "Show and change file and folder permissions"}
+      takeown: {title: "Take ownership of a file or folder"}
+      schtasks: {title: "Create, query and delete scheduled tasks"}
+      bcdedit: {title: "Boot configuration data"}
+      chkdsk: {title: "Check a disk (with /f it repairs)"}
 # other programs the maintainers know: name -> what it does, its harness and a safety that has been read. Anything found on
 # the computer and not named here is still carded, as irreversible, in the `windows` harness (`fieldkit` elsewhere).
 known:

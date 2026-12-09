@@ -104,8 +104,10 @@ def find(dirs: list[Path] | None = None) -> list[dict]:
             if low in result or low in skip_names:
                 continue
             fam = fam_of.get(low)
-            if fam is None and not family_folder and _skipped(folder, d.get("skip_path_parts", [])):
-                continue
+            if fam is None and low.endswith("64") and low[:-2] in fam_of:
+                continue                                   # the 64-bit copy of a program already described
+            if fam is None and (family_folder or _skipped(folder, d.get("skip_path_parts", []))):
+                continue                                   # a family folder lists only its own programs
             rec = {"name": name, "path": str(path), "family": None, "safety": "irreversible", "domain": default_domain,
                    "title": f"{name} (installed program, not described yet)"}
             if low in known:
@@ -119,17 +121,41 @@ def find(dirs: list[Path] | None = None) -> list[dict]:
     return sorted(result.values(), key=lambda r: (r["domain"], r["name"].lower()))
 
 
+def missing(found: list[dict]) -> list[dict]:
+    """The programs of a family for this system that are NOT here: described all the same, with how to get them, so a model
+    that reads the card knows the tool exists and what to ask the owner to confirm."""
+    system = SYSTEM.get(sys.platform, sys.platform)
+    have = {r["name"].lower() for r in found}
+    out = []
+    for fname, fam in data().get("families", {}).items():
+        if system not in (fam.get("platforms") or [system]):
+            continue
+        for exe, meta in fam["exes"].items():
+            if exe.lower() in have:
+                continue
+            out.append({"name": exe, "path": None, "family": fname, "domain": fam.get("domain", "windows"),
+                        "safety": (meta or {}).get("safety", "irreversible"), "install": fam.get("install", ""),
+                        "title": f"{fam['title']}: {(meta or {}).get('title', exe)}"})
+    return sorted(out, key=lambda r: (r["family"], r["name"].lower()))
+
+
 def card(rec: dict) -> dict:
     """The tools.yaml entry of one found program."""
     system = SYSTEM.get(sys.platform, sys.platform)
     safety = rec["safety"] if rec["safety"] in ("read-only", "reversible") else "irreversible"
     c = {"id": "prog-" + _slug(rec["name"]), "title": rec["title"], "harness": "desk", "domain": rec["domain"],
-         "entry": [rec["path"]], "path": rec["path"], "platforms": [system],
+         "entry": [rec["path"] or rec["name"]], "platforms": [system],
          "platforms_why": f"an installed {system} program: this card describes the copy found on this {system} computer",
          "effects": ["reads-files"] if safety == "read-only" else ["reads-files", "writes-files", "processes"],
          "safety": safety, "output": "third-party", "reviewed_by": "model",
          "notes": ("safety read from programs.yaml" if safety == "read-only" else
                    "safety unknown, so irreversible, until a person has read the program's own help")}
+    if rec["path"]:
+        c["path"] = rec["path"]
+    else:                                                   # not installed here: say how to get it, as a step to confirm
+        c["installed"] = False
+        c["notes"] = ("not installed on this computer. To get it: " + (rec.get("install") or "ask the owner") +
+                      ". Installing is a confirmed action: ask the owner first.")
     if rec.get("family"):
         c["family"] = rec["family"]
     return c
@@ -143,6 +169,12 @@ def render(cards: list[dict]) -> str:
 def merge(existing: str, cards: list[dict]) -> str:
     """local/tools.yaml with the programs block replaced (or appended); the rest is kept as it is."""
     block = render(cards)
+    if not re.search(r"^tools:", existing, re.M):            # the block continues a `tools:` list, so the file needs one
+        existing = "tools:
+" + existing if not existing.strip() else existing.rstrip("
+") + "
+tools:
+"
     if BEGIN in existing and END in existing:
         pre, rest = existing.split(BEGIN, 1)
         return pre + block + rest.split(END, 1)[1].lstrip("\n")
@@ -175,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
         print("NEXT: fieldkit programs cards --apply")
         return 0
     target = local_tools()
-    cards = [card(r) for r in recs]
+    cards = [card(r) for r in recs + missing(recs)]
     if not a.apply:
         print(f"PASS: {len(cards)} cards would be written to {target} (not written; add --apply)")
         return 0

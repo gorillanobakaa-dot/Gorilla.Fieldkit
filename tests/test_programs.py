@@ -60,3 +60,28 @@ def test_catalogue_harness_lines_count_the_same_tools():
     lines = cards.harness_lines(tools)
     assert {line["id"]: line["tools"] for line in lines} == {"files": 1, "windows": 2}
     assert all(line["title"] for line in lines)
+
+
+def test_missing_programs_are_carded_with_the_install_step(tmp_path):
+    d = _make(tmp_path / "t", "pslist")
+    found = programs.find([d])
+    gone = {r["name"]: r for r in programs.missing(found)}
+    assert "pslist" not in gone
+    if os.name != "nt":
+        assert gone == {}                                        # the families are Windows ones
+        return
+    c = programs.card(gone["PowerToys"])
+    assert c["installed"] is False and "winget install Microsoft.PowerToys" in c["notes"]
+    assert "confirmed" in c["notes"] and "path" not in c and c["entry"] == ["PowerToys"]
+
+
+def test_family_folder_lists_only_its_own_programs(tmp_path):
+    folder = _make(tmp_path / "SysinternalsSuite", "handle", "handle64", "unrelated")
+    names = [r["name"] for r in programs.find([folder])]
+    assert "handle64" not in names and "handle" in names           # the 64-bit copy is not a second program
+
+
+def test_a_new_local_file_gets_its_tools_key(tmp_path):
+    d = _make(tmp_path / "t", "tool1")
+    text = programs.merge("", [programs.card(r) for r in programs.find([d])])
+    assert [t["id"] for t in yaml.safe_load(text)["tools"]] == ["prog-tool1"]
