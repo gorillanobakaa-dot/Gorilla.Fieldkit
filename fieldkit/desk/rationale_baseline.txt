@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 513
+# cap: 498
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -36,12 +36,9 @@ agent-sessions d63e9edc5496
 antigravity-bridge e289d0f6db44
 antigravity-check 91840bf8eedf
 antigravity-doors 2166fc811dc3
-antigravity-harness 2c89473edc61
 antigravity-migrate-workflows dfe59e7e239f
 antigravity.start-session e67b62628798
 app 70125cc65622
-appcapture 584800cf1fd0
-autoaccept 5a44c52e6a6e
 bh-about-pages 84f6a476e312
 bh-about-registry 2b813b093ef1
 bh-accept 70bacdb6e7f3
@@ -147,7 +144,6 @@ bh-weigh 066406a4e9c1
 bh-whole-files fdbdf5bdc210
 bh-window 411e9892aefc
 bh-withdraw ae5eaf59af85
-board 1ea2abb67fde
 brace-parity-check fb3c9c6564dc
 canary b2a60eb96060
 capture 8686a9294ddd
@@ -206,7 +202,6 @@ fieldkit-mac 40af199b7e07
 fieldkit-macair befadeeaf34c
 fk-aliases 974c01608c50
 flaky 52e1d2a71c51
-friction 1fd08458f5bf
 github 61159d5dc802
 gorilla-audit a8f6178eba12
 gorilla-opencode-release-build d6d9ebee1e84
@@ -228,7 +223,6 @@ gorilla-size-types 59d758ebdedc
 gorilla-size-undo 658d90fd362a
 gorilla-size-watch 4a3de86d5b3a
 gpudecode 9b9a70ef73a1
-handoff 851034c1d959
 handover 5cad247445a0
 harness-firefox ea8ba4466f55
 harness-kernel a10c3fb6b98b
@@ -244,11 +238,8 @@ hdmi-tv-info c94d49314478
 hdmi-tv-wake fc057454a921
 hdmi-tv-wifi-report 4338dd042466
 heal-round 3a97c69d889c
-hog-churn 6c3a670e4b85
-hog-consoles 6ee55b12f844
 i18n a044ed1c9865
 ideas 04796305503c
-idle-report 26166b71e32a
 image-accept fb3446eb81d3
 image-compare 036bfd18804c
 image-doctor 2c73587ae112
@@ -264,7 +255,6 @@ installer-test 45b08a6f70e6
 integration 60e0cd06b0e8
 inventory 5fc709b2bbf1
 keep-both 653458fdca45
-keeper-tick 4a5628684ac0
 kernel-preflight 185182825d2f
 laptop-alerts-say 2cf7773b431e
 laptop-cpu 62e1adb332bd
@@ -297,7 +287,6 @@ metrics 696f55f8ca84
 missing-import-fix a7041907ae2e
 model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
-modelcatalog eaec0de8a570
 models-bench eea18286c39f
 models-gguf 3e1507566977
 models-menu e86f2fe5f162
@@ -309,7 +298,6 @@ net-antenna 2112dba1d4ed
 net-route 98308f02b81d
 next-step 54f8683f430e
 night-pack 3f7e6e1bc452
-observe 72a7f02beef0
 office c11d4a6cc91c
 office-check 17c3af422449
 office-convert ee1c14c4ec58
@@ -379,9 +367,6 @@ ps-compat-check 5ba1cff72b09
 pwsh-parent-chains 3f5e88f1f3ee
 pwsh-syntax-check 0d6b1aaa1fe3
 pycache-audit 69235229415d
-pycache-compare 86ab4a0c0c89
-pycache-profile 1876529f68d1
-pycache-warm 29efcd95533f
 pyliterals 70d98deb7251
 recycle-bin-viewer 0f42e6550463
 refcheck a4514bcc73a6

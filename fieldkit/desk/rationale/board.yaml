@@ -1,0 +1,8 @@
+problem: Work done by many sessions is forgotten if nobody writes down what each one did.
+without_it: Two weeks later a change appears and no one knows which session made it or why.
+analogy: The duty board where every patrol is signed in and out.
+it_term: session ledger and completeness check
+protects_against: Lost history and duplicated or abandoned work.
+how_it_works: It checks that every finished session has a line in the shared plan and lists those missing. It can write
+  the line from the session's own record without using a model.
+limits: The line records facts such as title and pull requests, not whether the work was good.
