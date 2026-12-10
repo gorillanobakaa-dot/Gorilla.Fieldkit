@@ -1,0 +1,8 @@
+problem: A browser is installed but cannot be controlled by tools, with no clear reason.
+without_it: Web tasks fail repeatedly with obscure errors.
+analogy: A mechanic naming the one part each stalled car needs.
+it_term: browser automation diagnosis
+protects_against: The risk of unexplained automation failures.
+how_it_works: It lists browsers that cannot be driven and the single step that would fix each. It asks and never changes
+  anything.
+limits: You must carry out the suggested step yourself.
