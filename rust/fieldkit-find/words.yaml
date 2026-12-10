@@ -27,24 +27,23 @@ little_english: are been did does had has have its now really so there today too
 known:
   en: about above after again against agent all also always another answer any anything app apps archive ask
     asked back bad because before best better between big book box break bring build busy but buy by call came
-    card care case cat change chat check child city clean clear close code cold come computer copy could count
-    cut dark data date day dead deal did dog done door down draw drive drop each early easy end even ever every
+    card case cat change chat check child city clean clear close code cold come computer copy could count
+    cut dark data date day dead deal dog done door down draw drive drop each early easy end even ever every
     eye face fact fail fair fall far fast fat feel few file fill find fine fire first fit fix food foot form
-    found free full fun game gate gave go goes going gone good got great green grow had half hand hard has hat
-    have he head hear heat her here hide high him his hit hold home hope hot hour house idea if into job keep
+    found free full fun game gate gave go goes going gone good got great green grow half hand hard hat
+    he head hear heat her here hide high him his hit hold home hope hot hour house idea if into job keep
     key kid knew know land last late left less let life light line list little live load lock long look lost
     lot love low made mail main make man many map mark may mean meet men might mind more most move much must
-    name near new next nice night no not note now number off often old once one only open other our out over
+    name near new next nice night no not note number off often old once one only open other our out over
     own page part past pay pick place plan play point post power print put rain ran read ready real red rest
     right road room rule run safe said same save saw say see seen send set she ship short should show shown sign
-    since sit size slow small so sort sound start state stay step still stop such sure take talk tell than
-    then there these they think those time told too took top tree true try turn under until up us use used very
-    wait walk wall war warm was watch water way we week well went were when where which while white who whole
+    since sit size slow small sort sound start state stay step still stop such sure take talk tell than
+    then these they think those time told took top tree true try turn under until up us use used
+    wait walk wall war warm watch water way we week well went which while white who whole
     will win word work world would write year yes yet
   ro: acasa acum adica aici apoi asa asta atunci avea azi bine bun buna cand cat chiar cineva ceva cine dar daca
     deci doar dupa el ea ei fara foarte frumos greu iar inca inainte langa lucru mai mare mic mult nici nimic noi
     nou noua nu ori pana poate prea putin sau spre sus tot toti tu voi zi
-
 # A word people say for a job, then the word the list knows for it, per language: "laggy" is a slow computer.
 # Used only when the list does not know the word itself and does know the other one; it is never shown as a correction.
 intent:
