@@ -233,6 +233,17 @@ class Ports(HookPorts):
         from ..method import batchwatch
         return batchwatch.start(self.repo)
 
+    def dispatch_start(self):
+        from ..core import sync
+        from ..method import dispatch
+        slug = sync._slug(self.repo)
+        if not dispatch.live(slug):
+            return None
+        board = dispatch.status(slug)
+        if not (dispatch.load_queue(slug)["prs"] or board.get("stack")):
+            return None                                  # nothing queued, nothing in flight: no tick, no API call
+        return dispatch.start_detached(self.repo)
+
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
 
@@ -406,6 +417,17 @@ def rule_batch_join(p, cfg, st, ctx):
     out.append(_act("batch_join", "batch:" + sig, f"{d['why']}: `fieldkit ship batch run` " +
                     (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok"))))
     return out
+
+
+def rule_dispatch(p, cfg, st, ctx):
+    """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
+    model. It merges the highest green batch, bisects a red one and builds the next; a culprit goes to its session."""
+    start = getattr(p, "dispatch_start", None)
+    r = start() if start else None
+    if not r:
+        return []
+    return [_act("dispatch", f"dispatch:{int(ctx['now']) // 60}", "fieldkit dispatch tick started" +
+                 (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
 
 
 def rule_behind_update(p, cfg, st, ctx):
@@ -754,7 +776,7 @@ def rule_inbox_clean(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"dispatch": rule_dispatch, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "permanence": rule_permanence,
          "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "wake": rule_wake}
 

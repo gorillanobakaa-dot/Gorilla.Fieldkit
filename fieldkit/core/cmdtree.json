@@ -1564,13 +1564,7 @@
    "v": {}
   },
   "enqueue": {
-   "c": [
-    "dequeue",
-    "enqueue",
-    "plan",
-    "status",
-    "tick"
-   ],
+   "c": [],
    "f": {
     "--help": 0,
     "--json": 0,

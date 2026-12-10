@@ -32,7 +32,7 @@ def test_more_tests_predict_longer_and_same_input_same_answer():
 
 def test_shards_follow_the_work_and_stop_at_the_cap():
     every = [f"tests/test_{i}.py" for i in range(400)]
-    assert dur.predict(every, every, H)["shards"]["windows"] == H["shard_cap"]
+    assert dur.predict(every, every, dict(H, target_shard_s=10))["shards"]["windows"] == H["shard_cap"]
     assert dur.predict(every[:1], every, H)["shards"]["windows"] == 1
     assert dur.predict([], every, H)["shards"]["windows"] == 0
 
@@ -117,6 +117,12 @@ def test_bisect_finds_the_culprit_in_log2_runs():
         assert st["culprit"] == bad and st["rounds"] <= d.bisect_budget(8, POL)
 
 
+def test_a_green_probe_makes_its_half_known_good():
+    st = d.bisect_step({"suspects": [1, 2, 3, 4], "good": [], "rounds": 0}, True)
+    assert st["good"] == [1, 2] and st["suspects"] == [3, 4]
+    assert d.bisect_probe(st) == [1, 2, 3]
+
+
 def test_verdict_reads_required_checks_of_the_exact_head():
     req = ("test (windows-latest)", "test (ubuntu-latest)")
     ok = [{"name": n, "status": "completed", "conclusion": "success"} for n in req]
@@ -141,7 +147,9 @@ def test_ci_token_budget_limits_new_runs():
     b = d.Budget("o/r", POL, clock=lambda: 3600.0)
     cap = POL["budget"]["ci_token_per_hour"] - POL["budget"]["ci_token_reserve"]
     runs = 0
-    while b.allow_ci_run()[0]:
+    for _ in range(1000):                       # bounded: a broken budget must fail, never hang
+        if not b.allow_ci_run()[0]:
+            break
         b.spend_ci_run()
         runs += 1
     assert runs == cap // POL["budget"]["ci_calls_per_run"]
@@ -165,7 +173,7 @@ class FakeGH:
         self.prs, self.checks, self.calls = prs, checks or {}, []
 
     def open_prs(self):
-        return [{"number": n, "head": {"ref": f"b{n}", "sha": f"h{n}"}, "labels": [{"name": "fk-queue"}]}
+        return [{"number": n, "head": {"ref": f"b{n}", "sha": f"h{n}"}, "labels": []}    # the queue file decides
                 for n in self.prs]
 
     def required(self):

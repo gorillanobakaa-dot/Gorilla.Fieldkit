@@ -9319,3 +9319,22 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_ear_keep.py"]
   e2e: {linux: e2e-peers-ear-linux, windows: e2e-peers-ear-windows}
   notes: "Owner order 2026-12-10: both laptops read their inboxes. Kept alive the way the cable listener is (link_keepalive.py): Restart=always + linger on Linux, a 5-minute user task on Windows (a running ear is left alone). Hearing is not reading: the ear never marks a note read. Rule UNREAD."
+
+- id: dispatch
+  title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"
+  harness: method
+  entry: [python, -m, fieldkit, dispatch]
+  path: ${FIELDKIT}/fieldkit/method/dispatch.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "status | plan | tick | enqueue | dequeue (default status)"}
+    - {name: prs, flag: null, type: str, required: false, help: "PR number(s): enqueue, dequeue, status of one PR"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}
+  effects: [reads-files, writes-files, network]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "held: the budget, the slots or a refusal said no (with why)"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_dispatch.py"]
+  e2e: {linux: e2e-dispatch-linux, windows: e2e-dispatch-windows}
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Plan G11.31 (owner 2026-12-10): 178 PRs merged one by one since 2026-12-03, 0 by batch; each merge made every other PR BEHIND, the CI token hit 0 and main went red on the secondary rate limit. Data: fieldkit/method/dispatch.yaml (live_repos, slots, budget, ratios) and the duration model fieldkit/method/duration.py (testcost + per-job history from the gh cache, state/analytics and its own ledger). ship push --auto and ship ci-wait --merge queue where it is live; the keeper rule dispatch runs the tick with no model. Design: docs/DISPATCH.md."

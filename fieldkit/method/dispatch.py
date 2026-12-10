@@ -715,6 +715,47 @@ def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, con
     journal(gh.slug, "built", **{k: v for k, v in entry.items() if k != "bisect"})
 
 
+# -- live switch, routing from ship, the keeper's detached start ------------------------------------------------------
+def live(slug, pol=None):
+    """True when this repository's merges go through the dispatcher (dispatch.yaml live_repos, fnmatch patterns)."""
+    import fnmatch
+    if os.environ.get("FIELDKIT_DISPATCH_OFF"):
+        return False
+    pats = (pol or policy()).get("live_repos") or []
+    return bool(slug) and any(fnmatch.fnmatch(slug.lower(), str(x).lower()) for x in pats)
+
+
+def route(repo, pr, gh=None):
+    """`ship push --auto` and `ship ci-wait --merge` call this instead of merging: queue the PR, never merge it."""
+    try:
+        gh = gh or GH(repo)
+        if getattr(gh, "budget", None) is None:
+            gh.budget = Budget(gh.slug)
+        r = enqueue(gh.slug, [pr], gh)
+        return dict(r, queued=True, next=f"queued for the dispatcher (fk dispatch status {pr}); keep working")
+    except Exception as e:  # noqa: BLE001 - the push stands; the queue file is written before any GitHub call
+        return {"ok": False, "queued": False, "error": f"{type(e).__name__}: {str(e)[:160]}",
+                "next": f"run `fk enqueue {pr}`"}
+
+
+def start_detached(repo, spawn=None):
+    """The keeper runs one tick in the background; the tick's own lock keeps a second one from running."""
+    import subprocess
+    from fieldkit import proc as fkproc
+    argv = [sys.executable, "-m", "fieldkit", "dispatch", "tick", "--repo", str(repo)]
+    try:
+        if spawn:
+            return {"ok": True, "pid": spawn(argv)}
+        kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(repo)}
+        if os.name == "nt":
+            kw["creationflags"] = fkproc.BACKGROUND
+        else:
+            kw["start_new_session"] = True
+        return {"ok": True, "pid": fkproc.Popen(argv, **kw).pid}
+    except Exception as e:  # noqa: BLE001
+        return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
+
+
 # -- the board: what every session reads instead of GitHub -------------------------------------------------------------
 def write_board(slug, st, rep, gh=None, pol=None):
     q = load_queue(slug)
@@ -757,6 +798,16 @@ def lines(d):
     if bud:
         out.append(f"  budget this hour: REST {bud.get('rest', 0)}/{bud.get('rest_cap')}, CI token {bud.get('ci_calls', 0)}/{bud.get('ci_cap')}")
     return out
+
+
+def enqueue_main(argv=None, prog="fieldkit enqueue"):
+    """`fk enqueue PR [PR ...]`: the short door for sessions."""
+    ap = argparse.ArgumentParser(prog=prog, description="queue PR(s) for the merge dispatcher and keep working")
+    ap.add_argument("prs", nargs="+", type=int)
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    return main(["enqueue", *map(str, a.prs), "--repo", a.repo] + (["--json"] if a.json else []))
 
 
 def main(argv=None, prog="fieldkit dispatch"):

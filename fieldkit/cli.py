@@ -3685,7 +3685,7 @@ def main(argv=None):
         return dispatch.main(args[1:])
     if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
         from .method import dispatch
-        return dispatch.main(["enqueue", *args[1:]], prog="fieldkit enqueue")
+        return dispatch.enqueue_main(args[1:])
     if args[:1] == ["analytics"]:                     # I-57 Gorilla.Analytics: GitHub failure mining into gates
         from .analytics import cli as analytics_cli
         return analytics_cli.main(args[1:])

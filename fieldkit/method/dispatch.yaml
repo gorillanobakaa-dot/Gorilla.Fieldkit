@@ -1,6 +1,9 @@
 # fieldkit dispatch: the one merge dispatcher (plan G11.31, owner 2026-12-10). Data, not code; read by
 # fieldkit/method/dispatch.py and fieldkit/method/duration.py. Change these numbers here, never in the code.
 dispatch:
+  # Repositories whose merges go ONLY through the dispatcher: ship push --auto and ship ci-wait --merge queue there
+  # instead of merging (fnmatch patterns on OWNER/NAME; FIELDKIT_DISPATCH_OFF=1 turns it off for one command).
+  live_repos: ["*/gorilla.fieldkit"]
   label: fk-queue                  # the GitHub label that marks a queued PR (read for free from the PR list)
   branch: "night/dispatch-{stamp}-{n}"   # under night/: the mandate's push patterns (see batch.yaml)
   max_members: 12                  # PRs in one batch at most
