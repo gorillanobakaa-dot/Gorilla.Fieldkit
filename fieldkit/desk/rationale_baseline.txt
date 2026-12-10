@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 82
+# cap: 66
 bh-briefs 651920797e50
 bh-decide c4a5841ba6a5
 bh-leakgate bf26334c2bd9
@@ -37,12 +37,7 @@ ff-manifest-verify a27872ee2afc
 fieldkit-cookbook 57b16871520e
 fieldkit-cv ec815e260456
 fieldkit-firefox 64ecaacf3971
-fieldkit-firmware-check dad5be9b2332
-fieldkit-gtk-theme-check 725c030e1cb1
-fieldkit-icons 95d4b33f3916
-fieldkit-icons-cache a1821306a3a6
 fieldkit-jobs e16bad22091d
-fieldkit-leftovers 3acf1e7ad5c4
 fieldkit-mac 40af199b7e07
 fieldkit-macair befadeeaf34c
 gpudecode 9b9a70ef73a1
@@ -69,18 +64,7 @@ searchfox-symbol e5e7c1467d49
 sensors-gorilla a3a60d67cbc1
 speaker-loudness-fix e66bc1676459
 speaker-loudness-status 100b0be2d608
-stranger a98fd6ca92de
-survey 5adbebbd627d
 thermal-profile-daemon 030f15ac5d5a
-tidy 5732be673c75
-tidy-plan d82c14e8ccac
-tidy-prove eacfaf3483c8
-tidy-run 0d2cee9fcf16
-tidy-status 4296ab80677b
-tidy-verify 66b0e97014b1
 update-check 08f19baf9701
-version-sync 3b83a46c5320
 videokit 12060380bb27
-wait 4525a5d113e4
 wintrace 9a228c3c0834
-xzcheck 222b9d313863
