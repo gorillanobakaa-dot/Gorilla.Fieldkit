@@ -1542,4 +1542,3 @@ command:analytics machine|Shows the cores and memory the sorting will use.|Arat�
 tool:rationale-check|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
-command:cards distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
