@@ -18,8 +18,8 @@ models:
   claude-haiku-5-5:  {short: haiku-5-5,  family: haiku,  agent: claude, aliases: [claude-haiku, haiku-5.5]}
   claude-sonnet-5-5: {short: sonnet-5-5, family: sonnet, agent: claude, aliases: [claude-sonnet, sonnet-5.5]}
   claude-opus-5-5:   {short: opus-5-5,   family: opus,   agent: claude, exception: true,
-                      aliases: [claude-opus, opus-5.5, "opus 5.5"]}
+                      aliases: [claude-opus, opus-5.5]}
   claude-fable-5-2:  {short: fable-5-2,  family: fable,  agent: claude, exception: true,
-                      aliases: [claude-fable, fable-5.2, "fable 5.2"]}
+                      aliases: [claude-fable, fable-5.2]}
 # The helper model a standing worker choice pairs with (owner, 2026-12-10: "workers on Opus 5.5, helpers on Haiku").
 helper: claude-haiku-5-5
