@@ -9206,7 +9206,7 @@ tools:
 
 - id: peers-unread
   title: "No note sent and forgotten: every unread note (cable, room, zero send) with its owner and age; read only when acked or answered; past 15 min Zero is told, past 60 min the owner; sitrep check fails and archive/stop are refused while a station has unread notes (Windows and Linux)"
-  harness: peers
+  harness: devices
   entry: [python, -m, fieldkit, peers, unread]
   path: ${FIELDKIT}/fieldkit/peers/unread_ledger.py
   inputs:
@@ -9224,7 +9224,7 @@ tools:
 
 - id: peers-ear
   title: "The always-on ear: a service per computer (systemd user unit / Windows user task every 5 min, no window) that takes every cable and net note into the unread ledger and escalates past deadlines; exit 3 when the ear is down (Windows and Linux)"
-  harness: peers
+  harness: devices
   entry: [python, -m, fieldkit, peers, ear]
   path: ${FIELDKIT}/fieldkit/peers/ear_keep.py
   inputs:
