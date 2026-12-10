@@ -1,0 +1,7 @@
+problem: Students writing in a second language mix languages or British and American spelling.
+without_it: Marks are lost for inconsistent spelling.
+analogy: A proofreader who spots a sentence in the wrong accent.
+it_term: language and spelling variant detection
+protects_against: Mixed languages and inconsistent spelling.
+how_it_works: It finds sentences in the wrong language and spelling of the wrong variety. It reports them.
+limits: It is not a grammar checker.
