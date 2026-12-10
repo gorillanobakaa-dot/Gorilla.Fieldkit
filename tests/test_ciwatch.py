@@ -103,7 +103,7 @@ def test_a_red_only_in_a_main_only_job_never_stops_the_line():
     assert cw.main_red_gate(".", board_fn=red(["durations", "shard (ubuntu-latest, 3)"]), branch_fn=lambda r: "g/x",
                             tell=lambda *a: told.append(a), advisory=adv)
     assert cw.main_red_gate(".", board_fn=red([]), branch_fn=lambda r: "g/x", tell=lambda *a: None, advisory=adv)
-    assert "durations" in cw.advisory_jobs()             # the data names it
+    assert "durations" in cw.main_only_jobs()             # the data names it
 
 
 def test_main_state_keeps_the_red_run_ids_for_the_job_names():

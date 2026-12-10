@@ -77,7 +77,7 @@ def main_state(runs):
     return {"sha": sha, "state": state, "failed": failed, "run_ids": ids}
 
 
-def advisory_jobs(path=None):
+def main_only_jobs(path=None):
     """Jobs whose red never reaches a branch (preflight.yaml main_red.advisory_jobs), e.g. `durations`: it runs only
     on a push to main and records timings; its 403 from the hourly GitHub limit made main 'red' on 2026-12-10."""
     from ..core import settings
@@ -222,7 +222,7 @@ def main_red_gate(root, board_fn=None, branch_fn=None, tell=None, advisory=None)
     if m.get("state") != "red":
         return None
     jobs = set(m.get("failed_jobs") or [])
-    if jobs and jobs <= (advisory or advisory_jobs)():  # only a main-only job failed (durations): no branch inherits it
+    if jobs and jobs <= (advisory or main_only_jobs)():  # only a main-only job failed (durations): no branch inherits it
         return None
     (tell or _tell_zero)(m.get("sha", ""), m.get("failed") or [], root)
     return (f"main is RED at {m.get('sha', '')[:12]} ({', '.join(m.get('failed') or []) or 'CI'}): every branch would "
