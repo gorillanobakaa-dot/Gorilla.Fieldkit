@@ -1,0 +1,497 @@
+# Version: 1.0.0 · updated 26-12-10-02-10
+"""No note is sent and then forgotten: every unread note has an owner and an age, and past a deadline it escalates.
+
+Owner order, 2026-12-10 (via Zero): "no message between computers or sessions may be sent and then forgotten". The
+evidence: `fieldkit peers link send` stored note seq 1248 on the VAIO with "heard": false, and the L15 hook said only
+"EAR NOT RUNNING", a hint nobody had to act on. Being shown a note, or a relay cursor passing its number, did not mean
+anyone read it.
+
+    ledger     one row per (note, owner) under <link home>/unread/notes.json. Channels: `net` (`fieldkit zero send`,
+               which is also how sessions in the room talk) and `cable` (`fieldkit peers link send` notes in the link
+               inbox). The owner of a net note is each station it expects an ack from; of a cable note, the session it
+               names, else Zero (Zero dispatches notes addressed to "any" or to an agent kind).
+    read       ONLY when acked or answered: a net `ack` from the owner, a net message from the owner whose ref is the
+               note, or `fieldkit peers unread ack|answer ID`. A relay cursor, a hook showing it, or a listener
+               storing it does NOT count.
+    deadline   unread past ZERO_AFTER_MIN (15, FIELDKIT_UNREAD_ZERO_MIN): one net note to Zero naming every such
+               note; past OWNER_AFTER_MIN (60, FIELDKIT_UNREAD_OWNER_MIN): one row in the owner's inbox. Each note
+               escalates once per stage.
+    gates      the room hook shows a station its unread notes; `fieldkit sitrep check` fails and archive_session /
+               stop_session are refused while the station has any.
+
+    fieldkit peers unread [list] [--station S] [--all]   open notes (all owners by default), with owner and age
+    fieldkit peers unread check [--station S]            exit 3 while any note is unread (past deadline or not)
+    fieldkit peers unread ack ID [ID ...] [--as S]       read; `answer` = answered (ID = M-xxxx or #1234)
+    fieldkit peers unread sync | escalate                take in new notes now | send the escalations now
+
+Plain code, no model, no network of its own: the escalation to Zero goes through the net (its own channels), the one
+to the owner through `fieldkit inbox add`. Windows and Linux alike.
+"""
+import argparse
+import json
+import os
+import time
+from pathlib import Path
+
+from . import link
+
+ZERO_AFTER_MIN = 15
+OWNER_AFTER_MIN = 60
+WINDOW_S = 24 * 3600            # a note older than this when first seen is history (no flood on the first run)
+KEEP_CLOSED_S = 7 * 24 * 3600   # closed rows are kept this long, then dropped
+SYNC_EVERY_S = 30               # the hook syncs at most this often (the ear syncs every round)
+SHOW = 5
+TEXT_CHARS = 200
+OPEN = "unread"
+STATES = ("acked", "answered")
+ZERO = "zero"
+SUPERVISOR = "ear-supervisor"
+
+
+def _minutes(env, default):
+    try:
+        return max(1, int(os.environ.get(env) or default))
+    except ValueError:
+        return default
+
+
+def zero_after_s():
+    return 60 * _minutes("FIELDKIT_UNREAD_ZERO_MIN", ZERO_AFTER_MIN)
+
+
+def owner_after_s():
+    return 60 * _minutes("FIELDKIT_UNREAD_OWNER_MIN", OWNER_AFTER_MIN)
+
+
+def store_path():
+    return link.home() / "unread" / "notes.json"
+
+
+class _Lock:
+    """One writer at a time across processes (the hook, the ear, a CLI call): an O_EXCL file, stale after 10 s."""
+
+    def __init__(self, path):
+        self.path = Path(str(path) + ".lock")
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(200):
+            try:
+                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - self.path.stat().st_mtime > 10:
+                        self.path.unlink()
+                        continue
+                except OSError:
+                    pass
+                time.sleep(0.05)
+        raise TimeoutError(f"unread ledger lock held: {self.path}")
+
+    def __exit__(self, *a):
+        try:
+            self.path.unlink()
+        except OSError:
+            pass
+
+
+def load():
+    try:
+        d = json.loads(store_path().read_text(encoding="utf-8"))
+        if isinstance(d, dict) and isinstance(d.get("notes"), dict):
+            d.setdefault("meta", {})
+            return d
+    except (OSError, ValueError):
+        pass
+    return {"notes": {}, "meta": {}}
+
+
+def save(d):
+    p = store_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def _key(channel, note_id, owner):
+    return f"{channel}|{note_id}|{owner}"
+
+
+def owner_of(to):
+    """`fieldkit zero send --to zero` addresses `zero@HOST`: that is whoever is Zero when the note is read."""
+    to = str(to or "").strip()
+    return ZERO if to.rsplit("@", 1)[0].lower() == ZERO else to
+
+
+def _put(d, channel, note_id, owner, sender, text, ts, now):
+    owner = owner_of(owner)
+    k = _key(channel, note_id, owner)
+    if k in d["notes"] or not owner or owner == sender:
+        return None
+    d["notes"][k] = {"channel": channel, "id": str(note_id), "owner": owner, "from": sender or "?",
+                     "text": str(text or "")[:TEXT_CHARS], "ts": float(ts if ts is not None else now),
+                     "state": OPEN, "escalated": []}
+    return k
+
+
+def register(channel, note_id, to, sender, text, ts=None, now=None):
+    """Record a note for owner `to` (idempotent). -> the row key, or None (no owner, or a note to oneself)."""
+    now = time.time() if now is None else now
+    with _Lock(store_path()):
+        d = load()
+        k = _put(d, channel, note_id, to, sender, text, ts, now)
+        if k:
+            save(d)
+    return k
+
+
+def _mark(d, note_id, state, by, now):
+    n = 0
+    for r in d["notes"].values():
+        if r["id"] != str(note_id) or (by and r["owner"] != by and not _same(r["owner"], by)):
+            continue
+        if r["state"] == OPEN or (state == "answered" and r["state"] == "acked"):
+            r.update(state=state, closed_at=now, closed_by=by or "cli")
+            n += 1
+    return n
+
+
+def mark(note_id, state="acked", by=None, now=None):
+    """The note is read: `acked` or `answered`, for owner `by` (every owner when None). -> rows changed."""
+    if state not in STATES:
+        raise ValueError(f"state must be one of {STATES}")
+    now = time.time() if now is None else now
+    with _Lock(store_path()):
+        d = load()
+        n = _mark(d, note_id, state, by, now)
+        if n:
+            save(d)
+    return n
+
+
+def _same(owner, station):
+    """A station `claude:abcd1234@HOST` owns a note to `claude:abcd1234@HOST` or to `claude:abcd1234`."""
+    a, b = str(owner), str(station)
+    return a == b or a == b.rsplit("@", 1)[0] or b == a.rsplit("@", 1)[0]
+
+
+# ---------------------------------------------------------------- taking notes in (incremental: offsets and numbers)
+
+def _sync_net(d, now):
+    from ..zero import net
+    meta = d["meta"]
+    size = net.log_size()
+    off = int(meta.get("net_off", 0))
+    if off > size:                                   # the log was rotated: read it again from the start
+        off = 0
+    for after, e in net.entries(off):
+        off = after
+        kind, eid, frm = e.get("kind"), e.get("id"), e.get("from")
+        ts = float(e.get("ts") or now)
+        if kind == "msg" and e.get("want_ack") and now - ts < WINDOW_S:
+            for s in (e.get("data") or {}).get("expect") or ([e.get("to")] if e.get("to") != "*" else []):
+                _put(d, "net", eid, s, frm, e.get("text", ""), ts, now)
+        if kind == "ack" and e.get("ref"):
+            _mark(d, e["ref"], "acked", frm, now)
+        if kind == "msg" and e.get("ref"):
+            _mark(d, e["ref"], "answered", frm, now)
+    meta["net_off"] = off
+
+
+def cable_owner(item):
+    from . import link_inbox
+    kind, name = link_inbox.address(item)
+    return str(item.get("to")).strip() if kind == "session" else ZERO
+
+
+def _sync_cable(d, now):
+    from . import link_inbox, link_relay
+    meta = d["meta"]
+    last = int(meta.get("cable_n", 0))
+    paths = link_inbox.numbers()
+    for n in sorted(x for x in paths if x > last):
+        try:
+            item = json.loads(paths[n].read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        last = n
+        if item.get("kind") != "message" or link_relay.quiet(item):
+            continue
+        ts = link_inbox.at_epoch(item) or now
+        if now - ts >= WINDOW_S:
+            continue
+        _put(d, "cable", f"#{n}", cable_owner(item), item.get("from_host") or "cable", item.get("text", ""), ts, now)
+    meta["cable_n"] = last
+
+
+def _prune(d, now):
+    d["notes"] = {k: r for k, r in d["notes"].items()
+                  if r["state"] == OPEN or now - float(r.get("closed_at") or now) < KEEP_CLOSED_S}
+
+
+def sync(now=None, net_on=True, cable_on=True):
+    """Take in every new net and cable note, close what was acked or answered. -> open rows after. Never raises for a
+    missing net or link (a computer with no household has no cable notes)."""
+    now = time.time() if now is None else now
+    with _Lock(store_path()):
+        d = load()
+        for on, fn in ((net_on, _sync_net), (cable_on, _sync_cable)):
+            if on:
+                try:
+                    fn(d, now)
+                except Exception as e:  # noqa: BLE001 - one channel broken never hides the other
+                    d["meta"][f"error_{fn.__name__}"] = f"{type(e).__name__}: {e}"[:200]
+        _prune(d, now)
+        d["meta"]["synced_at"] = now
+        save(d)
+    return [r for r in d["notes"].values() if r["state"] == OPEN]
+
+
+def sync_if_due(now=None):
+    now = time.time() if now is None else now
+    if now - float(load()["meta"].get("synced_at") or 0) >= SYNC_EVERY_S:
+        try:
+            sync(now)
+        except Exception:  # noqa: BLE001 - the hook never fails on the ledger
+            pass
+
+
+# ---------------------------------------------------------------- whose notes
+
+def current_zero():
+    try:
+        from ..zero import net
+        return net.zero_of(net.load_net()) or ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def owns(row, station, ids=(), zero=None):
+    """True when `station` (with its other names `ids`: session id, title) must read this row."""
+    o = row["owner"]
+    if o == ZERO:
+        z = current_zero() if zero is None else zero
+        return bool(z) and _same(z, station)
+    if _same(o, station):
+        return True
+    if row["channel"] == "cable" and ids:
+        from . import link_inbox
+        return link_inbox.matches({"to": o}, list(ids) + [station])
+    return False
+
+
+def open_rows(station=None, ids=(), d=None, zero=None):
+    d = load() if d is None else d
+    rows = [r for r in d["notes"].values() if r["state"] == OPEN]
+    if station:
+        z = current_zero() if zero is None else zero
+        rows = [r for r in rows if owns(r, station, ids, z)]
+    return sorted(rows, key=lambda r: r["ts"])
+
+
+def age_min(r, now=None):
+    return int(((time.time() if now is None else now) - r["ts"]) // 60)
+
+
+def row_line(r, now=None):
+    return f"{r['id']:<12} {age_min(r, now):>4} min  to {r['owner']}  from {r['from']}: " \
+           f"{' '.join(r['text'].split())[:120]}"
+
+
+ACK_HOW = "fieldkit peers unread ack ID [ID ...] (read) | fieldkit peers unread answer ID (answered)"
+
+
+def station_lines(station, ids=(), now=None, limit=SHOW):
+    rows = open_rows(station, ids)
+    if not rows:
+        return []
+    lines = [f"UNREAD: {len(rows)} note(s) for you, oldest {age_min(rows[0], now)} min. A note counts as read only "
+             f"when acked or answered; past {zero_after_s() // 60} min Zero is told, past {owner_after_s() // 60} min "
+             f"the owner. {ACK_HOW}"]
+    lines += [f"  {row_line(r, now)}" for r in rows[:limit]]
+    if len(rows) > limit:
+        lines.append(f"  +{len(rows) - limit} more: fieldkit peers unread list --station {station}")
+    return lines
+
+
+# ---------------------------------------------------------------- deadlines
+
+def _send_zero(text):
+    from ..zero import net
+    z = current_zero()
+    if not z:
+        return False
+    net.send(f"{SUPERVISOR}@{net.machine()}", text, to=z, want_ack=False)
+    return True
+
+
+def _owner_inbox(title, why, command):
+    from ..autopilot import inbox
+    inbox.add(title, why, command)
+    return True
+
+
+def escalate(now=None, notify_zero=None, inbox_add=None):
+    """Unread past a deadline -> one note to Zero, then one owner inbox row. -> {"zero": [...], "owner": [...]}.
+    A stage that cannot be delivered is retried next round (the row is not marked)."""
+    now = time.time() if now is None else now
+    notify_zero = notify_zero or _send_zero
+    inbox_add = inbox_add or _owner_inbox
+    za, oa = zero_after_s(), owner_after_s()
+    with _Lock(store_path()):
+        d = load()
+        rows = [r for r in d["notes"].values() if r["state"] == OPEN]
+        to_zero = [r for r in rows if now - r["ts"] >= za and "zero" not in r["escalated"]]
+        to_owner = [r for r in rows if now - r["ts"] >= oa and "owner" not in r["escalated"]]
+    sent = {"zero": [], "owner": []}
+    if to_zero:
+        text = (f"UNREAD {len(to_zero)} note(s) past {za // 60} min, nobody acked or answered: " +
+                "; ".join(f"{r['id']} to {r['owner']} ({age_min(r, now)} min)" for r in to_zero[:10]) +
+                (f"; +{len(to_zero) - 10} more" if len(to_zero) > 10 else "") +
+                ". Wake the owners or take the notes: fieldkit peers unread list")
+        try:
+            if notify_zero(text):
+                sent["zero"] = to_zero
+        except Exception:  # noqa: BLE001 - retried next round
+            pass
+    if to_owner:
+        why = (f"{len(to_owner)} note(s) between the computers or sessions have waited more than {oa // 60} min with "
+               f"no ack and no answer (oldest {age_min(to_owner[0], now)} min, first: {to_owner[0]['id']} to "
+               f"{to_owner[0]['owner']}). Zero was told at {za // 60} min.")
+        try:
+            if inbox_add("Unread notes past their deadline", why, "fieldkit peers unread list"):
+                sent["owner"] = to_owner
+        except Exception:  # noqa: BLE001
+            pass
+    if sent["zero"] or sent["owner"]:
+        with _Lock(store_path()):
+            d = load()
+            for stage, rs in sent.items():
+                keys = {_key(r["channel"], r["id"], r["owner"]) for r in rs}
+                for k in keys & set(d["notes"]):
+                    if stage not in d["notes"][k]["escalated"]:
+                        d["notes"][k]["escalated"].append(stage)
+            save(d)
+    return sent
+
+
+# ---------------------------------------------------------------- gates (hook, sitrep check, archive / stop)
+
+def station_of_session(sid, kind=None):
+    from ..zero import net
+    return net.hook_station(sid, kind=kind)
+
+
+def hook_lines(call):
+    """The room hook's lines: this station's unread notes. Never raises."""
+    try:
+        sid = call.get("session_id")
+        if not sid:
+            return []
+        sync_if_due()
+        from . import link_inbox
+        return station_lines(station_of_session(sid, call.get("_agent_kind")), link_inbox.titles_of(call))
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def sitrep_problems(sid):
+    """`fieldkit sitrep check`: one FAIL line while the session's station has unread notes (DONE protocol)."""
+    if not sid:
+        return []
+    sync_if_due()
+    me = station_of_session(sid)
+    rows = open_rows(me, (sid, sid[:8]))
+    if not rows:
+        return []
+    return [f"FAIL unread: {len(rows)} note(s) for {me} are not acked or answered (oldest {age_min(rows[0])} min: "
+            f"{rows[0]['id']} from {rows[0]['from']}). {ACK_HOW}"]
+
+
+def finish_reason(sid):
+    """The shared finish gate's shape (fieldkit/lifecycle/finishgate.py): None, or one sentence why this session may
+    not finish (archive, stop, sitrep check) while its station has unread notes."""
+    bad = sitrep_problems(sid)
+    return bad[0][len("FAIL "):] if bad else None
+
+
+GATED = ("archive_session", "stop_session")
+
+
+def archive_refusal(call, records=None):
+    """PreToolUse on archive_session / stop_session: -> the refusal while the target session has unread notes, else
+    None. Fails CLOSED: an unreadable ledger is not proof that nothing waits."""
+    name = str(call.get("tool_name") or "")
+    if not name.endswith(GATED):
+        return None
+    try:
+        target = str((call.get("tool_input") or {}).get("session_id") or "self")
+        sid = call.get("session_id")
+        if target != "self":
+            from ..lifecycle import nested
+            recs = nested.load_records() if records is None else records
+            sid = (recs.get(target) or {}).get("cliSessionId") or target
+        if not sid:
+            return None
+        me = station_of_session(sid)
+        rows = open_rows(me, (sid, sid[:8]))
+    except Exception as e:  # noqa: BLE001
+        return (f"REFUSED (UNREAD): the unread-note ledger could not be read ({type(e).__name__}); "
+                "run `fieldkit peers unread check` first. The owner can still use the app's button.")
+    if not rows:
+        return None
+    what = "ARCHIVE" if name.endswith("archive_session") else "STOP"
+    return (f"{what} REFUSED (UNREAD): {len(rows)} note(s) for {me} are not acked or answered: " +
+            "; ".join(f"{r['id']} from {r['from']}" for r in rows[:5]) + f". Read and answer them first: {ACK_HOW}")
+
+
+# ---------------------------------------------------------------- CLI
+
+def main(argv=None, out=print):
+    ap = argparse.ArgumentParser(prog="fieldkit peers unread", description=__doc__.split("\n")[0])
+    ap.add_argument("action", nargs="?", default="list", choices=["list", "check", "ack", "answer", "sync", "escalate"])
+    ap.add_argument("ids", nargs="*", help="ack, answer: note ids (M-xxxx, #1234)")
+    ap.add_argument("--station", help="list, check: only the notes this station owns")
+    ap.add_argument("--as", dest="as_name", help="ack, answer: the owner whose copy is read (default: every owner)")
+    ap.add_argument("--all", action="store_true", help="list: closed rows too")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    if a.action in ("ack", "answer"):
+        if not a.ids:
+            ap.error(f"{a.action} needs at least one note id")
+        n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
+        out(json.dumps({"changed": n}) if a.json else f"{n} row(s) marked {'acked' if a.action == 'ack' else 'answered'}")
+        if not a.json:
+            out("NEXT: fieldkit peers unread check")
+        return 0 if n else 1
+    if a.action == "escalate":
+        sync()
+        s = escalate()
+        res = {k: [r["id"] for r in v] for k, v in s.items()}
+        out(json.dumps(res) if a.json else f"told Zero about {len(res['zero'])}, the owner about {len(res['owner'])}")
+        return 3 if res["zero"] or res["owner"] else 0
+    rows_open = sync()
+    if a.action == "sync":
+        out(json.dumps({"open": len(rows_open)}) if a.json else f"{len(rows_open)} note(s) unread")
+        return 0
+    d = load()
+    rows = open_rows(a.station, d=d) if not a.all else sorted(d["notes"].values(), key=lambda r: r["ts"])
+    if a.json:
+        out(json.dumps(rows, ensure_ascii=False))
+    else:
+        for r in rows:
+            out(("" if r["state"] == OPEN else f"[{r['state']}] ") + row_line(r))
+        late = [r for r in rows if r["state"] == OPEN and time.time() - r["ts"] >= zero_after_s()]
+        out(f"UNREAD {len([r for r in rows if r['state'] == OPEN])} open, {len(late)} past the Zero deadline"
+            if rows else "UNREAD 0: every note was acked or answered")
+        if rows:
+            out(f"NEXT: {ACK_HOW}")
+    if a.action == "check":
+        return 3 if any(r["state"] == OPEN for r in rows) else 0
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
