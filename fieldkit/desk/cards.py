@@ -315,10 +315,11 @@ def trust(card, results=None):
     if why:
         return "gathered", why
     r = results.get(card["id"])
-    if not card.get("tests"):
+    smoke = bool(r) and r.get("kind") == "smoke"      # G9.4 (fieldkit/desk/smoke.py): proves less than a declared test
+    if not card.get("tests") and not smoke:
         return "carded", ["no test declared"]
     if not r or not r.get("ok"):
-        return "carded", ["tests not passed yet" if not r else "tests failed"]
+        return "carded", ["tests not passed yet" if not r else "smoke check failed" if smoke else "tests failed"]
     if r.get("sha256") and card.get("path") and file_sha(card["path"]) != r["sha256"]:
         return "carded", ["file changed since its tests passed"]
     blockers = []
@@ -334,6 +335,8 @@ def trust(card, results=None):
         missing = [m for m in ("preview", "undo", "verify") if not has[m]]
         if missing:
             blockers.append("changes things but has no " + "/".join(missing))
+    if smoke:
+        blockers.append("only smoke-checked")
     return ("tested", blockers) if blockers else ("verified", [])
 
 

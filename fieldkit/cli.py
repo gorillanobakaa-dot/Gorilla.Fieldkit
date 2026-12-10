@@ -1161,6 +1161,11 @@ def cmd_cards(a):
             + "".join(f"\n  skipped {n}: {why}" for why, n in d["skipped"].items())
             + ("" if d["written"] else "\nNEXT: fieldkit cards adopt " + (a.id or "") + " --write")))
         return 0
+    if a.action == "smoke":                           # G9.4: one check per card that cannot change anything
+        from .desk import smoke
+        rep = smoke.run(a.id, scope=a.scope, local=a.local)
+        _emit(rep, a.json, lambda d: print(chr(10).join(smoke.lines(d))))
+        return 3 if rep["counts"][smoke.FAIL] else 0
     all_c = cards.all_cards()
     results = cards.test_results()
     if a.action == "export":
@@ -2351,12 +2356,14 @@ def build_parser():
     sub.add_parser("mcp", help="serve the agent interface over MCP (stdio)").set_defaults(fn=cmd_mcp, json=False)
 
     cd = sub.add_parser("cards", parents=[common])
-    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt"],
+    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke"],
                     help="check: every reviewed card against its command; draft FILE.py: a card to review; "
                          "export [FILE]: the catalogue Gorilla OpenCode embeds (carded or better); "
                          "adopt [FOLDER]: card the toolbox scripts that have none, into local/tools.yaml (--write)")
     cd.add_argument("--write", action="store_true", help="adopt: write the cards (without it: only count)")
     cd.add_argument("id", nargs="?")
+    cd.add_argument("--scope", choices=["all", "public", "private"], default="all", help="smoke: which cards")
+    cd.add_argument("--local", help="smoke: the private card file (default: local/tools.yaml of this checkout)")
     cd.add_argument("--level", choices=["gathered", "carded", "tested", "verified"])
     cd.set_defaults(fn=cmd_cards)
 
