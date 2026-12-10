@@ -151,8 +151,12 @@ def changed_names(repo, base, cap):
             if rc == 0:
                 before = {str(c["id"]): c for c in (yaml.load(old, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
                                                    or {}).get("tools", []) if isinstance(c, dict) and c.get("id")}
+            derived = set(ch.get("derived") or [])      # written from data by a tool (surfaces.yaml says which)
+
+            def _own(c):
+                return {k: v for k, v in c.items() if k not in derived} if isinstance(c, dict) else c
             for cid, card in load_cards(repo, f).items():
-                if before.get(cid) != card:
+                if _own(before.get(cid)) != _own(card):
                     names.add(cid)
         elif k == "packages_added":
             rc, out = repo.git("diff", "--name-status", base, "--", f)

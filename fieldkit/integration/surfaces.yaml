@@ -63,7 +63,10 @@ fieldkit:
     tool:
       discover:
         - {type: cards, file: fieldkit/desk/tools.yaml}
-      changed: [{file: fieldkit/desk/tools.yaml, kind: cards_changed}]
+      # derived: fields a tool writes from data, not a capability. `harness` is written from fieldkit/desk/domains.yaml
+      # (python -m fieldkit.desk.harnesses --write, G9.2) and has its own CI gate (tests/test_desk_harnesses.py); a card
+      # whose ONLY change is such a field is not a new or changed tool. Any other field still counts.
+      changed: [{file: fieldkit/desk/tools.yaml, kind: cards_changed, derived: [harness]}]
       surfaces:
         - {id: 1-card-path, type: card_path, what: "the card's path does not exist (package or module missing)"}
         - {id: 2-find, type: card_field, field: title, what: "card has no title, so `tools find` cannot match it"}

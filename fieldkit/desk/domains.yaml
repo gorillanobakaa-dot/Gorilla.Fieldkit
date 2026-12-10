@@ -1,7 +1,10 @@
 # The harness of every tool by the job it does (owner, 2026-12-09): tools that do similar work are put together, and
 # merged where they can be. `cards.domain(card)` takes the first domain whose rule matches the card: `ids` are prefixes of
-# the card's id, `harness` its code harness, `paths` parts of its path (folders of the toolbox or of fieldkit/).
-# A card no rule matches is "other": `fieldkit readiness` counts them, and the count may only go down.
+# the card's id, `harness` its code harness (or the domain's own name), `paths` parts of its path (folders of the
+# toolbox or of fieldkit/). A card no rule matches is "other": `fieldkit readiness` counts them, and the count may only go down.
+# This is the ONE data file for every card's `harness` (G9.2): `python -m fieldkit.desk.harnesses --write` writes it
+# into tools.yaml and local/tools.yaml, `fieldkit find --harness [NAME]` (fk harness) lists the cards by it, and
+# tests/test_desk_harnesses.py fails in CI when a public card's harness is not its domain.
 domains:
   github:
     title: GitHub (push, pull requests, CI, releases, branches)
