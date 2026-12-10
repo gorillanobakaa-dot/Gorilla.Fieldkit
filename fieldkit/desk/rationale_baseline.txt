@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 437
+# cap: 422
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -228,12 +228,6 @@ hdmi-tv-wifi-report 4338dd042466
 heal-round 3a97c69d889c
 i18n a044ed1c9865
 ideas 04796305503c
-image-accept fb3446eb81d3
-image-compare 036bfd18804c
-image-doctor 2c73587ae112
-image-ocr bab9c6b39595
-image-privacy a9b474240bd3
-image-squash 366272068bf1
 install-preflight 593ab7c32f27
 install-ps1 4f1cd95b2fe2
 install-sh 2655ad0a9942
@@ -273,8 +267,6 @@ metrics 696f55f8ca84
 model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
 mutate 49ca77b0bbce
-net-antenna 2112dba1d4ed
-net-route 98308f02b81d
 next-step 54f8683f430e
 night-pack 3f7e6e1bc452
 office c11d4a6cc91c
@@ -369,10 +361,6 @@ ship-batch-select daf0a5708e0f
 ship-batch-status 2f4df0d0d9ab
 ship-push-tag 19c6ec9c640a
 ship-tags ba79cc1f144b
-shot 26f8273558b0
-shot-look befdcd862392
-shot-speedtest 3b1ef549d70f
-shot-verdict 03289a12ad4b
 size-dupfuncs b0d9a4648883
 snapshot-diff 36401d7e24eb
 speaker-loudness-fix e66bc1676459
@@ -397,8 +385,6 @@ trashmenu f6ef24a32661
 update-check 08f19baf9701
 version-sync 3b83a46c5320
 videokit 12060380bb27
-voice 07fcdf8b29ba
-voice-clean eb3aa574f57e
 voice-doctor 47449d6edcad
 voice-install f150dc29c4ef
 voice-say fa7410db7b37
@@ -409,7 +395,6 @@ web-download 875b2e35f288
 web-fetch 8fd2ae1d65dd
 web-more f767405fd653
 web-search ba267a4745d7
-wifi-upgrade ad090c524062
 win-kb-find 85d4ce56d4b8
 win-kb-fix 9698f0219cb9
 win-kb-get a86a4b0c75da
