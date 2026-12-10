@@ -86,4 +86,5 @@ commands:
   recyclebin: {route: none, why: "the Windows Recycle Bin viewer reads this PC's $Recycle.Bin folders; Linux has its own trash and no viewer is written here"}
   win11: {route: none, why: "the Windows 11 framework changes Windows itself (registry, services, apps)"}
   wintweak: {route: none, why: "changes the Windows registry, services and apps; list, show and preview work everywhere"}
+  kerneltweak: {route: none, why: "edits a kernel source tree given as a folder; the same on Windows and Linux"}
   recyclebin: {route: none, why: "the Recycle Bin viewer reads the Windows Recycle Bin ($Recycle.Bin and the shell folder)"}

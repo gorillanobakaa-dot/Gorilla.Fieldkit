@@ -1027,6 +1027,7 @@ aliases:
   win11-modules: {does: 'run modules in win11: the ten modules', run: win11 modules}
   win11-oem: {does: 'run oem in win11: the maker, and its hardware-button services', run: win11 oem}
   win11-run: {does: run win11 now, run: win11 run}
+  kerneltweak: {does: the kernel value scripts as one tool, run: kerneltweak}
   wintweak: {does: every Windows tweak as one tool, run: wintweak}
   wlan: {does: human alias for `fieldkit network`, run: wlan}
   wlan-adapters: {does: run adapters in wlan, run: wlan adapters}
