@@ -2,6 +2,8 @@
 import os
 import shutil
 import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -27,10 +29,15 @@ def test_an_explicit_true_is_reported_not_overwritten():
 
 
 def test_importing_fieldkit_sets_it_for_child_git_processes():
-    import fieldkit  # noqa: F401  (the import is what installs it)
-    if os.environ.get("FIELDKIT_GIT_FSMONITOR") == "1":
-        pytest.skip("owner kept the daemon")
+    """In a fresh Python: conftest.py clears GIT_CONFIG_* for the test process itself, so check the import there."""
     if not shutil.which("git"):
         pytest.skip("no git")
-    out = subprocess.run(["git", "config", "--get", "core.fsmonitor"], capture_output=True, text=True)
-    assert out.stdout.strip() == "false"
+    root = Path(__file__).resolve().parents[1]
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith("GIT_CONFIG_KEY_") and not k.startswith("GIT_CONFIG_VALUE_")
+           and k not in ("GIT_CONFIG_COUNT", "FIELDKIT_GIT_FSMONITOR")}
+    env["PYTHONPATH"] = str(root)
+    code = ("import fieldkit, subprocess; print(subprocess.run(['git', 'config', '--get', 'core.fsmonitor'], "
+            "capture_output=True, text=True).stdout.strip())")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=root, timeout=120)
+    assert out.stdout.strip() == "false", out.stderr
