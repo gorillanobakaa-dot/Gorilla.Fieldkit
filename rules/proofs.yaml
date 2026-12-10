@@ -639,6 +639,19 @@ ROTATE:
     why: handover writing is tested (test_handover_writes_note_and_plan_section); that an agent actually ends its session
       is not enforced
 ZERO COMMANDS:
+  proofs:
+  - demand: 'Zero never rotates: the seat holder is told COMPACT, every other session keeps ROTATE'
+    test: tests/test_zero_anchor.py::test_only_the_seat_holder_compacts_everyone_else_rotates
+    mutate:
+    - fieldkit/tokens/rotate.py
+    - '    if level != "OK" and rotate_stop.permanent_zero('
+    - '    if False and rotate_stop.permanent_zero('
+  - demand: '`fieldkit zero anchor` finds a recorded job that the sitrep leaves out'
+    test: tests/test_zero_anchor.py::test_check_finds_the_job_the_sitrep_leaves_out
+    mutate:
+    - fieldkit/zero/anchor.py
+    - '        if not any(named(m) for m in marks):'
+    - '        if False:'
   gaps:
   - demand: Zero checks every side session's work against its diff and PR and finishes it
     why: 'buildable: rollcall shows each station''s branch and PR state and flags a session that handed over with an open, unmerged PR'
