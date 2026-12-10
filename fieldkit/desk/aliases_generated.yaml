@@ -234,6 +234,7 @@ aliases:
   cards-list: {does: list the cards entries, run: cards list}
   cards-rationale: {does: run rationale in cards, run: cards rationale}
   cards-show: {does: show one cards entry or the current state, run: cards show}
+  cards-smoke: {does: run smoke in cards, run: cards smoke}
   ci-cmd: {does: CI speed, run: ci}
   ci-durations: {does: 'run durations in ci: per-test seconds, merged into F', run: ci durations}
   ci-plan: {does: 'show what ci would do, without doing it', run: ci plan}
