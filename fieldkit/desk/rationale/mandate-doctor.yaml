@@ -1,0 +1,8 @@
+problem: Standing permission for unattended pushes can lapse or be broken without anyone noticing.
+without_it: A night run stops because the permission expired the day before.
+analogy: Checking the date and seal on a standing order before relying on it.
+it_term: delegated authorization health check
+protects_against: Unattended work stalling on an expired permission.
+how_it_works: It says whether the owner's permission is in force here and how many days are left. It also checks the parts
+  it depends on.
+limits: It reports only and cannot renew the permission.

@@ -1,0 +1,7 @@
+problem: Findings written as free text cannot be checked systematically.
+without_it: Weak and strong claims get mixed and treated equally.
+analogy: Filing each witness statement on its own card with a reliability grade.
+it_term: structured findings ingestion
+protects_against: Unorganized and ungraded research notes.
+how_it_works: It turns a findings file into one record per line of inquiry and per claim. Each carries its level of support.
+limits: The grades are only as honest as the input.

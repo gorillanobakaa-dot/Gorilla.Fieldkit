@@ -1,0 +1,7 @@
+problem: A list of research sources decays into errors if nobody checks its form.
+without_it: A source with a wrong address or grade is trusted.
+analogy: Proofreading the address book before posting anything.
+it_term: source registry schema validation
+protects_against: Malformed entries in the source list.
+how_it_works: It checks the registry's fields, access types, grades and addresses. Problems are named.
+limits: It checks form, not whether a source is trustworthy.

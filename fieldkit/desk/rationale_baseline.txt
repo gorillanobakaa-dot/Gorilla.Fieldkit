@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 130
+# cap: 114
 bh-briefs 651920797e50
 bh-decide c4a5841ba6a5
 bh-leakgate bf26334c2bd9
@@ -38,15 +38,6 @@ dual-track-release-prep 1c2b4f5b2266
 dual-track-release-render ef6970892ed2
 dual-track-session-prep c65a9f1aea96
 dual-track-session-render 22e524bc6288
-evidence-check d4fd9063297b
-evidence-fetch ef4d32634686
-evidence-import 8cd285ca7dae
-evidence-render 90be8a455322
-evidence-search 5df909033968
-evidence-show ff7f7dd549c3
-evidence-sources-check 25ab1b62ab9c
-evidence-sources-find 2276017ef8bd
-evidence-sources-probe 5f32942519d8
 explain 824662e46c09
 ff-ftl-repair fe597ca0f5a4
 ff-lesson-preflight 0110d8456fd7
@@ -78,12 +69,6 @@ integration 60e0cd06b0e8
 inventory 5fc709b2bbf1
 leakgate-runs 14240b040ea1
 linkcheck 830bebfa2c48
-mandate-doctor f4c4b67c40e5
-mandate-gate c8814b98efb8
-mandate-install-hooks 8332a8807fa5
-mandate-prereqs 863f2de19769
-mandate-receive 1f3d8cdc2357
-mandate-renew aca52c2f4fce
 mcp-eval 05999c4f3b50
 mcp-probe 59d02c2d831d
 mcp-remote 6ef5b5c4fd34
@@ -107,7 +92,6 @@ searchfox-map c9616e6d67f2
 searchfox-svg-keeplist eeb50ef42bab
 searchfox-symbol e5e7c1467d49
 sensors-gorilla a3a60d67cbc1
-sessions-tag 80e47bc412ab
 ship-batch-build 9873a4b81781
 ship-batch-collect 4572a44c5aa0
 ship-batch-run fe50954191f8
