@@ -18,7 +18,9 @@ ALLOWED = {
     ("tests.yml", "shard-windows-latest"): "same as the Linux shard",
     ("e2e-l15.yml", "snapshot"): "the one read of the open PRs for the ship-batch jobs",
 }
-OWN_WORKFLOWS = ("leakgate-linux.yml", "release.yml")       # own workflow, one run a day, not part of the PR run
+# own workflow, one run a day, not part of the PR run; the two data packs (G9.7 win-kb, G9.13 lex) are started by hand
+# and hold the token only for `gh release create` when a person sets publish=true
+OWN_WORKFLOWS = ("leakgate-linux.yml", "release.yml", "lex-pack.yml", "win-kb-pack.yml")
 SNAPSHOT_USERS = [f"e2e-ship-batch-{k}-{o}" for k in ("collect", "select") for o in ("linux", "windows")]
 SNAPSHOT_JOB = "snapshot"
 
