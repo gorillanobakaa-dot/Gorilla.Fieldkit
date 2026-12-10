@@ -1,0 +1,7 @@
+problem: Problems during a model run are noticed only after hours of wasted work.
+without_it: The model loops on one error all night with nobody aware.
+analogy: A live monitor at the nurse's station instead of a report next week.
+it_term: live incident recorder
+protects_against: Late discovery of runaway sessions.
+how_it_works: It shows incidents from the session and journal as they happen. It runs until you stop it.
+limits: It reports and does not intervene.

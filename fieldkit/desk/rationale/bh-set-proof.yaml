@@ -1,0 +1,7 @@
+problem: A patch collection for several systems may apply on one and fail on another.
+without_it: The Linux build breaks because a needed patch was selected only for Windows.
+analogy: Test fitting each country's version of a kit from the same parts shelf.
+it_term: per-platform patch applicability proof
+protects_against: Patches that fail on only one platform.
+how_it_works: It applies each platform's selection to untouched original source. Needed but excluded patches are named.
+limits: Applying cleanly does not mean it compiles.
