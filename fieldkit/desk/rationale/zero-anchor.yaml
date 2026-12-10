@@ -1,0 +1,16 @@
+problem: The one session that coordinates all the others has a limited memory, and a long conversation pushes the oldest
+  orders and the plan out of it.
+without_it: The coordinator is told to hand over every few hours, or its memory is summarized and a job quietly drops
+  out. Nobody notices until a branch is still unmerged days later.
+analogy: A command post does not change its commander every shift. The commander stays, and the orders, the map and the
+  order of succession stay on the table, so a tired memory is refreshed from them.
+it_term: long-lived leader with checkpointed state (context compaction with re-injection)
+protects_against: A changing chain of command, and plans, open jobs, standing orders or owed decisions lost when the
+  conversation is shortened.
+how_it_works: The session holding the Zero seat is told to compact instead of rotating. The facts it must keep are
+  written to one file and put back into its context before and after every compaction, and a check names any open job
+  its status report leaves out.
+limits: It keeps only what was recorded in it. Compacting does not lower the money already spent, Gorilla OpenCode has
+  no hook that can add text (Zero reads the anchor itself), and a computer needs its hooks wired once.
+owner_words:
+- 0 should have a permanence ... Rotating a 0 ... it's not a very good idea, at least from a military point of view

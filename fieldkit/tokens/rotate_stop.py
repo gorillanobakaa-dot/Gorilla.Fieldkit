@@ -7,6 +7,7 @@ hook writes (fieldkit/tokens/rotate.py: hook_line); nothing is measured here.
 import json
 import os
 import re
+import socket
 from pathlib import Path
 from ..core.settings import state_root as _state_root
 
@@ -18,14 +19,23 @@ HANDOVER_CMD = re.compile(r"\bfieldkit\s+(rotate|ship|task|privacy|testcost|zero
 HANDOVER_FILES = ("PLAN.md", "HANDOFF.md")
 
 
-def zero_session(stem):
-    """True when this transcript stem is the session that is Zero now (NET.yaml zero.session). Owner 2026-11-10: "Zero
-    never rotates" - the exemption follows the seat, not one transcript id. Read with a regex: the hook loads no YAML
-    parser (100 ms budget). FIELDKIT_COORDINATION_DIR overrides the folder. Never raises."""
+def zero_session(stem, host=None):
+    """True when this session id holds the Zero seat now (NET.yaml `zero`). Owner 2026-11-10: "Zero never rotates" -
+    the exemption follows the seat, not one transcript id. The seat is named by its station
+    (`agent:FIRST8@computer`); `session` is there only when Zero took the seat from its own shell on this computer, so
+    a seat mirrored over the cable or handed over by name has no `session` and was not recognized (2026-12-10: Zero
+    was told to hand over). Read with regexes: the hook loads no YAML parser (100 ms budget).
+    FIELDKIT_COORDINATION_DIR overrides the folder. Never raises."""
     try:
         d = os.environ.get("FIELDKIT_COORDINATION_DIR") or (_state_root(Path(__file__).resolve().parents[2]) / "state" / "coordination")
-        m = re.search(r"(?ms)^zero:\s*\n(?:[ \t]+.*\n)*?[ \t]+session:\s*['\"]?([0-9a-fA-F-]+)", (Path(d) / "NET.yaml").read_text(encoding="utf-8"))
-        return bool(stem) and m is not None and m.group(1) == stem
+        block = re.search(r"(?m)^zero:[ \t]*\n((?:[ \t]+.*\n?)+)", (Path(d) / "NET.yaml").read_text(encoding="utf-8"))
+        if not stem or block is None:
+            return False
+        seat = dict(re.findall(r"(?m)^[ \t]+(session|station):[ \t]*['\"]?([^'\"\s]+)", block.group(1)))
+        if seat.get("session") == stem:
+            return True
+        who, _, computer = seat.get("station", "").partition(":")[2].rpartition("@")
+        return len(who) == 8 and who == stem[:8] and computer == (host or socket.gethostname())
     except Exception:  # noqa: BLE001 - no net, unreadable file: not Zero
         return False
 
@@ -60,7 +70,7 @@ def read_mark(mark):
             if wait is None:
                 raise
             time.sleep(wait)
-    if not isinstance(d, dict) or d.get("level") not in ("OK", "WARN", "ROTATE"):
+    if not isinstance(d, dict) or d.get("level") not in ("OK", "WARN", "ROTATE", "COMPACT"):
         raise ValueError(f"not a rotate mark: {mark}")
     return d
 
