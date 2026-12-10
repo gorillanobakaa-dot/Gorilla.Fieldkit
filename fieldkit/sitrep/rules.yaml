@@ -77,3 +77,15 @@ banned:
   # Em-dash: house rule. Italics and underline: "avoid using, or at least overusing, italics and underlines"
   # (Ako / BDA guide); bold is the one emphasis allowed, and only on the first words of an item.
   markup: ["—", "<u>"]
+# G11.33 (owner, 2026-12-10): a report never hands the owner a command to run unless an open owner item in the inbox
+# carries it. A step only the owner may do goes to `fieldkit inbox add TITLE WHY COMMAND --kind hardline` plus a note
+# to Zero, and the report cites it as "inbox [N]"; Zero brings it to the owner at review. A command shown only in chat
+# dies unseen on some machine and stalls the long run (on a real network: thousands of devices, many time zones).
+owner_steps:
+  # an ask hands over a command when it carries a code span, names a program with arguments, or says one of these
+  command_words: [command, commands, terminal, powershell, comanda, comandă, comenzile, comando, comandos,
+                  commande, befehl]
+  # (git, gh, bash and cd are left out: "the git history" is not a command; a real one comes in a code span or block)
+  programs: [fieldkit, fk, python, python3, py, mach, pwsh, powershell]
+  # a fenced block with one of these tags (or none) anywhere in the report is a command for the reader to run
+  fence_tags: [powershell, ps1, pwsh, ps, bash, sh, shell, cmd, console, bat]

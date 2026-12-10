@@ -9,8 +9,9 @@ and for people without an IT background, from the terminal too; (3) as easy for 
 for people; (4) every agent and provider, never one vendor only; (5) every command has a short alias a person can remember (`fk review`); long paths are for models only.
 
 WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
-yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only decision:
-`fieldkit inbox add TITLE WHY [COMMAND]`, then continue the rest.
+yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only step:
+`fieldkit inbox add TITLE WHY COMMAND --kind hardline` and tell Zero in the same turn, then continue the rest;
+never leave it in chat alone (Zero brings it to the owner at review).
 
 HARD LINES (enforced by hooks):
 - Push only via `fieldkit ship push [--tag vX]` (`fieldkit ship gh-release` for releases); main moves only by PR
@@ -66,7 +67,8 @@ THREAT MODEL. Vendor and compellable channels are the adversary: fail closed; st
 dependencies/services.
 
 THE OWNER. Result and evidence first; repository artefacts use US English; commands for the owner use one
-copyable block with full paths; a command shown to the owner is checked against the command tree first.
+copyable block with full paths; a command shown to the owner is checked against the command tree first and
+reaches the owner through the inbox and Zero, never chat alone.
 
 DEVICES. Prefer a direct peer link (`fieldkit peers link`) over SSH; offload heavy jobs when local slots are busy.
 
