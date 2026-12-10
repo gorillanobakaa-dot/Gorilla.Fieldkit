@@ -236,6 +236,17 @@ pages:
       next: fieldkit emerge run fieldkit-find
     see:
     - fk find
+  harness:
+    examples:
+    - args:
+      - harness
+      - --show
+      out: 'harness = the tools by the job they do (windows, firefox, github, ...); a name lists its tools (full command: fieldkit find --harness)'
+    errors:
+    - when: it says 0 card(s) in NAME
+      next: fk harness, then pick a name from that list
+    see:
+    - fk ask
   model-test:
     examples:
     - args:
