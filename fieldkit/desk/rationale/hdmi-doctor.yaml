@@ -1,0 +1,7 @@
+problem: The display tools need certain parts installed and fail obscurely without them.
+without_it: The fix command errors out just when the TV is needed.
+analogy: Checking the toolkit has all its pieces before leaving for the job.
+it_term: prerequisite check
+protects_against: Failures caused by components that are missing.
+how_it_works: It checks for Python, packages and the helper task. It installs nothing.
+limits: It reports what is missing, and installing is up to you.

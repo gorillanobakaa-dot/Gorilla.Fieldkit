@@ -1,0 +1,7 @@
+problem: Each type of academic document expects certain sections, and students miss some.
+without_it: A report is marked down for having no discussion section.
+analogy: Checking a flat-pack box against its parts list before assembly.
+it_term: required section check
+protects_against: Leaving out a section that is required.
+how_it_works: It compares the headings with what the document type asks for. It recognizes headings in six languages.
+limits: It checks that a section exists, not what it says.

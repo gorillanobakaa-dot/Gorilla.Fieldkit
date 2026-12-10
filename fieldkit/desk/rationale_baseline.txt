@@ -1,15 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 210
-academic-search 1829bfc14779
-academic-setup b39624f8a3e7
-academic-shortcut d2c03ea54127
-academic-structure 11ad3a46feaf
-academic-style 606f77d8e496
-academic-template b214f1c1d006
-academic-types c5715c886391
-academic-words 7de64aca8262
+# cap: 194
 agent-sessions d63e9edc5496
 app 70125cc65622
 bh-briefs 651920797e50
@@ -78,8 +70,6 @@ handover 5cad247445a0
 harness-firefox ea8ba4466f55
 harness-kernel a10c3fb6b98b
 harness-opencode 8458c49025ec
-hdmi-diag 306734fe4e70
-hdmi-doctor 3df34ef04bdd
 hdmi-fix c8f8ae7cbdcb
 hdmi-profile-list fd970bed1022
 hdmi-status fc4152f52f72
@@ -94,12 +84,6 @@ install-sh 2655ad0a9942
 install-verify e4f22a71d348
 integration 60e0cd06b0e8
 inventory 5fc709b2bbf1
-laptop-alerts-say 2cf7773b431e
-laptop-cpu 62e1adb332bd
-laptop-rules 76d73fab2657
-laptop-sound 6669d5418f1a
-laptop-video 775005b6cf71
-laptop-volume c7b67ce19162
 leakgate-runs 14240b040ea1
 lex-find 8f3a937c6ea5
 lex-get 7ea2a617d2c6
