@@ -583,6 +583,7 @@ tool:wintrace|Looks for signs that someone broke into this computer.|Caută semn
 tool:worktree-classify-recycle|Sorts old project copies and recycles finished ones.|Sortează copiile vechi de proiect și le reciclează pe cele gata.
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
 tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
+tool:zero-anchor|Keeps the coordinator's orders when memory fills.|Păstrează ordinele coordonatorului în memorie.
 tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
 command:agent-sessions agents|Shows where each AI coding program keeps its conversations.|Arată unde ține fiecare program AI de cod conversațiile.
 command:agent-sessions export|Saves one past conversation of any AI coding program as a text file.|Salvează o conversație veche a oricărui program AI de cod într-un fișier text.
@@ -1523,5 +1524,4 @@ command:recyclebin restore|Restore only the chosen Recycle Bin items.|Restaureaz
 command:recyclebin gui|Open the Recycle Bin viewer window.|Deschide fereastra de vizualizare a Coșului.
 command:recyclebin install-explorer|Add View with Fieldkit to the Recycle Bin right-click menu.|Adaugă View with Fieldkit în meniul clic dreapta al Coșului.
 command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle Bin right-click menu.|Scoate View with Fieldkit din meniul clic dreapta al Coșului.
-command:cards rationale|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.
 tool:rationale-check|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.
