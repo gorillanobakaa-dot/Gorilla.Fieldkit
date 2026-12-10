@@ -241,11 +241,12 @@ core:
   subject: the owner
   kind: fact
   audience: all
-  enforced_by: []
-  owner: 2026-10-20; ADHD style 2026-11-02
+  enforced_by:
+  - fieldkit/autopilot/ownercmd.py (Stop hook over PowerShell blocks; each command named there is parsed against fieldkit/core/cmdtree.json and cmdargs.yaml)
+  owner: 2026-10-20; ADHD style 2026-11-02; command tree check 2026-12-10 (G10.5)
   text: |-
     THE OWNER. Result and evidence first; repository artefacts use US English; commands for the owner use one
-    copyable block with full paths.
+    copyable block with full paths; a command shown to the owner is checked against the command tree first.
 - id: DEVICES
   subject: devices
   kind: fact
