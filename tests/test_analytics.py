@@ -135,11 +135,18 @@ def test_another_process_reading_the_shared_limit_stops_too(tmp_path):
         client(tmp_path, [], []).get("a")
 
 
-def test_budget_stops_the_run(tmp_path):
-    c = client(tmp_path, [(200, b"{}", {})], [], budget=1)
+def test_budget_stops_the_round_until_the_reset(tmp_path):
+    c = client(tmp_path, [(200, b"{}", {"X-RateLimit-Remaining": "4000", "X-RateLimit-Reset": "9999999999"})], [],
+               budget=1)
     c.get("a")
-    with pytest.raises(Paused):
+    with pytest.raises(Paused) as e:
         c.get("b")
+    assert e.value.reset == 9999999999          # --wait resumes in the next hour, not at once
+
+
+def test_default_round_takes_a_fifth_of_the_hour():
+    from fieldkit.analytics import ghclient
+    assert ghclient.BUDGET <= 1000 and ghclient.RESERVE >= 2500
 
 
 def test_retry_after_is_honoured(tmp_path):
