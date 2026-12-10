@@ -91,6 +91,7 @@
     fieldkit release table|verify                the page's file table measured from SHA256SUMS; a published tag checked
     fieldkit lmstudio-log [--day D]              a local model's speed per request (LM Studio log); Vulkan device lost
     fieldkit testcost plan|run --fast|report     the cheapest test set that is enough; a passed tree is never re-tested
+    fieldkit dispatch tick|status|plan / enqueue PR   the one merge dispatcher: queue, stacked batches, bisect
     fieldkit analytics run|status|handoff        GitHub failures of every repo mined into clusters, new ones to a model
     fieldkit fit [setup NAME|list]               what kind of developer machine this is; the cards that apply (fk fit)
     fieldkit rules check|install                 the one core in every agent's rules file; size limit; no repeats
@@ -2124,6 +2125,13 @@ def build_parser():
                         help="CI speed: per-test durations kept as an artifact, and what the shard split uses "
                              "(fieldkit ci durations|plan|quarantine)")
     ci.add_argument("args", nargs=argparse.REMAINDER)
+    dp = sub.add_parser("dispatch", add_help=False,
+                        help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "
+                             "other, the highest green merges, red is bisected (fieldkit dispatch tick|status|enqueue)")
+    dp.add_argument("args", nargs=argparse.REMAINDER)
+    eq = sub.add_parser("enqueue", add_help=False,
+                        help="queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)")
+    eq.add_argument("args", nargs=argparse.REMAINDER)
     an = sub.add_parser("analytics", add_help=False,
                         help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "
                              "into clusters on all cores; only new clusters go to a model (fieldkit analytics run)")
@@ -3688,6 +3696,12 @@ def main(argv=None):
     if args[:1] == ["ciaudit"]:                       # what CI really ran (2026-11-02: 17 of 38 runs, whole suite)
         from .method import ciaudit
         return ciaudit.main(args[1:])
+    if args[:1] == ["dispatch"]:                      # G11.31 the one merge dispatcher (only it merges PRs)
+        from .method import dispatch
+        return dispatch.main(args[1:])
+    if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
+        from .method import dispatch
+        return dispatch.enqueue_main(args[1:])
     if args[:1] == ["fit"]:                           # G11.36 the experience layer: patterns -> cards
         from .experience import cli as fit_cli
         return fit_cli.main(args[1:])

@@ -517,3 +517,17 @@ def test_keeper_tick_alone_turns_three_waiting_prs_into_one_batch(world, monkeyp
     assert any(a["rule"] == "batch_join" and a["ok"] for a in r["actions"]), r["actions"]
     assert len(started) == 1 and started[0]["state"] == "merged" and sorted(started[0]["merged"]) == [1, 2, 3], started
     assert gh.merged == [100] and gh.auto == [100] and list(gh.prs_).count(100) == 1, "ONE batch PR, merged once"
+
+
+def test_a_generator_exit_listed_in_ok_exit_is_not_a_failure(tmp_path):
+    """`parity os --write` writes docs/PLATFORMS.md and exits 3 (open gaps, findings): the batch goes on. Any exit
+    not in ok_exit still fails (G11.31: every batch build stopped at generator-failed)."""
+    (tmp_path / "g.py").write_text("import sys; open('out.md','w').write('x'); sys.exit(3)\n", encoding="utf-8")
+    pol = {"generated": [{"path": "out.md", "regenerate": ["{python}", "g.py"], "ok_exit": [0, 3]}]}
+    assert batch._regenerate(tmp_path, pol, ["out.md"]) == ["out.md"]
+    pol["generated"][0]["ok_exit"] = [0]
+    with pytest.raises(RuntimeError):
+        batch._regenerate(tmp_path, pol, ["out.md"])
+    del pol["generated"][0]["ok_exit"]
+    with pytest.raises(RuntimeError):
+        batch._regenerate(tmp_path, pol, ["out.md"])

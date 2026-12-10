@@ -1195,7 +1195,15 @@ def main(argv=None, prog="fieldkit ship"):
                 ap.error("ci-wait needs the PR number: fieldkit ship ci-wait 166 [--merge]")
             from . import ci_wake                     # the marker the end-of-turn guard reads; the wake for the session
             ci_wake.begin(a.pr, _who())
-            r = ci_wait(GH(a.repo), a.pr, a.max_wait * 60, merge=a.merge)
+            gh_ = GH(a.repo)
+            queued = None
+            if a.merge:                               # G11.31: where the dispatcher is live, only it merges
+                from . import dispatch
+                if dispatch.live(getattr(gh_, "slug", "")):
+                    queued = dispatch.route(a.repo, a.pr)
+            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and queued is None)
+            if queued is not None:
+                r = dict(r, dispatch=queued, next=queued.get("next") if r.get("ok") else r.get("next"))
             ci_wake.end(a.pr, _who(), r)
             emit(r, a.json, _ci_wait_lines)
             return 0 if r["ok"] else strikes.PARKED_EXIT if r["state"] == "parked" else 3

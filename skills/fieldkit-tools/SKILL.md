@@ -182,6 +182,7 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 
 `fieldkit ship preflight` (card ship-preflight, `fk preflight`): every static gate CI runs, here in seconds, before a push; `ship push` runs it first. `fieldkit ship watch` (card ship-watch, `fk ci-board`): main and every open PR from one poll per computer; a red main stops every push but `fix/main-*`. `fieldkit lessons record|check|rate` (card lessons-check, `fk lessons`): a CI signature seen twice must name a gate; the repeat-failure rate (target 0) is in `fieldkit review`. Evidence: docs/LESSONS.md.
 
+`fieldkit dispatch` (card dispatch, `fk dispatch`, `fk enqueue PR`): the one merge dispatcher. A session runs `fk enqueue PR` and keeps working; only the dispatcher merges. It batches PRs of similar predicted CI time, stacks each batch on the one in flight, merges the highest green batch, bisects a red one and sends back only the culprit. `fk dispatch status PR` reads the board file, never GitHub. Design: docs/DISPATCH.md.
 ## Brevity codes (G11.34)
 
 `fieldkit brevity sitrep|endex SESSION|all` (card brevity, `fk sitrep-of`, `fk endex`): a session's status and safe end read from disk, nobody woken. `fk hold` / `fk resume`: freeze and unfreeze push, merge and re-run.

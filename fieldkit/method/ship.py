@@ -449,6 +449,17 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     # Main moves only on green CI, so without a required check there is no auto-merge: the PR stays open.
     # 2026-11-25: a required_status_checks rule that names other contexts (or one OS only) lets GitHub merge before
     # both OS checks pass: both REQUIRED_CONTEXTS must be required.
+    # G11.31: where the dispatcher is live it is the only thing that merges: the PR is queued, never auto-merged here
+    # (each auto-merge made every other PR BEHIND: 178 one-by-one merges, the CI token at 0, 2026-12-10)
+    if run is fkproc.run:
+        from ..core import sync as _sync
+        from . import dispatch as _dispatch
+        if _dispatch.live(_sync._slug(repo)):
+            q = _dispatch.route(repo, pr["number"])
+            return dict(rep, ok=True, auto=True, queued=q.get("queued", False), dispatch=q,
+                        said=f"{st.get('said', 'pushed')}; {pr['url']} queued for the dispatcher" if q.get("queued")
+                        else f"{st.get('said', 'pushed')}; {pr['url']} NOT queued: {q.get('error')}",
+                        next=q.get("next"))
     missing, err = unrequired(run, repo, base)
     if missing is None:
         return fail("gh api rules", err)

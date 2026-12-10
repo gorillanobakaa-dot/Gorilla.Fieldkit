@@ -9411,3 +9411,22 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_distill.py"]
   e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
   notes: "G11.36: the 829 local tools of the owner sorted into publish, local and merge. Public rules: fieldkit/desk/distill.yaml; the owner's own rules: local/distill.yaml, tried first and never published. A tool no rule matches stays local. A duplicate of a public card is merged whatever the rules say; a publish with any privacy finding is kept local. Nothing is moved or deleted; merges into `recycle` are listed for fieldkit size recycle."
+
+- id: dispatch
+  title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"
+  harness: method
+  entry: [python, -m, fieldkit, dispatch]
+  path: ${FIELDKIT}/fieldkit/method/dispatch.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "status | plan | tick | enqueue | dequeue (default status)"}
+    - {name: prs, flag: null, type: str, required: false, help: "PR number(s): enqueue, dequeue, status of one PR"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}
+  effects: [reads-files, writes-files, network]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "held: the budget, the slots or a refusal said no (with why)"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_dispatch.py"]
+  e2e: {linux: e2e-dispatch-linux, windows: e2e-dispatch-windows}
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Plan G11.31 (owner 2026-12-10): 178 PRs merged one by one since 2026-12-03, 0 by batch; each merge made every other PR BEHIND, the CI token hit 0 and main went red on the secondary rate limit. Data: fieldkit/method/dispatch.yaml (live_repos, slots, budget, ratios) and the duration model fieldkit/method/duration.py (testcost + per-job history from the gh cache, state/analytics and its own ledger). ship push --auto and ship ci-wait --merge queue where it is live; the keeper rule dispatch runs the tick with no model. Design: docs/DISPATCH.md."
