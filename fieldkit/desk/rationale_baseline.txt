@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 287
+# cap: 272
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -31,20 +31,9 @@ academic-types c5715c886391
 academic-words 7de64aca8262
 agent-sessions d63e9edc5496
 app 70125cc65622
-bh-about-pages 84f6a476e312
-bh-about-registry 2b813b093ef1
-bh-archive-gap bed94399aa76
-bh-audit 69b15cdb1a3c
-bh-awake f6596341bea5
-bh-binary-patches 955bdaa74d5a
 bh-briefs 651920797e50
-bh-build-gate 25dec43fd13e
-bh-build-run fc80de86e247
-bh-build-verify 9984981655dd
-bh-calibrate 0555daead684
 bh-capture 18bc6bbdfd94
 bh-claims 89ab32d6d7d6
-bh-clip-check 6eba7e030664
 bh-companions 2465a9718627
 bh-compare bc052f61b388
 bh-creep a20e12cfb052
@@ -215,13 +204,9 @@ pins 5d0bc78452ba
 pref-conflicts 92da445d8ad6
 prefix-diff 2e835dc0c2e4
 profilefix d901fc2679ce
-refusals 498995c34778
 regress 9ee83edc1e32
 release-cycle e547e38ef650
 release-publish b9fd54bccd09
-review ab6f43367272
-rules 07f2b56f920c
-rules-song 6c19367c6068
 searchfox 8877ba2c44a6
 searchfox-blast-radius f2b002c40753
 searchfox-deps 5947a8a273af

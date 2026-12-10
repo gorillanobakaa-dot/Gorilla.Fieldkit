@@ -1,0 +1,7 @@
+problem: A check that never fails gives false confidence.
+without_it: A broken package passes because the test was not really testing anything.
+analogy: Testing a smoke detector with real smoke.
+it_term: check calibration against known good and known bad
+protects_against: Useless or broken quality checks.
+how_it_works: It runs every check on a good package, which must pass. Then on a deliberately broken copy, which must fail.
+limits: It proves checks catch the faults they were designed for, not others.
