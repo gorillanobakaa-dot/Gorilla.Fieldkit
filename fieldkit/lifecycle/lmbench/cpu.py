@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from fieldkit import proc as fkproc
+
 PF_AVX2_INSTRUCTIONS_AVAILABLE = 40          # winnt.h, Windows 10 and later
 
 REASON = ("not-this-platform: this CPU has no AVX2, and LM Studio's x86 runtimes need AVX2, so no model can be "
@@ -40,8 +42,8 @@ def avx2():
             return None
     if sys.platform == "darwin":
         try:
-            out = subprocess.run(["sysctl", "-n", "machdep.cpu.leaf7_features"], capture_output=True, text=True,
-                                 timeout=5).stdout
+            out = fkproc.run(["sysctl", "-n", "machdep.cpu.leaf7_features"], capture_output=True, text=True,
+                               timeout=5).stdout
         except (OSError, subprocess.SubprocessError):
             return None
         return ("AVX2" in out.split()) if out.strip() else None
