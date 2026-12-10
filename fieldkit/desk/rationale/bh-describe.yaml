@@ -1,0 +1,7 @@
+problem: A step number in a log means nothing to a person.
+without_it: A window titled only with a code leaves everyone guessing what is running.
+analogy: Replacing a ticket number with a sentence saying what the job is.
+it_term: human-readable step description
+protects_against: Confusion about what a task is doing.
+how_it_works: It prints one step in full words, the current one by default. It is used for messages and window titles.
+limits: It describes the plan and does not report whether the step succeeded.

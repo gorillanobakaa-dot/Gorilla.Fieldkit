@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 347
+# cap: 332
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -29,27 +29,20 @@ academic-style 606f77d8e496
 academic-template b214f1c1d006
 academic-types c5715c886391
 academic-words 7de64aca8262
-accept 16e26e5d9e10
-admit 9b1d6a8614ec
 agent-sessions d63e9edc5496
 app 70125cc65622
 bh-about-pages 84f6a476e312
 bh-about-registry 2b813b093ef1
-bh-accept 70bacdb6e7f3
-bh-approve 7c44b1fd5e2a
 bh-archive-gap bed94399aa76
 bh-audit 69b15cdb1a3c
 bh-awake f6596341bea5
 bh-binary-patches 955bdaa74d5a
-bh-brief e3a23ec08e40
 bh-briefs 651920797e50
 bh-build-gate 25dec43fd13e
 bh-build-run fc80de86e247
 bh-build-verify 9984981655dd
 bh-calibrate 0555daead684
 bh-capture 18bc6bbdfd94
-bh-carry bbd1ef13dcb4
-bh-check-change 8b01a089c5f8
 bh-claims 89ab32d6d7d6
 bh-clip-check 6eba7e030664
 bh-companions 2465a9718627
@@ -57,8 +50,6 @@ bh-compare bc052f61b388
 bh-creep a20e12cfb052
 bh-decide c4a5841ba6a5
 bh-decisions e5fd6cd98783
-bh-deferred 9918f42570f9
-bh-describe 158ff5312ff8
 bh-drive c27391280dbf
 bh-drop 6f5e89dcb9af
 bh-export-hand 261a83483d12
@@ -273,9 +264,6 @@ refusals 498995c34778
 regress 9ee83edc1e32
 release-cycle e547e38ef650
 release-publish b9fd54bccd09
-release-table ab4e27522f79
-release-verify 88a1588df305
-repro-compare 45f695ef392f
 review ab6f43367272
 rules 07f2b56f920c
 rules-song 6c19367c6068
@@ -300,9 +288,6 @@ speaker-loudness-fix e66bc1676459
 speaker-loudness-status 100b0be2d608
 stranger a98fd6ca92de
 survey 5adbebbd627d
-thermal-ensure 1bae5475180e
-thermal-monitor 9f914fcbe37c
-thermal-profile aa1211652eb2
 thermal-profile-daemon 030f15ac5d5a
 tidy 5732be673c75
 tidy-plan d82c14e8ccac
