@@ -16,6 +16,7 @@ ZERO = "claude:zzzz9999@VAIO"
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LINK_HOME", str(tmp_path / "link"))
+    monkeypatch.setenv("FIELDKIT_COORDINATION_DIR", str(tmp_path / "coord"))    # an empty net log per test
     monkeypatch.delenv("FIELDKIT_UNREAD_ZERO_MIN", raising=False)
     monkeypatch.delenv("FIELDKIT_UNREAD_OWNER_MIN", raising=False)
     monkeypatch.setattr(ul, "current_zero", lambda: ZERO)
