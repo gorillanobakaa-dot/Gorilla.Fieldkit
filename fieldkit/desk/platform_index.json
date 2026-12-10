@@ -5031,6 +5031,15 @@
    "win11-xbox-services-check"
   ]
  },
+ "wintweak": {
+  "platforms": [
+   "windows"
+  ],
+  "why": "it changes the Windows registry, services and apps; on Linux list, show and preview read the data and apply answers not-this-platform",
+  "ids": [
+   "wintweak"
+  ]
+ },
  "xzcheck": {
   "platforms": [
    "linux",
