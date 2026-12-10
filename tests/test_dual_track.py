@@ -1,4 +1,4 @@
-"""dual_track.py (Scripts/DualTrackAgent, same file as toolbox/dual-track-doc-generator): the offline parts.
+"""dual_track.py (the gathered copy in toolbox/dual-track-doc-generator): the offline parts.
 
 prep and precheck never call a model or the network, so they are tested for
 real: the defects the pre-check exists to catch are caught, a clean file is
@@ -14,8 +14,7 @@ import pytest
 
 from fieldkit.core import settings
 
-COPIES = [Path(settings.expand("${DOCUMENTS}")) / "Scripts" / "DualTrackAgent" / "dual_track.py",
-          Path(settings.expand("${FIELDKIT}")) / "toolbox" / "dual-track-doc-generator" / "dual_track.py"]
+COPIES = [Path(settings.expand("${FIELDKIT}")) / "toolbox" / "dual-track-doc-generator" / "dual_track.py"]
 COPIES = [c for c in COPIES if c.is_file()]
 pytestmark = pytest.mark.skipif(not COPIES, reason="dual_track.py not on this machine")
 

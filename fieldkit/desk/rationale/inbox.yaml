@@ -1,0 +1,12 @@
+problem: Unattended helpers sometimes reach a decision only the owner may make, and stopping all work to ask wastes
+  the whole night.
+without_it: An overnight job hits one question, waits for an answer nobody is there to give, and nothing else gets
+  done until morning.
+analogy: Items that need the commander's signature go into one tray; everything else carries on, and the tray is
+  cleared in one sitting.
+it_term: deferred approval queue (human-in-the-loop work queue)
+protects_against: Work stalling on one question, and owner-only decisions being made by a helper without the owner.
+how_it_works: A helper files the decision with a title, the reason and the exact command to run, then carries on
+  with the rest of its job. The owner reviews every waiting item once, at a time of their choosing.
+limits: It only works if helpers file owner-only decisions there; it does not decide which decisions are owner-only
+  by itself.

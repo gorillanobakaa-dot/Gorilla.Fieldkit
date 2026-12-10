@@ -1137,6 +1137,9 @@ def cmd_mcp(a):
 
 def cmd_cards(a):
     from .desk import cards
+    if a.action == "rationale":
+        from .desk import rationalecheck
+        return rationalecheck.main(["--json"] if a.json else [])
     if a.action in ("check", "draft"):
         from .desk import cardcheck
         try:
@@ -2360,8 +2363,9 @@ def build_parser():
     sub.add_parser("mcp", help="serve the agent interface over MCP (stdio)").set_defaults(fn=cmd_mcp, json=False)
 
     cd = sub.add_parser("cards", parents=[common])
-    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke"],
-                    help="check: every reviewed card against its command; draft FILE.py: a card to review; "
+    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke", "rationale"],
+                    help="check: every reviewed card against its command; rationale: every card says why it exists "
+                         "(fieldkit/desk/rationale/); draft FILE.py: a card to review; "
                          "export [FILE]: the catalogue Gorilla OpenCode embeds (carded or better); "
                          "adopt [FOLDER]: card the toolbox scripts that have none, into local/tools.yaml (--write)")
     cd.add_argument("--write", action="store_true", help="adopt: write the cards (without it: only count)")
