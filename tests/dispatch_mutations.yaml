@@ -54,3 +54,6 @@
 - file: fieldkit/method/dispatch.py
   swap: ["(longest > floor * ratio and longest - floor >= gap)", "(longest > floor * ratio)"]
   why: "3. PRs under similar_abs_s apart share a batch (a 100 s gap saves nothing)"
+- file: fieldkit/method/dispatch.py
+  swap: ["    if st.get(\"unopened\") and not dry_run:", "    if False:"]
+  why: "a pushed batch whose PR create failed is opened next tick, never built twice"

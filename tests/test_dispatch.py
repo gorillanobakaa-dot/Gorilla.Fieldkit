@@ -235,6 +235,24 @@ def test_tick_builds_a_batch_from_the_queue_then_merges_it_green():
     assert d.load_queue("o/r")["prs"] == {}
 
 
+def test_a_failed_pr_create_retries_the_same_pushed_branch_never_a_second_build():
+    """A GitHub error on PR create (a real run, 2026-12-10) left a pushed branch and no PR: the next tick opens it."""
+    gh = FakeGH([1, 2])
+    ok = gh.create_pr
+    gh.create_pr = lambda *a: (gh.calls.append(("pr-err",)) or (None, "GraphQL: Something went wrong"))
+    d.enqueue("o/r", [1, 2], None, now=1)
+    r = run(gh)
+    st = json.loads((d.home("o/r") / "state.json").read_text(encoding="utf-8"))
+    assert r["state"] == "pr-failed" and st["stack"] == [] and st["unopened"]["members"] == [1, 2]
+    builds = []
+    gh.create_pr = ok
+    r2 = d.tick(".", gh=gh, now=10**6 + 60, predictor=pred, conflicts=lambda ms: {}, notify=lambda m: None,
+                builder=lambda *a, **k: builds.append(1) or builder(*a, **k))
+    assert builds == [] and r2["state"] == "built"
+    assert r2["built"]["members"] == [1, 2] and r2["built"]["branch"] == st["unopened"]["branch"]
+    assert [c for c in gh.calls if c[0] == "pr"] == [("pr", r2["built"]["branch"])]
+
+
 def test_next_batch_is_stacked_on_the_one_in_flight():
     gh = FakeGH([1, 2, 3, 4])
     d.enqueue("o/r", [1, 2], None, now=1)

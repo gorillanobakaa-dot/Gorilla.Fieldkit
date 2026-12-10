@@ -649,6 +649,9 @@ def pairwise_conflicts(repo, members, generated=()):
 
 def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, conflicts, dry_run):
     q = load_queue(gh.slug)
+    if st.get("unopened") and not dry_run:
+        rep["notes"].append(f"retrying the PR of pushed batch {st['unopened']['branch']}")
+        return _open(gh, st, rep, now, st["unopened"])
     if st.get("bisect"):
         bis = st["bisect"]
         byn = {p["number"]: p for p in open_prs}           # a good PR that already merged is in main: not rebuilt
@@ -702,17 +705,37 @@ def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, con
         rep.update(ok=False, state=b.get("state", "build-failed"), error=b.get("error"))
         return
     joined = [m["pr"] for m in b["members"]]
-    body = ("Dispatcher batch (fieldkit dispatch, plan G11.31). Built on `" + base + "`.\n\n" +
-            "\n".join(f"- #{m}" for m in joined) + f"\n\nPredicted CI: {pred / 60:.1f} min. Only the dispatcher merges this.")
-    n, err = gh.create_pr(b["branch"], f"dispatch {b['branch'].split('/')[-1]}: {len(joined)} PRs", body)
+    pending = {"branch": b["branch"], "head": b["head"], "members": joined, "base": base, "pred_s": pred,
+               "slots": slots, "tries": 0}
+    if st.get("bisect"):
+        pending["bisect"] = st["bisect"]
+    _open(gh, st, rep, now, pending)
+
+
+def _open(gh, st, rep, now, pending):
+    """Open the PR of a pushed batch branch. A GitHub error keeps it as st["unopened"]; the next tick retries the
+    same branch (never a second build of the same PRs), and gives it up after 3 tries."""
+    body = ("Dispatcher batch (fieldkit dispatch, plan G11.31). Built on `" + pending["base"] + "`.\n\n" +
+            "\n".join(f"- #{m}" for m in pending["members"]) +
+            f"\n\nPredicted CI: {pending['pred_s'] / 60:.1f} min. Only the dispatcher merges this.")
+    n, err = gh.create_pr(pending["branch"], f"dispatch {pending['branch'].split('/')[-1]}: "
+                                             f"{len(pending['members'])} PRs", body)
     if not n:
+        pending["tries"] = pending.get("tries", 0) + 1
+        if pending["tries"] >= 3:
+            st.pop("unopened", None)
+            journal(gh.slug, "unopened-dropped", branch=pending["branch"], error=err)
+        else:
+            st["unopened"] = pending
         rep.update(ok=False, state="pr-failed", error=err)
         return
+    st.pop("unopened", None)
     gh.budget.spend_ci_run() if getattr(gh, "budget", None) else None
-    entry = {"pr": n, "branch": b["branch"], "head": b["head"], "members": joined, "base": base, "ci": "pending",
-             "started": now, "pred_s": pred, "slots": slots}
-    if st.get("bisect"):
-        entry["bisect"] = st["bisect"]
+    entry = {"pr": n, "branch": pending["branch"], "head": pending["head"], "members": pending["members"],
+             "base": pending["base"], "ci": "pending", "started": now, "pred_s": pending["pred_s"],
+             "slots": pending["slots"]}
+    if pending.get("bisect"):
+        entry["bisect"] = pending["bisect"]
     st["stack"].append(entry)
     rep.update(state="built", built=entry)
     journal(gh.slug, "built", **{k: v for k, v in entry.items() if k != "bisect"})
