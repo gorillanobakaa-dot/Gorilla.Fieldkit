@@ -516,6 +516,9 @@ def _selection(gh, members, repo, pol):
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, max_rounds=3, work=None):
     """collect -> build -> PR -> CI -> merge; on red find the culprit, drop it, rebuild, run again (max_rounds)."""
+    from ..lifecycle import brevity
+    if held := brevity.hold_text():                      # fk hold: the keeper and every agent stop merging too
+        return {"ok": False, "state": "held", "collected": [], "left": [], "rounds": [], "next": held}
     pol = pol or policy()
     gh = gh or BatchGH(repo)
     c = collect(gh, pol, max_n, only=only)

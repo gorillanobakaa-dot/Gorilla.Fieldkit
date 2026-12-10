@@ -176,3 +176,7 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 ## The lesson loop (G11.23)
 
 `fieldkit ship preflight` (card ship-preflight, `fk preflight`): every static gate CI runs, here in seconds, before a push; `ship push` runs it first. `fieldkit ship watch` (card ship-watch, `fk ci-board`): main and every open PR from one poll per computer; a red main stops every push but `fix/main-*`. `fieldkit lessons record|check|rate` (card lessons-check, `fk lessons`): a CI signature seen twice must name a gate; the repeat-failure rate (target 0) is in `fieldkit review`. Evidence: docs/LESSONS.md.
+
+## Brevity codes (G11.34)
+
+`fieldkit brevity sitrep|endex SESSION|all` (card brevity, `fk sitrep-of`, `fk endex`): a session's status and safe end read from disk, nobody woken. `fk hold` / `fk resume`: freeze and unfreeze push, merge and re-run.
