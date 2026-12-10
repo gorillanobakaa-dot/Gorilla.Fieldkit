@@ -1797,6 +1797,16 @@
    "network-diagnose"
   ]
  },
+ "dispatch": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "dispatch"
+  ]
+ },
  "drift": {
   "platforms": [
    "linux",
