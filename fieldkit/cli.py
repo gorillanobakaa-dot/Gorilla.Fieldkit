@@ -2096,6 +2096,8 @@ def build_parser():
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
                        ("board", "every finished session has its Board row in PLAN.md: check (with / all today), "
                                  "add from the transcript, no model (fieldkit/lifecycle/board.py)"),
+                       ("brevity", "0-token brevity codes: sitrep / endex a session from disk without waking it, hold and "
+                                   "resume pushes and merges (fieldkit/lifecycle/brevity.py)"),
                        ("roundup", "read every open desktop session from disk (sitreps), write one brief each plus a "
                                    "finisher brief (handover), list the ones ready to archive (retire); wakes "
                                    "nobody, no model (fieldkit/lifecycle/roundup.py)")):
@@ -3636,6 +3638,9 @@ def main(argv=None):
     if args[:1] == ["keeper"]:                        # P9: work never waits for a model turn (lifecycle/keeper.py)
         from .lifecycle import keeper
         return keeper.main(args[1:])
+    if args[:1] == ["brevity"]:                       # G11.34: status and end of exercise without waking a session
+        from .lifecycle import brevity
+        return brevity.main(args[1:])
     if args[:1] == ["permanence"]:                    # no session's work is lost when it ends (lifecycle/permanence.py)
         from .lifecycle import permanence
         return permanence.main(args[1:])

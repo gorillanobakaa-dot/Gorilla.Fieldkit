@@ -487,6 +487,16 @@
    "board"
   ]
  },
+ "brevity": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "brevity"
+  ]
+ },
  "build-harness about-pages": {
   "platforms": [
    "linux",

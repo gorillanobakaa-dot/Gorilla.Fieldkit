@@ -7683,6 +7683,25 @@ tools:
   skill: skills/fieldkit-sitrep/SKILL.md
   notes: "Owner 2026-12-06: a coordinator messaged nine sessions for sitreps; each re-read its full context and the 5-hour limit lost 20% (idle sessions cost nothing, waking them does). Reads desktop.sessions() records and the transcripts under ~/.claude/projects; sends nothing and writes only under state/roundup/. Archiving stays with archive_session behind the sitrep, permanence and nested gates."
 
+- id: brevity
+  title: "0-token brevity codes for Zero: sitrep reads one session or all from disk (never a message), endex proves no work is lost and says archive, wait, keep or one wake line, hold and resume stop and restart push, merge and CI re-run (G11.34)"
+  harness: core
+  entry: [python, -m, fieldkit, brevity]
+  path: ${FIELDKIT}/fieldkit/lifecycle/brevity.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [sitrep, endex, hold, resume], help: "sitrep: status from disk; endex: end a session safely; hold / resume: stop and restart pushes"}
+    - {name: target, flag: null, type: str, required: false, help: "sitrep and endex: a session id, a title part or all; hold: why"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage or the name matches no single session", 3: "endex: a session has work that would be lost"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-brevity-linux, windows: e2e-brevity-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_brevity.py"]
+  skill: skills/fieldkit-sitrep/SKILL.md
+  notes: "Owner 2026-12-10: 18 sessions of ~500k tokens cost ~9M tokens to ask for status. endex of a clean RUNNING headless job stops it by PID (fieldkit task stop); it archives nothing itself, Zero calls archive_session and the gate reads the record."
+
 - id: task
   title: "Headless tasking - start a job from a brief file with no click on any coding agent (antigravity, agy, codex, gorilla-opencode, claude) with a specific model and thinking level (or prompts 'WHICH CODING AGENT, WHICH MODEL WITH WHICH REASONING LEVEL WOULD YOU LIKE TO START?' if unspecified); enforces per-agent quota guards"
   harness: core

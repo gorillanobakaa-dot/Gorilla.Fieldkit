@@ -1,0 +1,17 @@
+problem: Asking 18 sessions of about 500,000 tokens each for their status woke every one of them, about 9 million
+  tokens for one question, and ending a finished session needed it woken again just to show a report.
+without_it: A user pays more to coordinate the work than to do it, or archives blind and loses uncommitted work.
+analogy: Radio brevity codes. Command reads the duty log and sends one short code word instead of calling every post
+  for a conversation.
+it_term: out-of-band state inspection with a time-boxed attestation record, and a cooperative freeze flag
+protects_against: Token bills from waking sessions for status, work lost by archiving a dirty session, and pushes or
+  merges landing while the line is stopped.
+how_it_works: fk sitrep-of reads each session's files, git folder and CI board from disk. fk endex proves no work
+  would be lost, writes that proof down and says archive, wait, keep or send one short wake line. The archive guard
+  accepts the proof for another session only while it is clean, under 15 minutes old and the session has had no turn
+  since. fk hold sets a flag that the tool hook, ship push and the batch merge read, and fk resume removes it.
+limits: A read from disk shows what a session last wrote, not what it is thinking. HOLD does not stop a person or a
+  tool that calls GitHub outside Fieldkit on an agent with no hook, and any agent that may run fk may run fk resume.
+owner_words:
+- a SITREP or ENDEX must cost a few KB and no model tokens, because waking large sessions for status makes Fieldkit
+  expensive for a normal user (owner, 2026-12-10, summarized by Zero)
