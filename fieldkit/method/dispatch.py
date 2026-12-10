@@ -13,7 +13,8 @@ secondary rate limit. The dispatcher replaces that with one deterministic loop:
 
 1. Queue: `fk enqueue` (and `ship push --auto`, `ship ci-wait --merge`) only queue; nothing else merges.
 2. Duration: each PR's CI wall time is predicted (fieldkit/method/duration.py: tests it touches + job history).
-3. Batches by duration: PRs within `similar_ratio` of each other share a batch, so a batch finishes together.
+3. Batches by duration: PRs within `similar_ratio` (or `similar_abs_s`) of each other share a batch, so a batch
+   finishes together.
 4. Stack: batch N+1 is built on batch N's branch. GitHub never fast-forwards a PR merge, so ANY merge makes every
    other branch BEHIND; the dispatcher therefore merges only the HIGHEST green batch of the stack, which lands every
    batch below it in one merge. A green batch waits `wait_above_min` for the one above it; then it merges and the
@@ -194,13 +195,15 @@ def overlap_units(prs):
 
 def group_by_duration(units, pol=None):
     """-> [[pr rows]]: shortest first. A unit joins the open batch while its longest predicted time is within
-    similar_ratio of the batch's shortest and the batch has room; a unit is never split."""
+    similar_ratio of the batch's shortest (or under similar_abs_s longer: a 100 s gap saves nothing) and the batch
+    has room; a unit is never split."""
     pol = pol or policy()
     ratio, cap = float(pol.get("similar_ratio", 1.5)), int(pol.get("max_members", 12))
+    gap = float(pol.get("similar_abs_s", 0))
     batches, cur, floor = [], [], None
     for u in units:
         longest = max(r["pred_s"] for r in u)
-        if cur and (longest > floor * ratio or len(cur) + len(u) > cap):
+        if cur and ((longest > floor * ratio and longest - floor >= gap) or len(cur) + len(u) > cap):
             batches.append(cur)
             cur, floor = [], None
         if not cur:

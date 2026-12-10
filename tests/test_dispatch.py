@@ -56,6 +56,14 @@ def test_similar_durations_share_a_batch_long_ones_do_not():
     assert [[r["pr"] for r in g] for g in groups] == [[1, 2, 3], [4, 5]]
 
 
+def test_a_short_gap_shares_a_batch_even_past_the_ratio():
+    """1.7 min vs 3.3 min (PR 1034 and 1027): ratio 1.9, but 96 s apart; one batch finishes as soon as two."""
+    rows = [row(1, 102), row(2, 198), row(3, 900)]
+    groups = d.group_by_duration(d.overlap_units(rows), dict(POL, similar_abs_s=120))
+    assert [[r["pr"] for r in g] for g in groups] == [[1, 2], [3]]
+    assert [[r["pr"] for r in g] for g in d.group_by_duration(d.overlap_units(rows), dict(POL, similar_abs_s=0))]         == [[1], [2], [3]]
+
+
 def test_prs_sharing_a_file_are_one_unit_never_split():
     rows = [row(1, 100, ["a.py"]), row(2, 900, ["a.py"]), row(3, 110, ["b.py"])]
     units = d.overlap_units(rows)

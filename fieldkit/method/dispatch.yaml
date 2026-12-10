@@ -10,6 +10,7 @@ dispatch:
   min_members: 2                   # a batch of one is still allowed when a PR waited over lone_after_min
   lone_after_min: 45
   similar_ratio: 1.5               # a batch takes PRs whose predicted time is within 1.5x of its shortest member
+  similar_abs_s: 120               # ... or less than 2 min longer (a 1.7 vs 3.3 min split saves nothing)
   stack_depth: 3                   # batches in flight at once, each built on the one below it
   wait_above_min: 10               # a green batch waits this long for a batch above it to turn green (one merge
                                    # lands both); after that it merges and the batches above are rebuilt once

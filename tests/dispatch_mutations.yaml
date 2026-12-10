@@ -1,10 +1,10 @@
 # fieldkit dispatch (G11.31): each rule broken once; all must be CAUGHT.
 #   python -m fieldkit mutate --plan tests/dispatch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_dispatch.py
 - file: fieldkit/method/dispatch.py
-  swap: ["        if cur and (longest > floor * ratio or len(cur) + len(u) > cap):", "        if cur and (len(cur) + len(u) > cap):"]
+  swap: ["        if cur and ((longest > floor * ratio and longest - floor >= gap) or len(cur) + len(u) > cap):", "        if cur and (len(cur) + len(u) > cap):"]
   why: "3. a batch takes only PRs of similar predicted duration"
 - file: fieldkit/method/dispatch.py
-  swap: ["        if cur and (longest > floor * ratio or len(cur) + len(u) > cap):", "        if cur and (longest > floor * ratio):"]
+  swap: ["        if cur and ((longest > floor * ratio and longest - floor >= gap) or len(cur) + len(u) > cap):", "        if cur and ((longest > floor * ratio and longest - floor >= gap)):"]
   why: "3. a batch never passes max_members"
 - file: fieldkit/method/dispatch.py
   swap: ["            if f in owner:\n                parent[find(p[\"pr\"])] = find(owner[f])", "            if False:\n                pass"]
@@ -51,3 +51,6 @@
 - file: fieldkit/method/duration.py
   swap: ["    mine = min(test_seconds(tests, durations, d), full)", "    mine = full"]
   why: "2. more tests predict a longer run"
+- file: fieldkit/method/dispatch.py
+  swap: ["(longest > floor * ratio and longest - floor >= gap)", "(longest > floor * ratio)"]
+  why: "3. PRs under similar_abs_s apart share a batch (a 100 s gap saves nothing)"
