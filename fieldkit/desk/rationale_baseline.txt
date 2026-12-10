@@ -1,8 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 162
-app 70125cc65622
+# cap: 146
 bh-briefs 651920797e50
 bh-decide c4a5841ba6a5
 bh-leakgate bf26334c2bd9
@@ -78,11 +77,7 @@ install-verify e4f22a71d348
 integration 60e0cd06b0e8
 inventory 5fc709b2bbf1
 leakgate-runs 14240b040ea1
-lex-find 8f3a937c6ea5
-lex-get 7ea2a617d2c6
-lex-silence 1f881b82c31a
 linkcheck 830bebfa2c48
-machine 53a18f0b70e9
 mandate-doctor f4c4b67c40e5
 mandate-gate c8814b98efb8
 mandate-install-hooks 8332a8807fa5
@@ -97,15 +92,6 @@ merge-train 0c03e1ed50f6
 model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
 mutate 49ca77b0bbce
-peers-link-agents 397086948c0c
-peers-link-check ec61d73d935e
-peers-link-connect 03cf7484bdb7
-peers-link-find 182987187108
-peers-link-heal aaa3cca12369
-peers-link-inbox 92df49c42f8b
-peers-link-keepalive 15d42e640e5b
-peers-link-probe f0b421f50873
-peers-link-relay c6038f46e008
 peers-link-rescue 222725d9fab0
 peers-link-restart 22a203685588
 peers-link-setup 16a993f963a9
@@ -160,7 +146,5 @@ web-download 875b2e35f288
 web-fetch 8fd2ae1d65dd
 web-more f767405fd653
 web-search ba267a4745d7
-win-kb-fix 9698f0219cb9
-win-kb-get a86a4b0c75da
 wintrace 9a228c3c0834
 xzcheck 222b9d313863
