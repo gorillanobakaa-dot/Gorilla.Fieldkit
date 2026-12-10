@@ -94,6 +94,7 @@
     fieldkit analytics run|status|handoff        GitHub failures of every repo mined into clusters, new ones to a model
     fieldkit rules check|install                 the one core in every agent's rules file; size limit; no repeats
     fieldkit plan next [--write]                 where the harness plan stands: phase, open items, what merges finished
+    fieldkit plan progress [--since 48h]         the plan burndown from git history: shrinking or growing (fk progress)
     fieldkit overhead [JOB] [--session ID]       how much longer than the bare build a job took, and where the time went
     fieldkit capture hook|scan|find|ledger|verify|status|self-test   zero-loss capture of what agents make and run
     fieldkit integration check|self-test         is a capability built in (6 surfaces)? check --repo PATH [--changed BASE]

@@ -1,0 +1,20 @@
+# fieldkit plan progress (2026-12-10): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/plan_progress_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_plan_progress.py
+- file: fieldkit/plan_progress.py
+  swap: ['inside = _cells(line)[-1].lower() in ("state", "status")', 'inside = True']
+  why: only tables with a State or Status column are plan rows
+- file: fieldkit/plan_progress.py
+  swap: ['if len(c) > 1 and ROW_ID.match(ident):', 'if len(c) > 1:']
+  why: a row without an id is not a plan row
+- file: fieldkit/plan_progress.py
+  swap: ['return "done" if u.startswith("DONE")', 'return "done" if "DONE" in u']
+  why: only a cell that starts with DONE is done
+- file: fieldkit/plan_progress.py
+  swap: ['added = set(now_rows) - set(original)', 'added = set(now_rows)']
+  why: added means not in the first version
+- file: fieldkit/plan_progress.py
+  swap: ['next((s for s in reversed(samples) if s[0] <= when), samples[0])', 'samples[0]']
+  why: the trend compares with the plan as it was at the start of the window
+- file: fieldkit/plan_progress.py
+  swap: ['if since is None or at >= since:', 'if True:']
+  why: --since limits the table

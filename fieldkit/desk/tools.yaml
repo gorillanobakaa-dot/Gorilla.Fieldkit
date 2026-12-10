@@ -7019,19 +7019,23 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rules.py"]
 
 - id: plan
-  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry
+  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing
   harness: core
   entry: [python, -m, fieldkit, plan]
   path: ${FIELDKIT}/fieldkit/plan.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "next"}
-    - {name: write, flag: --write, type: flag, required: false, help: "set each PLANNED status cell a merge finished to DONE (PR #N)"}
+    - {name: action, flag: null, type: str, required: true, help: "next | progress (burndown from git history; fk progress)"}
+    - {name: write, flag: --write, type: flag, required: false, help: "next: set each PLANNED status cell a merge finished to DONE (PR #N); progress: write state/coordination/PROGRESS.md and the plan.progress_dir folder"}
+    - {name: plan, flag: --plan, type: path, required: false, help: "progress: the plan file (default: docs/P53-ACTION-PLAN.md)"}
+    - {name: since, flag: --since, type: str, required: false, help: "progress: only this time, 48h, 7d or 2026-12-09"}
+    - {name: every, flag: --every, type: str, required: false, help: "progress: one table row per day (default), hour or commit"}
+    - {name: by, flag: --by, type: str, required: false, help: "progress: stage = rows left and done per stage letter"}
     - {name: repo, flag: --repo, type: path, required: false, help: "the Fieldkit checkout (default: this one)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [git, writes-files]
   safety: reversible
   output: own
-  exits: {0: "the plan was read", 1: "docs/HARNESS-PLAN.md is missing", 2: "bad arguments"}
+  exits: {0: "the plan was read", 1: "the plan file or its git history is missing", 2: "bad arguments"}
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_plan.py"]
 
@@ -8380,6 +8384,36 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Lessons-loop G11.23 f (owner 2026-12-10): about 20 sessions repeated the same CI mistakes for 3 days. Research: docs/research/LEARNING-LOOP-SOURCES.md; evidence: docs/LESSONS.md."
 
+
+- id: lessons-add
+  title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"
+  harness: method
+  entry: [python, -m, fieldkit, lessons, add]
+  path: ${FIELDKIT}/fieldkit/method/lessons.py
+  inputs: [{name: text, type: str, required: true, help: "the lesson: what failed and what fixed it ('-' reads stdin)"}, {name: session, flag: --session, type: str, required: false, help: "the file name (default: the agent's session id, else this folder)"}]
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-lessons-install-linux, windows: e2e-lessons-install-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_lesson_notes.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "G11.32 (owner order 2026-12-10): almost no worktree session kept its lessons file because the agent app refuses an editor write to the base checkout. A shell command works for every agent."
+
+- id: lessons-collect
+  title: "Every written lesson in one list: the shared lessons folder plus the notes folders agents fall back to (globs in fieldkit/method/lessons.yaml and fieldkit.local.json)"
+  harness: method
+  entry: [python, -m, fieldkit, lessons, collect]
+  path: ${FIELDKIT}/fieldkit/method/lessons.py
+  inputs: []
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-lessons-install-linux, windows: e2e-lessons-install-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_lesson_notes.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "G11.32: the collector also reads the side-session notes folders, where sessions left their lessons when the write was refused."
 - id: ship-batch-collect
   title: "Batch merge (many PRs, one branch, one CI, one merge): Which open PRs can join one batch: auto-merge on, not draft, green on every required check at their CURRENT head (a red PR goes back to its own fix), not parked by TWO STRIKES; oldest first; why each other PR is left out"
   harness: method

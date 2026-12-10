@@ -28,6 +28,7 @@ of each one:
                     activity, no live ci-wait), or whose auto-report (fieldkit/zero/autoreport.py, the Stop hook) says
                     `rotating` -> wake Zero: "STATION silent since HH:MM, last words: ..." / the successor brief path,
                     to start VISIBLE (budget.py WHY_VISIBLE); never a headless model, never a card.
+    progress        the plan's burndown line (`fieldkit plan progress`), in the room when it changes (hourly at most)
     wake            only a model can decide (a blocked task without a handoff, a red nobody can attribute, a stalled
                     job): said in the room and in Zero's hook file now; a headless Sonnet job with the situation as its
                     brief once the finding is headless_after_min old. Never waits silently.
@@ -284,6 +285,10 @@ class Ports(HookPorts):
             if str(m.get("session") or "").startswith(sid) and ci_wake.pid_alive(m.get("pid")):
                 return True
         return False
+
+    def progress(self):
+        from .. import plan_progress
+        return plan_progress.refresh(self.repo)
 
     def watch_findings(self, led):
         return watch.findings(led, notes=(), stalled_min=60)   # a worker thinking for 20 minutes is not stalled
@@ -753,10 +758,24 @@ def rule_inbox_clean(p, cfg, st, ctx):
     return [_act("inbox_clean", "inbox_clean", "; ".join(link_clean.lines(rows))[:300], True)] if moved else []
 
 
+def rule_progress(p, cfg, st, ctx):
+    """Is the plan shrinking or growing (fieldkit plan progress)? Refreshed each tick; said in the room, so Zero sees it,
+    when the numbers changed and at most every every_h hours."""
+    read = getattr(p, "progress", None)
+    line = read() if read else ""
+    if not line:
+        return []
+    last = st.get("progress") or {}
+    if last.get("line") == line or ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
+        return []
+    st["progress"] = {"line": line, "at": ctx["now"]}
+    return [_act("progress", "progress", line)]
+
+
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "permanence": rule_permanence,
-         "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "wake": rule_wake}
+         "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):

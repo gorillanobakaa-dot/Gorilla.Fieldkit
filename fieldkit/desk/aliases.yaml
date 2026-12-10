@@ -34,12 +34,15 @@ aliases:
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
   batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
+  lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
+  lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
   review:       {run: "review", does: "answer all that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   sitrep:       {run: "sitrep", does: "the status report"}
+  progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
 
