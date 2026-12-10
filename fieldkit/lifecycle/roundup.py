@@ -20,8 +20,21 @@ which a wrapper for a provider with no readable log writes; with neither, the ro
 (title, folder, branch, PRs, last activity). A provider whose store nobody has seen (IBM Bob) shows no sessions,
 never invented ones. `--source NAME` limits to one provider, `--hours N` how far back the non-desktop ones look.
 
-The tool router also uses fanout_refusal(): a send_message to more than FANOUT_MAX different sessions inside
-FANOUT_MINUTES is refused with the command above. The owner can override with FIELDKIT_FANOUT_OK=1.
+The tool router also uses fanout_refusal(): a message to more than FANOUT_MAX different sessions inside
+FANOUT_MINUTES is refused with the command above. Both send tools count the same (the app's send_message and Claude
+Code's SendMessage), and the window is PER SENDER (2026-12-10: one machine-wide window was nearly always full with ten
+sessions, so honest reports were refused while the cost cap measured nothing per session).
+
+    fieldkit roundup allow --up-chain --until today|session [--session ID]   OWNER ONLY (owner, 2026-12-10, item 417):
+                                                    reports UP the chain (to the Zero seat holder's session or to
+                                                    the session that started the sender) are not counted, until
+                                                    midnight or for one named session; logged, shown on every hook
+                                                    line while active, expires by itself
+    fieldkit roundup allow --off                    ends it now (anyone may narrow it)
+    fieldkit roundup allow                          what is active
+
+No permanent exemption and no hidden override (the former FIELDKIT_FANOUT_OK=1 was invisible to the owner): 20-40
+sessions talking freely across devices can run a user's API bill up fast, so only the owner opens the door, for a day.
 """
 import argparse
 import json
@@ -276,30 +289,155 @@ def _fanout_file():
     return state_root(Path(__file__).resolve().parents[2]) / "state" / "roundup" / "fanout.json"
 
 
-def fanout_refusal(call, now=None):
-    """send_message to a third different session inside FANOUT_MINUTES is refused (one-line fix: roundup). Fails open."""
+def _allow_file():
+    return _fanout_file().with_name("allow.json")
+
+
+def _allow_log():
+    return _fanout_file().with_name("allow.jsonl")
+
+
+def send_target(call):
+    """-> (tool kind, target) for a message-sending tool call, else (None, None)."""
+    tool = str(call.get("tool_name") or "")
+    ti = call.get("tool_input") or {}
+    if tool.endswith("send_message") and "ccd_session_mgmt" in tool:
+        return "send_message", str(ti.get("session_id") or "")
+    if tool == "SendMessage":
+        return "SendMessage", str(ti.get("to") or "")
+    return None, None
+
+
+def _midnight(now):
+    t = time.localtime(now)
+    return time.mktime((t.tm_year, t.tm_mon, t.tm_mday + 1, 0, 0, 0, 0, 0, -1))
+
+
+def allow_state(now=None):
+    """-> the active up-chain allowance {until, scope, session, at}, or None (absent, ended or expired)."""
+    now = time.time() if now is None else now
     try:
-        tool = str(call.get("tool_name") or "")
-        if not tool.endswith("send_message") or "ccd_session_mgmt" not in tool:
+        a = json.loads(_allow_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(a, dict) or not a.get("up_chain") or now >= float(a.get("until") or 0):
+        return None
+    return a
+
+
+def _log(event, now, **kw):
+    p = _allow_log()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a", encoding="utf-8") as f:
+        f.write(json.dumps(dict(kw, event=event, at=time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)))) + "\n")
+
+
+class Refused(Exception):
+    pass
+
+
+def allow(until, session="", now=None, owner_check=None):
+    """OWNER ONLY: open the up-chain exception until midnight ('today') or for one session ('session')."""
+    now = time.time() if now is None else now
+    if owner_check is None:
+        from ..buildh import task
+        why = task.owner_terminal_why()
+    else:
+        why = owner_check()
+    if why:  # not a person at a terminal
+        raise Refused("only the owner, at a real terminal, grants the up-chain exception (owner, 2026-12-10, item "
+                      f"417); an AI never does (refused because: {why})")
+    if until not in ("today", "session"):
+        raise Refused("--until is today or session")
+    if until == "session" and not session:
+        raise Refused("--until session needs --session ID (the session whose reports up are not counted)")
+    a = {"up_chain": True, "scope": until, "session": session if until == "session" else "",
+         "until": _midnight(now), "at": now}
+    f = _allow_file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(a), encoding="utf-8")
+    _log("allow", now, scope=until, session=a["session"], until=a["until"])
+    return a
+
+
+def allow_off(now=None):
+    now = time.time() if now is None else now
+    try:
+        _allow_file().unlink()
+    except OSError:
+        pass
+    _log("off", now)
+
+
+def allow_line(now=None, sid=""):
+    """The hook line while the exception is active, else ""."""
+    a = allow_state(now)
+    if not a:
+        return ""
+    who = f"session {a['session']}" if a.get("scope") == "session" else "every session"
+    return (f"FAN-OUT EXCEPTION ACTIVE (owner, until {time.strftime('%H:%M', time.localtime(a['until']))}): reports up "
+            f"the chain from {who} are not counted. End it: fieldkit roundup allow --off")
+
+
+def up_chain_targets(sender, recs=None, zero_session=None):
+    """-> the targets a report from `sender` goes UP to: the Zero seat holder's session and the sender's parent."""
+    out = set()
+    try:
+        if zero_session is None:
+            from ..zero import net
+            z = net.zero_of(net.load_net())
+            zero_session = (net.load_stations().get("stations", {}).get(z) or {}).get("host_session") or ""
+        if zero_session:
+            out.add(zero_session)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        from . import nested
+        recs = nested.load_records() if recs is None else recs
+        for k, r in recs.items():
+            if sender and (r.get("cliSessionId") == sender or k == sender):
+                p = nested._parent(r)
+                if p:
+                    out.add(p)
+    except Exception:  # noqa: BLE001
+        pass
+    return {t for t in out if t}
+
+
+def _is_up(target, ups):
+    return any(target == u or (len(u) >= 8 and u in target) for u in ups)
+
+
+def fanout_refusal(call, now=None, recs=None, zero_session=None):
+    """A message to a third different session inside FANOUT_MINUTES, from the SAME sender, is refused (one-line fix:
+    roundup). Both send tools. Up-chain reports pass only while the owner's exception is active. Fails open."""
+    try:
+        kind, target = send_target(call)
+        if not kind:
             return None
-        if os.environ.get("FIELDKIT_FANOUT_OK") == "1":
-            return None
-        target = str((call.get("tool_input") or {}).get("session_id") or "")
+        sender = str(call.get("session_id") or "?")
         now = now or time.time()
+        a = allow_state(now)
+        if a and (a.get("scope") != "session" or a.get("session") in (sender, sender[:8])):
+            if _is_up(target, up_chain_targets(sender, recs, zero_session)):
+                return None
         f = _fanout_file()
         try:
-            seen = json.loads(f.read_text(encoding="utf-8"))
+            all_ = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            seen = {}
-        seen = {k: v for k, v in seen.items() if now - v < FANOUT_MINUTES * 60}
+            all_ = {}
+        all_ = {s: w for s, w in all_.items() if isinstance(w, dict)}          # the old machine-wide shape is dropped
+        seen = {k: v for k, v in (all_.get(sender) or {}).items() if now - v < FANOUT_MINUTES * 60}
         if target not in seen and len(seen) >= FANOUT_MAX:
             return ("SESSION FAN-OUT REFUSED: messaging a third different session in "
                     f"{FANOUT_MINUTES} minutes wakes each one to re-read its whole context (2026-12-06: 9 sessions "
                     "cost 20% of the 5-hour limit). Read them instead, nobody is woken: "
-                    "`python -m fieldkit roundup sitreps`.")
+                    "`python -m fieldkit roundup sitreps`. Reports to Zero: `fieldkit zero send --to zero TEXT`.")
         seen[target] = now
+        all_[sender] = seen
+        all_ = {s: w for s, w in all_.items() if any(now - v < FANOUT_MINUTES * 60 for v in w.values())}
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(seen), encoding="utf-8")
+        f.write_text(json.dumps(all_), encoding="utf-8")
     except Exception:  # noqa: BLE001
         return None
     return None
@@ -326,18 +464,35 @@ def hidden_section(rows):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit roundup", description=__doc__.split("\n\n")[0])
-    ap.add_argument("action", choices=["sitreps", "handover", "retire"])
+    ap.add_argument("action", choices=["sitreps", "handover", "retire", "allow"])
     ap.add_argument("--all", action="store_true", help="sitreps: include archived sessions")
     ap.add_argument("--out", help="handover: the folder for the briefs")
     ap.add_argument("--source", default="all", help="one provider: claude-code, codex, antigravity, gorilla-opencode, "
                                                     "generic, ibm-bob (default all)")
     ap.add_argument("--hours", type=int, default=72, help="how far back non-desktop providers look (default 72)")
+    ap.add_argument("--up-chain", action="store_true", help="allow: the up-chain exception (owner only)")
+    ap.add_argument("--until", choices=["today", "session"], help="allow: until midnight, or for one --session")
+    ap.add_argument("--session", default="", help="allow --until session: the session whose reports up pass")
+    ap.add_argument("--off", action="store_true", help="allow: end the exception now")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     try:                                              # a redirected Windows console is cp1252: never crash on text
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
+    if a.action == "allow":
+        if a.off:
+            allow_off()
+            print("FAN-OUT EXCEPTION OFF: every message counts again")
+            return 0
+        if a.up_chain:
+            try:
+                allow(a.until or "today", a.session)
+            except Refused as e:
+                print(f"REFUSED: {e}")
+                return 3
+        print(allow_line() or "no fan-out exception is active (owner: fieldkit roundup allow --up-chain --until today)")
+        return 0
     if a.action == "sitreps":
         rows = gather(include_archived=a.all, source=a.source, hours=a.hours)
         hid = hidden_rows(a.source)
