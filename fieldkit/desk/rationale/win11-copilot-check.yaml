@@ -1,0 +1,7 @@
+problem: It is not obvious whether the Windows assistant is currently switched on.
+without_it: A person believes it is off while an update turned it back on.
+analogy: Checking whether the intercom light is lit.
+it_term: read-only setting state check
+protects_against: False belief that a feature is disabled.
+how_it_works: It reports the current Copilot settings. It changes nothing.
+limits: It checks the known settings, which Microsoft may rename.

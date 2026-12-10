@@ -1,0 +1,8 @@
+problem: Some laptops get stuck running very slowly because the firmware has locked the processor.
+without_it: A build takes ten times longer and is blamed on the software.
+analogy: A car stuck in limp mode that needs a reset, not a new engine.
+it_term: BD PROCHOT throttling detection and release
+protects_against: Severe slowness that has no visible cause.
+how_it_works: It measures the processor speed under load to detect the lock. A guard can release it and prove the speed
+  returned.
+limits: The lock may be protecting against a real heat or power fault, which should be checked.

@@ -1,0 +1,8 @@
+problem: A change may make a browser heavier on memory or processor without anyone measuring it.
+without_it: A release feels sluggish on old computers and nobody knows which change did it.
+analogy: Weighing the car before and after adding the new equipment.
+it_term: per-page resource usage benchmark
+protects_against: Performance getting worse without anyone noticing.
+how_it_works: It measures memory and processor use for each page in the installed build. It compares with a changed build
+  or another install.
+limits: Measurements vary with the computer and the pages visited.

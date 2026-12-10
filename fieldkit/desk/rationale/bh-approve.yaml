@@ -1,0 +1,7 @@
+problem: A tool that changes source code should not start before someone agrees to the plan.
+without_it: An automated job rewrites files in a direction nobody wanted.
+analogy: No operation begins until the commander signs the plan.
+it_term: plan approval gate
+protects_against: Automated changes that nobody wanted.
+how_it_works: The owner reviews the planned steps of a task and approves them. Nothing runs before that.
+limits: Approval covers the plan, not the quality of each later change.

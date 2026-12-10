@@ -1,0 +1,7 @@
+problem: Searching the web for Windows problems returns forum guesses and unsafe advice.
+without_it: A registry change from a random page makes the problem worse.
+analogy: Looking in the manufacturer's own manual kept on your shelf.
+it_term: offline documentation search
+protects_against: Bad advice and needing internet to troubleshoot.
+how_it_works: It searches a local copy of Microsoft's Windows documentation. Results come from that official material.
+limits: The copy must be installed first and can lag behind the newest pages.

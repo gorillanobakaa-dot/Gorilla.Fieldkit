@@ -1,0 +1,8 @@
+problem: Claims that a browser is faster on poor networks are rarely measured fairly.
+without_it: A change is praised as faster when only the connection was better that day.
+analogy: Testing cars on the same closed track with artificial rain.
+it_term: network benchmark with emulated link conditions
+protects_against: The risk of unmeasured network performance claims.
+how_it_works: It runs five benchmarks against local servers through a simulated connection. A hidden throwaway browser
+  is used.
+limits: Simulated conditions are not the same as every real network.

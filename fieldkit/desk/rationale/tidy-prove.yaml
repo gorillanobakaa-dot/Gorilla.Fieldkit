@@ -1,0 +1,8 @@
+problem: It feels like a change was released, but feeling is not evidence.
+without_it: A local folder is thrown away although it held the only copy of a change.
+analogy: Checking the receipt shows the item was delivered before discarding your copy.
+it_term: containment proof against the published release
+protects_against: Deleting work that was never released.
+how_it_works: It checks whether each branch, folder and unsaved change is contained in the published release. Each is
+  marked proven or not.
+limits: It compares with the latest release it can see.

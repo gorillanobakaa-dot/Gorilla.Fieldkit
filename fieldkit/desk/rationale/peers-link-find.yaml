@@ -1,0 +1,8 @@
+problem: When the other computer stops answering, it is unclear where it went.
+without_it: Cables are replugged blindly while the machine simply changed address.
+analogy: A search party that checks footprints, calls out and asks the neighbors.
+it_term: peer discovery on cable and local network
+protects_against: Losing contact with a household computer.
+how_it_works: It reads cable activity, looks for the device on the cable and home network and tries known names. It reports
+  what it saw.
+limits: A computer that is switched off cannot be found.

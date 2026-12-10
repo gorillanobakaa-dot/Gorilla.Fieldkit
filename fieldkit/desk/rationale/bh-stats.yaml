@@ -1,0 +1,7 @@
+problem: Nobody knows how automated or troublesome a porting effort really was.
+without_it: Claims of full automation are made while many edits were manual.
+analogy: A season's statistics for a team rather than memories of one match.
+it_term: task journal metrics
+protects_against: Claims about automation with no evidence.
+how_it_works: It counts builds, attempts, stops, hand edits, installs and heat events from the journal. It changes nothing.
+limits: Counts do not explain why things happened.

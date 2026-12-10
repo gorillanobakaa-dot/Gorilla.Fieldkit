@@ -1,0 +1,7 @@
+problem: Changes adapted by a model need a human look before they count.
+without_it: An adaptation that altered the intent slips in unseen.
+analogy: An inbox of amended orders, each with a note saying why it was amended.
+it_term: pending adaptation review list
+protects_against: Changes in meaning that nobody reviewed.
+how_it_works: It lists the adapted changes waiting for the owner. Each comes with the reason it was adapted.
+limits: It shows them; accepting or withdrawing is a separate step.

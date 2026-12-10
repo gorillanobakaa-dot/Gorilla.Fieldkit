@@ -1,0 +1,7 @@
+problem: Code analysis silently does less when the needed analyzer is not installed.
+without_it: A clean report is trusted although nothing was actually checked.
+analogy: Making sure the testing lab has its instruments before reading the all clear.
+it_term: analyzer availability check
+protects_against: False clean results from missing tools.
+how_it_works: It shows which analyzers exist for the project's languages and which are missing. It says how to get them.
+limits: It installs nothing by itself.

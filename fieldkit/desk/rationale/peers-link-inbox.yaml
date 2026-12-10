@@ -1,0 +1,8 @@
+problem: Messages from the other computer pile up and old ones hide new ones.
+without_it: An urgent request is missed among repeated status noise.
+analogy: A mail tray that shows only unopened letters and bundles the junk.
+it_term: unread message filtering
+protects_against: The risk of missed or re-read notes.
+how_it_works: It lists unread notes by address, with options for all or a time range. Repeated link check noise is collapsed
+  into one line.
+limits: It shows what arrived; answering is a separate command.

@@ -1,0 +1,8 @@
+problem: A safety check runs before every action an agent takes, and starting it fresh each time is slow.
+without_it: Thousands of small delays add up to a sluggish session, tempting someone to switch the checks off.
+analogy: A guard who stays on duty at the gate instead of being woken up for every visitor.
+it_term: resident hook server (warm process) with cold-path fallback
+protects_against: Slow safety checks and the temptation to remove them.
+how_it_works: One program stays running and answers the checks in a fraction of the time. If it is missing, slow or fails,
+  the original slower check runs instead.
+limits: It makes checks faster, not stricter; it adds no new rules.

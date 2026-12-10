@@ -1,0 +1,8 @@
+problem: After a port, nobody can say precisely what differs from the original software.
+without_it: Undocumented changes hide in the tree and are lost or distrusted.
+analogy: Photographing a renovated house against the original blueprints to record every change.
+it_term: tree-to-patch snapshot
+protects_against: Source changes that nobody can account for.
+how_it_works: It compares the built source with the stored original and writes the complete set of differences. It can
+  also prove the set recreates the tree.
+limits: It captures source differences, not changes made to the finished program.

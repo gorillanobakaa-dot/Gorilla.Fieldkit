@@ -1,0 +1,8 @@
+problem: Work that was never saved to the shared server can vanish when a session ends.
+without_it: A finished fix is left in a side folder, gets cleaned up later, and has to be written again.
+analogy: A guard at the exit who checks that nothing important is left in the room.
+it_term: uncommitted, unpushed and unmerged work detection
+protects_against: Silently lost work when sessions end or are archived.
+how_it_works: It looks through every work folder for changes not yet saved, sent or merged. It blocks ending the session
+  until the work is delivered and reports old leftovers to the coordinator.
+limits: It covers the shared repositories it knows; files outside version control are not seen.

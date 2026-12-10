@@ -1,0 +1,7 @@
+problem: A big job could be divided among computers, but their abilities differ.
+without_it: Part of the work is sent to a machine lacking the needed tools.
+analogy: Sorting a team by their skills and gear before splitting up the mission.
+it_term: capability-based task splitting
+protects_against: Assigning work a device cannot do.
+how_it_works: It checks which devices are up and what each can run. It uses that to divide a task.
+limits: Parts that depend on each other cannot be run at the same time.

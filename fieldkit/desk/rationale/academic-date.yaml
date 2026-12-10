@@ -1,0 +1,7 @@
+problem: Deadlines hidden in documents are easy to misread or forget.
+without_it: An assignment is handed in a day late.
+analogy: Circling the date on the calendar as soon as the letter arrives.
+it_term: deadline extraction
+protects_against: Missing the date the work is due.
+how_it_works: It looks for the date stated in the brief or a deadline note. It is a suggestion, and setup still asks you.
+limits: Always confirm the date with your institution.

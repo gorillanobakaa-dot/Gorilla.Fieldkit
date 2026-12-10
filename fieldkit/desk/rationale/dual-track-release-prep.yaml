@@ -1,0 +1,7 @@
+problem: Writing release notes from memory misses changes and costs model time.
+without_it: A removed feature is not mentioned and users are surprised.
+analogy: Laying out all the receipts before writing the expense report.
+it_term: release note preparation from a changelog
+protects_against: Omitted changes in release notes.
+how_it_works: It prepares the outline from a changelog or difference file. No model and no network are used.
+limits: It prepares the material; the explanation still has to be written.

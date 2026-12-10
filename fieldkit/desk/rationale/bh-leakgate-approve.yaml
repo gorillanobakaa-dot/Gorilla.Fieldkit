@@ -1,0 +1,7 @@
+problem: Some network connections are legitimate, and allowing them must be a deliberate act.
+without_it: A tracker is quietly added to the allowed list by the same system that tests it.
+analogy: Only the commanding officer can add a name to the visitor list.
+it_term: owner-approved network allowlist
+protects_against: Self-approved exceptions to privacy rules.
+how_it_works: The owner reviews proposed entries and approves chosen ones or all. Nothing is allowed until then.
+limits: Approving without reading defeats the protection.

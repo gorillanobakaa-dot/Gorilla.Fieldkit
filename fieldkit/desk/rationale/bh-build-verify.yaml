@@ -1,0 +1,8 @@
+problem: A build can report success while producing stale or wrong files.
+without_it: Yesterday's program is shipped as today's release.
+analogy: Opening the delivered box to make sure the new product is really inside.
+it_term: post-build artifact verification
+protects_against: Shipping stale, altered or wrong output.
+how_it_works: It confirms the source did not change during the build and the files are new. It checks the version and
+  build identity.
+limits: It does not test every feature of the program.

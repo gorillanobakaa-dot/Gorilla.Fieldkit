@@ -1,0 +1,7 @@
+problem: A person who does not use terminals cannot remember command names.
+without_it: The student gives up on the tools entirely.
+analogy: 'A restaurant menu with numbers: point and order.'
+it_term: interactive text menu
+protects_against: Being locked out by command line complexity.
+how_it_works: It shows a numbered menu in English or Romanian. Agents run the commands directly instead.
+limits: It offers the common actions, not every option.

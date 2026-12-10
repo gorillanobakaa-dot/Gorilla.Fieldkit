@@ -1,0 +1,7 @@
+problem: A night run stops when it reaches a step only the owner may approve.
+without_it: The release waits until morning for one yes.
+analogy: Signing sealed orders in advance for the situations the night shift may meet.
+it_term: pre-authorized owner actions
+protects_against: Stalls at predictable approval points.
+how_it_works: The owner approves the expected steps once at their own terminal. The night run then uses those approvals.
+limits: Anything not foreseen and approved still has to wait.

@@ -1,0 +1,8 @@
+problem: Legal questions are often answered from memory or unreliable websites.
+without_it: Someone relies on a rule that does not exist and loses a dispute.
+analogy: Opening the actual statute book at the right page instead of asking a friend.
+it_term: offline legislation search with citations
+protects_against: The risk of invented or misquoted law.
+how_it_works: It searches a local copy of UK Acts by plain words. It returns passages with the address of each section
+  to cite.
+limits: It is not legal advice, covers legislation not court decisions, and the copy can be out of date.

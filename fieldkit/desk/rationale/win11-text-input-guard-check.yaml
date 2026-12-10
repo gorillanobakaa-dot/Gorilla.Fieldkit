@@ -1,0 +1,7 @@
+problem: You cannot tell whether the keyboard process guard is installed.
+without_it: The processor is hogged again because the guard was removed.
+analogy: Looking to see that the caretaker is still on the rota.
+it_term: read-only guard installation check
+protects_against: Believing the guard is present when it is not.
+how_it_works: It reports whether the guard is currently in place. It changes nothing.
+limits: It does not show how often the guard has acted.

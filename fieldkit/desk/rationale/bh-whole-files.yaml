@@ -1,0 +1,8 @@
+problem: Files that a patch set adds or replaces entirely can go missing or differ in the source.
+without_it: A new component is absent from the build and the feature silently vanishes.
+analogy: Checking every whole replacement part was actually fitted.
+it_term: full file presence and content verification
+protects_against: Missing or altered added files.
+how_it_works: It compares every new or replacement file of the patch set with the source. Missing and differing ones are
+  listed.
+limits: It does not check partial edits within other files.

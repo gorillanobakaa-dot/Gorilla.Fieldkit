@@ -1,0 +1,7 @@
+problem: A proposed adaptation may turn out to be wrong or unnecessary while waiting.
+without_it: It stays in the queue and gets accepted by mistake in a batch.
+analogy: Pulling a draft order from the signing pile with a note why.
+it_term: proposal withdrawal with reason
+protects_against: Accidental acceptance of bad proposals.
+how_it_works: It moves one waiting proposal aside with the reason recorded. Its step is marked obsolete.
+limits: It withdraws one at a time and does not create a replacement.

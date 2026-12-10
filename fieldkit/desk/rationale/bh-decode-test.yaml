@@ -1,0 +1,8 @@
+problem: A browser can claim to use the graphics chip for video while the processor does all the work.
+without_it: The laptop runs hot and drains its battery although the release notes promised otherwise.
+analogy: Putting a hand on the engine to check it is really running instead of reading the brochure.
+it_term: hardware video decoding verification
+protects_against: Unproven performance claims in a release.
+how_it_works: It plays video in the installed browser and measures whether the video chip is used. The result comes from
+  measurement, not settings.
+limits: It tests this computer's hardware and chosen videos only.

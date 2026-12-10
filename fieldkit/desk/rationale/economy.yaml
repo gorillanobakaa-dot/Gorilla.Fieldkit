@@ -1,0 +1,8 @@
+problem: AI coding agents quietly start extra helpers and load extra context, and each one costs money.
+without_it: A small job launches several expensive helpers and the month's allowance is gone in days.
+analogy: A quartermaster who hands out only the fuel a trip needs and locks the rest away.
+it_term: cost policy enforcement for AI agent settings
+protects_against: Runaway spending, forgotten settings changes and agents drifting back to expensive defaults.
+how_it_works: It compares each agent's settings with one written cost policy and reports every difference. On request
+  it applies the policy and can restore what was there before.
+limits: It controls only settings it knows how to read; it cannot cap what a provider bills.

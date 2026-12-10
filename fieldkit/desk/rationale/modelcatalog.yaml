@@ -1,0 +1,8 @@
+problem: An AI client can contain model names or details that the server never actually offered.
+without_it: Users pick a model that does not exist and every request fails.
+analogy: Checking a printed menu against what the kitchen really serves.
+it_term: API contract verification against captured responses
+protects_against: Invented model identifiers, stale version strings and requests to addresses that do not exist.
+how_it_works: It compares the client's source with real server answers recorded earlier. Any mismatch is listed and the
+  command fails.
+limits: It is only as current as the recording; a server that changed since then is not noticed.

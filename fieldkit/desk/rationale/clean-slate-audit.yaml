@@ -1,0 +1,7 @@
+problem: Before starting fresh, you need to know what old material is still lying about.
+without_it: Stale files from an earlier job influence the next one.
+analogy: Inspecting the operating table before the next patient.
+it_term: read-only scratch folder audit
+protects_against: Contamination from leftovers of earlier work.
+how_it_works: It checks the configured temporary folders once and reports their contents. Nothing is changed.
+limits: It looks only at folders listed in its settings.

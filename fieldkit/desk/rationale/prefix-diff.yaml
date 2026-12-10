@@ -1,0 +1,8 @@
+problem: A reused model prompt is cheaper, but a tiny change near its start throws the saving away.
+without_it: Bills rise and nobody can see which line changed between two requests.
+analogy: Comparing two versions of a contract to find the altered clause on page one.
+it_term: prompt cache prefix comparison
+protects_against: Silently losing prompt caching and paying full price.
+how_it_works: It compares consecutive request bodies in the parts the cache depends on. It can also scan code for the
+  usual causes.
+limits: It is built around one request format and does not measure the bill itself.

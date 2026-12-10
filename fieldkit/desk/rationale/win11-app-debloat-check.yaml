@@ -1,0 +1,7 @@
+problem: Before removing apps, you should see which are present.
+without_it: Something you use is removed because you did not know it was on the list.
+analogy: Reading the inventory before the clear-out.
+it_term: read-only application state check
+protects_against: Removing apps without knowing what is there.
+how_it_works: It shows which of the listed preinstalled apps are on the computer now. It changes nothing.
+limits: It looks at the listed apps only.

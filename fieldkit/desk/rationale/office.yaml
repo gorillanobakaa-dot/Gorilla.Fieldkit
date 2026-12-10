@@ -1,0 +1,8 @@
+problem: Working with office documents normally needs paid programs or uploading files to a website.
+without_it: A private contract is sent to an unknown online converter just to read it.
+analogy: A private clerk who reads, types and checks paperwork without letting it leave the room.
+it_term: offline document processing
+protects_against: Leaking documents to online services and sending broken files.
+how_it_works: It reads, creates, checks and cleans Word, Excel, PowerPoint and PDF files on your computer. Nothing is
+  sent anywhere.
+limits: Complex layouts and some advanced features may not be preserved.

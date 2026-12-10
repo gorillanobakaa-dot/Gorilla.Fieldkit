@@ -1,0 +1,8 @@
+problem: Finished work waits for a person to say yes, and unattended runs stop there.
+without_it: A correct piece of work sits all weekend while everything that depends on it waits.
+analogy: A second officer countersigning an order so the commander need not be woken.
+it_term: automated acceptance with independent review and audit trail
+protects_against: Idle waiting, and an author approving their own work.
+how_it_works: Work is accepted only when every automatic check passes and a stronger independent model agrees. Each acceptance
+  is logged with the evidence and a way to undo it.
+limits: Checks and a reviewer can both miss a flaw, so the owner can still review and reverse later.

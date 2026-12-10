@@ -1,0 +1,7 @@
+problem: After a build it is hard to tell which files were just created or changed.
+without_it: Fresh output is mistaken for stale leftovers, or the reverse.
+analogy: Sorting the mail by postmark to see what arrived today.
+it_term: file modification time listing
+protects_against: Confusing old files with new ones.
+how_it_works: It lists files ordered by age, newest or oldest first. It changes nothing.
+limits: File dates can be altered by copying tools and are not proof of authorship.

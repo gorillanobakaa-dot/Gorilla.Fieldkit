@@ -1,0 +1,8 @@
+problem: Code written from guesses about how an app talks to its server usually does not work.
+without_it: A client is built on invented addresses and fails at the first real request.
+analogy: Listening to the real radio traffic before writing your own call signs.
+it_term: local HTTPS interception proxy for API observation
+protects_against: Guessed protocols, and secrets leaking into notes while studying them.
+how_it_works: It routes a desktop app through a recording proxy on your own computer and restarts only that app. It lists
+  the addresses called and shows the contents with access tokens hidden.
+limits: An app that refuses the local certificate cannot be observed, and you should capture only software you may inspect.

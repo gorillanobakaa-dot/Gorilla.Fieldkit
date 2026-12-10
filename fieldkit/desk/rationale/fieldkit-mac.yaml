@@ -1,0 +1,8 @@
+problem: An old Mac on the shelf is hard to reach and easy to break with modern tools.
+without_it: The machine changes its address and is thought to be dead.
+analogy: A radio set tuned for an older frequency that newer handsets no longer use.
+it_term: SSH access to legacy macOS hosts
+protects_against: Losing access to an older Apple computer.
+how_it_works: It finds the old Mac on the network when its address has changed and connects over SSH. It suits systems
+  such as macOS 10.13.
+limits: The Mac must be switched on with remote login enabled.

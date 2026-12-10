@@ -1,0 +1,7 @@
+problem: Small visual faults like blurry icons or misaligned boxes slip through technical tests.
+without_it: The release looks sloppy and users doubt its quality.
+analogy: A final once-over in front of the mirror before an interview.
+it_term: visual quality rule check
+protects_against: Blurry icons and misaligned pages.
+how_it_works: It applies fixed rules to the source, then renders pages in a hidden throwaway browser. Problems are reported.
+limits: It checks measurable rules, not whether the design is attractive.

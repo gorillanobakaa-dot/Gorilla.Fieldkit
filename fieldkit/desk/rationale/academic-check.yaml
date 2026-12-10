@@ -1,0 +1,8 @@
+problem: Before submitting, there are many things to verify and some get forgotten.
+without_it: Work is uploaded with missing references and cannot be taken back.
+analogy: A final checklist at the post office counter before the parcel is accepted.
+it_term: pre-submission quality gate
+protects_against: Submitting work with avoidable faults.
+how_it_works: It runs every check in order and gives one verdict with the first thing to fix. The work is delivered only
+  when it passes.
+limits: It checks form and rules, not whether your argument is good.
