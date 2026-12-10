@@ -106,10 +106,13 @@ def job_pids(job, ad, rows, me=None):
     keep = {k.lower() for k in ad.get("keep") or []}
     by = {r["pid"]: r for r in rows}
     found = set()
+    reused = False
     if pid and pid in by:
         start = job.get("pid_started")
         if start is None or abs(float(by[pid]["start"] or 0) - float(start)) <= SAME_START_S:
             found.add(pid)                                  # the recorded PID, only if it is still that process
+        else:
+            reused = True                                   # PID and its group id now belong to another process
     kids = {}
     for r in rows:
         kids.setdefault(r.get("ppid"), []).append(r["pid"])
@@ -121,7 +124,7 @@ def job_pids(job, ad, rows, me=None):
                 todo.append(c)
     for r in rows:
         # a live process group keeps its id from reuse, so a reparented worker of the job is still found by it
-        if (pid and r.get("pgid") == pid) or _inside(r.get("cwd"), wt):
+        if (pid and not reused and r.get("pgid") == pid) or _inside(r.get("cwd"), wt):
             found.add(r["pid"])
     kept = []
     out = {}
@@ -144,9 +147,13 @@ def _soft(pid):
 
 
 def _start_of(pid):
+    """-> the start time of a live process, None when it is gone or a zombie (ended, waiting for its parent)."""
     import psutil
     try:
-        return psutil.Process(pid).create_time()
+        p = psutil.Process(pid)
+        if p.status() == psutil.STATUS_ZOMBIE:
+            return None
+        return p.create_time()
     except Exception:  # noqa: BLE001 - gone
         return None
 
@@ -198,7 +205,13 @@ def stop(job, data=None, rows=None, soft=_soft, hard=_hard, start_of=_start_of, 
             ev["killed"].append(p)
         except Exception:  # noqa: BLE001
             pass
-    ev["left"] = [p for p in ev["killed"] if same(p)]
+    left = list(ev["killed"])
+    for _ in range(20):                                     # a killed process takes a moment to leave the table
+        left = [p for p in left if same(p)]
+        if not left:
+            break
+        sleep(0.25)
+    ev["left"] = left
     ok = not ev["left"]
     return dict(ev, ok=ok, state="stopped" if ok else "left",
                 why=(f"{len(ev['signalled'])} signalled, {len(ev['killed'])} force-killed after {g:g} s"
