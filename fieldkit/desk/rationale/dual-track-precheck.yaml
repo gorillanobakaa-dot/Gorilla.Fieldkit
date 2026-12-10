@@ -1,0 +1,11 @@
+problem: Small defects left behind in code, such as leftover debug lines or broken references, slip into documents
+  and releases unnoticed.
+without_it: A release goes out with a forgotten debug switch or a reference to a file that no longer exists, and
+  users hit it first.
+analogy: A walk-round inspection of the vehicle before it leaves the yard, with a fixed checklist.
+it_term: static pre-commit lint (rule-based checks, no execution)
+protects_against: Left-behind defects reaching documentation and releases.
+how_it_works: It reads the source files or a patch and checks them against a fixed set of rules. It runs no code,
+  uses no model and needs no network.
+limits: It finds only what its rules describe; it does not run the code, so it cannot catch a defect that only shows
+  when the program runs.

@@ -1,0 +1,10 @@
+problem: A public release must contain exactly what was tested and explain itself to a reader who is not a developer.
+without_it: A release goes out built from the wrong commit, with notes only a developer can read, and users cannot
+  tell what changed or whether to update.
+analogy: A sealed package leaves only with its contents list checked against the load and a plain cover letter on
+  top.
+it_term: verified GitHub release (tagged, checksummed artefacts with release notes)
+protects_against: Releases built from untested commits, missing files, and release pages nobody can understand.
+how_it_works: It publishes the release from a tag on the tested main branch, uploads the files with their checksums
+  and puts the plain-language explanation first on the page. It then reads the release back to verify what was published.
+limits: It cannot judge whether the explanation is good, only that it is there and comes first.
