@@ -142,6 +142,25 @@ core:
   owner: 2026-11-08 (owner's own words, confirmed)
   text: |-
     ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
+- id: ZERO FAILOVER
+  subject: a dead Zero
+  audience: all
+  enforced_by:
+  - fieldkit/zero/failover.py (depose, revoke, the quorum-gated watchdog in the comms check)
+  - fieldkit zero drill
+  owner: 2026-12-10 (owner order via Zero.Control.Session)
+  proofs:
+  - demand: an agent never deposes a Zero in lease
+    test: tests/test_zero_failover.py::test_agent_never_deposes_a_zero_in_lease
+    mutate: [fieldkit/zero/failover.py, "    if in_lease and not is_owner:", "    if False:"]
+  - demand: a dead Zero fails over without a model
+    test: tests/test_zero_failover.py::test_watchdog_fails_over_a_dead_zero_on_this_computer
+    mutate: [fieldkit/zero/failover.py, "    if not apply:\n        return {\"action\": \"would-failover\"", "    if True:\n        return {\"action\": \"would-failover\""]
+  gaps:
+  - demand: a handover pushed over the cable is executed by the peer's listener with an ack deadline
+    why: the listener lives in fieldkit/peers, split off while the inbox job edits it (docs/ZERO-FAILOVER.md item 4)
+  text: |-
+    ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --why WORDS`; the watchdog fails over.
 - id: IDEAS
   subject: ideas
   audience: all
