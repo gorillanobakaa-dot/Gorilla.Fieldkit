@@ -6517,6 +6517,7 @@
   },
   "task": {
    "c": [
+    "adapters",
     "lint",
     "report",
     "start",
@@ -6542,6 +6543,7 @@
     "--note": 1,
     "--on": 1,
     "--once": 0,
+    "--owner-order": 0,
     "--pin": 0,
     "--plan": 1,
     "--pr": 1,

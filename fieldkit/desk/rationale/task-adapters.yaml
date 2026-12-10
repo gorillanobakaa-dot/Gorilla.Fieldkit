@@ -1,0 +1,22 @@
+problem: A job started on the other computer could not be stopped from here. Stopping one meant finding its process
+  by hand, and the way to stop it was written for Claude Code only, while jobs run on many coding agents.
+without_it: A runaway job on the other laptop keeps spending money and editing files until someone walks over to it,
+  and every new agent needs its own stop code.
+analogy: One rule book for recalling any unit, whatever its kit, used by radio from headquarters, with the unit's own
+  officer carrying out the recall and reporting back.
+it_term: agent adapter registry (data-driven process supervision) with remote, PID-guarded job termination
+protects_against: Jobs that cannot be recalled, a stop that kills the wrong process (stopped by name or by a reused
+  PID), one station stopping another station's work, and a new agent arriving without a way to stop it.
+how_it_works: A data file lists every coding agent (Claude Code, Codex, Gemini, OpenCode, Gorilla OpenCode with any
+  provider including LM Studio and Ollama, Antigravity, agy, Kiro, IBM Bob, Aggie, and any agent on the generic
+  contract), how to tell it is installed, and how to stop its job. A stop finds the job's processes from its recorded
+  PID and its own working folder, asks them to stop, waits, then forces what is left, checking each PID is still the
+  same process. On the other computer its listener does the stop and sends back what it did. The job's branch and
+  folder are kept. A job another station started is refused unless the owner orders it.
+limits: It stops jobs that Fieldkit started and recorded. It never closes a job inside the Antigravity IDE window,
+  which holds the owner's other work; that job is reported as unsupported with the reason.
+owner_words:
+- stop a job on the other computer by its id and PID only, keep its branch and worktree, refuse jobs this station did
+  not start unless the owner orders it (owner order 2026-12-10, plan row G11.17, relayed by Zero)
+- it must work for every agent, not only Claude Code; agent adapters are data (scope change M-e06da794, relayed by
+  Zero)

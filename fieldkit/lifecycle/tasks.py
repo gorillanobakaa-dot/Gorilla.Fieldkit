@@ -268,7 +268,7 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
                                 timeout=30, device=on)
         ok = bool(r.get("ok") and r.get("started"))
         rec.update(how="link ask", answer=r.get("why") or r.get("error") or "",
-                   status="started" if ok else "not-started")
+                   status="started" if ok else "not-started", peer_job=r.get("job") or "")
     else:
         d = state_dir() / "tasks" / tid
         d.mkdir(parents=True, exist_ok=True)
