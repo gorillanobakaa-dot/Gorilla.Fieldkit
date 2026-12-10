@@ -803,11 +803,14 @@ def lines(d):
 def enqueue_main(argv=None, prog="fieldkit enqueue"):
     """`fk enqueue PR [PR ...]`: the short door for sessions."""
     ap = argparse.ArgumentParser(prog=prog, description="queue PR(s) for the merge dispatcher and keep working")
-    ap.add_argument("prs", nargs="+", type=int)
+    ap.add_argument("prs", nargs="+", help="PR number(s)")      # str here, so `enqueue x --help` still helps
     ap.add_argument("--repo", default=".")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    return main(["enqueue", *map(str, a.prs), "--repo", a.repo] + (["--json"] if a.json else []))
+    bad = [x for x in a.prs if not str(x).isdigit()]
+    if bad:
+        ap.error(f"PR numbers only, not {', '.join(bad)}")
+    return main(["enqueue", *a.prs, "--repo", a.repo] + (["--json"] if a.json else []))
 
 
 def main(argv=None, prog="fieldkit dispatch"):

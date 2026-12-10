@@ -8,13 +8,12 @@ it_term: merge queue with stacked speculative batches, duration-based batching, 
   token-bucket API budget (single poller per machine, ETag conditional requests)
 protects_against: BEHIND cascades (one merge restarting every other PR's CI), the GitHub REST and CI-token limits,
   oversubscribed runners, and one broken PR blocking every other one.
-how_it_works: Sessions run `fk enqueue PR` and go on working. Each keeper pass runs one `fieldkit dispatch tick` with
-  no model. It reads GitHub once (a 304 answer is free), predicts each PR's CI time from the tests it touches and from
-  past job times, groups PRs of similar time, checks file conflicts locally with git merge-tree, and builds each new
-  batch on top of the one already running. Only the highest green batch merges, which lands every batch below it in
-  one merge. A red batch names its culprit from the failing tests, or is split in halves until it is found; only
-  that PR is sent back, with a comment and a note to Zero. Every GitHub call is counted against an hourly budget that
-  keeps a reserve for everyone else, and a batch starts only when its runners fit the free slots.
+how_it_works: Sessions run `fk enqueue PR`; each keeper pass runs one `fieldkit dispatch tick` with no model, which
+  reads GitHub once (a 304 answer is free), predicts each PR's CI time, groups PRs of similar time after a local git
+  merge-tree conflict check, and builds each new batch on top of the one already running. Only the highest green batch
+  merges, landing every batch below it; a red batch names its culprit from the failing tests or is split in halves
+  until it is found, and only that PR is sent back. Every GitHub call is counted against an hourly budget with a
+  reserve for everyone else, and a batch starts only when its runners fit the free slots.
 limits: GitHub never fast-forwards a merge, so a merge still makes the batches above it out of date; they are rebuilt
   once per merge, not once per PR. The prediction is arithmetic on past times, not a promise. One dispatcher per
   repository at a time; a second one only watches.

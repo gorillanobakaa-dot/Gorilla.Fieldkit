@@ -1199,7 +1199,7 @@ def main(argv=None, prog="fieldkit ship"):
             queued = None
             if a.merge:                               # G11.31: where the dispatcher is live, only it merges
                 from . import dispatch
-                if dispatch.live(gh_.slug):
+                if dispatch.live(getattr(gh_, "slug", "")):
                     queued = dispatch.route(a.repo, a.pr)
             r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and queued is None)
             if queued is not None:
