@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 483
+# cap: 468
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -144,7 +144,6 @@ bh-weigh 066406a4e9c1
 bh-whole-files fdbdf5bdc210
 bh-window 411e9892aefc
 bh-withdraw ae5eaf59af85
-brace-parity-check fb3c9c6564dc
 canary b2a60eb96060
 capture 8686a9294ddd
 capture-clean 44a0a59781ff
@@ -160,7 +159,6 @@ compileonce 654a96d66419
 core-doctor 3c3b8fba0772
 cost 0a3614ea6254
 cost-firstcall db7558e9f65d
-cp1252-stdout-fix 0b5331dec557
 debian-kernel-project a3a60d67cbc1
 drift fe119bbab6ad
 dual-track-cleanup 8e1fddf31bd6
@@ -173,7 +171,6 @@ eta ddefc825c6b1
 evidence-check d4fd9063297b
 evidence-fetch ef4d32634686
 evidence-import 8cd285ca7dae
-evidence-macho-extract 5982197cd284
 evidence-render 90be8a455322
 evidence-search 5df909033968
 evidence-show ff7f7dd549c3
@@ -202,7 +199,6 @@ fieldkit-mac 40af199b7e07
 fieldkit-macair befadeeaf34c
 fk-aliases 974c01608c50
 flaky 52e1d2a71c51
-github 61159d5dc802
 gorilla-audit a8f6178eba12
 gorilla-opencode-release-build d6d9ebee1e84
 gorilla-size 18ba72669cac
@@ -254,7 +250,6 @@ installed 88a970723d9b
 installer-test 45b08a6f70e6
 integration 60e0cd06b0e8
 inventory 5fc709b2bbf1
-keep-both 653458fdca45
 kernel-preflight 185182825d2f
 laptop-alerts-say 2cf7773b431e
 laptop-cpu 62e1adb332bd
@@ -283,7 +278,6 @@ mcp-remote 6ef5b5c4fd34
 merge-driver 858826b107c2
 merge-train 0c03e1ed50f6
 metrics 696f55f8ca84
-missing-import-fix a7041907ae2e
 model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
 mutate 49ca77b0bbce
@@ -333,12 +327,10 @@ peers-send 0a696e16183f
 peers-wait 19848d5a4b70
 pfind a4973ed6bca1
 photokit 70dde617667c
-pid-guarded-stop 0375e6e57212
 pins 5d0bc78452ba
 pipeline 973ecf35f020
 pipeline-plan f29855e700ec
 plan ec99a0fd174a
-plan-row-insert 37ad13d0d7c2
 power-audit 78ff5ae438e9
 power-drift 21808f49fe92
 power-incidents 029903ef467e
@@ -353,10 +345,6 @@ prepare 15d1b56e6b24
 procs 4a0b507582d1
 profilefix d901fc2679ce
 programs 8981c012c076
-ps-compat-check 5ba1cff72b09
-pwsh-parent-chains 3f5e88f1f3ee
-pwsh-syntax-check 0d6b1aaa1fe3
-pycache-audit 69235229415d
 pyliterals 70d98deb7251
 recycle-bin-viewer 0f42e6550463
 refcheck a4514bcc73a6
@@ -422,9 +410,7 @@ tidy-run 0d2cee9fcf16
 tidy-status 4296ab80677b
 tidy-verify 66b0e97014b1
 token-audit 5847ea6976c0
-toolrouter 69dbc692a2a4
 tools-external c8500087dd25
-tpfan-config-verify 5b52ae76ee77
 trashmenu f6ef24a32661
 trim 9e2d69df1b1e
 update-check 08f19baf9701
@@ -482,6 +468,5 @@ win11-xbox-services add89c6ed61d
 win11-xbox-services-check ec34684bf0e1
 wintrace 9a228c3c0834
 wintweak cb96d84ddae4
-worktree-classify-recycle 5538dddc07f7
 xzcheck 222b9d313863
 zero-hooks 42136971747e

@@ -1,0 +1,8 @@
+problem: Extra work folders pile up, and deleting the wrong one destroys unfinished work.
+without_it: Someone clears old folders to free space and loses changes that were never sent anywhere.
+analogy: Sorting boxes in an attic into empty ones and ones still holding something, before throwing any out.
+it_term: git worktree status classification
+protects_against: Accidental loss of unmerged or unsaved work during cleanup.
+how_it_works: It compares each work folder with the main line and its pull request. It lists only clean, already merged
+  ones as safe, with the command to remove them.
+limits: It removes nothing itself, and it relies on being able to reach GitHub for pull request status.
