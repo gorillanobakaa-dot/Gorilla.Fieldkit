@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 468
+# cap: 453
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -31,13 +31,7 @@ academic-types c5715c886391
 academic-words 7de64aca8262
 accept 16e26e5d9e10
 admit 9b1d6a8614ec
-agent-models 1205b1d35b6f
 agent-sessions d63e9edc5496
-antigravity-bridge e289d0f6db44
-antigravity-check 91840bf8eedf
-antigravity-doors 2166fc811dc3
-antigravity-migrate-workflows dfe59e7e239f
-antigravity.start-session e67b62628798
 app 70125cc65622
 bh-about-pages 84f6a476e312
 bh-about-registry 2b813b093ef1
@@ -157,8 +151,6 @@ code-review e822c7ae0775
 code-review-doctor fda96050bd7e
 compileonce 654a96d66419
 core-doctor 3c3b8fba0772
-cost 0a3614ea6254
-cost-firstcall db7558e9f65d
 debian-kernel-project a3a60d67cbc1
 drift fe119bbab6ad
 dual-track-cleanup 8e1fddf31bd6
@@ -360,7 +352,6 @@ repro-compare 45f695ef392f
 review ab6f43367272
 rules 07f2b56f920c
 rules-song 6c19367c6068
-scratch 64d49b2c0587
 searchfox 8877ba2c44a6
 searchfox-blast-radius f2b002c40753
 searchfox-deps 5947a8a273af
@@ -370,7 +361,6 @@ searchfox-map c9616e6d67f2
 searchfox-svg-keeplist eeb50ef42bab
 searchfox-symbol e5e7c1467d49
 sensors-gorilla a3a60d67cbc1
-session-cost 76c7399b3f9c
 sessions-tag 80e47bc412ab
 ship-batch-build 9873a4b81781
 ship-batch-collect 4572a44c5aa0
@@ -385,8 +375,6 @@ shot-speedtest 3b1ef549d70f
 shot-verdict 03289a12ad4b
 sitrep 48978b00673a
 size-dupfuncs b0d9a4648883
-skill-frontmatter-check dfa0d5d19dab
-skill-package 8d9e09c0b2ff
 skill-sets d40126743563
 skills 56ce772a8a13
 snapshot-diff 36401d7e24eb
@@ -409,10 +397,8 @@ tidy-prove eacfaf3483c8
 tidy-run 0d2cee9fcf16
 tidy-status 4296ab80677b
 tidy-verify 66b0e97014b1
-token-audit 5847ea6976c0
 tools-external c8500087dd25
 trashmenu f6ef24a32661
-trim 9e2d69df1b1e
 update-check 08f19baf9701
 version-sync 3b83a46c5320
 videokit 12060380bb27
@@ -469,4 +455,3 @@ win11-xbox-services-check ec34684bf0e1
 wintrace 9a228c3c0834
 wintweak cb96d84ddae4
 xzcheck 222b9d313863
-zero-hooks 42136971747e
