@@ -53,6 +53,12 @@ aliases:
   agent-undo: {does: run undo in agent, run: agent undo}
   agents-ask: {does: run ask in agents, run: agents ask}
   agents-doctor: {does: run doctor in agents, run: agents doctor}
+  analytics: {does: Gorilla.Analytics, run: analytics}
+  analytics-classify: {does: 'run classify in analytics: the local stage only', run: analytics classify}
+  analytics-collect: {does: 'run collect in analytics: the network stage only', run: analytics collect}
+  analytics-handoff: {does: 'run handoff in analytics: a brief per NEW cluster', run: analytics handoff}
+  analytics-machine: {does: 'run machine in analytics: cores, RAM and AVX2 the engine sizes its pools by', run: analytics machine}
+  analytics-status: {does: show the current state of analytics, run: analytics status}
   antigravity: {does: Antigravity Harness, run: antigravity}
   app: {does: 'find and start any program by name on Windows, Linux and macOS', run: app}
   app-find: {does: find app entries by words, run: app find}
