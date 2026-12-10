@@ -1,0 +1,8 @@
+problem: A compile error names a missing declaration, but its other half sits in an old patch collection.
+without_it: Someone writes the missing piece again by hand and gets it subtly wrong.
+analogy: Fetching the matching half of a torn ticket from the archive box.
+it_term: companion patch recovery from archives
+protects_against: Reinventing code that already exists in earlier patches.
+how_it_works: It takes the missing name from the compile error and searches the archived patch sets. It tries the match
+  with git without changing anything.
+limits: It finds only pieces that earlier patches actually contained.
