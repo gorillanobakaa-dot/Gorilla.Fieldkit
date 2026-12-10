@@ -106,17 +106,26 @@ def tool_table(repo=".") -> str:
            if not (isinstance(c, dict) and c.get("id") and c.get("title") and c.get("platforms"))]
     if bad:   # a card with no id, title or platforms would silently have no row
         raise ValueError(f"{len(bad)} card(s) in {CARDS} lack an id, title or platforms: {', '.join(bad[:5])}")
-    rows = []
+    from ..desk import rationalecheck as rc
+    rows, why = [], []
     for c in sorted(cards, key=lambda c: str(c["id"])):
         entry = c.get("entry") or []
         cmd = " ".join(str(x) for x in entry[2:]) if list(entry[:2]) == ["python", "-m"] else str(c["id"])
         rows.append(f"| `{_cell(cmd)}` | {_cell(c.get('title'))} | {_cell(', '.join(c.get('platforms') or []))} |")
+        r = rc.rationale(c, Path(repo) / "fieldkit" / "desk" / "rationale")
+        if r and r.get("problem"):
+            why.append(f"- **`{_cell(cmd)}`**: {_cell(r['problem'])} It protects against: "
+                       f"{_cell(r.get('protects_against'))}")
     if not rows:
         return ""
+    # owner order 2026-12-10: a reader must see WHY each tool exists, not only what it does (fieldkit explain TOOL)
+    why_part = ["", f"## Why these tools exist ({len(why)} of {len(rows)} explained so far)", "",
+                "The problem each tool solves and the danger it covers, in plain words. The full explanation of any "
+                "tool: `fieldkit explain TOOL`.", "", *why] if why else []
     return "\n".join([TOOLS_BEGIN, f"# Every tool in this release ({len(rows)})", "",
                       "Each line is one tool: the command you type, what it does, and the systems it runs on. "
                       "This list is made from the tool cards, so nothing the release carries is left off it.", "",
-                      "| command | what it does | runs on |", "|---|---|---|", *rows, TOOLS_END])
+                      "| command | what it does | runs on |", "|---|---|---|", *rows, *why_part, TOOLS_END])
 
 
 def compose(opening: str, layman_md: str, developer_md: str, extra: str = "", tools: str = "") -> str:

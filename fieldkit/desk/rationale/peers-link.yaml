@@ -1,0 +1,15 @@
+problem: Two computers a cable apart had no safe way for their helpers to talk, so the owner had to carry notes
+  between them by hand.
+without_it: Work on one computer waits for the owner to notice, read a message and type it into the other computer.
+analogy: A private field telephone line between two posts, where every message is signed so a stranger cannot cut
+  in.
+it_term: authenticated point-to-point link (HMAC-signed requests over a private cable network)
+protects_against: Strangers on the network sending commands, replayed or forged messages, and the owner acting as
+  a courier.
+how_it_works: It listens only on the cable address and answers only the paired computer. Every message is signed
+  with a key carried between the computers by hand, and anything unsigned, old or replayed is refused. What arrives
+  is stored as text and never acted on by itself.
+limits: It covers the two paired computers on the cable; it is not a way to reach computers over the internet.
+owner_words:
+- check the other computer, see whether codex claude opencode gorilla or antigravity /agy is there and instruct
+  it to open a new session so they can communicate to each other
