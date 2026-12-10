@@ -511,6 +511,10 @@ def main(argv=None):
         sm = sessionmode.current(sessionmode.session_id({}))
         print(f"SESSION MODE  {sm['mode']} ({sm['speed']}), sub-agent cap {sm['cap']}"
               f"{'  (default: nobody answered)' if sm.get('default') else ''}")
+        from . import modelexception
+        st = modelexception.standing()
+        if st:                               # G10.5: the owner's standing choice; task start uses it, nobody asks
+            print(f"STANDING  workers on {st['model']}, helpers on {st['helper']} until {st['until']} (models allow)")
         from . import models
         for line in models.unavailable_lines() or ["MODELS  every model is available"]:
             print(line)
