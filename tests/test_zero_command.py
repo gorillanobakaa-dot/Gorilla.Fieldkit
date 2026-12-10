@@ -330,7 +330,9 @@ def test_the_whole_hook_process_measured_and_loads_no_yaml(tmp_path):
             "c=json.loads(sys.argv[1]);toolrouter.verdict(c);"
             "d={'yaml':'yaml' in sys.modules,'net':'fieldkit.zero.net' in sys.modules,"
             "'ms':(time.perf_counter()-t)*1000};"
-            "toolrouter._room(c);d['all_ms']=(time.perf_counter()-t)*1000;print(json.dumps(d))")
+            "toolrouter._room(c);d['all_ms']=(time.perf_counter()-t)*1000;d['yaml_all']='yaml' in sys.modules;"
+            "from fieldkit.tokens import rotate;rotate.hook_line(c,'PreToolUse');"
+            "d['yaml_hook_line']='yaml' in sys.modules;print(json.dumps(d))")
     # I-13: the room step ingests the cable inbox from since=0 on a fresh coordination dir; the real one (~/.fieldkit/link,
     # hundreds of notes on the VAIO) made the room step cost 2x, so the link home is the test's own too
     env = dict(os.environ, FIELDKIT_COORDINATION_DIR=str(tmp_path / "coord"), FIELDKIT_LINK_HOME=str(tmp_path / "link"))
@@ -339,6 +341,7 @@ def test_the_whole_hook_process_measured_and_loads_no_yaml(tmp_path):
     # by one unmeasured run in a cache dir of the test's own
     env.pop("PYTHONDONTWRITEBYTECODE", None)
     env["PYTHONPYCACHEPREFIX"] = str(tmp_path / "pyc")
+    env["FIELDKIT_CACHE_DIR"] = str(tmp_path / "cache")      # rules_song.hook_policy's JSON copy, warmed by the same run
     subprocess.run([sys.executable, "-c", code, c], capture_output=True, text=True, env=env,
                    cwd=str(Path(__file__).resolve().parents[1]), timeout=60)
     t = time.perf_counter()
@@ -348,6 +351,10 @@ def test_the_whole_hook_process_measured_and_loads_no_yaml(tmp_path):
     got = json.loads(r.stdout.strip().splitlines()[-1])
     print(f"hook process: {wall:.0f} ms wall, {got['ms']:.1f} ms decision, {got['all_ms']:.1f} ms with the room")
     assert not got["yaml"] and not got["net"]
+    # 2026-12-09: the room step pulled in the YAML parser through keeper (module-level `import yaml`), 20-40 ms that put
+    # all_ms at 150-157 on Windows CI; the parser stays out of the whole hook, rotate.hook_line included
+    assert not got["yaml_all"], "the room step loaded the YAML parser"
+    assert not got["yaml_hook_line"], "rotate.hook_line (keeper.hook_tick) loaded the YAML parser"
     assert got["ms"] < 100
     assert got["all_ms"] < 150
 

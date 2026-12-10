@@ -50,9 +50,11 @@ import sys
 import time
 from pathlib import Path
 
-import yaml
-
 from . import tasks, watch
+
+# yaml is imported where it is used (load, queue), never at module level: every session hook imports this module
+# (rotate.hook_line -> hook_tick) and the YAML parser cost ~20 ms there, ~40 ms on a Windows CI runner, which put
+# test_the_whole_hook_process_measured_and_loads_no_yaml at 150-157 ms against its 150 ms bar (2026-12-09).
 
 DATA = Path(__file__).with_name("keeper.yaml")
 BRANCHES = ("feat/", "fix/", "release-", "night/")          # the owner-wide mandate's branches: the PRs the keeper looks after
@@ -60,6 +62,7 @@ LOCK_STALE_S = 600
 
 
 def load(path=None):
+    import yaml
     d = yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
     d.setdefault("every_min", 5)
     d.setdefault("hours", 24)
@@ -250,6 +253,7 @@ class Ports(HookPorts):
     def queue(self, rel):
         p = Path(rel)
         p = p if p.is_absolute() else Path(self.repo) / rel
+        import yaml
         try:
             return yaml.safe_load(p.read_text(encoding="utf-8")) or []
         except (OSError, yaml.YAMLError):

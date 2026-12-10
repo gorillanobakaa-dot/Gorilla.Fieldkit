@@ -155,3 +155,21 @@ def test_tracked_reports_a_git_timeout_on_stderr(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(S.subprocess, "run", hang)
     assert S.tracked(tmp_path / "f.md") is None
     assert "timed out" in capsys.readouterr().err
+
+
+def test_hook_policy_serves_a_json_copy_and_follows_the_yaml(tmp_path, monkeypatch):
+    """2026-12-09: the hook parsed rules/song.yaml on every call (15-40 ms); hook_policy keeps a JSON copy keyed by the
+    file's mtime and size, equal to policy(), and rewritten when the YAML changes."""
+    monkeypatch.setenv("FIELDKIT_CACHE_DIR", str(tmp_path / "cache"))
+    root = tmp_path / "repo"
+    (root / "rules").mkdir(parents=True)
+    src = root / S.POLICY
+    src.write_text((ROOT / S.POLICY).read_text(encoding="utf-8"), encoding="utf-8")
+    first = S.hook_policy(root)
+    assert first == S.policy(root)
+    assert len(list((tmp_path / "cache").glob("song-*.json"))) == 1
+    calls = []
+    monkeypatch.setattr(S, "policy", lambda r=None: calls.append(r) or {"hooks": {}})
+    assert S.hook_policy(root) == first and calls == []                 # the copy is served: no YAML parse
+    src.write_text(src.read_text(encoding="utf-8") + "\n# changed\n", encoding="utf-8")
+    assert S.hook_policy(root) == {"hooks": {}} and len(calls) == 1      # the YAML changed: parsed again
