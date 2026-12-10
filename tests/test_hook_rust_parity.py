@@ -89,3 +89,4 @@ def test_switch_moves_between_python_client_and_rust_client_and_back():
     assert switch.convert(thin, True, client, rust) == fast
     assert switch.convert(fast, False) == direct and switch.convert(thin, False) == direct
     assert switch.convert("echo hi", True, client, rust) == "echo hi"
+# probe 2026-12-10: does this file crash a Windows pytest worker on main (PR 990 diagnosis)?

@@ -481,3 +481,4 @@ def test_recipe_and_skill_pages_wrap_in_a_narrow_window(monkeypatch, capsys):
         assert finder.read(rid) == 0
         lines = capsys.readouterr().out.splitlines()
         assert len(lines) >= 2 and all(len(line) <= 40 for line in lines), (rid, lines)
+# probe 2026-12-10: does this file crash a Windows pytest worker on main (PR 990 diagnosis)?
