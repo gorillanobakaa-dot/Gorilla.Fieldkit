@@ -33,3 +33,6 @@
 - file: fieldkit/lifecycle/modelpolicy.py
   swap: ["    if tier == UNSUPPORTED:", "    if False:"]
   why: "an empty tier is reported, never skipped"
+- file: fieldkit/lifecycle/modelexception.py
+  swap: ["    data = _load()\n    if not data:\n        return None\n    k = key_of(model)", "    data = _load()\n    k = key_of(model)"]
+  why: "with no exception on file, a refused start in the pre-tool hook loads no YAML (G10.5 names resolve lazily)"

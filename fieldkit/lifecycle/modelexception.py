@@ -71,11 +71,15 @@ def _spellings_text():
 
 
 def active(model, now=None):
-    """The unexpired owner exception covering this model, or None. Fails closed: unreadable or malformed is None."""
+    """The unexpired owner exception covering this model, or None. Fails closed: unreadable or malformed is None.
+    No exception on file -> None before the name is resolved, so a refused start in the pre-tool hook loads no YAML."""
+    data = _load()
+    if not data:
+        return None
     k = key_of(model)
     if not k:
         return None
-    e = _load().get(k)
+    e = data.get(k)
     if not isinstance(e, dict) or e.get("by") != "owner-at-terminal":
         return None
     if e.get("until") == UNTIL_REVOKED and e.get("until_epoch") is None:
