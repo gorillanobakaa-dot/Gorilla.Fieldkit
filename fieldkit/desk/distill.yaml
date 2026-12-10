@@ -4,7 +4,7 @@
 #   publish  a general tool whose personal data is only inside it: sanitize it, then make it a public card
 #            (entry in tools.yaml, rationale, fk alias, platforms or platforms_why, a test). Allowed only when
 #            `fieldkit privacy scan` finds nothing in its file; otherwise it is kept local with the findings named.
-#   local    personal by nature (identity, household, devices, accounts, career, legal): it stays in local/ with a
+#   local    personal by nature (identity, home, devices, accounts, career, legal): it stays in local/ with a
 #            LOCAL rationale (local/rationale/<id>.yaml) that is never published.
 #   merge    a duplicate of a public card, a library or template that is not a tool, or a one-shot that is dead:
 #            merged into the card named by `into`, or listed for `fieldkit size recycle` (never deleted).
