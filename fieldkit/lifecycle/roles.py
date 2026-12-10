@@ -53,6 +53,10 @@ def worker_model(explicit=None, data=None, allow_expensive=False):
     w = d["worker"]
     model = (explicit or w["default"]).strip()
     if _tier(model, w["expensive"]) and not allow_expensive:
+        from . import modelexception                  # G10.5: the owner's `models allow` is the --allow-expensive yes
+        if modelexception.active(model):
+            from . import modelnames
+            return modelnames.canonical(model)
         raise ValueError(f"{model} is a reviewer model (roles.yaml worker.expensive): a worker uses "
                          f"{'/'.join(w['allowed'])}; --allow-expensive overrides it for one task")
     return model
