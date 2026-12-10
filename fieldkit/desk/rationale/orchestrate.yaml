@@ -1,0 +1,8 @@
+problem: Several computers in one home are hard to manage without knowing which are reachable.
+without_it: Work is sent to a machine that is switched off and waits forever.
+analogy: A command post board showing every unit, its position and whether it answers the radio.
+it_term: multi-device fleet inventory and messaging
+protects_against: Sending work to absent machines.
+how_it_works: It lists every device with its role, system and connection and whether it responds now. One note can be
+  sent to many.
+limits: It knows only devices that were registered.

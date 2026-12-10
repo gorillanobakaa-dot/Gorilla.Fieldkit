@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 302
+# cap: 287
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -175,7 +175,6 @@ lex-find 8f3a937c6ea5
 lex-get 7ea2a617d2c6
 lex-silence 1f881b82c31a
 linkcheck 830bebfa2c48
-lmstudio-log 62f2ab828671
 machine 53a18f0b70e9
 mandate-doctor f4c4b67c40e5
 mandate-gate c8814b98efb8
@@ -188,23 +187,10 @@ mcp-probe 59d02c2d831d
 mcp-remote 6ef5b5c4fd34
 merge-driver 858826b107c2
 merge-train 0c03e1ed50f6
-metrics 696f55f8ca84
 model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
 mutate 49ca77b0bbce
 night-pack 3f7e6e1bc452
-once 271a07c2f910
-orchestrate 9a309f2ee7b7
-orchestrate-job 6ba855f3d52e
-orchestrate-load 8b62ac6533bb
-orchestrate-offload 854ec6685412
-orchestrate-place 1f48f7f63068
-orchestrate-session 3fa5b84ee6c3
-orchestrate-split d4aff2e7e4df
-overhead be43e146345c
-parity 90c9e3fb4ecc
-parity-helpers 3bea29624dcb
-parity-installed 354dac343e2d
 peers-link-agents 397086948c0c
 peers-link-check ec61d73d935e
 peers-link-connect 03cf7484bdb7
@@ -226,7 +212,6 @@ peers-send 0a696e16183f
 peers-wait 19848d5a4b70
 photokit 70dde617667c
 pins 5d0bc78452ba
-plan ec99a0fd174a
 pref-conflicts 92da445d8ad6
 prefix-diff 2e835dc0c2e4
 profilefix d901fc2679ce
