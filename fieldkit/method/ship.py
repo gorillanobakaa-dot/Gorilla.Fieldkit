@@ -281,11 +281,21 @@ def _waiting_rows(run, repo):
     """Open PR rows (best effort: any gh trouble -> [])."""
     try:
         ok, out, _ = _gh(run, repo, "pr", "list", "--state", "open", "--limit", "100", "--json",
-                         "number,isDraft,autoMergeRequest,headRefName,mergeStateStatus")
+                         "number,isDraft,autoMergeRequest,headRefName,headRefOid,mergeStateStatus,statusCheckRollup")
         rows = json.loads(out or "[]") if ok else []
         return [r for r in rows if isinstance(r, dict)]
     except Exception:
         return []
+
+def green_heads(rows):
+    """-> green(sha): only a PR whose checks are all green at its head counts toward a batch (lessons-loop G11.27).
+    Before this, the PR just pushed (CI pending) counted, the batch started, and `collect` answered "fewer than 2 PRs
+    are ready" (the batch journal: about 180 pending/none refusals against 24 joins)."""
+    from .ciwatch import rollup_state
+    ok = {r.get("headRefOid") for r in rows if r.get("headRefOid") and r.get("statusCheckRollup")
+          and rollup_state(r.get("statusCheckRollup") or []) == "green"}
+    return lambda sha: sha in ok
+
 
 def _waiting_prs(run, repo):
     """Open PRs with auto-merge on (best effort: any gh trouble -> 0, the hint is only a hint)."""
@@ -473,7 +483,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if starter:                                     # the same decision as the keeper rule; the mandate door is ship push inside the batch
             try:
                 from . import batchwatch, strikes
-                d = batchwatch.decide(rows, parked=strikes.parked_for, eager=True)
+                d = batchwatch.decide(rows, parked=strikes.parked_for, eager=True, green=green_heads(rows))
                 if d["action"] == "run":
                     r = starter(repo)
                     nxt += (f". STARTED by itself: `fieldkit ship batch run` (pid {r.get('pid')}); `fieldkit ship batch status` shows it"

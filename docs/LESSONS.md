@@ -60,3 +60,25 @@ PRs per class (F = Fieldkit, O = Opencode, W = Web):
 3. A signature seen a 2nd time must name its `gate:` (a preflight gate id or a test file); `fieldkit lessons check`
    fails until it does.
 4. The repeat-failure rate (reds whose signature already had a gate) is shown in `fieldkit review`. Target: 0.
+
+## Batch: why "fewer than 2 PRs are ready" (G11.27)
+
+`fieldkit ship push --auto` started `ship batch run` whenever 2+ PRs had auto-merge on, counting the PR it had just
+pushed, whose CI was still pending. `batch collect` takes only PRs green at their current head, so it answered "fewer
+than 2 PRs are ready". The batch journal shows it: about 180 "its own CI is pending/none" refusals against 24 joins.
+Fix: the push reads each PR's head and check rollup and counts only green heads (`ship.green_heads`), the same rule
+the keeper already used. The batch now starts when it can take 2 PRs, and the keeper starts it later otherwise.
+
+## Shard audit (G11.28, 2026-12-10)
+
+| OS | Intended | Cap in `.github/ci.yaml` | Used on main (last 8 runs) |
+|---|---|---|---|
+| Windows | 20 | 16 | 1 in 6 runs, 5, 11 |
+| Linux | 20 | 16 | 1 in 6 runs, 4, 10 |
+| macOS | 5 | none | 0: no workflow has a macOS runner |
+
+The shard count follows the work (`fieldkit ci plan`, about 180 s per shard), so a small PR uses 1 shard per OS by
+design; the cap only matters for a full run. 20 + 20 + 5 = 45 jobs, over the 40-job account limit in `.github/ci.yaml`
+(O-CI1). Decision: the caps stay 16/16 and no macOS job is added, because 45 jobs at once cannot fit 40 slots. Once the
+limit is verified as higher, raise `budget` and `slots` in `.github/ci.yaml` (data, not code); the agent ledger holds
+the item. Tools are written for Windows and Linux; macOS is SSH-only in the household and no card claims it.
