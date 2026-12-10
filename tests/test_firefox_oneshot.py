@@ -48,8 +48,8 @@ subprocess.run(["git", "status"])
 def _tree(tmp_path):
     root = tmp_path / "ff"
     (root / "harness" / "lib").mkdir(parents=True)
-    (root / "harness" / "lib" / "a.py").write_text("def f():\n    return 1\n", encoding="utf-8")
-    (root / "b.txt").write_text("head\nBEGIN\nold body\nEND\ntail\n", encoding="utf-8")
+    (root / "harness" / "lib" / "a.py").write_bytes(b"def f():\n    return 1\n")    # LF on every system
+    (root / "b.txt").write_bytes(b"head\nBEGIN\nold body\nEND\ntail\n")
     return root
 
 
@@ -117,7 +117,7 @@ def test_span_and_refusal(tmp_path, monkeypatch):
     assert oneshot.run(cid, e, "verify", root)[0] == 0
     assert oneshot.run(cid, e, "undo", root)[0] == 0              # from the journal
     assert "old body" in (root / "b.txt").read_text(encoding="utf-8")
-    (root / "b.txt").write_text("nothing here\n", encoding="utf-8")
+    (root / "b.txt").write_bytes(b"nothing here\n")
     rc, rep = oneshot.run(cid, e, "apply", root)
     assert rc == 3 and rep["refused"]
     assert (root / "b.txt").read_text(encoding="utf-8") == "nothing here\n"

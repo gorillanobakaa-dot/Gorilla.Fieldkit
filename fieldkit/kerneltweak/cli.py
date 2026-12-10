@@ -15,10 +15,10 @@ import argparse
 import hashlib
 import json
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
+from .. import proc
 from ..core import settings
 
 HERE = Path(__file__).resolve().parent
@@ -221,7 +221,7 @@ def main(argv=None):
                 print(f"{tweak} runs its own script ({old['why']}); it has no {mode} of its own\n"
                       f"NEXT: read {old['file']} before running fieldkit kerneltweak {tweak}")
                 return 3
-            return subprocess.call(script_argv(old, ([a.tree] if a.tree else []) + rest))
+            return proc.call(script_argv(old, ([a.tree] if a.tree else []) + rest))
         tweak, mode = old["tweak"], mode or old["op"]
     if tweak not in tw:
         print(f"unknown id: {a.what}\nNEXT: fieldkit kerneltweak list")

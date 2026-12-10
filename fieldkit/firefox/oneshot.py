@@ -15,6 +15,7 @@ import json
 import re
 from pathlib import Path
 
+from .. import proc
 from ..core import settings
 
 DATA = Path("local") / "firefox" / "oneshot.yaml"
@@ -529,7 +530,6 @@ def scripts_root():
 
 def main(argv=None, prog="fieldkit firefox oneshot"):
     import argparse
-    import subprocess
     import sys
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
     ap.add_argument("what", help="list, show ID, capture [DIR], or an old card id / script name")
@@ -596,7 +596,7 @@ def main(argv=None, prog="fieldkit firefox oneshot"):
             print(f"{cid} runs its own script ({entry.get('why')}); it has no {mode} of its own\n"
                   f"NEXT: read {entry['file']} before running {prog} {cid}")
             return 3
-        return subprocess.call(_script_argv(entry, scripts_root()))
+        return proc.call(_script_argv(entry, scripts_root()))
     if not root or not Path(root).is_dir():
         print(f"no Gorilla Firefox tree (firefox.root in fieldkit.local.json, or --root)\nNEXT: {prog} {cid} --root DIR")
         return 1

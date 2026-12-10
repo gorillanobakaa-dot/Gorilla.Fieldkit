@@ -17,7 +17,7 @@ scripts.mkdir(parents=True)
     f"P = r\"{target}\"\n"
     "s = io.open(P, encoding='utf-8', newline='').read()\n"
     "s = s.replace('return 1', 'return 2', 1)\n"
-    "io.open(P, 'w', encoding='utf-8', newline='\n').write(s)\n", encoding="utf-8")
+    "io.open(P, 'w', encoding='utf-8', newline='').write(s)\n", encoding="utf-8")
 data = d / "oneshot.yaml"
 
 
