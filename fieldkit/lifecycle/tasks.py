@@ -189,6 +189,12 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
                              f"({twin.get('title', '')[:60]}); `fieldkit task status` says how it stands; "
                              "--again starts it anyway")
     from . import routing
+    from . import modelexception as _mx                  # G10.5: the owner's standing worker choice (models allow)
+    st = _mx.standing(now)
+    if st and not model and agent in (None, st["agent"]):
+        model = st["model"]
+        if require_choice:
+            agent, thinking = agent or st["agent"], thinking or st["thinking"]
     if require_choice or agent is not None or thinking is not None:
         from . import models as _models
         ch = routing.choice()

@@ -56,7 +56,7 @@ THREAT MODEL. Vendor and compellable channels are the adversary: fail closed; st
 dependencies/services.
 
 THE OWNER. Result and evidence first; repository artefacts use US English; commands for the owner use one
-copyable block with full paths.
+copyable block with full paths; a command shown to the owner is checked against the command tree first.
 
 DEVICES. Prefer a direct peer link (`fieldkit peers link`) over SSH; offload heavy jobs when local slots are busy.
 

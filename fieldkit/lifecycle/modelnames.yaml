@@ -1,0 +1,25 @@
+# G10.5 (owner, 2026-12-10): ONE list of model names. Every command that takes a model reads this file through
+# fieldkit/lifecycle/modelnames.py: `route choose`, `models allow|allowed|revoke|menu`, `task start`, the spend guard
+# (models.check_model, mandate models_allowed) and the start_session model hook (toolrouter via modelexception).
+#
+# Incident: `route choose --session-model claude-opus-5-5` was refused ("not offered by claude (haiku, sonnet, opus,
+# fable)"), `models allow opus` was refused ("not one of opus-5-5, fable-5-2"): three spellings of one model, each
+# command knew a different one. Now the full id, the short id, the family and any alias all resolve to the same entry,
+# every command accepts every spelling and prints the canonical id.
+#
+#   id (the key)  the canonical name, printed back by every command and passed to the agent's --model
+#   short         the id without the vendor prefix (opus-5-5)
+#   family        the bare family word (opus); a family resolves to the FIRST entry of that family in this file,
+#                 so keep the newest model of a family first
+#   agent         the coding agent that runs it (choice.yaml agents:); other agents add their own entries here
+#   exception     true: premium for a worker; only the owner's `fieldkit models allow` (at a terminal) opens it
+#   aliases       other spellings seen in the wild (vendor UI names, older CLI aliases)
+models:
+  claude-haiku-5-5:  {short: haiku-5-5,  family: haiku,  agent: claude, aliases: [claude-haiku, haiku-5.5]}
+  claude-sonnet-5-5: {short: sonnet-5-5, family: sonnet, agent: claude, aliases: [claude-sonnet, sonnet-5.5]}
+  claude-opus-5-5:   {short: opus-5-5,   family: opus,   agent: claude, exception: true,
+                      aliases: [claude-opus, opus-5.5, "opus 5.5"]}
+  claude-fable-5-2:  {short: fable-5-2,  family: fable,  agent: claude, exception: true,
+                      aliases: [claude-fable, fable-5.2, "fable 5.2"]}
+# The helper model a standing worker choice pairs with (owner, 2026-12-10: "workers on Opus 5.5, helpers on Haiku").
+helper: claude-haiku-5-5
