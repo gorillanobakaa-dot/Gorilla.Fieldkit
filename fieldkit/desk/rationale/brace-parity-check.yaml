@@ -1,0 +1,8 @@
+problem: One missing bracket in program code can be discovered only after a two-hour build fails.
+without_it: A whole evening is lost waiting for the compiler to report a single typing slip.
+analogy: Counting that every opened parenthesis in a long letter has been closed before posting it.
+it_term: delimiter balance check (lexical)
+protects_against: Long builds failing on simple bracket mistakes.
+how_it_works: It ignores comments and quoted text, then counts opening and closing brackets in C and C++ files. It reports
+  where they do not match.
+limits: It checks bracket balance only; other code errors still need the compiler.

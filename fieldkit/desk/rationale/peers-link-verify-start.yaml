@@ -1,0 +1,8 @@
+problem: A message saying a session was started does not prove it did any work.
+without_it: A job is believed done while the session died at once.
+analogy: Waiting for the signed delivery receipt before closing the order.
+it_term: evidence-based completion verification
+protects_against: The risk of assuming remote work happened.
+how_it_works: It waits for the started session's done note with evidence after a given message number. Only that counts
+  as proof.
+limits: It checks the evidence is present, not that the work is correct.

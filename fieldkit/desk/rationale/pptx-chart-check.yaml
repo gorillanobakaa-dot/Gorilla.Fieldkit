@@ -1,0 +1,7 @@
+problem: Generated slides can contain charts that look broken only when opened in PowerPoint.
+without_it: A presentation fails to open or shows a wrong chart in front of an audience.
+analogy: A rehearsal that catches the slide that always jams the projector.
+it_term: chart XML defect detection
+protects_against: Known chart errors in generated presentations.
+how_it_works: It reads the chart data inside the file within size limits. It reports two known patterns of failure.
+limits: It finds only those known patterns, not every possible fault.

@@ -15,6 +15,10 @@ aliases:
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
+  endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}
+  hold:         {run: "brevity hold", does: "stop every push, merge and re-run until resume"}
+  resume:       {run: "brevity resume", does: "lift the hold: pushes and merges run again"}
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}
   find:         {run: "size find", does: "find files, or lines in a file"}
@@ -30,12 +34,15 @@ aliases:
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
   batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
+  lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
+  lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
   review:       {run: "review", does: "answer all that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   sitrep:       {run: "sitrep", does: "the status report"}
+  progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   dispatch:     {run: "dispatch {action=status}", does: "the merge dispatcher: queue, batches in flight, budget; tick does one step"}
   enqueue:      {run: "enqueue {pr}", does: "queue your PR for the merge dispatcher and keep working; only it merges"}

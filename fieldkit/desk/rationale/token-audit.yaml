@@ -1,0 +1,8 @@
+problem: People know AI usage was high but not what consumed it.
+without_it: Money is saved in the wrong place while a noisy hook keeps adding thousands of words to every step.
+analogy: An itemized phone bill instead of a single total.
+it_term: token usage attribution analysis
+protects_against: Guesswork about where model usage goes.
+how_it_works: It reads saved session records and breaks down calls, context size, caching and tools used. It also shows
+  the text added by the harness itself.
+limits: It analyzes Claude Code records only and changes nothing.

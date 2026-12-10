@@ -1,0 +1,7 @@
+problem: You cannot easily see whether update sharing is turned off.
+without_it: Your connection keeps being used although you thought you stopped it.
+analogy: Checking the depot sign says closed.
+it_term: read-only peering setting check
+protects_against: The risk of unnoticed continued upload sharing.
+how_it_works: It reports the current sharing setting. It changes nothing.
+limits: It reads the setting and does not measure actual traffic.

@@ -1,0 +1,7 @@
+problem: Release notes can promise things that the published files do not deliver.
+without_it: Users download a build that was never the one tested.
+analogy: A notary confirming that the delivered goods match the inspected sample and the label.
+it_term: release provenance and claim verification
+protects_against: Untested files and unproven claims in releases.
+how_it_works: It confirms the published files are the tested ones. Every claim in the notes must have proof.
+limits: It can verify only claims that have a defined way of being proven.

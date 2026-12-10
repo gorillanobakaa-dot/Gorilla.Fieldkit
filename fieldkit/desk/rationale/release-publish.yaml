@@ -1,0 +1,8 @@
+problem: Publishing a release by hand involves many checks that are easy to skip when tired.
+without_it: A file with the wrong fingerprint goes public.
+analogy: A launch sequence where every light must be green before the single button works.
+it_term: gated one-step release publication
+protects_against: Publishing unverified or private content.
+how_it_works: It proves fingerprints, privacy and patch application before anything is sent. Then the owner's one confirmation
+  publishes.
+limits: Publishing cannot be fully undone once others have downloaded.

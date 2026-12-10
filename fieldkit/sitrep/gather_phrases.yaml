@@ -1,6 +1,10 @@
 # Sentences `fieldkit sitrep gather --render` fills with the facts. Each is one short sentence (sitrep rules.yaml).
 # A language missing a key falls back to English. {names} are filled by gather.build_text.
 en:
+  window_more: "{prs} pull requests merged and {sessions} sessions were active in the last {h} hours."
+  pr_merged: "Merged pull request {n}: {title}."
+  merged_more: "{n} more pull requests were merged."
+  session: "Session {title}, last active {age} minutes ago."
   one_line: "Running {run}, need a look {bad}, open pull requests {prs}, waiting for you {inbox}."
   ask: "Decide: {title}."
   ask_none: "Nothing is needed from you."
@@ -26,6 +30,10 @@ en:
   defects: "{n} defects are open."
   tidy: "Repository tidy status: {verdict}."
 ro:
+  window_more: "{prs} pull request-uri unite și {sessions} sesiuni active în ultimele {h} de ore."
+  pr_merged: "Unit pull request {n}: {title}."
+  merged_more: "Încă {n} pull request-uri au fost unite."
+  session: "Sesiunea {title}, activă ultima dată acum {age} minute."
   one_line: "Rulează {run}, cer atenție {bad}, pull request-uri deschise {prs}, te așteaptă {inbox}."
   ask: "De decis: {title}."
   ask_none: "Nu se cere nimic de la tine."

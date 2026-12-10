@@ -1,0 +1,7 @@
+problem: A failed run might be caused by the browser, by a faulty check or by the computer.
+without_it: A good build is rejected again and again by a false alarm.
+analogy: Sorting alarm calls into real fires, faulty detectors and power cuts.
+it_term: failure classification and false positive rate
+protects_against: Fixing the wrong thing after a failed run.
+how_it_works: It classifies every run that did not pass by its cause. It counts false alarms for each check.
+limits: Unusual failures may need a person to classify.

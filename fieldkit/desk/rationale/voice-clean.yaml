@@ -1,0 +1,8 @@
+problem: Trying several voices leaves large unused files on the disk.
+without_it: Gigabytes stay taken by voices nobody will use again.
+analogy: Returning the sample uniforms once the right size has been chosen.
+it_term: unused voice model removal
+protects_against: Wasted disk space, and removing voices before the new one works.
+how_it_works: It removes voice files other than the chosen one, only after that one is proven to work. It does nothing
+  unless told to apply.
+limits: Removed voices must be downloaded again if wanted later.

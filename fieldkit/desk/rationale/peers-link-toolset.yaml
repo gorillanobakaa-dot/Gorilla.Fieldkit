@@ -1,0 +1,8 @@
+problem: Two computers with different tools behave differently on the same job.
+without_it: A task works here and fails there because one library is missing.
+analogy: Comparing two toolboxes and listing what one lacks.
+it_term: toolchain comparison between peers
+protects_against: Failures from missing tools on one side.
+how_it_works: It lists the tools the link needs on this computer and, if asked, on the other. Each gap comes with the
+  command to fill it.
+limits: It covers the link's tools only.

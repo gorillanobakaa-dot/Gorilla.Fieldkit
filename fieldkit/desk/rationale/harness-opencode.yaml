@@ -1,0 +1,7 @@
+problem: Working on the project's own coding assistant requires knowing which procedures and tools exist.
+without_it: A procedure that already exists is improvised badly.
+analogy: A welcome sheet for a new team member on one project.
+it_term: project entry card for one coding assistant's source
+protects_against: Reinvented or skipped project procedures.
+how_it_works: It shows the entry card and workflows for that project. They are listed in order.
+limits: It applies to the Gorilla OpenCode project only.

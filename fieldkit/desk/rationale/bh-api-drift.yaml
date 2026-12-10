@@ -1,0 +1,7 @@
+problem: When the original Firefox changes its internal code, our ported changes stop fitting.
+without_it: A build fails hours in because one function was renamed upstream.
+analogy: Checking old spare parts against the new model before starting the repair.
+it_term: upstream API drift detection and migration
+protects_against: Long builds failing on renamed or changed interfaces.
+how_it_works: It looks in the ported source files for listed upstream changes. When asked, it applies the known fixes.
+limits: It knows only the changes written in its list.

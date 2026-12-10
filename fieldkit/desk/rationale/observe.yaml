@@ -1,0 +1,8 @@
+problem: Finding out why a file is locked or a port is busy needs different expert tools on each system.
+without_it: A job fails with file in use and someone restarts the whole computer because they cannot see who holds it.
+analogy: Security cameras and a visitor book for the inside of the computer.
+it_term: system observability (open handles, ports, processes, event logs)
+protects_against: Guesswork about what programs are doing and rebooting to clear unknown problems.
+how_it_works: It answers plain questions such as who has this file open or who uses this port, on Windows, Linux and macOS.
+  It reads the operating system's own records.
+limits: Some details need administrator rights, and it only looks, never changes.

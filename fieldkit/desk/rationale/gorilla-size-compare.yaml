@@ -1,0 +1,7 @@
+problem: It is hard to say what grew or disappeared since the disk was last measured.
+without_it: Space vanishes steadily and the cause is never found.
+analogy: Comparing two inventory sheets taken a month apart.
+it_term: disk usage snapshot diff
+protects_against: Unexplained growth and unnoticed disappearances.
+how_it_works: It compares two saved measurements. It shows what grew, shrank, appeared or went.
+limits: It needs an earlier measurement to have been saved.

@@ -1,0 +1,8 @@
+problem: Opening and closing many agent sessions by hand leads to clutter and waste.
+without_it: Finished sessions keep using memory while new work waits for a free one.
+analogy: A motor pool officer deciding which vehicles to keep, refuel, retire or order.
+it_term: session pool planning (keep, recycle, archive, start)
+protects_against: Session sprawl and wrong order of cleanup steps.
+how_it_works: It reads the list of current sessions and decides what to do with each one. It prints the exact steps in
+  order for the agent to carry out.
+limits: It only plans; the steps still have to be performed.

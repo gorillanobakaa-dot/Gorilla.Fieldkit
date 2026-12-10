@@ -1,0 +1,8 @@
+problem: Built-in search tools may be unavailable, tracked or tied to one provider.
+without_it: An agent without search guesses at facts.
+analogy: Having several directory services and calling whichever answers.
+it_term: multi-engine web search
+protects_against: Guessing facts and dependence on one search provider.
+how_it_works: It uses Gorilla.Web when installed, otherwise several search engines or an installed browser. Results come
+  as titles and addresses.
+limits: The search engines see the query, and results must still be checked.

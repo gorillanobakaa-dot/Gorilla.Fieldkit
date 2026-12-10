@@ -1,0 +1,8 @@
+problem: Python programs can run slowly because their prepared files are missing or out of date, with no warning.
+without_it: Every agent action is delayed and the cause stays invisible for weeks.
+analogy: A stock check showing which shelves were never restocked.
+it_term: bytecode cache audit
+protects_against: Hidden startup delays on frequently run code.
+how_it_works: It counts which prepared files are fresh, stale or missing and finds settings that stop them being saved.
+  It can time cold and warm loading.
+limits: It only reports; warming the cache is a separate step.

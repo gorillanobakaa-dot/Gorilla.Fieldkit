@@ -1,0 +1,8 @@
+problem: Looking up facts on the other computer usually means logging into it.
+without_it: Remote commands are improvised and something gets changed by accident.
+analogy: A questionnaire with fixed questions that cannot order anything to be done.
+it_term: fixed read-only remote probes
+protects_against: Accidental changes while inspecting a remote machine.
+how_it_works: It asks a fixed set of questions such as disk, temperature, load and versions over the cable. None of them
+  change anything.
+limits: Only the predefined questions can be asked.

@@ -1,0 +1,7 @@
+problem: Filled release note outlines need to become a checked, readable page.
+without_it: A release page goes out with jargon only and missing parts.
+analogy: A printer that rejects a page if a required box is empty.
+it_term: release note rendering and validation
+protects_against: Incomplete or unclear release notes.
+how_it_works: It turns the filled specifications into text and checks them. Problems are reported before publishing.
+limits: It cannot verify that the described changes work.

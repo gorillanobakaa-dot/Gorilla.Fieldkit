@@ -1,0 +1,8 @@
+problem: Emptying the trash safely is hidden behind extra clicks in the Windows menu.
+without_it: People delete permanently with shortcuts because the safe way is awkward.
+analogy: Putting the shredder button where the hand naturally reaches, with a clear label.
+it_term: Windows shell context menu extension
+protects_against: Awkward and hasty file disposal.
+how_it_works: It builds, signs and registers a right-click entry for Windows 11. It can also report whether the entry
+  is installed.
+limits: It is for Windows only and needs you to trust a locally made certificate.

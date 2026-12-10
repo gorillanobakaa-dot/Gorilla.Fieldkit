@@ -1,0 +1,8 @@
+problem: Changing a fan control program's settings carelessly can leave a laptop running too hot.
+without_it: A swapped or altered program file is trusted with cooling the machine.
+analogy: Checking the seal on a replacement part before fitting it to the cooling system.
+it_term: configuration change with checksum pin verification
+protects_against: Wrong fan mode and a tampered fan control program.
+how_it_works: It switches the mode line in the settings file safely. It compares the program file's fingerprint with the
+  one you supply.
+limits: It applies to one fan control program on Windows and does not measure temperatures.

@@ -1,0 +1,7 @@
+problem: Knowing a class name does not tell you where it is defined or how it is used.
+without_it: Someone writes a duplicate because the original could not be found.
+analogy: An index entry showing where a person is introduced and mentioned again.
+it_term: class definition and usage map
+protects_against: Misunderstanding how a piece of code is used.
+how_it_works: It finds where a class is defined and shows usages with surrounding lines. It reads the public index.
+limits: Large results may be partial, and the name is sent to Mozilla's server.

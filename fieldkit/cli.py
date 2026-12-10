@@ -95,6 +95,7 @@
     fieldkit analytics run|status|handoff        GitHub failures of every repo mined into clusters, new ones to a model
     fieldkit rules check|install                 the one core in every agent's rules file; size limit; no repeats
     fieldkit plan next [--write]                 where the harness plan stands: phase, open items, what merges finished
+    fieldkit plan progress [--since 48h]         the plan burndown from git history: shrinking or growing (fk progress)
     fieldkit overhead [JOB] [--session ID]       how much longer than the bare build a job took, and where the time went
     fieldkit capture hook|scan|find|ledger|verify|status|self-test   zero-loss capture of what agents make and run
     fieldkit integration check|self-test         is a capability built in (6 surfaces)? check --repo PATH [--changed BASE]
@@ -2097,6 +2098,8 @@ def build_parser():
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
                        ("board", "every finished session has its Board row in PLAN.md: check (with / all today), "
                                  "add from the transcript, no model (fieldkit/lifecycle/board.py)"),
+                       ("brevity", "0-token brevity codes: sitrep / endex a session from disk without waking it, hold and "
+                                   "resume pushes and merges (fieldkit/lifecycle/brevity.py)"),
                        ("roundup", "read every open desktop session from disk (sitreps), write one brief each plus a "
                                    "finisher brief (handover), list the ones ready to archive (retire); wakes "
                                    "nobody, no model (fieldkit/lifecycle/roundup.py)")):
@@ -3644,6 +3647,9 @@ def main(argv=None):
     if args[:1] == ["keeper"]:                        # P9: work never waits for a model turn (lifecycle/keeper.py)
         from .lifecycle import keeper
         return keeper.main(args[1:])
+    if args[:1] == ["brevity"]:                       # G11.34: status and end of exercise without waking a session
+        from .lifecycle import brevity
+        return brevity.main(args[1:])
     if args[:1] == ["permanence"]:                    # no session's work is lost when it ends (lifecycle/permanence.py)
         from .lifecycle import permanence
         return permanence.main(args[1:])

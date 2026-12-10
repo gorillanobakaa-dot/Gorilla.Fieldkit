@@ -1,0 +1,7 @@
+problem: Numbers trapped in screenshots have to be read and compared by eye.
+without_it: A digit is misread and a wrong conclusion is drawn about the connection.
+analogy: A clerk who copies figures from photographs into a ledger and says what they mean.
+it_term: screenshot data extraction and analysis
+protects_against: Transcription mistakes and unsupported conclusions.
+how_it_works: It reads values from screenshot files. Its sub-commands extract speed test numbers and reason about them.
+limits: Unclear or unusual pictures may not be readable.

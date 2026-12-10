@@ -1,0 +1,8 @@
+problem: Some sessions run or wait invisibly, with no title or no record, and nobody thinks to close them.
+without_it: A forgotten session sits connected for days, using memory and possibly waiting on a question.
+analogy: A sweep of the building for people still inside who are not on the visitor list.
+it_term: orphaned and hidden session detection
+protects_against: Invisible resource use and stuck sessions.
+how_it_works: It finds sessions that are untitled, idle, orphaned or without a record. It prints the proper way to close
+  each one and does not edit the app's own files.
+limits: It names the steps but the app's own controls do the closing.

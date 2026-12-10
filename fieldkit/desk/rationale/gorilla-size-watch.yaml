@@ -1,0 +1,7 @@
+problem: A runaway build or log can fill the disk while nobody is watching.
+without_it: The computer stops working at night because there is no space left.
+analogy: A flood sensor that rings when water rises faster than normal.
+it_term: disk growth rate alerting
+protects_against: A disk filling up without anyone noticing.
+how_it_works: It measures a folder again every few seconds. It raises an alert when growth is faster than your limit.
+limits: It warns only while running and does not stop the process that is writing.

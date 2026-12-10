@@ -1,0 +1,7 @@
+problem: Before editing a source file you need to know what it relies on.
+without_it: A change assumes something is available that the file never brought in.
+analogy: Reading the ingredients list before altering a recipe.
+it_term: include dependency listing
+protects_against: Missing or misunderstood dependencies of one file.
+how_it_works: It fetches the include lines of one Firefox file from the public index. Nothing local is needed.
+limits: It shows direct includes only, as the index knows them.

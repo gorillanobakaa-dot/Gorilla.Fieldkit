@@ -1,0 +1,8 @@
+problem: An AI agent left alone overnight can wander into actions nobody would have approved.
+without_it: The morning brings a pushed secret, a deleted folder or an unexpected bill.
+analogy: 'A sentry with standing orders: free to do the job, forbidden to cross certain lines.'
+it_term: unattended agent execution with guardrails and quota limits
+protects_against: Destructive or irreversible actions, credential exposure and runaway cost during unattended work.
+how_it_works: It starts the agent with a chosen model, time limit and spending limit, and without access to passwords.
+  Hard rules block forbidden actions while the job runs.
+limits: The rules stop the actions they know about; they do not judge whether the finished work is good.

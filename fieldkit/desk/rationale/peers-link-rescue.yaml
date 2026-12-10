@@ -1,0 +1,8 @@
+problem: If the main listener breaks, the other computer can no longer ask it to restart.
+without_it: Someone has to walk over and fix it by hand.
+analogy: A small emergency door with its own key, used when the main door jams.
+it_term: out-of-band recovery listener
+protects_against: Total loss of remote control after a listener failure.
+how_it_works: It runs a second tiny listener on the cable address only. It answers just household devices whose requests
+  are signed with the household key.
+limits: It works over the cable only and needs the computer itself to be running.

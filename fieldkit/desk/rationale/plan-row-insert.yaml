@@ -1,0 +1,8 @@
+problem: Editing a shared table by hand can put a line in the wrong place or damage the layout.
+without_it: A status line lands inside another section and the plan can no longer be read correctly.
+analogy: Slipping a card into a filing drawer only after finding the one divider it belongs before.
+it_term: anchored single-row insertion
+protects_against: Misplaced or duplicated lines in shared planning files.
+how_it_works: It looks for a marker line that must appear exactly once. It inserts the new row just before it, and writes
+  only when told to.
+limits: It does not check whether what the row says is true.

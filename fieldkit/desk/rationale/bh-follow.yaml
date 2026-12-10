@@ -1,0 +1,8 @@
+problem: Watching a long run means staring at a fast scrolling log.
+without_it: The result of a run is missed or taken to be success when it failed.
+analogy: A race commentator who calls only the milestones and the final result.
+it_term: log milestone follower with exit code passthrough
+protects_against: Missed outcomes of long runs.
+how_it_works: It prints milestones from a run's log as they appear. It ends with the run's own result code, or a timeout
+  code.
+limits: It shows milestones, not every detail of the log.
