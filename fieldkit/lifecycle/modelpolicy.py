@@ -308,8 +308,9 @@ def pr_states(branch):
     """-> the states of the PRs whose head is this branch (OPEN, MERGED, CLOSED), or None when GitHub cannot be asked.
     Tests replace this function."""
     import subprocess
+    from fieldkit import proc as fkproc                  # no console window on Windows
     try:
-        r = subprocess.run(["gh", "pr", "list", "--head", branch, "--state", "all", "--json", "state", "--limit", "20"],
+        r = fkproc.run(["gh", "pr", "list", "--head", branch, "--state", "all", "--json", "state", "--limit", "20"],
                            capture_output=True, text=True, timeout=15)
         return [str(x.get("state") or "").upper() for x in json.loads(r.stdout or "[]")] if r.returncode == 0 else None
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -501,7 +502,7 @@ def sign(src=None, confirm=None, isatty=None, prove=None, say=print, today=None,
         pol["expires"] = UNTIL_REVOKED
     else:
         try:
-            n = int(pol.get("valid_days") or 180)
+            n = int(pol.get("valid_days") if pol.get("valid_days") is not None else 180)
         except (TypeError, ValueError):
             n = 0
         if n <= 0:
@@ -562,6 +563,9 @@ def status(now=None, today=None, trusted=None):
 def main(argv):
     """models policy sign [--file F] [--days N | --until-revoked] | show [--json] | revoke | wishes [--json]"""
     verb = argv[1] if len(argv) > 1 else ""
+    if "--help" in argv or "-h" in argv:
+        print(main.__doc__)
+        return 0
 
     def opt(name):
         i = argv.index(name) if name in argv else -1
