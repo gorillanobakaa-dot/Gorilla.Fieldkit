@@ -7276,6 +7276,33 @@
     }
    }
   },
+  "wintweak": {
+   "c": [],
+   "f": {
+    "--apply": 0,
+    "--help": 0,
+    "--include-observed": 0,
+    "--interval-minutes": 1,
+    "--json": 0,
+    "--layers": 1,
+    "--months": 1,
+    "--no-files": 0,
+    "--original": 0,
+    "--preview": 0,
+    "--profile": 1,
+    "--remove-app": 0,
+    "--remove-system-install": 0,
+    "--repo": 1,
+    "--steps": 1,
+    "--threshold-percent": 1,
+    "--tier": 1,
+    "--undo": 0,
+    "--verify": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "wlan": {
    "c": [],
    "f": {
