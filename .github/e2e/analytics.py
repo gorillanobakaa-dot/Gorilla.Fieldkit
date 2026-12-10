@@ -38,9 +38,11 @@ with tempfile.TemporaryDirectory() as d:
         (root / "raw" / "o__r.jsonl").write_text("\n".join(json.dumps(j) for j in jobs) + "\n", encoding="utf-8")
         env = dict(os.environ, FIELDKIT_ANALYTICS_DIR=str(root), FIELDKIT_GH_CACHE=str(Path(d) / "cache"))
         r = fk(env, "classify", "--engine", engine, "--json")
-        assert r.returncode == 3, "five new clusters are findings (exit 3)"
+        assert r.returncode == 3, "new clusters are findings (exit 3)"
         summary = json.loads(r.stdout)
-        assert summary["clusters"] == 5 and summary["new"] == 5, summary
+        # every cluster is new unless a triage signature already knows it (the planted Rust error[E0403] is
+        # ci-compile-error in build/signatures/ci-gates.yaml since lessons-loop G11.26)
+        assert summary["clusters"] == 5 and summary["new"] + summary["known"] == 5 and summary["new"] >= 4, summary
         assert summary["engine"]["engine"] == ("python" if engine == "python" else "rust"), summary["engine"]
         out[engine] = (root / "engine" / "clusters.json").read_bytes()
         assert fk(env, "status", "--json").returncode == 0

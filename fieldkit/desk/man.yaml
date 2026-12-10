@@ -366,6 +366,52 @@ pages:
       next: fieldkit size doctor --install
     see:
     - fk rm
+  preflight:
+    folder: the worktree of the branch you want to send
+    examples:
+    - args:
+      - preflight
+      - --show
+      out: 'preflight = run the quick CI checks here, before you push (full command: fieldkit ship preflight)'
+    errors:
+    - when: a gate fails
+      next: do what its FIX line says, commit, then fk preflight again
+    see:
+    - fk push
+  ci-board:
+    examples:
+    - args:
+      - ci-board
+      - --show
+      out: 'ci-board = main and every open PR''s checks, in one look (full command: fieldkit ship watch)'
+    errors:
+    - when: main is red
+      next: fix main first on a branch named fix/main-*
+    see:
+    - fk ci
+  batch:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - batch
+      - --show
+      out: 'batch = join the green PRs that wait into one branch, one CI, one merge (full command: fieldkit ship batch run)'
+    errors:
+    - when: fewer than 2 PRs are ready
+      next: wait for their CI to turn green; the keeper starts the batch then
+    see:
+    - fk ci-board
+  lessons:
+    examples:
+    - args:
+      - lessons
+      - --show
+      out: 'lessons = how often a CI mistake came back after it was fixed (full command: fieldkit lessons rate)'
+    errors:
+    - when: a lesson was not kept
+      next: fieldkit lessons check
+    see:
+    - fk review
   ci:
     examples:
     - args:
