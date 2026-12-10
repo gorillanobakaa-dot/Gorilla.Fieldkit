@@ -565,6 +565,24 @@ def _ear(call, event):
         return ""
 
 
+def _unread(call, event):
+    """Owner order 2026-12-10 (no note sent and forgotten): this station's notes that nobody acked or answered
+    (fieldkit/peers/unread_ledger.py). Every session start shows them in full; later prompts and tool calls only when
+    the set changed (only_new). Not in a headless run. Never fails the hook."""
+    if os.environ.get("FIELDKIT_AUTOPILOT") == "1" or not call.get("session_id"):
+        return ""
+    if event not in ("UserPromptSubmit", "PreToolUse", "SessionStart"):
+        return ""
+    try:
+        from ..peers import unread_ledger
+        text = "\n".join(unread_ledger.hook_lines(call))
+        if not text or event == "SessionStart":
+            return text
+        return text if only_new(call["session_id"] + ".unread", text) else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 SAID_MAX = 200
 
 
@@ -697,7 +715,8 @@ def _context(call, event):
     ctx = _ideas(call, event, ctx)
     ctx = _refusals(call, event, ctx)
     ctx = _workflows(call, event, ctx)
-    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event)) if x)
+    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event),
+                                _unread(call, event)) if x)
     try:                                            # P37: the riders on a byte budget, and what was injected counted
         from .. import rules_song
         out = rules_song.apply_cap(out, event)
