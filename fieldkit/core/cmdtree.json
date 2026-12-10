@@ -3040,7 +3040,9 @@
   },
   "lessons": {
    "c": [
+    "add",
     "check",
+    "collect",
     "rate",
     "record"
    ],
@@ -3051,6 +3053,7 @@
     "--json": 0,
     "--log": 1,
     "--pr": 1,
+    "--session": 1,
     "--sha": 1,
     "-h": 0
    },

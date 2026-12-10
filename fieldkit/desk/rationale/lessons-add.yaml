@@ -1,0 +1,11 @@
+problem: Sessions working in their own copy of the project (a worktree) were told to write down their mistakes in the
+  shared folder, but the agent app refused that write, so almost nobody's lessons were kept.
+without_it: Each session learns the same lesson again, because the note it meant to leave was never saved.
+analogy: A shared logbook at the front desk that any worker can write in by phone, even when they cannot walk in.
+it_term: append-only shared state written through a CLI instead of an editor tool (worktree-safe write path)
+protects_against: Lessons lost because one agent's editor is fenced into its own folder.
+how_it_works: The command finds the main checkout behind any linked worktree and appends one dated line to
+  state/coordination/lessons/<session>.md there. It is a shell command, so every agent can run it.
+limits: It writes to this computer only; the other computer gets the lessons through the usual sync, not by itself.
+owner_words:
+- It must be built into Fieldkit, not a local patch (owner 2026-12-10, relayed by Zero)

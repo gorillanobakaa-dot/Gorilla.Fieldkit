@@ -427,6 +427,28 @@ pages:
       next: fieldkit lessons check
     see:
     - fk review
+  lesson:
+    examples:
+    - args:
+      - lesson
+      - --show
+      out: 'lesson = write down what failed and what fixed it, from any folder (full command: fieldkit lessons add)'
+    errors:
+    - when: the shared lessons folder cannot be written
+      next: set FIELDKIT_LESSON_NOTES_DIR to a folder you can write, then fk lesson again
+    see:
+    - fk lesson-notes
+  lesson-notes:
+    examples:
+    - args:
+      - lesson-notes
+      - --show
+      out: 'lesson-notes = every lesson any session wrote down, in one list (full command: fieldkit lessons collect)'
+    errors:
+    - when: an agent keeps its notes somewhere it does not look
+      next: add the folder to notes_globs in fieldkit/method/lessons.yaml (or lessons.notes_globs in fieldkit.local.json)
+    see:
+    - fk lesson
   ci:
     examples:
     - args:
