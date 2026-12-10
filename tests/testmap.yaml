@@ -40,3 +40,11 @@
 - {glob: "fieldkit/hookd/**", tests: [tests/test_hook_rust_parity.py, tests/test_hookd.py]}
 - {glob: "fieldkit/autopilot/toolrouter.py", tests: [tests/test_hook_rust_parity.py]}
 - {glob: "fieldkit/emerge/recipes/gorilla-tidy.yaml", tests: [tests/test_tidy_proof.py]}
+- glob: rust/gorilla-analytics/**
+  tests: [tests/test_analytics.py]
+- glob: fieldkit/analytics/**
+  tests: [tests/test_analytics.py]
+- glob: fieldkit/emerge/recipes/gorilla-analytics.yaml
+  tests: [tests/test_analytics.py]
+- glob: fieldkit/desk/rationale/analytics.yaml
+  tests: [tests/test_analytics.py]

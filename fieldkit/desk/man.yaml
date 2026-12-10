@@ -22,6 +22,22 @@ pages:
       next: fieldkit audit doctor
     see:
     - fieldkit ciaudit
+  gh-lessons:
+    folder: any folder; the data goes to state/analytics/ of the main Fieldkit checkout
+    examples:
+    - args:
+      - gh-lessons
+      - --show
+      out: 'gh-lessons = learn from every failed check on GitHub: read, group, show what is new (full command: fieldkit
+        analytics run)'
+    errors:
+    - when: 'paused (GitHub core limit: N left, the reserve is 1500)'
+      next: fieldkit analytics run --wait 8
+    - when: gorilla-analytics is not built here
+      next: fieldkit emerge run gorilla-analytics
+    see:
+    - fieldkit analytics status
+    - fieldkit analytics handoff --start 3
   slate:
     examples:
     - args:
