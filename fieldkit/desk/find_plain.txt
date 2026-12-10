@@ -593,6 +593,11 @@ command:agent-sessions read|Shows one past conversation of any AI coding program
 tool:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
 command:win-kb|Searches Microsoft's own Windows documentation offline.|Caută offline în documentația Microsoft pentru Windows.
 command:win-kb build|Makes the downloadable pack of the Microsoft documentation index.|Face pachetul descărcabil cu indexul documentației Microsoft.
+command:win-kb fix apply|Applies one documented Windows fix and checks it.|Aplică o reparație Windows documentată și o verifică.
+command:win-kb fix list|Lists the documented Windows fixes.|Arată reparațiile Windows documentate.
+command:win-kb fix preview|Shows what a Windows fix would change.|Arată ce ar schimba o reparație Windows.
+command:win-kb fix undo|Puts back what a Windows fix changed.|Pune la loc ce a schimbat o reparație Windows.
+command:win-kb fix verify|Checks that a Windows fix is in place.|Verifică dacă o reparație Windows e aplicată.
 command:win-kb sources|Lists which Microsoft documentation is included and what is left out.|Arată ce documentație Microsoft e inclusă și ce rămâne afară.
 command:win-kb status|Says whether the Microsoft documentation index is installed.|Spune dacă indexul documentației Microsoft e instalat.
 command:hdmi|Checks a screen or TV connected with an HDMI cable.|Verifică un ecran sau un televizor legat cu cablu HDMI.
