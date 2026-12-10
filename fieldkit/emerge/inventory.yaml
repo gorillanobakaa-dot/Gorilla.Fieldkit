@@ -78,6 +78,10 @@ projects:
     seen: recipe
     path: rust/gorilla-tidy (in this repository)
     builds: {lang: rust, outputs: [gorilla-tidy, SHA256SUMS]}
+  gui-probe:
+    recipe: gui-probe
+    seen: recipe
+    builds: {lang: rust, outputs: [gui-probe, SHA256SUMS]}
   gorilla-size:
     recipe: gorilla-size
     seen: recipe
