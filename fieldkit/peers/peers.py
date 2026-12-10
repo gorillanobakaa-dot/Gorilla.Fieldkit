@@ -597,6 +597,12 @@ def main(argv=None, prog="fieldkit peers"):
     if argv and argv[0] == "link":                 # agents on the OTHER computer over the cable (link.py)
         from . import link
         return link.main(argv[1:])
+    if argv and argv[0] == "unread":               # every unread note: owner, age, escalation (unread_ledger.py)
+        from . import unread_ledger
+        return unread_ledger.main(argv[1:])
+    if argv and argv[0] == "ear":                  # the always-on ear, kept by the service manager (ear_keep.py)
+        from . import ear_keep
+        return ear_keep.main(argv[1:])
     ap = argparse.ArgumentParser(prog=prog, description="Messages between AI sessions on this computer "
                                                         "(Gorilla OpenCode's protocol).")
     ap.add_argument("action", nargs="?", default="list", choices=["list", "send", "wait"])

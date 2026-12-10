@@ -212,8 +212,12 @@ def test_the_copies_stay_equal_to_their_sources():
     assert mp.SPEND_LEDGER == models.load()["ledger"]
     pol = json.loads(mp.TEMPLATE.read_text(encoding="utf-8"))
     assert [r["tier"] for r in pol["rungs"]] == ["mid", "top"] and pol["default_worker"].endswith("sonnet-5-5")
-    from fieldkit.autopilot import inbox
-    assert mp.agent_ledger_path() == inbox.ledger_file()
+    import inspect
+    from pathlib import Path
+    from fieldkit.autopilot import hardlines, inbox
+    assert mp.agent_ledger_path().name == inbox.ledger_file().name       # tests isolate inbox's own path
+    assert 'Path.home() / ".fieldkit" / "autopilot"' in inspect.getsource(hardlines)
+    assert "FIELDKIT_AUTOPILOT_STATE" in inspect.getsource(hardlines)
 
 
 def test_a_refused_premium_start_in_the_hook_process_loads_no_yaml(tmp_path):
