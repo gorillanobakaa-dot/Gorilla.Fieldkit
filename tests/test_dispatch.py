@@ -119,7 +119,9 @@ def test_green_waits_for_the_batch_above_when_it_is_close():
 def test_bisect_finds_the_culprit_in_log2_runs():
     for bad in range(1, 9):
         st = {"suspects": list(range(1, 9)), "good": [], "rounds": 0}
-        while "culprit" not in st:
+        for _ in range(12):                                # bounded: a mutant never loops forever
+            if "culprit" in st:
+                break
             probe = d.bisect_probe(st)
             st = d.bisect_step(st, bad not in probe)
         assert st["culprit"] == bad and st["rounds"] <= d.bisect_budget(8, POL)
@@ -129,6 +131,33 @@ def test_a_green_probe_makes_its_half_known_good():
     st = d.bisect_step({"suspects": [1, 2, 3, 4], "good": [], "rounds": 0}, True)
     assert st["good"] == [1, 2] and st["suspects"] == [3, 4]
     assert d.bisect_probe(st) == [1, 2, 3]
+
+
+def test_a_last_suspect_is_proven_by_its_own_probe_never_by_elimination():
+    """Batch 1035 (1027 + 1034) went red on a flaky timeout; 1027 alone was green; 1034 was held unproven."""
+    st = d.bisect_step({"suspects": [1027, 1034], "good": [], "rounds": 0}, True)
+    assert "culprit" not in st and d.bisect_probe(st) == [1027, 1034]
+    assert d.bisect_step(st, False)["culprit"] == 1034             # its own probe red: proven
+    clean = d.bisect_step(st, True)
+    assert clean.get("clean") and "culprit" not in clean            # green: the red did not reproduce
+
+
+def test_a_clean_bisect_holds_nobody_and_the_merged_pr_is_not_rebuilt():
+    gh = FakeGH([1, 2])
+    d.enqueue("o/r", [1, 2], None, now=1)
+    b = run(gh)["built"]
+    gh.checks[b["head"]] = "failure"
+    r = d.tick(".", gh=gh, now=10**6 + 600, builder=builder, predictor=pred, conflicts=lambda ms: {},
+               notify=lambda m: None, culprit_finder=lambda *a: {"state": "unexplained"})
+    gh.checks[r["built"]["head"]] = "success"                      # probe [1] green: merged, 2 gets its own probe
+    built = []
+    r2 = d.tick(".", gh=gh, now=10**6 + 1200, predictor=pred, conflicts=lambda ms: {}, notify=lambda m: None,
+                builder=lambda repo, members, **k: built.append([m["pr"] for m in members]) or
+                builder(repo, members, **k))
+    assert r2["merged"] == [1] and built == [[2]] and not r2.get("held")
+    gh.checks[r2["built"]["head"]] = "success"
+    r3 = run(gh, now=10**6 + 1800)
+    assert r3["merged"] == [2] and any("did not reproduce" in n for n in r3["notes"])
 
 
 def test_verdict_reads_required_checks_of_the_exact_head():
