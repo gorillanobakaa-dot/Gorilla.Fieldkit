@@ -837,7 +837,8 @@ MODEL_OK = re.compile(
     r"sonnet|haiku|gemini-3\.8-flash|gemini-4-(?:carbon|argon)|gpt-5\.(?:4-mini|5\b|6-luna)|gpt-oss",
     re.I,
 )
-MODEL_WHY = "Workers run on Sonnet (CLAUDE.md MODELS). Pass model=claude-sonnet-5-5."
+MODEL_WHY = ("Workers run on Sonnet (CLAUDE.md MODELS). Pass model=claude-sonnet-5-5. For a serious case only the owner, "
+             "at a real terminal, allows Opus 5.5 or Fable for today: fieldkit models allow opus-5-5 --why TEXT")
 _PARKED = re.compile(r"\bparked\b", re.I)
 _REPAIR = re.compile(r"\brepair", re.I)
 _REVIEW = re.compile(r"\breview", re.I)
@@ -854,10 +855,33 @@ def _model_guard(call):
         return None
     if MODEL_OK.search(str(ti.get("model") or "")):
         return None
+    # 2026-12-10, owner: a worker SESSION may start on Opus 5.5 or Fable for a serious case, only while the owner's
+    # exception from a real terminal is live (`fieldkit models allow`). Sub-agents (Agent/Task) never: helpers stay Haiku.
+    if tool.endswith("start_session") and ti.get("model"):
+        from ..lifecycle import modelexception
+        if modelexception.active(ti.get("model")):
+            return None
     text = " ".join(str(ti.get(k) or "") for k in ("prompt", "title", "description", "brief"))
     if _REVIEW.search(text) or (_REPAIR.search(text) and _PARKED.search(text)):
         return None
     return MODEL_WHY
+
+
+def _exception_tamper(call):
+    """The owner's model exceptions are written only by `fieldkit models allow` at a real terminal: a model's write,
+    edit or shell command that names the file is refused (2026-12-10)."""
+    tool = str(call.get("tool_name") or "").lower()
+    ti = call.get("tool_input") or {}
+    if tool in ("write", "edit", "multiedit", "notebookedit", "write_file", "replace", "edit_file"):
+        target = str(ti.get("file_path") or ti.get("path") or ti.get("notebook_path") or "")
+    elif tool in ("bash", "powershell", "run_shell_command"):
+        target = str(ti.get("command") or "")
+    else:
+        return None
+    if "model-exceptions" in target.replace("\\", "/").lower():
+        return ("The model exceptions are the owner's: only `fieldkit models allow` at a real terminal writes them "
+                "(`fieldkit models allowed` reads them).")
+    return None
 
 
 def _deny(reason):
@@ -882,7 +906,7 @@ def verdict(call):
     deny = _claims(call) or _checkout(call)
     if deny:
         return deny
-    stop = (_no_card(call) or _model_guard(call) or _nested(call) or _permanence(call) or _retire(call)
+    stop = (_no_card(call) or _model_guard(call) or _exception_tamper(call) or _nested(call) or _permanence(call) or _retire(call)
             or _fanout(call) or _sitrep(call) or _rotate_stop(call) or _breaker(call))
     if stop:
         return _deny(stop)
