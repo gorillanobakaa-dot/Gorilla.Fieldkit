@@ -374,6 +374,15 @@ def test_c5_no_reuse_when_the_delta_is_unknown_or_the_environment_differs():
     assert proof.skippable_nodes(["tests/test_a.py"], context, [{"schema": 2, "context": context, "_head": "h1"}], {"h1": set()}) == set()
 
 
+def test_c5_the_delta_is_planned_once_per_head_not_once_per_receipt(monkeypatch):
+    proof = _file_proof()
+    asked = []
+    monkeypatch.setattr(proof, "delta_files", lambda head: asked.append(head) or set())
+    receipts = [_receipt(h, [], {}) for h in ("h1", "h1", "h2", "h1")] + ["not a receipt"]
+    assert proof.deltas_of(receipts) == {"h1": set(), "h2": set()}
+    assert asked == ["h1", "h2"]
+
+
 def test_c5_summary_quotes_reused_and_ran(tmp_path, capsys):
     ci.summary(40, 3, 2, str(tmp_path / "proof.json"))
     assert "ci-tests: reused 40 / ran 3 tests" in capsys.readouterr().out
