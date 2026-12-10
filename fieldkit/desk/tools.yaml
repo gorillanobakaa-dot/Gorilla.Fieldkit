@@ -1359,7 +1359,7 @@ tools:
   entry: [python, -m, fieldkit, models, bench]
   path: ${FIELDKIT}/fieldkit/lifecycle/lmbench/__init__.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "plan (what would be tried), run, or record DIR"}
+    - {name: action, flag: null, type: str, required: true, help: "plan (what would be tried), run, record DIR, or publish RUN ... --to DIR [--computer NAME]"}
     - {name: model, flag: --model, type: str, required: false, help: "the model's key in LM Studio (default: every installed model)"}
     - {name: cpu_only, flag: --cpu-only, type: flag, required: false, help: "leave the GPU out"}
     - {name: direct_only, flag: --direct-only, type: flag, required: false, help: "do not measure through Gorilla OpenCode as well"}

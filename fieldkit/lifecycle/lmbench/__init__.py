@@ -3,6 +3,7 @@
     fieldkit models bench plan [--model KEY]          which settings would be tried, and which do not fit the RAM
     fieldkit models bench run [--model KEY] [--cpu-only] [--direct-only] [--output DIR]
     fieldkit models bench record DIR                  keep the winners of a finished run
+    fieldkit models bench publish RUN ... --to DIR    the winners as LM Studio preset files named with their speed
     fieldkit models preset list | show NAME           the profiles that ship with Fieldkit
     fieldkit models preset keys [WORDS]               every LM Studio setting: key, section, type, limits
     fieldkit models preset blank FILE                 a preset with every setting, all empty
@@ -121,14 +122,43 @@ def record(folder, path=None, name_of=None):
     return out
 
 
+def _publish(argv):
+    """`models bench publish RUN ... --to DIR [--computer NAME]`: the winners as named LM Studio preset files."""
+    from .publish import Refused, publish
+    argv, opts = list(argv), {}
+    for flag in ("--to", "--computer"):
+        if flag in argv:
+            i = argv.index(flag)
+            if i + 1 >= len(argv):
+                print(f"{flag} needs a value")
+                return 2
+            opts[flag] = argv[i + 1]
+            del argv[i:i + 2]
+    if not argv or "--to" not in opts:
+        print("usage: fieldkit models bench publish RUN [RUN ...] --to DIR [--computer NAME]")
+        return 2
+    try:
+        lines = publish(argv, opts["--to"], opts.get("--computer", "this computer"))
+    except Refused as e:
+        print(f"NOT PUBLISHED  {e}")
+        return 2
+    print("\n".join(lines))
+    print("NEXT: fieldkit models preset check FILE (each published preset), then copy the ones you want to LM Studio's "
+          "config-presets folder")
+    return 0 if any(x.startswith("PUBLISHED") for x in lines) else 1
+
+
 def bench(argv):
     if argv[:1] == ["record"] and len(argv) == 2:
         lines = record(argv[1])
         print("\n".join(lines) or f"no benchmark run under {argv[1]}")
         print("NEXT: fieldkit models tune MODEL")
         return 0 if any(x.startswith("KEPT") for x in lines) else 1
+    if argv[:1] == ["publish"]:
+        return _publish(argv[1:])
     if argv[:1] not in (["plan"], ["run"]):
-        print("usage: fieldkit models bench plan|run [--model KEY] [--cpu-only] [--direct-only] [--output DIR] | record DIR")
+        print("usage: fieldkit models bench plan|run [--model KEY] [--cpu-only] [--direct-only] [--output DIR] | record DIR"
+              " | publish RUN [RUN ...] --to DIR [--computer NAME]")
         return 0 if argv[:1] in (["--help"], ["-h"]) else 2
     from . import campaign
     argv = list(argv)

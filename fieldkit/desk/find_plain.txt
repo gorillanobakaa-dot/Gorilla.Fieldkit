@@ -1219,6 +1219,7 @@ command:cards draft|Writes a first version of a card for a new tool.|Scrie o pri
 command:cards export|Saves the tool cards as one catalog file.|Salvează fișele uneltelor într-un singur catalog.
 command:cards list|Lists all the tools.|Arată toate uneltele.
 command:cards show|Shows everything about one tool.|Arată totul despre o unealtă.
+command:cards smoke|Checks that every tool is there and readable, without changing anything.|Verifică dacă fiecare unealtă există și se poate citi, fără să schimbe nimic.
 command:ideas add|Saves an idea for later, without changing the current plan.|Pune deoparte o idee, fără să schimbe planul de acum.
 command:ideas brief|Shows each saved idea and what it would do.|Arată fiecare idee păstrată și ce ar face.
 command:ideas built|Marks a saved idea as already built.|Marchează o idee păstrată ca deja construită.
