@@ -9,6 +9,7 @@ item's status cell says PLANNED: a status written by hand (PARTIAL ..., WINDOWS 
 than the plan are not read: they used O1-O4 for other stages.
 
     fieldkit plan next [--json] [--write]
+    fieldkit plan progress [...]    is the plan shrinking or growing (fieldkit/plan_progress.py; fk progress)
 
 --write sets each PLANNED status cell the merges finished to "DONE (PR #N)". Every run saves the one-line summary to
 state/plan-next.json; `fieldkit zero`, both handovers and the room hook show that line (the hook reads only the file,
@@ -192,14 +193,18 @@ def save(r, root=None):
 
 
 def line(root=None, live=True):
-    """The plan's one line: computed (live) and saved, or read from the saved file (the hook: no git). "" on none."""
+    """The plan's one line: computed (live) and saved, or read from the saved file (the hook: no git). "" on none.
+    The progress line (fieldkit plan progress) rides under it, the same way."""
     try:
+        from . import plan_progress
+        progress = plan_progress.refresh(root) if live else plan_progress.saved(root).get("line", "")
         if live:
             r = next_(root)
             if r.get("ok"):
                 save(r, root)
-            return r["line"]
+            return "\n".join(x for x in (r["line"], progress) if x)
         out = json.loads(state_file(root).read_text(encoding="utf-8")).get("line") or ""
+        out = "\n".join(x for x in (out, progress) if x)
         try:                          # P26: a capture about to lapse rides the same hook line (asked of the owner once)
             from .capture import switch
             out = "\n".join(x for x in (out, switch.ask_extension()) if x)
@@ -211,6 +216,10 @@ def line(root=None, live=True):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["progress"]:                      # its own options: --since, --by, --plan (--write means a report)
+        from . import plan_progress
+        return plan_progress.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit plan", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["next"])

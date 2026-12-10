@@ -1,0 +1,16 @@
+problem: The plan kept getting longer while everybody worked on it. It started with 57 rows and had 188 two days later,
+  and nobody could see that rows were added faster than they were finished.
+without_it: Every session reports what it finished, the list still grows, and the owner learns much later that the end
+  never came closer.
+analogy: A bathtub with the tap running. Counting the cups you scooped out says nothing; the mark on the side says
+  whether the water goes down.
+it_term: burndown chart with scope tracking (scope creep detection)
+protects_against: A plan that never finishes, status reports that count only finished work, and money spent on work whose
+  total keeps growing.
+how_it_works: It reads every past version of the plan file from git history and counts the rows each time. It says how
+  many rows there were at the start, how many are done, added and left, and whether the open rows grow or shrink per day.
+  No AI model is used.
+limits: It counts rows, not effort, so a big row and a small one weigh the same. A renamed row counts as one removed and
+  one added. It sees main only as of the last fetch.
+owner_words:
+- without tools like this, we are dead (owner, 2026-12-10, relayed by Zero)

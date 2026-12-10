@@ -1443,6 +1443,7 @@ command:pipeline reset|Forgets how far a build plan got.|Uită până unde ajuns
 command:pipeline run|Runs a build plan step by step.|Rulează un plan de construire pas cu pas.
 command:pipeline status|Shows how far a build plan got.|Arată până unde a ajuns un plan de construire.
 command:plan next|Shows what comes next in the project plan.|Arată ce urmează în planul proiectului.
+command:plan progress|Says whether the project plan is shrinking or growing.|Arată dacă planul proiectului scade sau crește.
 command:pool|Plans which AI sessions to keep, reuse or archive.|Plănuiește ce sesiuni AI se păstrează, refolosesc sau arhivează.
 command:procs check|Looks for stuck or abandoned programs Fieldkit started.|Caută programe blocate sau abandonate pornite de Fieldkit.
 command:procs reap|Stops the abandoned programs that Fieldkit started.|Oprește programele abandonate pornite de Fieldkit.

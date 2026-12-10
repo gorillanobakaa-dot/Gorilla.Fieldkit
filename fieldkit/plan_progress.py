@@ -1,0 +1,348 @@
+# Version: 1.0.0 · updated 26-12-10
+"""fieldkit plan progress (fk progress): is the plan shrinking or growing? A burndown read from git history, no model.
+
+    fieldkit plan progress [--plan FILE] [--since DATE|48h] [--every day|hour|commit] [--by stage] [--write] [--json]
+
+2026-12-10: the action plan began on 2026-12-08 with 57 rows and had 188 two days later. Nobody could see that rows
+were added faster than they were finished.
+
+A row counts when its table's last column is headed State or Status and its first cell is an id (G11.5, P59). It is
+done when that cell starts with DONE, dropped when it starts with DROPPED, else open. "Added" means an id the first
+version of the file did not have. History is main as it was (origin/main, first parent), as of the last fetch.
+
+--write puts the report in state/coordination/PROGRESS.md, and also in the folder named by "plan": {"progress_dir": ...}
+in fieldkit.local.json (a Desktop folder, say). The one line is saved in state/plan-progress.json; `fieldkit zero`,
+both handovers, the room hook and the keeper show it.
+"""
+import argparse
+import calendar
+import json
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from fieldkit import proc as fkproc
+
+from .core.settings import state_root
+
+ROOT = Path(__file__).resolve().parents[1]
+PLAN = "docs/P53-ACTION-PLAN.md"
+ROW_ID = re.compile(r"^[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?$")
+SEPARATOR = re.compile(r"^\|[\s:|-]+\|?\s*$")
+STALE_S = 3600
+DAY = 86400
+
+
+class ProgressError(Exception):
+    pass
+
+
+def _cells(line):
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def rows(text):
+    """-> {id: status cell} from every table whose last header cell is State or Status."""
+    lines, out, inside = text.splitlines(), {}, False
+    for k, line in enumerate(lines):
+        if not line.startswith("|"):
+            inside = False
+            continue
+        if k + 1 < len(lines) and SEPARATOR.match(lines[k + 1]):
+            inside = _cells(line)[-1].lower() in ("state", "status")
+            continue
+        if not inside or SEPARATOR.match(line):
+            continue
+        c = _cells(line)
+        ident = c[0].strip("*` ")
+        if len(c) > 1 and ROW_ID.match(ident):
+            out[ident] = c[-1]
+    return out
+
+
+def kind(status):
+    u = status.lstrip("*` ").upper()
+    return "done" if u.startswith("DONE") else "dropped" if u.startswith("DROPPED") else "open"
+
+
+def stage(ident):
+    return re.match(r"[A-Z]+", ident).group(0)
+
+
+def counts(now_rows, original):
+    done = {i for i, s in now_rows.items() if kind(s) == "done"}
+    dropped = {i for i, s in now_rows.items() if kind(s) == "dropped"}
+    added = set(now_rows) - set(original)
+    return {"total": len(now_rows), "done": len(done), "dropped": len(dropped),
+            "open": len(now_rows) - len(done) - len(dropped), "added": len(added),
+            "removed": len(set(original) - set(now_rows)), "done_original": len(done - added),
+            "done_added": len(done & added)}
+
+
+def _git(root, args, run, data=None):
+    try:
+        r = run(["git", "-C", str(root), *args], capture_output=True, input=data, timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise ProgressError(f"git did not run: {type(e).__name__}") from e
+    if r.returncode != 0:
+        raise ProgressError(f"git {args[0]} failed: {r.stderr.decode('utf-8', 'replace').strip()[:200]}")
+    return r.stdout
+
+
+def tip_of(root, run=fkproc.run):
+    for ref in ("origin/main", "HEAD"):
+        try:
+            return ref, _git(root, ["rev-parse", "--verify", "-q", ref], run).decode().strip()
+        except ProgressError:
+            continue
+    raise ProgressError("no git history here")
+
+
+def history(root, plan=PLAN, run=fkproc.run):
+    """-> [(epoch, sha, {id: status})], oldest first: the plan file at every change on main."""
+    ref, _ = tip_of(root, run)
+    if _git(root, ["rev-parse", "--is-shallow-repository"], run).decode().strip() == "true":
+        raise ProgressError("this clone is shallow: the start of the plan is not here (git fetch --unshallow)")
+    log = _git(root, ["log", "--first-parent", "--reverse", "--format=%ct %H", ref, "--", plan], run).decode().split("\n")
+    commits = [(int(a), b) for a, b in (x.split() for x in log if x.strip())]
+    if not commits:
+        raise ProgressError(f"{plan} has no history on {ref}")
+    # one git process for every version of the file
+    blob = _git(root, ["cat-file", "--batch"], run, "".join(f"{s}:{plan}\n" for _, s in commits).encode())
+    out, pos = [], 0
+    for at, sha in commits:
+        end = blob.index(b"\n", pos)
+        head, pos = blob[pos:end].split(), end + 1
+        if head[-1] == b"missing":                    # the commit that removed or moved the file
+            continue
+        size = int(head[-1])
+        found = rows(blob[pos:pos + size].decode("utf-8", "replace"))
+        pos += size + 1
+        if found or out:                              # versions before the first table do not set the start
+            out.append((at, sha, found))
+    if not out:
+        raise ProgressError(f"{plan} has no table with ids and a State or Status column")
+    return out
+
+
+def parse_since(text, now):
+    """"48h", "3d", "2026-12-09" or "2026-12-09T12:00" (UTC) -> epoch."""
+    m = re.fullmatch(r"(\d+)\s*([hd])", text.strip())
+    if m:
+        return now - int(m.group(1)) * (3600 if m.group(2) == "h" else DAY)
+    for fmt in ("%Y-%m-%d", "%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"):
+        try:
+            return calendar.timegm(time.strptime(text.strip().rstrip("Z"), fmt))
+        except ValueError:
+            continue
+    raise ProgressError(f"--since {text!r}: use 48h, 7d or 2026-12-09")
+
+
+def _utc(at, fmt="%Y-%m-%d %H:%M"):
+    return time.strftime(fmt, time.gmtime(at))
+
+
+def _at(samples, when):
+    """The last sample at or before `when`, else the first."""
+    return next((s for s in reversed(samples) if s[0] <= when), samples[0])
+
+
+def window(samples, since, now):
+    """What happened from `since` to now: rows added, rows finished, and the change in open rows per day."""
+    base, last, original = _at(samples, since), samples[-1], samples[0][2]
+    before, after = counts(base[2], original), counts(last[2], original)
+    seconds = max(now - max(since, samples[0][0]), 3600)
+    return {"hours": round(seconds / 3600), "added": len(set(last[2]) - set(base[2])),
+            "done": len({i for i, s in last[2].items() if kind(s) == "done"}
+                        - {i for i, s in base[2].items() if kind(s) == "done"}),
+            "open_change": after["open"] - before["open"],
+            "per_day": round((after["open"] - before["open"]) / (seconds / DAY), 1)}
+
+
+def trend_words(per_day):
+    if per_day > 0:
+        return f"GROWING {per_day:g}/day"
+    return f"shrinking {-per_day:g}/day" if per_day < 0 else "not moving"
+
+
+def one_line(c, original, w):
+    return (f"PROGRESS: started {original} rows, done {c['done']}, added {c['added']}, left {c['open']}; "
+            f"{trend_words(w['per_day'])} (last {w['hours']} h: +{w['added']} added, {w['done']} done) - fk progress")
+
+
+def table(samples, every, since=None):
+    """One row per commit, hour or day (the last state in it)."""
+    original, kept = samples[0][2], {}
+    fmt = {"day": "%Y-%m-%d", "hour": "%Y-%m-%d %H:00", "commit": "%Y-%m-%d %H:%M"}[every]
+    for at, sha, found in samples:
+        if since is None or at >= since:
+            key = (_utc(at, fmt), sha) if every == "commit" else (_utc(at, fmt), "")
+            kept[key] = dict(counts(found, original), at=key[0], commit=sha[:8])
+    return list(kept.values())
+
+
+def by_stage(found):
+    out = {}
+    for ident, status in found.items():
+        row = out.setdefault(stage(ident), {"stage": stage(ident), "open": 0, "done": 0, "dropped": 0})
+        row[kind(status)] += 1
+    return [out[k] for k in sorted(out)]
+
+
+def report(root=None, plan=PLAN, since=None, every="day", now=None, run=fkproc.run):
+    root = Path(root or ROOT)
+    now = time.time() if now is None else now
+    samples = history(root, plan, run)
+    start = parse_since(since, now) if since else None
+    original = len(samples[0][2])
+    c = counts(samples[-1][2], samples[0][2])
+    w = window(samples, now - DAY if start is None else start, now)
+    return {"plan": plan, "started": _utc(samples[0][0]), "started_rows": original,
+            "started_done": counts(samples[0][2], samples[0][2])["done"], "now": c, "window": w,
+            "stages": by_stage(samples[-1][2]), "table": table(samples, every, start),
+            "commit": samples[-1][1][:8], "line": one_line(c, original, w)}
+
+
+def render(r, by=None):
+    c = r["now"]
+    out = [r["line"], "",
+           f"Plan: {r['plan']} (times are UTC, as of commit {r['commit']})",
+           f"Start {r['started']}: {r['started_rows']} rows, {r['started_done']} done",
+           f"Now: {c['total']} rows = {c['done']} done + {c['open']} left + {c['dropped']} dropped",
+           f"First rows done: {c['done_original']} of {r['started_rows']}",
+           f"Added rows done: {c['done_added']} of {c['added']}"]
+    if c["removed"]:
+        out.append(f"Rows taken out of the file: {c['removed']}")
+    out.append("")
+    if by == "stage":
+        out.append("stage  left  done")
+        out += [f"{s['stage']:<5}  {s['open']:>4}  {s['done']:>4}" for s in r["stages"]]
+    else:
+        width = max([4] + [len(t["at"]) for t in r["table"]])
+        out.append(f"{'when':<{width}}  rows  done  left  added")
+        out += [f"{t['at']:<{width}}  {t['total']:>4}  {t['done']:>4}  {t['open']:>4}  {t['added']:>5}" for t in r["table"]]
+        if not r["table"]:
+            out.append("(the plan did not change in this time)")
+    return out
+
+
+def next_line(r):
+    open_ = [s for s in r["stages"] if s["open"]]
+    if not open_:
+        return "NEXT: nothing left in this plan"
+    if r["window"]["per_day"] > 0:
+        top = max(open_, key=lambda s: s["open"])
+        return f"NEXT: finish rows before adding more; stage {top['stage']} has the most left ({top['open']})"
+    return "NEXT: fk progress --by stage"
+
+
+def write(r, root=None):
+    """-> the files written: state/coordination/PROGRESS.md and, when this computer names one, the plan folder."""
+    root = Path(root or ROOT)
+    text = "# Plan progress\n\n```\n" + "\n".join(render(r) + [""] + render(r, "stage")[-len(r["stages"]) - 1:]
+                                              + ["", next_line(r)]) + "\n```\n"
+    targets = [state_root(root) / "state" / "coordination" / "PROGRESS.md"]
+    folder = _progress_dir(root)
+    if folder:
+        targets.append(folder / "PROGRESS.md")
+    done = []
+    for p in targets:
+        try:
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+            done.append(str(p))
+        except OSError as e:
+            print(f"not written: {p} ({e.strerror})", file=sys.stderr)
+    return done
+
+
+def _progress_dir(root):
+    try:
+        data = json.loads((state_root(root) / "fieldkit.local.json").read_text(encoding="utf-8-sig"))
+        folder = (data.get("plan") or {}).get("progress_dir")
+        p = Path(folder).expanduser() if folder else None
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+    return p if p and p.is_dir() else None            # a folder that is not there is never made up
+
+
+def state_file(root=None):
+    from . import plan
+    return plan.state_file(root).with_name("plan-progress.json")
+
+
+def saved(root=None):
+    try:
+        return json.loads(state_file(root).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def save(r, tip, root=None, now=None):
+    f = state_file(root)
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"line": r["line"], "tip": tip, "at": time.time() if now is None else now}),
+                     encoding="utf-8")
+    except OSError:
+        pass
+
+
+def refresh(root=None, now=None, run=fkproc.run):
+    """The one line, recomputed when main moved or it is over an hour old; "" when it cannot be read. Never raises."""
+    root = Path(root or ROOT)
+    now = time.time() if now is None else now
+    try:
+        if not (root / PLAN).is_file():
+            return ""
+        tip, old = tip_of(root, run)[1], saved(root)
+        if old.get("tip") == tip and now - float(old.get("at") or 0) < STALE_S:
+            return old.get("line") or ""
+        r = report(root, now=now, run=run)
+        save(r, tip, root, now)
+        return r["line"]
+    except Exception:  # noqa: BLE001 - the line never breaks the command that carries it
+        return ""
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="fieldkit plan progress", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--plan", default=PLAN, help=f"the plan file, relative to the checkout (default: {PLAN})")
+    ap.add_argument("--since", help="only this time: 48h, 7d or 2026-12-09")
+    ap.add_argument("--every", choices=["day", "hour", "commit"], default="day", help="one table row per ...")
+    ap.add_argument("--by", choices=["stage"], help="rows left and done per stage letter")
+    ap.add_argument("--write", action="store_true", help="also write state/coordination/PROGRESS.md and the plan folder")
+    ap.add_argument("--repo", default=str(ROOT), help="the checkout (default: this one)")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    root = Path(a.repo)
+    try:
+        plan = Path(a.plan)
+        if plan.is_absolute():
+            plan = plan.resolve().relative_to(root.resolve())
+        r = report(root, plan.as_posix(), a.since, a.every)
+    except ValueError:
+        print(f"PROGRESS: {a.plan} is not inside {root.name}\nNEXT: give a file of the checkout, or --repo")
+        return 1
+    except ProgressError as e:
+        print(f"PROGRESS: {e}\nNEXT: check --plan and --repo, then fk progress")
+        return 1
+    if r["plan"] == PLAN and not a.since:
+        save(r, tip_of(root)[1], root)
+    r["written"] = write(r, root) if a.write else []
+    r["next"] = next_line(r)
+    if a.json:
+        print(json.dumps(r, indent=1))
+        return 0
+    print("\n".join(render(r, a.by)))
+    for f in r["written"]:
+        print(f"written: {f}")
+    print(r["next"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
