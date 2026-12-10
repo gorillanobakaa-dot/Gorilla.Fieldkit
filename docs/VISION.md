@@ -22,6 +22,45 @@ five before it is made. A change that fails one is not done.
 5. **Every agent and provider.** Claude Code, Gorilla OpenCode with local models, Codex, Antigravity, Kiro, IBM Bob,
    Aggie and the rest, through data adapters. Never one vendor only.
 
+## Why the five tests matter: a real example (owner, 2026-12-10)
+
+A worker session (on Opus, a large model) finished its job and closed by asking the owner, in chat, to run this in
+PowerShell:
+
+```
+cd <Fieldkit>; python -m fieldkit sync --apply; python -m fieldkit models policy sign --days 180
+```
+
+It did not tell Zero and it did not open an inbox item. The owner's words, without the swearing:
+
+> We already agreed to coordinate through Zero and wrote it into the harness. A large model has the reasoning to
+> remember that it must coordinate with Zero, and that Fieldkit must keep running on its own over a long horizon.
+>
+> Asking the user to run a command by hand without telling Zero is wrong. On a real network that request goes
+> unnoticed on some forgotten computer in a small warehouse 20,000 miles away, on another continent.
+>
+> Today's setup is tiny: three computers, two of them off. A family with two parents and a few children already has
+> 10 to 20 devices. A small company has about 100, spread over offices across town or the corners of a warehouse. An
+> enterprise has thousands, across towns, countries, continents and time zones.
+>
+> When a session needs the user to run a command, the whole system blocks on that one person. And the user does not
+> even notice, because they believe Fieldkit is already set up and running unattended over a long horizon, which is
+> exactly how we advertise it. That is before the ADHD problem, and before "easy to use".
+
+What every session takes from this:
+
+- **Think at fleet scale, not at this desk.** Before any step that involves a person, picture 10, 100 or 10,000
+  machines with nobody watching any of them. If the step still works there, it is allowed.
+- **A person is never a step in the pipeline.** An act only the owner may do (signing, a hard line) goes to
+  `fieldkit inbox add TITLE WHY COMMAND --kind hardline` plus a note to Zero, in the same turn, and the work
+  continues around it. Only Zero brings it to the owner, at the daily review or a milestone.
+- **Never a command in chat for the owner to run.** The owner may be asleep, away, or one of thousands of users
+  who think the harness runs itself. A chat request is a request that dies unseen.
+- **Model size is no excuse.** A large model is expected to remember the chain of command and the long-horizon
+  goal, not only the task in front of it.
+- **Easy means no homework.** Someone with ADHD, or with no IT background, should never have to find, copy and run
+  a command to keep the system alive.
+
 ## The Portage standard
 
 One command builds a whole product, unattended, the way Gentoo's Portage compiles the whole OS. Deterministic
