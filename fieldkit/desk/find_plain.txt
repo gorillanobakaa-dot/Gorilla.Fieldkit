@@ -1526,6 +1526,13 @@ command:recyclebin restore|Restore only the chosen Recycle Bin items.|Restaureaz
 command:recyclebin gui|Open the Recycle Bin viewer window.|Deschide fereastra de vizualizare a Coșului.
 command:recyclebin install-explorer|Add View with Fieldkit to the Recycle Bin right-click menu.|Adaugă View with Fieldkit în meniul clic dreapta al Coșului.
 command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle Bin right-click menu.|Scoate View with Fieldkit din meniul clic dreapta al Coșului.
+command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
+command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
+tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
+tool:ship-watch|Shows main and every open change with its checks, from one look at GitHub.|Arată main și fiecare modificare deschisă cu verificările ei, dintr-o singură privire pe GitHub.
+tool:lessons-check|Says which mistake came back twice without a check to stop it.|Spune ce greșeală a revenit de două ori fără o verificare care s-o oprească.
+command:lessons|Learns from failed checks: counts known mistakes and says which need a stop.|Învață din verificările picate: numără greșelile cunoscute și spune care au nevoie de o oprire.
+command:ship batch|Joins the PRs waiting with green checks into one branch and one merge.|Unește cererile care așteaptă, cu verificări verzi, într-o singură ramură și o singură îmbinare.
 tool:analytics|Learns from every failed check on GitHub, in all your projects.|Învață din fiecare verificare picată pe GitHub, în toate proiectele tale.
 command:analytics run|Reads new failed checks from GitHub and sorts them into groups.|Citește verificările picate noi de pe GitHub și le grupează.
 command:analytics collect|Reads new failed checks from GitHub, slowly, so the limit is never hit.|Citește verificările picate noi de pe GitHub, încet, ca limita să nu fie atinsă.

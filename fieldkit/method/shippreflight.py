@@ -1,0 +1,220 @@
+"""Run every static gate CI runs, in seconds, before the push (lessons-loop G11.23 a).
+
+    fieldkit ship preflight [--repo .] [--base main] [--all] [--json]
+    fk preflight
+
+The gates are data: fieldkit/method/preflight.yaml (a command or a function each, the files that wake it, the exact
+fix). Only the gates whose files changed against origin/BASE run (--all: every gate), in parallel, each with its own
+timeout. `fieldkit ship push` runs this first and refuses the push, naming the gate and its fix (exit 3).
+Not the test suite: tests run once, in CI. A gate that cannot start (a missing module) is reported as a failure of
+that gate, never skipped silently.
+"""
+import fnmatch
+import importlib
+import json
+import os
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from fieldkit import proc as fkproc
+
+SPEC = Path(__file__).resolve().parent / "preflight.yaml"
+WORKERS = 4
+NL = chr(10)
+
+
+def load(path=SPEC):
+    from ..core import settings
+    gates = (settings.read_file(path) or {}).get("gates", [])
+    for g in gates:
+        if not g.get("id") or bool(g.get("cmd")) == bool(g.get("fn")) or not g.get("fix"):
+            raise ValueError(f"preflight.yaml: gate {g.get('id')!r} needs id, fix and exactly one of cmd/fn")
+    return gates
+
+
+def spec_for(repo, run=fkproc.run):
+    """The repository's own gate list: fieldkit/method/preflight.yaml (Fieldkit) or .github/preflight.yaml (any other
+    repository, e.g. go vet for Gorilla.Opencode). None: the repository declares no gates (nothing runs)."""
+    r = run(["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    top = Path((r.stdout or "").strip() or repo)
+    for rel in ("fieldkit/method/preflight.yaml", ".github/preflight.yaml"):
+        if (top / rel).is_file():
+            return top / rel
+    return None
+
+
+def changed_files(repo, base="main", run=fkproc.run):
+    """Files this branch changes against origin/BASE, plus staged and unstaged edits (forward slashes)."""
+    out = set()
+    for args in (["diff", "--name-only", f"origin/{base}...HEAD"], ["diff", "--name-only", "HEAD"],
+                 ["diff", "--name-only", "--cached"]):
+        r = run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode == 0:
+            out.update(x.strip().replace("\\", "/") for x in (r.stdout or "").splitlines() if x.strip())
+    return sorted(out)
+
+
+def wakes(gate, files):
+    pats = gate.get("when")
+    if not pats:
+        return True
+    return any(fnmatch.fnmatch(f, p) for f in files for p in pats)
+
+
+def _run_cmd(gate, repo, run):
+    t0 = time.monotonic()
+    try:
+        argv = [sys.executable if gate["cmd"][0] == "python" else gate["cmd"][0], *gate["cmd"][1:]]
+        r = run(argv, cwd=str(repo), capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=gate.get("timeout", 60))
+        ok, said = r.returncode == 0, ((r.stdout or "") + (r.stderr or "")).strip()
+    except Exception as e:  # noqa: BLE001 - a gate that cannot run is a failed gate
+        ok, said = False, f"{type(e).__name__}: {e}"
+    return ok, said[-1200:], round(time.monotonic() - t0, 1)
+
+
+def _run_fn(gate, repo):
+    t0 = time.monotonic()
+    try:
+        mod, _, name = gate["fn"].partition(":")
+        finding = getattr(importlib.import_module(mod), name)(Path(repo))
+        ok, said = not finding, finding or ""
+    except Exception as e:  # noqa: BLE001
+        ok, said = False, f"{type(e).__name__}: {e}"
+    return ok, str(said)[-1200:], round(time.monotonic() - t0, 1)
+
+
+def preflight(repo=".", base="main", everything=False, gates=None, files=None, run=fkproc.run):
+    """-> {"ok", "ran": [...], "failed": [...], "skipped": [ids], "files": n}"""
+    if gates is None:
+        spec = spec_for(repo, run)
+        gates = load(spec) if spec else []
+    files = changed_files(repo, base, run) if files is None else files
+    todo = [g for g in gates if everything or wakes(g, files)]
+    skipped = [g["id"] for g in gates if g not in todo]
+
+    def one(g):
+        ok, said, secs = _run_fn(g, repo) if g.get("fn") else _run_cmd(g, repo, run)
+        return {"id": g["id"], "what": g.get("what", ""), "ok": ok, "secs": secs, "said": said, "fix": g["fix"]}
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        ran = list(ex.map(one, todo))
+    failed = [r for r in ran if not r["ok"]]
+    return {"ok": not failed, "ran": ran, "failed": failed, "skipped": skipped, "files": len(files)}
+
+
+def refusal(rep):
+    """One plain block for a refused push: each failed gate, its last words and the exact fix."""
+    out = []
+    for f in rep["failed"]:
+        tail = " | ".join(x for x in f["said"].splitlines()[-3:] if x.strip())
+        out.append(f"{f['id']} ({f['what']}): {tail[:300]} -> FIX: {f['fix']}")
+    return "; ".join(out)
+
+
+def lines(rep):
+    out = [f"PREFLIGHT {'PASS' if rep['ok'] else 'FAIL'}: {len(rep['ran'])} gate(s) ran on {rep['files']} changed "
+           f"file(s), {len(rep['failed'])} failed, {len(rep['skipped'])} not woken"]
+    for r in rep["ran"]:
+        out.append(f"  {'ok  ' if r['ok'] else 'FAIL'} {r['id']:<15} {r['secs']:>5} s  {r['what']}")
+        if not r["ok"]:
+            for x in [x for x in r["said"].splitlines() if x.strip()][-4:]:
+                out.append(f"         {x[:200]}")
+            out.append(f"         FIX: {r['fix']}")
+    out.append("NEXT: " + ("fix each FAIL as its FIX line says, commit, run `fk preflight` again" if not rep["ok"]
+                           else "fieldkit ship push --auto"))
+    return out
+
+
+# -- function gates (fn:) -----------------------------------------------------------------------------------------
+def find_plain_gate(root):
+    """find_plain.txt names each record once; every command has a plain sentence, and the 'missing' list only shrinks
+    (the same rules as tests/test_desk_finder.py, read without pytest)."""
+    from ..desk import findlist
+    try:
+        lines_ = findlist.plain_lines(Path(root))
+    except ValueError as e:
+        return str(e)
+    records = findlist.export()
+    stray = sorted(set(lines_["en"]) - set(records))
+    if stray:
+        return f"find_plain.txt names records that do not exist: {stray[:8]}"
+    listed_file = Path(root) / "fieldkit" / "desk" / "find_plain_missing.txt"
+    listed = {x for x in listed_file.read_text(encoding="utf-8").splitlines() if x and not x.startswith("#")} \
+        if listed_file.is_file() else set()
+    without = {k for k, row in records.items() if row[1] == "command" and not (len(row) > 6 and "does.ro" in row[6])}
+    if without - listed:
+        return f"write a line in find_plain.txt for: {sorted(without - listed)[:10]}"
+    if listed - without:
+        return f"take these out of find_plain_missing.txt: {sorted(listed - without)[:10]}"
+    return None
+
+
+def registry_gate(root):
+    """A new command is in every list that names it: a short name (aliases, generated names current), a man page with
+    every section, and docs/METHODS.md for a method (tests/test_alias_coverage.py, test_man.py, test_methods.py)."""
+    from fieldkit import aliases as A, man
+    from fieldkit.cli import METHODS
+    found = []
+    tree = json.loads(A.TREE.read_text(encoding="utf-8"))
+    missing = A.uncovered(tree, A.load_all(local="/nonexistent")[0])
+    if missing:
+        found.append("no short name (run: fk --generate): " + ", ".join(" ".join(c) for c in missing[:8]))
+    if A.GENERATED.read_text(encoding="utf-8") != A.generated_text():
+        found.append("aliases_generated.yaml is stale (run: fk --generate)")
+    names, data = A.load(local="/nonexistent")[0], man.load()
+    if set(data["pages"]) != set(names):
+        found.append("man.yaml pages differ from the short names: add "
+                     f"{sorted(set(names) - set(data['pages']))[:6]}, remove {sorted(set(data['pages']) - set(names))[:6]}")
+    else:
+        for name in names:
+            text = NL + man.page(name, data, names) + NL
+            gone = [s for s in ("NAME", "SYNOPSIS", "FOLDER", "EXAMPLES", "ERRORS", "SEE ALSO") if NL + s + NL not in text]
+            if gone:
+                found.append(f"fk man {name}: no {', '.join(gone)}")
+    doc = (Path(root) / "docs" / "METHODS.md").read_text(encoding="utf-8")
+    absent = [n for n in METHODS if f"fieldkit {n}" not in doc]
+    if absent:
+        found.append(f"docs/METHODS.md does not name: {', '.join('fieldkit ' + n for n in absent[:6])}")
+    return "; ".join(found) or None
+
+
+def compile_gate(root, files=None):
+    """Every changed Python file compiles (a syntax error fails here in milliseconds, not in 40 CI shards)."""
+    files = changed_files(root) if files is None else files
+    bad = []
+    for f in files:
+        p = Path(root) / f
+        if f.endswith(".py") and p.is_file():
+            try:
+                compile(p.read_bytes(), f, "exec", dont_inherit=True)   # nothing written, no bytecode file
+            except (SyntaxError, ValueError) as e:
+                bad.append(f"{f}:{getattr(e, 'lineno', '?')}: {getattr(e, 'msg', str(e))[:160]}")
+    return "; ".join(bad[:5]) or None
+
+
+def platform_index_gate(root):
+    from ..core import platform_gate as pg
+    live = json.dumps(pg.build_index(pg.public_tools()), indent=1, ensure_ascii=False) + "\n"
+    p = Path(pg.INDEX)
+    have = p.read_text(encoding="utf-8") if p.is_file() else ""
+    return None if have.replace("\r\n", "\n") == live else \
+        "fieldkit/desk/platform_index.json differs from the cards"
+
+
+def main(argv=None, prog="fieldkit ship preflight"):
+    import argparse
+    ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--base", default="main")
+    ap.add_argument("--all", action="store_true", help="every gate, not only those whose files changed")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    rep = preflight(a.repo, a.base, everything=a.all)
+    print(json.dumps(rep, indent=1) if a.json else "\n".join(lines(rep)))
+    return 0 if rep["ok"] else 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,12 @@
+problem: Every waiting session asked GitHub for its own PR's checks every few seconds, and together they used up the
+  hourly GitHub budget, so CI itself was refused.
+without_it: Twenty waiters poll twenty times, the budget runs out, and every PR's CI fails at once.
+analogy: One notice board in the hall that one person updates, instead of everyone phoning the office.
+it_term: shared, file-locked cache of CI status with a short time-to-live (single poller per machine)
+protects_against: Rate-limit failures caused by our own polling, and two sessions polling the same thing.
+how_it_works: One board file per repository per computer. The first caller after 45 seconds takes a lock, asks
+  GitHub twice (open PRs with their checks, and main's newest runs) and writes the file; every other caller reads it.
+  A caller that finds the lock taken reads the old board instead of polling.
+limits: The board can be up to 45 seconds old; the final green or red is always read exactly from GitHub.
+owner_words:
+- Stop draining the GitHub API with our own polling (owner 2026-12-10, relayed by Zero)

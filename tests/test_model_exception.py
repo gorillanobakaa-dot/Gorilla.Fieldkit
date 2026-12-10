@@ -1,5 +1,6 @@
 """Owner, 2026-12-10: workers stay on Sonnet; for a serious case the owner, at a real terminal, allows Opus 5.5 or Fable
-for one day at most. Helpers (Agent/Task) never get the exception. A model cannot grant or write it."""
+for as long as the owner chooses (no cap on the owner, I-56). Helpers (Agent/Task) never get the exception. A model
+cannot grant or write it."""
 import time
 
 import pytest
@@ -36,9 +37,14 @@ def test_the_owners_exception_lets_a_worker_session_start_but_never_a_helper():
     assert toolrouter._model_guard(_start("claude-fable-5-2")) == toolrouter.MODEL_WHY   # only what was allowed
 
 
-def test_it_ends_by_itself_and_is_never_longer_than_a_day():
+def test_it_ends_by_itself_and_the_owner_chooses_how_long():
     now = time.time()
-    assert mx.allow("fable-5-2", "crazy day", hours=25, confirm=True, say=lambda *_: None) == 2
+    assert mx.allow("fable-5-2", "crazy day", hours=0, confirm=True, say=lambda *_: None) == 2
+    assert mx.allow("fable-5-2", "x", hours=1, days=1, confirm=True, say=lambda *_: None) == 2
+    assert mx.allow("fable-5-2", "long run", days=60, confirm=True, say=lambda *_: None, now=now) == 0
+    assert mx.active("claude-fable-5-2", now=now + 59 * 86400)
+    assert mx.allow("fable-5-2", "year run", until_revoked=True, confirm=True, say=lambda *_: None) == 0
+    assert mx.active("claude-fable-5-2", now=now + 999 * 86400)
     assert mx.allow("fable-5-2", "crazy day", hours=1, confirm=True, say=lambda *_: None, now=now) == 0
     assert mx.active("claude-fable-5-2", now=now + 60)
     assert mx.active("claude-fable-5-2", now=now + 3601) is None

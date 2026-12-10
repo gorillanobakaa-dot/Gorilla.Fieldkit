@@ -3038,6 +3038,25 @@
     }
    }
   },
+  "lessons": {
+   "c": [
+    "check",
+    "rate",
+    "record"
+   ],
+   "f": {
+    "--branch": 1,
+    "--days": 1,
+    "--help": 0,
+    "--json": 0,
+    "--log": 1,
+    "--pr": 1,
+    "--sha": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "lex": {
    "c": [],
    "f": {
@@ -6272,6 +6291,7 @@
   "ship": {
    "c": [
     "audit",
+    "batch",
     "ci-local",
     "ci-record",
     "ci-wait",
@@ -6281,6 +6301,7 @@
     "merge",
     "overlap",
     "plan",
+    "preflight",
     "proof",
     "prune",
     "push",
@@ -6292,7 +6313,8 @@
     "tags",
     "train",
     "unfreeze",
-    "update"
+    "update",
+    "watch"
    ],
    "f": {
     "--add": 1,
