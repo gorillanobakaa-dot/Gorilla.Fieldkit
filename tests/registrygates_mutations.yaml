@@ -1,0 +1,22 @@
+# I-57 step 3 gates (G11.30): every rule must be CAUGHT (2026-12-10):
+#   fieldkit mutate --plan tests/registrygates_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_registrygates.py
+- file: fieldkit/method/registrygates.py
+  swap:
+  - '    return [r["command"] for r in crossos.table() if r["route"] == "MISSING"]'
+  - '    return []'
+  why: a command for one system with no crossos row fails the gate
+- file: fieldkit/method/registrygates.py
+  swap:
+  - '    return sorted(have - named), sorted(named - have), sorted(n for n, p in inv.items() if not p.get("recipe"))'
+  - '    return [], sorted(named - have), sorted(n for n, p in inv.items() if not p.get("recipe"))'
+  why: a recipe no inventory project names fails the gate
+- file: fieldkit/method/registrygates.py
+  swap:
+  - '    return 3 if finding else 0'
+  - '    return 0'
+  why: a finding exits 3 so preflight refuses the push
+- file: fieldkit/method/registrygates.py
+  swap:
+  - '    if len(argv) != 1 or argv[0] not in GATES:'
+  - '    if not argv:'
+  why: an unknown gate name is bad usage, never a silent pass

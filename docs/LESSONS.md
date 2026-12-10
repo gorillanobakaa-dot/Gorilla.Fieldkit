@@ -59,6 +59,7 @@ PRs per class (F = Fieldkit, O = Opencode, W = Web):
 | The installed `fk push` refused every branch that added a command: the find-plain gate read the installed copy's cards, not the branch's (found by PR 1021) | 1 | none | `find_plain_gate` passes the branch root to `findlist.export`; test in tests/test_ci_gates.py |
 | e2e-many red 597/600 (threshold 598) on PR 1009: 2 failures are planted; the 3rd, an innocent `print(541)`, was stopped for "a visible window". `many.census` walked children by ppid alone; Windows keeps a dead parent's pid as ppid and reuses pids, so the new command (pid 760) adopted older orphans and their windows (131 processes counted under 2 workers) | 1 | none | a process older than its parent is not its child (start times in the census); threshold unchanged (tests/test_many.py) |
 | e2e-ship-batch-collect drained the CI token: `batch collect` read every open PR's CI (2 calls each, about 50 PRs) on two runners per CI run, even past `--max`; PR 1002 waited on it | 1 | `ci-github-api` | `collect` reads no CI once the batch is full and stops at a read budget of max(2 x max, 4); the e2e runs `--max 1` (tests/test_batch.py) |
+| Mined from 3,046 failed jobs (I-57): unmapped file (13 runs), crossos row (12 jobs), emerge inventory (11 jobs), parity doc stale (17 jobs) failed only in CI although each is a one-second file check | 53 jobs | `ci-unmapped-file`, `ci-crossos-row`, `ci-emerge-inventory`, `ci-parity-stale` (new) | `unmapped`, `crossos`, `emerge-inventory` (new), `parity-os` |
 
 ## How a lesson is kept
 
