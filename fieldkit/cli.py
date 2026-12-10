@@ -1979,6 +1979,10 @@ def build_parser():
                               "safely (fieldkit win11)")
     w11.add_argument("args", nargs=argparse.REMAINDER)
     w11.set_defaults(fn=lambda a: __import__("fieldkit.win11.cli", fromlist=["main"]).main(a.args))
+    wtw = sub.add_parser("wintweak", add_help=False,
+                         help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
+    wtw.add_argument("args", nargs=argparse.REMAINDER)
+    wtw.set_defaults(fn=lambda a: __import__("fieldkit.wintweak.cli", fromlist=["main"]).main(a.args))
     asn = sub.add_parser("agent-sessions", add_help=False,
                          help="list, find, read and export the sessions of every coding agent: Claude Code, Codex, "
                               "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
@@ -3538,6 +3542,9 @@ def main(argv=None):
     if args[:1] == ["win11"]:                         # the Windows 11 tweaks framework (fieldkit/win11)
         from .win11 import cli as win11_cli
         return win11_cli.main(args[1:])
+    if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
+        from .wintweak import cli as wintweak_cli
+        return wintweak_cli.main(args[1:])
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])

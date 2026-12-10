@@ -1,0 +1,401 @@
+# fieldkit wintweak data (G9.3). Values read from gorillanobakaa-dot/windows.11.tweaks.optimisation.
+# engine registry: the values below ARE the tweak (preview, apply, undo and verify work from this data).
+# engine script: the module's own scripts run (they do more than set values); the data lists what they set.
+tweaks:
+- id: visual-effects
+  engine: script
+  also:
+  - UserPreferencesMask and the SystemParametersInfo calls (Legacy layer)
+  values:
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize
+    name: EnableTransparency
+    type: dword
+    data: 0
+    layer: Modern
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    name: TaskbarAnimations
+    type: dword
+    data: 0
+    layer: Shell
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    name: ListviewAlphaSelect
+    type: dword
+    data: 0
+    layer: Shell
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    name: ListviewShadow
+    type: dword
+    data: 0
+    layer: Shell
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects
+    name: VisualFXSetting
+    type: dword
+    data: 3
+    layer: Shell
+  - key: HKCU\Software\Microsoft\Windows\DWM
+    name: EnableAeroPeek
+    type: dword
+    data: 0
+    layer: DWM
+- id: update-distribution
+  engine: script
+  also:
+  - the two Delivery Optimization inbound firewall rules
+  values:
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization
+    name: DODownloadMode
+    type: dword
+    data: 0
+- id: copilot
+  engine: registry
+  script_when:
+  - remove_app
+  - remove_system_install
+  also:
+  - removing the app (--remove-app) is the module script
+  values:
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    name: ShowCopilotButton
+    type: dword
+    data: 0
+  - key: HKCU\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot
+    name: TurnOffWindowsCopilot
+    type: dword
+    data: 1
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot
+    name: TurnOffWindowsCopilot
+    type: dword
+    data: 1
+    admin_only: true
+- id: recommendations
+  engine: registry
+  values:
+  - key: HKCU\Control Panel\International\User Profile
+    name: HttpAcceptLanguageOptOut
+    type: dword
+    data: 1
+  - key: HKCU\SOFTWARE\Policies\Microsoft\Windows\CloudContent
+    name: DisableTailoredExperiencesWithDiagnosticData
+    type: dword
+    data: 1
+  - key: HKCU\SOFTWARE\Policies\Microsoft\Windows\CloudContent
+    name: DisableWindowsSpotlightFeatures
+    type: dword
+    data: 1
+  - key: HKCU\SOFTWARE\Policies\Microsoft\Windows\CloudContent
+    name: DisableCloudOptimizedContent
+    type: dword
+    data: 1
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    name: Start_TrackDocs
+    type: dword
+    data: 0
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SilentInstalledAppsEnabled
+    type: dword
+    data: 0
+    when: include_observed
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SystemPaneSuggestionsEnabled
+    type: dword
+    data: 0
+    when: include_observed
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SubscribedContent-338389Enabled
+    type: dword
+    data: 0
+    when: include_observed
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SoftLandingEnabled
+    type: dword
+    data: 0
+    when: include_observed
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    name: Start_TrackProgs
+    type: dword
+    data: 0
+    when: include_observed
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement
+    name: ScoobeSystemSettingEnabled
+    type: dword
+    data: 0
+    when: include_observed
+  - key: HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SubscribedContent-310093Enabled
+    type: dword
+    data: 0
+    when: include_observed
+- id: xbox-services
+  engine: script
+  services:
+    disable:
+    - XblAuthManager
+    - XblGameSave
+    - XboxGipSvc
+    - XboxNetApiSvc
+  tasks:
+  - \Microsoft\XblGameSave\XblGameSaveTask
+  - \Microsoft\XblGameSave\XblGameSaveTaskLogon
+- id: services
+  engine: script
+  services:
+    light:
+    - QServiceEM05G
+    - QUECTELDPRSVC
+    - QuectelModemAuthSVC
+    - WwanSvc
+    - wlpasvc
+    - McmSvc
+    - IpxlatCfgSvc
+    - ScDeviceEnum
+    - SCardSvr
+    - SCPolicySvc
+    - WiaRpc
+    - StiSvc
+    - perceptionsimulation
+    - midisrv
+    - GameInputSvc
+    - RetailDemo
+    - WpcMonSvc
+    - shpamsvc
+    - GoogleUpdaterService152.0.7933.0
+    - GoogleUpdaterInternalService152.0.7933.0
+    - GoogleChromeElevationService
+    - edgeupdate
+    - edgeupdatem
+    - MicrosoftEdgeElevationService
+    - ONLYOFFICE Update Service
+    - dptftcs
+    - IntelCstService
+    - WMIRegistrationService
+    - Intel(R) Platform License Manager Service
+    - InventorySvc
+    - wuqisvc
+    - dmwappushservice
+    - diagnosticshub.standardcollector.service
+    - WerSvc
+    - wercplsupport
+    - TroubleshootingSvc
+    - PcaSvc
+    - WaaSMedicSvc
+    - SSDPSRV
+    - upnphost
+    - lltdsvc
+    - NcdAutoSetup
+    - wcncsvc
+    - WFDSConMgrSvc
+    - WebClient
+    - MapsBroker
+    - AxInstSV
+    - QWAVE
+    - PushToInstall
+    - fhsvc
+    - SDRSVC
+    - wbengine
+    - PhoneSvc
+    - TapiSrv
+    - WalletService
+    - AarSvc
+    moderate:
+    - TermService
+    - UmRdpService
+    - SessionEnv
+    - NcaSvc
+    - RemoteRegistry
+    - WinRM
+    - SstpSvc
+    - RasMan
+    - RasAuto
+    - IKEEXT
+    - PolicyAgent
+    - Wecsvc
+    - LanmanServer
+    - FDResPub
+    - fdPHost
+    - DPS
+    - WdiServiceHost
+    - WdiSystemHost
+    - DiagTrack
+    - diagsvc
+    - ADPSvc
+    - whesvc
+    - OneSyncSvc
+    - UnistoreSvc
+    - UserDataSvc
+    - PimIndexMaintenanceSvc
+    - CloudBackupRestoreSvc
+    - CDPSvc
+    - CDPUserSvc
+    - DevicesFlowUserSvc
+    - DeviceAssociationBrokerSvc
+    - MessagingService
+    - lfsvc
+    - NPSMSvc
+    - wisvc
+    - PrintNotify
+    - PrintDeviceConfigurationService
+    - PrintScanBrokerService
+    - PrintWorkflowUserSvc
+    - ShellHWDetection
+    - SharedRealitySvc
+    - SEMgrSvc
+    - LxpSvc
+    - WManSvc
+    - dcsvc
+    - McpManagementService
+    - DevicePickerUserSvc
+    - WSAIFabricSvc
+    - hpatchmon
+    - refsdedupsvc
+    - MSiSCSI
+    - smphost
+    - defragsvc
+    super:
+    - BthAvctpSvc
+    - Spooler
+    - AppMgmt
+    - EntAppSvc
+    - EPDService
+    - cplspcon
+    - jhi_service
+    - GraphicsPerfSvc
+    - HvHost
+    - vmicheartbeat
+    - vmicvss
+    - vmicshutdown
+    - vmictimesync
+    - vmicrdv
+    - vmicvmsession
+    - vmicguestinterface
+    - vmickvpexchange
+    - vmcompute
+    - P9RdrService
+    - LxssManager
+    - WarpJITSvc
+    - TabletInputService
+    - SysMain
+    - WSearch
+    - PenService
+    - UdkUserSvc
+    - AssignedAccessManagerSvc
+    - autotimesvc
+    - tzautoupdate
+    - workfolderssvc
+    - SNMPTrap
+    - RpcLocator
+    - lmhosts
+    - TrkWks
+    - MSDTC
+    - KtmRm
+    - Netlogon
+    - DmEnrollmentSvc
+    - dot3svc
+    - CertPropSvc
+    - SmsRouter
+    - TieringEngineService
+    - svsvc
+    - vds
+    - pla
+    - PerfHost
+    - wmiApSrv
+    - ALG
+    - WEPHOSTSVC
+    - seclogon
+- id: update-deferral
+  engine: registry
+  days:
+    3: 90
+    6: 180
+    12: 365
+  values:
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    name: TargetReleaseVersion
+    type: dword
+    data: 1
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    name: TargetReleaseVersionInfo
+    type: string
+    data: ${DisplayVersion}
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    name: ProductVersion
+    type: string
+    data: Windows 11
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    name: DeferFeatureUpdates
+    type: dword
+    data: 1
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate
+    name: DeferFeatureUpdatesPeriodInDays
+    type: dword
+    data: ${days}
+- id: app-debloat
+  engine: script
+  apps:
+  - 5319275A.WhatsAppDesktop
+  - AdobeSystemsIncorporated.AdobeCreativeCloudExpress
+  - Clipchamp.Clipchamp
+  - E046963F.LenovoSettingsforEnterprise
+  - Microsoft.ApplicationCompatibilityEnhancements
+  - Microsoft.BingSearch
+  - Microsoft.GetHelp
+  - Microsoft.Messaging
+  - Microsoft.MicrosoftJournal
+  - Microsoft.MixedReality.Portal
+  - Microsoft.OneConnect
+  - Microsoft.OneDriveSync
+  - Microsoft.OutlookForWindows
+  - Microsoft.People
+  - Microsoft.PowerAutomateDesktop
+  - Microsoft.StartExperiencesApp
+  - Microsoft.WidgetsPlatformRuntime
+  - Microsoft.Windows.DevHome
+  - Microsoft.Windows.Photos
+  - Microsoft.WindowsAlarms
+  - Microsoft.WindowsCamera
+  - Microsoft.WindowsFeedbackHub
+  - Microsoft.WindowsSoundRecorder
+  - Microsoft.XboxGameOverlay
+  - Microsoft.XboxGamingOverlay
+  - Microsoft.XboxIdentityProvider
+  - Microsoft.XboxSpeechToTextOverlay
+  - Microsoft.YourPhone
+  - Microsoft.ZuneMusic
+  - Microsoft.ZuneVideo
+  - MicrosoftCorporationII.QuickAssist
+  - MicrosoftWindows.Client.WebExperience
+  - MicrosoftWindows.CrossDevice
+  - MirametrixInc.GlancebyMirametrix
+  - microsoft.windowscommunicationsapps
+- id: onedrive
+  engine: script
+  also:
+  - scheduled tasks and program files
+  values:
+  - key: HKLM\SOFTWARE\Policies\Microsoft\Windows\OneDrive
+    name: DisableFileSyncNGSC
+    type: dword
+    data: 1
+  - key: HKLM\SOFTWARE\Microsoft\OneDrive
+    name: PreventNetworkTrafficPreUserSignIn
+    type: dword
+    data: 1
+- id: onedrive-leftovers
+  engine: script
+  also:
+  - leftover keys and variables of the signed-in account
+  module:
+    folder: 09-onedrive
+    title: Remove this account's OneDrive leftovers
+    check:
+    - Test-OneDrive.ps1
+    apply: Remove-OneDriveLeftovers.ps1
+    undo:
+    - Restore-OneDrive.ps1
+    - -Part
+    - Account
+    params: []
+    admin: false
+- id: text-input-guard
+  engine: script
+  also:
+  - a scheduled task that ends a stuck TextInputHost

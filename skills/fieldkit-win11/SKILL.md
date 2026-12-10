@@ -7,6 +7,10 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 
 # Windows 11 tweaks (fieldkit win11)
 
+One tweak, one command (the values are data, `fieldkit wintweak list` and `show` work on every system):
+`fieldkit wintweak TWEAK --preview`, then `--apply`, `--verify`, `--undo`. An old card id (`tweaks-...`,
+`tb-windows-tweaks-...`) is accepted in place of TWEAK and does what that script did.
+
 Always in this order. Every step is one command; every answer ends with NEXT:.
 
 1. `fieldkit win11 modules` - the ten modules, each with its check, its change (with a preview) and its undo.
