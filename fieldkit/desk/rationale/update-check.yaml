@@ -1,0 +1,8 @@
+problem: Installed tools fall behind published versions without anyone noticing.
+without_it: A bug fixed weeks ago still bites on this computer.
+analogy: A noticeboard saying which of your appliances has a newer safety part.
+it_term: version drift check against published releases
+protects_against: The risk of running outdated software unknowingly.
+how_it_works: It compares what is installed with what was published and shows the line that fixes each gap. Applying is
+  a separate choice.
+limits: It needs network access and checks only what it knows about.

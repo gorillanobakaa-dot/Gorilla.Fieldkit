@@ -1,0 +1,8 @@
+problem: Sharing a skill as loose files risks leaving something behind or changing it on the way.
+without_it: The receiver gets a half copy and the skill fails in confusing ways.
+analogy: Packing a kit into one sealed box that comes out identical every time.
+it_term: deterministic skill archive packaging
+protects_against: Missing files, accidental overwrites and unrepeatable packages.
+how_it_works: It first checks the skill, then bundles its folder into one archive file. It will not overwrite an existing
+  one.
+limits: It packages only; it neither publishes nor installs the skill.

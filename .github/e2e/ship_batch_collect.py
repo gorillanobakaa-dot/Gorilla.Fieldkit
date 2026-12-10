@@ -26,7 +26,8 @@ def git(repo, *a):
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=e2e", "-c", "user.email=e2e", *a],
                    check=True, capture_output=True)
 
-rc, out = fk("ship", "batch", "collect", "--json")
+# --max 1: at most 4 CI reads (8 API calls) per runner; without it every open PR's CI was read and the token drained
+rc, out = fk("ship", "batch", "collect", "--max", "1", "--json")
 assert rc == 0, rc
 res = last_json(out)
 assert res["ok"] and isinstance(res["take"], list) and isinstance(res["left"], list), res

@@ -1,0 +1,9 @@
+problem: Very long helper sessions get slow and expensive, because every step re-sends the whole history.
+without_it: One session grows until each step costs many times what it should, and a fresh start would have done
+  the work faster.
+analogy: 'A watch rotation: a tired sentry hands over with a written brief, and a fresh one takes the post.'
+it_term: session rotation (context-size budget with handover)
+protects_against: Runaway token costs and slow, overloaded sessions.
+how_it_works: It measures each live session's size and cost per step against set limits. A session over the limit
+  is told to write a handover and continue in a fresh one.
+limits: It measures and advises; the quality of the handover still depends on what the session writes in it.

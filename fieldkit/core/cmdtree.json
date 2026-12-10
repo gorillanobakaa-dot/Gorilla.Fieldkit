@@ -377,6 +377,33 @@
     }
    }
   },
+  "analytics": {
+   "c": [
+    "classify",
+    "collect",
+    "handoff",
+    "machine",
+    "run",
+    "status"
+   ],
+   "f": {
+    "--agent": 1,
+    "--budget": 1,
+    "--engine": 1,
+    "--handoff": 1,
+    "--help": 0,
+    "--json": 0,
+    "--no-logs": 0,
+    "--repos": 1,
+    "--reserve": 1,
+    "--start": 1,
+    "--threads": 1,
+    "--wait": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "antigravity": {
    "c": [],
    "f": {
@@ -586,6 +613,21 @@
     "--help": 0,
     "--json": 0,
     "--missing": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "brevity": {
+   "c": [
+    "endex",
+    "hold",
+    "resume",
+    "sitrep"
+   ],
+   "f": {
+    "--help": 0,
+    "--json": 0,
     "-h": 0
    },
    "open": false,
@@ -1109,6 +1151,7 @@
     "draft",
     "export",
     "list",
+    "rationale",
     "show",
     "smoke"
    ],
@@ -1370,6 +1413,23 @@
    "open": false,
    "v": {}
   },
+  "dispatch": {
+   "c": [
+    "dequeue",
+    "enqueue",
+    "plan",
+    "status",
+    "tick"
+   ],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "--repo": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "docs": {
    "c": [
     "assign",
@@ -1513,6 +1573,17 @@
     "--why": 1,
     "--with": 1,
     "--write": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "enqueue": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "--repo": 1,
     "-h": 0
    },
    "open": false,
@@ -3009,6 +3080,28 @@
      "v": {}
     }
    }
+  },
+  "lessons": {
+   "c": [
+    "add",
+    "check",
+    "collect",
+    "rate",
+    "record"
+   ],
+   "f": {
+    "--branch": 1,
+    "--days": 1,
+    "--help": 0,
+    "--json": 0,
+    "--log": 1,
+    "--pr": 1,
+    "--session": 1,
+    "--sha": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
   },
   "lex": {
    "c": [],
@@ -5287,12 +5380,17 @@
   },
   "plan": {
    "c": [
-    "next"
+    "next",
+    "progress"
    ],
    "f": {
+    "--by": 1,
+    "--every": 1,
     "--help": 0,
     "--json": 0,
+    "--plan": 1,
     "--repo": 1,
+    "--since": 1,
     "--write": 0,
     "-h": 0
    },
@@ -6239,6 +6337,7 @@
   "ship": {
    "c": [
     "audit",
+    "batch",
     "ci-local",
     "ci-record",
     "ci-wait",
@@ -6248,6 +6347,7 @@
     "merge",
     "overlap",
     "plan",
+    "preflight",
     "proof",
     "prune",
     "push",
@@ -6259,7 +6359,8 @@
     "tags",
     "train",
     "unfreeze",
-    "update"
+    "update",
+    "watch"
    ],
    "f": {
     "--add": 1,

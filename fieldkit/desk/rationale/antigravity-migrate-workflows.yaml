@@ -1,0 +1,8 @@
+problem: An agent editor changed where it keeps saved procedures, and the old ones stop being found.
+without_it: Months of written procedures seem to vanish after an update.
+analogy: Moving files into the new filing cabinet while keeping a note of where each came from.
+it_term: workflow-to-skill format migration with undo
+protects_against: Lost procedures and a half-finished manual move.
+how_it_works: It previews the move, then converts and checks each procedure when told to apply. Undo moves the new files
+  aside without deleting anything.
+limits: It concerns Antigravity workflow folders only.

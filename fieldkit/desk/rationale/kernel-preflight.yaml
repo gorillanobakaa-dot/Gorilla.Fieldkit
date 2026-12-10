@@ -1,0 +1,8 @@
+problem: A small mistake in a kernel build script shows up only after a long compile.
+without_it: Twenty-five minutes of building produce files with wrong names or missing patches.
+analogy: Proofreading the order form before the factory starts production.
+it_term: build script and patch registry lint
+protects_against: Kernel builds wasted on small script mistakes.
+how_it_works: It checks the build script and the list of patches before starting. Known naming and listing mistakes are
+  reported.
+limits: It does not compile anything, so code errors are still found by the build.

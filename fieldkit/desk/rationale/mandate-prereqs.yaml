@@ -1,0 +1,7 @@
+problem: A job needs certain system abilities that are discovered missing only when it fails.
+without_it: An unattended run halts at a permission box nobody can click.
+analogy: An app asking for all its permissions at installation, with a reason for each.
+it_term: declared machine prerequisites
+protects_against: Surprise permission prompts during unattended work.
+how_it_works: Each requirement is listed in the permission with what enables it. The owner sees and approves them in advance.
+limits: Only requirements that were declared are covered.

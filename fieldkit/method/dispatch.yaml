@@ -1,0 +1,40 @@
+# fieldkit dispatch: the one merge dispatcher (plan G11.31, owner 2026-12-10). Data, not code; read by
+# fieldkit/method/dispatch.py and fieldkit/method/duration.py. Change these numbers here, never in the code.
+dispatch:
+  # Repositories whose merges go ONLY through the dispatcher: ship push --auto and ship ci-wait --merge queue there
+  # instead of merging (fnmatch patterns on OWNER/NAME; FIELDKIT_DISPATCH_OFF=1 turns it off for one command).
+  live_repos: ["*/gorilla.fieldkit"]
+  label: fk-queue                  # the GitHub label that marks a queued PR (read for free from the PR list)
+  branch: "night/dispatch-{stamp}-{n}"   # under night/: the mandate's push patterns (see batch.yaml)
+  max_members: 12                  # PRs in one batch at most
+  min_members: 2                   # a batch of one is still allowed when a PR waited over lone_after_min
+  lone_after_min: 45
+  similar_ratio: 1.5               # a batch takes PRs whose predicted time is within 1.5x of its shortest member
+  similar_abs_s: 120               # ... or less than 2 min longer (a 1.7 vs 3.3 min split saves nothing)
+  stack_depth: 3                   # batches in flight at once, each built on the one below it
+  wait_above_min: 10               # a green batch waits this long for a batch above it to turn green (one merge
+                                   # lands both); after that it merges and the batches above are rebuilt once
+  pending_own_ci_min: 20           # a PR whose own CI is still running joins anyway after this long (red never joins)
+  bisect_max_rounds_extra: 1       # a CI bisect may use ceil(log2(n)) + this many runs
+  slots:                           # GitHub-hosted runners this account may use at once
+    windows: 20
+    linux: 20
+  budget:
+    rest_per_hour: 5000
+    rest_reserve: 1500             # never spent by the dispatcher: left for every session and tool
+    ci_token_per_hour: 1000        # GITHUB_TOKEN of the repository's workflows (per repository per hour)
+    ci_token_reserve: 200
+    ci_calls_per_run: 60           # what one CI run spends of the CI token (learned from the ledger when known)
+    write_cost: 1                  # a merge, a label or a comment counts as one call
+  poll_ttl_s: 60                   # one poll per minute per computer, whatever the number of readers
+
+duration:                          # the model that predicts a PR's CI wall time (fieldkit/method/duration.py)
+  selection_s: 30                  # the selection job before any shard starts
+  setup_s: {windows: 70, linux: 35}            # a shard's runner start and checkout, before the first test
+  shard_full_s: {windows: 130, linux: 65}      # median of a full shard when the whole suite ran over 16 shards
+  shard_full_count: 16
+  e2e_s: {windows: 160, linux: 60}             # the longest e2e job (they run in parallel with the shards)
+  e2e_jobs: {windows: 4, linux: 4}             # runner slots e2e takes per run, besides the shards
+  target_shard_s: 120              # shards follow the work: as many as keep one shard near this many seconds
+  shard_cap: 16
+  test_default_s: 4.0              # a test file with no record

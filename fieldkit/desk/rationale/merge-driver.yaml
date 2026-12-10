@@ -1,0 +1,7 @@
+problem: Two branches that each add an entry to the same list file cause a conflict.
+without_it: Someone resolves it by hand and drops a tool from the catalog.
+analogy: A clerk who merges two guest lists name by name instead of page by page.
+it_term: custom structural merge driver
+protects_against: Lost entries and needless merge conflicts.
+how_it_works: It merges card lists and generated indexes entry by entry. Additions from both sides are kept.
+limits: Two different edits to the same entry still need a decision.

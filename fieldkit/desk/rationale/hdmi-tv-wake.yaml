@@ -1,0 +1,7 @@
+problem: The television is off and the remote is across the room or missing.
+without_it: An unattended presentation cannot start because nobody can switch the screen on.
+analogy: Ringing a doorbell that the sleeping appliance listens for.
+it_term: Wake-on-LAN magic packet
+protects_against: Needing physical access to turn on the screen.
+how_it_works: It sends a wake signal over the network to the television. Nothing else is changed.
+limits: The television must support network wake and have it enabled.

@@ -1,0 +1,8 @@
+problem: The program that keeps the processor cool can stop without anyone noticing.
+without_it: A long build runs after a restart with no heat protection.
+analogy: A deputy whose only job is to make sure the fire watch is still on duty.
+it_term: watchdog for the thermal governor
+protects_against: Running heavy work without temperature control.
+how_it_works: It starts the cooling program if it is down. It installs a keeper that checks at login, regularly and after
+  sleep.
+limits: It relies on temperature readings the computer can provide.

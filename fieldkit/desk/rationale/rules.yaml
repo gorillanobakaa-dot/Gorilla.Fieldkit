@@ -1,0 +1,8 @@
+problem: Instructions for agents grow long, repeat themselves and block work without anyone noticing.
+without_it: A rule that forces a stop halts every unattended run.
+analogy: An editor who prunes the standing orders and spots the ones that jam the works.
+it_term: rules-as-data linting and distribution
+protects_against: Contradictory, bloated or blocking instructions.
+how_it_works: It keeps the core rules in one data file and checks them for stoppers, duplicates and size. It then builds
+  the copy each agent reads.
+limits: It checks the form of rules, not whether they are wise.

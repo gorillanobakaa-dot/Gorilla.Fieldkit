@@ -1,0 +1,7 @@
+problem: A single speed number does not say whether the radio, the plan or the router is the limit.
+without_it: The wrong thing gets upgraded because one bad result was taken as proof.
+analogy: A doctor comparing several readings before naming the cause.
+it_term: bottleneck attribution from repeated measurements
+protects_against: Conclusions from one unlucky test.
+how_it_works: It looks at several speed test screenshots together. It says which layer appears to limit the speed.
+limits: The verdict is only as good as the variety of tests supplied.

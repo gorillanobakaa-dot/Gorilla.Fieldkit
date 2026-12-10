@@ -1,0 +1,8 @@
+problem: After a Windows user folder is renamed, programs keep writing to the old name.
+without_it: Installers create a ghost folder and settings seem to vanish.
+analogy: Updating every address book after the street was renamed.
+it_term: stale profile path repair and program removal
+protects_against: Broken programs caused by an outdated user folder path.
+how_it_works: It finds registry entries still pointing at the old folder and repairs them. It can also remove programs
+  completely.
+limits: It changes the registry and removes software, so read what it proposes first.

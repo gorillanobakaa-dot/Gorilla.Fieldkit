@@ -1,0 +1,8 @@
+problem: An old listener can keep running outdated code after an update.
+without_it: Fixes appear not to work because the previous version still answers.
+analogy: Relieving the old sentry with one who has read the new orders.
+it_term: listener restart with port verification
+protects_against: Stale code serving the link.
+how_it_works: It restarts the listener from the current code and checks the port answers. It stops only a process that
+  really is a listener.
+limits: It restarts this computer's listener, not the other one's.

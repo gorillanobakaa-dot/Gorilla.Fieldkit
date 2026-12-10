@@ -1,0 +1,8 @@
+problem: Adapted code changes wait one by one for the owner's judgment.
+without_it: A port stalls for days on a queue of small approvals.
+analogy: Signing a stack of reviewed orders in one sitting.
+it_term: batch acceptance of adapted patches
+protects_against: Slow approval bottlenecks in porting.
+how_it_works: It lets the owner accept all waiting adapted changes together. Each is applied, judged by meaning and saved
+  as a checkpoint.
+limits: It relies on the owner actually reading what is being accepted.

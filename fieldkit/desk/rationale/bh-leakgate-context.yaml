@@ -1,0 +1,8 @@
+problem: A bare list of hostnames inside a program does not say why each is there.
+without_it: A harmless documentation link is treated like a tracker, or the reverse.
+analogy: Showing the sentence around each name found in a diary.
+it_term: embedded host reference extraction
+protects_against: Judging network addresses without context.
+how_it_works: It lists each address found in the installed program with file, line and surroundings. This is evidence
+  for a ruling.
+limits: An address in the code does not prove it is ever contacted.

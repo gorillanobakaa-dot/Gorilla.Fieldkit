@@ -1,0 +1,12 @@
+problem: Lessons ended up in several places (the shared folder, and the notes folders sessions fell back to), so no
+  one saw them all.
+without_it: A lesson written in a side folder is never read, and the mistake repeats.
+analogy: A clerk who empties every suggestion box in the building into one pile, not just the one at the front desk.
+it_term: multi-source collector over a configured glob list (data-driven discovery)
+protects_against: Lessons hidden in a folder nobody reads.
+how_it_works: It lists the shared lessons folder and every folder named in fieldkit/method/lessons.yaml or
+  fieldkit.local.json, and counts the lessons in each file. A folder whose variable is not set on this computer is
+  skipped.
+limits: It only finds folders someone listed; an agent that keeps notes elsewhere needs a line added first.
+owner_words:
+- Have the collector also read the side-session notes (Zero, 2026-12-10)

@@ -1,0 +1,7 @@
+problem: Session notes left as raw outlines are hard to read.
+without_it: The next person skips them and repeats the work.
+analogy: Turning a stack of field notes into a bound report.
+it_term: session report rendering and validation
+protects_against: Unreadable or incomplete work records.
+how_it_works: It turns the filled session outlines into documents and checks them. Problems are listed.
+limits: Quality depends on what was filled in.

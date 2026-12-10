@@ -1,0 +1,9 @@
+problem: Many helpers working at once on two computers step on each other unless one place knows who is doing what.
+without_it: Two sessions fix the same file differently, both push, and the work of one is lost in the merge.
+analogy: 'A radio net with one net control station: every station checks in, and control knows who is on the air
+  and what they are doing.'
+it_term: coordinator node (control plane for agent sessions)
+protects_against: Duplicated work, conflicting changes and sessions nobody is tracking.
+how_it_works: One session is named Zero and every other session checks in with it. Zero keeps the list of stations
+  and their jobs and checks each finished job before it counts as done.
+limits: It coordinates sessions that check in; a session that never checks in is invisible to it.

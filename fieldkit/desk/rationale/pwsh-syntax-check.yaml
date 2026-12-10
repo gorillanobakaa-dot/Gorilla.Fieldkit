@@ -1,0 +1,8 @@
+problem: Models sometimes write Linux commands into Windows scripts, which then fail when run.
+without_it: A script reaches the owner and stops at the first line with a confusing red message.
+analogy: A proofreader catching a sentence written in the wrong language before printing.
+it_term: PowerShell syntax validation
+protects_against: Mixed shell syntax and unbalanced brackets in scripts.
+how_it_works: It looks for Linux-style constructs and unmatched brackets. When PowerShell is available, it also asks its
+  own parser.
+limits: Correct syntax does not mean the script does the right thing.

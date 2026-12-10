@@ -1,0 +1,8 @@
+problem: Past conversations with AI tools are locked in different formats and hard to search or reread.
+without_it: A decision made weeks ago cannot be found, so it is argued about again.
+analogy: A records room that transcribes every interview into the same kind of folder.
+it_term: conversation log export to Markdown
+protects_against: Lost decisions and unreadable session history.
+how_it_works: It finds saved sessions from several coding agents and downloaded chat exports. It writes the chosen ones
+  as readable text files.
+limits: It reads only sessions still stored on this computer or exported to it.

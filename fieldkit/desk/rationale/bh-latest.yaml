@@ -1,0 +1,7 @@
+problem: Building from an old or unofficial source gives users outdated and unsafe software.
+without_it: A port is based on a beta version downloaded from an unknown mirror.
+analogy: Checking the publisher's own catalog for the newest official edition.
+it_term: upstream stable release resolution
+protects_against: Using stale or untrusted source code.
+how_it_works: It finds the newest stable Firefox or kernel release. It states exactly where the source comes from.
+limits: It needs the network and trusts the official publisher's listing.

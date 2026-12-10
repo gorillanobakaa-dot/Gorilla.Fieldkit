@@ -1,0 +1,7 @@
+problem: The Linux leak test needs system features that some local kernels lack.
+without_it: The Linux release goes out untested because this machine could not run the test.
+analogy: Renting a proper test chamber when yours cannot be sealed.
+it_term: remote leak testing on a CI runner
+protects_against: Skipping the leak test on Linux.
+how_it_works: It packs what is needed and runs the gate on a GitHub Ubuntu machine. The evidence comes back.
+limits: The package is processed on GitHub's computers.

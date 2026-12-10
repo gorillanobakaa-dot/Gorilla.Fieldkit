@@ -1,0 +1,12 @@
+problem: The same small mistakes (a command missing from a list, a stale generated file, a syntax error) turned CI red
+  again and again, and each one cost 30 to 60 minutes of runners before anyone saw it.
+without_it: A push goes out, 40 jobs start, and the mistake shows up an hour later in a log nobody reads.
+analogy: A pre-flight checklist read on the ground, so a missing pin is found before take-off, not in the air.
+it_term: pre-push static gates (fast local checks mirroring CI's static stages)
+protects_against: Known CI mistakes coming back, and red runs that eat the shared GitHub runner and API budget.
+how_it_works: The gates are listed as data in fieldkit/method/preflight.yaml. Only the gates whose files changed run,
+  four at a time, each with its own time limit. `fieldkit ship push` runs them first and refuses the push with the
+  gate's exact fix, and a red main stops every branch except its fix.
+limits: It is not the test suite; tests still run once, in CI. A mistake with no gate yet is still caught only by CI.
+owner_words:
+- Build a learning loop so the same CI mistake never happens twice (owner 2026-12-10, relayed by Zero)

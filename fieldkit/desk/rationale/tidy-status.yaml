@@ -1,0 +1,7 @@
+problem: It is unclear how far local copies have drifted from the shared repository.
+without_it: Someone starts work on a branch that is weeks old.
+analogy: A quick glance at the inventory board.
+it_term: read-only drift inventory
+protects_against: Working from outdated code without knowing.
+how_it_works: It lists drift and stale branches within a few seconds. Nothing is changed.
+limits: The quick check may skip deeper proof.

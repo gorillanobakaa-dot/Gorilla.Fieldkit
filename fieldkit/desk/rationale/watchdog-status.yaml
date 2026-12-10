@@ -1,0 +1,7 @@
+problem: It is not obvious whether the connection monitor sees the computer as online or is muted.
+without_it: Someone relies on the alarm while it is still paused from yesterday.
+analogy: Glancing at the panel light to see whether the alarm system is armed.
+it_term: connectivity and monitor state query
+protects_against: False confidence that you will be warned.
+how_it_works: It shows whether the computer is online, on which network, and whether the alarm is paused. It changes nothing.
+limits: It reports the present moment, not the history of outages.

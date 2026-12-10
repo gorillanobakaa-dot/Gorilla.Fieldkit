@@ -94,6 +94,9 @@ _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-te
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
+# Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.
+_os.environ["FIELDKIT_ANALYTICS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-analytics-")
+_os.environ["FIELDKIT_GH_CACHE"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghcache-")
 # Tests never reach the real cable (2026-10-28, item 22: the C6 hook test's child process checked fixture stations
 # in to a "far" Zero over the REAL cable; the VAIO got claude:zzzzzzzz@... -> claude:aaaaaaaa@HOSTA). Every address
 # of the real household (and the cable's own 10.77.0.0/30) is refused at socket.connect, here and in every child
@@ -190,6 +193,33 @@ def _stdin_is_no_terminal(monkeypatch):
     import io
     import sys as _sys
     monkeypatch.setattr(_sys, "stdin", io.StringIO(""))
+    yield
+
+
+PROMPT_REACHED = "a test reached a REAL terminal prompt"
+
+
+def _no_console_prompt(name):
+    def refuse(*a, **k):
+        pytest.fail(f"{PROMPT_REACHED} ({name}): it would wait forever on a runner with a console. Inject the gate's "
+                    "isatty=/confirm=/ask= (or monkeypatch this reader) in the test (lessons-loop, ci-prompt-hang)")
+    return refuse
+
+
+# getpass and msvcrt read the console itself (Windows: msvcrt.getwch; Linux: /dev/tty), so the empty stdin above does
+# not stop them. Any test that reaches one fails at once with its own stack, never a silent shard timeout. A test that
+# means to type sets its own reader (monkeypatch runs after this fixture).
+@pytest.fixture(autouse=True)
+def _console_readers_refuse(monkeypatch):
+    import getpass as _gp
+    monkeypatch.setattr(_gp, "getpass", _no_console_prompt("getpass.getpass"))
+    try:
+        import msvcrt as _ms
+    except ImportError:
+        _ms = None
+    for fn in ("getch", "getwch", "getche", "getwche"):
+        if _ms is not None and hasattr(_ms, fn):
+            monkeypatch.setattr(_ms, fn, _no_console_prompt("msvcrt." + fn))
     yield
 
 
@@ -538,6 +568,11 @@ def _no_real_pycache_side_effects(monkeypatch):
 @pytest.fixture(autouse=True)
 def _isolated_lifecycle(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path_factory.mktemp("lifecycle")))
+    # I-56: the owner's signed model policy on a developer's computer never decides a test's model guard
+    monkeypatch.setenv("FIELDKIT_MODEL_POLICY_DIR", str(tmp_path_factory.mktemp("modelpolicy")))
+    _ledger = tmp_path_factory.mktemp("agentledger") / "agent-ledger.jsonl"
+    from fieldkit.lifecycle import modelpolicy as _mp
+    monkeypatch.setattr(_mp, "_agent_ledger", lambda: _ledger)
     yield
 
 

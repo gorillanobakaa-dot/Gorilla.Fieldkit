@@ -1,0 +1,8 @@
+problem: Checking claims about work, or turning a video or file into readable text, needs many separate tools.
+without_it: A report says tests passed and nobody can verify it against any record.
+analogy: An auditor's briefcase holding the ledgers, the recorder and the magnifier together.
+it_term: evidence audit and document conversion toolkit
+protects_against: Unverified claims and unreadable source material.
+how_it_works: It runs audits of requests, test results, claims and history. It also turns files, video links and sessions
+  into text and names any missing helper program.
+limits: Some features need extra programs, and audits judge only the evidence available.

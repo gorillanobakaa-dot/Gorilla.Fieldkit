@@ -1,0 +1,7 @@
+problem: One agent session cannot know which other sessions could receive a message.
+without_it: A message is addressed to a session that no longer exists.
+analogy: A radio directory of who is currently on the air.
+it_term: reachable session discovery
+protects_against: Messages sent into the void.
+how_it_works: It lists the sessions on this computer that can take a message. It changes nothing.
+limits: Sessions without messaging support do not appear.

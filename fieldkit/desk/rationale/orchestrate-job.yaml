@@ -1,0 +1,7 @@
+problem: Getting another computer to run a job normally means logging in and typing there.
+without_it: A powerful idle machine does nothing while the laptop struggles.
+analogy: Sending a work order with the materials to a second workshop.
+it_term: remote job dispatch to a worker node
+protects_against: Manual remote work and uneven load.
+how_it_works: The main computer sends the files and either a command or a task brief. The worker runs it and reports back.
+limits: The worker needs to be reachable and set up in advance.

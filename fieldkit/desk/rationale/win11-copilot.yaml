@@ -1,0 +1,8 @@
+problem: Windows includes an AI assistant that some people do not want running.
+without_it: Data may be sent to a service the user never chose.
+analogy: Unplugging a speaker in your home that listens for commands.
+it_term: assistant disablement by policy
+protects_against: Unwanted AI features and the data they may send.
+how_it_works: It switches Copilot off in the settings and can remove the app. A preview and undo are provided by the tweak
+  system.
+limits: Future Windows updates can bring it back, so check again later.

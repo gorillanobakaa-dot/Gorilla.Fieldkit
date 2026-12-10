@@ -1,0 +1,7 @@
+problem: It is hard to know whether an automated port produced the same result a skilled person would.
+without_it: A model's port is trusted although it differs in important places.
+analogy: Marking an exam against the teacher's answer sheet.
+it_term: differential comparison against a reference result
+protects_against: Overestimating the quality of automated work.
+how_it_works: It compares the task's result with a folder a person made, file by file. Differences are listed.
+limits: It needs a hand-made reference, and a difference is not always an error.

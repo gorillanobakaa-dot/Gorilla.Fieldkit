@@ -1,0 +1,8 @@
+problem: It is hard to tell whether an agent will actually receive messages from the coordinator.
+without_it: The coordinator sends an order and an agent never sees it because its listening hook was never set up.
+analogy: A radio check that confirms each handset is switched on and has answered recently.
+it_term: inbox hook inspection with check-in evidence
+protects_against: Messages silently never delivered to an agent.
+how_it_works: It inspects each supported agent's settings for the inbox hook. It also shows proof of recent check-ins
+  from running sessions.
+limits: It only reads; for other agents without such hooks it cannot help.

@@ -48,6 +48,10 @@
                                            workflow steps at the PR head in a clean worktree here (Windows: over the
                                            cable); green = a signed proof posted as the job's status; a red check
                                            step = a strike; never for a test failure (cilocal.py; owner 2026-11-11)
+    fieldkit ship preflight [--all]        every static gate CI runs (method/preflight.yaml), in seconds; push runs it
+                                           first and refuses with the exact fix (shippreflight.py; `fk preflight`)
+    fieldkit ship watch                    the shared CI board: main and every open PR from ONE poll per computer;
+                                           a red main stops every push but fix/main-* (ciwatch.py; `fk ci-board`)
     fieldkit ship overlap [--files F...]   open PRs and live stations on the same files as this work
     fieldkit ship freeze|unfreeze          a checkout that must not move: ff pending, then parity baseline --set
 
@@ -191,7 +195,12 @@ def stale_proofs(repo):
             for f in L.proof_findings(rid, e, Path(top))]
 
 
-def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate):
+def _preflight(repo, base):
+    from . import shippreflight
+    return shippreflight.preflight(repo, base)
+
+
+def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight):
     lock = stale_lock(repo)
     if lock:
         return {"ok": False, "state": "stale-lock", "pushed": False, "error": lock_refusal(lock),
@@ -212,6 +221,11 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate):
     if not ig["ok"]:
         return dict(st, ok=False, pushed=False, state="integration-gap", error=gate.refusal(ig),
                     next="fix the files named after `fix`, then `fieldkit integration check --repo . --changed " + base + "`")
+    pf = preflight(repo, base)                         # G11.23: every static gate CI runs, here, in seconds
+    if not pf.get("ok"):
+        from .shippreflight import refusal
+        return dict(st, ok=False, pushed=False, state="preflight", error=refusal(pf), preflight=pf,
+                    next="fix each gate as its FIX says, commit, then push again (`fk preflight` re-checks)")
     stale = stale_proofs(repo)
     if stale:
         return dict(st, ok=False, pushed=False, state="stale-proofs", error="; ".join(stale[:5]),
@@ -267,11 +281,21 @@ def _waiting_rows(run, repo):
     """Open PR rows (best effort: any gh trouble -> [])."""
     try:
         ok, out, _ = _gh(run, repo, "pr", "list", "--state", "open", "--limit", "100", "--json",
-                         "number,isDraft,autoMergeRequest,headRefName,mergeStateStatus")
+                         "number,isDraft,autoMergeRequest,headRefName,headRefOid,mergeStateStatus,statusCheckRollup")
         rows = json.loads(out or "[]") if ok else []
         return [r for r in rows if isinstance(r, dict)]
     except Exception:
         return []
+
+def green_heads(rows):
+    """-> green(sha): only a PR whose checks are all green at its head counts toward a batch (lessons-loop G11.27).
+    Before this, the PR just pushed (CI pending) counted, the batch started, and `collect` answered "fewer than 2 PRs
+    are ready" (the batch journal: about 180 pending/none refusals against 24 joins)."""
+    from .ciwatch import rollup_state
+    ok = {r.get("headRefOid") for r in rows if r.get("headRefOid") and r.get("statusCheckRollup")
+          and rollup_state(r.get("statusCheckRollup") or []) == "green"}
+    return lambda sha: sha in ok
+
 
 def _waiting_prs(run, repo):
     """Open PRs with auto-merge on (best effort: any gh trouble -> 0, the hint is only a hint)."""
@@ -425,6 +449,17 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     # Main moves only on green CI, so without a required check there is no auto-merge: the PR stays open.
     # 2026-11-25: a required_status_checks rule that names other contexts (or one OS only) lets GitHub merge before
     # both OS checks pass: both REQUIRED_CONTEXTS must be required.
+    # G11.31: where the dispatcher is live it is the only thing that merges: the PR is queued, never auto-merged here
+    # (each auto-merge made every other PR BEHIND: 178 one-by-one merges, the CI token at 0, 2026-12-10)
+    if run is fkproc.run:
+        from ..core import sync as _sync
+        from . import dispatch as _dispatch
+        if _dispatch.live(_sync._slug(repo)):
+            q = _dispatch.route(repo, pr["number"])
+            return dict(rep, ok=True, auto=True, queued=q.get("queued", False), dispatch=q,
+                        said=f"{st.get('said', 'pushed')}; {pr['url']} queued for the dispatcher" if q.get("queued")
+                        else f"{st.get('said', 'pushed')}; {pr['url']} NOT queued: {q.get('error')}",
+                        next=q.get("next"))
     missing, err = unrequired(run, repo, base)
     if missing is None:
         return fail("gh api rules", err)
@@ -459,7 +494,7 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
         if starter:                                     # the same decision as the keeper rule; the mandate door is ship push inside the batch
             try:
                 from . import batchwatch, strikes
-                d = batchwatch.decide(rows, parked=strikes.parked_for, eager=True)
+                d = batchwatch.decide(rows, parked=strikes.parked_for, eager=True, green=green_heads(rows))
                 if d["action"] == "run":
                     r = starter(repo)
                     nxt += (f". STARTED by itself: `fieldkit ship batch run` (pid {r.get('pid')}); `fieldkit ship batch status` shows it"
@@ -900,7 +935,7 @@ LOCAL = ("ci-local",)                                                           
 PROOF = {"update": "update", "proof": "prove", "ci-record": "ci-record"}  # mergeproof.py
 #: every subcommand; tests/test_autopilot_hardlines.py makes each one be classed publishing or not for hard line 1
 ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gh-release",
-           "release-ready", *TRAIN, *PROOF, *LOCAL)
+           "release-ready", "preflight", "watch", *TRAIN, *BATCH, *PROOF, *LOCAL)
 
 
 def main(argv=None, prog="fieldkit ship"):
@@ -911,6 +946,12 @@ def main(argv=None, prog="fieldkit ship"):
     if argv[:1] and argv[0] in BATCH:
         from . import batch
         return batch.main(argv[1:], f"{prog} batch")
+    if argv[:1] and argv[0] == "preflight":
+        from . import shippreflight
+        return shippreflight.main(argv[1:], f"{prog} preflight")
+    if argv[:1] and argv[0] == "watch":
+        from . import ciwatch
+        return ciwatch.main(argv[1:], f"{prog} watch")
     if argv[:1] and argv[0] in LOCAL:
         from . import cilocal
         return cilocal.main(argv[1:], f"{prog} {argv[0]}")

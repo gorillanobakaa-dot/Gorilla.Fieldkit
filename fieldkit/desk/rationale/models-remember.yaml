@@ -1,0 +1,8 @@
+problem: A job running with nobody present cannot ask which model to use.
+without_it: The job stops until morning, or silently picks an expensive model nobody chose.
+analogy: Standing orders left for the night shift, saying which crew handles which kind of call.
+it_term: persisted per-job-type model selection
+protects_against: Hidden defaults and unattended jobs stalling on a question.
+how_it_works: It stores the owner's choice of agent, model and effort for one type of job. Later headless jobs of that
+  type use it, and without a record they stop and leave a note for the owner.
+limits: A stored choice can go stale if a model is withdrawn or prices change.

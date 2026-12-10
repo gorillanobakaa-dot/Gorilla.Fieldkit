@@ -1,0 +1,7 @@
+problem: Doing many cleanup steps by hand invites mistakes with no way back.
+without_it: A wrong branch is removed and its position is forgotten.
+analogy: Moving house with every box logged so it can be returned.
+it_term: journaled reconciliation execution
+protects_against: The risk of irreversible cleanup mistakes.
+how_it_works: It carries out proven actions and records how to restore each. By default it only simulates.
+limits: Only actions it can prove safe are performed.

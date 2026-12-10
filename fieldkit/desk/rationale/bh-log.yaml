@@ -1,0 +1,7 @@
+problem: When a task misbehaves, nobody remembers what happened in what order.
+without_it: The cause is guessed because the earlier events scrolled away.
+analogy: Reading the last pages of the ship's log.
+it_term: task journal tail
+protects_against: Guessing about recent task history.
+how_it_works: It prints the last forty recorded events of a task. It changes nothing.
+limits: Older events need the full journal file.
