@@ -1,0 +1,7 @@
+problem: Gaming services run in the background even on computers never used for games.
+without_it: Memory is used and connections are made for features nobody wants.
+analogy: Cancelling a sports channel subscription that nobody watches.
+it_term: gaming service disablement
+protects_against: Wasted resources from unused gaming features.
+how_it_works: It disables the Xbox background services. The change can be undone.
+limits: Games and controllers that rely on these services will not work until restored.

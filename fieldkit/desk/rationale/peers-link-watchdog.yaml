@@ -1,0 +1,8 @@
+problem: A listener can hang or crash repeatedly without anyone knowing.
+without_it: Endless automatic restarts hide a real fault for days.
+analogy: A heartbeat monitor that revives the patient twice, then calls the doctor.
+it_term: heartbeat monitoring with bounded restarts
+protects_against: Silent hangs and restart loops.
+how_it_works: It checks the listener regularly and restarts it, logging each step. After two failed restarts it stops
+  and tells the owner.
+limits: It cannot fix the underlying cause of the failure.

@@ -1,0 +1,7 @@
+problem: Experience gained during hand porting is forgotten if no rule captures it.
+without_it: The same tricky fix is rediscovered at every new version.
+analogy: A list of lessons from the field that are not yet written into the manual.
+it_term: lessons-learned gap report
+protects_against: Repeating solved problems by hand.
+how_it_works: It lists recorded lessons that no automatic rule covers yet. An option shows the covered ones too.
+limits: It only lists them; someone must turn them into rules.

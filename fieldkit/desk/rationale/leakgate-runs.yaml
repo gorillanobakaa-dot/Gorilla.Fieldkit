@@ -1,0 +1,8 @@
+problem: Old leak test runs take a lot of space, but some are cited as proof.
+without_it: Evidence a release page refers to is deleted to free disk.
+analogy: Clearing an archive while keeping every file a court case mentions.
+it_term: evidence run inventory with citation tracking
+protects_against: Deleting proof that is still referenced.
+how_it_works: It lists each run with verdict, build, size and the files that cite it. Only uncited runs are candidates
+  for removal.
+limits: Citations outside the searched files are not seen.

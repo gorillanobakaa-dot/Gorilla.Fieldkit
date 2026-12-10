@@ -1,0 +1,7 @@
+problem: The Linux leak test needs special rights and programs that may be missing.
+without_it: The test fails halfway with an obscure permission error.
+analogy: Checking the test chamber seals before putting the sample inside.
+it_term: environment capability self-check
+protects_against: Confusing setup failures with leak results.
+how_it_works: It checks for administrator rights and the needed network tools. Nothing is changed.
+limits: Passing means the test can start, not that it will pass.

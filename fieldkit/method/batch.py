@@ -160,7 +160,7 @@ def _regenerate(work, pol, paths):
         if g["path"] in paths and g.get("regenerate"):
             r = fkproc.run(_argv(g["regenerate"]), cwd=str(work), capture_output=True, text=True,
                                encoding="utf-8", errors="replace", env=mp._gen_env(), timeout=600)
-            if r.returncode:
+            if r.returncode not in (g.get("ok_exit") or [0]):
                 raise RuntimeError(f"the generator of {g['path']} failed (exit {r.returncode}): "
                                    f"{(r.stderr or r.stdout).strip()[-200:]}")
             done.append(g["path"])
@@ -516,6 +516,9 @@ def _selection(gh, members, repo, pol):
 def run(repo=".", gh=None, base="main", pol=None, max_n=None, only=None, push=None, builder=None, waiter=None,
         finder=None, max_rounds=3, work=None):
     """collect -> build -> PR -> CI -> merge; on red find the culprit, drop it, rebuild, run again (max_rounds)."""
+    from ..lifecycle import brevity
+    if held := brevity.hold_text():                      # fk hold: the keeper and every agent stop merging too
+        return {"ok": False, "state": "held", "collected": [], "left": [], "rounds": [], "next": held}
     pol = pol or policy()
     gh = gh or BatchGH(repo)
     c = collect(gh, pol, max_n, only=only)

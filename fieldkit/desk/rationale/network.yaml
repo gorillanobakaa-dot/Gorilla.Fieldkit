@@ -1,0 +1,8 @@
+problem: Fixing a network problem means remembering different commands on Windows, Linux and macOS.
+without_it: The internet is down, so the instructions cannot be looked up, and nobody remembers the right command.
+analogy: One toolbox with every network spanner in it, labeled in plain words.
+it_term: cross-platform network administration command
+protects_against: Being stuck offline with no idea which command to run.
+how_it_works: It gathers Wi-Fi, router, local network and connection checks under one command with easy short names. Each
+  action calls the operating system's own tools underneath.
+limits: It cannot repair broken hardware or an outage at your internet provider.

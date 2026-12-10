@@ -1,0 +1,7 @@
+problem: Users have to trust that a program was really built from the stated source.
+without_it: A tampered build machine goes unnoticed.
+analogy: A second independent kitchen cooking the same recipe to compare the dishes.
+it_term: reproducible binary verification
+protects_against: Undetected build tampering and unrepeatable releases.
+how_it_works: It first shows a plan, then can build again in another folder. It compares the packages byte for byte.
+limits: A second full build takes hours, and some differences have harmless causes.

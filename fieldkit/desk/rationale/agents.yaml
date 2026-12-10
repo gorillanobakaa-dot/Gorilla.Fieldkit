@@ -1,0 +1,8 @@
+problem: Two coding agents on the same computer cannot ask each other anything without a person copying text between them.
+without_it: One agent gets stuck while another that knows the answer sits idle, and the person becomes the messenger.
+analogy: A field telephone between two posts, with a runner as backup when the line is down.
+it_term: inter-agent message bridge with SSH fallback
+protects_against: Work stalling on one agent's blind spot and hand-copied messages that lose detail.
+how_it_works: It sends a question to the other agent and brings the answer back, using the cheapest mode. A health check
+  shows which agents answer, and another computer can be reached over SSH.
+limits: An answer from another agent is only advice; nothing here checks that it is correct.

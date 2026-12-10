@@ -1,0 +1,8 @@
+problem: A program built for Apple computers may silently require a newer system than your users have.
+without_it: A release is published and the owners of older Macs find it will not open.
+analogy: Reading the minimum age printed on a box before giving the toy to a child.
+it_term: Mach-O header inspection for minimum OS version
+protects_against: Shipping releases that cannot run on the oldest supported Mac.
+how_it_works: It reads the start of the program file to list the processor type, oldest system version and needed libraries.
+  It fails if the version is newer than the limit you give.
+limits: It reads the label only; it does not run the program to prove it works.

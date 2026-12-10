@@ -1,0 +1,8 @@
+problem: Files on a drive moved from another computer may refuse access, even to the owner.
+without_it: Years of photos on an old disk cannot be opened.
+analogy: Having the locks on a whole building rekeyed to the new owner.
+it_term: recursive NTFS ownership transfer with elevation
+protects_against: Being locked out of your own data.
+how_it_works: It asks Windows for administrator approval, then takes ownership of everything on one local drive. This
+  changes access settings widely.
+limits: It is hard to reverse, is for Windows only, and does not decrypt protected files.

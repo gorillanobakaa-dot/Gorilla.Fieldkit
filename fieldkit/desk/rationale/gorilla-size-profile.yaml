@@ -1,0 +1,8 @@
+problem: The fastest way to scan files differs between computers and disks.
+without_it: A scan uses far too many threads on a slow disk and takes much longer.
+analogy: A driver learning each road's best speed instead of always flooring it.
+it_term: hardware profile and thread calibration
+protects_against: Slow scans from wrong settings.
+how_it_works: It reports the processor, the hashing method and the best thread count for each disk. Other size commands
+  use these facts.
+limits: Results apply to this computer and may change after hardware changes.

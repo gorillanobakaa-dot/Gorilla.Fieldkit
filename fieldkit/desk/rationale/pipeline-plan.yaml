@@ -1,0 +1,7 @@
+problem: Before a long build it is unclear what will actually happen or what changed since last time.
+without_it: A wrong setting is discovered three hours in.
+analogy: Walking through the flight plan on the ground before taking off.
+it_term: dry run with change detection
+protects_against: Unpleasant surprises in the middle of expensive builds.
+how_it_works: It shows every stage with its settings filled in and what differs from the last run. It changes nothing.
+limits: A plan can look right and a step can still fail when run.

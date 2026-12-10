@@ -1,0 +1,7 @@
+problem: The tools cannot format correctly without knowing who and where the student is.
+without_it: Every command asks the same questions again and again.
+analogy: Filling in your membership card once at the library.
+it_term: student profile creation
+protects_against: Repeated questions and wrong defaults.
+how_it_works: It creates the student's profile and asks for name and country if missing. Later steps use it.
+limits: The profile must be updated if your course or country changes.

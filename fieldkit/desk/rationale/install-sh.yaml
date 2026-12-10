@@ -1,0 +1,8 @@
+problem: Installing on a Mac or Linux machine often demands extra developer tools and administrator rights.
+without_it: An old or locked-down computer cannot be set up at all.
+analogy: A tent that goes up without needing the building owner's permission.
+it_term: userland installer without git or root
+protects_against: Requiring admin rights or package managers to get started.
+how_it_works: It downloads GitHub's zip and installs for your user only. No git, Homebrew or administrator rights are
+  needed.
+limits: It needs a suitable Python or the means the script can use to get one.

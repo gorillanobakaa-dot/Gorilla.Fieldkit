@@ -1,0 +1,7 @@
+problem: Office files remember authors and editors in hidden properties.
+without_it: A supposedly anonymous document reveals a full name.
+analogy: Peeling the sender's label off a parcel before it is passed on.
+it_term: document metadata removal
+protects_against: Identity leaks through hidden file properties.
+how_it_works: It removes people's names from the hidden properties. The visible content stays as it is.
+limits: Names written in the text, comments or pictures must be removed separately.

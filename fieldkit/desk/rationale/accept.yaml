@@ -1,0 +1,7 @@
+problem: An AI coding tool may pass its own tests but fail at ordinary things like unzipping a file.
+without_it: Users discover on the first day that simple requests do not work.
+analogy: A driving test made of everyday maneuvers, not engine diagrams.
+it_term: end-to-end acceptance suite for everyday tasks
+protects_against: Releasing a tool that cannot do basic jobs.
+how_it_works: It runs a set of everyday file, search, download and media jobs through the program. Each must succeed.
+limits: It covers Gorilla OpenCode only and only the listed jobs.

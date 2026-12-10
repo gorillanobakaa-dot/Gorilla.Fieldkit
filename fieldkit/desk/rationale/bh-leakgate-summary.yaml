@@ -1,0 +1,7 @@
+problem: Raw leak test logs mean nothing to ordinary users who want to know what was checked.
+without_it: The release claims privacy with no readable proof.
+analogy: A lab report rewritten as a plain statement of what was tested and found.
+it_term: plain-language test summary
+protects_against: Unreadable or unsupported privacy claims.
+how_it_works: It describes a gate run scene by scene in simple words. The text goes on the release page.
+limits: It summarizes one run and covers only the scenes tested.

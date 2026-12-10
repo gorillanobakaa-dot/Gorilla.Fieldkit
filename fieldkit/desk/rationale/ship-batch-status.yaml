@@ -1,0 +1,7 @@
+problem: During a batch merge it is unclear which pull requests are in it and what happened.
+without_it: Someone pushes to a branch that is already part of a running batch.
+analogy: 'A departures board for a convoy: who joined, who was left behind, where it is.'
+it_term: batch merge journal
+protects_against: Confusion about the merge queue state.
+how_it_works: It shows what was collected, joined and left out. It changes nothing.
+limits: It reports the journal, not live progress inside GitHub.

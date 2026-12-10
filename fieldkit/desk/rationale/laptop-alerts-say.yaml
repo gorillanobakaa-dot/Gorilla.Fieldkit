@@ -1,0 +1,7 @@
+problem: A spoken alert is only useful if you recognize what each sentence means.
+without_it: The assistant asks for attention and the person thinks it said it was finished.
+analogy: Learning the three different ringtones before relying on them.
+it_term: audible state notification preview
+protects_against: Confusing one alert for another.
+how_it_works: It plays the three sentences that mean done, focus and look. Nothing else changes.
+limits: It only works if the sound works.

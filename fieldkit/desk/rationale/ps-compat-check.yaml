@@ -1,0 +1,8 @@
+problem: A Windows script that works on a new PowerShell can fail on the older one still built into Windows.
+without_it: The automatic checks fail twenty minutes later over one command the older version lacks.
+analogy: Making sure a plug fits the old sockets before shipping the appliance.
+it_term: PowerShell version compatibility linting
+protects_against: Avoidable failed checks and broken scripts on older Windows setups.
+how_it_works: It scans script files for commands and options that differ between versions. It reports them and can apply
+  the known fixes.
+limits: It knows a fixed set of differences, so others can slip through.

@@ -1,0 +1,7 @@
+problem: A person cannot easily tell whether cloud syncing is blocked.
+without_it: An update restores syncing and nobody notices.
+analogy: Looking at the seal to see whether it was broken.
+it_term: read-only policy state check
+protects_against: File uploading that comes back without telling you.
+how_it_works: It reports whether the OneDrive blocking is in place now. It changes nothing.
+limits: It does not show what was already uploaded.

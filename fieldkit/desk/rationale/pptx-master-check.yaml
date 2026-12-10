@@ -1,0 +1,7 @@
+problem: A hidden mistake in a presentation's design template can corrupt the whole file.
+without_it: PowerPoint offers to repair the file at the worst moment.
+analogy: Checking that two floors of a building do not rest on the same cracked beam.
+it_term: slide master relationship validation
+protects_against: A known shared theme corruption in presentations.
+how_it_works: It reads how the design templates are linked inside the file. It flags the known faulty sharing.
+limits: It looks for one kind of fault only and does not repair it.

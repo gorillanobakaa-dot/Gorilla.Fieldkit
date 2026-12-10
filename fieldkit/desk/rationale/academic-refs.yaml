@@ -1,0 +1,7 @@
+problem: Citations in the text and the reference list drift apart during editing.
+without_it: A cited author is missing from the list and marks are lost.
+analogy: Matching every receipt to a line in the accounts.
+it_term: citation and reference list reconciliation
+protects_against: Missing, unused or duplicated references.
+how_it_works: It compares citations with the list and checks order and page numbers for quotations. It reports mismatches.
+limits: It cannot tell whether a source really says what you claim.

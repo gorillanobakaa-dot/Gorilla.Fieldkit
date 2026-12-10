@@ -1,0 +1,7 @@
+problem: Some software contains dates after which a safety protection silently switches off.
+without_it: An old build keeps running with a protection that expired months ago.
+analogy: Checking the expiry dates on every item in the first aid cupboard.
+it_term: compiled-in expiry date audit
+protects_against: Protections lapsing on a hidden date.
+how_it_works: It finds every such date in the source. Each is judged against a chosen date plus a margin.
+limits: It finds dates written in recognizable forms.

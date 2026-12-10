@@ -487,6 +487,16 @@
    "board"
   ]
  },
+ "brevity": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "brevity"
+  ]
+ },
  "build-harness about-pages": {
   "platforms": [
    "linux",
@@ -1787,6 +1797,16 @@
    "network-diagnose"
   ]
  },
+ "dispatch": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "dispatch"
+  ]
+ },
  "drift": {
   "platforms": [
    "linux",
@@ -2465,6 +2485,16 @@
    "fieldkit-leftovers"
   ]
  },
+ "lessons add": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lessons-add"
+  ]
+ },
  "lessons check": {
   "platforms": [
    "linux",
@@ -2473,6 +2503,16 @@
   "why": "",
   "ids": [
    "lessons-check"
+  ]
+ },
+ "lessons collect": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lessons-collect"
   ]
  },
  "lex find": {

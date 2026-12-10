@@ -1,0 +1,7 @@
+problem: A computer going to sleep in the middle of a long job stops the work.
+without_it: A build is found frozen in the morning.
+analogy: Holding the door open until the last mover has left.
+it_term: sleep inhibition tied to a process
+protects_against: Long jobs interrupted by the computer sleeping.
+how_it_works: It keeps the machine from idle sleep while a chosen process runs. When that ends, normal sleep returns.
+limits: It does not stop sleep from closing the lid or low battery rules.

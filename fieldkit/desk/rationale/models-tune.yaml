@@ -1,0 +1,8 @@
+problem: Loading a local model with default settings is often slow or runs out of memory.
+without_it: The model takes minutes to say its first word, or the computer freezes while loading it.
+analogy: A tailor measuring the wearer before cutting the cloth.
+it_term: hardware-aware model load configuration
+protects_against: Slow startup, memory exhaustion and guesswork settings.
+how_it_works: It measures this computer and reads the model file, then picks load settings with a reason for each. When
+  asked, it loads the model and confirms it is running.
+limits: Loading is done through LM Studio, and it cannot make a too-large model fit well.

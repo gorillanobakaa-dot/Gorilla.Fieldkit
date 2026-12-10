@@ -1,0 +1,7 @@
+problem: Finding a file is hard when you remember only what it was about.
+without_it: Time is lost opening files one by one.
+analogy: A librarian who finds the book from a vague description of the story.
+it_term: hybrid local search (name, content and meaning)
+protects_against: Fruitless searching and uploading files elsewhere to search them.
+how_it_works: It searches names and contents and ranks by meaning, showing short extracts. Everything stays on this computer.
+limits: Meaning-based ranking is approximate and can miss unusual wording.

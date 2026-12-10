@@ -1,0 +1,8 @@
+problem: Some markers treat long dashes as a sign that text was machine written.
+without_it: A student's own work is suspected because of punctuation.
+analogy: Brushing a telltale hair off your jacket before an interview.
+it_term: punctuation policy check
+protects_against: Unfair suspicion over punctuation style.
+how_it_works: It finds long dashes in the work, where the country counts them against the student. It reports where they
+  are.
+limits: Removing dashes proves nothing about who wrote the text.

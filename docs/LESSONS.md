@@ -55,8 +55,11 @@ PRs per class (F = Fieldkit, O = Opencode, W = Web):
 | A command handed to the owner untested (`models allow` with no MODEL) | 2 | none | `fieldkit cmd check` (cmdtree) on every owner command |
 | `rules.yaml` unquoted colon, lint finding | 1 | none | `rules-lint` (new) |
 | Cards without a rationale file; `fk man` re-reading tools.yaml per page | 2 (PR 985) | none | open PR 985 adds the checks; then a gate |
+| Almost no worktree session kept its lessons file: the agent app refuses an editor write to the base checkout's state/coordination/lessons, so notes went to side folders or nowhere | most sessions of 12-10 | none | `fieldkit lessons add` (`fk lesson`) writes there through the shell from any worktree and any agent; `lessons collect` also reads the side-session notes (G11.32) |
+| The installed `fk push` refused every branch that added a command: the find-plain gate read the installed copy's cards, not the branch's (found by PR 1021) | 1 | none | `find_plain_gate` passes the branch root to `findlist.export`; test in tests/test_ci_gates.py |
 | e2e-many red 597/600 (threshold 598) on PR 1009: 2 failures are planted; the 3rd, an innocent `print(541)`, was stopped for "a visible window". `many.census` walked children by ppid alone; Windows keeps a dead parent's pid as ppid and reuses pids, so the new command (pid 760) adopted older orphans and their windows (131 processes counted under 2 workers) | 1 | none | a process older than its parent is not its child (start times in the census); threshold unchanged (tests/test_many.py) |
 | e2e-ship-batch-collect drained the CI token: `batch collect` read every open PR's CI (2 calls each, about 50 PRs) on two runners per CI run, even past `--max`; PR 1002 waited on it | 1 | `ci-github-api` | `collect` reads no CI once the batch is full and stops at a read budget of max(2 x max, 4); the e2e runs `--max 1` (tests/test_batch.py) |
+| Mined from 3,046 failed jobs (I-57): unmapped file (13 runs), crossos row (12 jobs), emerge inventory (11 jobs), parity doc stale (17 jobs) failed only in CI although each is a one-second file check | 53 jobs | `ci-unmapped-file`, `ci-crossos-row`, `ci-emerge-inventory`, `ci-parity-stale` (new) | `unmapped`, `crossos`, `emerge-inventory` (new), `parity-os` |
 
 ## How a lesson is kept
 
@@ -89,3 +92,20 @@ design; the cap only matters for a full run. 20 + 20 + 5 = 45 jobs, over the 40-
 (O-CI1). Decision: the caps stay 16/16 and no macOS job is added, because 45 jobs at once cannot fit 40 slots. Once the
 limit is verified as higher, raise `budget` and `slots` in `.github/ci.yaml` (data, not code); the agent ledger holds
 the item. Tools are written for Windows and Linux; macOS is SSH-only in the household and no card claims it.
+
+## Merge dispatcher (G11.31, 2026-12-10)
+
+Lessons from building `fieldkit dispatch` (the one merge dispatcher, docs/DISPATCH.md):
+
+1. GitHub never fast-forwards a PR merge. With "require branches to be up to date", any merge makes every other
+   branch BEHIND, stacked batches too. So only the highest green batch of a stack may merge; it lands every batch
+   below it in one merge.
+2. Job rows in state/analytics carry no end time. Real CI durations come from the job lists in the gh cache (1,000+
+   samples) and from the dispatcher's own ledger; a job with fewer than 3 samples keeps its default.
+3. Stopping `fieldkit mutate` mid-run leaves the current mutant in the source file. The hang came from a test loop
+   (`while budget.allow()`) that a mutant made endless. Bound every test loop; after a killed mutate, diff the mutated
+   files against HEAD first.
+4. A tool-router refusal drops the whole shell call, including a patch written earlier in it. Write patch files
+   first, and keep commands that might be refused in their own call.
+5. A command reused as an alias parser (`enqueue` calling `dispatch.main`) made the command tree list
+   `enqueue enqueue`. Each alias verb needs its own parser and entry point.

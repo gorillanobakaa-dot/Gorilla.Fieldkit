@@ -1,0 +1,7 @@
+problem: Removed search engines can leave their icons and logos behind in the source.
+without_it: A shipped build still shows brand images of services that were removed.
+analogy: Taking down the old shop's signs after it has moved out.
+it_term: residual branding removal
+protects_against: Logos of removed services left behind.
+how_it_works: It lists the leftover icons and wordmarks in the source. When asked, it removes them.
+limits: It removes images, not the search code itself.

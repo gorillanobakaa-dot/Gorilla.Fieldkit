@@ -999,7 +999,7 @@ def handover(transcript, title, next_, done="", not_verified="", now=None, cfg=N
         brief += ("\nHONESTY: the hand-over's claims were NOT backed (fieldkit honesty check): "
                   + "; ".join(f"{x['kind']} {x['detail']}" for x in honest) + ". Verify them before relying on them.\n")
     from .. import plan as harness_plan
-    pl = harness_plan.line()
+    pl = harness_plan.line(progress=False)        # the brief has a size cap (4193 of 4096 chars with it, PR 1021)
     brief += f"\n{pl}\n" if pl else ""
     cum_section = (
         "\n## Cumulative Done\n\n" + "\n".join(f"- {d}" for d in prior_done) + "\n"

@@ -1,0 +1,8 @@
+problem: Pairing two computers involves many manual steps on both sides.
+without_it: The setup is abandoned halfway and the machines never talk.
+analogy: An operator who connects the call and confirms both ends can hear.
+it_term: automated pairing with end-to-end verification
+protects_against: The risk of half-configured links.
+how_it_works: It pairs the computers, starts the listeners and keep-alive, and sends a test note both ways. It prints
+  one line of proof.
+limits: Some first-time steps may need an administrator approval on each computer.

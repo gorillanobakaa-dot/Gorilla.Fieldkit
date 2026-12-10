@@ -7019,19 +7019,23 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rules.py"]
 
 - id: plan
-  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry
+  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing
   harness: core
   entry: [python, -m, fieldkit, plan]
   path: ${FIELDKIT}/fieldkit/plan.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "next"}
-    - {name: write, flag: --write, type: flag, required: false, help: "set each PLANNED status cell a merge finished to DONE (PR #N)"}
+    - {name: action, flag: null, type: str, required: true, help: "next | progress (burndown from git history; fk progress)"}
+    - {name: write, flag: --write, type: flag, required: false, help: "next: set each PLANNED status cell a merge finished to DONE (PR #N); progress: write state/coordination/PROGRESS.md and the plan.progress_dir folder"}
+    - {name: plan, flag: --plan, type: path, required: false, help: "progress: the plan file (default: docs/P53-ACTION-PLAN.md)"}
+    - {name: since, flag: --since, type: str, required: false, help: "progress: only this time, 48h, 7d or 2026-12-09"}
+    - {name: every, flag: --every, type: str, required: false, help: "progress: one table row per day (default), hour or commit"}
+    - {name: by, flag: --by, type: str, required: false, help: "progress: stage = rows left and done per stage letter"}
     - {name: repo, flag: --repo, type: path, required: false, help: "the Fieldkit checkout (default: this one)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [git, writes-files]
   safety: reversible
   output: own
-  exits: {0: "the plan was read", 1: "docs/HARNESS-PLAN.md is missing", 2: "bad arguments"}
+  exits: {0: "the plan was read", 1: "the plan file or its git history is missing", 2: "bad arguments"}
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_plan.py"]
 
@@ -7682,6 +7686,25 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_roundup.py"]
   skill: skills/fieldkit-sitrep/SKILL.md
   notes: "Owner 2026-12-06: a coordinator messaged nine sessions for sitreps; each re-read its full context and the 5-hour limit lost 20% (idle sessions cost nothing, waking them does). Reads desktop.sessions() records and the transcripts under ~/.claude/projects; sends nothing and writes only under state/roundup/. Archiving stays with archive_session behind the sitrep, permanence and nested gates."
+
+- id: brevity
+  title: "0-token brevity codes for Zero: sitrep reads one session or all from disk (never a message), endex proves no work is lost and says archive, wait, keep or one wake line, hold and resume stop and restart push, merge and CI re-run (G11.34)"
+  harness: core
+  entry: [python, -m, fieldkit, brevity]
+  path: ${FIELDKIT}/fieldkit/lifecycle/brevity.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [sitrep, endex, hold, resume], help: "sitrep: status from disk; endex: end a session safely; hold / resume: stop and restart pushes"}
+    - {name: target, flag: null, type: str, required: false, help: "sitrep and endex: a session id, a title part or all; hold: why"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON only on stdout"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage or the name matches no single session", 3: "endex: a session has work that would be lost"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-brevity-linux, windows: e2e-brevity-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_brevity.py"]
+  skill: skills/fieldkit-sitrep/SKILL.md
+  notes: "Owner 2026-12-10: 18 sessions of ~500k tokens cost ~9M tokens to ask for status. endex of a clean RUNNING headless job stops it by PID (fieldkit task stop); it archives nothing itself, Zero calls archive_session and the gate reads the record."
 
 - id: task
   title: "Headless tasking - start a job from a brief file with no click on any coding agent (antigravity, agy, codex, gorilla-opencode, claude) with a specific model and thinking level (or prompts 'WHICH CODING AGENT, WHICH MODEL WITH WHICH REASONING LEVEL WOULD YOU LIKE TO START?' if unspecified); enforces per-agent quota guards"
@@ -8361,6 +8384,36 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Lessons-loop G11.23 f (owner 2026-12-10): about 20 sessions repeated the same CI mistakes for 3 days. Research: docs/research/LEARNING-LOOP-SOURCES.md; evidence: docs/LESSONS.md."
 
+
+- id: lessons-add
+  title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"
+  harness: method
+  entry: [python, -m, fieldkit, lessons, add]
+  path: ${FIELDKIT}/fieldkit/method/lessons.py
+  inputs: [{name: text, type: str, required: true, help: "the lesson: what failed and what fixed it ('-' reads stdin)"}, {name: session, flag: --session, type: str, required: false, help: "the file name (default: the agent's session id, else this folder)"}]
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-lessons-install-linux, windows: e2e-lessons-install-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_lesson_notes.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "G11.32 (owner order 2026-12-10): almost no worktree session kept its lessons file because the agent app refuses an editor write to the base checkout. A shell command works for every agent."
+
+- id: lessons-collect
+  title: "Every written lesson in one list: the shared lessons folder plus the notes folders agents fall back to (globs in fieldkit/method/lessons.yaml and fieldkit.local.json)"
+  harness: method
+  entry: [python, -m, fieldkit, lessons, collect]
+  path: ${FIELDKIT}/fieldkit/method/lessons.py
+  inputs: []
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-lessons-install-linux, windows: e2e-lessons-install-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_lesson_notes.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "G11.32: the collector also reads the side-session notes folders, where sessions left their lessons when the write was refused."
 - id: ship-batch-collect
   title: "Batch merge (many PRs, one branch, one CI, one merge): Which open PRs can join one batch: auto-merge on, not draft, green on every required check at their CURRENT head (a red PR goes back to its own fix), not parked by TWO STRIKES; oldest first; why each other PR is left out"
   harness: method
@@ -9319,3 +9372,22 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_ear_keep.py"]
   e2e: {linux: e2e-peers-ear-linux, windows: e2e-peers-ear-windows}
   notes: "Owner order 2026-12-10: both laptops read their inboxes. Kept alive the way the cable listener is (link_keepalive.py): Restart=always + linger on Linux, a 5-minute user task on Windows (a running ear is left alone). Hearing is not reading: the ear never marks a note read. Rule UNREAD."
+
+- id: dispatch
+  title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"
+  harness: method
+  entry: [python, -m, fieldkit, dispatch]
+  path: ${FIELDKIT}/fieldkit/method/dispatch.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "status | plan | tick | enqueue | dequeue (default status)"}
+    - {name: prs, flag: null, type: str, required: false, help: "PR number(s): enqueue, dequeue, status of one PR"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}
+  effects: [reads-files, writes-files, network]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "held: the budget, the slots or a refusal said no (with why)"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_dispatch.py"]
+  e2e: {linux: e2e-dispatch-linux, windows: e2e-dispatch-windows}
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Plan G11.31 (owner 2026-12-10): 178 PRs merged one by one since 2026-12-03, 0 by batch; each merge made every other PR BEHIND, the CI token hit 0 and main went red on the secondary rate limit. Data: fieldkit/method/dispatch.yaml (live_repos, slots, budget, ratios) and the duration model fieldkit/method/duration.py (testcost + per-job history from the gh cache, state/analytics and its own ledger). ship push --auto and ship ci-wait --merge queue where it is live; the keeper rule dispatch runs the tick with no model. Design: docs/DISPATCH.md."

@@ -1,0 +1,7 @@
+problem: A small mistake in an agent's settings file can make it silently ignore hooks or tools.
+without_it: A safety hook is believed active but never runs because of one wrong bracket.
+analogy: A building inspector checking the wiring plan before the power is switched on.
+it_term: agent configuration schema validation
+protects_against: Broken or ignored configuration files.
+how_it_works: It checks a hooks, tool server or plugin settings file against the expected shape. It reports each mistake.
+limits: It covers Antigravity file formats and cannot prove the settings do what you intended.

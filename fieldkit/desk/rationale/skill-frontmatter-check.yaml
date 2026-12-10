@@ -1,0 +1,8 @@
+problem: A skill with a wrong header is silently never picked up by the agent.
+without_it: Someone writes a useful skill and wonders for weeks why it is never used.
+analogy: Checking that a library book has a proper label before it goes on the shelf.
+it_term: skill metadata and folder layout validation
+protects_against: Skills that are ignored or only partly loaded.
+how_it_works: It checks each skill's header and folder layout against the shared standard. Recommendations are treated
+  as errors.
+limits: It checks the form, not whether the instructions inside are any good.

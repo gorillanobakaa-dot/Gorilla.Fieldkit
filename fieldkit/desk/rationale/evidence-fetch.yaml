@@ -1,0 +1,8 @@
+problem: Web pages used as evidence change or disappear.
+without_it: A cited fact can no longer be shown when questioned.
+analogy: Photographing a document and filing it with a fingerprint before it can be altered.
+it_term: content-addressed web page archiving
+protects_against: Losing proof when a page changes.
+how_it_works: It saves each page and its words under a fingerprint, respecting site crawling rules. Private addresses
+  are refused.
+limits: Pages behind logins or heavy scripts may not be captured.

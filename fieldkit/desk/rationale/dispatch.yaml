@@ -1,0 +1,23 @@
+problem: Fifteen to twenty sessions each merged their own PRs. Every merge made every other PR out of date, so each
+  one updated and ran its whole CI again. The GitHub budget ran out, main went red, and PRs waited for hours.
+without_it: Twenty PRs cost twenty full CI runs each time one merges; the hourly GitHub budget is gone by noon and
+  nothing merges at all.
+analogy: An air traffic controller. Planes do not land when they like; they join one queue, land in groups that
+  arrive at the same time, and a plane with a problem is sent around while the rest keep landing.
+it_term: merge queue with stacked speculative batches, duration-based batching, deterministic bisection and a
+  token-bucket API budget (single poller per machine, ETag conditional requests)
+protects_against: BEHIND cascades (one merge restarting every other PR's CI), the GitHub REST and CI-token limits,
+  oversubscribed runners, and one broken PR blocking every other one.
+how_it_works: Sessions run `fk enqueue PR`; each keeper pass runs one `fieldkit dispatch tick` with no model, which
+  reads GitHub once (a 304 answer is free), predicts each PR's CI time, groups PRs of similar time after a local git
+  merge-tree conflict check, and builds each new batch on top of the one already running. Only the highest green batch
+  merges, landing every batch below it; a red batch names its culprit from the failing tests or is split in halves
+  until it is found, and only that PR is sent back. Every GitHub call is counted against an hourly budget with a
+  reserve for everyone else, and a batch starts only when its runners fit the free slots.
+limits: GitHub never fast-forwards a merge, so a merge still makes the batches above it out of date; they are rebuilt
+  once per merge, not once per PR. The prediction is arithmetic on past times, not a promise. One dispatcher per
+  repository at a time; a second one only watches.
+owner_words:
+- One dispatcher merges everything; sessions only enqueue (owner, 2026-12-10)
+- Batch by predicted duration, stack the batches, check conflicts before pushing, bisect red, count the API budget
+  (owner, 2026-12-10)

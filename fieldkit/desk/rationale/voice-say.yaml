@@ -1,0 +1,7 @@
+problem: You cannot tell whether speech works without making the computer say something.
+without_it: The first test of the voice is a real emergency warning that nobody hears.
+analogy: Tapping the microphone and saying one, two before the speech.
+it_term: text-to-speech smoke test
+protects_against: Discovering broken audio too late.
+how_it_works: It speaks one sentence with whatever voice is configured. Nothing else changes.
+limits: It proves sound works now, not that scheduled warnings will fire.

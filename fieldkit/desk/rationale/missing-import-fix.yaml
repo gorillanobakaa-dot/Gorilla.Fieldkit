@@ -1,0 +1,8 @@
+problem: A script uses a library it forgot to load and fails only when that line is finally reached.
+without_it: A job crashes after an hour on its last step because one line at the top was missing.
+analogy: Checking that every tool on the work order is actually in the van.
+it_term: missing import detection and insertion
+protects_against: Late crashes from names that were never loaded.
+how_it_works: It finds modules a Python file uses without loading them. When asked, it adds the missing lines near the
+  top and checks the file still parses.
+limits: It recognizes module use only and does not install missing packages.

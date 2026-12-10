@@ -1,0 +1,8 @@
+problem: A program may contact servers that its maker never mentions.
+without_it: Private data leaves the user's computer although the release promised silence.
+analogy: Tapping your own phone line to hear everything the new appliance says.
+it_term: network traffic forensics (interception, DNS and packet capture)
+protects_against: Network connections that were never disclosed.
+how_it_works: It records the built program's requests, looked-up names and raw traffic on Windows and Linux. The encrypted
+  requests are decrypted locally.
+limits: It needs administrator rights and sees only what happens during the recording.

@@ -97,6 +97,7 @@ aliases:
   board-add: {does: add one board entry, run: board add}
   board-check: {does: check board and report problems, run: board check}
   board-cost: {does: run cost in board, run: board cost}
+  brevity: {does: 0-token brevity codes, run: brevity}
   build-harness: {does: Firefox & kernel build harness, run: build-harness}
   build-harness-about-pages: {does: run about pages in build harness, run: build-harness about-pages}
   build-harness-about-registry: {does: run about registry in build harness, run: build-harness about-registry}
@@ -271,6 +272,11 @@ aliases:
   cv-render: {does: 'run render in cv: profile.yaml -> CV_<variant>_<lang>_<date>.docx/.pdf', run: cv render}
   diag: {does: short human alias for `fieldkit diagnose`, run: diag}
   diagnose: {does: Fully offline Wi-Fi & network diagnostic, run: diagnose}
+  dispatch-dequeue: {does: take a PR out of the queue, run: dispatch dequeue}
+  dispatch-enqueue: {does: run enqueue in dispatch, run: dispatch enqueue}
+  dispatch-plan: {does: 'show what dispatch would do, without doing it', run: dispatch plan}
+  dispatch-status: {does: show the current state of dispatch, run: dispatch status}
+  dispatch-tick: {does: 'run tick in dispatch: the one merge dispatcher', run: dispatch tick}
   docs: {does: dual-track documentation, run: docs}
   docs-assign: {does: run assign in docs, run: docs assign}
   docs-check: {does: check docs and report problems, run: docs check}

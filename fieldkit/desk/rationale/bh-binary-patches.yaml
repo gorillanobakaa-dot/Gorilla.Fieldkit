@@ -1,0 +1,8 @@
+problem: Pictures and icons in a patch set are easy to lose because they are not ordinary text.
+without_it: A release shows the original logos instead of the project's own.
+analogy: Checking each framed picture is back on the right wall after redecorating.
+it_term: binary patch presence verification by hash
+protects_against: Images and icons that go missing.
+how_it_works: It checks every picture change of the patch set in the source by fingerprint. When asked, it restores missing
+  ones.
+limits: It verifies files, not how they look on screen.

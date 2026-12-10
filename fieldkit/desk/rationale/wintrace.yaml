@@ -1,0 +1,8 @@
+problem: Windows users cannot easily see which programs are listening, loaded or watching.
+without_it: An unwanted program runs for months because nothing obvious showed it.
+analogy: A home inspection that checks doors, wiring and visitors without moving anything.
+it_term: read-only host intrusion inspection
+protects_against: Unnoticed intrusion or untrusted software on your computer.
+how_it_works: It lists connections, file holders, loaded modules and overlaying windows using Windows' own functions.
+  Signatures of the programs are checked.
+limits: It shows evidence rather than a verdict, and tracing file opens needs one administrator click.

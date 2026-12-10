@@ -1,0 +1,8 @@
+problem: Agents often do slow or risky jobs by hand even though a safer ready-made tool exists.
+without_it: A hand-typed search crawls a huge folder for minutes and floods the conversation with output.
+analogy: A foreman who takes the hand saw away and points to the power saw built for the job.
+it_term: command interception and redirection hook
+protects_against: Slow improvised commands, wasted model usage and mistakes in one-off scripts.
+how_it_works: It looks at each command before it runs and refuses the ones that copy a harness tool by hand. The refusal
+  names the tool command to use instead.
+limits: It recognizes known patterns only and is hooked into Claude Code and Antigravity, not every agent.

@@ -1,0 +1,7 @@
+problem: A system tweak without a check or undo is risky.
+without_it: A change cannot be reversed when something breaks.
+analogy: Making sure every medicine in the cabinet has a label and an antidote card.
+it_term: module completeness verification
+protects_against: Tweaks that cannot be checked or undone.
+how_it_works: It checks that each tweak module has a check, a previewable change and an undo. Incomplete ones are named.
+limits: It checks the parts exist, not that the undo restores everything perfectly.

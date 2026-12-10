@@ -1,0 +1,8 @@
+problem: A laptop doing unattended work can lose the internet without anyone noticing.
+without_it: A job planned for the night spends hours doing nothing because the connection dropped at the start.
+analogy: A lookout who tries to restore the radio link and shouts if it cannot.
+it_term: connectivity monitor with recovery and audible alarm
+protects_against: Long offline periods that nobody notices.
+how_it_works: It keeps checking that the computer is online and tries to restore the connection. If it cannot, it raises
+  a spoken alarm.
+limits: It cannot fix an outage at the provider, and nobody hears the alarm if the sound is off.

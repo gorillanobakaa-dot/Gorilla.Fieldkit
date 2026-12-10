@@ -1,0 +1,7 @@
+problem: Putting a long release page together by hand leads to missing sections.
+without_it: A page is published with a forgotten part or over the size limit.
+analogy: Binding a book from its chapters and checking the contents before printing.
+it_term: release body assembly with coverage check
+protects_against: Release descriptions with parts left out.
+how_it_works: It joins the draft parts into one release text. It then checks every decision is named and the size fits.
+limits: It assembles what was written and does not write the content.

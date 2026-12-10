@@ -1,0 +1,8 @@
+problem: A safety block that keeps firing for the same reason signals a flaw that nobody fixes.
+without_it: Agents hit the same wall hundreds of times and waste effort each time.
+analogy: A complaints book where repeated entries must lead to a repair.
+it_term: refusal and failure ledger with defect tracking
+protects_against: Recurring blocks and failures being ignored.
+how_it_works: It collects repeated refusals and test failures from both computers into one list. A problem is closed only
+  with proof of a fix.
+limits: It records problems; someone still has to fix them.

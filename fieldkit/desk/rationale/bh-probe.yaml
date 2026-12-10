@@ -1,0 +1,8 @@
+problem: Testing a small fix to the browser normally requires a build that takes hours.
+without_it: A whole night of compiling is spent to learn a style change did not work.
+analogy: Trying a new part on a test bench before installing it in the vehicle.
+it_term: live probe of a throwaway browser copy
+protects_against: Wasted builds and damaging the real installation.
+how_it_works: It starts a disposable copy of the installed browser. There you can ask questions or try a script or style
+  fix.
+limits: Only changes in script and style can be tried; compiled code needs a build.

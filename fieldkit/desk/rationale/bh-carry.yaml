@@ -1,0 +1,7 @@
+problem: A change made by hand may already be covered by existing patches, and would be added twice.
+without_it: Duplicate patches conflict with each other in the next release.
+analogy: Marking an item as already packed so nobody packs it again.
+it_term: patch coverage record
+protects_against: Patches that duplicate or fight each other.
+how_it_works: It records that a hand step is already included in named patches. Later export skips it.
+limits: It trusts the statement; a wrong record hides a missing change.

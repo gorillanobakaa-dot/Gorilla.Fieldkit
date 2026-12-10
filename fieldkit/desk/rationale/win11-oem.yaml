@@ -1,0 +1,8 @@
+problem: Disabling the maker's services can stop laptop buttons and keys from working.
+without_it: Brightness or volume keys die after a cleanup.
+analogy: Finding out which wires belong to the dashboard before cutting any.
+it_term: manufacturer service detection
+protects_against: Losing the functions of hardware buttons.
+how_it_works: It identifies the computer maker and checks the button services are present. These are protected on Lenovo
+  machines.
+limits: Protection rules are specific to what has been recorded for each maker.
