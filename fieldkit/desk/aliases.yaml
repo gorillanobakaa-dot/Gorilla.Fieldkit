@@ -15,6 +15,8 @@ aliases:
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
+  hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}
   find:         {run: "size find", does: "find files, or lines in a file"}

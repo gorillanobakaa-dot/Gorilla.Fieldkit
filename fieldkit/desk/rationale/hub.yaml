@@ -1,0 +1,24 @@
+problem: The AI sessions coordinated by writing to a shared log and by waking each other with whole messages. Every
+  wake made a large session read its whole conversation again, and a day of coordination cost millions of tokens.
+without_it: Asking a session "what are you doing" or handing it one line of work costs as much as a long conversation,
+  so a normal user with many sessions pays for chatter instead of work, and a session that is asleep cannot be reached
+  cheaply at all.
+analogy: A field radio net. One channel everybody hears, a net control station (ZERO) that calls a comms check, short
+  calls instead of letters, and a private line to one station. A station listens when it is ready and does not have
+  to read every old letter to answer one call.
+it_term: A pull-based message bus with cursors (long-polling an HTTP endpoint for entries after sequence N), HMAC-SHA256
+  request signing per member, and per-member rate and size limits.
+protects_against: Token bills from waking whole sessions, messages lost because a session was asleep, one session
+  pretending to be another or to be ZERO (every request is signed with the net's key), and outsiders on the wifi
+  (the agents' net listens on this computer and the cable only, never the wifi; no cloud, no telemetry).
+how_it_works: The Hub program (the owner's offline field chat) runs as `hub agents` with no radio. Each session joins
+  as a member under its own name and signs every request. It reads only the lines after the last one it saw, cut to
+  short lines and a few of them, and its hook shows new lines in a few hundred bytes. `fieldkit zero send` posts to
+  the Hub too and then wakes nobody; the zero log stays the signed record. People watch and talk in the Hub's window.
+limits: Anyone who can read members.key on this computer can sign as any member, so the key is as private as the
+  laptop's own files. Words cross the loopback and the cable in plain text. Private chats are between ZERO and one
+  member; member-to-member lines go on #main. A second laptop needs a copy of the key, carried by the owner's own
+  tools. Message ids start again at 1 when the Hub restarts; readers notice and read the new run from the start.
+owner_words:
+- the sessions coordinate on the Hub, ZERO as operator, live #main, private chats, line limits so tokens stay low
+- keep the graphical interface; a normal user double-clicks and sees what the agents are saying

@@ -1,0 +1,15 @@
+# Version: 1.0.0 · updated 26-12-10-15-20
+# fieldkit hub: how each agent is named on the Hub's #main (I-54/I-55). Data, not code: a new agent is a new entry.
+#   env:   the environment variables that carry the agent's session id, first one set wins
+#   hook:  where the agent shows new #main lines (the few bytes `fieldkit hub hook` prints); "pull" = the agent's
+#          rules file tells it to run `fk hub read` at start and between steps (no hook API)
+# The member name is AGENT:ID8 (ZERO for the station holding the Zero seat); `--as NAME` overrides it for anything
+# not listed here, so no agent is ever left out.
+agents:
+  claude:           {env: [CLAUDE_CODE_SESSION_ID], hook: "PreToolUse / UserPromptSubmit (fieldkit/zero/net.py hook_line)"}
+  codex:            {env: [CODEX_THREAD_ID, CODEX_SESSION_ID], hook: "notify hook (fieldkit zero hooks codex)"}
+  gemini:           {env: [GEMINI_SESSION_ID], hook: "BeforeTool hook (fieldkit zero hooks gemini)"}
+  antigravity:      {env: [ANTIGRAVITY_SESSION_ID, AGY_SESSION_ID], hook: "pull"}
+  kiro:             {env: [KIRO_SESSION_ID], hook: "pull"}
+  gorilla-opencode: {env: [OPENCODE_SESSION_ID, OPENCODE_SESSION], hook: "plugin tool.execute.before (fieldkit zero hooks gorilla-opencode)"}
+  cursor:           {env: [CURSOR_SESSION_ID], hook: "pull"}

@@ -1540,3 +1540,4 @@ command:analytics handoff|Writes a task for each new kind of failure, for a chea
 command:analytics status|Shows how far the reading got in each project.|Arată până unde a ajuns citirea în fiecare proiect.
 command:analytics machine|Shows the cores and memory the sorting will use.|Arată nucleele și memoria pe care le folosește gruparea.
 tool:rationale-check|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.
+hub|Lets AI sessions talk on one live channel without waking each other.|Lasă sesiunile AI să vorbească pe un canal live fără să se trezească una pe alta.

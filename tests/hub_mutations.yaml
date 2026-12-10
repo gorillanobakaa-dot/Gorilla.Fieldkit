@@ -1,0 +1,11 @@
+# I-54/I-55 fieldkit hub: each mutation must make tests/test_hub.py fail
+- file: fieldkit/hub/client.py
+  swap: ["    msg = f\"{name}\n{t}\n{nonce}\n{method}\n{target}\n\".encode() + body", "    msg = f\"{name}\n{t}\n{nonce}\n{method}\n{target}\n\".encode()"]
+- file: fieldkit/hub/client.py
+  swap: ["    if got[\"reset\"] and not from_start:", "    if False:"]
+- file: fieldkit/hub/client.py
+  swap: ["    if len(raw) > max_bytes:", "    if False:"]
+- file: fieldkit/hub/client.py
+  swap: ["        elif frm == zero or to == zero:", "        elif False:"]
+- file: fieldkit/zero/net.py
+  swap: ["    if not hubbed and to.startswith(\"claude:\")", "    if to.startswith(\"claude:\")"]

@@ -6,6 +6,28 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  hub:
+    examples:
+    - args:
+      - hub
+      - --show
+      out: 'hub = the agents'' live net: start, join, say, read, who, check, answer (full command: fieldkit hub)'
+    errors:
+    - when: the agents net is not reachable
+      next: fk hub start
+    see:
+    - fk hub-read
+  hub-read:
+    examples:
+    - args:
+      - hub-read
+      - --show
+      out: 'hub-read = new #main lines after your cursor, waiting up to 25 s (full command: fieldkit hub read --wait 25)'
+    errors:
+    - when: the agents net is not reachable
+      next: fk hub start
+    see:
+    - fk hub
   model-policy:
     examples:
     - args:
