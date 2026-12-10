@@ -40,6 +40,40 @@ def policy(root=None):
     return yaml.safe_load((Path(root or ROOT) / POLICY).read_text(encoding="utf-8"))
 
 
+def _cache_dir():
+    import os
+    return Path(os.environ.get("FIELDKIT_CACHE_DIR") or Path.home() / ".fieldkit" / "cache")
+
+
+def hook_policy(root=None):
+    """policy() for the per-call hook path (room -> apply_cap): a JSON copy of rules/song.yaml keyed by the file's mtime
+    and size, so a hook call loads no YAML parser. 2026-12-09: parsing song.yaml on every call cost 15-20 ms here and
+    about twice that on a Windows CI runner (test_the_whole_hook_process_measured_and_loads_no_yaml at 150-157 ms of 150).
+    The copy is rewritten from the YAML whenever the file changes; any cache error falls back to the YAML itself."""
+    src = Path(root or ROOT) / POLICY
+    try:
+        st = src.stat()
+    except OSError:
+        return policy(root)
+    key = f"{st.st_mtime_ns}:{st.st_size}"
+    cache = _cache_dir() / f"song-{hashlib.sha256(str(src.resolve()).encode('utf-8')).hexdigest()[:16]}.json"
+    try:
+        d = json.loads(cache.read_text(encoding="utf-8"))
+        if d.get("key") == key and isinstance(d.get("policy"), dict):
+            return d["policy"]
+    except (OSError, ValueError, AttributeError):
+        pass
+    pol = policy(root)
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_name(cache.name + ".tmp")
+        tmp.write_text(json.dumps({"key": key, "src": str(src), "policy": pol}), encoding="utf-8")
+        tmp.replace(cache)
+    except (OSError, TypeError, ValueError):
+        pass
+    return pol
+
+
 def norm_bytes(data):
     """The bytes a hash is taken over: CRLF and a trailing newline do not count (Windows against Linux)."""
     return data.replace(b"\r\n", b"\n").rstrip(b"\n") + b"\n"
@@ -298,7 +332,7 @@ def apply_cap(text, event, pol=None):
     """-> text with its NOTE lines (rules/song.yaml hooks.capped_prefixes, or a leading count) cut to line_max bytes each
     and, together, to the event's cap_bytes. Every other line (NET, ROOM, EAR, SESSION ROTATION ...) is kept whole."""
     try:
-        pol = pol or policy()
+        pol = pol or hook_policy()
         cap = int((pol["hooks"]["cap_bytes"] or {}).get(event) or 0)
         pre = tuple(pol["hooks"].get("capped_prefixes") or ())
         lmax = int(pol["hooks"].get("line_max") or 220)
