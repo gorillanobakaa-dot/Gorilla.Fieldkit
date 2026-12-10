@@ -1,0 +1,10 @@
+problem: Finding files by hand on a big disk is slow, and hand-made search loops can lock up the computer.
+without_it: A search runs for minutes, opens a window per folder, or follows a link into the wrong drive and reports
+  nonsense.
+analogy: One trained searcher with a map covers the building room by room, instead of a crowd tripping over each
+  other.
+it_term: indexed parallel file search (no symlink or junction following)
+protects_against: Slow or runaway searches, and searches that wander through links into other folders.
+how_it_works: It walks the folders you give it in parallel and matches names, extensions, sizes or ages. It never
+  follows a link or junction and never changes anything.
+limits: It finds files by their properties and names; it does not read file contents for meaning.

@@ -568,6 +568,11 @@ def _no_real_pycache_side_effects(monkeypatch):
 @pytest.fixture(autouse=True)
 def _isolated_lifecycle(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path_factory.mktemp("lifecycle")))
+    # I-56: the owner's signed model policy on a developer's computer never decides a test's model guard
+    monkeypatch.setenv("FIELDKIT_MODEL_POLICY_DIR", str(tmp_path_factory.mktemp("modelpolicy")))
+    _ledger = tmp_path_factory.mktemp("agentledger") / "agent-ledger.jsonl"
+    from fieldkit.lifecycle import modelpolicy as _mp
+    monkeypatch.setattr(_mp, "_agent_ledger", lambda: _ledger)
     yield
 
 

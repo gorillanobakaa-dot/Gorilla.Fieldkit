@@ -21,6 +21,10 @@ aliases:
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}
   model-test:   {run: "models bench", does: "measure a local model's settings on this computer"}
   model-preset: {run: "models preset", does: "LM Studio presets: list, blank, check, make"}
+  model-policy: {run: "models policy show", does: "is the signed model ladder in force, and how much budget is left"}
+  model-sign:   {run: "models policy sign", does: "sign the model ladder once (owner, your passphrase)"}
+  model-revoke: {run: "models policy revoke", does: "stop the signed model ladder now"}
+  model-wishes: {run: "models policy wishes", does: "stronger models workers asked for and did not get"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}

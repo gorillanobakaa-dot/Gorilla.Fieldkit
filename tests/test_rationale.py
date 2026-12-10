@@ -56,7 +56,12 @@ def test_each_field_rule_can_fail():
     assert rc.field_problems(GOOD) == []
     assert any("limits is missing" in p for p in rc.field_problems({**GOOD, "limits": ""}))
     assert any("too short" in p for p in rc.field_problems({**GOOD, "problem": "bad"}))
-    assert any("names an assistant" in p for p in rc.field_problems({**GOOD, "analogy": "Like Claude at a gate ok"}))
+    assert any("names a model" in p for p in rc.field_problems({**GOOD, "analogy": "Like Sonnet at a gate ok"}))
+    assert any("one coding agent only" in p for p in rc.field_problems({**GOOD, "analogy": "Like Claude at a gate ok"}))
+    every = "It works the same for Claude Code, Codex, Gemini CLI, Antigravity and Gorilla OpenCode."
+    assert rc.field_problems({**GOOD, "limits": every}) == []
+    assert rc.field_problems({**GOOD, "limits": "Gorilla OpenCode has no hook that can add this text."}) == []
+    assert any("one coding agent only" in p for p in rc.field_problems({**GOOD, "problem": "Gorilla OpenCode sessions lose it."}))
     assert any("home path" in p for p in rc.field_problems({**GOOD, "limits": "It reads the ~/notes files here"}))
     four = "One thing. Two things. Three things. Four things."
     assert any("4 sentences" in p for p in rc.field_problems({**GOOD, "how_it_works": four}))
@@ -75,7 +80,7 @@ def test_prune_only_removes(tmp_path):
     b.write_text("# cap: 2\ndemo abc\nother def\n", encoding="utf-8")
     cards = [{**CARD, "rationale": GOOD}, {"id": "other"}]
     assert rc.prune(b, cards, rat_dir=tmp_path) == 1
-    assert b.read_text(encoding="utf-8") == "# cap: 2\nother def\n"
+    assert b.read_text(encoding="utf-8") == "# cap: 1\nother def\n"   # the cap follows the backlog down
 
 
 def test_card_lookup_and_lines():

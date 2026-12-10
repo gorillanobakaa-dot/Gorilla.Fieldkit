@@ -1,0 +1,50 @@
+# I-56 (model ladder, signed standing policy, degrade instead of halt): every check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/modelpolicy_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_modelpolicy.py tests/test_model_exception.py
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["            if need and n >= need:", "            if need and n >= 0:"]
+  why: "one job climbs only after its own branch has the rung's red CI rounds"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if day >= int(cap.get(\"per_day\") or 0) or week >= int(cap.get(\"per_week\") or 0):", "    if False:"]
+  why: "every climb is inside the day and week budget"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if seal.get(\"action\") != action_text(_sha(raw), pol.get(\"expires\")):", "    if False:"]
+  why: "a policy edited after the owner signed it grants nothing"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if (today or date.today()) > ends:", "    if False:"]
+  why: "an expired policy grants nothing"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    return sum(1 for m in rounds if rx.search(m))", "    return len(rounds)"]
+  why: "Fable needs red rounds on Opus, not any red rounds"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["        if not (isatty if isatty is not None else (sys.stdin is not None and sys.stdin.isatty())):\n            say(\"REFUSED: signing the model policy needs the owner at a real terminal\")", "        if False:\n            say(\"REFUSED: signing the model policy needs the owner at a real terminal\")"]
+  why: "only the owner at a real terminal signs"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["        return modelpolicy.degrade_text(tool, ti, why)", "        return why"]
+  why: "a refused premium start names the exact Sonnet call"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["OWNER_MODEL_FILES = re.compile(r\"model-exceptions|model-policy\", re.I)", "OWNER_MODEL_FILES = re.compile(r\"model-exceptions\", re.I)"]
+  why: "a model never writes the policy folder"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if not pol:                                          # fail closed", "    if False:                                            # fail closed"]
+  why: "no signed policy means today's refusal"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if states and \"OPEN\" not in states:", "    if False:"]
+  why: "a grant ends when its job's PR merges or closes"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if tier == UNSUPPORTED:", "    if False:"]
+  why: "an empty tier is reported, never skipped"
+- file: fieldkit/lifecycle/modelexception.py
+  swap: ["    data = _load()\n    if not data:\n        return None\n    k = key_of(model)", "    data = _load()\n    k = key_of(model)"]
+  why: "with no exception on file, a refused start in the pre-tool hook loads no YAML (G10.5 names resolve lazily)"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    key = climbs(model, pol, resolve=True)", "    key = climbs(model, pol)"]
+  why: "every spelling of a model resolves through the one name list (G10.5) before the rung is looked up"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if st and st.get(\"model\"):", "    if False:"]
+  why: "the standing worker choice is built on modelexception.standing(), not beside it"
+- file: fieldkit/lifecycle/modelexception.py
+  swap: ["    if not _load():                                     # nothing on file", "    if False:                                     # nothing on file"]
+  why: "standing() with nothing on file reads no YAML, so the degrade path in the hook stays YAML-free"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if \"--help\" in argv or \"-h\" in argv:", "    if False:"]
+  why: "--help on any policy verb prints the usage and acts on nothing"
