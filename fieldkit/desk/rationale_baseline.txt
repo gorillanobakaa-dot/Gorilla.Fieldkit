@@ -1,23 +1,4 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 19
-model-eval-grade 590d706737c7
-photokit 70dde617667c
-prefix-diff 2e835dc0c2e4
-profilefix d901fc2679ce
-searchfox 8877ba2c44a6
-searchfox-blast-radius f2b002c40753
-searchfox-deps 5947a8a273af
-searchfox-file 15d74e4d82a6
-searchfox-includers c53b6a8690c8
-searchfox-map c9616e6d67f2
-searchfox-svg-keeplist eeb50ef42bab
-searchfox-symbol e5e7c1467d49
-sensors-gorilla a3a60d67cbc1
-speaker-loudness-fix e66bc1676459
-speaker-loudness-status 100b0be2d608
-thermal-profile-daemon 030f15ac5d5a
-update-check 08f19baf9701
-videokit 12060380bb27
-wintrace 9a228c3c0834
+# cap: 0
