@@ -1524,6 +1524,5 @@ command:recyclebin gui|Open the Recycle Bin viewer window.|Deschide fereastra de
 command:recyclebin install-explorer|Add View with Fieldkit to the Recycle Bin right-click menu.|Adaugă View with Fieldkit în meniul clic dreapta al Coșului.
 command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle Bin right-click menu.|Scoate View with Fieldkit din meniul clic dreapta al Coșului.
 command:sitrep types|Lists the five kinds of report and what each one is for.|Arată cele cinci feluri de raport și la ce folosește fiecare.
-command:sitrep state|Writes and checks the file that says what is done in a job folder.|Scrie și verifică fișierul care arată ce e gata într-un dosar de lucru.
 command:sitrep rhythm|Shows which AI sessions sent their status report late or not at all.|Arată ce sesiuni AI și-au trimis raportul târziu sau deloc.
 command:sitrep roundup|Lists every open AI session and its last status, read from disk.|Arată fiecare sesiune AI deschisă și ultima ei stare, citită de pe disc.
