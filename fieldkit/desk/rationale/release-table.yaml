@@ -1,0 +1,8 @@
+problem: A hand-typed table of download sizes and fingerprints easily contains mistakes.
+without_it: A user's honest download fails the check because the page lists the wrong number.
+analogy: Weighing each parcel again before printing the shipping list.
+it_term: checksum table generation and verification
+protects_against: Wrong sizes or fingerprints on a release page.
+how_it_works: It hashes each file again and builds the table from those results. It can also check an existing table row
+  by row.
+limits: It proves the table matches the files at hand, not that the files are safe.

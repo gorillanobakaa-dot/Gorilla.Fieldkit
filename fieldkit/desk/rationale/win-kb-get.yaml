@@ -1,0 +1,8 @@
+problem: The offline Windows documentation must first be put on the computer safely.
+without_it: A tampered or partial download gives wrong answers later.
+analogy: Receiving the reference library in sealed, checked crates.
+it_term: verified documentation index installation
+protects_against: Corrupt or incomplete reference material.
+how_it_works: It downloads a verified package, builds it from public sources, or indexes a folder you have. Later searches
+  run offline.
+limits: It needs internet and disk space once, and updating means fetching again.

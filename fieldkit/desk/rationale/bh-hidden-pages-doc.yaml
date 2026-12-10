@@ -1,0 +1,8 @@
+problem: A browser's hidden internal pages are unexplained, so users cannot tell what they do.
+without_it: A page that reveals private data is opened without any warning of its purpose.
+analogy: A guidebook to the unmarked rooms of a building.
+it_term: internal page documentation generation
+protects_against: Hidden functions that nobody has documented.
+how_it_works: It explains each hidden page one by one in public English and private Romanian documents. The result is
+  rendered and checked.
+limits: The explanations can fall behind when the browser changes.

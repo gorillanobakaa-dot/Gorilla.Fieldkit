@@ -1,0 +1,8 @@
+problem: Old settings carried into a new version can cause strange behavior.
+without_it: An upgrade looks broken because of settings from three versions ago.
+analogy: Moving your belongings into a new flat without bringing the old wiring.
+it_term: profile migration without legacy preferences
+protects_against: Problems inherited from old configuration.
+how_it_works: It moves personal data into a new profile and leaves old settings behind. It lists custom settings the new
+  build lacks.
+limits: Some preferences you liked must be set again.

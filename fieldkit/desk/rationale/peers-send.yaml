@@ -1,0 +1,7 @@
+problem: Two sessions working on the same computer need a way to tell each other something.
+without_it: One overwrites the other's work because it could not warn it.
+analogy: Passing a short note across the desk that cannot be taken back once handed over.
+it_term: local inter-session messaging
+protects_against: The risk of uncoordinated sessions colliding.
+how_it_works: It sends one short text to another session under your own account. It cannot be unsent.
+limits: It stays on this computer, and the receiver may not act on it.

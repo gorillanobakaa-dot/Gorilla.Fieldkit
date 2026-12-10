@@ -1,0 +1,8 @@
+problem: Screenshots can show names, addresses or keys that text-only privacy checks never see.
+without_it: A picture added to a public page reveals an email address in the corner.
+analogy: Blacking out sensitive lines on a document before it leaves the office.
+it_term: OCR-based personal data detection and redaction
+protects_against: Personal information leaking through images.
+how_it_works: It reads the text in pictures and runs the same privacy detectors used for files. It can write a copy with
+  those areas blacked out, leaving the original alone.
+limits: Text the reader misses, and faces or places, are not detected.

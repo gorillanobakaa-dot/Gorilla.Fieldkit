@@ -1,0 +1,7 @@
+problem: Job hunting means searching many sites and losing track of applications.
+without_it: The same job is applied to twice or a deadline passes unnoticed.
+analogy: A secretary who gathers openings, prepares folders and keeps the diary but never posts the letter.
+it_term: job search pipeline with scoring and tracking
+protects_against: Disorganized applications and unwanted automatic submissions.
+how_it_works: It uses official job APIs, scores openings, builds application packs and tracks them. It never submits anything.
+limits: It covers UK sources, and you must send applications yourself.

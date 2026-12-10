@@ -1,0 +1,8 @@
+problem: A heavy compile can overheat a laptop and make it shut off.
+without_it: Hours of work are lost to a thermal shutdown.
+analogy: An engineer easing off the throttle when the gauge climbs.
+it_term: thermal throttling governor
+protects_against: Overheating during long heavy work.
+how_it_works: It watches the temperature and lowers the processor limit when hot, announcing it. When cool, it restores
+  the limit.
+limits: It slows work down while hot and cannot fix blocked fans or poor cooling.

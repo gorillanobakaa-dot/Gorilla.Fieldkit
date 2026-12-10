@@ -1,0 +1,8 @@
+problem: Installing a new build can open an empty profile, making saved passwords seem lost.
+without_it: A person panics or creates new accounts because logins vanished.
+analogy: Making sure the new front door still opens with the key to your safe.
+it_term: credential profile continuity check
+protects_against: Apparent loss of saved logins.
+how_it_works: It finds which profile holds saved logins and which install opens it. It fails if the install would open
+  an empty one.
+limits: It does not back up or read the passwords themselves.

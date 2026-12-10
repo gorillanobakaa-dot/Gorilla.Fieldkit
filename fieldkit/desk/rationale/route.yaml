@@ -1,0 +1,8 @@
+problem: Every job run on the strongest model costs far more than needed.
+without_it: Fixing a typo is billed like designing a new system.
+analogy: A dispatcher who sends a bicycle for a letter and a truck for furniture.
+it_term: risk-based model routing with an owner-set ceiling
+protects_against: Overspending and jobs running on models the owner never agreed to.
+how_it_works: Once a day the owner accepts how many jobs may run and the highest model allowed. Each new job is scored
+  for risk and given the cheapest model that is enough, never above that limit.
+limits: The risk score is a rule of thumb and can misjudge an unusual job.

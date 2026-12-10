@@ -1,0 +1,8 @@
+problem: Letting software push to the public repository without any control is dangerous.
+without_it: An agent publishes a branch that was never meant to leave the computer.
+analogy: A guard who lets a messenger through only with a valid, signed pass.
+it_term: pre-push authorization gate
+protects_against: Unauthorized publishing by automated sessions.
+how_it_works: A repository's hook calls this before each push. Without the owner's own flag, the push goes only when the
+  signed permission covers it.
+limits: It protects repositories where the hook is installed.

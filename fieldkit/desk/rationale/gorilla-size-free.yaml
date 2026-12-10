@@ -1,0 +1,7 @@
+problem: A build started without enough disk space fails near the end.
+without_it: Hours of compiling are lost when the drive fills up.
+analogy: Checking the fuel gauge of every vehicle before the journey.
+it_term: disk capacity preflight check
+protects_against: Running out of space during long jobs.
+how_it_works: It shows free space on every drive and what kind of drive each is. It changes nothing.
+limits: Space can be used up by other programs after the check.

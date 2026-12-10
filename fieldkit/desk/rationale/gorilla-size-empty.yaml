@@ -1,0 +1,7 @@
+problem: Failed builds leave behind empty folders and files with nothing in them.
+without_it: An empty output file is mistaken for a successful result.
+analogy: Clearing a desk of blank forms so nobody thinks they were filled in.
+it_term: empty directory and zero-byte file detection
+protects_against: Clutter and empty results passing as success.
+how_it_works: It searches a folder for empty directories and files of no size. It only lists them.
+limits: Some programs create empty files on purpose, so check before removing any.

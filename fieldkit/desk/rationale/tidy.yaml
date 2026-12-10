@@ -1,0 +1,7 @@
+problem: Work left on local branches and old folders may never reach users.
+without_it: A finished fix sits unshipped for weeks while the bug persists.
+analogy: Matching what is in the workshop against what actually reached the shop shelves.
+it_term: release reconciliation and drift cleanup
+protects_against: Forgotten, unmerged or unreleased work.
+how_it_works: It proves which work is in the published release. It then reconciles stale branches and leftovers.
+limits: Uncertain items are left in place for a person to judge.

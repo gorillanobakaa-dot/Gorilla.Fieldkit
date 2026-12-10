@@ -1,0 +1,7 @@
+problem: Without a reference, it is hard to see that a new version talks more than the last.
+without_it: Extra connections creep in release by release.
+analogy: Keeping last year's phone bill to compare with this one.
+it_term: leak gate baseline snapshot
+protects_against: Gradual growth of network activity.
+how_it_works: The owner saves the results of a passing release as the reference. Later runs compare against it.
+limits: A baseline that already contains a leak hides it.

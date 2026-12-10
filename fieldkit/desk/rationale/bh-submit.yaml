@@ -1,0 +1,7 @@
+problem: A model's change cannot be trusted just because the model says it works.
+without_it: A broken edit stays in the files and corrupts every later step.
+analogy: A turnstile that lets work through only if it passes inspection, and hands it back otherwise.
+it_term: verify-then-checkpoint gate
+protects_against: Broken or unverified changes accumulating.
+how_it_works: It checks the change for the current step. A pass is saved as a checkpoint and a failure is reverted.
+limits: The check can only catch what it was written to test.

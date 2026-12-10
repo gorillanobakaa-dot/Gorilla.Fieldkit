@@ -1,0 +1,7 @@
+problem: The same function copied into several files gets fixed in one place and not the others.
+without_it: A bug thought solved reappears through its forgotten twin.
+analogy: Finding two copies of the same form with different corrections written on them.
+it_term: duplicate function name detection
+protects_against: Copy-and-paste drift and unused twins.
+how_it_works: It reads Python files and lists function names defined in more than one place. It changes nothing.
+limits: Same name does not prove same code, so each case needs a look.

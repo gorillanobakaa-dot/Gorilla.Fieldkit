@@ -1,0 +1,7 @@
+problem: Not every open pull request is safe or ready to join a batch.
+without_it: A draft or failing change is swept in and breaks the whole batch.
+analogy: Choosing which passengers have valid tickets before boarding.
+it_term: batch candidate selection
+protects_against: Unready changes entering a combined merge.
+how_it_works: It lists the open pull requests that qualify to be merged together. Others are left out with the reason.
+limits: It judges readiness from GitHub's status, which can lag.

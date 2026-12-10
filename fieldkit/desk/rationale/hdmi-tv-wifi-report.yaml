@@ -1,0 +1,8 @@
+problem: A television can refuse to join Wi-Fi for reasons its menu never explains.
+without_it: Hours are spent retyping a password that was never the problem.
+analogy: Checking that the key even fits the lock's shape before forcing it.
+it_term: Wi-Fi compatibility assessment
+protects_against: Hidden, too new or unsupported network settings.
+how_it_works: It looks at the network for features a TV often cannot use, such as hidden name or newer security and bands.
+  It reports them.
+limits: It cannot change the router settings for you.

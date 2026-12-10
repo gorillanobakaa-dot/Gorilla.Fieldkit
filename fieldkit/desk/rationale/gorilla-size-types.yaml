@@ -1,0 +1,7 @@
+problem: It is unclear which kind of file is filling the disk.
+without_it: The wrong files are removed while one huge log type keeps growing.
+analogy: Sorting a load of waste by material to see what weighs most.
+it_term: storage breakdown by file extension
+protects_against: Guessing at what takes the space.
+how_it_works: It totals size and count for each file ending. It only reads.
+limits: The file ending is a label and may not reflect the real content.

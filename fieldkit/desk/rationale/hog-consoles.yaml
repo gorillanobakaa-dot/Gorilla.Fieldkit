@@ -1,0 +1,8 @@
+problem: On Windows, hidden console windows pile up and keep using memory after their work ends.
+without_it: A long unattended run leaves hundreds of empty console processes behind and the laptop slows down.
+analogy: A caretaker who finds the rooms with lights left on and nobody inside.
+it_term: orphaned console host detection and cleanup
+protects_against: Memory leaks and stray windows from child programs.
+how_it_works: It lists each console host with the program that owns it and flags those owned by Fieldkit. When asked,
+  it stops only the empty ones, one by one by their process number.
+limits: Console hosts exist only on Windows, and ones in use are left alone.

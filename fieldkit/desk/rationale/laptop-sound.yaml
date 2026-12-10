@@ -1,0 +1,8 @@
+problem: A Windows laptop sounds far too quiet and the fix is buried in drivers.
+without_it: The wrong driver is downloaded from an unsafe website.
+analogy: A technician who checks the wiring, turns the right knob and notes how to turn it back.
+it_term: audio output diagnosis with reversible fix
+protects_against: Risky driver hunting and irreversible changes.
+how_it_works: It diagnoses without changing anything, then offers a safe fix that can be undone. It names the driver for
+  the exact sound chip.
+limits: It cannot make small speakers physically louder than they are.

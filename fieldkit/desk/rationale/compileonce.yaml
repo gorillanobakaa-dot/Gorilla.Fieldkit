@@ -1,0 +1,8 @@
+problem: Python translating its files at the moment of first use delays every fresh start.
+without_it: The first command after an update is slow, many times over across jobs.
+analogy: Cooking the meals in advance so nobody waits at lunchtime.
+it_term: ahead-of-time bytecode compilation
+protects_against: Delays caused by translating files at runtime.
+how_it_works: It prepares all Python files of the toolkit in advance on Windows and Linux. The prepared files are checked
+  against their sources.
+limits: It speeds up loading only, not the work itself.

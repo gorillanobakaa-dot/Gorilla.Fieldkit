@@ -1,0 +1,7 @@
+problem: It is not obvious whether feature updates are currently being held.
+without_it: A surprise upgrade arrives because the delay was never set or had expired.
+analogy: Reading the date on the postponement notice.
+it_term: read-only update policy check
+protects_against: The risk of unexpected feature upgrades.
+how_it_works: It reports the current update delay settings. It changes nothing.
+limits: Microsoft may override delays for versions that are no longer supported.

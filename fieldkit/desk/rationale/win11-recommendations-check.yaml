@@ -1,0 +1,7 @@
+problem: It is hard to tell whether Start menu suggestions are really switched off.
+without_it: An update turns promotions back on and the user thinks the tweak failed.
+analogy: Checking whether the no advertising sticker is still on the mailbox.
+it_term: read-only suggestion setting check
+protects_against: Settings that quietly revert after updates.
+how_it_works: It reports the current suggestion settings for your account. It changes nothing.
+limits: It reads only the settings the tweak knows about.

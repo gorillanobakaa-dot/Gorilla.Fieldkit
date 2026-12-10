@@ -1,0 +1,7 @@
+problem: A person away from the screen misses a low battery warning or the end of a run.
+without_it: The laptop dies unplugged during a build while the owner is in the next room.
+analogy: A town crier who shouts the news that cannot wait.
+it_term: audible status notification
+protects_against: Urgent events that nobody notices in time.
+how_it_works: It speaks one sentence, or speaks up while a run is going. It announces battery warnings and completion.
+limits: It is useless if sound is off or nobody is in earshot.

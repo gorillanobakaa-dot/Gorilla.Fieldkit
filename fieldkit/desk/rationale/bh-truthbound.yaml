@@ -1,0 +1,8 @@
+problem: A port can accumulate changes that nobody asked for.
+without_it: An unexplained edit hides among thousands of lines and ships.
+analogy: Every expense in the accounts must match a receipt.
+it_term: change provenance verification
+protects_against: Changes that were never explained or authorized.
+how_it_works: It checks each change against the owner's reference version or a recorded step. Anything with neither is
+  flagged.
+limits: It shows a change is unexplained, not whether it is harmful.

@@ -1,0 +1,7 @@
+problem: Portfolio drafts written as plain text still need a proper document layout.
+without_it: Hours are spent formatting instead of improving the content.
+analogy: Mounting loose photographs into a neat album.
+it_term: Markdown to formatted document conversion
+protects_against: Handing in a portfolio that looks messy.
+how_it_works: It turns the draft into a finished Word document. The layout follows the student's profile.
+limits: It formats only what is in the draft.

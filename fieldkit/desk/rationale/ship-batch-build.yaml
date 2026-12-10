@@ -1,0 +1,7 @@
+problem: Merging many pull requests one by one runs the long tests again for each.
+without_it: A day passes while twelve small changes wait in line.
+analogy: Loading many parcels onto one truck instead of sending twelve vans.
+it_term: batch branch construction
+protects_against: Queue delays and wasted test time.
+how_it_works: It joins the collected pull requests into one branch. That branch is then tested as a whole.
+limits: Conflicting changes must be left out and handled separately.

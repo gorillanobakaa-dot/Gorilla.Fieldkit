@@ -1,0 +1,8 @@
+problem: Release descriptions can claim protections that are not really there.
+without_it: Users rely on a promised privacy feature that was dropped.
+analogy: Checking each promise on the box against the contents.
+it_term: claim verification audit
+protects_against: Accidentally advertising features that are absent.
+how_it_works: It takes what the public patch set claims and checks the source and installed build. It writes an audit
+  report.
+limits: Claims with no way to test them cannot be confirmed.

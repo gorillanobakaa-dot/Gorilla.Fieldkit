@@ -1,0 +1,8 @@
+problem: A local model program has over a hundred settings, and one wrong value can ruin the result.
+without_it: A mistyped setting is silently ignored and the model behaves strangely for weeks.
+analogy: A tested checklist for setting up a cockpit, with a check that names any switch in the wrong place.
+it_term: LM Studio preset generation and validation
+protects_against: Invalid or misspelled model settings.
+how_it_works: It offers measured starting profiles and a blank one listing every setting. It checks a profile and names
+  each wrong one, and can build one for this computer.
+limits: It applies to LM Studio only, and measured profiles from another machine may not be ideal for yours.

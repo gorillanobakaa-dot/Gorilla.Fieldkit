@@ -1,0 +1,7 @@
+problem: Several heavy jobs started at once can exhaust or overheat the computer.
+without_it: Two test suites and a build collide and all of them fail.
+analogy: A bouncer who lets only so many into the room and keeps the rest in line.
+it_term: machine-wide concurrency gate with queueing
+protects_against: Resource exhaustion from simultaneous heavy work.
+how_it_works: It allows a set number of heavy jobs at once on this computer. Others wait their turn without asking anyone.
+limits: It controls only jobs that go through the gate.

@@ -1,0 +1,8 @@
+problem: Some steps must be done by a person, and finding the right window and typing the command is hard.
+without_it: A long command is mistyped, or the person gives up looking for the terminal.
+analogy: Putting the filled-in form on the desk with the pen on the signature line.
+it_term: prepared interactive terminal launch
+protects_against: Typing mistakes and confusion about where to run a command.
+how_it_works: It opens a visible window with the command already prepared. It either waits for the person to press Enter
+  or runs it at once.
+limits: It cannot make the person read the command, and it needs a computer with a screen.

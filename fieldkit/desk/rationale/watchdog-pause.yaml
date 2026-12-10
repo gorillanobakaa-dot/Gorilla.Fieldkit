@@ -1,0 +1,7 @@
+problem: Testing something offline on purpose would set off the alarm again and again.
+without_it: The person gets annoyed, removes the watchdog and forgets to put it back.
+analogy: Telling the alarm company about planned work so nobody is called out.
+it_term: temporary alarm suppression
+protects_against: False alarms during deliberate offline tests.
+how_it_works: It silences the alarm for the number of minutes you give. It then comes back on by itself.
+limits: While paused, a real outage is not announced.
