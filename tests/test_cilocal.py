@@ -57,6 +57,16 @@ def test_github_api_rate_limit_red_is_infra():
     assert C.classify(done("failure"), ["FAILED tests/test_x.py::test_y", "API rate limit exceeded"])[0] == "test"
 
 
+def test_windows_dll_init_failure_is_infra():
+    """PR 1002, run 48531889286: `git init` on the L15 runner died with 0xC0000142 before anything was tested."""
+    log = ["Traceback (most recent call last):",
+           "subprocess.CalledProcessError: Command 'git init' returned non-zero exit status 3221225794."]
+    v, why = C.classify(done("failure"), log)
+    assert v == "infra" and why.startswith("ci-windows-dll-init")
+    assert C.classify(done("failure"), ["FAILED tests/test_x.py::test_y", "exit status 3221225794"])[0] == "test"
+    assert C.classify(done("failure"), ["returned non-zero exit status 32212257940"])[0] == "test"
+
+
 def test_a_failed_test_is_never_infra_even_with_a_dns_line():
     assert C.classify(done("failure"), TESTRED)[0] == "test"
 
