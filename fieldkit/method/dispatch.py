@@ -256,16 +256,20 @@ def bisect_probe(state):
 
 
 def bisect_step(state, probe_green):
-    """-> the new state. {"culprit": N} when one suspect is left."""
+    """-> the new state. {"culprit": N} only when a red probe proved it (the known good PRs plus N alone, red); a
+    last suspect left by green probes gets its own probe first. {"clean": True} when every suspect came back green:
+    the red did not reproduce (a flaky test or runner) and nobody is blamed (a real run, 2026-12-10)."""
     s = state["suspects"]
     half = s[: max(1, len(s) // 2)]
     st = dict(state, rounds=state.get("rounds", 0) + 1)
     if probe_green:
         st["good"], st["suspects"] = state["good"] + half, s[len(half):]
+        if not st["suspects"]:
+            st["clean"] = True
     else:
         st["suspects"] = half
-    if len(st["suspects"]) == 1:
-        st["culprit"] = st["suspects"][0]
+        if len(half) == 1:
+            st["culprit"] = half[0]
     return st
 
 
@@ -477,9 +481,10 @@ def _tick(repo, gh, pol, now, st, rep, builder, predictor, conflicts, culprit_fi
                 if b.get("bisect") and not b.get("stepped"):     # a green probe: its half is good, and it merges
                     b["stepped"] = True
                     nxt = bisect_step(b["bisect"], True)
-                    if nxt.get("culprit"):
-                        _hold_culprit(gh, st, b, nxt["culprit"], f"CI bisect, {nxt['rounds']} run(s)", rep, notify,
-                                      dry_run, now)
+                    if nxt.get("clean"):
+                        rep["notes"].append(f"bisect of #{nxt.get('of')}: every suspect green, the red did not "
+                                            f"reproduce; nobody is held")
+                        journal(gh.slug, "bisect-clean", of=nxt.get("of"), rounds=nxt["rounds"])
                         st.pop("bisect", None)
                     else:
                         st["bisect"] = nxt
@@ -525,7 +530,9 @@ def _tick(repo, gh, pol, now, st, rep, builder, predictor, conflicts, culprit_fi
     if others:
         rep["notes"].append(f"another dispatcher's batch is open ({others[0]}): this one only watches")
     elif len(st["stack"]) < int(pol.get("stack_depth", 3)) and not (st["stack"] and st["stack"][-1]["ci"] == "red"):
-        _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, conflicts, dry_run)
+        gone = set(st.get("landed", []))                   # merged in step 3 of this tick: open_prs is older
+        _build(repo, gh, pol, now, st, rep, [p for p in open_prs if p["number"] not in gone], label, builder,
+               predictor, conflicts, dry_run)
     return rep
 
 
@@ -660,6 +667,12 @@ def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, con
         group, why = rows, "the bisect's PRs are all closed"
         if not rows:
             st.pop("bisect", None)
+        else:                                              # a probe uses runners too (rule 8): predicted, then fitted
+            rows = _predict_rows(repo, gh, st, rows, predictor)
+            used = {o: sum(b.get("slots", {}).get(o, 0) for b in st["stack"] if b["ci"] == "pending") for o in dur.OSES}
+            need = {o: max(r["pred"]["slots"][o] for r in rows) for o in dur.OSES}
+            if not fits(need, used, pol):
+                group, why = [], f"runner slots: the bisect probe needs {need} (in use {used})"
     else:
         rows = candidates(q, open_prs, st, label)
         if not rows:
