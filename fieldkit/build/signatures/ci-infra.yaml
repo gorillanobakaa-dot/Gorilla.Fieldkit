@@ -39,3 +39,11 @@ signatures:
   source: "PR 1002 e2e-ship-batch-collect-linux, run 48510016884 job 149030457348, 2026-12-10 09:13 (gh api runs?head_sha=... refused)"
   cause: GitHub refused the job's API calls for a while (rate limit, shared by every PR running at once); the change was not tested.
   fix: Re-run the failed jobs after the limit resets; never a strike.
+
+- id: ci-windows-dll-init
+  pattern: "returned non-zero exit status (?:3221225794|-1073741502)\\b|exit code (?:3221225794|-1073741502)\\b|0xC0000142|STATUS_DLL_INIT_FAILED"
+  check: null
+  whole_log: true
+  source: "PR 1002 e2e-tidy-windows on the self-hosted L15 runner, run 48531889286 job 149105052023, 2026-12-10 11:2x (git init exit 3221225794)"
+  cause: Windows could not start a program on the runner (0xC0000142, DLL initialization failed, usually a desktop heap full of processes); the change was not tested.
+  fix: Re-run the failed jobs; never a strike. Repeated on the L15 runner means too many processes at once there.
