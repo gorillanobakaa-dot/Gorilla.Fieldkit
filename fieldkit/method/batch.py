@@ -113,6 +113,10 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
     the CI of every open PR and GitHub answered "slow down" (secondary rate limit) to the e2e jobs."""
     pol = pol or policy()
     limit = max_n or pol.get("max") or 50
+    # 2026-12-10: e2e-ship-batch-collect read the CI of every open PR (2 calls each) on two runners and drained the
+    # CI token. A full batch reads no more CI, and the reads stop at a budget: the rest wait for the next batch.
+    budget = max(2 * limit, 4)
+    reads = 0
     take, left = [], []
     for pr in sorted(gh.batch_prs(), key=lambda p: (p.get("createdAt") or "", p["number"])):
         n, br = pr["number"], pr["headRefName"]
@@ -127,15 +131,18 @@ def collect(gh, pol=None, max_n=None, parked=strikes.parked_for, only=None):
             why = "auto-merge is not on (its session did not declare it final)"
         elif parked(br):
             why = "parked: its own CI failures beat every model allowed now"
+        elif len(take) >= limit:
+            why = f"over --max {limit}: the next batch (its CI not read)"
+        elif reads >= budget:
+            why = f"CI read budget ({budget}) spent: the next batch (its CI not read)"
         else:
+            reads += 1
             state, detail = gh.required_ok(pr["headRefOid"], pol.get("need_checks") or train.NEED_OS)
             if state != "green":
                 why = (f"its own CI is {state} ({detail}): send it back to its own fix first, never batched"
                        if state == "red" else f"its own CI is {state} ({detail}): wait for it, never batched")
         if why:
             left.append({"pr": n, "branch": br, "why": why})
-        elif len(take) >= limit:
-            left.append({"pr": n, "branch": br, "why": f"over --max {limit}: the next batch"})
         else:
             take.append({"pr": n, "branch": br, "head": pr["headRefOid"]})
     return {"take": take, "left": left}
