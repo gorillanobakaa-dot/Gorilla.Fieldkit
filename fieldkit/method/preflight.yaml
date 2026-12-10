@@ -93,3 +93,8 @@ gates:
   source: "tests.yml shard 1 'OS parity inventory and generated documentation' (6 red runs)"
 
 # privacy is not repeated here: the pre-push hook runs `fieldkit privacy push-check` on exactly what is pushed.
+
+# The main-red gate stops the line only for a red a branch would inherit. These jobs run only on a push to main and
+# test nothing (durations merges shard timings; 2026-12-10 its gh call hit the hourly limit and main went "red").
+main_red:
+  advisory_jobs: [durations]

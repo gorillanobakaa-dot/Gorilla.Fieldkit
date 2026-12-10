@@ -27,6 +27,9 @@
 - file: fieldkit/method/ciwatch.py
   swap: ['    if m.get("state") != "red":', '    if m.get("state") == "green":']
   why: an unknown main never blocks a push
+- file: fieldkit/method/ciwatch.py
+  swap: ['    if jobs and jobs <= (advisory or advisory_jobs)():', '    if jobs:']
+  why: a red in a real job (a shard) still stops the line; only main-only jobs are advisory
 - file: tests/conftest.py
   swap: ['    monkeypatch.setattr(_gp, "getpass", _no_console_prompt("getpass.getpass"))', '    pass']
   why: a test that reaches getpass fails at once instead of hanging the shard (ci-prompt-hang)

@@ -73,7 +73,17 @@ def main_state(runs):
         state = "green"
     else:
         state = "pending"
-    return {"sha": sha, "state": state, "failed": failed}
+    ids = sorted({r.get("databaseId") for r in mine if (r.get("conclusion") or "").upper() in RED and r.get("databaseId")})
+    return {"sha": sha, "state": state, "failed": failed, "run_ids": ids}
+
+
+def advisory_jobs(path=None):
+    """Jobs whose red never reaches a branch (preflight.yaml main_red.advisory_jobs), e.g. `durations`: it runs only
+    on a push to main and records timings; its 403 from the hourly GitHub limit made main 'red' on 2026-12-10."""
+    from ..core import settings
+    from .shippreflight import SPEC
+    data = settings.read_file(path or SPEC) or {}
+    return set((data.get("main_red") or {}).get("advisory_jobs") or [])
 
 
 def fetch(slug, run=fkproc.run):
@@ -89,10 +99,17 @@ def fetch(slug, run=fkproc.run):
         prs = gh("pr", "list", "-R", slug, "--state", "open", "--limit", "100", "--json",
                  "number,headRefName,headRefOid,mergeStateStatus,autoMergeRequest,isDraft,statusCheckRollup")
         runs = gh("run", "list", "-R", slug, "--branch", "main", "--limit", "20", "--json",
-                  "headSha,status,conclusion,workflowName,event")
+                  "headSha,status,conclusion,workflowName,event,databaseId")
     except (RuntimeError, ValueError, OSError) as e:
         return {"error": str(e)[:200]}
     board = {"slug": slug, "prs": {}, "main": main_state(runs)}
+    if board["main"]["state"] == "red":                  # only when red: one more call per red run, the failed job names
+        try:
+            board["main"]["failed_jobs"] = sorted({j for rid in board["main"]["run_ids"][:3] for j in gh(
+                "api", f"repos/{slug}/actions/runs/{rid}/jobs?per_page=100", "--jq",
+                '[.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled") | .name]') or []})
+        except (RuntimeError, ValueError, OSError):
+            pass                                         # unknown jobs: the red stands as red
     for p in prs or []:
         board["prs"][str(p["number"])] = {"head": p.get("headRefOid"), "branch": p.get("headRefName"),
                                           "merge": p.get("mergeStateStatus"), "auto": bool(p.get("autoMergeRequest")),
@@ -192,7 +209,7 @@ def _tell_zero(sha, failed, root):
         return False
 
 
-def main_red_gate(root, board_fn=None, branch_fn=None, tell=None):
+def main_red_gate(root, board_fn=None, branch_fn=None, tell=None, advisory=None):
     """Preflight gate: -> None (push may go) or the refusal text."""
     branch = (branch_fn or _branch)(root)
     if branch.startswith(FIX_PREFIXES):
@@ -203,6 +220,9 @@ def main_red_gate(root, board_fn=None, branch_fn=None, tell=None):
         return None
     m = (b or {}).get("main") or {}
     if m.get("state") != "red":
+        return None
+    jobs = set(m.get("failed_jobs") or [])
+    if jobs and jobs <= (advisory or advisory_jobs)():  # only a main-only job failed (durations): no branch inherits it
         return None
     (tell or _tell_zero)(m.get("sha", ""), m.get("failed") or [], root)
     return (f"main is RED at {m.get('sha', '')[:12]} ({', '.join(m.get('failed') or []) or 'CI'}): every branch would "

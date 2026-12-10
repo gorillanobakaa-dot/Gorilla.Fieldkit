@@ -47,6 +47,8 @@ PRs per class (F = Fieldkit, O = Opencode, W = Web):
 | Up to 16 PRs BEHIND main for 50+ min; each merge made the rest BEHIND | many | none | batch by default (`ship batch run`); the board shows BEHIND |
 | GitHub rate limit hit by many `ci-wait` callers polling alone | 2 (12-09, 12-10) | `ci-github-api` | one shared CI board per computer |
 | Shard hung: `input()` waited on the Windows runner's console, blamed on "runner flakiness" for hours | many | `ci-shard-timeout`, `ci-prompt-hang` | conftest: stdin empty (PR 1010); getpass and msvcrt fail the test at once; faulthandler stack at 300 s. A CI hang with no log is a blocked-on-input suspect before it is "the runner" |
+| Main "red" only because `durations` (push-to-main only, records timings) hit the hourly GitHub limit (240d200d) | 1 | `ci-main-red` | the main-red gate reads the failed job names; jobs in preflight.yaml `main_red.advisory_jobs` never stop the line |
+| A new subcommand (`ship watch`) was a close spelling of one missing from the command tree (`ship batch`) | 1 | `ci-generated-stale` | every pre-dispatched ship subcommand is in ACTIONS and in cmdtree.json |
 | The fix of a red main sat inside 2 bigger PRs for 1 h+ (PR 986 red, fixed alone in PR 1013) | 1 | `ci-main-red` | ship a red-main fix alone on a `fix/main-*` branch; the main-red gate lets only that branch push |
 | A command handed to the owner untested (`models allow` with no MODEL) | 2 | none | `fieldkit cmd check` (cmdtree) on every owner command |
 | `rules.yaml` unquoted colon, lint finding | 1 | none | `rules-lint` (new) |

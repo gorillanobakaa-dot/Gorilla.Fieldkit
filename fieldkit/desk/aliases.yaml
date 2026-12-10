@@ -24,6 +24,7 @@ aliases:
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
+  batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}

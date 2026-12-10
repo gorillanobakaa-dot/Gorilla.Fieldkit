@@ -865,6 +865,7 @@ aliases:
   sessions-sweep: {does: run sweep in sessions, run: sessions sweep}
   ship: {does: the git side of shipping, run: ship}
   ship-audit: {does: audit ship for problems, run: ship audit}
+  ship-batch: {does: 'run batch in ship: the PRs a batch may take', run: ship batch}
   ship-ci-local: {does: 'run ci local in ship: GitHub''s runner down', run: ship ci-local}
   ship-ci-record: {does: 'run ci record in ship: remember that GitHub''s CI is green for SHA', run: ship ci-record}
   ship-commit: {does: 'run commit in ship: commit what is staged', run: ship commit}

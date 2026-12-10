@@ -26,7 +26,7 @@ def test_main_state_reads_the_newest_commit_only():
     runs = [{"headSha": "new", "status": "completed", "conclusion": "failure", "workflowName": "tests", "event": "push"},
             {"headSha": "new", "status": "completed", "conclusion": "success", "workflowName": "e2e", "event": "push"},
             {"headSha": "old", "status": "completed", "conclusion": "success", "workflowName": "tests", "event": "push"}]
-    assert cw.main_state(runs) == {"sha": "new", "state": "red", "failed": ["tests"]}
+    assert cw.main_state(runs) == {"sha": "new", "state": "red", "failed": ["tests"], "run_ids": []}
     assert cw.main_state(runs[2:])["state"] == "green"
     assert cw.main_state([])["state"] == "unknown"
 
@@ -90,6 +90,26 @@ def test_a_red_main_refuses_every_branch_but_the_fix_of_main_and_tells_zero_once
     assert cw.main_red_gate(".", board_fn=green, branch_fn=lambda r: "g/x", tell=told.append) is None
     unknown = lambda: {}
     assert cw.main_red_gate(".", board_fn=unknown, branch_fn=lambda r: "g/x", tell=told.append) is None
+
+
+def test_a_red_only_in_a_main_only_job_never_stops_the_line():
+    """2026-12-10: `durations` (push to main only, records timings) hit the hourly GitHub limit; main went 'red' and
+    the gate refused every branch, though no branch could inherit it."""
+    told = []
+    red = lambda jobs: (lambda: {"main": {"state": "red", "sha": "abc", "failed": ["tests"], "failed_jobs": jobs}})
+    adv = lambda: {"durations"}
+    assert cw.main_red_gate(".", board_fn=red(["durations"]), branch_fn=lambda r: "g/x", tell=told.append,
+                            advisory=adv) is None and not told
+    assert cw.main_red_gate(".", board_fn=red(["durations", "shard (ubuntu-latest, 3)"]), branch_fn=lambda r: "g/x",
+                            tell=lambda *a: told.append(a), advisory=adv)
+    assert cw.main_red_gate(".", board_fn=red([]), branch_fn=lambda r: "g/x", tell=lambda *a: None, advisory=adv)
+    assert "durations" in cw.advisory_jobs()             # the data names it
+
+
+def test_main_state_keeps_the_red_run_ids_for_the_job_names():
+    runs = [{"headSha": "s", "status": "completed", "conclusion": "failure", "workflowName": "tests", "event": "push",
+             "databaseId": 9}]
+    assert cw.main_state(runs)["run_ids"] == [9]
 
 
 def test_zero_is_told_once_per_red_commit(monkeypatch):

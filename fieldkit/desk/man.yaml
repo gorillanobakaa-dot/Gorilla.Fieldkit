@@ -321,6 +321,18 @@ pages:
       next: fix main first on a branch named fix/main-*
     see:
     - fk ci
+  batch:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - batch
+      - --show
+      out: 'batch = join the green PRs that wait into one branch, one CI, one merge (full command: fieldkit ship batch run)'
+    errors:
+    - when: fewer than 2 PRs are ready
+      next: wait for their CI to turn green; the keeper starts the batch then
+    see:
+    - fk ci-board
   lessons:
     examples:
     - args:
