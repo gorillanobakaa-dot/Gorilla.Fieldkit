@@ -85,3 +85,36 @@ signatures:
   source: "23 red runs, 18 PRs (docs/LESSONS.md class 3)"
   cause: The fieldkit-find end-to-end check failed on one or more systems.
   fix: "read the e2e log tail (python .github/e2e/fieldkit_find.py); an end-to-end run, not a static gate"
+
+# I-57 step 3 (owner-approved 2026-12-10): mined by `fieldkit analytics` from the failed CI jobs; each has a gate.
+- id: ci-unmapped-file
+  pattern: "Every tracked file has covering tests|testcost unmapped: [1-9]\\d* of \\d+ file\\(s\\) covered by no test"
+  whole_log: true
+  gate: unmapped
+  source: "analytics cluster 'Every tracked file has covering tests' (13 jobs, 13 runs, 2026-11-26..12-10)"
+  cause: A changed file is covered by no test, so CI would have to run the whole suite for it.
+  fix: "add a test that covers the file the finding names; fieldkit ship preflight runs the same check"
+
+- id: ci-crossos-row
+  pattern: "add these to fieldkit/core/crossos\\.yaml|test_every_single_system_command_has_a_row"
+  whole_log: true
+  gate: crossos
+  source: "analytics cluster tests/test_crossos.py::test_every_single_system_command_has_a_row (4 jobs, 4 runs)"
+  cause: A new command for one system has no row in fieldkit/core/crossos.yaml.
+  fix: "add the row the finding names (dispatch, offload or none, with why)"
+
+- id: ci-emerge-inventory
+  pattern: "test_the_inventory_and_the_recipes_name_each_other|test_every_inventory_project_has_a_recipe"
+  whole_log: true
+  gate: emerge-inventory
+  source: "analytics cluster tests/test_emerge.py inventory/recipes (11 jobs, 6 runs)"
+  cause: A recipe was added or renamed without its line in fieldkit/emerge/inventory.yaml.
+  fix: "name the recipe under its project in fieldkit/emerge/inventory.yaml"
+
+- id: ci-parity-stale
+  pattern: "test_doc_is_generated_from_the_inventory|fieldkit parity os --write|OS parity inventory and generated documentation"
+  whole_log: true
+  gate: parity-os
+  source: "analytics clusters tests/test_osparity.py (14 jobs, 8 runs) and the shard-1 parity step (6 jobs, 3 runs)"
+  cause: The OS parity inventory or its generated document was not rewritten after a card change.
+  fix: "python -m fieldkit parity os --write, commit, push"
