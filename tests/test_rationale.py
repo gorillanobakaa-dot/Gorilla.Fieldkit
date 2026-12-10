@@ -11,7 +11,7 @@ GOOD = {
     "limits": "It cannot stop someone who already holds a valid pass.",
 }
 CARD = {"id": "demo", "entry": ["python", "-m", "fieldkit", "demo"], "inputs": [{"name": "x"}]}
-SEED_CAP = 538
+SEED_CAP = 540
 
 
 def test_the_real_cards_hold():

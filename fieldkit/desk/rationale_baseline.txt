@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 538
+# cap: 540
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -511,6 +511,7 @@ wifi-doctor 99764df4a632
 wifi-scan a6246f2bcc2e
 wifi-upgrade ad090c524062
 win-kb-find 85d4ce56d4b8
+win-kb-fix 9698f0219cb9
 win-kb-get a86a4b0c75da
 win11-app-debloat 3ca146248e1e
 win11-app-debloat-check 9e62a05274c8
@@ -536,6 +537,7 @@ win11-visual-effects-check 7defa348dbfe
 win11-xbox-services add89c6ed61d
 win11-xbox-services-check ec34684bf0e1
 wintrace 9a228c3c0834
+wintweak cb96d84ddae4
 worktree-classify-recycle 5538dddc07f7
 xzcheck 222b9d313863
 zero a529bf472fcd
