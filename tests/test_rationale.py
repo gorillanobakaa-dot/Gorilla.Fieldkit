@@ -56,7 +56,10 @@ def test_each_field_rule_can_fail():
     assert rc.field_problems(GOOD) == []
     assert any("limits is missing" in p for p in rc.field_problems({**GOOD, "limits": ""}))
     assert any("too short" in p for p in rc.field_problems({**GOOD, "problem": "bad"}))
-    assert any("names an assistant" in p for p in rc.field_problems({**GOOD, "analogy": "Like Claude at a gate ok"}))
+    assert any("names a model" in p for p in rc.field_problems({**GOOD, "analogy": "Like Sonnet at a gate ok"}))
+    assert any("one coding agent only" in p for p in rc.field_problems({**GOOD, "analogy": "Like Claude at a gate ok"}))
+    every = "It works the same for Claude Code, Codex, Gemini CLI, Antigravity and Gorilla OpenCode."
+    assert rc.field_problems({**GOOD, "limits": every}) == []
     assert any("home path" in p for p in rc.field_problems({**GOOD, "limits": "It reads the ~/notes files here"}))
     four = "One thing. Two things. Three things. Four things."
     assert any("4 sentences" in p for p in rc.field_problems({**GOOD, "how_it_works": four}))

@@ -22,7 +22,7 @@ Rules, fail closed:
      a backlog card whose function CHANGED (its entry or its inputs) must get its rationale before it merges;
      each backlog line pins the card's function fingerprint, so a changed card is seen without git;
   3. a backlog line for a card that now has a rationale, or no longer exists, is a problem (delete the line);
-  4. plain language: no assistant names or home paths, how_it_works at most 3 sentences, each field long enough.
+  4. plain language: no model names or home paths, never one coding agent alone (name them all, or none), how_it_works at most 3 sentences, each field long enough.
 
     python -m fieldkit.desk.rationalecheck [--json]     problems and the backlog left
     python -m fieldkit.desk.rationalecheck --prune      delete backlog lines the rule above says must go
@@ -47,7 +47,10 @@ LABELS = {"problem": "The problem", "without_it": "Without it", "analogy": "Pict
 MIN_WORDS = {"it_term": 1}
 DEFAULT_MIN_WORDS = 5
 MAX_SENTENCES = 3
-ASSISTANTS = re.compile(r"\b(Claude|Gemini|ChatGPT|Opus|Sonnet|Fable|Luna)\b")
+#: model names say who wrote it, never what the tool does
+MODELS = re.compile(r"\b(Opus|Sonnet|Haiku|Fable|Luna)\b")
+#: owner 2026-12-10: a rationale is never centred on one coding agent; name every agent it works with, or none
+AGENTS = re.compile(r"\b(Claude|Codex|Gemini|Antigravity|agy|OpenCode|ChatGPT|Kiro)\b", re.I)
 HOME = re.compile(r"(%USERPROFILE%|~[/\\][A-Za-z]|[A-Za-z]:\\Users\\|/home/[a-z])", re.I)
 SENT = re.compile(r"[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$")
 
@@ -86,8 +89,11 @@ def field_problems(r):
         need = MIN_WORDS.get(k, DEFAULT_MIN_WORDS)
         if len(v.split()) < need:
             out.append(f"{k} is too short to explain anything ({len(v.split())} word(s), {need} at least)")
-        if ASSISTANTS.search(v):
-            out.append(f"{k} names an assistant ({ASSISTANTS.search(v).group(0)}); say what the tool does instead")
+        if MODELS.search(v):
+            out.append(f"{k} names a model ({MODELS.search(v).group(0)}); say what the tool does instead")
+        agents = {a.lower() for a in AGENTS.findall(v)}
+        if len(agents) == 1:
+            out.append(f"{k} names one coding agent only ({agents.pop()}); name every agent it works with, or none")
         if HOME.search(v):
             out.append(f"{k} holds a home path")
     hw = " ".join(str(r.get("how_it_works") or "").split())
@@ -173,6 +179,8 @@ def prune(path=None, all_cards=None, rat_dir=None):
             removed += 1
             continue
         out.append(line)
+    left = sum(1 for line in out if line.split("#")[0].split())
+    out = [f"# cap: {left}" if re.match(r"#\s*cap:", line) else line for line in out]   # the ratchet follows
     p.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     return removed
 

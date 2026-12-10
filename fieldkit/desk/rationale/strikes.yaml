@@ -1,0 +1,8 @@
+problem: A helper that keeps retrying a failing change wastes hours of CI time and money without getting closer.
+without_it: The same red build is pushed ten times overnight with small guesses, and the morning starts with a mess.
+analogy: Two failed attempts at the same obstacle and the patrol stops, reports and waits for a new plan.
+it_term: retry limit (circuit breaker on CI failures)
+protects_against: Endless retry loops, wasted CI minutes and guesswork changes.
+how_it_works: It counts a branch's own failed CI runs. After the second failure the branch is parked, and pushing
+  it again is refused until someone deals with the cause.
+limits: It does not fix the failure; it only stops the loop and points to it.

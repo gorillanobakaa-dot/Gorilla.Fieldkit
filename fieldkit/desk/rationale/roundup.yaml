@@ -1,0 +1,8 @@
+problem: Asking every open session for a status interrupts them all and costs money in each one.
+without_it: A status check wakes ten sessions, each spends tokens answering, and some lose their place in the work.
+analogy: Reading every unit's log book in the office instead of radioing each unit to ask how it is going.
+it_term: passive status collection (read session records from disk)
+protects_against: Interrupting working sessions and paying for status answers.
+how_it_works: It reads each session's saved records and transcripts from disk. It builds one report from them without
+  sending any session a message.
+limits: It reports what the sessions have written down; work a session has not recorded yet does not show.
