@@ -5061,6 +5061,16 @@
    "zero"
   ]
  },
+ "zero anchor": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "zero-anchor"
+  ]
+ },
  "zero hooks": {
   "platforms": [
    "linux",

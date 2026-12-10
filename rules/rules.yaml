@@ -138,10 +138,12 @@ core:
   subject: finishing started work
   audience: all
   enforced_by:
+  - fieldkit/tokens/rotate.py (COMPACT for the seat holder) and fieldkit/zero/anchor.py (re-injected by hook)
   - fieldkit zero rollcall
   owner: 2026-11-08 (owner's own words, confirmed)
   text: |-
     ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
+    Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).
 - id: ZERO FAILOVER
   subject: a dead Zero
   audience: all

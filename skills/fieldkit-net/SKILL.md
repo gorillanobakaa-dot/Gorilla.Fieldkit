@@ -100,3 +100,19 @@ Exit codes: 0 OK, 1 WARN, 2 ALARM, 3 no net, 4 REFUSED. Never edit NET.yaml or t
 --verify` finds a changed line.
 
 Zero never sits idle: `fieldkit keeper status` shows the timer and its last actions; the Stop hook warns when Zero ends a turn with jobs in flight and no keeper timer.
+
+## Zero is permanent: compact, never rotate
+
+The seat holder is never told to rotate or hand over; `fieldkit rotate check` says COMPACT. What it must keep is the
+anchor (`state/zero/ANCHOR.md`), put back around every compaction:
+
+```
+fieldkit zero anchor show
+fieldkit zero anchor add plan|order|decision|succession "TEXT"
+fieldkit zero anchor job SESSION --brief "TEXT" --branch B --pr N --state open
+fieldkit zero anchor check --sitrep REPORT.md      # exit 3: an open job the report leaves out
+```
+
+Record every job as it is delegated and close it with `--state done`. Once per computer:
+`python -m fieldkit.autopilot.room doctor --apply` wires the PreCompact and SessionStart hooks.
+

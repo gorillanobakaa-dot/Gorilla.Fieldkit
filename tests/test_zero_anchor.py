@@ -1,0 +1,158 @@
+"""Zero permanence: only the seat holder is exempt from rotation (it compacts), and its anchor comes back."""
+import io
+import json
+import socket
+
+import pytest
+
+from fieldkit.tokens import rotate, rotate_stop
+from fieldkit.zero import anchor, hooks
+
+HOST = socket.gethostname()
+ZERO = "1a57e34b-0000-4000-8000-000000000001"
+OTHER = "5e56daf3-0000-4000-8000-000000000002"
+
+
+@pytest.fixture(autouse=True)
+def place(tmp_path, monkeypatch):
+    for name in ("FIELDKIT_ZERO_DIR", "FIELDKIT_COORDINATION_DIR", "FIELDKIT_ROTATE_DIR"):
+        monkeypatch.setenv(name, str(tmp_path / name))
+    empty = tmp_path / "pz.json"
+    empty.write_text('{"transcripts": []}', encoding="utf-8")
+    monkeypatch.setenv("FIELDKIT_PERMANENT_ZERO", str(empty))
+    for name in ("FIELDKIT_ROTATE", "FIELDKIT_JOB_DIR"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(anchor, "inbox_titles", lambda: [])
+    monkeypatch.setattr(anchor, "net_facts", lambda: {"seat": f"claude:{ZERO[:8]}@{HOST}", "epoch": 54})
+    seat(tmp_path, f"claude:{ZERO[:8]}@{HOST}")
+    return tmp_path
+
+
+def seat(tmp_path, station):
+    """NET.yaml as a handover by name or a cable mirror writes it: a station, no `session`."""
+    folder = tmp_path / "FIELDKIT_COORDINATION_DIR"
+    folder.mkdir(exist_ok=True)
+    (folder / "NET.yaml").write_text(
+        f"epoch: 54\nnet: open\nzero:\n  machine: {HOST}\n  name: command post\n  station: {station}\nupdated: x\n",
+        encoding="utf-8")
+
+
+def facts(sid, context=180_000, usd=90.0):
+    return {"session": sid, "source": "claude-code", "entrypoint": "claude-desktop", "context_last": context,
+            "usd": usd, "model": None, "compactions": 0}
+
+
+def test_only_the_seat_holder_compacts_everyone_else_rotates():
+    zero, other = rotate.judged(facts(ZERO), compact=False), rotate.judged(facts(OTHER), compact=False)
+    assert zero["level"] == "COMPACT" and rotate.EXIT[zero["level"]] == 1
+    assert not any("ROTATE" in w or "WARN" in w for w in zero["why"])
+    assert other["level"] == "ROTATE" and rotate.EXIT[other["level"]] == 2
+
+
+def test_the_seat_holder_under_the_lines_is_ok():
+    assert rotate.judged(facts(ZERO, 10_000, 1.0))["level"] == "OK"
+
+
+def test_the_exemption_follows_the_seat(place):
+    seat(place, f"claude:{OTHER[:8]}@{HOST}")
+    assert rotate_stop.permanent_zero(OTHER) and not rotate_stop.permanent_zero(ZERO)
+
+
+def test_the_same_id_on_another_computer_does_not_hold_the_seat(place):
+    seat(place, f"claude:{ZERO[:8]}@another-computer")
+    assert not rotate_stop.permanent_zero(ZERO)
+
+
+def test_a_short_or_missing_station_exempts_nobody(place):
+    seat(place, f"claude:1a@{HOST}")
+    assert not rotate_stop.permanent_zero("1a")
+    (place / "FIELDKIT_COORDINATION_DIR" / "NET.yaml").write_text("net: open\n", encoding="utf-8")
+    assert not rotate_stop.permanent_zero(ZERO)
+
+
+def test_a_compact_mark_is_readable_and_never_stops_a_tool(place):
+    mark = place / "m.json"
+    rotate_stop.write_mark(mark, {"level": "COMPACT", "t": 0})
+    assert rotate_stop.read_mark(mark)["level"] == "COMPACT"
+
+
+def test_the_anchor_holds_every_part_and_the_same_facts_give_the_same_bytes():
+    for argv in (["add", "plan", "docs/MASTER.md"], ["add", "order", "never rotate Zero"],
+                 ["add", "decision", "which model"], ["add", "succession", "VAIO command post"],
+                 ["job", "test-2", "--brief", "failover", "--branch", "g/zero-failover", "--pr", "981"]):
+        assert anchor.main(argv) == 0
+    first = anchor.write()
+    for part in ("docs/MASTER.md", "never rotate Zero", "which model", "VAIO command post",
+                 "- test-2 | failover | g/zero-failover | 981 | open", f"claude:{ZERO[:8]}@{HOST}"):
+        assert part in first
+    assert anchor.write() == first and (anchor.folder() / "ANCHOR.md").read_text(encoding="utf-8") == first
+
+
+def test_a_damaged_ledger_is_never_replaced_by_an_empty_anchor():
+    anchor.main(["add", "order", "keep me"])
+    (anchor.folder() / "ledger.json").write_text("{", encoding="utf-8")
+    with pytest.raises(ValueError):
+        anchor.write()
+    assert "keep me" in (anchor.folder() / "ANCHOR.md").read_text(encoding="utf-8")
+
+
+def test_check_finds_the_job_the_sitrep_leaves_out(place):
+    anchor.main(["job", "test-2", "--pr", "981"])
+    anchor.main(["job", "test-3", "--branch", "g/inbox"])
+    anchor.main(["job", "old", "--state", "merged"])
+    note = place / "sitrep.md"
+    note.write_text("PR #981 is waiting. Nothing else.", encoding="utf-8")
+    assert anchor.check(note.read_text(encoding="utf-8")) == {"open": 2, "missing": ["test-3"], "net": ""}
+    assert anchor.main(["check", "--sitrep", str(note)]) == 3
+    note.write_text("PR #981 waits; g/inbox is in CI.", encoding="utf-8")
+    assert anchor.main(["check", "--sitrep", str(note)]) == 0
+
+
+def test_a_longer_number_does_not_name_a_job():
+    assert anchor.missing_from("see PR #9810 and g/inbox-2", {"a": {"pr": "981", "branch": "g/inbox"}}) == ["a"]
+
+
+def test_the_net_s_open_orders_are_jobs(monkeypatch):
+    monkeypatch.setattr(anchor, "net_facts", lambda: {"orders": [("claude:aaaa1111@h", "build it", "UP")]})
+    assert anchor.check("") == {"open": 1, "missing": ["claude:aaaa1111@h"], "net": ""}
+
+
+def hook(event, sid):
+    return anchor.hook(io.StringIO(json.dumps({"hook_event_name": event, "session_id": sid})))
+
+
+def test_precompact_and_session_start_give_the_anchor_to_zero_only(capsys):
+    anchor.main(["add", "order", "hold the line"])
+    capsys.readouterr()
+    assert hook("PreCompact", ZERO) == 0
+    assert "hold the line" in capsys.readouterr().out
+    assert hook("SessionStart", ZERO) == 0
+    out = json.loads(capsys.readouterr().out)["hookSpecificOutput"]
+    assert out["hookEventName"] == "SessionStart" and "hold the line" in out["additionalContext"]
+    for event in ("PreCompact", "SessionStart"):
+        assert hook(event, OTHER) == 0 and capsys.readouterr().out == ""
+
+
+def test_a_long_anchor_is_shortened_and_names_its_file():
+    for n in range(80):
+        anchor.main(["job", f"job-{n:02d}", "--brief", "x" * 400])
+    text = anchor.injection()
+    assert len(text) <= anchor.LIMIT and "ANCHOR.md" in text and "job-79" in text
+
+
+def test_the_room_hook_puts_it_back_after_a_compaction_only(monkeypatch):
+    count = [0]
+    monkeypatch.setattr(anchor, "_compactions", lambda tp: count[0])
+    call = {"transcript_path": "t"}
+    assert "Zero anchor" in anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=1000)
+    assert anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=2000) == ""
+    count[0] = 1
+    assert "Zero anchor" in anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=3000)
+
+
+def test_other_agents_get_it_when_they_hold_the_seat():
+    got = hooks.receive("codex", "SessionStart", {"session_id": ZERO}, receive_line=lambda c, e: "")
+    assert "Zero anchor" in got["hookSpecificOutput"]["additionalContext"]
+    assert hooks.receive("codex", "SessionStart", {"session_id": OTHER}, receive_line=lambda c, e: "") == {}
+    assert anchor.inject_for(ZERO, "codex", "UserPromptSubmit") == ""            # unchanged and just given
+    assert anchor.inject_for(ZERO, "codex", "UserPromptSubmit", now=10 ** 12)    # long ago: given again
