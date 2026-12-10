@@ -66,8 +66,23 @@ GOAL:
   - demand: 0 owner actions per job / 0 AI tokens when nothing fails
     why: 'buildable: fieldkit friction jobs and the token ledger measure it but nothing fails a run that exceeds 0; no test
       mutates them'
+THE OWNER:
+  proofs:
+  - demand: 'G11.33: a command shown to the owner reaches the owner through the inbox and Zero, never chat alone'
+    test: tests/test_sitrep.py::test_a_report_never_hands_the_owner_a_command_without_an_open_inbox_item
+    mutate:
+    - fieldkit/sitrep/__init__.py
+    - '    if cited & set(items):'
+    - '    if True:'
+
 WORK UNATTENDED:
   proofs:
+  - demand: 'G11.33: a report that hands the owner a command without an open owner item in the inbox fails sitrep check'
+    test: tests/test_sitrep.py::test_a_report_never_hands_the_owner_a_command_without_an_open_inbox_item
+    mutate:
+    - fieldkit/sitrep/__init__.py
+    - '    problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})'
+    - '    pass'
   - demand: one plain `fieldkit inbox add` is a note the router lets through (the owner-decision channel is never blocked)
     test: tests/test_autopilot_hardlines.py::test_an_inbox_note_that_names_publishing_is_a_note
     mutate:
