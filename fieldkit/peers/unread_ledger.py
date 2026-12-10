@@ -410,6 +410,13 @@ def sitrep_problems(sid):
             f"{rows[0]['id']} from {rows[0]['from']}). {ACK_HOW}"]
 
 
+def finish_reason(sid):
+    """The shared finish gate's shape (fieldkit/lifecycle/finishgate.py): None, or one sentence why this session may
+    not finish (archive, stop, sitrep check) while its station has unread notes."""
+    bad = sitrep_problems(sid)
+    return bad[0][len("FAIL "):] if bad else None
+
+
 GATED = ("archive_session", "stop_session")
 
 

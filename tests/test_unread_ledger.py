@@ -178,3 +178,11 @@ def test_note_to_zero_alias_belongs_to_whoever_is_zero():
     ul.register("net", "M-9", "zero@L15", ME, "split agreed", now=NOW)
     assert [r["owner"] for r in ul.open_rows()] == [ul.ZERO]
     assert [r["id"] for r in ul.open_rows(ZERO)] == ["M-9"] and ul.open_rows(ME) == []
+
+
+def test_finish_reason_is_one_sentence_or_none():
+    sid = "abcd1234-0000"
+    assert ul.finish_reason(sid) is None
+    ul.register("net", "M-1", ME, ZERO, "x", now=NOW)
+    r = ul.finish_reason(sid)
+    assert r.startswith("unread: 1 note(s)") and "M-1" in r
