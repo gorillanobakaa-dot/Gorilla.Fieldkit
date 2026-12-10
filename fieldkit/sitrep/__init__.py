@@ -152,7 +152,7 @@ def owner_items():
     """-> {n: item} of the open inbox items only the owner may do (inbox.OWNER_KINDS). Fails closed: an unreadable
     inbox is no items, so a report that hands over a command is refused rather than passed."""
     try:
-        from .autopilot import inbox
+        from ..autopilot import inbox
         return {int(i["n"]): i for i in inbox.items("open") if i.get("kind") in inbox.OWNER_KINDS and "n" in i}
     except Exception:  # noqa: BLE001 - fail closed
         return {}
