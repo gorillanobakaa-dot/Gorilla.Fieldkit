@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 528
+# cap: 513
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -33,7 +33,6 @@ accept 16e26e5d9e10
 admit 9b1d6a8614ec
 agent-models 1205b1d35b6f
 agent-sessions d63e9edc5496
-agents 37af61063db8
 antigravity-bridge e289d0f6db44
 antigravity-check 91840bf8eedf
 antigravity-doors 2166fc811dc3
@@ -43,7 +42,6 @@ antigravity.start-session e67b62628798
 app 70125cc65622
 appcapture 584800cf1fd0
 autoaccept 5a44c52e6a6e
-autopilot 6ae6854bb36f
 bh-about-pages 84f6a476e312
 bh-about-registry 2b813b093ef1
 bh-accept 70bacdb6e7f3
@@ -126,7 +124,6 @@ bh-report 862ceef33932
 bh-repro 0d31293a5a3b
 bh-request 77caa4d29086
 bh-rewind 1a51c1c646b8
-bh-runbook b476c2f02687
 bh-satellite 3e1ae66a1515
 bh-search-strip 16940f5dfca7
 bh-set-proof 682ce3263a21
@@ -176,8 +173,6 @@ dual-track-release-prep 1c2b4f5b2266
 dual-track-release-render ef6970892ed2
 dual-track-session-prep c65a9f1aea96
 dual-track-session-render 22e524bc6288
-economy e6cc67e6fb63
-escalate 4b2f5a593bff
 eta ddefc825c6b1
 evidence-check d4fd9063297b
 evidence-fetch ef4d32634686
@@ -213,7 +208,6 @@ fk-aliases 974c01608c50
 flaky 52e1d2a71c51
 friction 1fd08458f5bf
 github 61159d5dc802
-goal 85281127aca3
 gorilla-audit a8f6178eba12
 gorilla-opencode-release-build d6d9ebee1e84
 gorilla-size 18ba72669cac
@@ -252,7 +246,6 @@ hdmi-tv-wifi-report 4338dd042466
 heal-round 3a97c69d889c
 hog-churn 6c3a670e4b85
 hog-consoles 6ee55b12f844
-hookd 0fd4eb0eb489
 i18n a044ed1c9865
 ideas 04796305503c
 idle-report 26166b71e32a
@@ -314,11 +307,6 @@ models-tune 778bf540710d
 mutate 49ca77b0bbce
 net-antenna 2112dba1d4ed
 net-route 98308f02b81d
-net-webrtc-diag 20ae319661be
-network 752c1b8a5892
-network-connect 64574dca84d8
-network-diagnose fcc475b204f8
-network-show 90e72bfd255f
 next-step 54f8683f430e
 night-pack 3f7e6e1bc452
 observe 72a7f02beef0
@@ -388,7 +376,6 @@ procs 4a0b507582d1
 profilefix d901fc2679ce
 programs 8981c012c076
 ps-compat-check 5ba1cff72b09
-publish 500f2b045b8a
 pwsh-parent-chains 3f5e88f1f3ee
 pwsh-syntax-check 0d6b1aaa1fe3
 pycache-audit 69235229415d
@@ -408,11 +395,9 @@ release-table ab4e27522f79
 release-verify 88a1588df305
 repro-compare 45f695ef392f
 review ab6f43367272
-room b9ff89fdcb7f
 route 7a9b759cb2d1
 rules 07f2b56f920c
 rules-song 6c19367c6068
-runbook eb4583bb1685
 scratch 64d49b2c0587
 searchfox 8877ba2c44a6
 searchfox-blast-radius f2b002c40753

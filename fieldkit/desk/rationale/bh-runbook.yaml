@@ -1,0 +1,8 @@
+problem: A long build procedure run by hand gets interrupted when the computer sleeps or the window closes.
+without_it: Step seven of ten dies at night and nobody knows which steps already ran.
+analogy: A recipe card clipped inside a kitchen that stays open until the dish is done.
+it_term: runbook execution inside the build environment
+protects_against: Lost progress from sleep, closed windows and forgotten steps.
+how_it_works: It runs the steps listed in a runbook file under the build harness. It can open a visible window and keep
+  the computer awake.
+limits: It runs only what the file says, and a wrong step in the file is run as written.
