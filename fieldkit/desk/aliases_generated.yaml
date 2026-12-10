@@ -97,6 +97,7 @@ aliases:
   board-add: {does: add one board entry, run: board add}
   board-check: {does: check board and report problems, run: board check}
   board-cost: {does: run cost in board, run: board cost}
+  brevity: {does: 0-token brevity codes, run: brevity}
   build-harness: {does: Firefox & kernel build harness, run: build-harness}
   build-harness-about-pages: {does: run about pages in build harness, run: build-harness about-pages}
   build-harness-about-registry: {does: run about registry in build harness, run: build-harness about-registry}
@@ -271,6 +272,11 @@ aliases:
   cv-render: {does: 'run render in cv: profile.yaml -> CV_<variant>_<lang>_<date>.docx/.pdf', run: cv render}
   diag: {does: short human alias for `fieldkit diagnose`, run: diag}
   diagnose: {does: Fully offline Wi-Fi & network diagnostic, run: diagnose}
+  dispatch-dequeue: {does: take a PR out of the queue, run: dispatch dequeue}
+  dispatch-enqueue: {does: run enqueue in dispatch, run: dispatch enqueue}
+  dispatch-plan: {does: 'show what dispatch would do, without doing it', run: dispatch plan}
+  dispatch-status: {does: show the current state of dispatch, run: dispatch status}
+  dispatch-tick: {does: 'run tick in dispatch: the one merge dispatcher', run: dispatch tick}
   docs: {does: dual-track documentation, run: docs}
   docs-assign: {does: run assign in docs, run: docs assign}
   docs-check: {does: check docs and report problems, run: docs check}
@@ -496,6 +502,9 @@ aliases:
   leftovers-doctor: {does: 'run doctor in leftovers: the programs this tool needs', run: leftovers doctor}
   leftovers-restore: {does: 'run restore in leftovers: put a cleaned run back', run: leftovers restore}
   leftovers-scan: {does: scan for leftovers findings, run: leftovers scan}
+  lessons-check: {does: check lessons and report problems, run: lessons check}
+  lessons-cmd: {does: the lesson loop, run: lessons}
+  lessons-record: {does: count the CI signatures a red log shows, run: lessons record}
   lex: {does: 'UK legislation searched offline, with the legislation.gov.uk address to cite', run: lex}
   lifecycle: {does: see fk man lifecycle, run: lifecycle}
   liveness: {does: process liveness, run: liveness}
@@ -869,6 +878,7 @@ aliases:
   sessions-sweep: {does: run sweep in sessions, run: sessions sweep}
   ship: {does: the git side of shipping, run: ship}
   ship-audit: {does: audit ship for problems, run: ship audit}
+  ship-batch: {does: 'run batch in ship: the PRs a batch may take', run: ship batch}
   ship-ci-local: {does: 'run ci local in ship: GitHub''s runner down', run: ship ci-local}
   ship-ci-record: {does: 'run ci record in ship: remember that GitHub''s CI is green for SHA', run: ship ci-record}
   ship-commit: {does: 'run commit in ship: commit what is staged', run: ship commit}

@@ -1,0 +1,8 @@
+problem: An old Sony VAIO laptop does not always adjust its fan sensibly under Linux.
+without_it: The machine runs hot under load or stays noisy when idle.
+analogy: A thermostat that switches the heating level as the room changes.
+it_term: temperature-driven firmware fan profile control
+protects_against: Overheating or needless fan noise.
+how_it_works: It watches the temperature and steps the firmware fan profile from silent to forced. It runs in the background
+  on Linux.
+limits: It is written for one laptop family and needs administrator rights.

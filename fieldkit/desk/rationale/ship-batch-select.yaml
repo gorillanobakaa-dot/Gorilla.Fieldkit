@@ -1,0 +1,7 @@
+problem: Running every test for every batch wastes time that earlier runs already spent.
+without_it: A batch takes an hour to retest unchanged code.
+analogy: Re-inspecting only the parts that were touched since the last inspection.
+it_term: test selection for batched changes
+protects_against: The risk of redundant test execution.
+how_it_works: It works out which tests the batch really needs. Tests already proven for a single change are left out.
+limits: Hidden dependencies could make a skipped test relevant.

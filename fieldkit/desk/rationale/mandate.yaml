@@ -1,0 +1,10 @@
+problem: Asking the owner to approve every single push or release stops all unattended work.
+without_it: Night work piles up behind approval prompts, or helpers are tempted to work around the prompts altogether.
+analogy: Standing orders signed once by the commander, valid for a set period and a named area, instead of a signature
+  for every move.
+it_term: time-boxed, scoped pre-authorization (signed policy)
+protects_against: Both endless approval prompts and actions taken without any owner approval at all.
+how_it_works: The owner approves one mandate for a project, listing what it covers and for how long. Pushes and
+  releases check that mandate before they go, and anything it does not cover still goes to the owner.
+limits: It covers only what the owner wrote into it; it expires, and it cannot approve anything outside its listed
+  scope.

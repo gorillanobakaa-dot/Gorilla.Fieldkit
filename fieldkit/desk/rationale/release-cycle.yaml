@@ -1,0 +1,7 @@
+problem: A release has many stages and it is easy to believe one was done when it was not.
+without_it: A page goes out without checksums because the step was assumed.
+analogy: A relay race where each baton must be seen in the next runner's hand.
+it_term: artifact-verified release pipeline
+protects_against: Skipped or assumed release steps.
+how_it_works: It runs the stages from audit to build, checksums and publication. A stage counts only when its output exists.
+limits: It cannot judge whether the product itself is good enough.

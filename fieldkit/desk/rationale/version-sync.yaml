@@ -1,0 +1,7 @@
+problem: A project states its version number in many files that drift apart.
+without_it: The installer says one version and the program another.
+analogy: Making sure every clock in the station shows the same time.
+it_term: version string consistency check
+protects_against: Mismatched version numbers in releases.
+how_it_works: It reads every place the version is written and compares them. Disagreements are listed.
+limits: It does not choose which number is right.

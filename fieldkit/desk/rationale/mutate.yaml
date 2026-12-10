@@ -1,0 +1,7 @@
+problem: A test that passes no matter what the code does protects nothing.
+without_it: A safety rule is removed by accident and every test still passes.
+analogy: Pulling the fire alarm on purpose to see whether it rings.
+it_term: mutation testing
+protects_against: The risk of tests that cannot fail.
+how_it_works: It deliberately breaks a rule, runs the test and expects failure. The file is then restored byte for byte.
+limits: It proves only that the chosen breakage is noticed.

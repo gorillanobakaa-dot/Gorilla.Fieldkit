@@ -1,0 +1,7 @@
+problem: The built-in speech on Linux often sounds so robotic that warnings are ignored.
+without_it: A spoken alarm is mumbled and unclear, so nobody understands what is wrong.
+analogy: Replacing a crackling loudspeaker with one people can actually understand.
+it_term: neural text-to-speech setup
+protects_against: Spoken warnings that nobody can understand.
+how_it_works: It manages a better quality voice for spoken messages. Sub-commands check, install, test and tidy it.
+limits: It is for Linux; the Windows voice is left unchanged.

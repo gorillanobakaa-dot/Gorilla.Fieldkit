@@ -1,0 +1,7 @@
+problem: The owner has many old scripts and cannot remember which one does what.
+without_it: A script that already solved the problem is written a second time.
+analogy: A card index of every gadget in the shed, sorted by what it does.
+it_term: script discovery by function
+protects_against: Duplicated work and forgotten tools.
+how_it_works: It searches every script by its purpose rather than its name. It shows the matches.
+limits: Scripts with no description or unclear code may be missed.

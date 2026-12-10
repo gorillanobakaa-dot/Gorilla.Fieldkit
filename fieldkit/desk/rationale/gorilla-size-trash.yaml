@@ -1,0 +1,7 @@
+problem: Finding something that was deleted by mistake in a crowded trash bin is hard.
+without_it: A needed file is given up as lost although it was still recoverable.
+analogy: A lost property office with a label on each item saying where it was found.
+it_term: recycle bin listing and restore
+protects_against: Permanent loss of recoverable files.
+how_it_works: It lists what is in the trash with original place, size and date. It can put chosen items back.
+limits: Items already emptied from the trash cannot be brought back.

@@ -1,0 +1,7 @@
+problem: Starting an AI job on another computer usually needs someone clicking on that computer.
+without_it: Unattended work cannot spread to the other machines at night.
+analogy: Radioing orders to a remote post that carries them out without anyone knocking.
+it_term: remote headless agent session launch
+protects_against: Manual starts on remote devices.
+how_it_works: It sends the task description, code location and branch to a device. That device starts the work by itself.
+limits: The device must be set up for unattended runs and be reachable.

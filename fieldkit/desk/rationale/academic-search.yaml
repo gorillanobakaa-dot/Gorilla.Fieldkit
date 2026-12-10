@@ -1,0 +1,7 @@
+problem: Finding where a half-remembered idea was said means leafing through every book and slide.
+without_it: A quotation is used without a page number because the page cannot be found again.
+analogy: 'A study partner who instantly says: that is on slide twelve of lecture three.'
+it_term: full text and phrase search with citation locations
+protects_against: Missing page numbers and invented citations.
+how_it_works: It searches the study materials for words or an exact phrase. It reports the page or slide to cite.
+limits: It searches only materials that were read into the library.

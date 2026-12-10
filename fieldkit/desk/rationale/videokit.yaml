@@ -1,0 +1,8 @@
+problem: Phone videos come out shaky, uneven in timing and hard to edit.
+without_it: A recording is unusable although the moment cannot be filmed again.
+analogy: A film editor who steadies, trims and checks the reel by measurement.
+it_term: measured video stabilization and rendering pipeline
+protects_against: Wasted footage from shake, freezes and format traps.
+how_it_works: It checks each video, measures shake and joins, and renders a steadier edit. It also warns about variable
+  frame rate, color range and rotation.
+limits: It cannot restore detail that the camera never captured.

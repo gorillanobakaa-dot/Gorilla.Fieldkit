@@ -6,6 +6,70 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  progress:
+    folder: any
+    examples:
+    - args:
+      - progress
+      - --show
+      out: 'progress = is the plan shrinking or growing? (full command: fieldkit plan progress)'
+    errors:
+    - when: 'PROGRESS: this clone is shallow'
+      next: git fetch --unshallow
+    see:
+    - fk sitrep
+  model-policy:
+    examples:
+    - args:
+      - model-policy
+      - --show
+      out: 'model-policy = is the signed model ladder in force, and how much budget is left (full command: fieldkit
+        models policy show)'
+    errors:
+    - when: 'NOT IN FORCE: no signed model policy'
+      next: fk model-sign (the owner, once, at a terminal)
+    see:
+    - fk model-sign
+    - fk model-wishes
+  model-sign:
+    folder: any; the owner at a real terminal, with the signing-key passphrase
+    examples:
+    - args:
+      - model-sign
+      - --show
+      out: 'model-sign = sign the model ladder once (owner, your passphrase) (full command: fieldkit models policy
+        sign)'
+    errors:
+    - when: 'REFUSED: signing the model policy needs the owner at a real terminal'
+      next: run it yourself in PowerShell or a terminal, not through an agent
+    - when: 'REFUSED: no owner signing key on this computer'
+      next: fieldkit mandate keygen (once)
+    see:
+    - fk model-policy
+    - fk model-revoke
+  model-revoke:
+    examples:
+    - args:
+      - model-revoke
+      - --show
+      out: 'model-revoke = stop the signed model ladder now (full command: fieldkit models policy revoke)'
+    errors:
+    - when: no signed model policy
+      next: nothing to stop; fk model-policy shows the state
+    see:
+    - fk model-sign
+  model-wishes:
+    examples:
+    - args:
+      - model-wishes
+      - --show
+      out: 'model-wishes = stronger models workers asked for and did not get (full command: fieldkit models policy
+        wishes)'
+    errors:
+    - when: no premium wishes in the last 7 days
+      next: nothing waits; every worker ran on the model it asked for or on Sonnet
+    see:
+    - fk model-policy
   audit:
     folder: the repository you want audited
     examples:
@@ -22,6 +86,36 @@ pages:
       next: fieldkit audit doctor
     see:
     - fieldkit ciaudit
+  dispatch:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - dispatch
+      - --show
+      out: 'dispatch = the merge dispatcher: queue, batches in flight, budget; tick does one step (full command: fieldkit
+        dispatch status)'
+    errors:
+    - when: 'budget-hold (dispatcher budget: N of M REST calls used this hour)'
+      next: nothing; the next keeper pass tries again after the hour resets
+    - when: another dispatcher's batch is open
+      next: nothing; one dispatcher per repository, this one only watches
+    see:
+    - fk enqueue
+    - fk ci-board
+  enqueue:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - enqueue
+      - '1021'
+      - --show
+      out: 'enqueue = queue your PR for the merge dispatcher and keep working; only it merges (full command: fieldkit
+        enqueue 1021)'
+    errors:
+    - when: 'held: culprit of batch #N'
+      next: fix the failing tests on your branch and push; the dispatcher takes it back when the head changes
+    see:
+    - fk dispatch
   gh-lessons:
     folder: any folder; the data goes to state/analytics/ of the main Fieldkit checkout
     examples:
@@ -270,18 +364,64 @@ pages:
     - args:
       - reports-on
       - --show
-      out: 'reports-on = owner: let sessions report to Zero until midnight (full command: fieldkit roundup allow --up-chain --until today)'
+      out: 'reports-on = owner: let sessions report to Zero until midnight (full command: fieldkit roundup allow
+        --up-chain --until today)'
     errors:
     - when: 'it says REFUSED: only the owner may allow'
       next: run it yourself at a real terminal
     see:
     - fk reports-off
+  sitrep-of:
+    examples:
+    - args:
+      - sitrep-of
+      - --show
+      out: 'sitrep-of = what a session is doing, read from disk, nobody woken (SESSION or all) (full command: fieldkit brevity sitrep)'
+    errors:
+    - when: the name matches no single session
+      next: fk sitrep-of all, then use the id
+    see:
+    - fk endex
+  endex:
+    examples:
+    - args:
+      - endex
+      - --show
+      out: 'endex = end a session safely: archive, wait or one wake line (SESSION or all) (full command: fieldkit brevity endex)'
+    errors:
+    - when: it says WAKE
+      next: send the one line it prints, then fk endex SESSION again
+    see:
+    - fk sitrep-of
+  hold:
+    examples:
+    - args:
+      - hold
+      - --show
+      out: 'hold = stop every push, merge and re-run until resume (full command: fieldkit brevity hold)'
+    errors:
+    - when: a push is refused with HOLD
+      next: carry on with local work; Zero runs fk resume
+    see:
+    - fk resume
+  resume:
+    examples:
+    - args:
+      - resume
+      - --show
+      out: 'resume = lift the hold: pushes and merges run again (full command: fieldkit brevity resume)'
+    errors:
+    - when: it says no HOLD was set
+      next: nothing to lift
+    see:
+    - fk hold
   reports-off:
     examples:
     - args:
       - reports-off
       - --show
-      out: 'reports-off = owner: end the permission for sessions to report up (full command: fieldkit roundup allow --off)'
+      out: 'reports-off = owner: end the permission for sessions to report up (full command: fieldkit roundup allow
+        --off)'
     errors:
     - when: it says nothing was allowed
       next: 'nothing to end: reports were never opened'
@@ -349,6 +489,75 @@ pages:
       next: fieldkit size doctor --install
     see:
     - fk rm
+  preflight:
+    folder: the worktree of the branch you want to send
+    examples:
+    - args:
+      - preflight
+      - --show
+      out: 'preflight = run the quick CI checks here, before you push (full command: fieldkit ship preflight)'
+    errors:
+    - when: a gate fails
+      next: do what its FIX line says, commit, then fk preflight again
+    see:
+    - fk push
+  ci-board:
+    examples:
+    - args:
+      - ci-board
+      - --show
+      out: 'ci-board = main and every open PR''s checks, in one look (full command: fieldkit ship watch)'
+    errors:
+    - when: main is red
+      next: fix main first on a branch named fix/main-*
+    see:
+    - fk ci
+  batch:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - batch
+      - --show
+      out: 'batch = join the green PRs that wait into one branch, one CI, one merge (full command: fieldkit ship
+        batch run)'
+    errors:
+    - when: fewer than 2 PRs are ready
+      next: wait for their CI to turn green; the keeper starts the batch then
+    see:
+    - fk ci-board
+  lessons:
+    examples:
+    - args:
+      - lessons
+      - --show
+      out: 'lessons = how often a CI mistake came back after it was fixed (full command: fieldkit lessons rate)'
+    errors:
+    - when: a lesson was not kept
+      next: fieldkit lessons check
+    see:
+    - fk review
+  lesson:
+    examples:
+    - args:
+      - lesson
+      - --show
+      out: 'lesson = write down what failed and what fixed it, from any folder (full command: fieldkit lessons add)'
+    errors:
+    - when: the shared lessons folder cannot be written
+      next: set FIELDKIT_LESSON_NOTES_DIR to a folder you can write, then fk lesson again
+    see:
+    - fk lesson-notes
+  lesson-notes:
+    examples:
+    - args:
+      - lesson-notes
+      - --show
+      out: 'lesson-notes = every lesson any session wrote down, in one list (full command: fieldkit lessons collect)'
+    errors:
+    - when: an agent keeps its notes somewhere it does not look
+      next: add the folder to notes_globs in fieldkit/method/lessons.yaml (or lessons.notes_globs in fieldkit.local.json)
+    see:
+    - fk lesson
   ci:
     examples:
     - args:

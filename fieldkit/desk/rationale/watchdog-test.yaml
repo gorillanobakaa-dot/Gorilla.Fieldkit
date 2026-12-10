@@ -1,0 +1,7 @@
+problem: Nobody knows what the alarm sounds like, or whether it can be heard, until it is too late.
+without_it: The speakers are muted and the first real warning goes unheard.
+analogy: A fire drill that proves the siren works and people recognize it.
+it_term: alarm self-test
+protects_against: A silent or unrecognized warning.
+how_it_works: It plays the offline alarm once on purpose. Nothing else changes.
+limits: It proves the sound works now, not that the monitor itself is running.

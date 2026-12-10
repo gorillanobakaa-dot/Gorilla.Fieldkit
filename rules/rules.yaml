@@ -38,11 +38,13 @@ core:
   enforced_by:
   - fieldkit friction (exit 0 = nothing waits on the owner)
   - fieldkit inbox add
-  owner: "2026-10-28 (\"Yes, both\")"
+  - 'fieldkit sitrep check (G11.33, a report that hands the owner a command needs an open inbox item, cited as inbox [N])'
+  owner: "2026-10-28 (\"Yes, both\"); owner steps only via the inbox and Zero, 2026-12-10 (G11.33)"
   text: |-
     WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
-    yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only decision:
-    `fieldkit inbox add TITLE WHY [COMMAND]`, then continue the rest.
+    yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only step:
+    `fieldkit inbox add TITLE WHY COMMAND --kind hardline` and tell Zero in the same turn, then continue the rest;
+    never leave it in chat alone (Zero brings it to the owner at review).
 - id: HARD LINES
   subject: hard lines (push, delete, checks, secrets, telemetry)
   audience: all
@@ -142,12 +144,14 @@ core:
   - fieldkit/lifecycle/models.py (the model-spend guard)
   - fieldkit/lifecycle/session_choice.py (pre-tool hook asks owner for coding agent, provider and model)
   - fieldkit/autopilot/toolrouter.py (Sonnet workers; the owner exception is fieldkit/lifecycle/modelexception.py)
+  - fieldkit/lifecycle/modelpolicy.py (I-56 signed standing policy, per-job ladder, budget, degrade to Sonnet)
   - fieldkit task start (refuses expensive workers)
-  owner: 2026-10-30; P39 multi-agent choice 2026-11-25; owner exception 2026-12-10
+  owner: 2026-10-30; P39 multi-agent choice 2026-11-25; owner exception 2026-12-10; I-56 ladder 2026-12-10
   owner_decision: the owner chooses which coding agent, provider and model to start (`fieldkit models menu`, owner 2026-11-25)
   text: |-
     MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); spend guard gates premium/Opus/Fable.
-    Workers on Sonnet, helpers on Haiku; Opus 5.5/Fable workers only by `fieldkit models allow` (owner, terminal, one day).
+    Workers on Sonnet, helpers on Haiku. A job climbs to Opus 5.5/Fable only by the owner's signed ladder (`fieldkit
+    models policy`: 2 red strikes or a security tag, in budget) or `fieldkit models allow`; a refusal degrades to Sonnet.
 - id: ZERO COMMANDS
   subject: finishing started work
   audience: all
@@ -251,10 +255,12 @@ core:
   audience: all
   enforced_by:
   - fieldkit/autopilot/ownercmd.py (Stop hook over PowerShell blocks; each command named there is parsed against fieldkit/core/cmdtree.json and cmdargs.yaml)
+  - fieldkit/sitrep/__init__.py (G11.33, owner_step_problems, a command handed to the owner cites an open inbox item)
   owner: 2026-10-20; ADHD style 2026-11-02; command tree check 2026-12-10 (G10.5)
   text: |-
     THE OWNER. Result and evidence first; repository artefacts use US English; commands for the owner use one
-    copyable block with full paths; a command shown to the owner is checked against the command tree first.
+    copyable block with full paths; a command shown to the owner is checked against the command tree first and
+    reaches the owner through the inbox and Zero, never chat alone.
 - id: DEVICES
   subject: devices
   kind: fact

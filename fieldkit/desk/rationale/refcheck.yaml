@@ -1,0 +1,7 @@
+problem: A list or program can point to files that do not exist.
+without_it: A package is shipped with a manifest naming a file left behind.
+analogy: Checking every entry in a table of contents has a matching page.
+it_term: broken file reference detection
+protects_against: Missing files in builds and releases.
+how_it_works: It reads a list, links or imports and checks each named file exists. It reports the missing ones.
+limits: Existing files are not checked for correct content.

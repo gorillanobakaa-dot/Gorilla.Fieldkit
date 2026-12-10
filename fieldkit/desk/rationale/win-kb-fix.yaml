@@ -1,0 +1,8 @@
+problem: Fixes found online for Windows problems often lack a way back and may be outdated.
+without_it: A pasted registry edit breaks printing and nobody knows the old value.
+analogy: A pharmacist dispensing a listed remedy with the dose shown and an antidote ready.
+it_term: documented remediation with preview, undo and verify
+protects_against: Unsafe and irreversible repair attempts.
+how_it_works: It applies a fix described in official documentation after showing a preview. It can verify the result and
+  undo it.
+limits: Only a small set of known fixes is included.

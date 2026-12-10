@@ -1,0 +1,7 @@
+problem: Temperatures and fan speeds on Linux are scattered across obscure system files.
+without_it: A machine overheats while the user has no way to see it coming.
+analogy: A car dashboard gathering every gauge in one place.
+it_term: hardware sensor terminal dashboard
+protects_against: Unnoticed overheating or failing hardware.
+how_it_works: It shows every readable hardware sensor on one terminal screen. It is for Linux.
+limits: It shows only what the hardware and drivers expose.

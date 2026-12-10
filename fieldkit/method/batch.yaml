@@ -18,6 +18,7 @@ batch:
       driver: merge-driver
     - path: docs/PLATFORMS.md
       regenerate: ["{python}", "-m", "fieldkit", "parity", "os", "--write"]
+      ok_exit: [0, 3]                  # 3 = the doc lists open gaps (findings); the file is still written
   # Run once after the last merge, whatever conflicted: a generated file the members left out of step is fixed here.
   after_merge: [fieldkit/desk/platform_index.json, docs/PLATFORMS.md]
   # Red batch: the culprit is found from the failing test names, never by a model.

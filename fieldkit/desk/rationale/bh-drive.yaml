@@ -1,0 +1,7 @@
+problem: Porting hundreds of steps by hand with a paid model is slow and costly.
+without_it: A long conversation grows confused and repeats mistakes from earlier steps.
+analogy: A foreman who sends a fresh worker for each task with only that task's instructions.
+it_term: local model task driver with fresh context per job
+protects_against: Context overload and porting costs.
+how_it_works: It runs one fresh local model session for each step of a task. It continues until the task is done or blocked.
+limits: It uses Gorilla OpenCode with a local model, which may fail on hard steps.

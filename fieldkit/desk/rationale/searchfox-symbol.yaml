@@ -1,0 +1,7 @@
+problem: It is hard to find where a function or variable comes from in a huge codebase.
+without_it: A change is made to the wrong one of two similar names.
+analogy: Looking up a word to see its origin and where it appears.
+it_term: symbol definition and reference lookup
+protects_against: Editing the wrong code or missing its callers.
+how_it_works: It shows where a symbol is defined and used. The data comes from the public index.
+limits: Your query goes to Mozilla's server and generated names may be missed.

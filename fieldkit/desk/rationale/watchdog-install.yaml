@@ -1,0 +1,7 @@
+problem: A monitor that must be started by hand is usually not running when it is needed.
+without_it: After a restart the laptop is unprotected and nobody remembers to switch the watchdog on.
+analogy: Wiring a smoke alarm to the mains instead of remembering to put in batteries.
+it_term: login service registration for the watchdog
+protects_against: Forgetting to start the connection monitor.
+how_it_works: It adds the watchdog to the programs started at login. It changes nothing unless you ask it to apply.
+limits: This command is for Linux; Windows uses its own scheduled task instead.

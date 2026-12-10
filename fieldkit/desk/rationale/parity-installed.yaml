@@ -1,0 +1,7 @@
+problem: Two computers may run different versions of the same program without anyone noticing.
+without_it: A bug fixed on one machine still happens on the other.
+analogy: Checking both team members have the latest edition of the manual.
+it_term: installed version parity check
+protects_against: Chasing bugs that were already fixed.
+how_it_works: It compares the installed version here and on the other computer. Both are compared with the newest release.
+limits: It covers the Gorilla OpenCode program only.

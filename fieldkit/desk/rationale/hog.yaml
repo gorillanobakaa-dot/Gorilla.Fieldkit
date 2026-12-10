@@ -1,0 +1,9 @@
+problem: Background programs and idle local models slowly eat memory until the laptop slows down or freezes.
+without_it: A long build dies halfway because an idle model and forgotten console windows used up the memory.
+analogy: A duty officer who walks the building at intervals and switches off lights and engines nobody is using.
+it_term: resource watchdog (memory and process monitor)
+protects_against: Memory exhaustion, runaway processes and leaked console windows.
+how_it_works: It measures memory, commit charge and running processes against set limits. It reports what is over
+  the limit and can unload idle local models.
+limits: It stops only what the harness itself started or was told about; it does not manage programs the owner runs
+  by hand.

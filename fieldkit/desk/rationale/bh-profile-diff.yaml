@@ -1,0 +1,8 @@
+problem: A problem may come from the build or from the user's own settings, and it is hard to tell.
+without_it: The program gets patched for a fault caused by one old setting.
+analogy: Trying the same recipe in a clean kitchen and in your own to see whose fault it is.
+it_term: fresh versus existing profile differential test
+protects_against: Blaming the build for profile problems.
+how_it_works: It runs the same test on a new profile and on a copy of the real one. A difference is reported with a special
+  exit code.
+limits: It shows that the profile matters, not which setting is to blame.

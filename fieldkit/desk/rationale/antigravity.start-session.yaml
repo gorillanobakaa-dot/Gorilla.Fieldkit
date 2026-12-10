@@ -1,0 +1,8 @@
+problem: A new agent session normally has to be opened and filled in by hand.
+without_it: A full conversation grows too long and the work stops until someone starts a fresh one and explains again.
+analogy: Opening a new window at the bank with the customer's file already on the desk.
+it_term: visible session launch with context handover
+protects_against: Overlong sessions and lost context on restart.
+how_it_works: It opens a visible editor session, either a fresh one or a successor carrying a written handover. The model
+  and effort can be chosen.
+limits: It works for the Antigravity editor and its command-line agent only.

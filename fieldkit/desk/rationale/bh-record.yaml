@@ -1,0 +1,7 @@
+problem: A person's quick edit in the working copy is invisible to the task system.
+without_it: The fix is overwritten later because nothing knew it existed.
+analogy: Writing a field repair into the maintenance log the moment it is done.
+it_term: manual edit capture and verification
+protects_against: Untracked and unverified hand edits.
+how_it_works: It records the edit as a step, marked as privacy or porting work. It then checks and exports it at once.
+limits: It records what you tell it, so the stated kind must be right.

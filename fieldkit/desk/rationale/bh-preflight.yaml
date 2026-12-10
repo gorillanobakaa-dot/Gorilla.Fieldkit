@@ -1,0 +1,7 @@
+problem: Jobs fail for dull reasons such as a stale lock file or a stopped model server.
+without_it: Hours pass before anyone sees the job never really started.
+analogy: A pilot's walk round the aircraft with pass or fail on each item.
+it_term: pre-job environment check
+protects_against: Early failures that could have been avoided.
+how_it_works: It checks stale locks, disk space, fan control and the model server. Each gets a pass or fail line.
+limits: Conditions can change after the check.

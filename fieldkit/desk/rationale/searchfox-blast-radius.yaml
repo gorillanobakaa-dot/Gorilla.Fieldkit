@@ -1,0 +1,7 @@
+problem: Renaming or changing something in a huge codebase can affect files nobody expected.
+without_it: A name is changed in one place and the build breaks in ten others.
+analogy: Tracing which rooms lose power before switching off a circuit.
+it_term: change impact map
+protects_against: Underestimating how far a change reaches.
+how_it_works: It lists every file mentioning a name and how many times. The list comes from the public index.
+limits: A mention is not always a real dependency, and the name is sent to Mozilla's server.

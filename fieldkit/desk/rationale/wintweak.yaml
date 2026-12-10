@@ -1,0 +1,8 @@
+problem: Old tweak scripts change Windows without preview, record or way back.
+without_it: A tweak copied from a forum breaks something and cannot be reversed.
+analogy: A single control panel where every switch shows its position before and after and flips back.
+it_term: declarative system tweak engine with undo and verify
+protects_against: Irreversible and unverifiable system changes.
+how_it_works: It previews, applies, undoes and checks every tweak through one command. The values are kept as data, not
+  hidden in scripts.
+limits: Some changes need administrator rights or a restart to take effect.

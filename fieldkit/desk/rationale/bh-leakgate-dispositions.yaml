@@ -1,0 +1,8 @@
+problem: Dozens of proposed rulings on network addresses would take hours to confirm one by one.
+without_it: The queue is ignored and the release stalls.
+analogy: Signing off a reviewed batch of cases while holding back the sensitive ones.
+it_term: batch approval of reviewed dispositions
+protects_against: Slow or abandoned review of findings.
+how_it_works: The owner approves the newest proposed rulings in one action for those that may be approved. Others need
+  individual attention.
+limits: It relies on the reviewers having judged correctly.

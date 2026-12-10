@@ -1,0 +1,7 @@
+problem: Cleaning up repositories without a preview risks destroying something.
+without_it: A branch with unique work is deleted in a sweep.
+analogy: Walking through with a list before moving any furniture.
+it_term: dry-run reconciliation plan
+protects_against: The risk of surprising changes during cleanup.
+how_it_works: It shows the proven actions that would be taken. Nothing is changed.
+limits: The situation may differ by the time the plan is carried out.

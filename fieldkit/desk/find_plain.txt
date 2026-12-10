@@ -472,6 +472,7 @@ tool:repro-compare|Compares two builds byte by byte.|Compară două construiri o
 tool:review|Shows everything waiting for the owner, in one go.|Arată tot ce așteaptă proprietarul, dintr-o dată.
 tool:room|Shows what other AI sessions did on shared things.|Arată ce au făcut alte sesiuni AI în comun.
 tool:rotate|Says when an AI session should be replaced.|Spune când o sesiune AI trebuie înlocuită.
+tool:brevity|Asks about and ends AI sessions without waking them.|Întreabă și închide sesiuni AI fără să le trezească.
 tool:roundup|Gathers all open AI sessions into one list.|Adună toate sesiunile AI deschise într-o listă.
 tool:route|Chooses how many helpers and which models.|Alege câte ajutoare și ce modele.
 tool:rules|Manages the rules every AI follows.|Administrează regulile urmate de fiecare AI.
@@ -1444,6 +1445,7 @@ command:pipeline reset|Forgets how far a build plan got.|Uită până unde ajuns
 command:pipeline run|Runs a build plan step by step.|Rulează un plan de construire pas cu pas.
 command:pipeline status|Shows how far a build plan got.|Arată până unde a ajuns un plan de construire.
 command:plan next|Shows what comes next in the project plan.|Arată ce urmează în planul proiectului.
+command:plan progress|Says whether the project plan is shrinking or growing.|Arată dacă planul proiectului scade sau crește.
 command:pool|Plans which AI sessions to keep, reuse or archive.|Plănuiește ce sesiuni AI se păstrează, refolosesc sau arhivează.
 command:procs check|Looks for stuck or abandoned programs Fieldkit started.|Caută programe blocate sau abandonate pornite de Fieldkit.
 command:procs reap|Stops the abandoned programs that Fieldkit started.|Oprește programele abandonate pornite de Fieldkit.
@@ -1468,6 +1470,10 @@ command:release-page check|Checks the page of a new version.|Verifică pagina un
 command:release-page compose|Writes the page of a new version, plain words first.|Scrie pagina unei versiuni noi, întâi pe înțeles.
 command:repair|Small tools that find and fix common file mistakes.|Unelte mici care găsesc și repară greșeli obișnuite în fișiere.
 command:repro|Checks whether two builds are identical.|Verifică dacă două construiri sunt identice.
+command:brevity endex|Ends a finished AI session safely, without waking it.|Închide în siguranță o sesiune AI terminată, fără s-o trezească.
+command:brevity hold|Stops every send to GitHub until resumed.|Oprește orice trimitere la GitHub până la reluare.
+command:brevity resume|Lifts the stop on sending to GitHub.|Ridică oprirea trimiterilor la GitHub.
+command:brevity sitrep|Shows what each AI session is doing, free of charge.|Arată ce face fiecare sesiune AI, fără niciun cost.
 command:roundup allow|Lets AI sessions report to the coordinator for today only, owner only.|Lasă sesiunile AI să raporteze coordonatorului doar azi, numai proprietarul.
 command:roundup handover|Writes a short note for each open AI session.|Scrie o notă scurtă pentru fiecare sesiune AI deschisă.
 command:roundup retire|Lists the AI sessions that can be archived.|Arată sesiunile AI care pot fi arhivate.
@@ -1526,6 +1532,13 @@ command:recyclebin restore|Restore only the chosen Recycle Bin items.|Restaureaz
 command:recyclebin gui|Open the Recycle Bin viewer window.|Deschide fereastra de vizualizare a Coșului.
 command:recyclebin install-explorer|Add View with Fieldkit to the Recycle Bin right-click menu.|Adaugă View with Fieldkit în meniul clic dreapta al Coșului.
 command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle Bin right-click menu.|Scoate View with Fieldkit din meniul clic dreapta al Coșului.
+command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
+command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
+tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
+tool:ship-watch|Shows main and every open change with its checks, from one look at GitHub.|Arată main și fiecare modificare deschisă cu verificările ei, dintr-o singură privire pe GitHub.
+tool:lessons-check|Says which mistake came back twice without a check to stop it.|Spune ce greșeală a revenit de două ori fără o verificare care s-o oprească.
+command:lessons|Learns from failed checks: counts known mistakes and says which need a stop.|Învață din verificările picate: numără greșelile cunoscute și spune care au nevoie de o oprire.
+command:ship batch|Joins the PRs waiting with green checks into one branch and one merge.|Unește cererile care așteaptă, cu verificări verzi, într-o singură ramură și o singură îmbinare.
 tool:analytics|Learns from every failed check on GitHub, in all your projects.|Învață din fiecare verificare picată pe GitHub, în toate proiectele tale.
 command:analytics run|Reads new failed checks from GitHub and sorts them into groups.|Citește verificările picate noi de pe GitHub și le grupează.
 command:analytics collect|Reads new failed checks from GitHub, slowly, so the limit is never hit.|Citește verificările picate noi de pe GitHub, încet, ca limita să nu fie atinsă.
@@ -1534,3 +1547,10 @@ command:analytics handoff|Writes a task for each new kind of failure, for a chea
 command:analytics status|Shows how far the reading got in each project.|Arată până unde a ajuns citirea în fiecare proiect.
 command:analytics machine|Shows the cores and memory the sorting will use.|Arată nucleele și memoria pe care le folosește gruparea.
 tool:rationale-check|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.
+tool:dispatch|The one merger: joins waiting changes into batches and merges them, one at a time.|Singurul care îmbină: adună modificările care așteaptă în loturi și le îmbină, pe rând.
+command:dispatch tick|Does one step of merging: checks, merges a green batch, builds the next.|Face un pas de îmbinare: verifică, îmbină un lot verde, pregătește următorul.
+command:dispatch plan|Shows the next batch it would build, without sending anything.|Arată următorul lot pe care l-ar face, fără să trimită nimic.
+command:dispatch status|Says where your change is: queued, in a batch, or held.|Spune unde e modificarea ta: în coadă, într-un lot sau oprită.
+command:dispatch enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
+command:dispatch dequeue|Takes your change out of the merge queue.|Scoate modificarea ta din coada de îmbinare.
+command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.

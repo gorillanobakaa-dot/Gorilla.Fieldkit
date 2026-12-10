@@ -1,0 +1,7 @@
+problem: After a component is removed, newer original code may start using it again.
+without_it: A removed tracking feature creeps back through a new file in the next version.
+analogy: Checking that nobody has built a new door into a walled-off room.
+it_term: removed symbol reference detection
+protects_against: Excised features silently returning after upgrades.
+how_it_works: It looks for new references to names that were removed on purpose. Files with such references are reported.
+limits: It matches known names, so a renamed feature can slip past.

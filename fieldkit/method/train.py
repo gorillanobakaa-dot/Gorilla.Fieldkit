@@ -225,6 +225,11 @@ class GH:
             raise RuntimeError(err.strip())
         return [json.loads(line) for line in out.splitlines() if line]
 
+    def board(self):
+        """G11.23 c: the shared CI board (one poll per computer for every waiter); never raises."""
+        from . import ciwatch
+        return ciwatch.board(self.slug, run=self.run)
+
     def wait_checks(self, n, timeout):
         try:
             self._gh("pr", "checks", str(n), "-R", self.slug, "--watch", "--fail-fast", "--interval", "30",
@@ -687,7 +692,16 @@ WATCH_CHUNK_S = 300
 def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
     end = clock() + max_wait_s
     waited = False
+    # G11.23 c: the shared board says "still running" for free; only the real gh (a fake run keeps the old path)
+    shared = gh.board if hasattr(gh, "board") and getattr(gh, "run", None) is fkproc.run else None
     while True:
+        if shared is not None and waited:
+            from . import ciwatch
+            if ciwatch.pr_hint(shared(), n, head) == "pending":
+                if end - clock() <= 0:
+                    return "pending", "the board still reads the checks as running"
+                sleep(max(0, min(ciwatch.TTL_S, end - clock())))
+                continue
         state, why = gh.ci_state(head)
         pr = gh.pr(n)
         if pr.get("state", "OPEN") != "OPEN" or pr["headRefOid"] != head:
@@ -699,7 +713,10 @@ def wait_green(gh, n, head, max_wait_s, sleep=time.sleep, clock=time.monotonic):
         remaining = end - clock()
         if remaining <= 0:
             return state, why
-        gh.wait_checks(n, timeout=min(WATCH_CHUNK_S, remaining))
+        if shared is None:                              # no board (a fake gh): gh pr checks --watch, as before
+            gh.wait_checks(n, timeout=min(WATCH_CHUNK_S, remaining))
+        else:
+            sleep(max(0, min(30, remaining)))
         waited = True
 
 
@@ -1178,7 +1195,15 @@ def main(argv=None, prog="fieldkit ship"):
                 ap.error("ci-wait needs the PR number: fieldkit ship ci-wait 166 [--merge]")
             from . import ci_wake                     # the marker the end-of-turn guard reads; the wake for the session
             ci_wake.begin(a.pr, _who())
-            r = ci_wait(GH(a.repo), a.pr, a.max_wait * 60, merge=a.merge)
+            gh_ = GH(a.repo)
+            queued = None
+            if a.merge:                               # G11.31: where the dispatcher is live, only it merges
+                from . import dispatch
+                if dispatch.live(getattr(gh_, "slug", "")):
+                    queued = dispatch.route(a.repo, a.pr)
+            r = ci_wait(gh_, a.pr, a.max_wait * 60, merge=a.merge and queued is None)
+            if queued is not None:
+                r = dict(r, dispatch=queued, next=queued.get("next") if r.get("ok") else r.get("next"))
             ci_wake.end(a.pr, _who(), r)
             emit(r, a.json, _ci_wait_lines)
             return 0 if r["ok"] else strikes.PARKED_EXIT if r["state"] == "parked" else 3

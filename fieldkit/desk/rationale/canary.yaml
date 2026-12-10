@@ -1,0 +1,7 @@
+problem: A safety check that has silently stopped working still reports that everything is fine.
+without_it: A secret is published because the scanner had been matching nothing for weeks.
+analogy: Taking a caged bird into the mine to know the air alarm still works.
+it_term: check self-test with planted positive and clean control
+protects_against: False reassurance from broken checks.
+how_it_works: It gives each check an input it must flag and a clean one it must pass. A check that fails either is reported.
+limits: It proves the check catches the planted case, not every real one.

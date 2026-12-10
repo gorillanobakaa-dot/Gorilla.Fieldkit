@@ -487,6 +487,16 @@
    "board"
   ]
  },
+ "brevity": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "brevity"
+  ]
+ },
  "build-harness about-pages": {
   "platforms": [
    "linux",
@@ -1787,6 +1797,16 @@
    "network-diagnose"
   ]
  },
+ "dispatch": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "dispatch"
+  ]
+ },
  "drift": {
   "platforms": [
    "linux",
@@ -2463,6 +2483,36 @@
   "why": "XDG autostart, desktop menu entries, systemd user units and dpkg exist only on a Linux desktop",
   "ids": [
    "fieldkit-leftovers"
+  ]
+ },
+ "lessons add": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lessons-add"
+  ]
+ },
+ "lessons check": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lessons-check"
+  ]
+ },
+ "lessons collect": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lessons-collect"
   ]
  },
  "lex find": {
@@ -4004,6 +4054,16 @@
    "ship-gh-release"
   ]
  },
+ "ship preflight": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ship-preflight"
+  ]
+ },
  "ship push": {
   "platforms": [
    "darwin",
@@ -4035,6 +4095,16 @@
   "why": "",
   "ids": [
    "merge-train"
+  ]
+ },
+ "ship watch": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ship-watch"
   ]
  },
  "shot": {
