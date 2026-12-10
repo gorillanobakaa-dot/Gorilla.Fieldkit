@@ -31,3 +31,11 @@ signatures:
   source: "the runner's network class of PR 461's outage (same step, same cause)"
   cause: The runner had no working network to a package or source host; no test ran.
   fix: Re-run the failed jobs; never a strike.
+
+- id: ci-github-rate-limit
+  pattern: "(?:API|secondary) rate limit exceeded|exceeded a secondary rate limit|For more on scraping GitHub"
+  check: null
+  whole_log: true
+  source: "PR 1002 e2e-ship-batch-collect-linux, run 48510016884 job 149030457348, 2026-12-10 09:13 (gh api runs?head_sha=... refused)"
+  cause: GitHub refused the job's API calls for a while (rate limit, shared by every PR running at once); the change was not tested.
+  fix: Re-run the failed jobs after the limit resets; never a strike.

@@ -45,3 +45,8 @@
   - '    _git(tree, "-c", "advice.detachedHead=false", "checkout", "-q", "--detach", head)'
   - '    _git(tree, "-c", "advice.detachedHead=false", "checkout", "-q", "--detach", f"origin/{base}")'
   why: the peer tree is the PR head, never the base
+- file: fieldkit/build/signatures/ci-infra.yaml
+  swap:
+  - '|For more on scraping GitHub"'
+  - '"'
+  why: GitHub's rate-limit refusal (PR 1002 run 48510016884) is infrastructure, re-run by itself and never a strike
