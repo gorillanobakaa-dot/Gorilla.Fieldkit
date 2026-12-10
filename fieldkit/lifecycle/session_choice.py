@@ -17,7 +17,7 @@ import re
 import shlex
 import time
 
-from . import sessionmode
+from . import modelnames, sessionmode
 
 LAUNCH_RE = re.compile(
     r"(?:^|[;&|]\s*|\s)"
@@ -108,6 +108,11 @@ def command_refusal(command, sid="unknown"):
         if m.group(2) and "--run" in low_toks:  # `fieldkit task start --run` is a plain deterministic command, no AI
             continue
         rec = current(sid)
+        if rec is None:                     # G10.5: the owner's standing choice (`models allow`) is the answer
+            from . import modelexception
+            st = modelexception.standing()
+            if st:
+                rec = {"agent": st["agent"], "model": st["model"], "thinking": st["thinking"]}
         if rec is None:
             return (
                 "ASK THE OWNER WHICH CODING AGENT, PROVIDER AND MODEL TO START (P39 multi-agent rule): "
@@ -131,7 +136,7 @@ def command_refusal(command, sid="unknown"):
             )
         if (
             asked_agent != rec["agent"].lower()
-            or asked_model.lower() != rec["model"].lower()
+            or not modelnames.same(asked_model, rec["model"])   # G10.5: any spelling of the same model
             or asked_think != rec["thinking"].lower()
         ):
             return (

@@ -276,6 +276,90 @@ def check_argv(argv, t=None, flags=True):
     return None
 
 
+ARGS_FILE = Path(__file__).with_name("cmdargs.yaml")
+
+
+def args_spec(path=None):
+    """-> {"models allow": {...}, ...} from cmdargs.yaml: what each command needs (G10.5)."""
+    p = Path(path) if path else ARGS_FILE
+    key = "args:" + str(p)
+    if key not in _CACHE:
+        import yaml
+        _CACHE[key] = (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("commands") or {}
+    return _CACHE[key]
+
+
+def _value_problem(kind, value):
+    if isinstance(kind, list):
+        return None if value in kind else f"`{value}` is not one of {', '.join(map(str, kind))}"
+    if kind == "model":
+        from ..lifecycle import modelnames
+        if modelnames.resolve(value) is None:
+            names = sorted({s for e in modelnames.entries() for s in (e["id"], e["short"], e["family"])})
+            return f"`{value}` is not a known model (modelnames.yaml: {', '.join(names)})"
+    return None
+
+
+def args_check(argv, spec=None):
+    """-> [problem text] for one command (the words after `fieldkit`): missing positional arguments, a missing required
+    flag or flag value, an unknown value (a model no command knows, a word off the list). [] when the command is not in
+    cmdargs.yaml or is complete. A placeholder (MODEL, <x>, TEXT) where a value is needed is a problem too: the owner
+    would have to type it."""
+    spec = args_spec() if spec is None else spec
+    words = [str(w) for w in argv]
+    best = None
+    for key in spec:
+        kw = key.split()
+        if words[:len(kw)] == kw and (best is None or len(kw) > len(best.split())):
+            best = key
+    if best is None:
+        return []
+    s, rest = spec[best] or {}, words[len(best.split()):]
+    if any(w in ("-h", "--help") for w in rest):
+        return []
+    vals = s.get("values") or {}
+    takes = set(s.get("flags") or []) | set(s.get("takes") or []) | {k for k in vals if str(k).startswith("-")}
+    given, pos, out, i = {}, [], [], 0
+    while i < len(rest):
+        w = rest[i]
+        if w.startswith("-") and len(w) > 1:
+            name, eq, v = w.partition("=")
+            if eq:
+                given[name] = v
+            elif name in takes:
+                nxt = rest[i + 1] if i + 1 < len(rest) else None
+                if nxt is None or (nxt.startswith("-") and len(nxt) > 1):
+                    out.append(f"`{name}` needs a value")
+                    given[name] = None
+                else:
+                    given[name] = nxt
+                    i += 1
+            else:
+                given[name] = ""
+        else:
+            pos.append(w)
+        i += 1
+    need = int(s.get("args") or 0)
+    if len(pos) < need:
+        out.append(f"`fieldkit {best}` needs {need} argument(s), got {len(pos)}")
+    for f in s.get("flags") or []:
+        if f not in given:
+            out.append(f"`fieldkit {best}` needs `{f} VALUE`")
+    if s.get("one_of") and not any(f in given for f in s["one_of"]):
+        out.append(f"`fieldkit {best}` needs one of {', '.join(s['one_of'])}")
+    for k, kind in vals.items():
+        v = given.get(k) if str(k).startswith("-") else (pos[int(k)] if int(k) < len(pos) else None)
+        if not v:
+            continue
+        if _PLACEHOLDER.match(v) and re.match(r"^(?:[A-Z][A-Z0-9_]*|<.*>|\[.*\])$", v):
+            out.append(f"`{v}` is a placeholder: the owner would have to type the value")
+            continue
+        prob = _value_problem(kind, v)
+        if prob:
+            out.append(prob)
+    return out
+
+
 #  a line that says the command does NOT exist is quoting a wrong command on purpose (an incident, a test case)
 _NEGATED = re.compile(r"does not exist|doesn't exist|\bnot a (?:real )?command|nonexistent|no such (?:verb|command)|"
                       r"unknown (?:verb|command)|\bwrong:|not registered|documented but|documents `|docstring", re.I)

@@ -8,7 +8,9 @@ saying where. Every ```powershell / ```ps1 / ```pwsh block in an answer must:
   1. start with `cd` to a full path ($HOME, $env:..., or a drive path);
   2. call every program by its full path, except the commands every machine of the owner has on PATH (PATH_OK);
   3. use PowerShell syntax only: no `&&`/`||` chains, no `export X=`, no `$VAR` that is not `$env:` or a
-     PowerShell variable, no `~/`, no backslash line continuations, no heredocs.
+     PowerShell variable, no `~/`, no backslash line continuations, no heredocs;
+  4. (G10.5, 2026-12-10) name only real fieldkit commands, complete: each `fieldkit ...` is parsed against the command
+     tree (fieldkit/core/cmdtree.json) and what it needs (fieldkit/core/cmdargs.yaml) - fieldkit_problems().
 A Claude Code Stop hook (stop_hook) sends a failing answer back to the model to fix.
 
     python -m fieldkit.autopilot.ownercmd FILE      check a text file; exit 3 with the problems
@@ -82,7 +84,33 @@ def check_block(block):
         if v.upper() not in ("HOME", "PWD", "NULL", "TRUE", "FALSE", "ERROR", "LASTEXITCODE", "PSSCRIPTROOT"):
             problems.append(f"`${v}` looks like a bash variable: use $env:{v}")
             break
+    problems += fieldkit_problems(stmts)
     return problems
+
+
+def fieldkit_problems(stmts):
+    """G10.5 (owner, 2026-12-10): every `fieldkit ...` command in an owner block is parsed against the real command
+    tree (fieldkit/core/cmdtree.json) and what each command needs (fieldkit/core/cmdargs.yaml) before it is shown:
+    an unknown verb or flag, a missing argument or flag, an unknown value (a model no command knows) is a problem.
+    Incident: the owner was handed `fieldkit models allow` with no arguments; it only printed usage."""
+    try:
+        from ..core import cmdtree
+    except Exception:  # noqa: BLE001 - a broken import never blocks an answer
+        return []
+    out = []
+    for s in stmts:
+        try:
+            for inv in cmdtree.find(s):
+                cmd = ("fieldkit " + " ".join(inv["argv"])).strip()
+                f = cmdtree.check_argv(inv["argv"], flags=True)
+                if f:
+                    out.append(f"`{cmd}`: unknown {f['kind']} `{f['word']}` after `{f['at']}`"
+                               + (f"; did you mean: {' | '.join(f['suggest'])}" if f.get("suggest") else ""))
+                    continue
+                out += [p if p.startswith("`fieldkit ") else f"`{cmd}`: {p}" for p in cmdtree.args_check(inv["argv"])]
+        except Exception:  # noqa: BLE001
+            continue
+    return out
 
 
 def check(text):
