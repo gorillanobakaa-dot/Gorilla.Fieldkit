@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 540
+# cap: 528
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -177,7 +177,6 @@ dual-track-release-render ef6970892ed2
 dual-track-session-prep c65a9f1aea96
 dual-track-session-render 22e524bc6288
 economy e6cc67e6fb63
-emerge 257b0a8a6b44
 escalate 4b2f5a593bff
 eta ddefc825c6b1
 evidence-check d4fd9063297b
@@ -225,7 +224,6 @@ gorilla-size-compare 336267a4b408
 gorilla-size-copy 78f6569101e3
 gorilla-size-dupes 8b02dfb1e06b
 gorilla-size-empty 7caa83f4308b
-gorilla-size-find b48aabb18a32
 gorilla-size-free 43949b5588f3
 gorilla-size-hash eb9f501b950b
 gorilla-size-move e50214902f05
@@ -252,7 +250,6 @@ hdmi-tv-info c94d49314478
 hdmi-tv-wake fc057454a921
 hdmi-tv-wifi-report 4338dd042466
 heal-round 3a97c69d889c
-hog 321c06fc919f
 hog-churn 6c3a670e4b85
 hog-consoles 6ee55b12f844
 hookd 0fd4eb0eb489
@@ -292,14 +289,12 @@ liveness 0f2ba1860201
 lmstudio-log 62f2ab828671
 longpath 51ad17b8f906
 machine 53a18f0b70e9
-mandate 4f4622841443
 mandate-doctor f4c4b67c40e5
 mandate-gate c8814b98efb8
 mandate-install-hooks 8332a8807fa5
 mandate-prereqs 863f2de19769
 mandate-receive 1f3d8cdc2357
 mandate-renew aca52c2f4fce
-many 7e995522f832
 mcp-eval 05999c4f3b50
 mcp-probe 59d02c2d831d
 mcp-remote 6ef5b5c4fd34
@@ -414,7 +409,6 @@ release-verify 88a1588df305
 repro-compare 45f695ef392f
 review ab6f43367272
 room b9ff89fdcb7f
-rotate 822f93e72b88
 route 7a9b759cb2d1
 rules 07f2b56f920c
 rules-song 6c19367c6068
@@ -455,16 +449,13 @@ snapshot-diff 36401d7e24eb
 speaker-loudness-fix e66bc1676459
 speaker-loudness-status 100b0be2d608
 stranger a98fd6ca92de
-strikes 053807eb1d2e
 survey 5adbebbd627d
-sync 5f8813f9a71f
 take-drive-ownership 9703a59c40a2
 take-ownership bc1c0b89fd8c
 task 118175ccc545
 teach b7c77bf251f2
 telemetry 20029a0ab6a9
 terminal 04458f3949c2
-testcost 0cb4a401ef8d
 thermal-ensure 1bae5475180e
 thermal-monitor 9f914fcbe37c
 thermal-profile aa1211652eb2
@@ -480,7 +471,6 @@ toolrouter 69dbc692a2a4
 tools-external c8500087dd25
 tpfan-config-verify 5b52ae76ee77
 trashmenu f6ef24a32661
-triage 4a2283cc55c0
 trim 9e2d69df1b1e
 update-check 08f19baf9701
 version-sync 3b83a46c5320
@@ -539,5 +529,4 @@ wintrace 9a228c3c0834
 wintweak cb96d84ddae4
 worktree-classify-recycle 5538dddc07f7
 xzcheck 222b9d313863
-zero a529bf472fcd
 zero-hooks 42136971747e

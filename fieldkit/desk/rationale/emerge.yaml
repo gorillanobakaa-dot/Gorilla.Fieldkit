@@ -1,0 +1,9 @@
+problem: Builds done by hand differ every time, depend on what the person remembered, and cannot be repeated unattended.
+without_it: A release is built with one step missed, works on one machine and fails on the next, and nobody can
+  say why.
+analogy: 'A written drill for every piece of equipment: the same steps in the same order, by anyone, every time.'
+it_term: recipe-driven, content-addressed build system
+protects_against: Unrepeatable builds, forgotten steps and rebuilding what has not changed.
+how_it_works: Every product has a recipe listing its stages. A stage is skipped when its inputs have not changed,
+  and every stage is checked by what it produced, not only by its exit code.
+limits: It is only as complete as its recipes; a product without a recipe cannot be built by it until one is written.
