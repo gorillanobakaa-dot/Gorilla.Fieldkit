@@ -1,0 +1,29 @@
+# Gorilla.Analytics: each rule and each guard broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/analytics_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_analytics.py
+- file: fieldkit/analytics/ghclient.py
+  swap: ["lim.get(\"remaining\", 5000) <= self.reserve", "lim.get(\"remaining\", 5000) < 0"]
+  why: "the reserve left for every other tool is never spent"
+- file: fieldkit/analytics/ghclient.py
+  swap: ["        if status == 304 and cached:", "        if False:"]
+  why: "a 304 returns the stored body (the free answer)"
+- file: fieldkit/analytics/ghclient.py
+  swap: ["        req = urllib.request.Request(loc, headers={\"User-Agent\": \"fieldkit-analytics\"})", "        req = urllib.request.Request(loc, headers=hdrs)"]
+  why: "the token never goes to the log storage host"
+- file: fieldkit/analytics/ghclient.py
+  swap: ["        if q.startswith(\"mutation\") or \"mutation \" in q.split(\"{\", 1)[0]:", "        if False:"]
+  why: "GraphQL mutations are refused"
+- file: fieldkit/analytics/collect.py
+  swap: ["            fresh = [r for r in runs if r.get(\"id\", 0) > above]", "            fresh = list(runs)"]
+  why: "only runs above the watermark are read again"
+- file: fieldkit/analytics/engine_py.py
+  swap: ["    return head not in (\"Error\", \"Exception\") and all(", "    return all("]
+  why: "a bare Error: line is generic, as in the Rust rules"
+- file: fieldkit/analytics/engine_py.py
+  swap: ["            and any(c.isalpha() for c in run))", "            )"]
+  why: "a pure number is a number, not a hash"
+- file: fieldkit/analytics/handoff.py
+  swap: ["c[\"key\"] not in handed]", "True]"]
+  why: "a cluster is handed off once, never twice"
+- file: fieldkit/analytics/classify.py
+  swap: ["c[\"status\"] = \"known\" if c.get(\"signature\") else", "c[\"status\"] = \"new\" if c.get(\"signature\") else"]
+  why: "a cluster with a signature is known, never sent to a model"

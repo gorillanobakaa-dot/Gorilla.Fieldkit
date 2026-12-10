@@ -33,6 +33,11 @@ projects:
     seen: recipe
     path: rust/agy-tools (in this repository)
     builds: {lang: rust, outputs: [agy-tools, SHA256SUMS]}
+  gorilla-analytics:
+    recipe: gorilla-analytics
+    seen: recipe
+    path: rust/gorilla-analytics (in this repository)
+    builds: {lang: rust, outputs: [gorilla-analytics, SHA256SUMS]}
   fieldkit-find:
     recipe: fieldkit-find
     seen: recipe
