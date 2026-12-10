@@ -6,6 +6,234 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  json-check:
+    folder: any
+    examples:
+    - args:
+      - json-check
+      - --show
+      out: 'json-check = check that every JSON file in a folder parses (full command: fieldkit kit validate-json)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what json check
+  pwsh-check:
+    folder: any
+    examples:
+    - args:
+      - pwsh-check
+      - --show
+      out: 'pwsh-check = syntax-check every PowerShell script in a folder (full command: fieldkit kit validate-pwsh)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what pwsh check
+  mojibake:
+    folder: any
+    examples:
+    - args:
+      - mojibake
+      - --show
+      out: 'mojibake = find text files with broken characters (full command: fieldkit kit sweep-encoding)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what mojibake
+  backup-fresh:
+    folder: any
+    examples:
+    - args:
+      - backup-fresh
+      - --show
+      out: 'backup-fresh = is there a fresh backup of this file or folder? (full command: fieldkit kit preflight-backup)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what backup fresh
+  safe-replace:
+    folder: any
+    examples:
+    - args:
+      - safe-replace
+      - --show
+      out: 'safe-replace = replace a file only if the change is small (full command: fieldkit kit blast-radius)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what safe replace
+  duplicates:
+    folder: any
+    examples:
+    - args:
+      - duplicates
+      - --show
+      out: 'duplicates = find files with identical content (full command: fieldkit kit find-duplicates)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what duplicates
+  fix-citations:
+    folder: any
+    examples:
+    - args:
+      - fix-citations
+      - --show
+      out: 'fix-citations = turn local Microsoft Learn paths into real web addresses (full command: fieldkit kit citation-fixer)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what fix citations
+  ms-docs:
+    folder: any
+    examples:
+    - args:
+      - ms-docs
+      - --show
+      out: 'ms-docs = keep an offline copy of Microsoft Learn pages up to date (full command: fieldkit kit msdocs)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what ms docs
+  prompt-cost:
+    folder: any
+    examples:
+    - args:
+      - prompt-cost
+      - --show
+      out: 'prompt-cost = what written instructions cost and where they contradict (full command: fieldkit kit prompt-audit)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what prompt cost
+  token-count:
+    folder: any
+    examples:
+    - args:
+      - token-count
+      - --show
+      out: 'token-count = count the tokens in a text or file (full command: fieldkit kit prompt-tokens)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what token count
+  tool-manners:
+    folder: any
+    examples:
+    - args:
+      - tool-manners
+      - --show
+      out: 'tool-manners = does a model use tools only when asked? (full command: fieldkit kit tool-discipline-benchmark)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what tool manners
+  no-index:
+    folder: any
+    examples:
+    - args:
+      - no-index
+      - --show
+      out: 'no-index = tell search tools to skip one folder, and prove it (full command: fieldkit kit markdir-ignore)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what no index
+  tools-missing:
+    folder: any
+    examples:
+    - args:
+      - tools-missing
+      - --show
+      out: 'tools-missing = list and install missing command-line tools (Windows) (full command: fieldkit kit env-bootstrap)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what tools missing
+  net-triage:
+    folder: any
+    examples:
+    - args:
+      - net-triage
+      - --show
+      out: 'net-triage = why is the internet not working? (Windows) (full command: fieldkit kit nettriage)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what net triage
+  wifi-radios:
+    folder: any
+    examples:
+    - args:
+      - wifi-radios
+      - --show
+      out: 'wifi-radios = which wifi radios are here and what each really is (full command: fieldkit kit wifiradios)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what wifi radios
+  admin-run:
+    folder: any
+    examples:
+    - args:
+      - admin-run
+      - --show
+      out: 'admin-run = run an admin script with one Yes from the person (Windows) (full command: fieldkit kit elevate)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what admin run
+  go-hang:
+    folder: any
+    examples:
+    - args:
+      - go-hang
+      - --show
+      out: 'go-hang = find the Go test package that hangs (full command: fieldkit kit gohang)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what go hang
+  tv:
+    folder: any
+    examples:
+    - args:
+      - tv
+      - --show
+      out: 'tv = diagnose and connect an HDMI TV (Windows) (full command: fieldkit kit hdmi-harness)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what tv
+  black-theme:
+    folder: any
+    examples:
+    - args:
+      - black-theme
+      - --show
+      out: 'black-theme = a pure black, high-contrast desktop theme (Linux) (full command: fieldkit kit black-gorilla-theme)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what black theme
   progress:
     folder: any
     examples:

@@ -9430,3 +9430,293 @@ tools:
   e2e: {linux: e2e-dispatch-linux, windows: e2e-dispatch-windows}
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Plan G11.31 (owner 2026-12-10): 178 PRs merged one by one since 2026-12-03, 0 by batch; each merge made every other PR BEHIND, the CI token hit 0 and main went red on the secondary rate limit. Data: fieldkit/method/dispatch.yaml (live_repos, slots, budget, ratios) and the duration model fieldkit/method/duration.py (testcost + per-job history from the gh cache, state/analytics and its own ledger). ship push --auto and ship ci-wait --merge queue where it is live; the keeper rule dispatch runs the tick with no model. Design: docs/DISPATCH.md."
+
+# Publish batch 1 (G11.36): the general kits in fieldkit/kits, run by `fieldkit kit NAME`.
+
+- id: validate-json
+  title: Check that every JSON file in a folder parses (UTF-8, BOM or UTF-16)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, validate-json]
+  path: ${FIELDKIT}/fieldkit/kits/validate_json.py
+  inputs:
+  - {name: dir, flag: null, type: str, required: true, help: 'folder to check, subfolders too'}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: validate-pwsh
+  title: Syntax-check every PowerShell script in a folder
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, validate-pwsh]
+  path: ${FIELDKIT}/fieldkit/kits/validate_pwsh.py
+  inputs:
+  - {name: dir, flag: null, type: str, required: true, help: 'folder to check, subfolders too'}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows]
+  platforms_why: it asks Windows PowerShell to parse each script
+  e2e: {windows: e2e-kits-batch1-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: sweep-encoding
+  title: Report text files with broken characters (mojibake)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, sweep-encoding]
+  path: ${FIELDKIT}/fieldkit/kits/sweep_encoding.py
+  inputs:
+  - {name: directory, flag: null, type: str, required: true, help: folder to scan (.md .txt .json .ps1)}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: preflight-backup
+  title: Is there a backup of this file or folder from the last 24 hours? (exit 1 if not)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, preflight-backup]
+  path: ${FIELDKIT}/fieldkit/kits/preflight_backup.py
+  inputs:
+  - {name: target, flag: --target, type: str, required: true, help: the file or folder about to be changed}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: blast-radius
+  title: Replace a file with a proposed version only if the change is small (under 2% deleted, key logic kept)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, blast-radius]
+  path: ${FIELDKIT}/fieldkit/kits/blast_radius.py
+  inputs:
+  - {name: original, flag: --original, type: str, required: true, help: the file that gets overwritten if the check passes}
+  - {name: proposed, flag: --proposed, type: str, required: true, help: the new version}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  modes:
+    preview: [python, -c, 'import difflib,sys; a=open(sys.argv[1]).readlines(); b=open(sys.argv[2]).readlines(); d=sum(1
+        for l in difflib.ndiff(a,b) if l.startswith(''- '')); print(f''{d} of {len(a)} lines would be deleted''); print(''would
+        overwrite'' if d <= 0.02*max(len(a),1) else ''would be BLOCKED'')', '{original}', '{proposed}']
+    verify:
+    - command: [python, -c, 'import sys, filecmp; sys.exit(0 if filecmp.cmp(sys.argv[1], sys.argv[2], shallow=False) else
+          1)', '{original}', '{proposed}']
+  scope: [original]
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: find-duplicates
+  title: Report files with identical content (report only)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, find-duplicates, --action, report]
+  path: ${FIELDKIT}/fieldkit/kits/find_duplicates.py
+  inputs:
+  - {name: dir, flag: --dir, type: str, required: true, help: 'folder to scan, subfolders too'}
+  - {name: ext, flag: --ext, type: str, required: false, help: only files ending in this (default .md)}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: citation-fixer
+  title: Make every Microsoft citation a reader sees a real learn.microsoft.com address
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, citation-fixer]
+  path: ${FIELDKIT}/fieldkit/kits/citation_fixer.py
+  inputs:
+  - {name: repo, flag: null, type: str, required: true, help: folder to scan; add --fix to rewrite}
+  effects: [reads-files, writes-files, git]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: msdocs
+  title: 'Keep an offline copy of Microsoft Learn pages up to date (folder: MSDOCS_ROOT or ~/msdocs/docs)'
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, msdocs]
+  path: ${FIELDKIT}/fieldkit/kits/msdocs.py
+  inputs: []
+  effects: [network, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: prompt-audit
+  title: What a set of written instructions costs, and where it contradicts itself
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, prompt-audit]
+  path: ${FIELDKIT}/fieldkit/kits/prompt_audit/__main__.py
+  inputs:
+  - {name: prompt, flag: null, type: str, required: true, help: the instructions file to audit}
+  effects: [reads-files, writes-files, deletes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: prompt-tokens
+  title: Count the tokens in a text or file, and say how the number was worked out
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, prompt-tokens]
+  path: ${FIELDKIT}/fieldkit/kits/prompt_tokens.py
+  inputs:
+  - {name: files, flag: null, type: list, required: false, help: files to measure}
+  - {name: text, flag: --text, type: str, required: false, help: measure this text instead}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: tool-discipline-benchmark
+  title: Measure whether a model respects the user's tool rules
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, tool-discipline-benchmark]
+  path: ${FIELDKIT}/fieldkit/kits/tool_discipline_benchmark.py
+  inputs:
+  - {name: prompt_file, flag: --prompt-file, type: str, required: true, help: your system prompt}
+  effects: [network, writes-files, processes]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: markdir-ignore
+  title: Tell search tools to skip one folder, then prove it worked
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, markdir-ignore]
+  path: ${FIELDKIT}/fieldkit/kits/markdir_ignore.py
+  inputs:
+  - {name: path, flag: null, type: str, required: true, help: the folder to mark}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: env-bootstrap
+  title: List common command-line tools that are missing; --apply installs them with winget
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, env-bootstrap]
+  path: ${FIELDKIT}/fieldkit/kits/env_bootstrap.py
+  inputs: []
+  effects: [processes, network, writes-files]
+  safety: reversible
+  output: own
+  modes:
+    preview: [python, -m, fieldkit, kit, env-bootstrap]
+  platforms: [windows]
+  platforms_why: it installs with winget, which is part of Windows
+  e2e: {windows: e2e-kits-batch1-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: nettriage
+  title: Why is the internet not working? Adapters, routes, DNS and the router, with the next step
+  harness: net
+  entry: [python, -m, fieldkit, kit, nettriage]
+  path: ${FIELDKIT}/fieldkit/kits/nettriage.py
+  inputs:
+  - {name: command, flag: null, type: str, required: true, help: 'check, router or events'}
+  effects: [reads-files, processes, network]
+  safety: reversible
+  output: own
+  platforms: [windows]
+  platforms_why: it reads Windows routes, adapters and the System event log with PowerShell
+  e2e: {windows: e2e-kits-batch1-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: wifiradios
+  title: Which wifi radios this computer has, what each really is, and which one is in use
+  harness: wifi
+  entry: [python, -m, fieldkit, kit, wifiradios]
+  path: ${FIELDKIT}/fieldkit/kits/wifiradios.py
+  inputs:
+  - {name: command, flag: null, type: str, required: true, help: 'check, scan or doctor'}
+  effects: [reads-files, processes, hardware]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: elevate
+  title: Run an admin script with one Yes from the person; the result is read from a log
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, elevate]
+  path: ${FIELDKIT}/fieldkit/kits/elevate.py
+  inputs:
+  - {name: command, flag: null, type: str, required: true, help: 'check, run SCRIPT.ps1 or wait LOG'}
+  effects: [processes, admin, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows]
+  platforms_why: it opens the Windows UAC prompt; Linux has pkexec and sudo for this
+  e2e: {windows: e2e-kits-batch1-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: gohang
+  title: Run Go tests one package at a time with a deadline, to find the package that hangs
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, gohang]
+  path: ${FIELDKIT}/fieldkit/kits/gohang.py
+  inputs:
+  - {name: repo, flag: null, type: str, required: true, help: the Go repository}
+  - {name: out, flag: null, type: str, required: true, help: folder for the logs}
+  effects: [processes, writes-files, reads-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: hdmi-harness
+  title: Diagnose, repair and connect an HDMI TV (doctor, status, diag, test, connect)
+  harness: desk
+  entry: [python, -m, fieldkit, kit, hdmi-harness]
+  path: ${FIELDKIT}/fieldkit/kits/hdmi_harness/__main__.py
+  inputs:
+  - {name: command, flag: null, type: str, required: false, help: 'doctor, status, diag, test, connect or setup'}
+  effects: [reads-files, writes-files, processes, hardware, network, services, admin]
+  safety: reversible
+  output: own
+  modes:
+    preview: [+, doctor]
+  platforms: [windows]
+  platforms_why: it drives the Windows display and Wi-Fi settings; only its doctor step runs elsewhere
+  e2e: {windows: e2e-kits-batch1-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: black-gorilla-theme
+  title: A pure black, high-contrast GTK desktop theme (--check, --revert)
+  harness: desk
+  entry: [python, -m, fieldkit, kit, black-gorilla-theme]
+  path: ${FIELDKIT}/fieldkit/kits/black_gorilla_theme/__main__.py
+  inputs: []
+  effects: [writes-files, deletes-files]
+  safety: reversible
+  output: own
+  modes:
+    preview: [+, --check]
+    undo: [python, -m, fieldkit, kit, black-gorilla-theme, --revert]
+  platforms: [linux]
+  platforms_why: it styles GTK desktops, which Windows does not have
+  e2e: {linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']

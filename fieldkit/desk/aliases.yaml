@@ -12,6 +12,26 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  # publish batch 1 (G11.36): the kits
+  json-check: {run: "kit validate-json", does: "check that every JSON file in a folder parses"}
+  pwsh-check: {run: "kit validate-pwsh", does: "syntax-check every PowerShell script in a folder"}
+  mojibake: {run: "kit sweep-encoding", does: "find text files with broken characters"}
+  backup-fresh: {run: "kit preflight-backup", does: "is there a fresh backup of this file or folder?"}
+  safe-replace: {run: "kit blast-radius", does: "replace a file only if the change is small"}
+  duplicates: {run: "kit find-duplicates", does: "find files with identical content"}
+  fix-citations: {run: "kit citation-fixer", does: "turn local Microsoft Learn paths into real web addresses"}
+  ms-docs: {run: "kit msdocs", does: "keep an offline copy of Microsoft Learn pages up to date"}
+  prompt-cost: {run: "kit prompt-audit", does: "what written instructions cost and where they contradict"}
+  token-count: {run: "kit prompt-tokens", does: "count the tokens in a text or file"}
+  tool-manners: {run: "kit tool-discipline-benchmark", does: "does a model use tools only when asked?"}
+  no-index: {run: "kit markdir-ignore", does: "tell search tools to skip one folder, and prove it"}
+  tools-missing: {run: "kit env-bootstrap", does: "list and install missing command-line tools (Windows)"}
+  net-triage: {run: "kit nettriage", does: "why is the internet not working? (Windows)"}
+  wifi-radios: {run: "kit wifiradios", does: "which wifi radios are here and what each really is"}
+  admin-run: {run: "kit elevate", does: "run an admin script with one Yes from the person (Windows)"}
+  go-hang: {run: "kit gohang", does: "find the Go test package that hangs"}
+  tv: {run: "kit hdmi-harness", does: "diagnose and connect an HDMI TV (Windows)"}
+  black-theme: {run: "kit black-gorilla-theme", does: "a pure black, high-contrast desktop theme (Linux)"}
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
