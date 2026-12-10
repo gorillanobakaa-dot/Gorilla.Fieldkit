@@ -24,6 +24,10 @@ rules:
   silent_child:           # a worker with an open order from Zero that went quiet, or reported rotating: wake Zero
     enabled: true
     silent_after_min: 30  # no report, room activity or live ci-wait for this long
+  approved_stale:         # an inbox item the owner APPROVED and not done after after_h: a Zero job plus a note to Zero
+    enabled: true
+    after_h: 1
+    plan: P59             # the plan id its brief carries
   permanence:             # UNPUSHED or UNMERGED work older than this: said in the room for Zero (fieldkit permanence check)
     enabled: true
     stale_after_h: 2
