@@ -295,6 +295,18 @@ MODELS:
     - fieldkit/lifecycle/modelpolicy.py
     - '    if seal.get("action") != action_text(_sha(raw), pol.get("expires")):'
     - '    if False:'
+  - demand: 'I-56: no signed policy means the refusal of today (fail closed)'
+    test: tests/test_modelpolicy.py::test_an_edited_unsigned_untrusted_or_expired_policy_grants_nothing
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if not pol:                                          # fail closed: no, expired or tampered policy = today''s refusal'
+    - '    if False:                                            # fail closed: no, expired or tampered policy = today''s refusal'
+  - demand: 'I-56: over budget the job drops to Sonnet and continues'
+    test: tests/test_modelpolicy.py::test_over_budget_the_job_drops_to_sonnet_and_continues
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if day >= int(cap.get("per_day") or 0) or week >= int(cap.get("per_week") or 0):'
+    - '    if False:'
   - demand: 'I-56: a refused premium start degrades to the exact Sonnet call and queues the wish; work continues'
     test: tests/test_modelpolicy.py::test_without_a_policy_the_refusal_degrades_to_the_exact_sonnet_call_and_queues_the_wish
     mutate:

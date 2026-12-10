@@ -25,6 +25,7 @@ def owner(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_MODEL_POLICY_DIR", str(tmp_path / "policy"))
     monkeypatch.setenv("FIELDKIT_PARKED_FILE", str(tmp_path / "parked.json"))
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lifecycle"))
+    monkeypatch.setenv("FIELDKIT_MODEL_EXCEPTIONS", str(tmp_path / "exceptions.json"))
     monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
     k = ed.Ed25519PrivateKey.generate()
     raw = k.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
@@ -77,7 +78,7 @@ def test_two_red_rounds_of_the_jobs_own_branch_let_one_worker_climb_to_opus_neve
     assert toolrouter._model_guard(_start("claude-opus-5-5", tool="Agent")) == toolrouter.MODEL_WHY
     assert not mp.decide(_start("claude-opus-5-5", prompt="another job, branch g/other")["tool_input"])["grant"]
     rows = [json.loads(x) for x in mp.escalations_path().read_text(encoding="utf-8").splitlines()]
-    assert len(rows) == 1 and rows[0]["rung"] == "opus-5-5" and rows[0]["branch"] == "g/job-1"
+    assert len(rows) == 1 and rows[0]["rung"] == "mid" and rows[0]["branch"] == "g/job-1"
 
 
 def test_a_security_tag_climbs_to_opus_but_fable_needs_two_red_rounds_on_opus(owner, tmp_path):
@@ -99,6 +100,8 @@ def test_the_budget_is_checked_against_the_spend_ledger(owner, tmp_path):
     assert "budget is spent" in mp.decide(_start("claude-opus-5-5")["tool_input"])["why"]
     spend = [json.loads(x) for x in (tmp_path / "lifecycle" / mp.SPEND_LEDGER).read_text(encoding="utf-8").splitlines()]
     assert len(spend) == 4 and {r["verdict"] for r in spend} == {"policy-ladder"}
+    assert {(r["job"], r["cost"], r["provider"]) for r in spend} == {("g/job-1", 15.0, "anthropic")}
+    assert any("cost 15" in line for line in mp.wish_lines())          # the morning digest names job, reason, cost
     mp.escalations_path().unlink()                                       # a log removed does not reset the budget
     assert not mp.decide(_start("claude-opus-5-5")["tool_input"])["grant"]
     later = time.time() + 2 * 86400
@@ -112,7 +115,7 @@ def test_an_edited_unsigned_untrusted_or_expired_policy_grants_nothing(owner, tm
     assert _sign(owner) == 0
     assert mp.verify()[0]
     pol = json.loads(mp.policy_path().read_text(encoding="utf-8"))
-    pol["budget"]["opus-5-5"]["per_day"] = 999                           # a model widens it
+    pol["budget"]["mid"]["per_day"] = 999                           # a model widens it
     mp.policy_path().write_text(json.dumps(pol, indent=1) + "\n", encoding="utf-8")
     pol_, why = mp.verify()
     assert pol_ is None and "changed" in why and not mp.decide(ti)["grant"]
@@ -155,13 +158,34 @@ def test_the_one_day_exception_still_works_beside_the_policy(owner, monkeypatch,
     assert toolrouter._model_guard(_start("claude-opus-5-5")) is None
 
 
+def test_the_tiers_hold_for_every_agent_not_one_vendor():
+    pol = json.loads(mp.TEMPLATE.read_text(encoding="utf-8"))
+    for provider in ("anthropic", "openai", "google", "amazon", "ibm-bob", "aggie"):
+        assert any(provider in (pol["tiers"][t] or {}) for t in ("top", "mid", "worker")), provider
+    assert set(pol["tiers"]["free"]) >= {"lmstudio", "ollama"}
+    assert mp.tier_of("claude-opus-5-5") == ("mid", "anthropic") and mp.tier_of("claude-fable-5-2")[0] == "top"
+    assert mp.tier_of("gpt-5.6-terra") == ("mid", "openai") and mp.tier_of("gemini-4-neon-high") == ("mid", "google")
+    assert mp.tier_of("claude-sonnet-5-5")[0] == "worker" and mp.climbs("gpt-5.5") is None
+
+
+def test_over_budget_the_job_drops_to_sonnet_and_continues(owner, tmp_path):
+    assert _sign(owner) == 0
+    _strikes(tmp_path, "g/job-1", ["sonnet", "sonnet"])
+    for _ in range(4):                                                   # per_day 4 in the packaged policy
+        assert toolrouter._model_guard(_start("claude-opus-5-5")) is None
+    why = _reason(_start("claude-opus-5-5"))
+    assert "DEGRADE" in why and 'model="claude-sonnet-5-5"' in why
+
+
 def test_the_copies_stay_equal_to_their_sources():
     from fieldkit.lifecycle import models
     from fieldkit.mandate import mandate
     assert mp.fingerprint(b"\x01" * 32) == mandate.fingerprint(b"\x01" * 32)
     assert mp.SPEND_LEDGER == models.load()["ledger"]
     pol = json.loads(mp.TEMPLATE.read_text(encoding="utf-8"))
-    assert [r["key"] for r in pol["rungs"]] == ["opus-5-5", "fable-5-2"] and pol["default_worker"].endswith("sonnet-5-5")
+    assert [r["tier"] for r in pol["rungs"]] == ["mid", "top"] and pol["default_worker"].endswith("sonnet-5-5")
+    from fieldkit.autopilot import inbox
+    assert mp.agent_ledger_path() == inbox.ledger_file()
 
 
 def test_a_refused_premium_start_in_the_hook_process_loads_no_yaml(tmp_path):

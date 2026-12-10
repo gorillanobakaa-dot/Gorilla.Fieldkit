@@ -24,3 +24,6 @@
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["OWNER_MODEL_FILES = re.compile(r\"model-exceptions|model-policy\", re.I)", "OWNER_MODEL_FILES = re.compile(r\"model-exceptions\", re.I)"]
   why: "a model never writes the policy folder"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if not pol:                                          # fail closed", "    if False:                                            # fail closed"]
+  why: "no signed policy means today's refusal"

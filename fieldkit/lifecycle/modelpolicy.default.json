@@ -1,16 +1,25 @@
 {
- "about": "I-56 (owner, 2026-12-10): the standing model policy the owner signs once. Workers start on default_worker; one job climbs a rung only when its own branch has red_strikes red CI rounds (counted on strikes_on) or its brief carries one of the rung's tags; every climb is inside the budget. Helpers stay on helper. `fieldkit models policy sign` copies this file to the owner's ~/.fieldkit folder, sets expires and seals it with the mandate key passphrase.",
- "version": 1,
+ "about": "I-56 (owner, 2026-12-10): the standing model policy the owner signs once. The ladder is cost tiers, mapped per provider (every agent, never one vendor; provider names as in choice.yaml). Workers start on the worker tier; one job climbs a rung only when its own branch has red_strikes red CI rounds (counted on strikes_on: any, or a tier) or its brief carries one of the rung's tags; every climb is inside the budget, which binds agents only. Helpers stay on the helper tier. `fieldkit models policy sign` copies this file to the owner's ~/.fieldkit folder, sets expires and seals it with the mandate key passphrase.",
+ "version": 2,
  "valid_days": 180,
  "default_worker": "claude-sonnet-5-5",
  "helper": "claude-haiku-5-5",
+ "tiers": {
+  "top":    {"cost": 40, "anthropic": ["fable"], "openai": ["gpt-5.6-sol", "gpt-6-astra", "gpt-6.2-astra"],
+             "google": ["gemini-4-hydrogen"], "amazon": [], "ibm-bob": [], "aggie": []},
+  "mid":    {"cost": 15, "anthropic": ["opus"], "openai": ["gpt-5.6-terra"], "google": ["gemini-4-neon"],
+             "amazon": [], "ibm-bob": [], "aggie": []},
+  "worker": {"cost": 3, "anthropic": ["sonnet"], "openai": ["gpt-5.5", "gpt-5.6-luna"],
+             "google": ["gemini-4-carbon", "gemini-4-argon", "pro"], "amazon": ["auto"], "ibm-bob": [], "aggie": []},
+  "helper": {"cost": 1, "anthropic": ["haiku"], "openai": ["gpt-5.4-mini"], "google": ["gemini-3.8-flash", "flash"]},
+  "free":   {"cost": 0, "lmstudio": ["*"], "ollama": ["*"], "gorilla-opencode-local": ["*"]}
+ },
  "rungs": [
-  {"key": "opus-5-5", "call": "claude-opus-5-5", "red_strikes": 2, "strikes_on": "any",
-   "tags": ["security", "release-critical"]},
-  {"key": "fable-5-2", "call": "claude-fable-5-2", "red_strikes": 2, "strikes_on": "opus", "tags": []}
+  {"tier": "mid", "red_strikes": 2, "strikes_on": "any", "tags": ["security", "release-critical"]},
+  {"tier": "top", "red_strikes": 2, "strikes_on": "mid", "tags": []}
  ],
  "budget": {
-  "opus-5-5": {"per_day": 4, "per_week": 12},
-  "fable-5-2": {"per_day": 1, "per_week": 3}
+  "mid": {"per_day": 4, "per_week": 12},
+  "top": {"per_day": 1, "per_week": 3}
  }
 }

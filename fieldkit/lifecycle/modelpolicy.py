@@ -9,16 +9,22 @@ months, with the mandate key passphrase (fieldkit/lifecycle/ownerproof.py, the s
     fieldkit models policy revoke             remove the seal (narrows only: anyone may)
     fieldkit models policy wishes [--json]    premium models a refused start asked for (the owner's morning review)
 
-The ladder (data: modelpolicy.default.json, copied and sealed into ~/.fieldkit/model-policy/):
-  - workers start on Sonnet; a worker SESSION may start on Opus 5.5 for one job when that job's branch has 2 red CI
-    rounds of its own (the `fieldkit ship ci-wait` strike counter, state/parked.json) or its brief is tagged
-    security / release-critical; on Fable only when 2 of those rounds ran on Opus;
-  - every climb is logged (escalations.jsonl beside the policy, and the spend ledger `fieldkit models report` reads)
-    and refused once the rung's budget for the day or the week is spent;
+Short names: `fk model-policy`, `fk model-sign`, `fk model-revoke`, `fk model-wishes`.
+
+The ladder (data: modelpolicy.default.json, copied and sealed into ~/.fieldkit/model-policy/) is cost tiers mapped per
+provider (worker, mid, top; helper; free = local models), so it holds for every agent, never one vendor:
+  - workers start on the worker tier (Sonnet); a worker SESSION may start on the mid tier (Opus 5.5) for one job when
+    that job's branch has 2 red CI rounds of its own (the `fieldkit ship ci-wait` strike counter, state/parked.json)
+    or its brief is tagged security / release-critical; on the top tier (Fable) only when 2 of those rounds ran on the
+    mid tier;
+  - every climb is logged with its job, reason and cost (escalations.jsonl beside the policy, and the spend ledger
+    `fieldkit models report` reads) and refused once the rung's budget for the day or the week is spent (a hard cap
+    on agents; the start then degrades to Sonnet, it never halts);
   - helpers (Agent/Task) never climb; the session mode never changes.
 
 Point 3: a refused premium start degrades instead of halting: the refusal names the exact Sonnet (or Haiku) call to
-make instead, and the premium wish is queued for the owner's morning review (`fieldkit review` shows it).
+make instead, and the premium wish goes to Zero's agent ledger and the owner's morning digest (`fieldkit review`),
+never as a question.
 
 A model can neither write nor widen the policy: an edited file no longer matches its seal (fail closed, nothing is
 granted), only the owner's passphrase makes a seal, and the tool router refuses a model's write to the folder.
@@ -148,16 +154,42 @@ def verify(today=None, trusted=None):
 
 
 # ---- the ladder ----------------------------------------------------------------------------------------------------
-def key_of(model):
-    from . import modelexception
-    return modelexception.key_of(model)
+CLIMB_TIERS = ("mid", "top")                 # the rungs above the worker tier (data: tiers, rungs, budget)
 
 
-def _rung(pol, key):
+def tier_of(model, pol=None):
+    """-> (tier, provider) for a model name from the policy's per-provider tier map (every agent: Claude, OpenAI/Codex,
+    Gemini/Antigravity, Kiro, IBM Bob, Aggie; the local free tier), or (None, None). Highest tier first; a provider's
+    "*" marks a whole provider (local) and matches no name here."""
+    pol = pol if pol is not None else (_read_json(TEMPLATE) or {})
+    m = str(model or "").lower()
+    if not m:
+        return None, None
+    for tier in ("top", "mid", "worker", "helper", "free"):
+        for provider, names in ((pol.get("tiers") or {}).get(tier) or {}).items():
+            if isinstance(names, list) and any(n != "*" and str(n).lower() in m for n in names):
+                return tier, provider
+    return None, None
+
+
+def climbs(model, pol=None):
+    """-> 'mid' | 'top' when the model is above the worker tier, else None."""
+    t = tier_of(model, pol)[0]
+    return t if t in CLIMB_TIERS else None
+
+
+def _rung(pol, tier):
     for r in pol.get("rungs") or []:
-        if isinstance(r, dict) and r.get("key") == key:
+        if isinstance(r, dict) and r.get("tier") == tier:
             return r
     return None
+
+
+def _cost(pol, tier):
+    try:
+        return float(((pol.get("tiers") or {}).get(tier) or {}).get("cost") or 0)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def tagged(text, tags):
@@ -191,12 +223,12 @@ def red_rounds(text, branch="", store=None):
     return out
 
 
-def _strikes_for(rung, rounds):
+def _strikes_for(rung, rounds, pol=None):
+    """-> the red rounds that count for this rung: all of them ("any"), or those that ran on the named tier."""
     on = str(rung.get("strikes_on") or "any")
     if on == "any":
         return len(rounds)
-    rx = re.compile(re.escape(on), re.I)
-    return sum(1 for m in rounds if rx.search(m))
+    return sum(1 for m in rounds if tier_of(m, pol)[0] == on)
 
 
 def _log_rows(p):
@@ -248,13 +280,13 @@ def decide(tool_input, now=None, today=None, trusted=None, store=None):
     """-> {"grant": bool, "rung", "why", "branch"} for a worker session asking for a premium model."""
     ti = tool_input or {}
     model = str(ti.get("model") or "")
-    key = key_of(model)
-    if not key:
+    if not climbs(model):
         return {"grant": False, "rung": None, "branch": "", "why": f"{model or 'no model'} is not a ladder rung"}
     pol, why = verify(today=today, trusted=trusted)
-    if not pol:
-        return {"grant": False, "rung": key, "branch": "", "why": why}
-    rung = _rung(pol, key)
+    if not pol:                                          # fail closed: no, expired or tampered policy = today's refusal
+        return {"grant": False, "rung": climbs(model), "branch": "", "why": why}
+    key = climbs(model, pol)
+    rung = _rung(pol, key) if key else None
     if not rung:
         return {"grant": False, "rung": key, "branch": "", "why": f"the signed policy has no {key} rung"}
     text = " ".join(str(ti.get(k) or "") for k in ("prompt", "title", "description", "brief"))
@@ -265,7 +297,7 @@ def decide(tool_input, now=None, today=None, trusted=None, store=None):
     else:
         need = int(rung.get("red_strikes") or 0)
         for b, rounds in red_rounds(text, branch, store).items():
-            n = _strikes_for(rung, rounds)
+            n = _strikes_for(rung, rounds, pol)
             if need and n >= need:
                 reason, branch = f"{n} red CI rounds on {b} (counted on {rung.get('strikes_on', 'any')})", b
                 break
@@ -281,8 +313,9 @@ def decide(tool_input, now=None, today=None, trusted=None, store=None):
                        f"{week}/{cap.get('per_week', 0)} this week)"}
     now = time.time() if now is None else now
     row = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "epoch": now, "device": socket.gethostname(),
-           "model": model, "rung": key, "tier": "premium", "role": "worker", "origin": "policy-ladder",
-           "verdict": "policy-ladder", "branch": branch, "title": str(ti.get("title") or "")[:120], "why": reason}
+           "model": model, "rung": key, "provider": tier_of(model, pol)[1], "cost": _cost(pol, key), "tier": "premium",
+           "role": "worker", "origin": "policy-ladder", "verdict": "policy-ladder", "job": branch or
+           str(ti.get("title") or "")[:120], "branch": branch, "title": str(ti.get("title") or "")[:120], "why": reason}
     _append(escalations_path(), row)
     try:
         _append(_state_dir() / SPEND_LEDGER, row)
@@ -308,7 +341,7 @@ def queue_wish(tool, ti, why, now=None):
     the same model and title the same day is one row)."""
     try:
         model = str(ti.get("model") or "")
-        if not key_of(model) or not str(tool or "").lower().endswith("start_session"):
+        if not climbs(model) or not str(tool or "").lower().endswith("start_session"):
             return None
         now = time.time() if now is None else now
         day = time.strftime("%Y-%m-%d", time.localtime(now))
@@ -320,9 +353,20 @@ def queue_wish(tool, ti, why, now=None):
         row = {"day": day, "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "model": model,
                "title": title, "why_refused": str(why)[:300], "started_on": cheap_call(tool, ti)[0]}
         _append(p, row)
+        # Zero and the next agent read the agent ledger (fieldkit inbox ledger); never a question to the owner
+        _append(_agent_ledger(), {"n": 0, "routed": "ledger", "kind": "premium-wish", "state": "ledger",
+                                  "title": f"degraded start: {title or model} ran on {row['started_on']}",
+                                  "why": f"asked for {model}; {str(why)[:200]}", "command": "", "files": [],
+                                  "added": row["at"]})
         return row
     except Exception:                                        # noqa: BLE001 - the queue never stops the start
         return None
+
+
+def agent_ledger_path():
+    """= autopilot/inbox.ledger_file() (Zero's ledger; a test keeps them equal), without inbox's imports on the hook
+    path."""
+    return Path(os.environ.get("FIELDKIT_AUTOPILOT_STATE") or (Path.home() / ".fieldkit" / "autopilot")) / "agent-ledger.jsonl"
 
 
 def degrade_text(tool, ti, why):
@@ -330,7 +374,7 @@ def degrade_text(tool, ti, why):
     wished = str(ti.get("model") or "")
     queued = (f" The wish for {wished} is queued for the owner's morning review (fieldkit review); the owner may "
               f"sign a standing policy (fieldkit models policy sign) or allow it for today (fieldkit models allow)."
-              if key_of(wished) and str(tool or "").lower().endswith("start_session") else "")
+              if climbs(wished) and str(tool or "").lower().endswith("start_session") else "")
     return f"{why} DEGRADE, do not stop: make this call now and carry on: {call}.{queued}"
 
 
@@ -343,14 +387,28 @@ def wishes(days=7, now=None):
         return []
 
 
+def escalations(days=1, now=None):
+    now = time.time() if now is None else now
+    return [r for r in _log_rows(escalations_path()) if 0 <= now - float(r.get("epoch") or 0) < days * 86400]
+
+
 def wish_lines(days=1, now=None):
-    """For `fieldkit review`: the premium starts refused since yesterday, each started on the cheap rung instead."""
+    """For `fieldkit review` (the morning digest): every climb since yesterday (job, reason, cost) and every premium
+    start that was refused and ran on the cheap rung instead. Nothing here asks the owner anything."""
+    out = []
+    ups = escalations(days, now)
+    if ups:
+        out += [f"Model ladder climbs since yesterday ({len(ups)}, cost {sum(float(r.get('cost') or 0) for r in ups):g} "
+                f"units); stop them all: fieldkit models policy revoke"]
+        out += [f"    {r.get('at')} {r.get('rung')} ({r.get('model')}) for {r.get('job')}: {r.get('why')}, "
+                f"cost {r.get('cost')}" for r in ups[-10:]]
     rows = wishes(days, now)
-    if not rows:
-        return []
-    return (["Premium models workers asked for and did not get (they ran on the cheap rung); a standing answer: "
-             "fieldkit models policy sign"] + [f"    {r.get('at')} {r.get('model')} for '{r.get('title')}': "
-                                               f"{str(r.get('why_refused'))[:120]}" for r in rows[-10:]])
+    if rows:
+        out += [("" if not out else "") + "Premium models workers asked for and did not get (they ran on the cheap "
+                "rung); a standing answer: fieldkit models policy sign"]
+        out += [f"    {r.get('at')} {r.get('model')} for '{r.get('title')}': {str(r.get('why_refused'))[:120]}"
+                for r in rows[-10:]]
+    return out
 
 
 # ---- signing (the owner, once) -------------------------------------------------------------------------------------
@@ -360,7 +418,7 @@ def sign(src=None, confirm=None, isatty=None, prove=None, say=print, today=None,
     if os.environ.get("FIELDKIT_AUTOPILOT") == "1":
         say("REFUSED: the model policy is the owner's; never signed from inside an autopilot run")
         return 3
-    src = Path(src) if src else (policy_path() if policy_path().is_file() else TEMPLATE)
+    src = Path(src) if src else TEMPLATE                  # the owner's own edited copy: --file F
     pol = _read_json(src)
     if not pol or not isinstance(pol.get("rungs"), list) or not isinstance(pol.get("budget"), dict):
         say(f"REFUSED: {src} is not a model policy (rungs and budget are needed)")
@@ -421,9 +479,9 @@ def status(now=None, today=None, trusted=None):
     pol, why = verify(today=today, trusted=trusted)
     out = {"in_force": bool(pol), "why": why, "rungs": [], "wishes": len(wishes(1, now))}
     for r in (pol or {}).get("rungs") or []:
-        day, week = spent(r.get("key"), now)
-        cap = ((pol or {}).get("budget") or {}).get(r.get("key")) or {}
-        out["rungs"].append({"key": r.get("key"), "red_strikes": r.get("red_strikes"),
+        day, week = spent(r.get("tier"), now)
+        cap = ((pol or {}).get("budget") or {}).get(r.get("tier")) or {}
+        out["rungs"].append({"key": r.get("tier"), "red_strikes": r.get("red_strikes"),
                              "strikes_on": r.get("strikes_on"), "tags": r.get("tags") or [],
                              "today": f"{day}/{cap.get('per_day', 0)}", "week": f"{week}/{cap.get('per_week', 0)}"})
     return out
@@ -470,3 +528,6 @@ def main(argv):
         return 0
     print(main.__doc__)
     return 2
+
+
+_agent_ledger = agent_ledger_path              # tests replace this name (tests/conftest.py), never the real ledger
