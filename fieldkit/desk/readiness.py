@@ -68,6 +68,7 @@ def report(cards=None, public=None):
         "private": {"total": len(registered) - len(product_cards)},
         "collection": {"total": collection_count},
         "levels": {lv: levels.get(lv, 0) for lv in cardmod.LEVELS},
+        "smoke_only": blockers.get("only smoke-checked", 0),
         "registered": len(registered),
         "registered_without_test": sum(1 for c in cards if not c.get("draft") and not c.get("retired")
                                        and not c.get("tests") and c.get("path")),
@@ -90,7 +91,9 @@ def lines(r):
     out = [f"product (public tools): {P['total']} total ({P['ready']} ready: safety class, entry, passed test); "
            f"private cards (local/tools.yaml): {V['total']}; collection (gathered drafts): {C['total']}.",
            f"{r['total']} tools: {L['verified']} verified, {L['tested']} tested, {L['carded']} carded, "
-           f"{L['gathered']} gathered only.",
+           f"{L['gathered']} gathered only."
+           + (f" {r['smoke_only']} of the tested are only smoke-checked (nothing proves what they do)."
+              if r.get("smoke_only") else ""),
            f"{R['published'] + R['own']} recipes (how something was done before, to read): {R['published']} "
            f"published, {R['own']} the owner's own. {r.get('library', 0)} library files (code other tools import) "
            f"are not counted as tools.",
