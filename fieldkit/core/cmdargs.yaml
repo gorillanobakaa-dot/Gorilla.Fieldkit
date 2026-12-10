@@ -1,0 +1,26 @@
+# G10.5 (owner, 2026-12-10): what a command NEEDS, for the commands the owner is handed. cmdtree.json knows the verbs
+# and flags argparse builds; several verbs route their sub-verbs by hand (models, route), and argparse's optional
+# positionals hide what a sub-verb really needs (`task start` needs a brief). This file fills that gap.
+#
+# Incident: the owner was handed `fieldkit models allow` with no arguments; it printed usage only, so the command had
+# never been checked. ownercmd (the Stop hook over PowerShell blocks for the owner) now reads this file through
+# cmdtree.args_check: a missing argument, a missing required flag or an unknown value is a finding before the owner
+# sees the block.
+#
+#   key      the command words after `fieldkit`
+#   args     how many positional arguments it needs
+#   flags    flags it needs (each takes a value)
+#   one_of   at least one of these flags must be given
+#   takes    other flags that take a value (so their value is not counted as a positional)
+#   values   kind of a value: positional index ("0") or flag -> model (modelnames.yaml)
+#            or a list of the allowed words
+commands:
+  models allow:   {args: 1, flags: [--why], takes: [--hours], values: {"0": model}}
+  models revoke:  {args: 1, values: {"0": model}}
+  models remember: {args: 5, values: {"3": model}}
+  route choose:   {one_of: [--session-agent, --session-mode, --mode],
+                   takes: [--session-provider, --session-thinking, --session, --agent, --thinking, --search-spent],
+                   values: {--session-model: model, --model: model, --mode: [solo, multi]}}
+  task start:     {args: 1, takes: [--on, --cwd, --wall, --title, --plan, --agent, --thinking, --accept, --unpark],
+                   values: {--model: model}}
+  inbox add:      {args: 2, takes: [--kind, --plan, --what, --if-approve, --if-leave]}
