@@ -1532,4 +1532,11 @@ tool:ship-watch|Shows main and every open change with its checks, from one look 
 tool:lessons-check|Says which mistake came back twice without a check to stop it.|Spune ce greșeală a revenit de două ori fără o verificare care s-o oprească.
 command:lessons|Learns from failed checks: counts known mistakes and says which need a stop.|Învață din verificările picate: numără greșelile cunoscute și spune care au nevoie de o oprire.
 command:ship batch|Joins the PRs waiting with green checks into one branch and one merge.|Unește cererile care așteaptă, cu verificări verzi, într-o singură ramură și o singură îmbinare.
+tool:analytics|Learns from every failed check on GitHub, in all your projects.|Învață din fiecare verificare picată pe GitHub, în toate proiectele tale.
+command:analytics run|Reads new failed checks from GitHub and sorts them into groups.|Citește verificările picate noi de pe GitHub și le grupează.
+command:analytics collect|Reads new failed checks from GitHub, slowly, so the limit is never hit.|Citește verificările picate noi de pe GitHub, încet, ca limita să nu fie atinsă.
+command:analytics classify|Sorts the failed checks into groups on this computer, with no internet.|Grupează verificările picate pe acest calculator, fără internet.
+command:analytics handoff|Writes a task for each new kind of failure, for a cheap model to fix.|Scrie o sarcină pentru fiecare fel nou de eroare, pentru un model ieftin.
+command:analytics status|Shows how far the reading got in each project.|Arată până unde a ajuns citirea în fiecare proiect.
+command:analytics machine|Shows the cores and memory the sorting will use.|Arată nucleele și memoria pe care le folosește gruparea.
 tool:rationale-check|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.

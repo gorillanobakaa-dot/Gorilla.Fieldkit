@@ -33,6 +33,7 @@ aliases:
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   sitrep:       {run: "sitrep", does: "the status report"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
+  gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
 
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}

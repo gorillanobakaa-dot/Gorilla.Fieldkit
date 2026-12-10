@@ -6958,6 +6958,31 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Born 2026-11-02 from Zero 22's one-off shell loop: 17 of 38 PR runs since 2026-10-26 ran the whole suite (421 min vs 49 min targeted) because data files had no mapped test. Reads workflow selection logs or run attempt timestamps from GitHub. Pairs with testcost unmapped --all and tests/testmap.yaml."
 
+- id: analytics
+  title: Gorilla.Analytics - every failed CI run of every repository, paced and ETag-cached, classified into clusters on all cores (Rust, same rules in Python); only NEW clusters go to a model, whose fix becomes a gate verified in CI
+  harness: method
+  entry: [python, -m, fieldkit, analytics]
+  path: ${FIELDKIT}/fieldkit/analytics/cli.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "run | collect | classify | handoff | status | machine (default status)"}
+    - {name: repos, flag: --repos, type: str, required: false, help: "OWNER/NAME,... (default: every repository of the signed-in owner)"}
+    - {name: budget, flag: --budget, type: int, required: false, help: "most API calls this run spends"}
+    - {name: reserve, flag: --reserve, type: int, required: false, help: "calls always left for other tools (1500)"}
+    - {name: no_logs, flag: --no-logs, type: bool, required: false, help: "annotations only, no job logs"}
+    - {name: engine, flag: --engine, type: str, required: false, help: "python, or a gorilla-analytics program path"}
+    - {name: handoff, flag: --handoff, type: int, required: false, help: "run: start this many new clusters' briefs"}
+    - {name: start, flag: --start, type: int, required: false, help: "handoff: start this many briefs headless"}
+    - {name: agent, flag: --agent, type: str, required: false, help: "the agent for the headless job (opencode)"}
+  effects: [reads-files, writes-files, network]
+  safety: reversible
+  output: own
+  exits: {1: "GitHub could not be read (gh auth status)", 2: "bad usage", 3: "new clusters that no triage signature knows"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_analytics.py"]
+  e2e: {linux: e2e-analytics-linux, windows: e2e-analytics-windows}
+  skill: skills/fieldkit-methods/SKILL.md
+  notes: "Owner 2026-12-10 (I-57, 'Acum'): GitHub kept 1,287 failed runs and the same CI mistakes repeated for days. Network stage in Python (urllib; Rust std has no TLS and the crates stay zero): REST run lists with ETag/304, one GraphQL query per 10 runs for check runs, steps and annotations, logs only when annotations name no test and within retention, redirect followed without the token; the shared limit file ~/.fieldkit/gh-cache/ratelimit.json keeps a 1500-call reserve for every other tool. Local stage: rust/gorilla-analytics (emerge recipe gorilla-analytics) or fieldkit/analytics/engine_py.py, held to the same answers by rust/gorilla-analytics/tests/golden.jsonl. Watermark per repository plus a pending queue, so a paused run resumes and no run is skipped. Data in state/analytics/ (never committed). Deleting runs on GitHub is owner-only and not in this tool. lessons-loop's ci-history is a front over it (Zero, 2026-12-10)."
+
 - id: ci
   title: Keep per-test CI durations as an artifact and show which durations the shard split uses
   harness: method

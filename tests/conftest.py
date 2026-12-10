@@ -94,6 +94,9 @@ _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-te
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
+# Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.
+_os.environ["FIELDKIT_ANALYTICS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-analytics-")
+_os.environ["FIELDKIT_GH_CACHE"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghcache-")
 # Tests never reach the real cable (2026-10-28, item 22: the C6 hook test's child process checked fixture stations
 # in to a "far" Zero over the REAL cable; the VAIO got claude:zzzzzzzz@... -> claude:aaaaaaaa@HOSTA). Every address
 # of the real household (and the cable's own 10.77.0.0/30) is refused at socket.connect, here and in every child

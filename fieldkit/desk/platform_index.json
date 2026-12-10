@@ -322,6 +322,17 @@
    "agents"
   ]
  },
+ "analytics": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "analytics"
+  ]
+ },
  "antigravity": {
   "platforms": [
    "darwin",
