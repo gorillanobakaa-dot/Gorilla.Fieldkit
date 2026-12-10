@@ -1532,3 +1532,4 @@ command:analytics classify|Sorts the failed checks into groups on this computer,
 command:analytics handoff|Writes a task for each new kind of failure, for a cheap model to fix.|Scrie o sarcină pentru fiecare fel nou de eroare, pentru un model ieftin.
 command:analytics status|Shows how far the reading got in each project.|Arată până unde a ajuns citirea în fiecare proiect.
 command:analytics machine|Shows the cores and memory the sorting will use.|Arată nucleele și memoria pe care le folosește gruparea.
+tool:rationale-check|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.
