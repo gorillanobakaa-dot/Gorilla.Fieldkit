@@ -138,6 +138,10 @@ def archive_refusal(call, records=None):
             other = (recs.get(target) or {}).get("cliSessionId") or target
             if other != sid:
                 sid, tp = other, permanence.transcript_for(other)
+        from . import finishgate                      # job state and the other finish reasons, one gate
+        why = finishgate.refusal(sid, "archive")
+        if why:
+            return why
         if not (sid and tp):
             why = "its transcript cannot be found, so no report can be proven"
         else:
@@ -145,3 +149,23 @@ def archive_refusal(call, records=None):
     except Exception as e:  # noqa: BLE001 - fail closed: an unproven report is no report
         why = f"the sitrep gate could not read the evidence ({type(e).__name__})"
     return f"ARCHIVE REFUSED (SITREP): {why}. {HOW}" if why else None
+
+
+STOP = "stop_session"
+
+
+def stop_refusal(call, records=None):
+    """PreToolUse on stop_session: refused on any finish reason of the target session (fieldkit/lifecycle/
+    finishgate.py: a stale job state file, ...). -> the refusal text, or None. Any error refuses."""
+    if not str(call.get("tool_name") or "").endswith(STOP):
+        return None
+    try:
+        target = str((call.get("tool_input") or {}).get("session_id") or "self")
+        sid = call.get("session_id")
+        if target != "self":
+            recs = nested.load_records() if records is None else records
+            sid = (recs.get(target) or {}).get("cliSessionId") or target
+        from . import finishgate
+        return finishgate.refusal(sid, "stop")
+    except Exception as e:  # noqa: BLE001 - fail closed
+        return f"STOP REFUSED (the finish gate could not read the evidence: {type(e).__name__})"

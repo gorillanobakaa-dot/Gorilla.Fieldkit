@@ -4050,6 +4050,18 @@
    "sitrep"
   ]
  },
+ "sitrep state": {
+  "platforms": [
+   "darwin",
+   "freebsd",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "sitrep-state"
+  ]
+ },
  "size": {
   "platforms": [
    "linux",

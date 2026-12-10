@@ -799,6 +799,18 @@ def _sitrep(call):
                 "show the report, then the owner archives.")
 
 
+def _jobstate_stop(call):
+    """stop_session is refused while a job folder bound to the session has a stale state file (fieldkit/reports/
+    jobstate.py, owner 2026-12-10). Only stop_session loads it (hook speed). Fails CLOSED."""
+    if not str(call.get("tool_name") or "").endswith("stop_session"):
+        return None
+    try:
+        from ..lifecycle import sitrepgate
+        return sitrepgate.stop_refusal(call)
+    except Exception as e:  # noqa: BLE001
+        return f"STOP REFUSED (JOB STATE): the gate is broken ({type(e).__name__}); the owner stops it."
+
+
 #: rules/CORE.md SIDE JOBS: "no own_initiative card". A card waits for the owner's click; on an event turn the app
 #: refuses start_session and a model fell back to a card, so the job sat idle until the owner found it (2026-11-15:
 #: an Opencode successor; owner: "If I was not here to press, what would have happened? MAKE SURE THIS NEVER HAPPENS
@@ -907,7 +919,7 @@ def verdict(call):
     if deny:
         return deny
     stop = (_no_card(call) or _model_guard(call) or _exception_tamper(call) or _nested(call) or _permanence(call) or _retire(call)
-            or _fanout(call) or _sitrep(call) or _rotate_stop(call) or _breaker(call))
+            or _fanout(call) or _sitrep(call) or _jobstate_stop(call) or _rotate_stop(call) or _breaker(call))
     if stop:
         return _deny(stop)
     tool = (call.get("tool_name") or "").lower()
