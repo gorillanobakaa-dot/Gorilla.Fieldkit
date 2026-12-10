@@ -660,6 +660,12 @@ def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, con
         group, why = rows, "the bisect's PRs are all closed"
         if not rows:
             st.pop("bisect", None)
+        else:                                              # a probe uses runners too (rule 8): predicted, then fitted
+            rows = _predict_rows(repo, gh, st, rows, predictor)
+            used = {o: sum(b.get("slots", {}).get(o, 0) for b in st["stack"] if b["ci"] == "pending") for o in dur.OSES}
+            need = {o: max(r["pred"]["slots"][o] for r in rows) for o in dur.OSES}
+            if not fits(need, used, pol):
+                group, why = [], f"runner slots: the bisect probe needs {need} (in use {used})"
     else:
         rows = candidates(q, open_prs, st, label)
         if not rows:

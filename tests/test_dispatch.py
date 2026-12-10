@@ -297,6 +297,7 @@ def test_unexplained_red_starts_a_ci_bisect_and_a_green_probe_merges():
     r = d.tick(".", gh=gh, now=10**6 + 600, builder=builder, predictor=pred, conflicts=lambda ms: {},
                notify=lambda m: None, culprit_finder=lambda *a: {"state": "unexplained"})
     assert r["built"]["members"] == [1, 2]                      # the probe: first half of the suspects
+    assert r["built"]["slots"] == {"windows": 5, "linux": 5} and r["built"]["pred_s"] == 200   # a probe counts too
     gh.checks[r["built"]["head"]] = "success"
     r2 = run(gh, now=10**6 + 1200)
     assert r2["merged"] == [1, 2]

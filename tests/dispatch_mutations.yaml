@@ -57,3 +57,8 @@
 - file: fieldkit/method/dispatch.py
   swap: ["    if st.get(\"unopened\") and not dry_run:", "    if False:"]
   why: "a pushed batch whose PR create failed is opened next tick, never built twice"
+- file: fieldkit/method/dispatch.py
+  swap:
+  - "        else:                                              # a probe uses runners too (rule 8): predicted, then fitted\n            rows = _predict_rows(repo, gh, st, rows, predictor)"
+  - "        else:\n            for r in rows: r.setdefault(\"pred\", {\"slots\": {\"windows\": 0, \"linux\": 0}})"
+  why: 8. a bisect probe is predicted and its runner slots count
