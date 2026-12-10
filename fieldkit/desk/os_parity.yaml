@@ -266,3 +266,10 @@ items:
   workflow:tests.yml:desktop-file-validate for fieldkit insta:
     reason: desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Windows verifies its shortcuts in the installer test
     status: NATIVE-ONLY
+  # publish batch 1 (G11.36)
+  validate-pwsh: {status: PORT, order: 5, mechanism: "pwsh on Linux has the same PSParser; call pwsh instead of powershell"}
+  env-bootstrap: {status: PORT, order: 5, mechanism: "the same list installed through apt (or the distribution's package manager)"}
+  nettriage: {status: EQUIVALENT, counterpart: fieldkit network}
+  elevate: {status: NATIVE-ONLY, reason: "drives the Windows UAC prompt; on Linux pkexec and sudo already ask the person once"}
+  hdmi-harness: {status: PORT, order: 4, mechanism: "drm sysfs + xrandr/wlr-randr + journalctl -k for the link"}
+  black-gorilla-theme: {status: NATIVE-ONLY, reason: "writes GTK stylesheets; Windows has no GTK desktop to style"}
