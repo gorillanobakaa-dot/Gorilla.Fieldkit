@@ -1,8 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 178
-agent-sessions d63e9edc5496
+# cap: 162
 app 70125cc65622
 bh-briefs 651920797e50
 bh-decide c4a5841ba6a5
@@ -161,22 +160,7 @@ web-download 875b2e35f288
 web-fetch 8fd2ae1d65dd
 web-more f767405fd653
 web-search ba267a4745d7
-win-kb-find 85d4ce56d4b8
 win-kb-fix 9698f0219cb9
 win-kb-get a86a4b0c75da
-win11-recommendations-check 5eebbd61a99e
-win11-services 8709cccbdfe5
-win11-services-check b765051f1036
-win11-text-input-guard 043be55b1d24
-win11-text-input-guard-check 5ab474cacc85
-win11-update-deferral 92605b6791c6
-win11-update-deferral-check 4f54939ae2d9
-win11-update-distribution 46c453ce6541
-win11-update-distribution-check 28693feec395
-win11-visual-effects afcc2fc3a065
-win11-visual-effects-check 7defa348dbfe
-win11-xbox-services add89c6ed61d
-win11-xbox-services-check ec34684bf0e1
 wintrace 9a228c3c0834
-wintweak cb96d84ddae4
 xzcheck 222b9d313863
