@@ -1,0 +1,8 @@
+problem: Downloading the latest version of a helper means the content can change under your feet.
+without_it: A tampered or incompatible helper slips into a release unnoticed.
+analogy: Ordering parts by serial number instead of asking for whatever is newest.
+it_term: immutable hash-pinned dependency check
+protects_against: Supply chain surprises and unrepeatable builds.
+how_it_works: It checks that every helper source is fixed and carries a fingerprint. Moving targets such as latest or
+  nightly are refused.
+limits: A pinned file can still contain a flaw that existed when pinned.

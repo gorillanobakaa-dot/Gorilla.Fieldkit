@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 98
+# cap: 82
 bh-briefs 651920797e50
 bh-decide c4a5841ba6a5
 bh-leakgate bf26334c2bd9
@@ -49,24 +49,15 @@ gpudecode 9b9a70ef73a1
 hdmi-tv-wake fc057454a921
 install-ps1 4f1cd95b2fe2
 install-sh 2655ad0a9942
-integration 60e0cd06b0e8
 inventory 5fc709b2bbf1
 leakgate-runs 14240b040ea1
 linkcheck 830bebfa2c48
 mcp-eval 05999c4f3b50
-mcp-probe 59d02c2d831d
-mcp-remote 6ef5b5c4fd34
-merge-driver 858826b107c2
-merge-train 0c03e1ed50f6
 model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
-mutate 49ca77b0bbce
 photokit 70dde617667c
-pins 5d0bc78452ba
 prefix-diff 2e835dc0c2e4
 profilefix d901fc2679ce
-regress 9ee83edc1e32
-release-cycle e547e38ef650
 searchfox 8877ba2c44a6
 searchfox-blast-radius f2b002c40753
 searchfox-deps 5947a8a273af
@@ -76,13 +67,6 @@ searchfox-map c9616e6d67f2
 searchfox-svg-keeplist eeb50ef42bab
 searchfox-symbol e5e7c1467d49
 sensors-gorilla a3a60d67cbc1
-ship-batch-build 9873a4b81781
-ship-batch-collect 4572a44c5aa0
-ship-batch-run fe50954191f8
-ship-batch-select daf0a5708e0f
-ship-batch-status 2f4df0d0d9ab
-ship-push-tag 19c6ec9c640a
-ship-tags ba79cc1f144b
 speaker-loudness-fix e66bc1676459
 speaker-loudness-status 100b0be2d608
 stranger a98fd6ca92de
