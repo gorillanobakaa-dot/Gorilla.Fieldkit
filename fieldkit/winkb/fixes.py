@@ -128,6 +128,8 @@ class Windows:
         return {"start": "delayed-auto" if start["value"] == 2 and delayed and delayed["value"] else names[start["value"]]}
 
     def write(self, op, state):
+        if sys.platform != "win32":
+            raise RuntimeError("not-this-platform: Windows settings can only be written on Windows")
         if "service" in op:
             if state is None:
                 raise RuntimeError(f"there is no service {op['service']['name']} on this computer")
