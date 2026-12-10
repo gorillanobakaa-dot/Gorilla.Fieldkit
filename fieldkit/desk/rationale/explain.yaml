@@ -1,0 +1,7 @@
+problem: Asking a model to explain the same thing again costs money and gives a different answer each time.
+without_it: Two readers get conflicting explanations of one tool.
+analogy: Reading from a printed leaflet instead of improvising each time.
+it_term: deterministic explanation from a file
+protects_against: Inconsistent and repeatedly paid explanations.
+how_it_works: It prints an explanation that was written once and stored in a file. No model is involved.
+limits: It can only explain what someone has already written down.
