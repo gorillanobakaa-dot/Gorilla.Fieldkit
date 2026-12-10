@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 194
+# cap: 178
 agent-sessions d63e9edc5496
 app 70125cc65622
 bh-briefs 651920797e50
@@ -70,13 +70,7 @@ handover 5cad247445a0
 harness-firefox ea8ba4466f55
 harness-kernel a10c3fb6b98b
 harness-opencode 8458c49025ec
-hdmi-fix c8f8ae7cbdcb
-hdmi-profile-list fd970bed1022
-hdmi-status fc4152f52f72
-hdmi-test-quick 5f89526a0300
-hdmi-tv-info c94d49314478
 hdmi-tv-wake fc057454a921
-hdmi-tv-wifi-report 4338dd042466
 heal-round 3a97c69d889c
 i18n a044ed1c9865
 install-ps1 4f1cd95b2fe2
@@ -170,16 +164,6 @@ web-search ba267a4745d7
 win-kb-find 85d4ce56d4b8
 win-kb-fix 9698f0219cb9
 win-kb-get a86a4b0c75da
-win11-app-debloat 3ca146248e1e
-win11-app-debloat-check 9e62a05274c8
-win11-copilot 2bab729d73c5
-win11-copilot-check 91261352fc48
-win11-fit fb38ed12750b
-win11-modules 85668a9a7d5f
-win11-oem 0b2647e62d00
-win11-onedrive 4d8daf5fe1ca
-win11-onedrive-check 442c60740dde
-win11-recommendations 6a9d7e86e01f
 win11-recommendations-check 5eebbd61a99e
 win11-services 8709cccbdfe5
 win11-services-check b765051f1036
