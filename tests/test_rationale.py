@@ -80,7 +80,7 @@ def test_prune_only_removes(tmp_path):
     b.write_text("# cap: 2\ndemo abc\nother def\n", encoding="utf-8")
     cards = [{**CARD, "rationale": GOOD}, {"id": "other"}]
     assert rc.prune(b, cards, rat_dir=tmp_path) == 1
-    assert b.read_text(encoding="utf-8") == "# cap: 2\nother def\n"
+    assert b.read_text(encoding="utf-8") == "# cap: 1\nother def\n"   # the cap follows the backlog down
 
 
 def test_card_lookup_and_lines():
