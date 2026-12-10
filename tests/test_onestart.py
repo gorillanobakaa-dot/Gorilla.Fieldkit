@@ -160,6 +160,8 @@ INBOX_CALLERS = {
     "fieldkit/buildh/task.py": "task.owner_wait: a decision the build-harness cannot make; lint-only",
     "fieldkit/lifecycle/routing.py": "kind=approval: the agent ledger",
     "fieldkit/method/ship.py": "ship's hard-line notes; lint-only",
+    "fieldkit/peers/unread_ledger.py": "an escalation at run time: notes to the owner unanswered past their deadline; "
+                                       "not an owner action, so nothing to ask at the start",
 }
 
 
