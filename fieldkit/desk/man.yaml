@@ -116,6 +116,39 @@ pages:
       next: fix the failing tests on your branch and push; the dispatcher takes it back when the head changes
     see:
     - fk dispatch
+  fit:
+    folder: any folder; it reads this computer and writes nothing
+    examples:
+    - args: [fit, --show]
+      out: 'fit = what kind of developer machine this is, and which tools apply to it (full command: fieldkit fit)'
+    errors:
+    - when: This machine looks like none of the setups Fieldkit knows yet
+      next: fieldkit tools find WORDS
+    see:
+    - fieldkit fit setup NAME
+    - fieldkit fit list
+  setup:
+    folder: any folder
+    examples:
+    - args: [setup, windows-dev, --show]
+      out: 'setup = the steps that set this machine up for one kind of work (fk fit names it) (full command: fieldkit
+        fit setup windows-dev)'
+    errors:
+    - when: "fit setup: no pattern named"
+      next: fieldkit fit list
+    see:
+    - fieldkit fit
+  distill:
+    folder: the Fieldkit checkout whose local/tools.yaml holds your tools
+    examples:
+    - args: [distill, --show]
+      out: 'distill = sort your own tools: publish, keep private, or merge into an existing one (full command: fieldkit
+        cards distill)'
+    errors:
+    - when: no local/tools.yaml here; nothing to sort
+      next: fieldkit cards adopt
+    see:
+    - fieldkit cards rationale --scope private
   gh-lessons:
     folder: any folder; the data goes to state/analytics/ of the main Fieldkit checkout
     examples:
