@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 372
+# cap: 362
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -238,12 +238,6 @@ model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
 mutate 49ca77b0bbce
 night-pack 3f7e6e1bc452
-office c11d4a6cc91c
-office-check 17c3af422449
-office-convert ee1c14c4ec58
-office-deliver 62eb125f241d
-office-read 695884269222
-office-scrub a9bf7d55fadd
 once 271a07c2f910
 orchestrate 9a309f2ee7b7
 orchestrate-job 6ba855f3d52e
@@ -256,8 +250,6 @@ overhead be43e146345c
 parity 90c9e3fb4ecc
 parity-helpers 3bea29624dcb
 parity-installed 354dac343e2d
-pdf-bbox-check 239b86296e50
-pdf-fillable-check b7f7ffc049e8
 peers-link-agents 397086948c0c
 peers-link-check ec61d73d935e
 peers-link-connect 03cf7484bdb7
@@ -284,8 +276,6 @@ power-audit 78ff5ae438e9
 power-drift 21808f49fe92
 power-incidents 029903ef467e
 power-investigate f6ab70da1ad6
-pptx-chart-check 4f403efad92f
-pptx-master-check 77cb5833cc54
 pptx-schema-verdict 2fbb1e811277
 pref-conflicts 92da445d8ad6
 prefix-diff 2e835dc0c2e4
