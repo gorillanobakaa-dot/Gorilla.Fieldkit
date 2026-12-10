@@ -1,0 +1,8 @@
+problem: Windows tools can fail on very deep folders, and careless deletion can follow shortcuts elsewhere.
+without_it: A cleanup leaves undeletable folders, or follows a link and removes files outside the target.
+analogy: A longer measuring tape that reaches the bottom of the well without wandering into the next one.
+it_term: extended-length path handling
+protects_against: Path length errors and deleting through links.
+how_it_works: It gives file tools the long form of paths and never follows links when deleting. It also reports whether
+  long paths are switched on.
+limits: Other programs with their own limits may still fail on long paths.

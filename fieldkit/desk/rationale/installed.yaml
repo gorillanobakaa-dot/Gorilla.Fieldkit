@@ -1,0 +1,8 @@
+problem: The command you type can run an old copy of Fieldkit although fixes were already published.
+without_it: A bug is fixed and keeps happening because the installed copy never moved.
+analogy: Making sure the uniform in the locker is the current issue, not last year's.
+it_term: installed copy synchronization with the main branch
+protects_against: Running stale code after a fix.
+how_it_works: It checks whether the installed copy matches the latest published main line. It can bring it forward, never
+  touching a copy with unsaved changes.
+limits: It needs a network connection to learn what is newest.

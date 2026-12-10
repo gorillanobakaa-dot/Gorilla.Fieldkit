@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 422
+# cap: 407
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -146,11 +146,9 @@ catchup e91986eb4e83
 ci 64941c2c6767
 ciaudit b2630cab9150
 clean-slate-audit 060629b713ef
-cmd fa317142c4ee
 code-review e822c7ae0775
 code-review-doctor fda96050bd7e
 compileonce 654a96d66419
-core-doctor 3c3b8fba0772
 debian-kernel-project a3a60d67cbc1
 drift fe119bbab6ad
 dual-track-cleanup 8e1fddf31bd6
@@ -159,7 +157,6 @@ dual-track-release-prep 1c2b4f5b2266
 dual-track-release-render ef6970892ed2
 dual-track-session-prep c65a9f1aea96
 dual-track-session-render 22e524bc6288
-eta ddefc825c6b1
 evidence-check d4fd9063297b
 evidence-fetch ef4d32634686
 evidence-import 8cd285ca7dae
@@ -174,9 +171,6 @@ ff-ftl-repair fe597ca0f5a4
 ff-lesson-preflight 0110d8456fd7
 ff-manifest-verify a27872ee2afc
 fieldkit-audio 9de84d4a400e
-fieldkit-backup e246bc9b76ca
-fieldkit-backup-remind 0be59d2aaaed
-fieldkit-backup-usb fcdeadf0d490
 fieldkit-cookbook 57b16871520e
 fieldkit-cv ec815e260456
 fieldkit-find 581f7686167d
@@ -232,7 +226,6 @@ install-preflight 593ab7c32f27
 install-ps1 4f1cd95b2fe2
 install-sh 2655ad0a9942
 install-verify e4f22a71d348
-installed 88a970723d9b
 installer-test 45b08a6f70e6
 integration 60e0cd06b0e8
 inventory 5fc709b2bbf1
@@ -248,9 +241,7 @@ lex-find 8f3a937c6ea5
 lex-get 7ea2a617d2c6
 lex-silence 1f881b82c31a
 linkcheck 830bebfa2c48
-liveness 0f2ba1860201
 lmstudio-log 62f2ab828671
-longpath 51ad17b8f906
 machine 53a18f0b70e9
 mandate-doctor f4c4b67c40e5
 mandate-gate c8814b98efb8
@@ -267,7 +258,6 @@ metrics 696f55f8ca84
 model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
 mutate 49ca77b0bbce
-next-step 54f8683f430e
 night-pack 3f7e6e1bc452
 office c11d4a6cc91c
 office-check 17c3af422449
@@ -312,8 +302,6 @@ peers-wait 19848d5a4b70
 pfind a4973ed6bca1
 photokit 70dde617667c
 pins 5d0bc78452ba
-pipeline 973ecf35f020
-pipeline-plan f29855e700ec
 plan ec99a0fd174a
 power-audit 78ff5ae438e9
 power-drift 21808f49fe92
@@ -385,9 +373,6 @@ trashmenu f6ef24a32661
 update-check 08f19baf9701
 version-sync 3b83a46c5320
 videokit 12060380bb27
-voice-doctor 47449d6edcad
-voice-install f150dc29c4ef
-voice-say fa7410db7b37
 wait 4525a5d113e4
 web-browsers 264a44d4ec0f
 web-doctor 8dae9a97540c
