@@ -36,7 +36,7 @@
 - file: fieldkit/lifecycle/keeper.py
   swap: ["if rep.get(\"status\") == \"done\":\n            continue", "if False:\n            continue"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["if f[\"key\"].startswith((\"rotating:\", \"silent:\")):", "if False:"]
+  swap: ["if f[\"key\"].startswith((\"rotating:\", \"silent:\", \"stale:\", \"approved:\")):", "if False:"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["    if d[\"action\"] != \"run\":
         return out", "    if False:
@@ -67,3 +67,11 @@
   swap: ["alive=alive, green=lambda sha: ctx[\"ci\"](sha)[0] == \"green\")", "alive=alive)"]
 - file: fieldkit/lifecycle/keeper.py
   swap: [" if x[\"number\"] in d[\"waiting\"])", ")"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["if not since or ctx[\"now\"] - since < after:", "if not since or True:"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if ok:\n            st[\"done\"][key] = ctx[\"stamp\"]", "        if True:\n            st[\"done\"][key] = ctx[\"stamp\"]"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["p.zero_job_done(int(key.split(\":\", 1)[1]))", "pass"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["                return True                                # approved, not done", "                pass                                # approved, not done"]
