@@ -271,6 +271,12 @@ MODELS:
     - fieldkit/lifecycle/models.py
     - '        elif tier == "review" and role == "reviewer":'
     - '        elif tier == "review":'
+  - demand: Opus 5.5/Fable workers only while the owner's terminal exception is live; helpers never
+    test: tests/test_model_exception.py::test_the_owners_exception_lets_a_worker_session_start_but_never_a_helper
+    mutate:
+    - fieldkit/autopilot/toolrouter.py
+    - '    if tool.endswith("start_session") and ti.get("model"):'
+    - '    if ti.get("model"):'
   gaps:
   - demand: Opus or Fable only for parked repairs and reviews
     why: 'only the reviewer role is enforced; ''parked repair'' is not checked against a parked record (buildable: require
