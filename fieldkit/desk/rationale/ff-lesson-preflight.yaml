@@ -1,0 +1,7 @@
+problem: Mistakes that cost a whole build once tend to return in the next version.
+without_it: Hours of compiling end on a failure already diagnosed last month.
+analogy: A checklist written from the accidents of the previous voyage.
+it_term: known-failure source preflight
+protects_against: The risk of repeating past build failures.
+how_it_works: It checks the source for problems the earlier build already paid for. Each is reported before compiling.
+limits: New kinds of failure are not predicted.

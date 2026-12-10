@@ -1,0 +1,8 @@
+problem: A tuning profile made for one computer can break features another one needs.
+without_it: A laptop loses mobile data or printing after services were switched off.
+analogy: A fitting before buying off the rack, to see what will not suit you.
+it_term: compatibility check for service profiles
+protects_against: Breaking hardware or features by disabling needed services.
+how_it_works: It looks at what this PC has, such as a SIM, Linux subsystem, shares or printers. It lists profile entries
+  that would be wrong here.
+limits: It checks known dependencies, not every program you use.

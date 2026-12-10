@@ -1,0 +1,7 @@
+problem: After something breaks, nobody remembers what was different before.
+without_it: Hours are spent guessing what an update changed.
+analogy: Comparing before and after photographs of a room.
+it_term: state snapshot comparison
+protects_against: Guesswork about what changed since before.
+how_it_works: It compares two recorded snapshots. It lists exactly what differs.
+limits: Only things included in the snapshots can be compared.

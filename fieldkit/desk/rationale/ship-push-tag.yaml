@@ -1,0 +1,8 @@
+problem: A version tag pushed carelessly publishes a release marker that should never move.
+without_it: A tag is placed on untested code and users download it.
+analogy: Stamping a serial number only on a product that passed inspection.
+it_term: authorized immutable tag push
+protects_against: Wrong or repeated version tags.
+how_it_works: It pushes one new tag only if the owner's permission allows its name and it sits on an acceptable commit.
+  Existing tags are never moved.
+limits: It cannot take a tag back once others have fetched it.

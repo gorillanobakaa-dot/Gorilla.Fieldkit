@@ -1,0 +1,11 @@
+problem: Running every test for every small change wastes time and money, while running too few lets breakage through.
+without_it: A one-line change waits an hour for the whole suite, or a risky change merges after a check that covered
+  nothing it touched.
+analogy: Inspecting the parts of the vehicle that were actually worked on, plus whatever they connect to, instead
+  of stripping it down every time.
+it_term: test impact analysis (change-based test selection)
+protects_against: Wasted test runs and changes merged without the tests that cover them.
+how_it_works: It maps each changed file to the tests that cover it. Only those tests are selected, and a tree that
+  already passed is not tested again.
+limits: It trusts the coverage map; a file the map does not connect to its tests can slip through until the map
+  is fixed.

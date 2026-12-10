@@ -777,7 +777,8 @@ def _permanence(call):
 def _fanout(call):
     """send_message to a third different session in 15 minutes is refused: read them with `fieldkit roundup` instead
     (fieldkit/lifecycle/roundup.py, I-51). Only send_message loads it (hook speed). Fails open."""
-    if not str(call.get("tool_name") or "").endswith("send_message"):
+    name = str(call.get("tool_name") or "")
+    if not (name.endswith("send_message") or name == "SendMessage"):    # both send tools count (2026-12-10)
         return None
     try:
         from ..lifecycle import roundup
@@ -823,6 +824,40 @@ def _jobstate_stop(call):
         return f"STOP REFUSED (JOB STATE): the gate is broken ({type(e).__name__}); the owner stops it."
 
 
+def _hold(call):
+    """HOLD (fk hold, lifecycle/brevity.py): push, merge and CI re-run are refused while the flag is set. The flag
+    file is looked for first, so an ordinary call imports nothing (hook speed). Fails open without a flag."""
+    tool = str(call.get("tool_name") or "")
+    if tool.lower() not in ("bash", "powershell", "run_shell_command", "exec_command", "run_command") and             not tool.endswith(("merge_pull_request", "set_auto_merge")):
+        return None
+    try:
+        from ..lifecycle import brevity
+        return brevity.hold_refusal(call)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+#: the archive gate's evidence and the HOLD flag are written by their commands only
+PROOF_FILES = re.compile(r"lifecycle/+endex|coordination/+HOLD\.json", re.I)
+
+
+def _proof_tamper(call):
+    """A hand-written ENDEX record would be a forged proof, a deleted HOLD file a silent resume: a model's write or
+    shell command naming either is refused."""
+    tool = str(call.get("tool_name") or "").lower()
+    ti = call.get("tool_input") or {}
+    if tool in ("write", "edit", "multiedit", "notebookedit", "write_file", "replace", "edit_file"):
+        target = str(ti.get("file_path") or ti.get("path") or ti.get("notebook_path") or "")
+    elif tool in ("bash", "powershell", "run_shell_command"):
+        target = str(ti.get("command") or "")
+    else:
+        return None
+    if PROOF_FILES.search(target.replace("\\", "/")):
+        return ("The ENDEX records and the HOLD flag are written only by their commands: fk endex SESSION, fk hold, "
+                "fk resume.")
+    return None
+
+
 #: rules/CORE.md SIDE JOBS: "no own_initiative card". A card waits for the owner's click; on an event turn the app
 #: refuses start_session and a model fell back to a card, so the job sat idle until the owner found it (2026-11-15:
 #: an Opencode successor; owner: "If I was not here to press, what would have happened? MAKE SURE THIS NEVER HAPPENS
@@ -861,8 +896,9 @@ MODEL_OK = re.compile(
     r"sonnet|haiku|gemini-3\.8-flash|gemini-4-(?:carbon|argon)|gpt-5\.(?:4-mini|5\b|6-luna)|gpt-oss",
     re.I,
 )
-MODEL_WHY = ("Workers run on Sonnet (CLAUDE.md MODELS). Pass model=claude-sonnet-5-5. For a serious case only the owner, "
-             "at a real terminal, allows Opus 5.5 or Fable for today: fieldkit models allow opus-5-5 --why TEXT")
+MODEL_WHY = ("Workers run on Sonnet (CLAUDE.md MODELS). Pass model=claude-sonnet-5-5. Opus 5.5 or Fable only by the "
+             "owner's signed policy ladder (fieldkit models policy show) or the owner's exception at a real terminal "
+             "(fieldkit models allow opus-5-5 --why TEXT).")
 _PARKED = re.compile(r"\bparked\b", re.I)
 _REPAIR = re.compile(r"\brepair", re.I)
 _REVIEW = re.compile(r"\breview", re.I)
@@ -885,15 +921,41 @@ def _model_guard(call):
         from ..lifecycle import modelexception
         if modelexception.active(ti.get("model")):
             return None
+        # I-56 (owner, 2026-12-10): the owner's signed standing policy lets ONE job climb (2 red CI rounds, or a
+        # security / release-critical brief), inside its budget; every climb is logged (fieldkit/lifecycle/modelpolicy.py).
+        from ..lifecycle import modelpolicy
+        if modelpolicy.decide(ti)["grant"]:
+            return None
     text = " ".join(str(ti.get(k) or "") for k in ("prompt", "title", "description", "brief"))
     if _REVIEW.search(text) or (_REPAIR.search(text) and _PARKED.search(text)):
         return None
     return MODEL_WHY
 
 
+def _model_degrade(call):
+    """I-56 point 3: a refused model start degrades, never halts. The refusal names the exact Sonnet (worker) or Haiku
+    (helper) call to make now, and a worker's premium wish is queued for the owner's morning review."""
+    why = _model_guard(call)
+    if not why:
+        return None
+    try:
+        from ..lifecycle import modelpolicy
+        ti = call.get("tool_input") or {}
+        tool = str(call.get("tool_name") or "")
+        modelpolicy.queue_wish(tool, ti, why)
+        return modelpolicy.degrade_text(tool, ti, why)
+    except Exception:  # noqa: BLE001 - the plain refusal still names Sonnet
+        return why
+
+
+#: the owner's files a model never writes: the one-day exceptions and the signed standing policy (I-56)
+OWNER_MODEL_FILES = re.compile(r"model-exceptions|model-policy", re.I)
+
+
 def _exception_tamper(call):
-    """The owner's model exceptions are written only by `fieldkit models allow` at a real terminal: a model's write,
-    edit or shell command that names the file is refused (2026-12-10)."""
+    """The owner's model exceptions are written only by `fieldkit models allow` at a real terminal, the standing policy
+    only by `fieldkit models policy sign` with the owner's passphrase: a model's write, edit or shell command that
+    names either folder is refused (2026-12-10, I-56)."""
     tool = str(call.get("tool_name") or "").lower()
     ti = call.get("tool_input") or {}
     if tool in ("write", "edit", "multiedit", "notebookedit", "write_file", "replace", "edit_file"):
@@ -902,9 +964,10 @@ def _exception_tamper(call):
         target = str(ti.get("command") or "")
     else:
         return None
-    if "model-exceptions" in target.replace("\\", "/").lower():
-        return ("The model exceptions are the owner's: only `fieldkit models allow` at a real terminal writes them "
-                "(`fieldkit models allowed` reads them).")
+    if OWNER_MODEL_FILES.search(target.replace("\\", "/")):
+        return ("The model exceptions and the model policy are the owner's: only `fieldkit models allow` at a real "
+                "terminal and `fieldkit models policy sign` (the owner's passphrase) write them "
+                "(`fieldkit models allowed` and `fieldkit models policy show` read them).")
     return None
 
 
@@ -930,7 +993,8 @@ def verdict(call):
     deny = _claims(call) or _checkout(call)
     if deny:
         return deny
-    stop = (_no_card(call) or _model_guard(call) or _exception_tamper(call) or _nested(call) or _permanence(call) or _retire(call)
+    stop = (_no_card(call) or _model_degrade(call) or _exception_tamper(call) or _proof_tamper(call)
+            or _hold(call) or _nested(call) or _permanence(call) or _retire(call)
             or _fanout(call) or _sitrep(call) or _jobstate_stop(call) or _unread(call) or _rotate_stop(call) or _breaker(call))
     if stop:
         return _deny(stop)

@@ -1,0 +1,8 @@
+problem: The files on GitHub may differ from what you think you uploaded.
+without_it: A broken upload sits on the download page for weeks.
+analogy: Walking into the shop as a customer and checking every item against the packing list.
+it_term: post-publication asset integrity verification
+protects_against: Corrupted or mismatched published downloads.
+how_it_works: It downloads every file of a release into an empty folder. It compares them with the listed fingerprints
+  and the page's table.
+limits: It checks integrity, not whether the program works.

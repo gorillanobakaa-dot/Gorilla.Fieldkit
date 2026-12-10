@@ -1,0 +1,8 @@
+problem: A direct cable between two computers needs the right settings or it disturbs the internet connection.
+without_it: Plugging the cable in cuts the laptop off the internet.
+analogy: A private intercom wire that is kept separate from the telephone exchange.
+it_term: direct cable network setup and verification
+protects_against: Misrouted traffic and unreachable peers.
+how_it_works: It gives the cable a private address with no gateway or name server. It can be run again safely and verifies
+  the link.
+limits: It needs administrator approval and a cable between the two machines.

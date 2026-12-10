@@ -5,6 +5,10 @@ archive_session (self or an id) is refused unless the target session has a sitre
 written after its last code change and inside its current turn, AND its last chat message shows it. `fieldkit sitrep
 check` records its result under state/lifecycle/sitrep/<session id>.json; a last message that is itself a passing
 report counts too (a session past the ROTATE line cannot run commands outside the handover). Fails CLOSED.
+
+For ANOTHER session (G11.34) a fresh clean ENDEX record also counts (lifecycle/brevity.py record_verdict: the
+permanence check of its worktrees passed in the last minutes and it had no turn since), so Zero need not wake it just
+to have a report shown. Self-archive keeps the report rule.
 """
 import hashlib
 import json
@@ -130,6 +134,7 @@ def archive_refusal(call, records=None):
     """PreToolUse on archive_session: -> the refusal text, or None. Any error refuses."""
     if not str(call.get("tool_name") or "").endswith(nested.ARCHIVE):
         return None
+    other_id = ""
     try:
         target = str((call.get("tool_input") or {}).get("session_id") or "self")
         sid, tp = call.get("session_id"), call.get("transcript_path")
@@ -137,7 +142,7 @@ def archive_refusal(call, records=None):
             recs = nested.load_records() if records is None else records
             other = (recs.get(target) or {}).get("cliSessionId") or target
             if other != sid:
-                sid, tp = other, permanence.transcript_for(other)
+                sid, tp, other_id = other, permanence.transcript_for(other), target
         from . import finishgate                      # job state and the other finish reasons, one gate
         why = finishgate.refusal(sid, "archive")
         if why:
@@ -146,6 +151,11 @@ def archive_refusal(call, records=None):
             why = "its transcript cannot be found, so no report can be proven"
         else:
             why = verdict(sid, tp)
+            if why and other_id:                              # another session: proof of no lost work counts too
+                from . import brevity
+                proof = brevity.record_verdict(sid, tp)
+                why = None if proof is None else (f"{why}; {proof}. Run `fk endex {other_id}` (0 tokens, nobody "
+                                                  "woken), then archive it")
     except Exception as e:  # noqa: BLE001 - fail closed: an unproven report is no report
         why = f"the sitrep gate could not read the evidence ({type(e).__name__})"
     return f"ARCHIVE REFUSED (SITREP): {why}. {HOW}" if why else None

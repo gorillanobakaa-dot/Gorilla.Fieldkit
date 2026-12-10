@@ -322,6 +322,17 @@
    "agents"
   ]
  },
+ "analytics": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "analytics"
+  ]
+ },
  "antigravity": {
   "platforms": [
    "darwin",
@@ -474,6 +485,16 @@
   "why": "",
   "ids": [
    "board"
+  ]
+ },
+ "brevity": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "brevity"
   ]
  },
  "build-harness about-pages": {
@@ -1658,6 +1679,16 @@
    "capture-slate"
   ]
  },
+ "cards rationale": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "rationale-check"
+  ]
+ },
  "ci": {
   "platforms": [
    "darwin",
@@ -1764,6 +1795,16 @@
   "why": "",
   "ids": [
    "network-diagnose"
+  ]
+ },
+ "dispatch": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "dispatch"
   ]
  },
  "drift": {
@@ -2442,6 +2483,36 @@
   "why": "XDG autostart, desktop menu entries, systemd user units and dpkg exist only on a Linux desktop",
   "ids": [
    "fieldkit-leftovers"
+  ]
+ },
+ "lessons add": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lessons-add"
+  ]
+ },
+ "lessons check": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lessons-check"
+  ]
+ },
+ "lessons collect": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lessons-collect"
   ]
  },
  "lex find": {
@@ -3983,6 +4054,16 @@
    "ship-gh-release"
   ]
  },
+ "ship preflight": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ship-preflight"
+  ]
+ },
  "ship push": {
   "platforms": [
    "darwin",
@@ -4014,6 +4095,16 @@
   "why": "",
   "ids": [
    "merge-train"
+  ]
+ },
+ "ship watch": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ship-watch"
   ]
  },
  "shot": {

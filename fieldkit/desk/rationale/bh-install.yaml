@@ -1,0 +1,7 @@
+problem: Installing a new build over the old one can damage settings and leave stale caches.
+without_it: The new version shows old icons or the user's profile is lost with no backup.
+analogy: Photographing and boxing up the old kitchen before fitting the new one.
+it_term: safe installation with backup and cache reset
+protects_against: Data loss and stale leftovers during upgrades.
+how_it_works: It backs up the program and profiles, installs, verifies and clears old caches. The icon cache is rebuilt.
+limits: It installs only builds that passed verification, and restoring a backup is a separate step.

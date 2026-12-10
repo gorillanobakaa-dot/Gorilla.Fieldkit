@@ -1,0 +1,8 @@
+problem: A job lasting days is too big for one AI session, which forgets the start before reaching the end.
+without_it: The agent declares success on its own work, or a restart throws away a day of progress.
+analogy: A commander who splits a campaign into missions and has a separate inspector confirm each result.
+it_term: long-horizon orchestration with planner, workers, verifier and checkpoints
+protects_against: Lost progress, self-graded work and stops waiting for a person.
+how_it_works: A planner writes small jobs, fresh workers do them with set budgets and saved checkpoints, and a separate
+  checker runs the success tests. Unfinished goals resume when you log in.
+limits: The result is only as good as the success tests written for the goal.

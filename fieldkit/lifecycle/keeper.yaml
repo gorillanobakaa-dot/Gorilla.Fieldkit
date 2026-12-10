@@ -4,6 +4,8 @@ every_min: 5
 hours: 24                 # an ended task older than this is history, not work to restart
 model_jobs_per_day: 4     # red_fix + died_restart + wake together, per 24 h: jobs nobody asked for (queue_start is owner work)
 rules:
+  dispatch:               # G11.31: where the merge dispatcher is live (method/dispatch.yaml live_repos), one detached
+    enabled: true         # `fieldkit dispatch tick` per pass while a PR is queued or a batch is in flight; no model
   batch_join:             # 2+ PRs with auto-merge on and one BEHIND main: ONE `fieldkit ship batch run` (never while one runs)
     enabled: true
     stuck_after_min: 30   # a run in progress this long is cancelled and re-run once per head
@@ -32,6 +34,9 @@ rules:
     enabled: true         # move to archives once a day; unread notes and open owner items are never touched (link_clean.py)
     every_h: 24
     days: 14
+  progress:               # the plan burndown line (fieldkit plan progress), said in the room when it changes
+    enabled: true
+    every_h: 1
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
     enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
     headless_after_min: 45

@@ -1,0 +1,8 @@
+problem: Many graphics settings were changed and one of them causes dropped video frames.
+without_it: Settings are reverted at random for days without finding the culprit.
+analogy: Finding a blown fuse by switching off half the house at a time.
+it_term: configuration bisection
+protects_against: Guesswork about which setting hurts performance.
+how_it_works: It tries halves of the changed settings in isolation and measures dropped frames. It narrows down until
+  one setting remains.
+limits: Several settings that only fail together can confuse the search.

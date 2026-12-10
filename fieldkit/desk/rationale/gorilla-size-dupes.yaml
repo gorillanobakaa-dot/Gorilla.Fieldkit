@@ -1,0 +1,7 @@
+problem: The same files get stored in several places and waste space.
+without_it: Removing look-alikes by name deletes files that were actually different.
+analogy: Comparing documents page by page before shredding the extra copy.
+it_term: content-based duplicate detection by hashing
+protects_against: Wasted space and mistaking different files for copies.
+how_it_works: It narrows candidates by size and first part, then compares whole files by fingerprint. It only reports.
+limits: It cannot say which copy is the one you should keep.

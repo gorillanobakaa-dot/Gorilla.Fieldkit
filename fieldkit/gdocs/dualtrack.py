@@ -1,8 +1,9 @@
-"""Find and drive DualTrackAgent's dual_track.py (never edited from here).
+"""Find and drive the dual-track generator's dual_track.py (never edited from here).
 
 Looked for, in order: the FIELDKIT_DUAL_TRACK environment variable,
-"dual_track" in fieldkit.local.json, Documents/Scripts/DualTrackAgent/dual_track.py,
-then the gathered copy in toolbox/dual-track-doc-generator/. dual_track.py
+"dual_track" in fieldkit.local.json, then the gathered copy in toolbox/dual-track-doc-generator/ (the
+Documents/Scripts/DualTrackAgent fallback was removed 2026-12-10: that agent was retired 2026-10-13 and every copy of
+it is an older subset of the gathered one). dual_track.py
 makes no network call in prep or render; it is run as a subprocess with the
 Fieldkit folder as working directory, so every path it writes into a prep file
 is relative (no home folder ends up in a working file).
@@ -31,7 +32,6 @@ def candidates():
     # the gathered copy of the published repository first: an old scratch copy in Documents/Scripts once shadowed
     # the fixed one and failed five tests (2026-10-13); Scripts is a temporary dumping ground, never the source
     out.append(settings.ROOT / "toolbox" / "dual-track-doc-generator" / "dual_track.py")
-    out.append(Path(settings.expand("${DOCUMENTS}")) / "Scripts" / "DualTrackAgent" / "dual_track.py")
     return out
 
 

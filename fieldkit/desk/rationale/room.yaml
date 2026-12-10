@@ -1,0 +1,8 @@
+problem: Several AI sessions work on one computer and cannot see what the others just did.
+without_it: One session rewrites a file or stops a program that another session was relying on.
+analogy: The logbook in a shared workshop where everyone's actions are written down automatically.
+it_term: shared activity journal across concurrent agent sessions
+protects_against: Sessions overwriting or interrupting each other, and wrong guesses about who did what.
+how_it_works: A hook writes each shared action, such as a commit or a stopped process, into one journal. Each session
+  is shown what the others did since it last looked.
+limits: It informs and does not block; actions taken outside the hooked agents are not recorded.

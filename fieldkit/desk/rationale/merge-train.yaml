@@ -1,0 +1,7 @@
+problem: Many finished pull requests merging at once keep invalidating each other's tests.
+without_it: Branches fall behind in a loop and nothing ever lands.
+analogy: Trains leaving a station one at a time on a single track.
+it_term: serialized merge queue
+protects_against: Merge collisions and endless rebasing.
+how_it_works: A session declares its pull request final. The coordinator then merges them one at a time.
+limits: A broken pull request must be fixed or removed before the rest benefit.

@@ -1,0 +1,21 @@
+# G11.34 brevity codes: each mutation must make tests/test_brevity.py fail
+- file: fieldkit/lifecycle/sitrepgate.py
+  swap: ["            if why and other_id:", "            if False:"]
+- file: fieldkit/lifecycle/sitrepgate.py
+  swap: ["                why = None if proof is None else", "                why = None if True else"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["    if r.get(\"session\") != sid or r.get(\"clean\") is not True:", "    if False:"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["    if now - float(r.get(\"at\") or 0) > FRESH_MIN * 60:", "    if False:"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["    if last_turn(transcript) > float(r[\"at\"]) + 1:", "    if False:"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["        unknown(row.get(\"cwd\"), \"no transcript: what the session touched cannot be known\")", "        pass"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["        return \"WAIT\" if all(self_merging(f, board) for f in bad) else \"WAKE\"", "        return \"WAIT\""]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["    if tool.endswith((\"merge_pull_request\", \"set_auto_merge\")) or HELD.search(re.sub(r\"[\\\"']\", \"\", cmd)):", "    if False:"]
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["    if PROOF_FILES.search(target.replace(\"\\\\\", \"/\")):", "    if False:"]
+- file: fieldkit/method/batch.py
+  swap: ["    if held := brevity.hold_text():", "    if held := None:"]

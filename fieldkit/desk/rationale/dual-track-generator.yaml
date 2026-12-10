@@ -1,0 +1,11 @@
+problem: Documentation written only for developers shuts out everyone else, and documentation written only for beginners
+  leaves developers without the details.
+without_it: A person who is not a developer gives up on the tool, while a developer has to read the code to find
+  out how it really works.
+analogy: 'Every order is issued twice: a plain briefing for the troops and a technical annex for the specialists.'
+it_term: dual-track documentation generator (layman and developer specifications)
+protects_against: Documents that only one kind of reader can use, and documents that drift from the code they describe.
+how_it_works: It reads a source file or folder and writes fill-in specifications for a plain-language document and
+  a developer document. A writer fills them in, and the render step turns them into checked pages.
+limits: It prepares the structure and facts but does not write the prose; the quality still depends on whoever fills
+  the specification in.

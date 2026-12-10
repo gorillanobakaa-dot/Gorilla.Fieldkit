@@ -1,0 +1,8 @@
+problem: Word processors count words that markers do not.
+without_it: A student cuts good content because the title page was counted.
+analogy: Weighing the parcel without the packaging.
+it_term: assessed word count
+protects_against: Penalties for being over or under length.
+how_it_works: It counts only assessed words, leaving out title, references and appendices. It compares them with the target
+  and the allowed margin.
+limits: Some institutions count differently, so check yours.

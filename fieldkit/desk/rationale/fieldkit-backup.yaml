@@ -1,0 +1,8 @@
+problem: The working folder holds files that exist nowhere else, such as private settings and local tools.
+without_it: A disk fails and weeks of unpublished work are gone.
+analogy: Photocopying the whole logbook, dating it and counting the pages.
+it_term: verified full folder backup
+protects_against: Loss of work that is not on GitHub.
+how_it_works: It packs the whole Fieldkit folder into a dated archive in your backup folder. It checks the archive after
+  writing it.
+limits: A backup on the same disk does not survive that disk failing.

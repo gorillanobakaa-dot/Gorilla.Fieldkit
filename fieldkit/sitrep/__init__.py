@@ -184,8 +184,55 @@ def readability(name, items, text="", asks=False, exempt=()):
     return problems, warnings
 
 
-def check(text):
-    """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. Pure: the text and the rules."""
+_INBOX_CITE = re.compile(r"\binbox\s*\[?#?(\d+)\]?", re.I)
+
+
+def owner_items():
+    """-> {n: item} of the open inbox items only the owner may do (inbox.OWNER_KINDS). Fails closed: an unreadable
+    inbox is no items, so a report that hands over a command is refused rather than passed."""
+    try:
+        from ..autopilot import inbox
+        return {int(i["n"]): i for i in inbox.items("open") if i.get("kind") in inbox.OWNER_KINDS and "n" in i}
+    except Exception:  # noqa: BLE001 - fail closed
+        return {}
+
+
+def _hands_over(item, os_rules):
+    """True when an ask gives the reader a command to run (a code span, a program with arguments, a command word)."""
+    low = item.lower()
+    if re.search(r"`[^`]+`", item):
+        return True
+    progs = "|".join(re.escape(p) for p in os_rules.get("programs") or [])
+    if progs and re.search(r"(?<![\w.-])(?:[\w:\\/.~-]*[\\/])?(?:" + progs + r")(?:\.exe)?\s+[-\w$\\/.:\"']", low):
+        return True
+    return any(re.search(r"(?<!\w)" + re.escape(w.lower()) + r"(?!\w)", low) for w in os_rules.get("command_words") or [])
+
+
+def owner_step_problems(text, asks, items=None, os_rules=None):
+    """G11.33: a command handed to the owner (in an ask, or a fenced shell block anywhere) needs an open owner item in
+    the inbox, cited as "inbox [N]". -> [FAIL ...]."""
+    os_rules = os_rules if os_rules is not None else (rules().get("owner_steps") or {})
+    tags = "|".join(re.escape(t) for t in os_rules.get("fence_tags") or [])
+    fenced = bool(re.search(r"```[ \t]*(?:" + tags + r")?[ \t]*\r?\n", text, re.I)) if tags else "```" in text
+    handed = [i for i, a in enumerate(asks, 1) if _hands_over(a, os_rules)]
+    if not handed and not fenced:
+        return []
+    items = owner_items() if items is None else items
+    cited = {int(n) for n in _INBOX_CITE.findall(text)}
+    if cited & set(items):
+        return []
+    where = (f"ask {', '.join(map(str, handed))}" if handed else "") + (" and " if handed and fenced else "") + \
+        ("a command block" if fenced else "")
+    why = ("cites inbox " + ", ".join(f"[{n}]" for n in sorted(cited)) + ", which is not an open owner item"
+           if cited else "cites no inbox item")
+    return [f"FAIL {where} hands the owner a command but {why}. An owner step never waits in chat: file it with "
+            f"`fieldkit inbox add TITLE WHY COMMAND --kind hardline`, tell Zero in the same turn, and cite it here "
+            f"as inbox [N] (owner, 2026-12-10)"]
+
+
+def check(text, items=None):
+    """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. The text and the rules; a report that
+    hands the owner a command also reads the open owner items of the inbox (items= injects them)."""
     r = rules()
     lim = r.get("limits", {})
     ban = r.get("banned", {})
@@ -226,8 +273,9 @@ def check(text):
         if re.search(r"(?<![/\\\w.~-])(fieldkit|python3?|bash|git|mach)\s+\S", a):
             warnings.append(f"WARN ask {i} hands over a bare command; give the full path to the program "
                             f"(the owner's rule: it must run from any folder)")
-    for name, items in sec.items():
-        p, w = readability(name, items, text, asks=(name == "What I need from you"))
+    problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})
+    for name, sec_items in sec.items():
+        p, w = readability(name, sec_items, text, asks=(name == "What I need from you"))
         problems += p
         warnings += w
     ok = not problems

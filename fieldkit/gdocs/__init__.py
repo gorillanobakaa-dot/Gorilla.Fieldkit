@@ -1,6 +1,6 @@
 """Gorilla.Documentation.IBM.Style - Fieldkit's dual-track documentation workflow.
 
-Every module group of fieldkit/ is documented twice, by DualTrackAgent's
+Every module group of fieldkit/ is documented twice, by the dual-track generator's
 dual_track.py: a layman track (for someone who has never opened a terminal)
 and a developer track (for someone who will audit or change the code). This
 package turns the hand-run routine into commands, so every writer gets the same

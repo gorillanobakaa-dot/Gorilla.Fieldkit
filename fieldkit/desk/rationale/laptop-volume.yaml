@@ -1,0 +1,7 @@
+problem: Sound can be muted or low without anyone noticing, so alerts go unheard.
+without_it: An important spoken warning plays silently.
+analogy: Checking the radio is turned up before waiting for a call.
+it_term: master volume query and control
+protects_against: Missing spoken alerts because of low volume.
+how_it_works: It reads the main volume, or sets it and removes mute, on Windows and Linux. Nothing else changes.
+limits: It cannot control headphones' own buttons or external speaker knobs.

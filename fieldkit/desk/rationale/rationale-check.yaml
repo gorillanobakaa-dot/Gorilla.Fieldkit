@@ -1,0 +1,14 @@
+problem: A list of tools that says what each one does, but never why it is there, leaves a newcomer guessing which
+  ones matter and what danger each one covers.
+without_it: Someone new opens the tool list, sees five hundred names, and switches off the one that stops secrets
+  being published, because nothing told them what it was guarding.
+analogy: Every piece of kit in the stores carries a tag saying what it is for and what happens if you leave it behind.
+it_term: documentation coverage check (a lint with a shrink-only baseline)
+protects_against: Tools that nobody outside their author can understand, and new tools merged without an explanation.
+how_it_works: It reads every tool card and its rationale file and checks that each plain-language field is present
+  and readable. A card already waiting on the backlog list may stay there until its command changes. A new card,
+  or a changed one, fails the build until it is explained.
+limits: It checks that the explanation exists and reads plainly; it cannot prove the explanation is true, which
+  still needs a person or a reviewer.
+owner_words:
+- a layman user (not a developer) must understand WHY each Fieldkit capability exists

@@ -2,6 +2,7 @@
 """The owner-wide mandate made permanent (owner, 2026-10-26: "fa permanent 1,2,3,4"): the doctor, the gate-aware hook
 installed from Fieldkit's template, renewal with the owner's yes and passphrase, the expiry warning (one line, once
 per session per day), and the router that sends a hand-typed git push in a covered clone to fieldkit ship push."""
+import io
 import json
 import os
 import shutil
@@ -159,7 +160,9 @@ def test_renew_without_the_typed_yes_does_nothing(home, monkeypatch, capsys):
     f = short(home)
     before = f.read_bytes()
     assert U.renew(f, PW, False, today=TODAY)[0] == 1
-    assert M.main(["renew", str(f), "--days", "7"]) == 3          # pytest's stdin is no terminal: refused
+    # no terminal, stated: on a Windows runner the inherited stdin can be a console, so input() hung the shard (G10.5)
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    assert M.main(["renew", str(f), "--days", "7"]) == 3          # stdin is no terminal: refused
     assert "real terminal" in capsys.readouterr().out and f.read_bytes() == before
 
 

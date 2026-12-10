@@ -1,0 +1,8 @@
+problem: Something is slow and guessing which part causes it wastes effort.
+without_it: Someone rewrites the wrong function and the delay stays exactly as long as before.
+analogy: A stopwatch on every station of an assembly line to find the one that holds everyone up.
+it_term: profiling (function timing and import timing)
+protects_against: Time wasted optimizing the wrong code.
+how_it_works: It runs one chosen function or loads one module while recording where the time goes. It prints the slowest
+  parts first.
+limits: It measures only what you point it at, on this computer.

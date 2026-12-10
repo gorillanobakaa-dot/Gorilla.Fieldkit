@@ -1,0 +1,8 @@
+problem: Moving large folders between drives can be interrupted and leave neither side complete.
+without_it: The original is gone and the new copy is damaged.
+analogy: Movers who check every box off at the new house before emptying the old one.
+it_term: verified journaled move
+protects_against: Losing data when a move is interrupted.
+how_it_works: On one drive it renames, and across drives it copies, verifies and then recycles the original. Every step
+  is recorded, and large moves become a plan first.
+limits: Recycled originals are still lost if the Recycle Bin is emptied afterwards.

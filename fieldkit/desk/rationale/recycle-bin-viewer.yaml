@@ -1,0 +1,7 @@
+problem: The Windows Recycle Bin does not let you peek inside a file before restoring it.
+without_it: Many look-alike items are restored one by one just to find the right one.
+analogy: A lost property counter where you may examine an item before claiming it.
+it_term: recycle bin browser with preview and restore
+protects_against: Wrong restores and accidental permanent deletion.
+how_it_works: It lists and previews trashed items and can copy out or restore chosen ones. It never deletes anything.
+limits: It is for Windows only and cannot recover emptied items.

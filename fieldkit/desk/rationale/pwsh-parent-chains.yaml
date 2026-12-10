@@ -1,0 +1,8 @@
+problem: Dozens of black command windows or hidden shells appear and nobody knows who opens them.
+without_it: The wrong program gets blamed while the real culprit keeps filling the memory.
+analogy: Tracing a chain of forwarded letters back to the first sender.
+it_term: process parent chain analysis
+protects_against: Blaming the wrong program for process buildup.
+how_it_works: It lists each PowerShell and console process with the programs that started it. It shows which parents own
+  the most.
+limits: It shows the present moment only and stops nothing.

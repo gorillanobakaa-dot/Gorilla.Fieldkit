@@ -91,8 +91,11 @@
     fieldkit release table|verify                the page's file table measured from SHA256SUMS; a published tag checked
     fieldkit lmstudio-log [--day D]              a local model's speed per request (LM Studio log); Vulkan device lost
     fieldkit testcost plan|run --fast|report     the cheapest test set that is enough; a passed tree is never re-tested
+    fieldkit dispatch tick|status|plan / enqueue PR   the one merge dispatcher: queue, stacked batches, bisect
+    fieldkit analytics run|status|handoff        GitHub failures of every repo mined into clusters, new ones to a model
     fieldkit rules check|install                 the one core in every agent's rules file; size limit; no repeats
     fieldkit plan next [--write]                 where the harness plan stands: phase, open items, what merges finished
+    fieldkit plan progress [--since 48h]         the plan burndown from git history: shrinking or growing (fk progress)
     fieldkit overhead [JOB] [--session ID]       how much longer than the bare build a job took, and where the time went
     fieldkit capture hook|scan|find|ledger|verify|status|self-test   zero-loss capture of what agents make and run
     fieldkit integration check|self-test         is a capability built in (6 surfaces)? check --repo PATH [--changed BASE]
@@ -1137,6 +1140,9 @@ def cmd_mcp(a):
 
 def cmd_cards(a):
     from .desk import cards
+    if a.action == "rationale":
+        from .desk import rationalecheck
+        return rationalecheck.main(["--json"] if a.json else [])
     if a.action in ("check", "draft"):
         from .desk import cardcheck
         try:
@@ -1787,6 +1793,8 @@ METHODS = {
                      "merge into main only under a project mandate; never forces"),
     "ci-steps": ("cisteps", "the CI workflow's job for this OS, run in this tree: the step runner `fieldkit ship "
                             "ci-local` sends over the cable when GitHub's runner is down (--os --base --report)"),
+    "lessons": ("lessons", "the lesson loop: CI failure signatures counted per commit; seen twice needs a gate "
+                           "(record --log F | check | rate)"),
     "strikes": ("strikes", "TWO STRIKES: only a PR's OWN red counts; 3 on one model climbs to the next stronger model, parked past the strongest allowed "
                            "(list | park ID | unpark ID | check BRANCH)"),
     "handover": ("handover", "fixes to someone else's tool as a handover: before/after, why, test, proof; checked to apply"),
@@ -2090,6 +2098,8 @@ def build_parser():
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
                        ("board", "every finished session has its Board row in PLAN.md: check (with / all today), "
                                  "add from the transcript, no model (fieldkit/lifecycle/board.py)"),
+                       ("brevity", "0-token brevity codes: sitrep / endex a session from disk without waking it, hold and "
+                                   "resume pushes and merges (fieldkit/lifecycle/brevity.py)"),
                        ("roundup", "read every open desktop session from disk (sitreps), write one brief each plus a "
                                    "finisher brief (handover), list the ones ready to archive (retire); wakes "
                                    "nobody, no model (fieldkit/lifecycle/roundup.py)")):
@@ -2111,6 +2121,17 @@ def build_parser():
                         help="CI speed: per-test durations kept as an artifact, and what the shard split uses "
                              "(fieldkit ci durations|plan|quarantine)")
     ci.add_argument("args", nargs=argparse.REMAINDER)
+    dp = sub.add_parser("dispatch", add_help=False,
+                        help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "
+                             "other, the highest green merges, red is bisected (fieldkit dispatch tick|status|enqueue)")
+    dp.add_argument("args", nargs=argparse.REMAINDER)
+    eq = sub.add_parser("enqueue", add_help=False,
+                        help="queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)")
+    eq.add_argument("args", nargs=argparse.REMAINDER)
+    an = sub.add_parser("analytics", add_help=False,
+                        help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "
+                             "into clusters on all cores; only new clusters go to a model (fieldkit analytics run)")
+    an.add_argument("args", nargs=argparse.REMAINDER)
     tc = sub.add_parser("testcost", add_help=False,
                         help="what the checks cost and the cheapest set that is enough: tree-hash cache, test planner, "
                              "budgets, refusals logged (fieldkit testcost)")
@@ -2360,8 +2381,9 @@ def build_parser():
     sub.add_parser("mcp", help="serve the agent interface over MCP (stdio)").set_defaults(fn=cmd_mcp, json=False)
 
     cd = sub.add_parser("cards", parents=[common])
-    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke"],
-                    help="check: every reviewed card against its command; draft FILE.py: a card to review; "
+    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke", "rationale"],
+                    help="check: every reviewed card against its command; rationale: every card says why it exists "
+                         "(fieldkit/desk/rationale/); draft FILE.py: a card to review; "
                          "export [FILE]: the catalogue Gorilla OpenCode embeds (carded or better); "
                          "adopt [FOLDER]: card the toolbox scripts that have none, into local/tools.yaml (--write)")
     cd.add_argument("--write", action="store_true", help="adopt: write the cards (without it: only count)")
@@ -3715,6 +3737,9 @@ def main(argv=None):
     if args[:1] == ["keeper"]:                        # P9: work never waits for a model turn (lifecycle/keeper.py)
         from .lifecycle import keeper
         return keeper.main(args[1:])
+    if args[:1] == ["brevity"]:                       # G11.34: status and end of exercise without waking a session
+        from .lifecycle import brevity
+        return brevity.main(args[1:])
     if args[:1] == ["permanence"]:                    # no session's work is lost when it ends (lifecycle/permanence.py)
         from .lifecycle import permanence
         return permanence.main(args[1:])
@@ -3751,6 +3776,15 @@ def main(argv=None):
     if args[:1] == ["ciaudit"]:                       # what CI really ran (2026-11-02: 17 of 38 runs, whole suite)
         from .method import ciaudit
         return ciaudit.main(args[1:])
+    if args[:1] == ["dispatch"]:                      # G11.31 the one merge dispatcher (only it merges PRs)
+        from .method import dispatch
+        return dispatch.main(args[1:])
+    if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
+        from .method import dispatch
+        return dispatch.enqueue_main(args[1:])
+    if args[:1] == ["analytics"]:                     # I-57 Gorilla.Analytics: GitHub failure mining into gates
+        from .analytics import cli as analytics_cli
+        return analytics_cli.main(args[1:])
     if args[:1] == ["testcost"]:                      # what the checks cost, the cheapest set that is enough
         from . import testcost
         return testcost.main(args[1:])

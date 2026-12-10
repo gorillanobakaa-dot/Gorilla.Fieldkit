@@ -1,0 +1,8 @@
+problem: Each project's instruction files can drift and contradict the shared rules.
+without_it: One project tells agents to do what another forbids.
+analogy: Making sure every musician has the same song sheet.
+it_term: instruction file consistency audit
+protects_against: Instructions that conflict from one project to another.
+how_it_works: It looks through every project's agent instruction files. It reports where they disagree with the shared
+  rules.
+limits: Subtle contradictions in wording can escape it.

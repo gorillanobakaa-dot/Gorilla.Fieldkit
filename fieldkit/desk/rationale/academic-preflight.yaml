@@ -1,0 +1,7 @@
+problem: The academic tools themselves could be broken and produce wrong documents.
+without_it: A faulty margin rule is discovered after submission.
+analogy: Printing a test page and measuring it with a ruler before the real run.
+it_term: self-test by building and measuring real files
+protects_against: Silent tool defects affecting students' work.
+how_it_works: It builds real documents and measures them. It reports all fine or which rule failed.
+limits: It tests the tools, not your document.

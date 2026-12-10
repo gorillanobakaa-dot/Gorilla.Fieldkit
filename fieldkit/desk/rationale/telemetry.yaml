@@ -1,0 +1,8 @@
+problem: Software often reports back to its maker about how you use it, without asking plainly.
+without_it: Private activity leaves the computer every day through components nobody noticed.
+analogy: Sweeping a room for listening devices and cutting their wires.
+it_term: telemetry detection and opt-out verification
+protects_against: Unwanted data collection by projects and build tools.
+how_it_works: It scans a project's source for reporting libraries and addresses. It also checks this computer's opt-out
+  settings and firewall blocks.
+limits: It finds known reporting services only; a disguised one may pass.

@@ -1,0 +1,8 @@
+problem: Unattended work silently stops whenever something somewhere is waiting for a person.
+without_it: A job planned to run all night waits eight hours on one unanswered question.
+analogy: A morning walk past every door to see where a messenger is still waiting for a signature.
+it_term: blocker audit for unattended operation
+protects_against: Hidden prompts, missing permissions and forgotten requests that stall work.
+how_it_works: It looks on this computer and linked ones for everything that can wait on a person. It lists each item on
+  one line with the way to clear it.
+limits: It finds known kinds of waiting only and answers none of them itself.

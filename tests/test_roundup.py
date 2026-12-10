@@ -1,6 +1,8 @@
 import json
 import time
 
+import pytest
+
 from fieldkit.lifecycle import roundup
 
 
@@ -45,17 +47,94 @@ def test_retire_lists_only_briefed_quiet_sessions(tmp_path, monkeypatch):
     assert [r["id"] for r in ready] == [quiet["id"]] and not why
 
 
-def _call(target):
-    return {"tool_name": "mcp__ccd_session_mgmt__send_message", "tool_input": {"session_id": target}}
+def _call(target, sender="s1"):
+    return {"tool_name": "mcp__ccd_session_mgmt__send_message", "tool_input": {"session_id": target},
+            "session_id": sender}
 
 
-def test_fanout_refuses_third_target_and_override(tmp_path, monkeypatch):
+def _send(target, sender="s1"):
+    return {"tool_name": "SendMessage", "tool_input": {"to": target, "message": "x"}, "session_id": sender}
+
+
+NO_UP = {"recs": {}, "zero_session": ""}
+
+
+def test_fanout_refuses_third_target_and_no_hidden_override(tmp_path, monkeypatch):
     monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
     assert roundup.fanout_refusal(_call("a")) is None and roundup.fanout_refusal(_call("b")) is None
     assert "FAN-OUT REFUSED" in roundup.fanout_refusal(_call("c"))
     assert roundup.fanout_refusal(_call("a")) is None
-    monkeypatch.setenv("FIELDKIT_FANOUT_OK", "1")
-    assert roundup.fanout_refusal(_call("c")) is None
+    monkeypatch.setenv("FIELDKIT_FANOUT_OK", "1")                   # 2026-12-10: no invisible override any more
+    assert "FAN-OUT REFUSED" in roundup.fanout_refusal(_call("c"))
+
+
+def test_fanout_counts_sendmessage_the_same(tmp_path, monkeypatch):
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
+    assert roundup.fanout_refusal(_send("a")) is None and roundup.fanout_refusal(_call("b")) is None
+    assert "FAN-OUT REFUSED" in roundup.fanout_refusal(_send("c"))
+
+
+def test_fanout_window_is_per_sender(tmp_path, monkeypatch):
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
+    assert roundup.fanout_refusal(_call("a", "s1")) is None and roundup.fanout_refusal(_call("b", "s1")) is None
+    assert roundup.fanout_refusal(_call("c", "s2")) is None                    # another sender has its own window
+    assert "FAN-OUT REFUSED" in roundup.fanout_refusal(_call("c", "s1"))
+
+
+def _owner():
+    return ""
+
+
+def _agent():
+    return "an AI agent runs this process"
+
+
+def test_allow_is_owner_only_logged_and_expires(tmp_path, monkeypatch):
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
+    with pytest.raises(roundup.Refused):
+        roundup.allow("today", owner_check=_agent)
+    assert roundup.allow_state() is None and roundup.allow_line() == ""
+    now = time.time()
+    a = roundup.allow("today", now=now, owner_check=_owner)
+    assert roundup.allow_state(now) and "FAN-OUT EXCEPTION ACTIVE" in roundup.allow_line(now)
+    assert roundup.allow_state(a["until"] + 1) is None                     # midnight ends it by itself
+    roundup.allow_off(now)
+    assert roundup.allow_state(now) is None
+    log = (tmp_path / "allow.jsonl").read_text().splitlines()
+    assert [json.loads(x)["event"] for x in log] == ["allow", "off"]
+    with pytest.raises(roundup.Refused):
+        roundup.allow("session", owner_check=_owner)                       # a session scope names its session
+
+
+def test_up_chain_passes_only_with_the_owners_exception(tmp_path, monkeypatch):
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
+    up = {"recs": {"local_me": {"cliSessionId": "s1", "spawnedFrom": {"sessionId": "local_boss"}}},
+          "zero_session": "local_zero"}
+    for t in ("a", "b"):
+        assert roundup.fanout_refusal(_call(t), **up) is None
+    assert "FAN-OUT REFUSED" in roundup.fanout_refusal(_send("local_zero"), **up)     # no exception: counted
+    roundup.allow("today", owner_check=_owner)
+    assert roundup.fanout_refusal(_send("local_zero"), **up) is None                   # up to Zero
+    assert roundup.fanout_refusal(_call("local_boss"), **up) is None                   # up to the parent
+    assert "FAN-OUT REFUSED" in roundup.fanout_refusal(_call("sideways"), **up)        # sideways still counts
+
+
+def test_session_scoped_exception_covers_only_that_session(tmp_path, monkeypatch):
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
+    roundup.allow("session", session="s1", owner_check=_owner)
+    for s in ("s1", "s2"):
+        for t in ("a", "b"):
+            roundup.fanout_refusal(_call(t, s), recs={}, zero_session="local_zero")
+    assert roundup.fanout_refusal(_call("local_zero", "s1"), recs={}, zero_session="local_zero") is None
+    assert "FAN-OUT REFUSED" in roundup.fanout_refusal(_call("local_zero", "s2"), recs={}, zero_session="local_zero")
+
+
+def test_allow_cli_refuses_an_agent(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
+    from fieldkit.buildh import task
+    monkeypatch.setattr(task, "owner_terminal_why", _agent)
+    assert roundup.main(["allow", "--up-chain", "--until", "today"]) == 3
+    assert "REFUSED" in capsys.readouterr().out and roundup.allow_state() is None
 
 
 def test_fanout_ignores_other_tools(tmp_path, monkeypatch):

@@ -1,0 +1,7 @@
+problem: A step that failed repeatedly stops the whole task.
+without_it: A long job sits idle because nothing says what to try next.
+analogy: 'The commander ruling on a stuck unit: try again, send a specialist or bypass.'
+it_term: blocked step resolution by owner decision
+protects_against: Permanent stalls and silent skipping.
+how_it_works: The owner chooses to retry, port by hand or skip. Skipping requires the owner at a real terminal.
+limits: A skipped step means that change is missing from the result.
