@@ -1,0 +1,80 @@
+# CI failure classes of Fieldkit's own PRs (lessons-loop G11.23, docs/LESSONS.md). `fieldkit lessons record` reads a
+# red CI log against this set (ship ci-wait calls it on every red) and counts each signature's sightings.
+# THE LESSON LOOP: a signature seen a 2nd time must name `gate:` - a gate id in fieldkit/method/preflight.yaml or a
+# test file (tests/...) that now catches it before the push. `fieldkit lessons check` fails until it does.
+# A red whose signature already had a gate is a REPEAT (the gate did not hold): the repeat-failure rate, target 0,
+# is shown in `fieldkit review`. Add an entry only with the run that showed it (source).
+success: []
+
+signatures:
+- id: ci-registry-drift
+  pattern: "test_a_new_command_needs_a_sentence|find_plain\\.txt names \\S+ twice|write a line in find_plain\\.txt|test_every_command_is_reachable_from_fk_what|test_every_command_has_a_short_name|test_every_short_name_has_a_page|test_every_method_is_on_the_command_line|test_the_docs_rules_skills_cards_and_generated_lines_name_real_commands"
+  whole_log: true
+  gate: find-plain
+  source: "64 red runs, 43 PRs 2026-12-07..10 (docs/LESSONS.md class 1): PRs 985 994 998 ..."
+  cause: A new command or card was not added to every list that must name it (find_plain.txt, fk front, aliases, man pages, the method catalogue).
+  fix: "fieldkit ship preflight names the missing line; add it, then push again"
+
+- id: ci-generated-stale
+  pattern: "cmdtree\\.json is stale|STALE: fieldkit/core/cmdtree\\.json|platform_index\\.json.*(?:stale|differs)|PLATFORMS\\.md.*stale"
+  whole_log: true
+  gate: cmdtree
+  source: "PRs 994 998 995 (cmdtree.json), F 904 930 963 (docs/LESSONS.md class 5)"
+  cause: A generated file was not regenerated after the change.
+  fix: "python -m fieldkit.core.cmdtree write (or the command the finding names), commit, push"
+
+- id: ci-no-console
+  pattern: "test_no_raw_subprocess_in_fieldkit|raw subprocess\\.(?:run|Popen|call|check_output)|opens a console window"
+  whole_log: true
+  gate: no-console
+  source: "PRs 867 960 967 992 995 1009 (docs/LESSONS.md class 8)"
+  cause: A raw subprocess call can open a console window on Windows.
+  fix: "use fieldkit.proc.run instead; the finding names the file and line"
+
+- id: ci-loop-gate
+  pattern: "starts a program per item|loop_gate.*FAIL"
+  whole_log: true
+  gate: loop-gate
+  source: "PRs 912 943 (docs/LESSONS.md class 10)"
+  cause: A new loop starts one program per item.
+  fix: "batch the items into one call (fieldkit many), or a reasoned entry in fieldkit/loop_allow.yaml"
+
+- id: ci-shard-timeout
+  pattern: "Process completed with exit code 124|Timeout \\(0:\\d\\d:\\d\\d\\)!|shard deadline"
+  whole_log: true
+  gate: tests/test_ci_gates.py
+  source: "31 red runs, 22 PRs (docs/LESSONS.md class 2); Windows runner input() hang, Zero 2026-12-10, PR 1010"
+  cause: A shard ran to its deadline, often a test waiting for input on the Windows runner's console (isatty is true there).
+  fix: "give the gate an injectable isatty/confirm; the shard's faulthandler stack names the waiting test"
+
+- id: ci-github-api
+  pattern: "secondary rate limit|API rate limit exceeded|was submitted too quickly|HTTP 5\\d\\d: Server Error|stream error"
+  whole_log: true
+  gate: tests/test_ciwatch.py
+  source: "main and PRs 959 963 967, 2026-12-09 19:10 and 2026-12-10 07:05 (docs/LESSONS.md class 9)"
+  cause: Too many callers polled GitHub at once; the API refused.
+  fix: "callers read the shared CI board (fk ci-board) instead of polling alone; rate-limit reds are re-run, never a strike"
+
+- id: ci-main-red
+  pattern: "main is RED at [0-9a-f]{7,}"
+  whole_log: true
+  gate: main-red
+  source: "2026-12-10 onestart INBOX_CALLERS: main red, every PR red with it"
+  cause: Main's own CI is red, so every branch built on it is red too.
+  fix: "fix main first on a branch named fix/main-*; ship push refuses other branches until main is green"
+
+- id: ci-compile-error
+  pattern: "SyntaxError: |undefined: \\w+|error\\[E\\d{4}\\]"
+  whole_log: true
+  gate: compile
+  source: "F 878 959; O 183 192 198 199 200 (docs/LESSONS.md class 6)"
+  cause: The change does not compile or import.
+  fix: "compile before pushing (python -m compileall on the changed files; go vet ./... in Opencode)"
+
+- id: ci-e2e-find
+  pattern: "e2e[-/ ]fieldkit[-_]find"
+  whole_log: true
+  gate: null
+  source: "23 red runs, 18 PRs (docs/LESSONS.md class 3)"
+  cause: The fieldkit-find end-to-end check failed on one or more systems.
+  fix: "read the e2e log tail (python .github/e2e/fieldkit_find.py); an end-to-end run, not a static gate"

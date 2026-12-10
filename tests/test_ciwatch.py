@@ -1,0 +1,124 @@
+"""Lessons-loop G11.23 c and d: one shared CI board per computer; a red main stops the line."""
+import json
+import os
+
+import pytest
+
+from fieldkit.method import ciwatch as cw
+
+
+@pytest.fixture(autouse=True)
+def _dir(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_CIWATCH_DIR", str(tmp_path / "watch"))
+
+
+def test_rollup_states():
+    assert cw.rollup_state([]) == "pending"
+    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "SUCCESS"}]) == "green"
+    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "SUCCESS"},
+                            {"status": "IN_PROGRESS", "conclusion": ""}]) == "pending"
+    assert cw.rollup_state([{"status": "COMPLETED", "conclusion": "FAILURE"},
+                            {"status": "IN_PROGRESS"}]) == "red"
+    assert cw.rollup_state([{"__typename": "StatusContext", "state": "SUCCESS"}]) == "green"
+
+
+def test_main_state_reads_the_newest_commit_only():
+    runs = [{"headSha": "new", "status": "completed", "conclusion": "failure", "workflowName": "tests", "event": "push"},
+            {"headSha": "new", "status": "completed", "conclusion": "success", "workflowName": "e2e", "event": "push"},
+            {"headSha": "old", "status": "completed", "conclusion": "success", "workflowName": "tests", "event": "push"}]
+    assert cw.main_state(runs) == {"sha": "new", "state": "red", "failed": ["tests"]}
+    assert cw.main_state(runs[2:])["state"] == "green"
+    assert cw.main_state([])["state"] == "unknown"
+
+
+def test_many_waiters_one_poll():
+    polls = []
+    t = [1000.0]
+
+    def fetcher(slug):
+        polls.append(slug)
+        return {"slug": slug, "prs": {"5": {"head": "h", "state": "pending"}}, "main": {"state": "green"}}
+    for _ in range(20):                                   # 20 waiters inside one TTL
+        b = cw.board("o/r", now=lambda: t[0], fetcher=fetcher)
+        assert b["fresh"] and cw.pr_hint(b, 5, "h") == "pending"
+    assert len(polls) == 1
+    t[0] += cw.TTL_S + 1                                  # the board is old: the next caller polls once more
+    cw.board("o/r", now=lambda: t[0], fetcher=fetcher)
+    assert len(polls) == 2
+
+
+def test_someone_else_polling_means_read_the_old_board_never_a_second_poll(tmp_path):
+    t = 1000.0
+    cw.board("o/r", now=lambda: t, fetcher=lambda s: {"prs": {}, "main": {"state": "green"}})
+    f = cw._file("o/r")
+    f.with_suffix(".lock").write_text("other", encoding="utf-8")
+    b = cw.board("o/r", now=lambda: t + 100, fetcher=lambda s: pytest.fail("polled while another poller held the lock"))
+    assert not b["fresh"] and b["main"]["state"] == "green"
+
+
+def test_a_dead_pollers_lock_is_taken_over():
+    f = cw._file("o/r")
+    f.parent.mkdir(parents=True)
+    lock = f.with_suffix(".lock")
+    lock.write_text("dead", encoding="utf-8")
+    old = os.path.getmtime(lock) - cw.LOCK_STALE_S - 5
+    os.utime(lock, (old, old))
+    b = cw.board("o/r", fetcher=lambda s: {"prs": {}, "main": {"state": "green"}})
+    assert b["fresh"] and not lock.exists()
+
+
+def test_github_trouble_keeps_the_old_board_and_never_raises():
+    b = cw.board("o/r", fetcher=lambda s: {"error": "HTTP 403: rate limit"})
+    assert not b["fresh"] and "403" in b["error"]
+
+
+def test_hint_is_only_given_for_a_fresh_board_and_the_same_head():
+    b = {"fresh": True, "prs": {"5": {"head": "h", "state": "pending"}}}
+    assert cw.pr_hint(b, 5, "h") == "pending"
+    assert cw.pr_hint(b, 5, "other") == ""
+    assert cw.pr_hint(dict(b, fresh=False), 5, "h") == ""
+    assert cw.pr_hint({"fresh": True, "prs": {"5": {"head": "h", "state": "green"}}}, 5, "h") == ""
+
+
+def test_a_red_main_refuses_every_branch_but_the_fix_of_main_and_tells_zero_once():
+    told = []
+    red = lambda: {"main": {"state": "red", "sha": "abcdef1234567", "failed": ["tests"]}}
+    said = cw.main_red_gate(".", board_fn=red, branch_fn=lambda r: "g/feature", tell=lambda *a: told.append(a))
+    assert said and "main is RED at abcdef123456" in said and told
+    assert cw.main_red_gate(".", board_fn=red, branch_fn=lambda r: "fix/main-onestart", tell=told.append) is None
+    green = lambda: {"main": {"state": "green"}}
+    assert cw.main_red_gate(".", board_fn=green, branch_fn=lambda r: "g/x", tell=told.append) is None
+    unknown = lambda: {}
+    assert cw.main_red_gate(".", board_fn=unknown, branch_fn=lambda r: "g/x", tell=told.append) is None
+
+
+def test_zero_is_told_once_per_red_commit(monkeypatch):
+    sent = []
+    monkeypatch.setattr(cw.fkproc, "run", lambda argv, **k: sent.append(argv))
+    assert cw._tell_zero("abc123def456", ["tests"], ".")
+    assert not cw._tell_zero("abc123def456", ["tests"], ".")
+    assert len(sent) == 1 and "zero" in sent[0] and "send" in sent[0]
+
+
+def test_ci_wait_reads_the_board_instead_of_polling_while_checks_run(monkeypatch):
+    from fieldkit.method import train
+    calls = {"ci": 0, "sleep": 0}
+
+    class G:
+        run = train.fkproc.run
+        def board(self):
+            return {"fresh": True, "prs": {"7": {"head": "h", "state": "pending" if calls["sleep"] < 4 else "green"}}}
+        def ci_state(self, sha):
+            calls["ci"] += 1
+            return ("pending", "") if calls["ci"] == 1 else ("green", "ok")
+        def pr(self, n):
+            return {"state": "OPEN", "headRefOid": "h"}
+        def wait_checks(self, n, timeout):
+            raise AssertionError("per-PR polling while the board answers")
+    clock = [0.0]
+
+    def sleep(s):
+        calls["sleep"] += 1
+        clock[0] += s
+    state, _ = train.wait_green(G(), 7, "h", 3600, sleep=sleep, clock=lambda: clock[0])
+    assert state == "green" and calls["ci"] == 2           # exact reads: the first, and once the board says done

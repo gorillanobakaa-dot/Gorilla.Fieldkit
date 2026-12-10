@@ -489,6 +489,9 @@ aliases:
   leftovers-doctor: {does: 'run doctor in leftovers: the programs this tool needs', run: leftovers doctor}
   leftovers-restore: {does: 'run restore in leftovers: put a cleaned run back', run: leftovers restore}
   leftovers-scan: {does: scan for leftovers findings, run: leftovers scan}
+  lessons-check: {does: check lessons and report problems, run: lessons check}
+  lessons-cmd: {does: the lesson loop, run: lessons}
+  lessons-record: {does: count the CI signatures a red log shows, run: lessons record}
   lex: {does: 'UK legislation searched offline, with the legislation.gov.uk address to cite', run: lex}
   lifecycle: {does: see fk man lifecycle, run: lifecycle}
   liveness: {does: process liveness, run: liveness}

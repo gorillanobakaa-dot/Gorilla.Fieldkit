@@ -48,6 +48,10 @@
                                            workflow steps at the PR head in a clean worktree here (Windows: over the
                                            cable); green = a signed proof posted as the job's status; a red check
                                            step = a strike; never for a test failure (cilocal.py; owner 2026-11-11)
+    fieldkit ship preflight [--all]        every static gate CI runs (method/preflight.yaml), in seconds; push runs it
+                                           first and refuses with the exact fix (shippreflight.py; `fk preflight`)
+    fieldkit ship watch                    the shared CI board: main and every open PR from ONE poll per computer;
+                                           a red main stops every push but fix/main-* (ciwatch.py; `fk ci-board`)
     fieldkit ship overlap [--files F...]   open PRs and live stations on the same files as this work
     fieldkit ship freeze|unfreeze          a checkout that must not move: ff pending, then parity baseline --set
 
@@ -191,7 +195,12 @@ def stale_proofs(repo):
             for f in L.proof_findings(rid, e, Path(top))]
 
 
-def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate):
+def _preflight(repo, base):
+    from . import shippreflight
+    return shippreflight.preflight(repo, base)
+
+
+def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate, preflight=_preflight):
     lock = stale_lock(repo)
     if lock:
         return {"ok": False, "state": "stale-lock", "pushed": False, "error": lock_refusal(lock),
@@ -212,6 +221,11 @@ def push(repo=".", base="main", tries=5, sleep=time.sleep, mandate=_mandate):
     if not ig["ok"]:
         return dict(st, ok=False, pushed=False, state="integration-gap", error=gate.refusal(ig),
                     next="fix the files named after `fix`, then `fieldkit integration check --repo . --changed " + base + "`")
+    pf = preflight(repo, base)                         # G11.23: every static gate CI runs, here, in seconds
+    if not pf.get("ok"):
+        from .shippreflight import refusal
+        return dict(st, ok=False, pushed=False, state="preflight", error=refusal(pf), preflight=pf,
+                    next="fix each gate as its FIX says, commit, then push again (`fk preflight` re-checks)")
     stale = stale_proofs(repo)
     if stale:
         return dict(st, ok=False, pushed=False, state="stale-proofs", error="; ".join(stale[:5]),
@@ -900,7 +914,7 @@ LOCAL = ("ci-local",)                                                           
 PROOF = {"update": "update", "proof": "prove", "ci-record": "ci-record"}  # mergeproof.py
 #: every subcommand; tests/test_autopilot_hardlines.py makes each one be classed publishing or not for hard line 1
 ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gh-release",
-           "release-ready", *TRAIN, *PROOF, *LOCAL)
+           "release-ready", "preflight", "watch", *TRAIN, *PROOF, *LOCAL)
 
 
 def main(argv=None, prog="fieldkit ship"):
@@ -911,6 +925,12 @@ def main(argv=None, prog="fieldkit ship"):
     if argv[:1] and argv[0] in BATCH:
         from . import batch
         return batch.main(argv[1:], f"{prog} batch")
+    if argv[:1] and argv[0] == "preflight":
+        from . import shippreflight
+        return shippreflight.main(argv[1:], f"{prog} preflight")
+    if argv[:1] and argv[0] == "watch":
+        from . import ciwatch
+        return ciwatch.main(argv[1:], f"{prog} watch")
     if argv[:1] and argv[0] in LOCAL:
         from . import cilocal
         return cilocal.main(argv[1:], f"{prog} {argv[0]}")

@@ -1,0 +1,45 @@
+"""e2e: the real `fieldkit ship preflight` entry point on this OS: a repository that declares no gates runs none
+(exit 0); a repository whose .github/preflight.yaml gate fails is refused with the gate's exact fix (exit 3)."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def fk(*args, cwd=None, env=None):
+    r = subprocess.run([sys.executable, "-m", "fieldkit", *args], capture_output=True, text=True, timeout=600,
+                       encoding="utf-8", errors="replace", cwd=cwd, env=dict(os.environ, **(env or {})))
+    print(r.stdout[-3000:], r.stderr[-3000:])
+    assert "Traceback" not in r.stderr, r.stderr
+    return r.returncode, r.stdout
+
+
+def git(repo, *a):
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=e2e", "-c", "user.email=e2e", *a],
+                   check=True, capture_output=True)
+
+with tempfile.TemporaryDirectory() as d:
+    repo = Path(d) / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    rc, out = fk("ship", "preflight", "--repo", str(repo), "--all", "--json")
+    assert rc == 0 and json.loads(out)["ran"] == [], out
+    (repo / ".github").mkdir()
+    (repo / ".github" / "preflight.yaml").write_text(
+        "gates:
+- id: planted
+  what: a gate that always fails
+  cmd: [python, -c, 'import sys; sys.exit(1)']
+"
+        "  fix: the planted fix
+- id: fine
+  what: a gate that passes
+  cmd: [python, -V]
+  fix: none
+",
+        encoding="utf-8")
+    rc, out = fk("ship", "preflight", "--repo", str(repo), "--all")
+    assert rc == 3 and "FAIL planted" in out and "FIX: the planted fix" in out and "ok   fine" in out, out
+print("E2E OK: ship preflight on", sys.platform)

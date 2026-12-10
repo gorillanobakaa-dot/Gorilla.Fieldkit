@@ -1,0 +1,62 @@
+# Lessons: three days of red CI (2026-12-07 to 2026-12-10)
+
+What went red, how often, and what now stops it before the push. The research behind the loop is in
+[research/LEARNING-LOOP-SOURCES.md](research/LEARNING-LOOP-SOURCES.md); the rule is in [VISION.md](VISION.md),
+"The learning loop".
+
+**In one line:** about 20 sessions turned 175 workflow runs red in three days; the largest group (64 runs, 43 PRs)
+was a new command or card missing from one of the lists that must name it, a check that takes seconds locally.
+
+## Scope
+
+- Gorilla.Fieldkit: 501 runs, 102 failed. Gorilla.Opencode: 288 runs, 54 failed. Gorilla.Web: 60 runs, 19 failed.
+- 255 failed jobs, one log per failed job kind per run (the aggregator jobs left out), sorted by the first matching
+  class in the order below. A log that shows two classes counts under the first.
+- Plus what sessions and Zero recorded by hand on 2026-12-10 (the bottom table).
+
+## Ranked by red runs
+
+| # | Failure class | Red runs | Failed jobs | PRs | First seen (UTC) | Signature | Gate before the push |
+|---|---|---|---|---|---|---|---|
+| 1 | **Registry drift**: a new command, card or key not added to every list that names it (find_plain.txt, `fk` front, aliases, man pages, method catalogue, command docs) | 64 | 125 | 43 (Fieldkit 37, Opencode 6) | 12-07 03:31 | `ci-registry-drift` (new) | `find-plain`, `cmdtree` (new) |
+| 2 | **Shard timeout or hang**: a shard ran to its deadline (exit 124), often a test waiting for input on the Windows runner's console | 31 | 52 | 22 | 12-07 13:31 | `ci-shard-timeout` (new) | test: injectable isatty and confirm (PR 1010) |
+| 3 | **fieldkit-find end-to-end** (Linux, Windows, macOS) | 23 | 60 | 18 | 12-07 08:47 | `ci-e2e-find` (new) | none yet: an end-to-end run, not a static check |
+| 4 | Unclassified (no failure line in the kept part of the log) | 17 | 31 | 11 | 12-07 09:57 | none | none |
+| 5 | **Generated file not regenerated** (cmdtree.json, settings and commands docs, golden screens) | 13 | 26 | 6 | 12-07 23:12 | `ci-generated-stale` (new) | `cmdtree`, `platform-index`, `parity-os` (new) |
+| 6 | **Does not compile** (syntax error, undefined name) | 13 | 46 | 7 | 12-07 15:16 | `ci-compile-error` (new) | none yet (Opencode: `go vet` before push) |
+| 7 | **Real behavior change** caught by a test | 8 | 14 | 3 | 12-07 04:23 | none (correct reds) | none needed: this is CI working |
+| 8 | **Raw subprocess** flagged by the no-console scan | 6 | 8 | 5 | 12-07 12:09 | `ci-no-console` (new) | `no-console` (new) |
+| 9 | **GitHub API refused** inside CI (secondary rate limit, 5xx, lost logs) | 4 | 16 | 4 | 12-09 19:10 | `ci-github-api` (new) | shared CI board: one poll per computer (`fk ci-board`) |
+| 10 | **A loop starts one program per item** | 3 | 3 | 2 | 12-08 01:18 | `ci-loop-gate` (new) | `loop-gate` (new) |
+| 11 | Hook modules not compiled within the time budget | 1 | 2 | 1 | 12-09 17:41 | none | none yet |
+
+PRs per class (F = Fieldkit, O = Opencode, W = Web):
+
+- Registry drift: F 861 862 863 867 869 874 876 879 884-887 889 905 911 913 921 936 943 945 957 959 960 963 964 967
+  974 977 982 985 988 990 992 994 998 1002 1010; O 175 179 183 185 217.
+- Shard timeout: F 862 905 915 920 922 926 932 947 952 959 963 964 966 967 968 977 981; O 189 194 197 198.
+- fieldkit-find end-to-end: F 862 863 867 869 870 872 880 881 885-890 911 947 963 964.
+- Generated file: F 904 930 963; O 183 187 200. Compile: F 878 959; O 183 192 198 199 200.
+- Raw subprocess: F 867 960 967 992 995. GitHub API: F 959 963 967 and main. Loop gate: F 912 943.
+
+## What sessions and Zero recorded by hand (2026-12-10)
+
+| What failed | Count | Signature | Gate now |
+|---|---|---|---|
+| Main red (onestart INBOX_CALLERS): every open PR turned red with it | 1 main, ~13 PRs | `ci-main-red` (new) | `main-red`: a red main stops every push except `fix/main-*`, Zero told once |
+| Up to 16 PRs BEHIND main for 50+ min; each merge made the rest BEHIND | many | none | batch by default (`ship batch run`); the board shows BEHIND |
+| GitHub rate limit hit by many `ci-wait` callers polling alone | 2 (12-09, 12-10) | `ci-github-api` | one shared CI board per computer |
+| Shard hung: `input()` waited on the Windows runner's console | many | `ci-shard-timeout` | PR 1010 test, plus this table |
+| A command handed to the owner untested (`models allow` with no MODEL) | 2 | none | `fieldkit cmd check` (cmdtree) on every owner command |
+| `rules.yaml` unquoted colon, lint finding | 1 | none | `rules-lint` (new) |
+| Cards without a rationale file; `fk man` re-reading tools.yaml per page | 2 (PR 985) | none | open PR 985 adds the checks; then a gate |
+
+## How a lesson is kept
+
+1. `fieldkit ship preflight` (`fk preflight`) runs every gate in `fieldkit/method/preflight.yaml` whose files changed;
+   `fieldkit ship push` runs it first and refuses with the exact fix.
+2. `fieldkit lessons record` reads a red log against `fieldkit/build/signatures/ci-gates.yaml` (called by
+   `ship ci-wait` on every red) and counts each signature's sightings.
+3. A signature seen a 2nd time must name its `gate:` (a preflight gate id or a test file); `fieldkit lessons check`
+   fails until it does.
+4. The repeat-failure rate (reds whose signature already had a gate) is shown in `fieldkit review`. Target: 0.

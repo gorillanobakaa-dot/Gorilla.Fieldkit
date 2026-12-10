@@ -2444,6 +2444,16 @@
    "fieldkit-leftovers"
   ]
  },
+ "lessons check": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "lessons-check"
+  ]
+ },
  "lex find": {
   "platforms": [
    "linux",
@@ -3983,6 +3993,16 @@
    "ship-gh-release"
   ]
  },
+ "ship preflight": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ship-preflight"
+  ]
+ },
  "ship push": {
   "platforms": [
    "darwin",
@@ -4014,6 +4034,16 @@
   "why": "",
   "ids": [
    "merge-train"
+  ]
+ },
+ "ship watch": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ship-watch"
   ]
  },
  "shot": {

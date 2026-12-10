@@ -1,0 +1,26 @@
+# Rules of the lesson loop (G11.23). Every one must be CAUGHT:
+#   fieldkit mutate --plan tests/ci_gates_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ci_gates.py tests/test_ciwatch.py
+- file: fieldkit/method/ship.py
+  swap: ['    if not pf.get("ok"):', '    if False:']
+  why: a failed preflight gate refuses the push
+- file: fieldkit/method/shippreflight.py
+  swap: ['    return any(fnmatch.fnmatch(f, p) for f in files for p in pats)', '    return True']
+  why: only the gates whose files changed run
+- file: fieldkit/method/shippreflight.py
+  swap: ['        ok, said = False, f"{type(e).__name__}: {e}"\n    return ok, str(said)', '        ok, said = True, ""\n    return ok, str(said)']
+  why: a gate that cannot start is a failure, never skipped
+- file: fieldkit/method/lessons.py
+  swap: ['        if len(shas) < 2 or sid not in sigs:', '        if len(shas) < 3 or sid not in sigs:']
+  why: the second sighting already needs a gate
+- file: fieldkit/method/lessons.py
+  swap: ['        if sha and (sid, sha) in have:', '        if False:']
+  why: one sighting per signature and commit
+- file: fieldkit/method/ciwatch.py
+  swap: ['    if cur and t - cur.get("at", 0) < ttl:', '    if False:']
+  why: many waiters inside one TTL share one poll
+- file: fieldkit/method/ciwatch.py
+  swap: ['    if branch.startswith(FIX_PREFIXES):', '    if False:']
+  why: the fix of main may still push while main is red
+- file: fieldkit/method/ciwatch.py
+  swap: ['    if m.get("state") != "red":', '    if m.get("state") == "green":']
+  why: an unknown main never blocks a push
