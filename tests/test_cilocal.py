@@ -48,6 +48,15 @@ def test_runner_dns_red_is_infra():
     assert v == "infra" and why.startswith("ci-runner-dns")
 
 
+def test_github_api_rate_limit_red_is_infra():
+    """PR 1002, run 48510016884: an e2e's `gh api` was refused by GitHub's rate limit; no change was tested."""
+    log = ["    assert rc == 0, rc", "AssertionError: 3",
+           ' "error": "gh api repos/o/r/actions/runs?head_sha=809b --jq: 09:13:29 UTC. For more on scraping GitHub and how']
+    v, why = C.classify(done("failure"), log)
+    assert v == "infra" and why.startswith("ci-github-rate-limit")
+    assert C.classify(done("failure"), ["FAILED tests/test_x.py::test_y", "API rate limit exceeded"])[0] == "test"
+
+
 def test_a_failed_test_is_never_infra_even_with_a_dns_line():
     assert C.classify(done("failure"), TESTRED)[0] == "test"
 
