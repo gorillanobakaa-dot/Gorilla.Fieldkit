@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 528
+# cap: 527
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -370,7 +370,6 @@ pid-guarded-stop 0375e6e57212
 pins 5d0bc78452ba
 pipeline 973ecf35f020
 pipeline-plan f29855e700ec
-plan ec99a0fd174a
 plan-row-insert 37ad13d0d7c2
 pool-plan 527ab6118d36
 power-audit 78ff5ae438e9

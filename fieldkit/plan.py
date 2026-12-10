@@ -222,10 +222,15 @@ def main(argv=None):
         return plan_progress.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit plan", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["next"])
+    ap.add_argument("action", choices=["next", "progress"])
     ap.add_argument("--write", action="store_true", help="mark the items merges finished DONE in the plan file")
     ap.add_argument("--repo", default=str(ROOT), help="the Fieldkit checkout (default: this one)")
     ap.add_argument("--json", action="store_true")
+    # listed here so `fieldkit plan --help`, the command tree and the tool card see them; `progress` parses its own above
+    ap.add_argument("--plan", help="progress: the plan file (default: docs/P53-ACTION-PLAN.md)")
+    ap.add_argument("--since", help="progress: only this time, 48h, 7d or 2026-12-09")
+    ap.add_argument("--every", choices=["day", "hour", "commit"], help="progress: one table row per ...")
+    ap.add_argument("--by", choices=["stage"], help="progress: rows left and done per stage letter")
     a = ap.parse_args(argv)
     r = next_(a.repo)
     if not r["ok"]:
