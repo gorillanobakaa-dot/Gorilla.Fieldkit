@@ -411,6 +411,14 @@ aliases:
   honesty-check: {does: check honesty and report problems, run: honesty check}
   hookd: {does: the resident hook server, run: hookd}
   host: {does: see fk man host, run: host}
+  hub-answer: {does: run answer in hub, run: hub answer}
+  hub-check: {does: check hub and report problems, run: hub check}
+  hub-hook: {does: 'run hook in hub: the few bytes a hook shows', run: hub hook}
+  hub-join: {does: 'run join in hub: say you are here', run: hub join}
+  hub-say: {does: 'run say in hub: one short line to #main, or a private line to one member', run: hub say}
+  hub-start: {does: start the agents' net, run: hub start}
+  hub-status: {does: show the current state of hub, run: hub status}
+  hub-who: {does: 'run who in hub: who is on the net, who answered the comms check', run: hub who}
   i18n: {does: translation tables, run: i18n}
   i18n-check: {does: check i18n and report problems, run: i18n check}
   icons: {does: crisp desktop icons, run: icons}
