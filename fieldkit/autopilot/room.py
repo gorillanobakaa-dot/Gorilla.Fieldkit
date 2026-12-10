@@ -575,10 +575,12 @@ def _unread(call, event):
         return ""
     try:
         from ..peers import unread_ledger
+        from ..lifecycle import roundup
+        allow = roundup.allow_line()                  # owner item 417: on EVERY hook line while the exception lives
         text = "\n".join(unread_ledger.hook_lines(call))
-        if not text or event == "SessionStart":
-            return text
-        return text if only_new(call["session_id"] + ".unread", text) else ""
+        if text and event != "SessionStart" and not only_new(call["session_id"] + ".unread", text):
+            text = ""
+        return "\n".join(x for x in (text, allow) if x)
     except Exception:  # noqa: BLE001
         return ""
 
@@ -834,7 +836,8 @@ ROUTER_CMD = '"{py}" -m fieldkit.autopilot.toolrouter --hook'
 #: the tools the one tool-call hook must see: the router's checks and the room's lines (SendMessage: ask / approve;
 #: archive_session: Zero retires only into a new Zero, fieldkit/zero/retire.py; start_session: no own_initiative card)
 TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|SendMessage|mcp__ccd_session_mgmt__archive_session"
-              "|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__send_message|Agent|Task")
+              "|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__send_message"
+              "|mcp__ccd_session_mgmt__stop_session|Agent|Task")    # stop_session: the unread gate (2026-12-10)
 
 
 def _console_hooks(groups):

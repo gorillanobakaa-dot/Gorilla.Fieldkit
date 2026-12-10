@@ -1,0 +1,15 @@
+# Fan-out guard (owner item 417, 2026-12-10): each mutation must make tests/test_roundup.py fail
+- file: fieldkit/lifecycle/roundup.py
+  swap: ["        if target not in seen and len(seen) >= FANOUT_MAX:", "        if False:"]
+- file: fieldkit/lifecycle/roundup.py
+  swap: ["    if tool == \"SendMessage\":", "    if False:"]
+- file: fieldkit/lifecycle/roundup.py
+  swap: ["        seen = {k: v for k, v in (all_.get(sender) or {}).items() if now - v < FANOUT_MINUTES * 60}", "        seen = {k: v for w in all_.values() for k, v in w.items() if now - v < FANOUT_MINUTES * 60}"]
+- file: fieldkit/lifecycle/roundup.py
+  swap: ["    if why:  # not a person at a terminal", "    if False:"]
+- file: fieldkit/lifecycle/roundup.py
+  swap: ["or now >= float(a.get(\"until\") or 0):", "or False:"]
+- file: fieldkit/lifecycle/roundup.py
+  swap: ["        if a and (a.get(\"scope\") != \"session\" or a.get(\"session\") in (sender, sender[:8])):", "        if a:"]
+- file: fieldkit/lifecycle/roundup.py
+  swap: ["            if _is_up(target, up_chain_targets(sender, recs, zero_session)):", "            if True:"]
