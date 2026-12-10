@@ -366,6 +366,10 @@ groups:
     title: Visual quality, crisp icons and aligned pages of the built browser
     sources: ["visual/*.py"]
 
+  - name: analytics
+    title: Gorilla.Analytics - failed CI jobs classified and clustered locally, with the same rules in Rust and Python
+    sources: ["analytics/*.py"]
+
   - name: documentation
     title: Gorilla.Documentation.IBM.Style, the documentation workflow itself
     sources: ["gdocs/*.py"]
