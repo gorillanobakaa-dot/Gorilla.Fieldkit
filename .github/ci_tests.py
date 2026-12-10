@@ -193,6 +193,18 @@ def run_checked(cmd, tests, shard):
     return rc2
 
 
+def deadline_cap(default=1680):
+    """-> the most seconds the shard's own containment may give pytest: under the step's GitHub timeout
+    (FIELDKIT_STEP_BUDGET_S, set by tests.yml), with 60 s to stop the tree and print the hung test.
+    2026-12-09: the cap was 1680 s against a 600 s step timeout, so GitHub's kill always came first; on Windows it could
+    not end the process tree and the shard hung 36-53 min until the run was cancelled, with no log kept."""
+    try:
+        step = int(os.environ.get("FIELDKIT_STEP_BUDGET_S") or 0)
+    except ValueError:
+        step = 0
+    return min(default, step - 60) if step > 120 else default
+
+
 def run_tests(cmd, tests, shard):
     """Bound PR shards, stream their progress, and stop only the shard's process tree."""
     if os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("RUNNER_TEMP") and (
@@ -209,7 +221,8 @@ def run_tests(cmd, tests, shard):
 
     budget = durations.load()
     planned = sum(budget.get(name, 30) for name in tests)
-    deadline = liveness.deadline_for([planned], floor=600, cap=1680, factor=4)
+    cap = deadline_cap()
+    deadline = liveness.deadline_for([planned], floor=min(600, cap), cap=cap, factor=4)
     log = shard_log(shard)
     start = next_heartbeat = time.monotonic()
     offset = 0

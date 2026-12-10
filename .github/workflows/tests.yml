@@ -157,6 +157,8 @@ jobs:
     # one job per shard, per OS: the selected test files split by recorded duration (fieldkit/method/shard.py, N from
     # `fieldkit ci plan`, at most the budget in .github/ci.yaml = batch.shards.default in fieldkit/method/batch.yaml). The aggregator `test` below keeps the required status names.
     name: shard (windows-latest, ${{ matrix.shard }})
+    # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 120 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -202,6 +204,9 @@ jobs:
         shell: bash
         timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 90 || 10 }}
         env:
+          # the same budget in seconds: ci_tests.py stops its own process tree 60 s before GitHub's step timeout, whose
+          # kill could not end a Windows tree (shards hung 36-53 min, 2026-12-09)
+          FIELDKIT_STEP_BUDGET_S: ${{ github.event_name == 'workflow_dispatch' && 5400 || 600 }}
           FIELDKIT_TEST_EVIDENCE: .ci-proof/proof.json
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
@@ -229,6 +234,8 @@ jobs:
     # one job per shard, per OS: the selected test files split by recorded duration (fieldkit/method/shard.py, N from
     # `fieldkit ci plan`, at most the budget in .github/ci.yaml = batch.shards.default in fieldkit/method/batch.yaml). The aggregator `test` below keeps the required status names.
     name: shard (ubuntu-latest, ${{ matrix.shard }})
+    # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 120 || 25 }}
     strategy:
       fail-fast: false
       matrix:
@@ -274,6 +281,9 @@ jobs:
         shell: bash
         timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 90 || 10 }}
         env:
+          # the same budget in seconds: ci_tests.py stops its own process tree 60 s before GitHub's step timeout, whose
+          # kill could not end a Windows tree (shards hung 36-53 min, 2026-12-09)
+          FIELDKIT_STEP_BUDGET_S: ${{ github.event_name == 'workflow_dispatch' && 5400 || 600 }}
           FIELDKIT_TEST_EVIDENCE: .ci-proof/proof.json
           FIELDKIT_REUSE_CI: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && '1' || '0' }}
           FIELDKIT_CI_READ_TOKEN: ${{ (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository) && github.token || '' }}
