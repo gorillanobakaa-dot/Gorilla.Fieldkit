@@ -89,7 +89,8 @@ def test_setup_unknown_pattern_is_bad_usage(capsys):
 
 def test_setup_prints_steps_and_never_runs_without_run(capsys, monkeypatch):
     ran = []
-    monkeypatch.setattr(cli.subprocess, "run", lambda *a, **k: ran.append(a))
+    from fieldkit import many
+    monkeypatch.setattr(many, "run", lambda *a, **k: ran.append(a))
     assert cli.main(["setup", "windows-dev", "--json"]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["steps"] and not any(s["ran"] for s in out["steps"]) and not ran

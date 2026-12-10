@@ -1541,7 +1541,5 @@ command:analytics status|Shows how far the reading got in each project.|Arată p
 command:analytics machine|Shows the cores and memory the sorting will use.|Arată nucleele și memoria pe care le folosește gruparea.
 tool:rationale-check|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
-command:fit setup|Lists the steps that set this machine up for one kind of work.|Arată pașii care pregătesc acest calculator pentru un fel de lucru.
-command:fit list|Lists every kind of developer machine Fieldkit knows.|Arată fiecare fel de calculator de programator pe care îl cunoaște Fieldkit.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
 command:cards distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.

@@ -13,7 +13,6 @@ Exit codes: 0 fine (a match, or none), 1 error, 2 bad usage.
 import argparse
 import json
 import shlex
-import subprocess
 import sys
 from pathlib import Path
 
@@ -89,16 +88,20 @@ def cmd_setup(a):
               file=sys.stderr)
         return 2
     steps = p.get("setup") or []
-    results = []
-    for s in steps:
-        r = {"say": s.get("say"), "cmd": s.get("cmd"), "read_only": bool(s.get("run")), "ran": False, "exit": None}
-        if a.run and s.get("run"):
-            argv = shlex.split(s["cmd"])
-            if argv[:1] == ["fieldkit"]:
-                argv = [sys.executable, "-m", "fieldkit"] + argv[1:]
-            proc = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace")
-            r.update(ran=True, exit=proc.returncode, output=(proc.stdout or "")[-2000:])
-        results.append(r)
+    results = [{"say": s.get("say"), "cmd": s.get("cmd"), "read_only": bool(s.get("run")), "ran": False,
+                "exit": None} for s in steps]
+    todo = [r for r in results if a.run and r["read_only"]]
+    if todo:                                   # one console, one batch (fieldkit many), never a program per loop step
+        from fieldkit import many
+        calls = []
+        for r in todo:
+            argv = shlex.split(r["cmd"])
+            calls.append([sys.executable, "-m", "fieldkit"] + argv[1:] if argv[:1] == ["fieldkit"] else argv)
+        rep = many.run(calls, timeout=300)
+        done = [json.loads(x) for x in Path(rep["results"]).read_text(encoding="utf-8").splitlines() if x.strip()]
+        for r, res in zip(todo, done):
+            text = Path(res["output"]).read_text(encoding="utf-8", errors="replace") if res.get("output") else ""
+            r.update(ran=True, exit=0 if res.get("status") == "ok" else 1, output=text[-2000:])
     nxt = f"fieldkit fit setup {a.name} --run" if not a.run else f"fieldkit cards show {(p.get('cards') or [''])[0]}"
     if a.json:
         print(json.dumps({"pattern": a.name, "cards": p.get("cards") or [], "steps": results, "next": nxt}, indent=1))
