@@ -147,10 +147,24 @@ def register(channel, note_id, to, sender, text, ts=None, now=None):
     return k
 
 
+def id_forms(note_id):
+    """A note id as people type it: `1117`, `#1117` and `M-xxxx` all name the same row. -> the forms to match."""
+    s = str(note_id).strip()
+    bare = s.lstrip("#")
+    return {s, bare, f"#{bare}"} if bare.isdigit() else {s}
+
+
+def known(note_id, d=None):
+    """-> True when some row (open or closed) carries this id in any typed form."""
+    forms = id_forms(note_id)
+    return any(r["id"] in forms for r in (d or load())["notes"].values())
+
+
 def _mark(d, note_id, state, by, now):
     n = 0
+    forms = id_forms(note_id)
     for r in d["notes"].values():
-        if r["id"] != str(note_id) or (by and r["owner"] != by and not _same(r["owner"], by)):
+        if r["id"] not in forms or (by and r["owner"] != by and not _same(r["owner"], by)):
             continue
         if r["state"] == OPEN or (state == "answered" and r["state"] == "acked"):
             r.update(state=state, closed_at=now, closed_by=by or "cli")
@@ -462,10 +476,14 @@ def main(argv=None, out=print):
         if not a.ids:
             ap.error(f"{a.action} needs at least one note id")
         n = sum(mark(i, "acked" if a.action == "ack" else "answered", by=a.as_name) for i in a.ids)
-        out(json.dumps({"changed": n}) if a.json else f"{n} row(s) marked {'acked' if a.action == 'ack' else 'answered'}")
+        d = load()
+        unknown = [i for i in a.ids if not known(i, d)]          # never silent: every id that named nothing is said
+        out(json.dumps({"changed": n, "unknown": unknown}) if a.json else
+            f"{n} row(s) marked {'acked' if a.action == 'ack' else 'answered'}"
+            + (f"; NO NOTE with id {', '.join(unknown)} (fieldkit peers unread lists the ids)" if unknown else ""))
         if not a.json:
             out("NEXT: fieldkit peers unread check")
-        return 0 if n else 1
+        return 3 if unknown else (0 if n else 1)
     if a.action == "escalate":
         sync()
         s = escalate()

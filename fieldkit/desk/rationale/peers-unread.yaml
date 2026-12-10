@@ -1,0 +1,17 @@
+problem: Notes between the computers and between sessions were stored and then forgotten. A note could sit for an
+  hour with nobody reading it, and the sender was only told "ok".
+without_it: A request waits until the owner happens to notice it, and work on the other side stops without anyone
+  knowing.
+analogy: A signed delivery book at a guard post. Every message is written in with who it is for and when it came, and
+  the duty officer chases any entry nobody has signed for.
+it_term: delivery ledger with acknowledgement and escalation deadlines (at-least-once delivery with dead-letter
+  escalation)
+protects_against: Lost requests, sessions finishing or being archived with questions left unanswered, and the owner
+  acting as the only reminder.
+how_it_works: Every note that wants an answer gets one row per person it is for, with its age. It counts as read only
+  when that person acknowledges or answers it. After 15 minutes Zero is told; after 60 minutes it goes into the
+  owner's inbox. While a session still has unread notes, its report check fails and it cannot be archived or stopped.
+limits: It tracks notes on this computer and the cable notes that reached it. It cannot make anyone answer; it makes
+  sure somebody is told.
+owner_words:
+- no message between computers or sessions may be sent and then forgotten (owner order 2026-12-10, relayed by Zero)
