@@ -1,0 +1,8 @@
+problem: A disk fills up and it is hard to see what is taking the space.
+without_it: Someone deletes small files for an hour while one forgotten folder holds most of the space.
+analogy: Weighing every box in the attic and listing the heaviest first.
+it_term: parallel disk usage analysis
+protects_against: Blind cleanup and accidental deletion while looking.
+how_it_works: It measures folder sizes quickly using all processor cores and sorts them biggest first. It only reads and
+  never follows links.
+limits: It shows size, not whether something is safe to remove.
