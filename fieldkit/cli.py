@@ -196,6 +196,9 @@ def cmd_doctor(a):
         r = doctor.probe()
         _emit(r, a.json, lambda d: print("\n".join(doctor.probe_lines(d))))
         return 0 if r["ready_to_install"] else 3
+    if getattr(a, "wheel", False):
+        from .core import editable
+        return editable.wheel()
     if getattr(a, "install", False):
         from . import completion
         from .core import editable
@@ -210,13 +213,14 @@ def cmd_doctor(a):
     return 0 if r["ok"] else 3
 
 
-def _with_command_check(r, check=None):
-    """doctor's row when the installed `fk` runs other code than this checkout (core/editable.py); none when fine."""
+def _with_command_check(r, check=None, sandbox=None):
+    """doctor's row when the installed `fk` runs other code than this checkout, or when an editable install is read
+    from a sandbox that may not read the checkout (G10.2) (core/editable.py); none when fine."""
     from .core import editable
-    row = (check or editable.stale)()
-    if row is None:
-        return r
-    return dict(r, rows=r["rows"] + [row], ok=False, next=row["install"])
+    for row in ((sandbox or editable.sandboxed)(), (check or editable.stale)()):
+        if row is not None:
+            r = dict(r, rows=r["rows"] + [row], ok=False, next=r["next"] if not r["ok"] else row["install"])
+    return r
 
 
 def _with_session_tags(r, check=None):
@@ -1824,6 +1828,9 @@ def build_parser():
     dr.add_argument("--probe", action="store_true", help="the machine itself and the way in (git or zip, lean or full)")
     dr.add_argument("--for", dest="pipeline", help="also the programs this pipeline needs (e.g. debian-kernel)")
     dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell")
+    dr.add_argument("--wheel", action="store_true",
+                    help="install Fieldkit as a wheel, not editable, so an agent in a sandbox (Antigravity) can import "
+                         "it without WinError 5; the sandbox is not widened")
     dr.set_defaults(fn=cmd_doctor)
 
     bk = sub.add_parser("backup", parents=[common],
