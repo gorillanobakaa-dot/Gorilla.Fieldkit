@@ -57,3 +57,18 @@
 - file: fieldkit/method/dispatch.py
   swap: ["    if st.get(\"unopened\") and not dry_run:", "    if False:"]
   why: "a pushed batch whose PR create failed is opened next tick, never built twice"
+- file: fieldkit/method/dispatch.py
+  swap:
+  - "        else:                                              # a probe uses runners too (rule 8): predicted, then fitted\n            rows = _predict_rows(repo, gh, st, rows, predictor)"
+  - "        else:\n            for r in rows: r.setdefault(\"pred\", {\"slots\": {\"windows\": 0, \"linux\": 0}})"
+  why: 8. a bisect probe is predicted and its runner slots count
+- file: fieldkit/method/dispatch.py
+  swap:
+  - "        if len(half) == 1:\n            st[\"culprit\"] = half[0]\n    return st"
+  - "    if len(st[\"suspects\"]) == 1:\n        st[\"culprit\"] = st[\"suspects\"][0]\n    return st"
+  why: 6. a culprit is proven by a red probe, never named by elimination
+- file: fieldkit/method/dispatch.py
+  swap:
+  - '        gone = set(st.get("landed", []))'
+  - '        gone = set()'
+  why: a PR merged in this tick is not rebuilt from the older PR list
