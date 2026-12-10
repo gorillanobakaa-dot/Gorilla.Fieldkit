@@ -1,7 +1,7 @@
 name: gorilla-documentation-ibm-style
 description: >-
   Gorilla.Documentation.IBM.Style: document every group of fieldkit/ in two
-  tracks (layman and developer) with DualTrackAgent's dual_track.py, under the
+  tracks (layman and developer) with dual_track.py (toolbox/dual-track-doc-generator), under the
   Gorilla philosophy. plan (coverage, what is stale) > prep (stage sources,
   dual_track prep, writer brief) > fill (a model or a person writes each
   .filled.json; BLOCKED with the exact files until then) > render (dual_track

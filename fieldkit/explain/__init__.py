@@ -3,6 +3,7 @@
     fieldkit explain                      what can be explained
     fieldkit explain TOPIC                in English
     fieldkit explain TOPIC --lang ro      in another language
+    fieldkit explain TOOL                 why a tool exists: its card's plain-language rationale
 
 # WHY THIS EXISTS
 
@@ -77,12 +78,28 @@ def explain(topic, lang=None):
                 return {"topic": topic, "lang": BASE_LANG, "requested": lang,
                         "fell_back": True, "text": fh.read()}
     if not os.path.exists(p):
+        why = card_why(topic)
+        if why:
+            return why
         have = topics()
         return {"topic": topic, "error": f"no explanation for {topic!r}",
                 "available": sorted(have)}
     with open(p, encoding="utf-8") as fh:
         return {"topic": topic, "lang": lang or BASE_LANG, "fell_back": False,
                 "text": fh.read()}
+
+
+def card_why(name):
+    """"Why does this exist?" for a tool: its card's plain-language rationale (fieldkit/desk/rationale/), or None.
+    Owner order 2026-12-10: one command answers it, for every function, at no model cost."""
+    from ..desk import rationalecheck as rc
+    card = rc.card(name, rc.platformcheck.cards())
+    r = rc.rationale(card) if card else None
+    if not r:
+        return None
+    head = f"WHY {card['id']} EXISTS - {card.get('title', '')}".rstrip(" -")
+    return {"topic": name, "card": card["id"], "lang": BASE_LANG, "fell_back": False,
+            "text": "\n".join([head, ""] + rc.lines(r)) + "\n"}
 
 
 def check():

@@ -1,7 +1,7 @@
 # Documentation groups for `fieldkit docs` (Gorilla.Documentation.IBM.Style).
 #
 # Each group is documented as one unit, in two tracks (layman and developer),
-# by DualTrackAgent's dual_track.py. `sources` are globs relative to fieldkit/.
+# by dual_track.py (toolbox/dual-track-doc-generator). `sources` are globs relative to fieldkit/.
 # Every .py file under fieldkit/ (except __init__.py and __main__.py) must match
 # exactly one group: `fieldkit docs check` fails and lists the orphans otherwise.
 #
