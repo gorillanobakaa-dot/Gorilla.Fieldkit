@@ -1,0 +1,11 @@
+# fieldkit models bench: a CPU without AVX2 is refused (fieldkit/lifecycle/lmbench/cpu.py); every swap must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/models_bench_avx2_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_models_bench_avx2.py
+- file: fieldkit/lifecycle/lmbench/cpu.py
+  swap: ["    return REASON if has_avx2 is False else None", "    return None"]
+  why: "a CPU without AVX2 is refused"
+- file: fieldkit/lifecycle/lmbench/cpu.py
+  swap: ["    return all(\"avx2\" in words for words in lines)", "    return any(\"avx\" in w for words in lines for w in words)"]
+  why: "AVX alone is not AVX2"
+- file: fieldkit/lifecycle/lmbench/__init__.py
+  swap: ["        if reason := refusal():", "        if reason := None:"]
+  why: "plan and run ask the CPU check before anything else"
