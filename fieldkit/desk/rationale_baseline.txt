@@ -1,14 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 66
-bh-briefs 651920797e50
-bh-decide c4a5841ba6a5
-bh-leakgate bf26334c2bd9
-bh-leakgate-approve 3547c42648a5
-bh-leakgate-baseline 3387bb3271b9
-bh-leakgate-ci b354e4012241
-bh-leakgate-context ce3e9e76d695
+# cap: 50
 bh-leakgate-dispositions ee530fa3090f
 bh-leakgate-proposal f8c60cffb858
 bh-leakgate-propose 5b203463a172
@@ -17,8 +10,6 @@ bh-leakgate-scope 1f74c5c2c1f6
 bh-leakgate-selftest dc0ab368101a
 bh-leakgate-status 1de9c5d67c7f
 bh-leakgate-summary a9e97edc48c7
-bh-migrate ad817cfa8976
-bh-netbench 7a7c40997494
 bh-visual b7ae47b80782
 catchup e91986eb4e83
 code-review e822c7ae0775
@@ -31,15 +22,8 @@ dual-track-release-render ef6970892ed2
 dual-track-session-prep c65a9f1aea96
 dual-track-session-render 22e524bc6288
 explain 824662e46c09
-ff-ftl-repair fe597ca0f5a4
-ff-lesson-preflight 0110d8456fd7
-ff-manifest-verify a27872ee2afc
-fieldkit-cookbook 57b16871520e
 fieldkit-cv ec815e260456
-fieldkit-firefox 64ecaacf3971
 fieldkit-jobs e16bad22091d
-fieldkit-mac 40af199b7e07
-fieldkit-macair befadeeaf34c
 gpudecode 9b9a70ef73a1
 hdmi-tv-wake fc057454a921
 install-ps1 4f1cd95b2fe2
