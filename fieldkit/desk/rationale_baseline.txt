@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 362
+# cap: 347
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -36,7 +36,6 @@ app 70125cc65622
 bh-about-pages 84f6a476e312
 bh-about-registry 2b813b093ef1
 bh-accept 70bacdb6e7f3
-bh-api-drift c2615d121dca
 bh-approve 7c44b1fd5e2a
 bh-archive-gap bed94399aa76
 bh-audit 69b15cdb1a3c
@@ -58,7 +57,6 @@ bh-compare bc052f61b388
 bh-creep a20e12cfb052
 bh-decide c4a5841ba6a5
 bh-decisions e5fd6cd98783
-bh-decode-test 9ee142d5e33d
 bh-deferred 9918f42570f9
 bh-describe 158ff5312ff8
 bh-drive c27391280dbf
@@ -93,7 +91,6 @@ bh-netbench 7a7c40997494
 bh-next d5d9d53653b5
 bh-platform-steps 0b3d096695d9
 bh-post-install 50f195b97419
-bh-pref-bisect c103b50da20e
 bh-preflight 465beb0b36ec
 bh-probe f1236002c559
 bh-probe-compare 66b2ca9f7059
@@ -107,7 +104,6 @@ bh-record 202e79c03240
 bh-release-check b89326205fc3
 bh-release-cover 04b6f2526055
 bh-release-page a0961ebfa720
-bh-release-roundtrip fc4e248b4567
 bh-release-shots 98c5c67c9ef5
 bh-repair 10cc3b17cbcb
 bh-replay 4f110ecc9207
@@ -184,7 +180,6 @@ fieldkit-mac 40af199b7e07
 fieldkit-macair befadeeaf34c
 fk-aliases 974c01608c50
 flaky 52e1d2a71c51
-gorilla-opencode-release-build d6d9ebee1e84
 gpudecode 9b9a70ef73a1
 handover 5cad247445a0
 harness-firefox ea8ba4466f55
@@ -208,7 +203,6 @@ install-verify e4f22a71d348
 installer-test 45b08a6f70e6
 integration 60e0cd06b0e8
 inventory 5fc709b2bbf1
-kernel-preflight 185182825d2f
 laptop-alerts-say 2cf7773b431e
 laptop-cpu 62e1adb332bd
 laptop-rules 76d73fab2657
@@ -272,21 +266,12 @@ peers-wait 19848d5a4b70
 photokit 70dde617667c
 pins 5d0bc78452ba
 plan ec99a0fd174a
-power-audit 78ff5ae438e9
-power-drift 21808f49fe92
-power-incidents 029903ef467e
-power-investigate f6ab70da1ad6
-pptx-schema-verdict 2fbb1e811277
 pref-conflicts 92da445d8ad6
 prefix-diff 2e835dc0c2e4
 profilefix d901fc2679ce
-pyliterals 70d98deb7251
-refcheck a4514bcc73a6
 refusals 498995c34778
 regress 9ee83edc1e32
-release-check e89190ba76bd
 release-cycle e547e38ef650
-release-page 44783f21be9b
 release-publish b9fd54bccd09
 release-table ab4e27522f79
 release-verify 88a1588df305

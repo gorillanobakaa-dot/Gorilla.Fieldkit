@@ -1,0 +1,8 @@
+problem: Investigating a mystery restart means checking many logs in the right order.
+without_it: Someone checks one log, guesses, and misses the failing battery.
+analogy: A detective following the same checklist at every scene.
+it_term: incident investigation runbook
+protects_against: Shallow or forgotten checks after a crash.
+how_it_works: It repeats a fixed series of checks on unknown cuts, temperatures and battery health. It reports what each
+  found.
+limits: It gathers evidence and cannot always prove the cause.
