@@ -1,15 +1,15 @@
 problem: A coordinator messaged nine sessions for status reports. Each one re-read its whole conversation, and a
   fifth of the five-hour usage limit was gone, while idle sessions had cost nothing.
 without_it: Sessions wake each other in chains, and a user paying by the token gets a large bill for chatter.
-analogy: Reading the duty log instead of radioing every post for a report, with the commander alone able to open the
-  net for reports for one day.
+analogy: Reading the duty log instead of radioing every post for a report, with the commander alone able to open
+  the net for reports for one day.
 it_term: per-sender rate limit on inter-session messages, with an owner-granted, time-boxed exemption
 protects_against: Runaway message storms between many sessions on several devices, hidden overrides, and agents
   granting themselves exceptions.
-how_it_works: Status reports are read from disk without waking anyone. Each session may message at most two other
-  sessions in 15 minutes, whichever send tool it uses. Only the owner, at a real terminal, can let reports up the
-  chain (to Zero or to the session that started the sender) pass, until midnight or for one session. The grant is
-  logged, shown on every hook line, and ends by itself.
+how_it_works: Each session may message at most two other sessions in 15 minutes, whichever send tool it uses, and
+  status reports are read from disk without waking anyone. Only the owner, at a real terminal, can let reports up
+  the chain (to Zero or to the session that started the sender) pass, until midnight or for one session. The grant
+  is logged, shown on every hook line, and ends by itself.
 limits: It counts messages, not their size. It does not stop sessions on another computer, which keep their own
   count.
 owner_words:

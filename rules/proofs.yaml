@@ -732,3 +732,20 @@ ASK FIRST:
   gaps:
   - demand: cooperate when the other session confirms
     why: not deterministic; the ROOM line states it, nothing measures behaviour
+WHY:
+  proofs:
+  - demand: a new tool card without a plain-language rationale fails CI (it never joins the backlog)
+    test: tests/test_rationale.py::test_a_new_card_without_rationale_fails
+    mutate:
+    - fieldkit/desk/rationalecheck.py
+    - 'if cid not in frozen:'
+    - 'if False:'
+  - demand: a backlog card whose command (entry or inputs) changed must be explained before it merges
+    test: tests/test_rationale.py::test_a_backlog_card_waits_until_its_command_changes
+    mutate:
+    - fieldkit/desk/rationalecheck.py
+    - 'elif frozen[cid] != fingerprint(c):'
+    - 'elif False:'
+  gaps:
+  - demand: the rationale is true, not only present and readable
+    why: a person or a reviewer judges truth; the check proves presence, completeness and plain language only
