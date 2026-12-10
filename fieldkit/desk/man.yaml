@@ -230,6 +230,28 @@ pages:
       next: fieldkit ship push --help
     see:
     - fieldkit ship ci-wait PR
+  reports-on:
+    examples:
+    - args:
+      - reports-on
+      - --show
+      out: 'reports-on = owner: let sessions report to Zero until midnight (full command: fieldkit roundup allow --up-chain --until today)'
+    errors:
+    - when: 'it says REFUSED: only the owner may allow'
+      next: run it yourself at a real terminal
+    see:
+    - fk reports-off
+  reports-off:
+    examples:
+    - args:
+      - reports-off
+      - --show
+      out: 'reports-off = owner: end the permission for sessions to report up (full command: fieldkit roundup allow --off)'
+    errors:
+    - when: it says nothing was allowed
+      next: 'nothing to end: reports were never opened'
+    see:
+    - fk reports-on
   rm:
     examples:
     - args:

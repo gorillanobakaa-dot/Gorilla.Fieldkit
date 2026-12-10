@@ -5930,6 +5930,7 @@
   },
   "roundup": {
    "c": [
+    "allow",
     "handover",
     "retire",
     "sitreps"
@@ -5939,8 +5940,12 @@
     "--help": 0,
     "--hours": 1,
     "--json": 0,
+    "--off": 0,
     "--out": 1,
+    "--session": 1,
     "--source": 1,
+    "--until": 1,
+    "--up-chain": 0,
     "-h": 0
    },
    "open": false,
