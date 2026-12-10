@@ -1,0 +1,13 @@
+problem: Each session listened for its own messages only while it was running, so notes that came in while sessions
+  were idle reached nobody.
+without_it: Notes pile up unheard overnight, and nothing says that nobody is listening.
+analogy: A radio operator on permanent watch at the post, relieved by the duty roster if they fall asleep, rather
+  than everyone listening only when they happen to be at the set.
+it_term: supervised background service (systemd user unit / scheduled task with restart) with a heartbeat
+protects_against: Silent deafness after a crash or a reboot, and notes waiting for a person to notice.
+how_it_works: A small background program runs on each computer, started again by the system if it stops. Every 30
+  seconds it takes new notes into the delivery ledger, escalates overdue ones, and writes a heartbeat. Checking it
+  reports the ear as down, with exit code 3, when the heartbeat is old or the program is gone.
+limits: It hears and escalates notes but never reads them for anyone; a person or session still has to answer.
+owner_words:
+- Both laptops (L15 Windows, VAIO Linux) must read their inboxes (owner order 2026-12-10, relayed by Zero)

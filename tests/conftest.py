@@ -181,6 +181,18 @@ def _no_real_cable():
             pytest.fail("this test tried to reach the REAL cable: " + ", ".join(f.read().split()))
 
 
+# No test has a terminal on stdin. 2026-12-10: on the GitHub Windows runner the inherited stdin is a console, so
+# sys.stdin.isatty() was True and an owner prompt (mandate._typed_yes: input("Type yes")) waited until the shard's
+# deadline: test_mandate and test_mandate_upkeep hung Windows shard 11 on every full-suite run (PRs 990, 1006, 1010).
+# A test that needs a terminal or typed input sets its own stdin (monkeypatch runs after this fixture).
+@pytest.fixture(autouse=True)
+def _stdin_is_no_terminal(monkeypatch):
+    import io
+    import sys as _sys
+    monkeypatch.setattr(_sys, "stdin", io.StringIO(""))
+    yield
+
+
 # A test never starts the real machine governor (keeper.refusal would spawn it), the build guard's own tests included;
 # tests of the keeper are marked `real_keeper` and inject their own spawn and lease folder.
 @pytest.fixture(autouse=True)
