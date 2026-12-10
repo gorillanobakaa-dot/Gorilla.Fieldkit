@@ -8,3 +8,4 @@
 {"in":{"excerpt":"thread 'main' panicked at src/lib.rs:10:5:\nindex out of bounds","annotations":[],"failed_steps":[],"job_name":"x"},"kind":"panic","norm":"thread 'main' panicked at src/lib.rs:#:#:","tests":[]}
 {"in":{"excerpt":"cp: cannot stat '/srv/work/a/b/out/f.bin': No such file or directory\nError: Process failed at /tmp/build-1a2b3c4d5e/x","annotations":[],"failed_steps":[],"job_name":"x"},"kind":"generic","norm":"Error: Process failed at <abs>/x","tests":[]}
 {"in":{"excerpt":"","annotations":[],"failed_steps":[],"job_name":"deploy 3"},"kind":"job","norm":"job failed: deploy #","tests":[]}
+{"in":{"excerpt":"","annotations":["Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4.","Process completed with exit code 1."],"failed_steps":["the tests covering the change"],"job_name":"shard 3"},"kind":"step","norm":"step failed: the tests covering the change","tests":[]}

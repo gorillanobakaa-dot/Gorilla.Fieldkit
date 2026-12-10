@@ -147,7 +147,7 @@ def check_runs_graphql(client, runs):
             "failed_steps": [s["name"] for s in ((c.get("steps") or {}).get("nodes") or [])
                              if (s.get("conclusion") or "").upper() in ("FAILURE", "TIMED_OUT")],
             "annotations": [_ann_text(a) for a in ((c.get("annotations") or {}).get("nodes") or [])
-                            if (a.get("annotationLevel") or "").upper() in ("FAILURE", "WARNING", "")]}
+                            if (a.get("annotationLevel") or "").upper() in ("FAILURE", "")]}
             for c in cr]
     return out
 

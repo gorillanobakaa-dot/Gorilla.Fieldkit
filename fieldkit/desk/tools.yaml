@@ -6955,8 +6955,8 @@ tools:
   inputs:
     - {name: action, flag: null, type: str, required: false, help: "run | collect | classify | handoff | status | machine (default status)"}
     - {name: repos, flag: --repos, type: str, required: false, help: "OWNER/NAME,... (default: every repository of the signed-in owner)"}
-    - {name: budget, flag: --budget, type: int, required: false, help: "most API calls this run spends"}
-    - {name: reserve, flag: --reserve, type: int, required: false, help: "calls always left for other tools (1500)"}
+    - {name: budget, flag: --budget, type: int, required: false, help: "most API calls one round spends (1000); --wait resumes at the hourly reset"}
+    - {name: reserve, flag: --reserve, type: int, required: false, help: "calls always left for other tools (2500)"}
     - {name: no_logs, flag: --no-logs, type: bool, required: false, help: "annotations only, no job logs"}
     - {name: engine, flag: --engine, type: str, required: false, help: "python, or a gorilla-analytics program path"}
     - {name: handoff, flag: --handoff, type: int, required: false, help: "run: start this many new clusters' briefs"}
