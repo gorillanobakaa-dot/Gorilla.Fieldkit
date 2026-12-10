@@ -1148,6 +1148,7 @@
    "c": [
     "adopt",
     "check",
+    "distill",
     "draft",
     "export",
     "list",
@@ -1973,6 +1974,15 @@
      "v": {}
     }
    }
+  },
+  "fit": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
   },
   "flaky": {
    "c": [

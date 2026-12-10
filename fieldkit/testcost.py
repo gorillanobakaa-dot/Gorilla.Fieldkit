@@ -432,6 +432,8 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
     diff_lines = diff_lines or (lambda path: _line_diff(repo, base, path))
     tmap = testmap(repo)
     chosen, unmapped, direct = set(), [], set()        # direct: the tests that import/are/are mapped to the file itself
+    sources = {}                                       # test file -> its text, read on first need (2026-12-10: the
+                                                       # repository-wide guard timed out at 300 s re-reading them)
     for p in paths:
         q = p.replace("\\", "/")
         if q.startswith(NON_CODE_TREES) or is_version_only(q, diff_lines(q) if q in VERSION_FILES else []):
@@ -469,9 +471,12 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
         if not hits:
             needles = [Path(q).name] + ([mod.rsplit(".", 1)[-1]] if mod else []) +                 ([Path(q).stem] if Path(q).suffix != ".py" and Path(q).stem not in ("mutations", "data", "index") else [])
             needles = [n for n in needles if len(n) > 3 and n not in ("__init__.py", "cli.py", "cli")]
+            pats = [re.compile(r"\b" + re.escape(n) + r"\b") for n in needles]
             for t in test_files:
-                src = t.read_text(encoding="utf-8", errors="replace")
-                if any(re.search(r"\b" + re.escape(n) + r"\b", src) for n in needles):
+                src = sources.get(t)
+                if src is None:                        # each test file read once per plan, not once per changed file
+                    src = sources[t] = t.read_text(encoding="utf-8", errors="replace")
+                if any(n in src and p.search(src) for n, p in zip(needles, pats)):   # substring first: cheap
                     hits.add(str(t))
         if not hits and q.startswith("fieldkit/"):     # no test names it: the tests of its package (the whole
             # suite would add nothing for a file no test imports or names)
