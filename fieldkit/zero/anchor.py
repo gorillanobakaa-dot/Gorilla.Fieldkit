@@ -1,0 +1,311 @@
+# Version: 1.0.0 · updated 26-12-10
+"""The Zero anchor: what the coordinator must never forget, on disk, put back into its context. Deterministic.
+
+    fieldkit zero anchor show                       the anchor as it is now (written first)
+    fieldkit zero anchor add plan|order|decision|succession TEXT
+    fieldkit zero anchor drop plan|order|decision|succession N      N as `show` numbers it
+    fieldkit zero anchor job SESSION [--brief T] [--branch B] [--pr P] [--state S]      add or update one job
+    fieldkit zero anchor check [--sitrep FILE|-]    every open job named in Zero's sitrep? exit 3 when one is missing
+                                                    (default: the sitrep Zero last checked in with)
+    python -m fieldkit.zero.anchor --hook           Claude Code PreCompact / SessionStart hook (stdin: the hook call)
+
+WHY (owner, 2026-12-10): "0 should have a permanence ... Rotating a 0 ... it's not a very good idea". Zero is never
+rotated (fieldkit/tokens/rotate.py); it compacts. A summary drops detail, so the master plan, the open jobs, the
+standing orders, the decisions the owner still owes and the succession order live in files and come back after it.
+
+FILES, under state/zero/ (git-ignored, never published): ledger.json (what Zero records) and ANCHOR.md (written from
+the ledger, the net's open orders, the net's seat and the owner inbox; no clock in it, so the same facts give the same
+bytes). FIELDKIT_ZERO_DIR overrides the folder. No network.
+"""
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+from ..core.settings import ROOT, state_root
+from ..tokens import rotate_stop
+
+KINDS = ("plan", "order", "decision", "succession")
+CLOSED = ("done", "merged", "closed", "cancelled", "released", "dropped")
+LIMIT = 9500                    # Claude Code cuts a longer SessionStart context down to a preview
+AGAIN_S = 30 * 60               # agents that give no compaction signal get the anchor back at this interval
+FINDINGS = 3
+DEFAULT_PLAN = "docs/P53-ACTION-PLAN.md"
+
+
+def folder():
+    return Path(os.environ.get("FIELDKIT_ZERO_DIR") or (state_root(ROOT) / "state" / "zero"))
+
+
+def _write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def load():
+    """-> the ledger. A damaged file raises: an anchor written from nothing would erase the orders."""
+    try:
+        data = json.loads((folder() / "ledger.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        data = {}
+    return {**{k: [] for k in KINDS}, "job": {}, **data}
+
+
+def save(data):
+    _write(folder() / "ledger.json", json.dumps(data, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def net_facts():
+    """-> {"seat", "2ic", "epoch", "orders": [(station, objective, state)], "sitrep"} from the agent net."""
+    from . import command, net as zero_net
+    n = zero_net.load_net()
+    seat = zero_net.zero_of(n)
+    rec = zero_net.load_stations()["stations"].get(seat) or {}
+    return {"seat": seat, "2ic": (n.get("2ic") or {}).get("station"), "epoch": n.get("epoch"), "sitrep": rec.get("sitrep"),
+            "orders": [(r["station"], r["order"].get("objective", ""), r["state"]) for r in command.orders() if r["open"]]}
+
+
+def inbox_titles():
+    from ..autopilot import inbox
+    return [str(i.get("title") or "") for i in inbox.items("open")]
+
+
+def _try(fn, empty):
+    try:
+        return fn(), ""
+    except Exception as e:  # noqa: BLE001 - one unreadable source is said in the anchor, never hidden or fatal
+        return empty, f"NOT READ: {type(e).__name__}"
+
+
+def jobs(data, net):
+    """-> {session: job}: the recorded ledger plus every open order of the net that it does not hold yet."""
+    out = {k: dict(v) for k, v in data["job"].items()}
+    for station, objective, state in net.get("orders") or []:
+        out.setdefault(station, {"brief": objective, "state": f"ordered ({state})"})
+    return out
+
+
+def open_jobs(all_jobs):
+    return {k: v for k, v in all_jobs.items() if str(v.get("state") or "").split(" ")[0].lower() not in CLOSED}
+
+
+def _numbered(items, empty):
+    return [f"{i}. {t}" for i, t in enumerate(items, 1)] or [empty]
+
+
+def render(data, net, inbox, notes=(), clip=0):
+    cut = (lambda t: t if not clip or len(t) <= clip else t[:clip - 3] + "...")
+    plans = data["plan"] or ([str(Path(ROOT) / DEFAULT_PLAN)] if (Path(ROOT) / DEFAULT_PLAN).is_file() else [])
+    out = ["# Zero anchor", "",
+           "Facts the Zero session keeps across every compaction. Change them with `fieldkit zero anchor`.", "",
+           "## Master plan", *_numbered(plans, "none recorded"), "",
+           "## Open jobs (session | brief | branch | PR | state)"]
+    rows = open_jobs(jobs(data, net))
+    out += [f"- {s} | {cut(str(j.get('brief') or '-'))} | {j.get('branch') or '-'} | {j.get('pr') or '-'} | "
+            f"{j.get('state') or '-'}" for s, j in sorted(rows.items())] or ["none"]
+    out += ["", "## Owner's standing orders", *_numbered(data["order"], "none recorded"), "",
+            "## Pending owner decisions", *_numbered(data["decision"], "none recorded")]
+    out += [f"- inbox: {cut(t)}" for t in inbox]
+    out += ["", "## Succession order",
+            f"Seat: {net.get('seat') or 'none'} (epoch {net.get('epoch') or '-'}); 2IC: {net.get('2ic') or 'none named'}",
+            *_numbered(data["succession"], "no further order recorded")]
+    if notes:
+        out += ["", *notes]
+    return "\n".join(out) + "\n"
+
+
+def write(clip=0):
+    """Rewrite ANCHOR.md from the facts. -> its text."""
+    data = load()
+    net, e1 = _try(net_facts, {})
+    inbox, e2 = _try(inbox_titles, [])
+    notes = [f"{what} {e}" for what, e in (("agent net", e1), ("owner inbox", e2)) if e]
+    text = render(data, net, inbox, notes, clip)
+    _write(folder() / "ANCHOR.md", text)
+    return text
+
+
+def after_action(env=None):
+    """After a `fieldkit zero` verb: rewrite the anchor when the seat holder ran it. Never raises."""
+    try:
+        from ..tokens import rotate
+        me = rotate.caller(env)
+        if me and rotate_stop.permanent_zero(me[1]):
+            write()
+    except Exception:  # noqa: BLE001 - the verb already ran; the next hook writes the anchor
+        pass
+
+
+def injection():
+    """The anchor as it goes into a context: whole, long lines shortened only when the whole would be cut."""
+    path = folder() / "ANCHOR.md"
+    text = write()
+    if len(text) <= LIMIT:
+        return text
+    short = render(load(), _try(net_facts, {})[0], _try(inbox_titles, [])[0], clip=80)
+    head = f"The anchor is longer than a context line allows. The whole of it is in {path}.\n"
+    return head + short[:LIMIT - len(head)]
+
+
+def _seen(sid):
+    return folder() / "seen" / f"{sid}.json"
+
+
+def _read_seen(sid):
+    try:
+        return json.loads(_seen(sid).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _compactions(transcript):
+    from ..tokens import rotate, session_cost as sc
+    return rotate.measure(sc.ClaudeCode(), Path(transcript))["compactions"]
+
+
+def on_zero_event(sid, call, event, now=None):
+    """The room hook's call for the seat holder (Claude Code): rewrite the anchor; -> its text after a start or a new
+    compaction, else "". This also covers a computer whose PreCompact / SessionStart hooks are not wired yet."""
+    now = time.time() if now is None else now
+    write()
+    if event not in ("UserPromptSubmit", "SessionStart"):
+        return ""
+    seen = _read_seen(sid)
+    count, _ = _try(lambda: _compactions(call.get("transcript_path")), 0)
+    if seen and seen.get("compactions") == count and not (event == "SessionStart" and now - seen.get("at", 0) > 30):
+        return ""
+    _write(_seen(sid), json.dumps({"compactions": count, "at": now}))
+    return injection()
+
+
+def inject_for(sid, agent, event, now=None):
+    """Codex, Gemini CLI, Antigravity (fieldkit/zero/hooks.py): the anchor at a session start, and at a prompt when it
+    changed or AGAIN_S passed (these agents do not say when they compact). "" for every other session."""
+    if event not in ("SessionStart", "UserPromptSubmit", "BeforeAgent", "PreInvocation"):
+        return ""
+    if not rotate_stop.permanent_zero(sid):
+        return ""
+    now = time.time() if now is None else now
+    text = injection()
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    seen = _read_seen(sid)
+    if event != "SessionStart" and seen.get("digest") == digest and now - seen.get("at", 0) < AGAIN_S:
+        return ""
+    _write(_seen(sid), json.dumps({"digest": digest, "at": now}))
+    return text
+
+
+def hook(stdin=None):
+    """Claude Code PreCompact (plain text = instructions to the summarizer) and SessionStart (additionalContext).
+    Silent for every session that does not hold the seat. Never blocks a compaction."""
+    try:
+        call = json.loads((stdin or sys.stdin).read() or "{}")
+        tp = call.get("transcript_path")
+        sid = Path(tp).stem if tp else str(call.get("session_id") or "")
+        if not rotate_stop.permanent_zero(sid):
+            return 0
+        event = call.get("hook_event_name")
+        if event == "PreCompact":
+            sys.stdout.write("This session is Zero. The summary keeps every entry of this anchor word for word:\n\n"
+                             + write())
+        elif event == "SessionStart":
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": injection()}}))
+    except Exception:  # noqa: BLE001 - a hook never stops the session
+        pass
+    return 0
+
+
+def _pr_marks(pr):
+    number = str(pr).rstrip("/").rsplit("/", 1)[-1].lstrip("#")
+    return [f"#{number}", f"/pull/{number}", f"PR {number}"] if number.isdigit() else [str(pr)]
+
+
+def missing_from(sitrep, rows):
+    """-> the sessions of `rows` that the sitrep names by neither session, branch nor PR."""
+    import re
+    text = str(sitrep or "").casefold()
+
+    def named(mark):
+        mark = str(mark or "").casefold()
+        return bool(mark) and re.search(r"(?<![\w-])" + re.escape(mark) + r"(?![\w-])", text) is not None
+
+    out = []
+    for session, job in sorted(rows.items()):
+        marks = [session, job.get("branch"), *(_pr_marks(job["pr"]) if job.get("pr") else [])]
+        if not any(named(m) for m in marks):
+            out.append(session)
+    return out
+
+
+def check(sitrep=None):
+    """-> {"open", "missing"}. sitrep None: the one Zero last checked in with over the net."""
+    net, error = _try(net_facts, {})
+    if sitrep is None:
+        sitrep = net.get("sitrep")
+        sitrep = "\n".join(str(v) for v in sitrep.values() if v) if isinstance(sitrep, dict) else sitrep
+    rows = open_jobs(jobs(load(), net))
+    return {"open": len(rows), "missing": missing_from(sitrep, rows), "net": error}
+
+
+def main(argv=None, prog="fieldkit zero anchor"):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["--hook"]:
+        return hook()
+    ap = argparse.ArgumentParser(prog=prog, description="What Zero must never forget, kept on disk.")
+    sub = ap.add_subparsers(dest="verb")
+    sub.add_parser("show", help="write the anchor and print it")
+    for verb in ("add", "drop"):
+        p = sub.add_parser(verb, help=f"{verb} a plan, standing order, pending decision or successor")
+        p.add_argument("kind", choices=KINDS)
+        p.add_argument("value", type=str if verb == "add" else int)
+    p = sub.add_parser("job", help="add or update one job of the ledger")
+    p.add_argument("session")
+    for f in ("brief", "branch", "pr", "state"):
+        p.add_argument(f"--{f}")
+    p = sub.add_parser("check", help="every open job named in Zero's sitrep? exit 3 when one is missing")
+    p.add_argument("--sitrep", help="a file, or - for standard input")
+    for p in (ap, *sub.choices.values()):
+        p.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    as_json = getattr(a, "json", False)
+    if a.verb == "check":
+        text = None
+        if a.sitrep:
+            text = sys.stdin.read() if a.sitrep == "-" else Path(a.sitrep).read_text(encoding="utf-8")
+        r = check(text)
+        if as_json:
+            print(json.dumps(r))
+        else:
+            for s in r["missing"]:
+                print(f"MISSING from the sitrep: {s}")
+            print(f"ZERO ANCHOR CHECK: {r['open']} open job(s), {len(r['missing'])} missing" +
+                  (f" ({r['net']})" if r["net"] else ""))
+            if r["missing"]:
+                print("NEXT: name each missing job in the sitrep, or close it: fieldkit zero anchor job S --state done")
+        return FINDINGS if r["missing"] else 0
+    if a.verb in ("add", "drop", "job"):
+        data = load()
+        if a.verb == "add":
+            if a.value not in data[a.kind]:
+                data[a.kind].append(a.value)
+        elif a.verb == "drop":
+            if not 1 <= a.value <= len(data[a.kind]):
+                print(f"no {a.kind} number {a.value}", file=sys.stderr)
+                return 2
+            data[a.kind].pop(a.value - 1)
+        else:
+            job = data["job"].setdefault(a.session, {"state": "open"})
+            job.update({f: getattr(a, f) for f in ("brief", "branch", "pr", "state") if getattr(a, f) is not None})
+        save(data)
+    text = write()
+    print(json.dumps({"anchor": str(folder() / "ANCHOR.md"), "text": text}) if as_json else text.rstrip())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
