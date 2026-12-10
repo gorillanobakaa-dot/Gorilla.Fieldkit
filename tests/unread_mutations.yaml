@@ -19,3 +19,7 @@
   swap: ["    if age > STALE_S:", "    if False:"]
 - file: fieldkit/peers/ear_keep.py
   swap: ["Restart=always", "Restart=no"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["    return {s, bare, f\"#{bare}\"} if bare.isdigit() else {s}", "    return {s}"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["        return 3 if unknown else (0 if n else 1)", "        return 0 if n else 1"]
