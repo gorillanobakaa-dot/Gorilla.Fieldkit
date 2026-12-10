@@ -1,0 +1,9 @@
+# Where agents leave written lessons besides the shared folder (state/coordination/lessons of the main checkout).
+# `fieldkit lessons collect` reads the shared folder and every glob below. Data, not code (AGENTS.md): add an agent's
+# notes folder here; a computer's own folder goes in fieldkit.local.json as {"lessons": {"notes_globs": [...]}}.
+# ${NAME} is an environment variable; a glob whose variable is not set on this computer is skipped. ~ is the home folder.
+notes_globs:
+  # Claude desktop app, Windows: the shared notes folder of a group of sessions (seen 2026-12-10 on the L15)
+  - "${LOCALAPPDATA}/Claude-Data/*/side-session-notes/*/*lessons*.md"
+  # Fieldkit's own fallback for any agent that cannot run a shell (written by hand, read the same way)
+  - "~/.fieldkit/lessons/*.md"

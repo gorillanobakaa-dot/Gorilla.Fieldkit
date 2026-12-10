@@ -6,6 +6,18 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  progress:
+    folder: any
+    examples:
+    - args:
+      - progress
+      - --show
+      out: 'progress = is the plan shrinking or growing? (full command: fieldkit plan progress)'
+    errors:
+    - when: 'PROGRESS: this clone is shallow'
+      next: git fetch --unshallow
+    see:
+    - fk sitrep
   model-policy:
     examples:
     - args:
@@ -320,18 +332,64 @@ pages:
     - args:
       - reports-on
       - --show
-      out: 'reports-on = owner: let sessions report to Zero until midnight (full command: fieldkit roundup allow --up-chain --until today)'
+      out: 'reports-on = owner: let sessions report to Zero until midnight (full command: fieldkit roundup allow
+        --up-chain --until today)'
     errors:
     - when: 'it says REFUSED: only the owner may allow'
       next: run it yourself at a real terminal
     see:
     - fk reports-off
+  sitrep-of:
+    examples:
+    - args:
+      - sitrep-of
+      - --show
+      out: 'sitrep-of = what a session is doing, read from disk, nobody woken (SESSION or all) (full command: fieldkit brevity sitrep)'
+    errors:
+    - when: the name matches no single session
+      next: fk sitrep-of all, then use the id
+    see:
+    - fk endex
+  endex:
+    examples:
+    - args:
+      - endex
+      - --show
+      out: 'endex = end a session safely: archive, wait or one wake line (SESSION or all) (full command: fieldkit brevity endex)'
+    errors:
+    - when: it says WAKE
+      next: send the one line it prints, then fk endex SESSION again
+    see:
+    - fk sitrep-of
+  hold:
+    examples:
+    - args:
+      - hold
+      - --show
+      out: 'hold = stop every push, merge and re-run until resume (full command: fieldkit brevity hold)'
+    errors:
+    - when: a push is refused with HOLD
+      next: carry on with local work; Zero runs fk resume
+    see:
+    - fk resume
+  resume:
+    examples:
+    - args:
+      - resume
+      - --show
+      out: 'resume = lift the hold: pushes and merges run again (full command: fieldkit brevity resume)'
+    errors:
+    - when: it says no HOLD was set
+      next: nothing to lift
+    see:
+    - fk hold
   reports-off:
     examples:
     - args:
       - reports-off
       - --show
-      out: 'reports-off = owner: end the permission for sessions to report up (full command: fieldkit roundup allow --off)'
+      out: 'reports-off = owner: end the permission for sessions to report up (full command: fieldkit roundup allow
+        --off)'
     errors:
     - when: it says nothing was allowed
       next: 'nothing to end: reports were never opened'
@@ -428,7 +486,8 @@ pages:
     - args:
       - batch
       - --show
-      out: 'batch = join the green PRs that wait into one branch, one CI, one merge (full command: fieldkit ship batch run)'
+      out: 'batch = join the green PRs that wait into one branch, one CI, one merge (full command: fieldkit ship
+        batch run)'
     errors:
     - when: fewer than 2 PRs are ready
       next: wait for their CI to turn green; the keeper starts the batch then
@@ -445,6 +504,28 @@ pages:
       next: fieldkit lessons check
     see:
     - fk review
+  lesson:
+    examples:
+    - args:
+      - lesson
+      - --show
+      out: 'lesson = write down what failed and what fixed it, from any folder (full command: fieldkit lessons add)'
+    errors:
+    - when: the shared lessons folder cannot be written
+      next: set FIELDKIT_LESSON_NOTES_DIR to a folder you can write, then fk lesson again
+    see:
+    - fk lesson-notes
+  lesson-notes:
+    examples:
+    - args:
+      - lesson-notes
+      - --show
+      out: 'lesson-notes = every lesson any session wrote down, in one list (full command: fieldkit lessons collect)'
+    errors:
+    - when: an agent keeps its notes somewhere it does not look
+      next: add the folder to notes_globs in fieldkit/method/lessons.yaml (or lessons.notes_globs in fieldkit.local.json)
+    see:
+    - fk lesson
   ci:
     examples:
     - args:

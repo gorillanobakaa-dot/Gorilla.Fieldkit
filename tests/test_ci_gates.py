@@ -159,3 +159,14 @@ def test_review_shows_the_lesson_lines(monkeypatch):
     from fieldkit import review
     monkeypatch.setattr(lessons, "review_lines", lambda: ["Repeat-failure rate (7 days): 50%"])
     assert review.lessons_lines() == ["Repeat-failure rate (7 days): 50%"]
+
+
+def test_the_find_plain_gate_reads_the_cards_of_the_branch_it_checks(tmp_path, monkeypatch):
+    """PR 1021: the installed `fk push` read its own cards, so a branch that added a command was refused."""
+    from fieldkit.desk import findlist
+    from fieldkit.method import shippreflight
+    seen = []
+    monkeypatch.setattr(findlist, "plain_lines", lambda root: {"en": {}, "ro": {}})
+    monkeypatch.setattr(findlist, "export", lambda root=None: seen.append(root) or {})
+    shippreflight.find_plain_gate(tmp_path)
+    assert seen == [tmp_path]

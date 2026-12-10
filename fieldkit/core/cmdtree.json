@@ -618,6 +618,21 @@
    "open": false,
    "v": {}
   },
+  "brevity": {
+   "c": [
+    "endex",
+    "hold",
+    "resume",
+    "sitrep"
+   ],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "build-harness": {
    "c": [
     "about-pages",
@@ -3050,7 +3065,9 @@
   },
   "lessons": {
    "c": [
+    "add",
     "check",
+    "collect",
     "rate",
     "record"
    ],
@@ -3061,6 +3078,7 @@
     "--json": 0,
     "--log": 1,
     "--pr": 1,
+    "--session": 1,
     "--sha": 1,
     "-h": 0
    },
@@ -5344,12 +5362,17 @@
   },
   "plan": {
    "c": [
-    "next"
+    "next",
+    "progress"
    ],
    "f": {
+    "--by": 1,
+    "--every": 1,
     "--help": 0,
     "--json": 0,
+    "--plan": 1,
     "--repo": 1,
+    "--since": 1,
     "--write": 0,
     "-h": 0
    },
