@@ -3,6 +3,10 @@
 # Core rules (every agent, every project, every machine)
 
 GOAL. One command builds a product unattended; models run only on failure, and fixes become scripts.
+VISION (check every decision and feature against it): (1) long-horizon runs on any number of machines with
+no approvals from a person: every question goes up the chain to Zero; (2) easy for people with ADHD
+and for people without an IT background, from the terminal too; (3) as easy for small and large models as
+for people; (4) every agent and provider, never one vendor only.
 
 WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
 yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only decision:
