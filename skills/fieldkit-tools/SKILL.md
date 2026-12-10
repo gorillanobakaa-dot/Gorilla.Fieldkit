@@ -168,3 +168,7 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 ## From the SECOND.BRAIN scripts and lessons (G9.15)
 
 `fieldkit ff-ftl-repair gate|dedup-brand|variant-keys|graft TREE [--apply]` (card ff-ftl-repair: Fluent files a brand rename damaged; run `gate` after any .ftl edit), `fieldkit ff-manifest-verify SNAPSHOT TREE` (card ff-manifest-verify: a tree against sha256 manifests), `fieldkit ff-lesson-preflight tree TREE | prefs FILE` (card ff-lesson-preflight: the 154 build's failures and the telemetry-off prefs), `fieldkit kernel-preflight --script BUILD.sh --version X.Y.Z` (card kernel-preflight: .deb names, patch registry, read-only vault; lessons in docs/KERNEL-LESSONS.md), `fieldkit net-webrtc-diag monitor|packets` (card net-webrtc-diag), `fieldkit size-dupfuncs FOLDER` (card size-dupfuncs: one function name in two files). The sorting of every script is in docs/SECOND-BRAIN-SCRIPTS.md.
+
+## The lesson loop (G11.23)
+
+`fieldkit ship preflight` (card ship-preflight, `fk preflight`): every static gate CI runs, here in seconds, before a push; `ship push` runs it first. `fieldkit ship watch` (card ship-watch, `fk ci-board`): main and every open PR from one poll per computer; a red main stops every push but `fix/main-*`. `fieldkit lessons record|check|rate` (card lessons-check, `fk lessons`): a CI signature seen twice must name a gate; the repeat-failure rate (target 0) is in `fieldkit review`. Evidence: docs/LESSONS.md.

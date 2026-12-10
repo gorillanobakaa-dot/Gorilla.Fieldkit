@@ -53,6 +53,7 @@ TICK_S = 0.25                     # how often a free place is looked for
 CENSUS_S = 0.5                    # how often the processes, consoles and windows are counted
 ADAPT_S = 5.0                     # how often heat, memory and other jobs are read again
 GRACE_S = 5.0                     # over a ceiling for this long: the command that caused it is stopped
+PARENT_SLACK_S = 0.01             # start-time rounding: a child is never started before its parent
 ROOM_WAIT_S = 600.0               # nothing of ours runs and there is still no room: give up after this
 LINE_LIMIT = {"win32": 30000, "other": 120000}    # characters; Windows allows 32767 and one Linux word 131072
 BATCH_LIMIT = 8000                # a .cmd or .bat goes through cmd.exe (8191)
@@ -232,11 +233,19 @@ def load_now():
 def census(rows, seeds, mine, wins=None):
     """rows: {pid, ppid, name}; seeds: {command: pids known to be its own}; wins: {pid: visible windows}.
     -> {procs, consoles, windows, by: {command: {pids, hosts, windows}}} (pure). A console host is not a process of
-    the command: it is counted as a console. mine: this process and the one that holds the shared console."""
+    the command: it is counted as a console. mine: this process and the one that holds the shared console.
+    A row's `created` (start time) decides parenthood: a process older than its "parent" is not its child. Windows
+    keeps a dead parent's pid as ppid and reuses pids, so a new command with a recycled pid adopted old orphans and
+    their windows: e2e-many on PR 1009 (2026-12-10) stopped an innocent `print(541)` for "a visible window" and saw
+    131 processes under 2 workers."""
     from .hog.consoles import HOSTS
     wins = wins or {}
     kids, hosts = {}, set()
+    born = {r["pid"]: r.get("created") for r in rows}
     for r in rows:
+        mine_t, parent_t = r.get("created"), born.get(r["ppid"])
+        if mine_t is not None and parent_t is not None and mine_t < parent_t - PARENT_SLACK_S:
+            continue                                  # older than the pid it names: an orphan, not a child
         kids.setdefault(r["ppid"], []).append(r["pid"])
         if (r["name"] or "").lower() in HOSTS:
             hosts.add(r["pid"])
@@ -258,8 +267,8 @@ def census(rows, seeds, mine, wins=None):
 
 def process_rows():
     import psutil
-    return [{"pid": p.info["pid"], "ppid": p.info["ppid"], "name": p.info["name"]}
-            for p in psutil.process_iter(["pid", "ppid", "name"])]
+    return [{"pid": p.info["pid"], "ppid": p.info["ppid"], "name": p.info["name"], "created": p.info["create_time"]}
+            for p in psutil.process_iter(["pid", "ppid", "name", "create_time"])]
 
 
 class _Box(contain.Container):

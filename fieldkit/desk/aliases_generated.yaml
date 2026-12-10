@@ -496,6 +496,9 @@ aliases:
   leftovers-doctor: {does: 'run doctor in leftovers: the programs this tool needs', run: leftovers doctor}
   leftovers-restore: {does: 'run restore in leftovers: put a cleaned run back', run: leftovers restore}
   leftovers-scan: {does: scan for leftovers findings, run: leftovers scan}
+  lessons-check: {does: check lessons and report problems, run: lessons check}
+  lessons-cmd: {does: the lesson loop, run: lessons}
+  lessons-record: {does: count the CI signatures a red log shows, run: lessons record}
   lex: {does: 'UK legislation searched offline, with the legislation.gov.uk address to cite', run: lex}
   lifecycle: {does: see fk man lifecycle, run: lifecycle}
   liveness: {does: process liveness, run: liveness}
@@ -869,6 +872,7 @@ aliases:
   sessions-sweep: {does: run sweep in sessions, run: sessions sweep}
   ship: {does: the git side of shipping, run: ship}
   ship-audit: {does: audit ship for problems, run: ship audit}
+  ship-batch: {does: 'run batch in ship: the PRs a batch may take', run: ship batch}
   ship-ci-local: {does: 'run ci local in ship: GitHub''s runner down', run: ship ci-local}
   ship-ci-record: {does: 'run ci record in ship: remember that GitHub''s CI is green for SHA', run: ship ci-record}
   ship-commit: {does: 'run commit in ship: commit what is staged', run: ship commit}
