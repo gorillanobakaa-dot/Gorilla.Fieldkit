@@ -31,6 +31,7 @@ WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-
 ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
 
 MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); spend guard gates premium/Opus/Fable.
+Workers on Sonnet, helpers on Haiku; Opus 5.5/Fable workers only by `fieldkit models allow` (owner, terminal, one day).
 
 ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
 

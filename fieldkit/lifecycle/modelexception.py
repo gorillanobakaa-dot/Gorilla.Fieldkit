@@ -1,0 +1,167 @@
+"""An owner-approved exception to "workers run on Sonnet" (owner, 2026-12-10).
+
+The rule stays: a worker session starts on Sonnet (or another cheap model), and its helpers that read and search run on
+Haiku (fieldkit/lifecycle/sessionmode.py, unchanged). For a serious case the owner can allow, for one day at most,
+worker sessions on a premium model (Opus 5.5, or Fable):
+
+    fieldkit models allow opus-5-5 --why "G9 workers must not make mistakes" [--hours 8]
+    fieldkit models allowed                     what is allowed now, and until when
+    fieldkit models revoke opus-5-5             end it early
+
+`allow` needs the owner typing yes at a real terminal: a model's shell has no terminal, so a model can never grant
+itself an exception (and the tool router refuses a model's write to the file). The exception covers starting worker
+sessions only; it never changes the session mode, so a premium session in Economy still spawns Haiku helpers only.
+The file is local (~/.fieldkit/model-exceptions/exceptions.json), never published. Light on purpose: the pre-tool hook
+reads it, so json only, no yaml.
+"""
+import json
+import os
+import re
+import socket
+import sys
+import time
+from pathlib import Path
+
+ALLOWED = {"opus-5-5": re.compile(r"opus-5-5", re.I), "fable-5-2": re.compile(r"fable-5-2|\bfable\b", re.I)}
+MAX_HOURS = 24
+DIR_NAME = "model-exceptions"
+
+
+def path():
+    env = os.environ.get("FIELDKIT_MODEL_EXCEPTIONS")
+    return Path(env) if env else Path.home() / ".fieldkit" / DIR_NAME / "exceptions.json"
+
+
+def _load():
+    try:
+        data = json.loads(path().read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save(data):
+    p = path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def key_of(model):
+    """'claude-opus-5-5' -> 'opus-5-5'; a model outside ALLOWED -> None (Sonnet needs no exception; others none)."""
+    for k, rx in ALLOWED.items():
+        if rx.search(str(model or "")):
+            return k
+    return None
+
+
+def active(model, now=None):
+    """The unexpired owner exception covering this model, or None. Fails closed: unreadable or malformed is None."""
+    k = key_of(model)
+    if not k:
+        return None
+    e = _load().get(k)
+    if not isinstance(e, dict) or e.get("by") != "owner-at-terminal":
+        return None
+    try:
+        until = float(e.get("until_epoch"))
+    except (TypeError, ValueError):
+        return None
+    now = time.time() if now is None else now
+    if now >= until or until - float(e.get("at_epoch") or 0) > MAX_HOURS * 3600 + 60:
+        return None
+    return e
+
+
+def allow(model, why, hours=None, confirm=None, isatty=None, say=print, now=None):
+    """The owner allows worker sessions on a premium model until the end of today (or for N hours, at most 24)."""
+    k = key_of(model)
+    if not k:
+        say(f"REFUSED: {model!r} is not one of {', '.join(ALLOWED)}; Sonnet needs no exception")
+        return 2
+    if not str(why or "").strip():
+        say("REFUSED: say why (--why TEXT): the reason is kept with the exception")
+        return 2
+    now = time.time() if now is None else now
+    if hours is None:
+        lt = time.localtime(now)
+        until = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 23, 59, 59, 0, 0, -1))
+    else:
+        try:
+            h = float(hours)
+        except (TypeError, ValueError):
+            say("REFUSED: --hours takes a number")
+            return 2
+        if not 0 < h <= MAX_HOURS:
+            say(f"REFUSED: --hours must be more than 0 and at most {MAX_HOURS}")
+            return 2
+        until = now + h * 3600
+    if os.environ.get("FIELDKIT_AUTOPILOT") == "1":
+        say("REFUSED: a model exception is the owner's; never granted from inside an autopilot run")
+        return 3
+    if confirm is None:
+        if not (isatty if isatty is not None else (sys.stdin is not None and sys.stdin.isatty())):
+            say("REFUSED: allowing a premium model needs the owner typing yes at a real terminal")
+            return 3
+        say(f"Worker sessions may start on {k} until {time.strftime('%Y-%m-%d %H:%M', time.localtime(until))}.")
+        say("Helpers that read and search stay on Haiku; the session mode does not change.")
+        confirm = input("Allow it? Type yes: ").strip().lower() == "yes"
+    if not confirm:
+        say("not allowed")
+        return 1
+    data = _load()
+    data[k] = {"by": "owner-at-terminal", "why": str(why).strip(), "at_epoch": now, "until_epoch": until,
+               "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
+               "until": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(until)), "host": socket.gethostname()}
+    _save(data)
+    say(f"ALLOWED: worker sessions on {k} until {data[k]['until']} ({data[k]['why']})")
+    return 0
+
+
+def revoke(model, say=print):
+    k = key_of(model)
+    data = _load()
+    if not k or k not in data:
+        say(f"no exception for {model}")
+        return 0
+    data.pop(k)
+    _save(data)
+    say(f"REVOKED: {k}; worker sessions are back to Sonnet")
+    return 0
+
+
+def listing(now=None):
+    out = []
+    for k in ALLOWED:
+        e = active(k, now)
+        if e:
+            out.append({"model": k, "until": e.get("until"), "why": e.get("why"), "at": e.get("at")})
+    return out
+
+
+def main(argv):
+    """models allow MODEL --why TEXT [--hours N] | models allowed [--json] | models revoke MODEL"""
+    verb = argv[0] if argv else ""
+
+    def opt(name):
+        if name in argv:
+            i = argv.index(name)
+            return argv[i + 1] if i + 1 < len(argv) else ""
+        return None
+
+    if verb == "allow" and len(argv) >= 2:
+        return allow(argv[1], opt("--why"), hours=opt("--hours"))
+    if verb == "revoke" and len(argv) >= 2:
+        return revoke(argv[1])
+    if verb == "allowed":
+        rows = listing()
+        if "--json" in argv:
+            print(json.dumps(rows, indent=1))
+        elif not rows:
+            print("no exception: worker sessions start on Sonnet (the rule)")
+        for r in rows if "--json" not in argv else []:
+            print(f"{r['model']}: allowed until {r['until']} ({r['why']}), granted {r['at']}")
+        return 0
+    print(main.__doc__)
+    return 2
