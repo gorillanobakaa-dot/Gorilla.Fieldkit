@@ -1,0 +1,26 @@
+# Zero permanence: the exemption broken in each direction, and the anchor's checks broken once; all CAUGHT.
+#   python -m fieldkit mutate --plan tests/zero_anchor_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_anchor.py
+- file: fieldkit/tokens/rotate.py
+  swap: ["    if level != \"OK\" and rotate_stop.permanent_zero(", "    if level != \"OK\" and bool("]
+  why: "only the seat holder is exempt: every other session keeps its rotation rules"
+- file: fieldkit/tokens/rotate.py
+  swap: ["    if level != \"OK\" and rotate_stop.permanent_zero(", "    if False and rotate_stop.permanent_zero("]
+  why: "the seat holder is never told to rotate"
+- file: fieldkit/tokens/rotate_stop.py
+  swap: ["who == stem[:8] and computer", "computer"]
+  why: "another session on Zero's computer does not hold the seat"
+- file: fieldkit/tokens/rotate_stop.py
+  swap: [" and computer == (host or socket.gethostname())", ""]
+  why: "the same id on another computer does not hold the seat"
+- file: fieldkit/tokens/rotate_stop.py
+  swap: ["return len(who) == 8 and", "return"]
+  why: "a cut-off station name exempts nobody"
+- file: fieldkit/zero/anchor.py
+  swap: ["        if not rotate_stop.permanent_zero(sid):\n            return 0", "        if False:\n            return 0"]
+  why: "the anchor goes into Zero's context only"
+- file: fieldkit/zero/anchor.py
+  swap: ["        if not any(named(m) for m in marks):", "        if False:"]
+  why: "a job missing from the sitrep is a finding"
+- file: fieldkit/zero/anchor.py
+  swap: ["    except FileNotFoundError:\n        data = {}", "    except (OSError, ValueError):\n        data = {}"]
+  why: "a damaged ledger never becomes an empty anchor"
