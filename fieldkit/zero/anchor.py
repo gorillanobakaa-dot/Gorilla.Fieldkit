@@ -256,7 +256,8 @@ def main(argv=None, prog="fieldkit zero anchor"):
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv[:1] == ["--hook"]:
         return hook()
-    ap = argparse.ArgumentParser(prog=prog, description="What Zero must never forget, kept on disk.")
+    ap = argparse.ArgumentParser(prog=prog, description="What Zero must never forget, kept on disk.",
+                                 epilog="check [--sitrep FILE|-]: every open job named in the sitrep? exit 3 if not")
     sub = ap.add_subparsers(dest="verb")
     sub.add_parser("show", help="write the anchor and print it")
     for verb in ("add", "drop"):
