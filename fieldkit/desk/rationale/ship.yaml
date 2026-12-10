@@ -1,0 +1,12 @@
+problem: Sending changes to GitHub by hand invites skipped checks, broken main branches and changes pushed straight
+  past review.
+without_it: A change goes straight to the main branch without its tests, the public release breaks, and nobody notices
+  until a user does.
+analogy: Every outgoing convoy leaves through one checkpoint, where the papers and the load are checked the same
+  way every time.
+it_term: gated release pipeline (pull request with required CI checks)
+protects_against: Untested changes on the main branch, pushes that bypass review, and releases that do not match
+  what was tested.
+how_it_works: It opens a pull request for the branch and waits for the automated tests on GitHub. Only a change
+  whose tests pass is merged, and releases are cut from that merged state.
+limits: It is only as good as the tests; a change the tests do not cover can still merge broken.

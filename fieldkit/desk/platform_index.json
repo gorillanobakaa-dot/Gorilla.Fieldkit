@@ -1669,6 +1669,16 @@
    "capture-slate"
   ]
  },
+ "cards rationale": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "rationale-check"
+  ]
+ },
  "ci": {
   "platforms": [
    "darwin",
