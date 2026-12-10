@@ -3,6 +3,25 @@
 Where Fieldkit is going, in one page. The measured gap and the work items that close it are in
 [HARNESS-PLAN.md](HARNESS-PLAN.md).
 
+## The five tests every decision passes (owner, 2026-12-10)
+
+Every action, past, present and future (a feature, a fix, a rule, a brief, a design choice), is checked against these
+five before it is made. A change that fails one is not done.
+
+1. **Long-horizon, no approvals.** Fieldkit runs for days on any number of machines, anywhere in the world, while the
+   owner sleeps. Nothing waits for a person. A worker asks its coordinator, a coordinator asks Zero, Zero decides
+   inside the signed standing mandate. The few acts only the owner may do go to the inbox for one daily review, and
+   the work continues around them. An owner interruption is a defect to fix, not a step.
+2. **Easy for a person with ADHD and no IT background.** One short screen, the result first, plain words, no wall of
+   text. Someone who cannot keep focus still knows what happened and what to do next.
+3. **Usable from the terminal by that person.** Every command has a short alias a person can remember and type
+   (`fk review`). Long commands with absolute paths are for models only. A person can find, filter and run any
+   tool without reading source (`fk what WORDS`, `fk man NAME`).
+4. **As easy for small and large models as for people.** Deterministic commands, `--json`, a `NEXT:` line, exit
+   codes; a small local model can drive it as well as a large one.
+5. **Every agent and provider.** Claude Code, Gorilla OpenCode with local models, Codex, Antigravity, Kiro, IBM Bob,
+   Aggie and the rest, through data adapters. Never one vendor only.
+
 ## The Portage standard
 
 One command builds a whole product, unattended, the way Gentoo's Portage compiles the whole OS. Deterministic
