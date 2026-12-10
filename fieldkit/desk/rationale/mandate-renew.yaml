@@ -1,0 +1,7 @@
+problem: A permission that never expires is risky, and one that expires silently halts work.
+without_it: Old broad rights stay active long after they were needed.
+analogy: Re-signing a contract after reading every clause again.
+it_term: periodic reauthorization with full disclosure
+protects_against: Stale permissions and unreviewed scope.
+how_it_works: It shows the same approval screen, including what is not covered and the risks. The owner grants a new period.
+limits: Only the owner can complete it.

@@ -1,0 +1,23 @@
+# Written lessons from any worktree (G11.32). Every one must be CAUGHT:
+#   fieldkit mutate --plan tests/lesson_notes_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_lesson_notes.py tests/test_ci_gates.py
+- file: fieldkit/method/lessons.py
+  swap: ['    return Path(settings.state_root()) / "state" / "coordination" / "lessons"', '    return Path(settings.ROOT) / "state" / "coordination" / "lessons"']
+  why: a lesson written from a linked worktree lands in the MAIN checkout, never in the worktree (the fix itself)
+- file: fieldkit/method/lessons.py
+  swap: ['        for f in sorted(glob.glob(g)):', '        for f in []:']
+  why: the collector reads the agents' notes folders, not only the shared folder
+- file: fieldkit/method/lessons.py
+  swap: ['        if "${" not in x and x not in done:', '        if x not in done:']
+  why: a glob whose variable is not set on this computer is skipped
+- file: fieldkit/method/lessons.py
+  swap: ['        raise ValueError("an empty lesson: say what failed and what fixed it")', '        pass']
+  why: an empty lesson is refused
+- file: fieldkit/method/lessons.py
+  swap: ['            n += not (i + 1 < len(lines) and SEPARATOR.match(lines[i + 1]))', '            n += 1']
+  why: a table's header row is not counted as a lesson
+- file: fieldkit/method/lessons.yaml
+  swap: ['  - "${LOCALAPPDATA}/Claude-Data/*/side-session-notes/*/*lessons*.md"', '  - "${LOCALAPPDATA}/Claude-Data/none.md"']
+  why: the shipped globs include the side-session notes folders
+- file: fieldkit/method/shippreflight.py
+  swap: ['    records = findlist.export(Path(root))', '    records = findlist.export()']
+  why: the find-plain gate reads the cards of the branch it checks, not the installed copy's

@@ -1,0 +1,7 @@
+problem: Deleting an image that looks unused can leave a blank button somewhere.
+without_it: A cleanup removes an icon the interface still needs.
+analogy: Asking around before throwing out an unlabeled key.
+it_term: asset reference check
+protects_against: Removing graphics that are still referenced.
+how_it_works: It searches the index for any mention of an SVG file. Hits mean it should be kept.
+limits: Zero hits is not proof that the image is unused.

@@ -1,0 +1,8 @@
+problem: Finished checks and dead jobs wait until somebody happens to look.
+without_it: A pull request falls behind overnight and blocks everything queued after it.
+analogy: A night watchman making rounds on a fixed timer and waking the boss only for real decisions.
+it_term: deterministic scheduler for pull request and job upkeep
+protects_against: Stalled queues, dead background jobs and wasted model usage on routine chores.
+how_it_works: A timer runs one pass that updates lagging pull requests, restarts dead jobs and starts queued ones. Each
+  action is written down, and a model is woken only when a decision is needed.
+limits: It follows fixed rules and cannot solve a problem that needs judgment.

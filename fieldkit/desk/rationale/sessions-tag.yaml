@@ -1,0 +1,8 @@
+problem: With several computers, session titles do not say which machine a session is running on.
+without_it: An instruction is given to the session on the wrong computer.
+analogy: Checking that every radio operator announces their station before speaking.
+it_term: session title tagging audit across peers
+protects_against: Mistaking which computer a session belongs to.
+how_it_works: It checks the title of every live session here and on linked computers. Those without the machine tag are
+  listed.
+limits: It reports untagged titles and does not rename them.

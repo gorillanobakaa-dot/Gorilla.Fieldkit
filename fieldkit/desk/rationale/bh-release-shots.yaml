@@ -1,0 +1,8 @@
+problem: Pictures on a release page that are mocked up or old mislead users.
+without_it: The screenshot shows a menu that no longer exists.
+analogy: Photographing the actual product in the shop, not an artist's drawing.
+it_term: automated release screenshot capture
+protects_against: Misleading or outdated release pictures.
+how_it_works: It opens the installed build in a visible full window with a new profile. It captures the chosen screens
+  from the real display.
+limits: It needs a screen, and personal items on that screen should be checked first.

@@ -1,0 +1,4 @@
+# Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
+# This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
+# Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
+# cap: 0

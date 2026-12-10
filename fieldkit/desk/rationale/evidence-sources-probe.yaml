@@ -1,0 +1,7 @@
+problem: Source websites move or close and the list goes stale.
+without_it: Research depends on an address that no longer exists.
+analogy: Walking the route to confirm each shop is still open.
+it_term: link rot detection
+protects_against: Dead entries in the source registry.
+how_it_works: It fetches each listed source politely, following crawling rules. It reports those no longer at their address.
+limits: A reachable page may still have changed its content.

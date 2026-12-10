@@ -1,0 +1,8 @@
+problem: A test that sometimes passes and sometimes fails makes every result doubtful.
+without_it: Real bugs are dismissed as the usual flaky test.
+analogy: Observing an intermittent fault many times until its pattern shows.
+it_term: flaky test measurement and diagnosis
+protects_against: Ignoring real failures as random noise.
+how_it_works: It runs the test many fresh times to measure how often it fails. It also looks for hidden thread errors
+  and name clashes.
+limits: Very rare failures may not appear in the runs made.

@@ -1,0 +1,7 @@
+problem: Fixing someone else's tool means little if they cannot understand or apply the fix.
+without_it: A patch arrives with no explanation and is thrown away.
+analogy: Leaving a repair note with before and after photographs and a test drive.
+it_term: verifiable patch handover package
+protects_against: The risk of unexplained or inapplicable fixes.
+how_it_works: It packages what changed, why, the test and the proof. It checks the change applies to their copy.
+limits: The owner of the tool still decides whether to accept it.

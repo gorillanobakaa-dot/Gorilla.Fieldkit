@@ -1,0 +1,7 @@
+problem: A step can pass its checks and still be wrong.
+without_it: Later steps pile on top of the mistake and untangling becomes very hard.
+analogy: Returning to the last saved game before the wrong turn.
+it_term: checkpoint rollback
+protects_against: Building further work on a bad step.
+how_it_works: It resets the working copy to the saved point before that step. Later steps become pending again.
+limits: Work done after that point must be redone.

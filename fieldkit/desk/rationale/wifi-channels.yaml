@@ -1,0 +1,7 @@
+problem: Neighbors' networks crowd the same channel and slow each other down.
+without_it: The router is moved to a channel that looks empty but overlaps a strong neighbor.
+analogy: Picking the quietest lane on a busy road, with a reason for the choice.
+it_term: 2.4 GHz channel interference analysis
+protects_against: Slow wireless caused by overlapping neighbor networks.
+how_it_works: It scans nearby networks and works out which channel is least disturbed. It explains why it recommends it.
+limits: You still have to change the router yourself, and neighbors can move channels later.

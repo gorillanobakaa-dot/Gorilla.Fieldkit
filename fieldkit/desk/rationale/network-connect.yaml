@@ -1,0 +1,8 @@
+problem: A laptop drops off Wi-Fi during unattended work and nobody is there to click the network icon.
+without_it: A long job waits all night for the internet while a known good network was in range.
+analogy: A radio operator who retunes to the strongest friendly station and confirms the line before reporting back.
+it_term: automatic Wi-Fi reconnection with connectivity verification
+protects_against: Unattended work stalling on a lost connection.
+how_it_works: It switches the Wi-Fi radio on if needed and joins a saved network, picking the strongest in range if none
+  is named. It then checks that the internet and the route really work.
+limits: It joins only networks already saved on the computer and does not enter passwords for new ones.

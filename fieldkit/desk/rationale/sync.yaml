@@ -1,0 +1,10 @@
+problem: Two computers that both run the harness drift apart, and each ends up with fixes the other never got.
+without_it: A tool is fixed on the laptop, the Linux computer keeps the broken copy, and the same failure is chased
+  again a week later.
+analogy: Every post updates its orders from headquarters each morning, but only from orders headquarters has confirmed.
+it_term: fast-forward sync from a CI-verified remote
+protects_against: Machines running stale or untested code, and local changes being overwritten by an update.
+how_it_works: It compares this computer's copy with GitHub. It only moves forward to a commit whose tests passed,
+  and only when nothing local would be lost.
+limits: It does not merge diverged work or fix a dirty tree; it reports those and leaves them for a person or a
+  job.

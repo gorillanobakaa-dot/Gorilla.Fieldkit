@@ -1,0 +1,7 @@
+problem: A bulk move or recycle can turn out to be a mistake.
+without_it: Hundreds of files must be tracked down and put back by hand.
+analogy: Rewinding a tape using the list of every step that was taken.
+it_term: journal-based operation reversal
+protects_against: Bulk mistakes that cannot be taken back.
+how_it_works: It reads the record of an earlier action and puts things back. It refuses anything that has changed since.
+limits: It can only reverse actions that were recorded and not emptied from the trash.

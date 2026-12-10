@@ -1,0 +1,8 @@
+problem: Claims that a system runs for weeks unattended are easy to make and hard to prove.
+without_it: Nobody can say how often sessions were restarted or how long things really ran.
+analogy: A ship's log totaled up to show days at sea and crew changes.
+it_term: long-horizon operational metrics
+protects_against: Unproven claims about unattended operation.
+how_it_works: It counts days running, coordinator changes, session restarts and similar facts from the harness's own records.
+  No model is involved.
+limits: It reports only what was recorded.

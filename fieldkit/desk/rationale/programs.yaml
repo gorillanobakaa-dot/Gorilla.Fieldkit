@@ -1,0 +1,8 @@
+problem: Agents do not know which helpful programs are already installed on a computer.
+without_it: A script is written to do what an installed utility already does well.
+analogy: Taking stock of the toolbox and labeling each tool before starting repairs.
+it_term: installed software discovery and tool card generation
+protects_against: Reinventing tools that are already present.
+how_it_works: It finds installed programs and writes a tool card for each. The cards stay in this computer's private list
+  only.
+limits: A card describes a program but does not test that it works properly.

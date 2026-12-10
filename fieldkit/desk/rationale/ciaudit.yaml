@@ -1,0 +1,8 @@
+problem: Automatic checks can take a long time and nobody knows where it goes.
+without_it: Time is spent speeding tests while the real delay was waiting in a queue.
+analogy: A stopwatch on each part of the journey, including waiting at the station.
+it_term: CI pipeline latency and selection audit
+protects_against: Misjudged causes of slow feedback.
+how_it_works: It examines which tests were chosen and measures queue, running time and gaps between attempts. It reports
+  them.
+limits: It measures past runs and changes no settings.

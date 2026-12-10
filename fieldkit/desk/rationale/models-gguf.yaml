@@ -1,0 +1,8 @@
+problem: Downloading a large AI model only to find it is far too slow for the computer wastes hours.
+without_it: A huge file fills the disk and then produces one word every few seconds.
+analogy: Reading the label on a parcel to see whether it fits through the door before ordering it.
+it_term: model file header inspection and throughput estimate
+protects_against: Useless large downloads and surprise slowness.
+how_it_works: It reads only the small description at the start of the model file, even from a download site. It estimates
+  the speed on this computer and gives a fast, usable or slow verdict.
+limits: The speed is an estimate, and it says nothing about how clever the model is.

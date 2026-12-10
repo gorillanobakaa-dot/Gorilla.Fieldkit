@@ -1,0 +1,7 @@
+problem: Building a customized Firefox has many tools, and a small model does not know where to start.
+without_it: Steps are tried in random order and hours are lost.
+analogy: A single laminated card at the entrance listing the steps in order.
+it_term: project entry card and workflow index
+protects_against: Newcomers and small models getting lost.
+how_it_works: It shows the entry card for the Firefox work with its workflows in order. It points to the right next command.
+limits: It guides and runs nothing by itself.

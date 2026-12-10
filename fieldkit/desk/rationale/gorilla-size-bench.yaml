@@ -1,0 +1,7 @@
+problem: One timing run can make either of two programs look faster by chance.
+without_it: A change is declared a speed-up that was only luck.
+analogy: Alternating two runners on the same track several times before naming a winner.
+it_term: alternating benchmark with significance verdict
+protects_against: Claims of speed that are not true.
+how_it_works: It times the two contenders in turn, several times. It gives a verdict or says the result is inconclusive.
+limits: Results apply to this computer and this test only.

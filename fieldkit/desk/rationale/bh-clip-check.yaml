@@ -1,0 +1,8 @@
+problem: Text cut off in a dialog box is easy to miss and annoying to users.
+without_it: A button shows half a word and users cannot tell what it does.
+analogy: Trying on the printed sign to see whether the last letters fit.
+it_term: text truncation detection against a reference build
+protects_against: Interface text that is cut off.
+how_it_works: It opens dialogs in the installed build repeatedly and looks for clipped text. It compares with the standard
+  browser of the same version.
+limits: It checks the dialogs it visits, on this screen setup.

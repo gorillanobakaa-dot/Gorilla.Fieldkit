@@ -1,0 +1,8 @@
+problem: Using the most powerful AI model for every job wastes money, and using the weakest for a hard job wastes time.
+without_it: Simple fixes are billed at the top rate, or a hard one is retried cheaply again and again.
+analogy: Sending a junior first and calling the specialist only when the junior's work fails inspection.
+it_term: cost-aware model escalation with automated verification
+protects_against: Overspending on easy work and endless retries on hard work.
+how_it_works: It gives the job to a fresh low-effort session and lets an automatic test decide whether it passed. Only
+  a failure starts a stronger session, which receives the end of the error output.
+limits: It needs a check that can really tell pass from fail; a weak test lets bad work through cheaply.

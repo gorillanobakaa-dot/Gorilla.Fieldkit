@@ -1,0 +1,8 @@
+problem: It is unclear whether the television is really connected right now.
+without_it: Troubleshooting starts at the wrong place.
+analogy: A glance at the indicator lamp before opening the panel.
+it_term: connection state query
+protects_against: Wrong assumptions about the cable and screen.
+how_it_works: It reports whether the TV is on the cable, active as a screen, and in which mode. It is quick and works
+  offline.
+limits: It shows the state only, on Windows.

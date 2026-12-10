@@ -1,0 +1,7 @@
+problem: Modern software and instructions often fail on an old MacBook Air.
+without_it: Something built elsewhere crashes because the processor lacks newer instructions.
+analogy: A workshop that stocks parts for a discontinued model.
+it_term: legacy Mac build and preflight toolkit
+protects_against: Incompatible builds on old Intel Macs.
+how_it_works: It reports the Mac's status and runs checks before any work on it. It knows the limits of that old system.
+limits: It applies to old Intel Macs only.

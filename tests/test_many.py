@@ -1,6 +1,7 @@
 """fieldkit many: the parts that decide (parsing, grouping, workers, ceilings, guards) with made-up numbers, and small real
 runs. The run with 600 commands and 300 files, counted from outside, is .github/e2e/many.py."""
 import json
+import os
 import subprocess
 import sys
 
@@ -127,6 +128,25 @@ def test_census_counts_our_own_and_nothing_else():
     c = many.census(ROWS, {0: {10}}, {1}, {11: 1, 90: 5})
     assert (c["procs"], c["consoles"], c["windows"]) == (2, 2, 1)
     assert c["by"][0] == {"pids": {10, 11}, "hosts": {12}, "windows": 1}
+
+
+def test_census_never_adopts_older_orphans_through_a_recycled_pid():
+    """e2e-many, PR 1009 (2026-12-10): a new command got pid 760, a pid that old orphans still named as ppid; their
+    windows stopped the innocent command and 131 processes were counted under 2 workers."""
+    rows = [{"pid": 760, "ppid": 1, "name": "python.exe", "created": 500.0},             # our command, new
+            {"pid": 800, "ppid": 760, "name": "svc.exe", "created": 10.0},                # orphan of the old 760
+            {"pid": 801, "ppid": 800, "name": "ui.exe", "created": 11.0},
+            {"pid": 900, "ppid": 760, "name": "child.exe", "created": 500.2},             # its real child
+            {"pid": 901, "ppid": 760, "name": "conhost.exe", "created": 500.001}]         # same tick: still a child
+    c = many.census(rows, {0: {760}}, set(), {801: 1, 800: 2})
+    assert c["by"][0] == {"pids": {760, 900}, "hosts": {901}, "windows": 0}
+    assert c["windows"] == 0 and c["procs"] == 2
+
+
+def test_process_rows_carry_the_start_time():
+    rows = many.process_rows()
+    me = next(r for r in rows if r["pid"] == os.getpid())
+    assert isinstance(me["created"], float) and me["created"] > 0
 
 
 class Box:

@@ -1,0 +1,7 @@
+problem: Two test outputs from the browser are long and differences are easy to miss.
+without_it: A feature disappears between versions and nobody notices.
+analogy: Laying two checklists side by side and marking each missing tick.
+it_term: probe output diff
+protects_against: Unnoticed lost or changed behavior.
+how_it_works: It compares two saved probe results. It marks what was lost, changed or newly set.
+limits: It compares only what the probes recorded.

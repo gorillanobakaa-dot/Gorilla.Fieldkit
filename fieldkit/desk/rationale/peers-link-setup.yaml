@@ -1,0 +1,8 @@
+problem: Connecting two computers by cable involves addresses, pairing and firewall settings.
+without_it: The internet connection is reconfigured by mistake and goes down.
+analogy: An engineer who finds the right socket, labels both ends and tests the line.
+it_term: one-command direct link provisioning
+protects_against: The risk of manual network misconfiguration.
+how_it_works: It finds the cable port, never the internet one, sets fixed addresses, pairs and opens the firewall for
+  the link. It asks for administrator approval once.
+limits: It must be run once on each computer.

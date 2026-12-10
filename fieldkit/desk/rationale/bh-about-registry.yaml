@@ -1,0 +1,8 @@
+problem: Nobody knows for sure which hidden internal pages a browser contains.
+without_it: A page that exposes something unwanted ships unnoticed.
+analogy: A census of every door in the building, compared with the blueprint.
+it_term: internal page inventory
+protects_against: Unreviewed or unexpected internal pages.
+how_it_works: It lists the pages the source can create and those the newest build did. It compares them with the owner's
+  decisions.
+limits: It lists pages but does not test what they do.

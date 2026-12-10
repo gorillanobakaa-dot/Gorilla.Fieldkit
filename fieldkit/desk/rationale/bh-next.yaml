@@ -1,0 +1,7 @@
+problem: A model given a whole large task at once loses track and skips steps.
+without_it: Steps run out of order and scripted work is wastefully done by the model.
+analogy: Handing a worker one work ticket at a time from the foreman's stack.
+it_term: job packet dispatch
+protects_against: Skipped or improvised steps and wasted model usage.
+how_it_works: It runs the scripted steps itself first. Then it hands out exactly one step that needs a model.
+limits: It cannot ensure the model does that step well; later checks do that.

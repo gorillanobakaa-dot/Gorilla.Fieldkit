@@ -1,0 +1,7 @@
+problem: A generated file can be edited by hand or fall behind the program that makes it.
+without_it: The next regeneration silently erases a manual fix.
+analogy: Comparing a printed timetable with the master schedule.
+it_term: generated file consistency check
+protects_against: Stale or hand-edited generated files.
+how_it_works: It runs the generator and compares with the committed file. Differences are reported and nothing is rewritten.
+limits: It checks only files whose generator is declared.

@@ -1,0 +1,7 @@
+problem: Product decisions made by the maintainer can be undone accidentally by later work.
+without_it: A feature the owner removed reappears in a new version.
+analogy: Checking the building still matches every ruling in the council minutes.
+it_term: decision register conformance check
+protects_against: Silent reversal of owner decisions.
+how_it_works: It checks each recorded decision against the source and the installed program. Violations are listed.
+limits: It checks only decisions that were written into the register.

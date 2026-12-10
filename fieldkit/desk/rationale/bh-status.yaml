@@ -1,0 +1,7 @@
+problem: It is hard to know how far a long porting task has got.
+without_it: Someone restarts work that was nearly finished.
+analogy: A progress board with the current station highlighted.
+it_term: task progress report
+protects_against: Losing track of long work.
+how_it_works: It shows how many steps are done, the checkpoints and the current step. It changes nothing.
+limits: Counts do not show how hard the remaining steps are.

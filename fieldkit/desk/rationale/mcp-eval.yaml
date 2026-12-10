@@ -1,0 +1,7 @@
+problem: A tool server can look complete but be useless to the model that must use it.
+without_it: Agents fail to answer simple questions despite many available tools.
+analogy: Testing a new reference desk by sending someone with real questions.
+it_term: tool server evaluation with a question set
+protects_against: Tools that models cannot use effectively.
+how_it_works: A model answers prepared questions using only the server's tools. The answers are scored.
+limits: It costs model usage and depends on the quality of the questions.

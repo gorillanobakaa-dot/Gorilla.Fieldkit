@@ -1,0 +1,7 @@
+problem: Documents carry hidden names and private details that go out with them.
+without_it: The recipient sees who really wrote it and what else was on the computer.
+analogy: Checking pockets and removing name tags before sending a coat to a stranger.
+it_term: pre-send document sanitization pipeline
+protects_against: Metadata leaks and broken attachments.
+how_it_works: It checks the file, removes names, checks again and scans for private data. A problem stops the delivery.
+limits: It cannot judge whether visible text is something you should not share.

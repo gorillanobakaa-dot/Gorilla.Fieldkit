@@ -1,0 +1,8 @@
+problem: A local AI model runs slowly with the wrong settings, and the right ones differ on every computer.
+without_it: Someone gives up on local models as too slow when one setting would have doubled the speed.
+analogy: Trying each gear on a test drive and writing down which one is fastest on this hill.
+it_term: local inference benchmarking (thread count and GPU offload)
+protects_against: Wasted time from poorly tuned local models.
+how_it_works: It loads the model with several processor and graphics settings and measures the speed of each. It saves
+  the best one for later use.
+limits: It works with models in LM Studio and measures speed, not the quality of answers.

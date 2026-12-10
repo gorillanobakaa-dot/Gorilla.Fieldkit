@@ -1,0 +1,8 @@
+problem: A protection that must be added to each copy of a repository by hand is soon missing somewhere.
+without_it: One forgotten copy accepts pushes with no checks at all.
+analogy: Fitting the same lock to every door in the building in one visit.
+it_term: gate-aware hook deployment
+protects_against: Copies of a repository left without the guard.
+how_it_works: It installs the checking hook in every covered copy on this computer. Copies already protected are left
+  as they are.
+limits: It covers copies it can find on this computer only.

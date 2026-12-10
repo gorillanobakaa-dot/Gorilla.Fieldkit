@@ -1,0 +1,7 @@
+problem: Windows runs many background services that a particular user never needs.
+without_it: Memory and processor time are spent on features nobody uses.
+analogy: Switching off the lights in rooms of a building that are always empty.
+it_term: service startup profile application
+protects_against: Wasted resources from unneeded background services.
+how_it_works: It disables services in three cumulative levels. You choose how far to go, and an undo exists.
+limits: Disabling the wrong service can remove a feature you need, so run the fit check first.

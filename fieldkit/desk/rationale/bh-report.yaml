@@ -1,0 +1,7 @@
+problem: After a long model run, nobody knows what went wrong along the way.
+without_it: The same stumbles recur because they were never written down.
+analogy: A flight recorder report summarizing every incident of the trip.
+it_term: post-run incident report
+protects_against: Unexamined failures in automated runs.
+how_it_works: It reads the session, journal and tool server logs. It lists the incidents of the whole run.
+limits: It can only report what the logs captured.

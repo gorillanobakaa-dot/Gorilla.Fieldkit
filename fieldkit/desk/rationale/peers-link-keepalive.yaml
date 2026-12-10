@@ -1,0 +1,7 @@
+problem: The listener that receives messages can stop and nobody restarts it.
+without_it: Orders sent overnight are never received.
+analogy: A night porter whose job is to keep the front desk staffed.
+it_term: service supervision with automatic restart
+protects_against: Silent loss of the receiving service.
+how_it_works: It installs system services that restart the listener whenever it stops. No person is needed.
+limits: It cannot help if the computer is off or the cable unplugged.

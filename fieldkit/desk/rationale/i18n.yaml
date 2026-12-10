@@ -1,0 +1,7 @@
+problem: Translated text tables easily miss entries or duplicate them.
+without_it: A user sees an English fallback or a raw code word in the middle of a menu.
+analogy: Checking that every phrase in the phrasebook has an entry in each language.
+it_term: translation completeness and uniqueness check
+protects_against: The risk of missing or duplicated translations.
+how_it_works: It checks each language table is complete and without duplicates. Every used string must be covered.
+limits: It does not judge translation quality.

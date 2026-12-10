@@ -1,0 +1,13 @@
+problem: Fieldkit is public, so anything personal that slips into a commit is published to the whole internet and
+  copied by others.
+without_it: A home folder path, a name or an e-mail address goes out in a commit, is cached and indexed within minutes,
+  and can never be fully taken back.
+analogy: Every outgoing letter is read by the censor before it leaves the post, to make sure it gives away no names
+  or locations.
+it_term: pre-publication secret and PII scan (data loss prevention)
+protects_against: Leaking personal details, home paths, keys and tokens through a public repository.
+how_it_works: It reads the files and the git history that would be published and compares them against patterns
+  for personal and secret data. Anything found is listed with its file and line, and the push is refused until it
+  is fixed.
+limits: It finds what its patterns describe; a secret in an unusual shape, or a personal detail written in plain
+  words, can still get through.
