@@ -160,6 +160,13 @@ def bench(argv):
         print("usage: fieldkit models bench plan|run [--model KEY] [--cpu-only] [--direct-only] [--output DIR] | record DIR"
               " | publish RUN [RUN ...] --to DIR [--computer NAME]")
         return 0 if argv[:1] in (["--help"], ["-h"]) else 2
+    if "--help" not in argv and "-h" not in argv:
+        from .cpu import refusal
+        if reason := refusal():
+            print(reason)
+            print("NEXT: fieldkit models bench plan on a computer whose CPU has AVX2 (CI covers Linux: "
+                  "e2e-models-bench-linux)")
+            return 1
     from . import campaign
     argv = list(argv)
     if argv[0] == "run":
