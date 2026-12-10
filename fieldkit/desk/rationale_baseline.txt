@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 453
+# cap: 437
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -373,10 +373,7 @@ shot 26f8273558b0
 shot-look befdcd862392
 shot-speedtest 3b1ef549d70f
 shot-verdict 03289a12ad4b
-sitrep 48978b00673a
 size-dupfuncs b0d9a4648883
-skill-sets d40126743563
-skills 56ce772a8a13
 snapshot-diff 36401d7e24eb
 speaker-loudness-fix e66bc1676459
 speaker-loudness-status 100b0be2d608
@@ -384,9 +381,7 @@ stranger a98fd6ca92de
 survey 5adbebbd627d
 take-drive-ownership 9703a59c40a2
 take-ownership bc1c0b89fd8c
-teach b7c77bf251f2
 telemetry 20029a0ab6a9
-terminal 04458f3949c2
 thermal-ensure 1bae5475180e
 thermal-monitor 9f914fcbe37c
 thermal-profile aa1211652eb2
@@ -408,23 +403,12 @@ voice-doctor 47449d6edcad
 voice-install f150dc29c4ef
 voice-say fa7410db7b37
 wait 4525a5d113e4
-watchdog c79cde0f06ae
-watchdog-install 8f7a7721c050
-watchdog-pause 1f9b31d32e02
-watchdog-status d236caaa05c7
-watchdog-test 397e4069180f
 web-browsers 264a44d4ec0f
 web-doctor 8dae9a97540c
 web-download 875b2e35f288
 web-fetch 8fd2ae1d65dd
 web-more f767405fd653
 web-search ba267a4745d7
-webtest f2d2ea1c7f86
-wifi 0492466d0549
-wifi-card 60c85e60ecc8
-wifi-channels 7a650bff39d2
-wifi-doctor 99764df4a632
-wifi-scan a6246f2bcc2e
 wifi-upgrade ad090c524062
 win-kb-find 85d4ce56d4b8
 win-kb-fix 9698f0219cb9

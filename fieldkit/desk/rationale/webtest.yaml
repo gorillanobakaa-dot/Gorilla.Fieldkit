@@ -1,0 +1,8 @@
+problem: Testing a website needs its server started first and stopped afterwards, which is easy to get wrong.
+without_it: Old test servers stay running, hold the network port and make the next test fail strangely.
+analogy: A stage crew that sets the scene, runs the rehearsal and strikes every prop afterwards.
+it_term: test server orchestration with process tree cleanup
+protects_against: Orphaned servers and tests starting before the site is ready.
+how_it_works: It starts the servers, waits until they answer, and runs your test command. It then stops each server together
+  with everything it started.
+limits: It does not write the tests, and the test is only as good as what it checks.
