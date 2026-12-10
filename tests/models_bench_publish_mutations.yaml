@@ -1,0 +1,14 @@
+# fieldkit models bench publish (fieldkit/lifecycle/lmbench/publish.py): each rule broken once; every one must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/models_bench_publish_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_models_bench_publish.py
+- file: fieldkit/lifecycle/lmbench/publish.py
+  swap: ["        with open(path, \"xb\") as f:", "        with open(path, \"wb\") as f:"]
+  why: "a preset that is already there is never written over"
+- file: fieldkit/lifecycle/lmbench/publish.py
+  swap: ["    if any(not row.get(\"unloaded\") or row.get(\"ram_trip\") for row in raw):", "    if False:"]
+  why: "a run with an unconfirmed unload or a memory trip is refused"
+- file: fieldkit/lifecycle/lmbench/publish.py
+  swap: ["key=lambda row: (row[ram], row[speed]))", "key=lambda row: (row[speed], row[ram]))"]
+  why: "among speeds within 0.25 tok/s the setting that leaves more free RAM wins"
+- file: fieldkit/lifecycle/lmbench/publish.py
+  swap: ["    if not _safe_name(computer):", "    if False:"]
+  why: "a computer name that is a path is refused"
