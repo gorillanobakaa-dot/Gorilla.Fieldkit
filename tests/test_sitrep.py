@@ -3,6 +3,8 @@
 Every rule in rules.yaml has a test that breaks it on purpose and sees the check turn red, so a rule that
 stops being enforced is caught here and not by the student.
 """
+import json
+
 from fieldkit import sitrep
 
 
@@ -114,7 +116,8 @@ def test_warnings_do_not_fail_but_are_said():
 
 def test_an_ask_with_a_bare_command_is_warned_and_a_full_path_is_not():
     """2026-10-14, the owner: a command handed to a person carries its full path (from the Windows harness)."""
-    d = sitrep.check(_report(**{"What I need from you": ["1. Run fieldkit sitrep doctor."]}))
+    d = sitrep.check(_report(**{"What I need from you": ["1. Run fieldkit sitrep doctor (inbox [7])."]}),
+                     items={7: {"kind": "hardline"}})
     assert d["ok"] and any("bare command" in w for w in d["warnings"]), d
     d = sitrep.check(_report(**{"What I need from you": ["1. Run /opt/kit/bin/fieldkit sitrep doctor."]}))
     assert not any("bare command" in w for w in d["warnings"]), d["warnings"]
@@ -137,3 +140,33 @@ def test_template_has_the_seven_headings_in_the_asked_language():
 def test_unknown_language_is_refused_not_guessed():
     r = sitrep.render(_report(), lang="xx")
     assert not r["ok"] and "unknown language" in r["problems"][0]
+
+
+def test_a_report_never_hands_the_owner_a_command_without_an_open_inbox_item():
+    """G11.33 (owner, 2026-12-10): an owner step shown only in chat dies unseen on some machine and stalls the long
+    run. A command in an ask, or a command block anywhere, needs an open owner item cited as inbox [N]."""
+    hard = {419: {"kind": "hardline"}}
+    for ask in ("1. Sign the policy with `fk model-sign`.", "1. Run C:\kit\python.exe -m fieldkit models policy sign.",
+                "1. Semnează politica la un terminal, cu comanda de mai jos."):
+        d = sitrep.check(_report(**{"What I need from you": [ask]}), items={})
+        assert not d["ok"] and any("inbox" in p and "hardline" in p for p in d["problems"]), (ask, d)
+        assert sitrep.check(_report(**{"What I need from you": [ask[:-1] + " (inbox [419])."]}), items=hard)["ok"], ask
+        d = sitrep.check(_report(**{"What I need from you": [ask[:-1] + " (inbox [418])."]}), items=hard)
+        assert not d["ok"] and any("not an open owner item" in p for p in d["problems"]), ask
+    block = "```powershell\ncd D:\kit; python -m fieldkit models policy sign --days 180\n```\n"
+    assert not sitrep.check(block + _report(), items={})["ok"]
+    assert sitrep.check(block + _report(**{"What is left": ["- The signature, inbox [419]."]}), items=hard)["ok"]
+    assert sitrep.check(_report(), items={})["ok"]                  # no command handed over: no inbox needed
+
+
+def test_owner_items_fail_closed_and_keep_only_owner_kinds(monkeypatch, tmp_path):
+    from fieldkit.autopilot import inbox
+    monkeypatch.setattr(inbox, "INBOX", tmp_path / "inbox")
+    assert sitrep.owner_items() == {}
+    (tmp_path / "inbox").mkdir()
+    for n, kind, state in ((1, "hardline", "open"), (2, "hardline", "done"), (3, "ledger", "open")):
+        (tmp_path / "inbox" / f"{n}.json").write_text(json.dumps({"n": n, "kind": kind, "state": state}),
+                                                      encoding="utf-8")
+    assert set(sitrep.owner_items()) == {1}
+    monkeypatch.setattr(inbox, "items", lambda state="open": 1 / 0)
+    assert sitrep.owner_items() == {}
