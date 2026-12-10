@@ -92,3 +92,20 @@ design; the cap only matters for a full run. 20 + 20 + 5 = 45 jobs, over the 40-
 (O-CI1). Decision: the caps stay 16/16 and no macOS job is added, because 45 jobs at once cannot fit 40 slots. Once the
 limit is verified as higher, raise `budget` and `slots` in `.github/ci.yaml` (data, not code); the agent ledger holds
 the item. Tools are written for Windows and Linux; macOS is SSH-only in the household and no card claims it.
+
+## Merge dispatcher (G11.31, 2026-12-10)
+
+Lessons from building `fieldkit dispatch` (the one merge dispatcher, docs/DISPATCH.md):
+
+1. GitHub never fast-forwards a PR merge. With "require branches to be up to date", any merge makes every other
+   branch BEHIND, stacked batches too. So only the highest green batch of a stack may merge; it lands every batch
+   below it in one merge.
+2. Job rows in state/analytics carry no end time. Real CI durations come from the job lists in the gh cache (1,000+
+   samples) and from the dispatcher's own ledger; a job with fewer than 3 samples keeps its default.
+3. Stopping `fieldkit mutate` mid-run leaves the current mutant in the source file. The hang came from a test loop
+   (`while budget.allow()`) that a mutant made endless. Bound every test loop; after a killed mutate, diff the mutated
+   files against HEAD first.
+4. A tool-router refusal drops the whole shell call, including a patch written earlier in it. Write patch files
+   first, and keep commands that might be refused in their own call.
+5. A command reused as an alias parser (`enqueue` calling `dispatch.main`) made the command tree list
+   `enqueue enqueue`. Each alias verb needs its own parser and entry point.
