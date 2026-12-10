@@ -1,0 +1,7 @@
+problem: Saying a program is installed is not the same as proving it runs.
+without_it: A package installs without error and the program fails to start.
+analogy: Switching on the appliance after delivery before signing for it.
+it_term: install, purge and run verification
+protects_against: Unproven installs and leftover files.
+how_it_works: It installs, removes or checks a program on this computer, a linked one or a Mac. The result is verified.
+limits: Remote targets must be reachable, and deep features are not tested.
