@@ -35,6 +35,8 @@ Workers on Sonnet, helpers on Haiku; Opus 5.5/Fable workers only by `fieldkit mo
 
 ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
 
+ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --why WORDS`; the watchdog fails over.
+
 IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now"; Zero asks the owner to
 `fieldkit review` at milestones.
 
