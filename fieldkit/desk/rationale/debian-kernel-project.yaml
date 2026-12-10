@@ -1,0 +1,8 @@
+problem: Custom kernel patches and settings are easy to lose track of between builds.
+without_it: A configuration change nobody remembers breaks the next kernel.
+analogy: A project binder with the blueprints, change log and inspection checklist.
+it_term: kernel patch and configuration data set
+protects_against: The risk of unrecorded kernel changes.
+how_it_works: It holds the patches, the audited settings changes, patch tools and a self-test. The build recipe reads
+  this data.
+limits: It is specific to one Debian kernel project.

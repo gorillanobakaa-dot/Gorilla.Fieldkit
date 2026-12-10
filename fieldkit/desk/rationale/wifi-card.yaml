@@ -1,0 +1,7 @@
+problem: The speed printed on the router box says nothing about what your computer can actually use.
+without_it: Someone expects very fast wireless from a card that cannot tune to that band at all.
+analogy: Checking which stations a radio set can receive before blaming the transmitter.
+it_term: radio capability query
+protects_against: False expectations about speed and bands.
+how_it_works: It asks the wireless card which bands and modes it supports. It reports that instead of assuming.
+limits: It shows what the card can do, not how good the signal is where you sit.

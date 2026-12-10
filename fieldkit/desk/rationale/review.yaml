@@ -1,0 +1,7 @@
+problem: Things waiting for the owner are scattered across several lists.
+without_it: An important approval is missed because it sat in a list nobody opened.
+analogy: One tray on the desk with every paper needing a signature, each explained.
+it_term: consolidated owner decision queue
+protects_against: Forgotten decisions and repeated interruptions.
+how_it_works: It shows parked ideas and open inbox items together, in plain language. The owner answers them in one sitting.
+limits: Only the owner can answer; until then the items wait.

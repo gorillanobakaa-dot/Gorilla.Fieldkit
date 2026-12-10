@@ -1,0 +1,7 @@
+problem: Diving into an unfamiliar repository wastes effort reading the wrong files first.
+without_it: A model reads thousands of lines before learning which language or build system it is.
+analogy: Looking at the map of a building before opening doors.
+it_term: repository reconnaissance
+protects_against: The risk of blind and expensive exploration.
+how_it_works: It gathers languages, build tools, tests, license, large files and privacy facts. No code has to be read.
+limits: It summarizes and does not explain how the code works.

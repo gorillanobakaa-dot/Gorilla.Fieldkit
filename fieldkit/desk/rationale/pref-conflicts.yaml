@@ -1,0 +1,7 @@
+problem: Two patches can set the same browser setting to different values.
+without_it: A privacy setting is silently overridden by a later line.
+analogy: Two signs on one door giving opposite instructions.
+it_term: duplicate preference definition detection
+protects_against: Settings cancelling each other out.
+how_it_works: It looks through the settings the patch set adds. Any setting with two different values is reported.
+limits: It does not know which value is the intended one.

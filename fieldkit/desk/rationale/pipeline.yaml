@@ -1,0 +1,8 @@
+problem: Large builds have many steps, and a failure near the end means starting over by hand.
+without_it: An overnight compile fails at the last step and the whole night is repeated.
+analogy: An assembly line with checkpoints, so work resumes from the last good station.
+it_term: staged resumable build pipeline
+protects_against: Lost hours from restarting long builds.
+how_it_works: It runs a product's build as named stages and remembers which succeeded. A later run continues from where
+  it stopped.
+limits: It follows the written recipe and cannot fix a broken step by itself.

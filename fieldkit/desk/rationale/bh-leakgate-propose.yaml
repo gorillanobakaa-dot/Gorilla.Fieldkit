@@ -1,0 +1,7 @@
+problem: Writing allowed-list entries by hand from raw network events is error prone.
+without_it: An entry written too broadly permits far more than intended.
+analogy: A clerk drafting visitor passes from the gate log, none yet valid.
+it_term: allowlist proposal from observed events
+protects_against: Sloppy or overly broad exceptions.
+how_it_works: It drafts entries from the latest gate run's events. Nothing is approved by this step.
+limits: A proposed entry may be for a connection that should be removed instead.

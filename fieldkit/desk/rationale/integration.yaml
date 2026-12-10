@@ -1,0 +1,8 @@
+problem: A new feature can exist in the code while nobody, human or model, can find or trust it.
+without_it: A tool is written, never used, and rebuilt by someone else a month later.
+analogy: A new employee is not hired until they are on the roster, trained and reachable.
+it_term: definition-of-done integration gate
+protects_against: Half-finished features that quietly rot.
+how_it_works: It checks a capability is shipped, known to the assistant, visible, announced, cross-platform and tested.
+  Any missing condition is named.
+limits: It checks that the conditions are met, not that the feature is useful.

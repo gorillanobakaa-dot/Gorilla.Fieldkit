@@ -1,0 +1,8 @@
+problem: Starting a long compile on an unfinished or tampered source wastes hours and may ship something wrong.
+without_it: A build succeeds from files that included skipped steps.
+analogy: A final gate check before the plane is allowed to taxi.
+it_term: pre-build quality gate
+protects_against: Compiling incomplete or hand-altered source.
+how_it_works: It confirms every step is done and final checks passed, with no unrecorded edits. It records the state of
+  the source.
+limits: Passing the gate does not guarantee the compile succeeds.

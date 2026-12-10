@@ -1,0 +1,8 @@
+problem: A feature that works on Windows may quietly be missing on Linux, or the reverse.
+without_it: A person switches computers and finds half the tools gone with no warning.
+analogy: Comparing the equipment lists of two identical rescue teams.
+it_term: cross-platform parity audit
+protects_against: Silent gaps between operating systems.
+how_it_works: It lists every tool, workflow and check that exists on one system only. Each gets a record of where it is
+  present and missing.
+limits: It shows presence, not whether both versions behave exactly alike.

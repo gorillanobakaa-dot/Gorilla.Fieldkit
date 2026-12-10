@@ -1,0 +1,8 @@
+problem: Slow wireless is usually blamed on guesses, and money is spent on the wrong fix.
+without_it: A new router is bought although the limit was the laptop's own wireless card.
+analogy: A mechanic reading the engine's diagnostics instead of guessing from the noise.
+it_term: Wi-Fi performance diagnosis
+protects_against: Wasted money and effort on the wrong cause.
+how_it_works: It reads what the wireless card and the connection really report. Its sub-commands then explain the limits
+  and choices.
+limits: It cannot see inside the router or beyond it to the provider.

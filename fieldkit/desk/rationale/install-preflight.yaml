@@ -1,0 +1,8 @@
+problem: Installing or updating while the program is in use can break it.
+without_it: An update replaces files under a running service and both stop working.
+analogy: Checking that nobody is inside before demolishing a wall.
+it_term: pre-installation conflict detection
+protects_against: Corrupted installs from running programs and services.
+how_it_works: It looks for terminal commands and background services using the target before any change. It only reads
+  and gives the same answer each time.
+limits: It reports conflicts but does not stop them.

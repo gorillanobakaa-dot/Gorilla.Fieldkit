@@ -812,6 +812,40 @@ def _sitrep(call):
                 "show the report, then the owner archives.")
 
 
+def _hold(call):
+    """HOLD (fk hold, lifecycle/brevity.py): push, merge and CI re-run are refused while the flag is set. The flag
+    file is looked for first, so an ordinary call imports nothing (hook speed). Fails open without a flag."""
+    tool = str(call.get("tool_name") or "")
+    if tool.lower() not in ("bash", "powershell", "run_shell_command", "exec_command", "run_command") and             not tool.endswith(("merge_pull_request", "set_auto_merge")):
+        return None
+    try:
+        from ..lifecycle import brevity
+        return brevity.hold_refusal(call)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+#: the archive gate's evidence and the HOLD flag are written by their commands only
+PROOF_FILES = re.compile(r"lifecycle/+endex|coordination/+HOLD\.json", re.I)
+
+
+def _proof_tamper(call):
+    """A hand-written ENDEX record would be a forged proof, a deleted HOLD file a silent resume: a model's write or
+    shell command naming either is refused."""
+    tool = str(call.get("tool_name") or "").lower()
+    ti = call.get("tool_input") or {}
+    if tool in ("write", "edit", "multiedit", "notebookedit", "write_file", "replace", "edit_file"):
+        target = str(ti.get("file_path") or ti.get("path") or ti.get("notebook_path") or "")
+    elif tool in ("bash", "powershell", "run_shell_command"):
+        target = str(ti.get("command") or "")
+    else:
+        return None
+    if PROOF_FILES.search(target.replace("\\", "/")):
+        return ("The ENDEX records and the HOLD flag are written only by their commands: fk endex SESSION, fk hold, "
+                "fk resume.")
+    return None
+
+
 #: rules/CORE.md SIDE JOBS: "no own_initiative card". A card waits for the owner's click; on an event turn the app
 #: refuses start_session and a model fell back to a card, so the job sat idle until the owner found it (2026-11-15:
 #: an Opencode successor; owner: "If I was not here to press, what would have happened? MAKE SURE THIS NEVER HAPPENS
@@ -947,7 +981,8 @@ def verdict(call):
     deny = _claims(call) or _checkout(call)
     if deny:
         return deny
-    stop = (_no_card(call) or _model_degrade(call) or _exception_tamper(call) or _nested(call) or _permanence(call) or _retire(call)
+    stop = (_no_card(call) or _model_degrade(call) or _exception_tamper(call) or _proof_tamper(call)
+            or _hold(call) or _nested(call) or _permanence(call) or _retire(call)
             or _fanout(call) or _sitrep(call) or _unread(call) or _rotate_stop(call) or _breaker(call))
     if stop:
         return _deny(stop)

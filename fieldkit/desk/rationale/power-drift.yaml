@@ -1,0 +1,8 @@
+problem: A manufacturer's power service can put a laptop to sleep in the middle of unattended work.
+without_it: A night's job stops because the machine quietly decided to sleep.
+analogy: Checking that nobody has been switching off the lights in an occupied room.
+it_term: power policy drift detection
+protects_against: Unexpected sleep during long jobs.
+how_it_works: It checks recent system records for sleep caused by the vendor power service. It also checks that the sleep
+  button remains disabled.
+limits: It is specific to Lenovo laptops on Windows.

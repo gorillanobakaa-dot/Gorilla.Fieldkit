@@ -1,0 +1,8 @@
+problem: A backup should live away from the computer, and copies to sticks can fail quietly.
+without_it: The stick looks full of files that cannot be opened when the time comes.
+analogy: Posting a copy of the documents to a relative and phoning to confirm every page arrived.
+it_term: off-machine backup copy with verification
+protects_against: Corrupt or missing copies and damage to files already on the stick.
+how_it_works: It copies the newest backup to a USB stick and reads it back to prove it. It never deletes or overwrites
+  anything there.
+limits: The stick can still be lost or fail later.

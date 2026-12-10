@@ -1,0 +1,8 @@
+problem: Programs started by background jobs can linger, multiply or hog the processor.
+without_it: The computer is slow for days because forgotten helpers are still running.
+analogy: A headcount after a field trip that finds the stragglers.
+it_term: process tree audit and orphan reaping
+protects_against: Zombie, orphaned and runaway processes.
+how_it_works: It lists every process family Fieldkit started with a verdict for each. Cleanup stops only its own orphans,
+  checked by number and start time.
+limits: Programs not started by Fieldkit are never touched.

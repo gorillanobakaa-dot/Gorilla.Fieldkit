@@ -1,0 +1,8 @@
+problem: A program is installed but cannot be found or started by name.
+without_it: Someone installs a second copy because the first was hidden in an odd folder.
+analogy: Asking a hotel concierge who knows where every guest is.
+it_term: cross-platform program discovery and launch
+protects_against: Duplicate installs and unfindable programs.
+how_it_works: It searches all the places programs register on Windows, Linux and macOS. It shows every match with its
+  version and how it was found.
+limits: Portable programs in unusual folders may not be registered anywhere.

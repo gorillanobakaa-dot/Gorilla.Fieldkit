@@ -1,0 +1,7 @@
+problem: Compiling a browser involves many stages and known stumbling points that need babysitting.
+without_it: A known small stop halts the build all night.
+analogy: A site manager who runs the construction, fixes the usual snags and delivers the keys.
+it_term: supervised build loop with known-failure repair
+protects_against: Stalled builds and skipped preparation.
+how_it_works: It runs the gate and preparation, then the build under watch. Known stops are fixed and the result is packaged.
+limits: It is for Windows, and unfamiliar failures still need diagnosis.

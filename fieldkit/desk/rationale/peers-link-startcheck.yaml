@@ -1,0 +1,8 @@
+problem: Starting a session on another computer fails if anything is missing there.
+without_it: The request is accepted and nothing ever happens.
+analogy: Checking the runway, fuel and crew before ordering the other base to launch.
+it_term: remote session launch precheck
+protects_against: Silent failures when starting remote work.
+how_it_works: It checks approval, folder, Python version, which code would load and whether the agent is found. Each is
+  reported before starting.
+limits: Passing the checks does not guarantee the session finishes its job.

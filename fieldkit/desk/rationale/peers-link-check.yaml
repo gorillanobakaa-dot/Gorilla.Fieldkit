@@ -1,0 +1,8 @@
+problem: A direct cable link fails for small reasons such as wrong clocks or a blocked firewall.
+without_it: Messages are silently refused and the link is thought to be broken hardware.
+analogy: A pre-flight list written from past crashes.
+it_term: link prerequisite checks
+protects_against: The risk of known connection pitfalls.
+how_it_works: It checks the clock difference, the firewall rule and leftover processes before using the link. It names
+  the fix for each failure.
+limits: It covers problems already encountered, not every possible fault.

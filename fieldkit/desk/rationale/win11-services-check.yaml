@@ -1,0 +1,7 @@
+problem: Before and after tuning, you need to see which services are actually off.
+without_it: A feature stops working and nobody knows whether this tool disabled its service.
+analogy: Reading the switchboard to see which breakers are down.
+it_term: read-only service state check
+protects_against: Uncertainty about what has been disabled.
+how_it_works: It shows the current state of the services in the profiles. It changes nothing.
+limits: It looks only at services named in the profiles.

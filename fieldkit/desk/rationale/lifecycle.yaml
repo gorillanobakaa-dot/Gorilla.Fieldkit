@@ -1,0 +1,8 @@
+problem: Installing a program and removing it again often leaves files and settings behind.
+without_it: A computer slowly fills with leftovers from programs removed long ago, and some still start at boot.
+analogy: A site inspection before and after a film crew, listing everything they did not take with them.
+it_term: install and uninstall verification with residue detection
+protects_against: Broken installs, unnoticed leftovers and uninstallers that only pretend to remove things.
+how_it_works: It installs a program, checks it works, optionally upgrades it, then uninstalls it. It reports anything
+  still left behind.
+limits: It needs approval for the changes and can miss leftovers in places it does not examine.

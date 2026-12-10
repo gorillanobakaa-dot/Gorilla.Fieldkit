@@ -1,0 +1,7 @@
+problem: A television offers many picture modes and the computer may choose a poor one.
+without_it: Text looks fuzzy on a big screen for months.
+analogy: A menu of every gear with a recommendation for each kind of road.
+it_term: EDID mode enumeration and scoring
+protects_against: Suboptimal resolution or refresh rate.
+how_it_works: It reads what the television says it supports and scores each mode. It names the best for each use.
+limits: The television must be connected and active.

@@ -1,0 +1,7 @@
+problem: Reading a document should not require owning the program that made it.
+without_it: A file sent by an office cannot be opened on this computer.
+analogy: Having someone read the letter aloud without the original envelope or letterhead.
+it_term: document text extraction
+protects_against: Being unable to see what a file says.
+how_it_works: It extracts the text of Word, Excel, PowerPoint and PDF files. It changes nothing.
+limits: Pictures, layout and scanned pages without text are not shown.

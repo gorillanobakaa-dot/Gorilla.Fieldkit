@@ -1,0 +1,7 @@
+problem: Starting a version upgrade by hand means remembering dozens of steps.
+without_it: An important protection step is skipped in the new version.
+analogy: Drawing up the full mission plan before anyone moves.
+it_term: port task planning
+protects_against: Forgotten steps in version upgrades.
+how_it_works: It plans the porting task for the newest stable release or a chosen one. It then makes it the current task.
+limits: Planning changes no source; approval and execution follow.

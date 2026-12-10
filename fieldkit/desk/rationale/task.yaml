@@ -1,0 +1,8 @@
+problem: Starting a background job normally needs someone to open an app and click.
+without_it: Overnight work cannot begin because nobody is there to press start.
+analogy: A written order handed to a runner who carries it out without further instructions.
+it_term: headless job launcher with quota guards
+protects_against: Manual starting, unclear model choice and running past a provider's quota.
+how_it_works: It reads a job description from a file and starts the chosen coding agent with no clicks, here or on another
+  computer. It checks each provider's quota first and asks which model if none is given.
+limits: The job is only as clear as the description file, and nobody watches it live.

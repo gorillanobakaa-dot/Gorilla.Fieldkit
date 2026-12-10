@@ -1,0 +1,8 @@
+problem: One agent editor's sessions cannot be reached from outside without clicking in its window.
+without_it: Work waiting in the editor needs a person to copy messages back and forth.
+analogy: An intercom into a closed room, where anything heard back is treated as a rumor until checked.
+it_term: local session bridge with untrusted reply fencing
+protects_against: Manual relaying, injected instructions in replies and exposure to the open network.
+how_it_works: It lists, messages and follows the editor's sessions from the command line. Replies are marked as untrusted,
+  and it listens only on this computer or a direct cable.
+limits: It works with Antigravity sessions only.

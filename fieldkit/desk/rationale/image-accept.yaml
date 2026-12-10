@@ -1,0 +1,8 @@
+problem: A system can claim it can read pictures when the needed programs are not actually installed.
+without_it: A model guesses what an image says, and the guess is trusted as a real reading.
+analogy: Making a new hire read an eye chart before giving them the inspection job.
+it_term: functional acceptance test for image tooling
+protects_against: Pretend capability and vision guesses counted as proof.
+how_it_works: It creates a picture with known text and requires the real reading and image programs to process it. A missing
+  program means failure.
+limits: It proves the tools work, not that they will read every difficult picture.

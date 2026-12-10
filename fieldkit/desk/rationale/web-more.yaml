@@ -1,0 +1,7 @@
+problem: Very long pages cannot be read all at once without flooding the conversation.
+without_it: The same page is downloaded again just to see the next part.
+analogy: Turning to the next page of a printout already on the desk.
+it_term: cursor-based pagination of saved content
+protects_against: Context overload and repeat downloads.
+how_it_works: It shows the next slice of a saved page or search. It uses a bookmark and downloads nothing again.
+limits: The saved copy does not update if the website changes.

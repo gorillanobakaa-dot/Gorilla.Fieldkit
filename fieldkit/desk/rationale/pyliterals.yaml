@@ -1,0 +1,7 @@
+problem: A backslash inside ordinary Python text can silently change its meaning.
+without_it: A Windows folder path turns into strange characters and the script fails.
+analogy: Spotting letters in an address that the post office would read as instructions.
+it_term: invalid escape sequence detection
+protects_against: Corrupted paths and patterns, and future Python errors.
+how_it_works: It finds text with stray backslashes. When asked, it fixes only those where the value stays the same.
+limits: Cases where the intent is unclear are left for a person.

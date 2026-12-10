@@ -1,0 +1,8 @@
+problem: Asking an AI model to carry out each step of a known procedure costs money and invites improvisation.
+without_it: A model skips a step, repeats another, or waits all night for a person without saying so.
+analogy: A factory line that runs by itself and rings for a technician only when a machine jams.
+it_term: deterministic runbook runner with model-on-failure
+protects_against: Wasted model usage, skipped steps and silent stalls.
+how_it_works: The harness runs the listed steps itself, with logs, time estimates and retries. A model is called only
+  to fix a failed step, and steps needing the owner go to the inbox.
+limits: It cannot invent steps; someone has to write the runbook first.
