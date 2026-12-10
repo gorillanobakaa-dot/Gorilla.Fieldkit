@@ -22,7 +22,7 @@ Rules, fail closed:
      a backlog card whose function CHANGED (its entry or its inputs) must get its rationale before it merges;
      each backlog line pins the card's function fingerprint, so a changed card is seen without git;
   3. a backlog line for a card that now has a rationale, or no longer exists, is a problem (delete the line);
-  4. plain language: no model names or home paths, never one coding agent alone (name them all, or none), how_it_works at most 3 sentences, each field long enough.
+  4. plain language: no model names or home paths, never one coding agent alone outside `limits` (name them all, or none), how_it_works at most 3 sentences, each field long enough.
 
     python -m fieldkit.desk.rationalecheck [--json]     problems and the backlog left
     python -m fieldkit.desk.rationalecheck --prune      delete backlog lines the rule above says must go
@@ -51,6 +51,8 @@ MAX_SENTENCES = 3
 MODELS = re.compile(r"\b(Opus|Sonnet|Haiku|Fable|Luna)\b")
 #: owner 2026-12-10: a rationale is never centred on one coding agent; name every agent it works with, or none
 AGENTS = re.compile(r"\b(Claude|Codex|Gemini|Antigravity|agy|OpenCode|ChatGPT|Kiro)\b", re.I)
+#: a limit may name the one agent it applies to ("Gorilla OpenCode has no hook that can add text")
+ONE_AGENT_OK = {"limits"}
 HOME = re.compile(r"(%USERPROFILE%|~[/\\][A-Za-z]|[A-Za-z]:\\Users\\|/home/[a-z])", re.I)
 SENT = re.compile(r"[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$")
 
@@ -102,7 +104,7 @@ def field_problems(r):
         if MODELS.search(v):
             out.append(f"{k} names a model ({MODELS.search(v).group(0)}); say what the tool does instead")
         agents = {a.lower() for a in AGENTS.findall(v)}
-        if len(agents) == 1:
+        if len(agents) == 1 and k not in ONE_AGENT_OK:
             out.append(f"{k} names one coding agent only ({agents.pop()}); name every agent it works with, or none")
         if HOME.search(v):
             out.append(f"{k} holds a home path")

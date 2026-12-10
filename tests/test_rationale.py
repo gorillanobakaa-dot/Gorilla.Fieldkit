@@ -60,6 +60,8 @@ def test_each_field_rule_can_fail():
     assert any("one coding agent only" in p for p in rc.field_problems({**GOOD, "analogy": "Like Claude at a gate ok"}))
     every = "It works the same for Claude Code, Codex, Gemini CLI, Antigravity and Gorilla OpenCode."
     assert rc.field_problems({**GOOD, "limits": every}) == []
+    assert rc.field_problems({**GOOD, "limits": "Gorilla OpenCode has no hook that can add this text."}) == []
+    assert any("one coding agent only" in p for p in rc.field_problems({**GOOD, "problem": "Gorilla OpenCode sessions lose it."}))
     assert any("home path" in p for p in rc.field_problems({**GOOD, "limits": "It reads the ~/notes files here"}))
     four = "One thing. Two things. Three things. Four things."
     assert any("4 sentences" in p for p in rc.field_problems({**GOOD, "how_it_works": four}))
