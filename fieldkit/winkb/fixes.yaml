@@ -1,0 +1,44 @@
+# Fix recipes of `fieldkit win-kb` (G9.17): only articles with a scriptable fix. Data only, checked by fixes.check()
+# in CI. A model picks one from `win-kb find` and changes the computer only through `win-kb fix`, never by hand.
+# An op is one of:
+#   {registry: {key: 'HKLM\...' | 'HKCU\...', name: NAME, type: dword|string, value: V}}
+#   {service: {name: NAME, start: auto|delayed-auto|demand|disabled}}
+# `words` are what a person searches for; `article` is the page that documents the setting (cite it).
+# Whether administrator rights are needed follows from the ops (HKLM and services need them): it is not data.
+fixes:
+  - id: long-paths
+    title: "Allow file paths longer than 260 characters"
+    words: [long paths, path too long, MAX_PATH, 260 characters, file name too long]
+    article: https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation
+    note: "A program must also declare longPathAware in its manifest. Restart the program after applying."
+    ops:
+      - {registry: {key: 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', name: LongPathsEnabled, type: dword, value: 1}}
+  - id: crash-dumps
+    title: "Keep a local dump file of every program that crashes (nothing is sent anywhere)"
+    words: [crash dump, application crash, LocalDumps, program crashes, minidump]
+    article: https://learn.microsoft.com/windows/win32/wer/collecting-user-mode-dumps
+    note: "Up to 10 mini dumps are kept in %LOCALAPPDATA%\\CrashDumps."
+    ops:
+      - {registry: {key: 'HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps', name: DumpType, type: dword, value: 1}}
+      - {registry: {key: 'HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps', name: DumpCount, type: dword, value: 10}}
+  - id: no-update-peering
+    title: "Stop Windows Update sharing downloads with other computers"
+    words: [delivery optimization, update bandwidth, peer to peer updates, upload, DODownloadMode]
+    article: https://learn.microsoft.com/windows/deployment/do/waas-delivery-optimization-reference
+    note: "Download mode 0: updates come over HTTP only, no peers."
+    ops:
+      - {registry: {key: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization', name: DODownloadMode, type: dword, value: 0}}
+  - id: diagnostic-data-off
+    title: "Set Windows diagnostic data (telemetry) to the lowest level"
+    words: [telemetry, diagnostic data, AllowTelemetry, privacy, data collection]
+    article: https://learn.microsoft.com/windows/privacy/configure-windows-diagnostic-data-in-your-organization
+    note: "0 (off) is honoured by Enterprise, Education and Server; other editions treat it as required data only."
+    ops:
+      - {registry: {key: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection', name: AllowTelemetry, type: dword, value: 0}}
+  - id: print-spooler-off
+    title: "Disable the Print Spooler service"
+    words: [print spooler, PrintNightmare, spooler service, disable printing]
+    article: https://learn.microsoft.com/windows-server/security/windows-services/security-guidelines-for-disabling-system-services-in-windows-server
+    note: "Nothing can print while it is disabled. A running service stops at the next restart."
+    ops:
+      - {service: {name: Spooler, start: disabled}}

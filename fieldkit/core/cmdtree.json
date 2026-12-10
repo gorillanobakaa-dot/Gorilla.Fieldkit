@@ -7156,6 +7156,21 @@
      "open": false,
      "v": {}
     },
+    "fix": {
+     "c": [
+      "apply",
+      "list",
+      "preview",
+      "undo",
+      "verify"
+     ],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "get": {
      "c": [],
      "f": {

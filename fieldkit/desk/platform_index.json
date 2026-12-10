@@ -4803,6 +4803,16 @@
    "win-kb-find"
   ]
  },
+ "win-kb fix": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "win-kb-fix"
+  ]
+ },
  "win-kb get": {
   "platforms": [
    "linux",

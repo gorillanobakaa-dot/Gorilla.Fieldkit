@@ -3,6 +3,7 @@
     fieldkit win-kb get [--from-source | --local PATH]   fetch the pack (default), or build the index here
     fieldkit win-kb find WORDS [-n 8] [--repo ID] [--json]   word search, passages plus the article's address
     fieldkit win-kb status | sources                      what is installed; what is in the pack and what is not
+    fieldkit win-kb fix list | preview|apply|undo|verify ID   documented fixes `find` names (apply: Windows only)
     fieldkit win-kb build --out DIR [--local PATH]        make the release pack (what the emerge recipe `win-kb` runs)
 
 Standard library only. Exit codes: 0 fine, 1 error, 2 bad usage, 3 nothing found / pack not available.
@@ -23,7 +24,7 @@ from pathlib import Path
 import yaml
 
 from .. import proc
-from . import index
+from . import fixes, index
 
 HERE = Path(__file__).parent
 DB_NAME = "win-kb.sqlite"
@@ -139,6 +140,8 @@ def make_pack(src, out, folders, log=say, confirmed=True):
 
 def local_folders(path):
     root = Path(path)
+    if (root / "windows" / "client-management").is_dir() or (root / "windows" / "deployment").is_dir():
+        return {"windows-itpro-docs": root}          # a copy of the IT-pro repo itself, not a folder of repos
     if (root / "docs").is_dir():
         root = root / "docs"
     return {d.name: d for d in sorted(root.iterdir()) if d.is_dir() and not d.name.startswith(".")
@@ -225,15 +228,21 @@ def cmd_get(a):
 
 def cmd_find(a):
     db = data_dir() / DB_NAME
+    text = " ".join(a.words)
+    found = [{"id": f["id"], "title": f["title"], "article": f["article"],
+              "preview": f"fieldkit win-kb fix preview {f['id']}"} for f in fixes.search(text)]
+    if not a.json:                                   # the recipes ship with Fieldkit: shown with or without an index
+        for f in found:
+            say(f"FIX: {f['title']}  ({f['article']})\n     {f['preview']}")
     if not db.exists():
         say("no index on this computer yet.\nNEXT: fieldkit win-kb get   (or get --from-source, or get --local PATH)")
         return 3
-    text = " ".join(a.words)
     hits = index.find(db, text, a.n, a.repo)
     m = index.meta(db)
     emb = any((data_dir() / n).exists() for n in MEANING)
     if a.json:
         print(json.dumps({"query": text, "mode": "words", "meaning_search": emb, "licence": "CC-BY-4.0 (Microsoft; see ATTRIBUTION)",
+                          "fixes": found,
                           "results": hits}, ensure_ascii=False))
         return 0 if hits else 3
     if not hits:
@@ -269,6 +278,15 @@ def cmd_sources(a):
     return 0
 
 
+def cmd_fix(a):
+    if a.action != "list" and not a.id:
+        say("which fix?\nNEXT: fieldkit win-kb fix list")
+        return 2
+    code, text = fixes.run(a.action, a.id, data_dir() / "fix-backups")
+    say(text)
+    return code
+
+
 def cmd_build(a):
     src = sources()
     with tempfile.TemporaryDirectory(prefix="winkb-") as work:
@@ -297,6 +315,10 @@ def main(argv=None):
     f.add_argument("--repo")
     f.add_argument("--json", action="store_true")
     f.set_defaults(fn=cmd_find)
+    x = sub.add_parser("fix", help="documented fixes: preview, apply, undo, verify")
+    x.add_argument("action", choices=["list", "preview", "apply", "undo", "verify"])
+    x.add_argument("id", nargs="?")
+    x.set_defaults(fn=cmd_fix)
     sub.add_parser("status").set_defaults(fn=cmd_status)
     sub.add_parser("sources").set_defaults(fn=cmd_sources)
     b = sub.add_parser("build", help="make the release pack")
