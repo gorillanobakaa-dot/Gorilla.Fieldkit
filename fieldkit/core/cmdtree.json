@@ -6253,6 +6253,7 @@
   "ship": {
    "c": [
     "audit",
+    "batch",
     "ci-local",
     "ci-record",
     "ci-wait",

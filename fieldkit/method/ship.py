@@ -924,7 +924,7 @@ LOCAL = ("ci-local",)                                                           
 PROOF = {"update": "update", "proof": "prove", "ci-record": "ci-record"}  # mergeproof.py
 #: every subcommand; tests/test_autopilot_hardlines.py makes each one be classed publishing or not for hard line 1
 ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gh-release",
-           "release-ready", "preflight", "watch", *TRAIN, *PROOF, *LOCAL)
+           "release-ready", "preflight", "watch", *TRAIN, *BATCH, *PROOF, *LOCAL)
 
 
 def main(argv=None, prog="fieldkit ship"):

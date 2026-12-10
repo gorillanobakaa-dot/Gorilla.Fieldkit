@@ -105,7 +105,9 @@ def test_ci_wait_reads_the_board_instead_of_polling_while_checks_run(monkeypatch
     calls = {"ci": 0, "sleep": 0}
 
     class G:
-        run = train.fkproc.run
+        def __init__(self):
+            self.run = train.fkproc.run                  # an instance attribute, as on the real GH (a class one binds)
+
         def board(self):
             return {"fresh": True, "prs": {"7": {"head": "h", "state": "pending" if calls["sleep"] < 4 else "green"}}}
         def ci_state(self, sha):
