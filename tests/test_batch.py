@@ -200,6 +200,25 @@ def test_collect_with_only_reads_no_ci_of_a_pr_not_asked_for(world):
     assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked, only=[3])["take"]] == [3] and len(asked) == 1
 
 
+def test_collect_reads_no_ci_once_the_batch_is_full_and_stops_at_its_read_budget(world):
+    """2026-12-10: e2e-ship-batch-collect read every open PR's CI on two runners and drained the CI token."""
+    w, gh = world, world["gh"]
+    for n in range(1, 9):
+        w["pr"](n, f"feat/p{n}", card=f"p{n}.txt", ci="red" if n == 1 else "green")
+    asked = []
+    real = gh.required_ok
+    gh.required_ok = lambda head, need: asked.append(head) or real(head, need)
+    got = batch.collect(gh, POL, 1, parked=no_parked)
+    assert [m["pr"] for m in got["take"]] == [2] and len(asked) == 2        # the red one, then the first green
+    assert all("CI not read" in x["why"] for x in got["left"] if x["pr"] > 2)
+    for n in range(2, 9):
+        gh.ci[n] = "red"
+    asked.clear()
+    got = batch.collect(gh, POL, 1, parked=no_parked)
+    assert got["take"] == [] and len(asked) == 4                             # budget max(2 x 1, 4)
+    assert sum("read budget" in x["why"] for x in got["left"]) == 4
+
+
 # -- 1. collect: only PRs green at their own head ----------------------------------------------------------------------
 def test_collect_takes_only_green_nondraft_automerge_unparked_oldest_first(world):
     w, gh = world, world["gh"]
