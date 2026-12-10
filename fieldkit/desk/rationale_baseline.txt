@@ -1,22 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 50
-bh-leakgate-dispositions ee530fa3090f
-bh-leakgate-proposal f8c60cffb858
-bh-leakgate-propose 5b203463a172
-bh-leakgate-rejudge 5d62311a9053
-bh-leakgate-scope 1f74c5c2c1f6
-bh-leakgate-selftest dc0ab368101a
-bh-leakgate-status 1de9c5d67c7f
-bh-leakgate-summary a9e97edc48c7
-bh-visual b7ae47b80782
-catchup e91986eb4e83
-code-review e822c7ae0775
-code-review-doctor fda96050bd7e
-debian-kernel-project a3a60d67cbc1
-dual-track-cleanup 8e1fddf31bd6
-dual-track-code-render 301666c64111
+# cap: 34
 dual-track-release-prep 1c2b4f5b2266
 dual-track-release-render ef6970892ed2
 dual-track-session-prep c65a9f1aea96
@@ -29,7 +14,6 @@ hdmi-tv-wake fc057454a921
 install-ps1 4f1cd95b2fe2
 install-sh 2655ad0a9942
 inventory 5fc709b2bbf1
-leakgate-runs 14240b040ea1
 linkcheck 830bebfa2c48
 mcp-eval 05999c4f3b50
 model-eval b1bd258e3b2a

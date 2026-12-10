@@ -1,0 +1,7 @@
+problem: A long leak test may be unnecessary if nothing network-related changed, or vital if it did.
+without_it: Hours are spent testing a spelling fix, or a network change ships untested.
+analogy: Checking whether the renovation touched any plumbing before testing for leaks.
+it_term: change impact analysis for network behavior
+protects_against: Skipping a needed test or wasting an unneeded one.
+how_it_works: It looks at what changed since the last passed gate. It says whether any of it can reach the network.
+limits: Judging reachability from changes can miss indirect effects.
