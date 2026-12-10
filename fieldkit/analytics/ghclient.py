@@ -5,7 +5,7 @@ Any Fieldkit tool may use it:  from fieldkit.analytics.ghclient import Client;  
 Why: the GitHub API limit turned main red twice (2026-12-09, 2026-12-10) when many sessions polled at once. This
 client never causes that:
 - Every answer's X-RateLimit-Remaining/Reset is written to ONE file per computer (ratelimit.json in the cache folder),
-  and every process using this client reads it before a call. Below the reserve (default 1500 of 5000 left for the
+  and every process using this client reads it before a call. Below the reserve (default 2500 of 5000 left for the
   other tools and sessions) it stops with Paused, saying when the limit resets; it never spends the last calls.
 - A conditional request (If-None-Match with the stored ETag) that answers 304 does not count against the limit; the
   stored body is returned.
@@ -29,7 +29,8 @@ from pathlib import Path
 
 API = "https://api.github.com/"
 MIN_INTERVAL_S = 0.25          # at most 4 calls a second, far under the secondary limit of 900 points a minute
-RESERVE = 1500                 # calls left for every other tool and session; this client never spends them
+RESERVE = 2500                 # calls left for every other tool and session; this client never spends them
+BUDGET = 1000                  # most calls one round spends: a first big crawl takes a fifth of the hour, not all
 RETRIES = 3
 SECONDARY_WAIT_S = 60
 
@@ -112,7 +113,8 @@ class Client:
 
     def _gate(self, resource):
         if self.budget is not None and self.calls >= self.budget:
-            raise Paused(f"this run's budget of {self.budget} calls is spent")
+            raise Paused(f"this round's budget of {self.budget} calls is spent",
+                         (self.limits().get(resource) or {}).get("reset", 0))   # --wait resumes at the reset
         lim = self.limits().get(resource) or {}
         if lim and lim.get("reset", 0) > self._clock() and lim.get("remaining", 5000) <= self.reserve:
             raise Paused(f"GitHub {resource} limit: {lim['remaining']} left, the reserve is {self.reserve}",

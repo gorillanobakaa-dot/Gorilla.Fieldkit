@@ -31,7 +31,7 @@ pages:
       out: 'gh-lessons = learn from every failed check on GitHub: read, group, show what is new (full command: fieldkit
         analytics run)'
     errors:
-    - when: 'paused (GitHub core limit: N left, the reserve is 1500)'
+    - when: 'paused (GitHub core limit: N left, the reserve is 2500)'
       next: fieldkit analytics run --wait 8
     - when: gorilla-analytics is not built here
       next: fieldkit emerge run gorilla-analytics

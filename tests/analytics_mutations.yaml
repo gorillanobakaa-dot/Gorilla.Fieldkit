@@ -27,3 +27,9 @@
 - file: fieldkit/analytics/classify.py
   swap: ["c[\"status\"] = \"known\" if c.get(\"signature\") else", "c[\"status\"] = \"new\" if c.get(\"signature\") else"]
   why: "a cluster with a signature is known, never sent to a model"
+- file: fieldkit/analytics/engine_py.py
+  swap: [" and not x.startswith(NOTICES)), None)", "), None)"]
+  why: "a runner notice (Node.js deprecation) is never a cluster's error line"
+- file: fieldkit/analytics/ghclient.py
+  swap: ["(self.limits().get(resource) or {}).get(\"reset\", 0))", "0)"]
+  why: "a spent round budget waits for the hourly reset instead of starting again at once"

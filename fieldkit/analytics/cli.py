@@ -26,7 +26,7 @@ from pathlib import Path
 from . import classify as classify_mod
 from . import collect as collect_mod
 from . import handoff as handoff_mod
-from .ghclient import RESERVE, Client, cache_dir
+from .ghclient import BUDGET, RESERVE, Client, cache_dir
 
 
 def state_root():
@@ -165,7 +165,8 @@ def main(argv=None):
     ap.add_argument("action", nargs="?", default="status",
                     choices=["run", "collect", "classify", "handoff", "status", "machine"])
     ap.add_argument("--repos", default="", help="OWNER/NAME,... (default: every repository of the signed-in owner)")
-    ap.add_argument("--budget", type=int, default=None, help="most API calls this run spends (default: to the reserve)")
+    ap.add_argument("--budget", type=int, default=BUDGET,
+                    help=f"most API calls one round spends; --wait resumes at the hourly reset (default {BUDGET})")
     ap.add_argument("--reserve", type=int, default=RESERVE, help=f"calls always left for others (default {RESERVE})")
     ap.add_argument("--no-logs", action="store_true", help="annotations only; no job logs")
     ap.add_argument("--engine", default=None, help="python, or the path of a gorilla-analytics program")

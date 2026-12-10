@@ -49,6 +49,8 @@ PRs per class (F = Fieldkit, O = Opencode, W = Web):
 | Shard hung: `input()` waited on the Windows runner's console, blamed on "runner flakiness" for hours | many | `ci-shard-timeout`, `ci-prompt-hang` | conftest: stdin empty (PR 1010); getpass and msvcrt fail the test at once; faulthandler stack at 300 s. A CI hang with no log is a blocked-on-input suspect before it is "the runner" |
 | Main "red" only because `durations` (push-to-main only, records timings) hit the hourly GitHub limit (240d200d) | 1 | `ci-main-red` | the main-red gate reads the failed job names; jobs in preflight.yaml `main_red.advisory_jobs` never stop the line |
 | A new subcommand (`ship watch`) was a close spelling of one missing from the command tree (`ship batch`) | 1 | `ci-generated-stale` | every pre-dispatched ship subcommand is in ACTIONS and in cmdtree.json |
+| A big PR went DIRTY 3 times while its CI ran (PR 1014: main moved on METHODS.md, P53 plan, find_plain, plan row G11.30 edited twice) | 3 | none | append-only shared rows; batch merges so main moves less often; small PRs |
+| A new signature made another session's e2e count a planted error as known (analytics e2e, error[E0403]) | 1 | none | an e2e that plants errors asserts new + known, never new alone |
 | The fix of a red main sat inside 2 bigger PRs for 1 h+ (PR 986 red, fixed alone in PR 1013) | 1 | `ci-main-red` | ship a red-main fix alone on a `fix/main-*` branch; the main-red gate lets only that branch push |
 | A command handed to the owner untested (`models allow` with no MODEL) | 2 | none | `fieldkit cmd check` (cmdtree) on every owner command |
 | `rules.yaml` unquoted colon, lint finding | 1 | none | `rules-lint` (new) |

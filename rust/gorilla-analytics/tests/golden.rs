@@ -17,7 +17,7 @@ fn golden_cases_match() {
         assert_eq!(v.key, format!("c-{:016x}", extract::fnv1a(&format!("{}|{}", v.kind, v.norm))));
         n += 1;
     }
-    assert_eq!(n, 10);
+    assert_eq!(n, 11);
 }
 
 #[test]
