@@ -1,0 +1,8 @@
+problem: Browser safety lists of trusted sites and certificates grow old and stop protecting.
+without_it: A fake certificate is accepted because the list was months behind.
+analogy: Replacing the wanted posters with this week's, after checking they are real posters.
+it_term: security preload list update with content validation
+protects_against: Stale security data and code smuggled in through list files.
+how_it_works: It fetches the newer lists from the original project. They are accepted only if they contain pure data and
+  are fresher.
+limits: It trusts the original project as the source of truth.

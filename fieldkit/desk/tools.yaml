@@ -7019,19 +7019,23 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rules.py"]
 
 - id: plan
-  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry
+  title: Where the harness plan stands - the current phase of docs/HARNESS-PLAN.md's Order table, its open items, the items merged pull requests finished; --write marks them DONE; the one line zero, the handovers and the room hook carry. `plan progress` (fk progress) is the burndown from git history, no model, says whether the plan is shrinking or growing
   harness: core
   entry: [python, -m, fieldkit, plan]
   path: ${FIELDKIT}/fieldkit/plan.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "next"}
-    - {name: write, flag: --write, type: flag, required: false, help: "set each PLANNED status cell a merge finished to DONE (PR #N)"}
+    - {name: action, flag: null, type: str, required: true, help: "next | progress (burndown from git history; fk progress)"}
+    - {name: write, flag: --write, type: flag, required: false, help: "next: set each PLANNED status cell a merge finished to DONE (PR #N); progress: write state/coordination/PROGRESS.md and the plan.progress_dir folder"}
+    - {name: plan, flag: --plan, type: path, required: false, help: "progress: the plan file (default: docs/P53-ACTION-PLAN.md)"}
+    - {name: since, flag: --since, type: str, required: false, help: "progress: only this time, 48h, 7d or 2026-12-09"}
+    - {name: every, flag: --every, type: str, required: false, help: "progress: one table row per day (default), hour or commit"}
+    - {name: by, flag: --by, type: str, required: false, help: "progress: stage = rows left and done per stage letter"}
     - {name: repo, flag: --repo, type: path, required: false, help: "the Fieldkit checkout (default: this one)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [git, writes-files]
   safety: reversible
   output: own
-  exits: {0: "the plan was read", 1: "docs/HARNESS-PLAN.md is missing", 2: "bad arguments"}
+  exits: {0: "the plan was read", 1: "the plan file or its git history is missing", 2: "bad arguments"}
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_plan.py"]
 

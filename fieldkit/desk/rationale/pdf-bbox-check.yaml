@@ -1,0 +1,8 @@
+problem: Form boxes that overlap or are too small make filled forms unreadable.
+without_it: An official form is submitted with text running over other fields.
+analogy: Checking that the blanks on a printed form are big enough to write in.
+it_term: PDF form field geometry validation
+protects_against: Overlapping or clipped entries in forms.
+how_it_works: It compares the position and size of the fill-in boxes with their font size. It reports problem fields by
+  number only.
+limits: It checks geometry, not whether the right values are entered.

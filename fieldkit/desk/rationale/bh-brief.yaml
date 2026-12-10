@@ -1,0 +1,8 @@
+problem: A decision cannot be made well from a one-line question.
+without_it: The owner says yes to something without understanding the consequences.
+analogy: A staff officer's one-page briefing before the commander decides.
+it_term: decision brief generation
+protects_against: Approvals given without understanding the question.
+how_it_works: It shows one question in full, or prepares one for editing an owner file. The background and choices are
+  laid out.
+limits: The decision itself remains with the owner.

@@ -1,0 +1,8 @@
+problem: Research summaries often cite sources that were never opened or do not support the claim.
+without_it: A confident report rests on an invented reference.
+analogy: A fact checker who asks to see the page for every sentence.
+it_term: claim-to-source verification
+protects_against: The risk of fabricated or unsupported citations.
+how_it_works: It checks every claim of a research run against the required format and the saved pages. Citations never
+  opened are flagged.
+limits: It verifies the trail, not whether the source itself is right.

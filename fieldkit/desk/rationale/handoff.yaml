@@ -1,0 +1,8 @@
+problem: A conversation with one AI service ends at a limit, and the work in it seems trapped there.
+without_it: You explain the whole project again to a second assistant and half the details are lost.
+analogy: A shift handover note passed from the leaving crew to the arriving one.
+it_term: cross-provider session context transfer
+protects_against: Losing progress when a service runs out of quota or fails.
+how_it_works: It finds a saved session by number, title or project and takes its recent work. It passes that to another
+  provider's agent to continue.
+limits: Only the recent part travels, and the content is sent to the new provider, who can read it.

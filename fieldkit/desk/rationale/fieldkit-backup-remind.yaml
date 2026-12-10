@@ -1,0 +1,8 @@
+problem: A backup that is never refreshed gives false comfort.
+without_it: The stick in the drawer turns out to be five months old on the day it is needed.
+analogy: A calendar note that the fire extinguisher is due for inspection.
+it_term: backup age monitoring (recovery point objective)
+protects_against: Old backups that nobody notices are old.
+how_it_works: It checks how old the last copy on a USB stick is. When one is due it reminds you, aloud at most once a
+  day.
+limits: It only reminds; you still have to plug in the stick.

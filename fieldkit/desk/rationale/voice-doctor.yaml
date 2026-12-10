@@ -1,0 +1,8 @@
+problem: Speech setup fails silently and nobody knows which piece is missing or how bad it will sound.
+without_it: A warning system is set up that turns out to be mute when needed.
+analogy: A sound check before the show, listing which equipment is missing.
+it_term: speech synthesis dependency diagnosis
+protects_against: Silent or unintelligible spoken messages.
+how_it_works: It checks which speech programs and voices this computer has. It says what is still needed and what the
+  result will sound like.
+limits: It only reports and changes nothing on the computer.

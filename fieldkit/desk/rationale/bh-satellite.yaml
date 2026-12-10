@@ -1,0 +1,8 @@
+problem: A privacy mode that disguises the browser may not actually work on every kind of site.
+without_it: The person believes they are disguised while a script still sees the real identity.
+analogy: Testing each costume under different lights before relying on it.
+it_term: privacy mode verification by level and site type
+protects_against: False confidence in a disguise setting.
+how_it_works: It tests identity and scripts at each level and site type on a copy. It includes the places in code that
+  call these features.
+limits: It tests known detection methods, and new tracking tricks may differ.

@@ -1,0 +1,8 @@
+problem: Agent settings can quietly let programs connect to outside tool servers nobody remembers adding.
+without_it: Private work is sent to a remote server through a forgotten entry in a settings file.
+analogy: Walking round a house to list every door and window that opens to the street.
+it_term: tool server exposure audit (MCP)
+protects_against: Unnoticed remote connections, unencrypted links and missing programs.
+how_it_works: It reads the Claude, Codex, Gemini and Antigravity settings and lists every tool server they can start or
+  reach. It flags remote, unencrypted and missing ones.
+limits: It reads known settings files only and does not block any connection.

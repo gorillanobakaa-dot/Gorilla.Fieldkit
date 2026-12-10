@@ -1,0 +1,8 @@
+problem: In a long build with many stages it is unclear what to do next.
+without_it: Someone reruns a finished stage or waits on one that cannot run on this computer.
+analogy: A map with a single arrow saying you are here, go there.
+it_term: pipeline next-action resolver
+protects_against: Decision paralysis and wasted repeat work.
+how_it_works: It reads the state of a build pipeline and names one next action. It may also say blocked, impossible here
+  or done.
+limits: It only advises and runs nothing.

@@ -1,0 +1,8 @@
+problem: Python translates its source files before running them, and doing that again on every call is slow.
+without_it: Hundreds of small checks each spend extra time translating the same files.
+analogy: Laying out the tools the evening before, so the morning shift starts at once.
+it_term: bytecode precompilation (pyc cache warming)
+protects_against: Repeated translation delays on every command and hook.
+how_it_works: It translates the Fieldkit source files once and saves the result. Optionally it keeps saving switched on
+  even when the environment says not to.
+limits: It speeds up starting Fieldkit only, not the work the command then does.

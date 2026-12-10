@@ -1,0 +1,8 @@
+problem: Some fixes rest on assumptions about the original software that can stop being true.
+without_it: A privacy protection still applies cleanly but no longer protects anything.
+analogy: Checking each year that the old reasons for each house rule still hold.
+it_term: invariant verification of patch rationale
+protects_against: Silently ineffective fixes after upgrades.
+how_it_works: It checks each recorded idea behind the fixes against the current source. It reports those that no longer
+  hold.
+limits: It checks written ideas only.

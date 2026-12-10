@@ -1,0 +1,8 @@
+problem: Different AI tools read different instruction files that drift apart.
+without_it: One assistant follows an old rule that another no longer has.
+analogy: Photocopying one master notice onto every notice board.
+it_term: single-source rule file synchronization
+protects_against: Assistants receiving instructions that contradict each other.
+how_it_works: It keeps one source and makes every tool's rule file identical to it. This covers files such as CLAUDE.md,
+  GEMINI.md and AGENTS.md.
+limits: Edits made directly to a copy are replaced, so change the source.

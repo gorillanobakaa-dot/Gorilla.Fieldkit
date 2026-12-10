@@ -1,0 +1,8 @@
+problem: Two pictures can look alike to the eye while quality was lost.
+without_it: A compressed image is published with visible damage nobody compared against the original.
+analogy: Laying tracing paper over a copy to light up every place it differs.
+it_term: image similarity metrics (SSIM and PSNR)
+protects_against: Unnoticed quality loss or unintended changes.
+how_it_works: It calculates two standard similarity scores. It also makes one picture showing both originals and the amplified
+  difference.
+limits: Scores do not say which version a person would prefer.

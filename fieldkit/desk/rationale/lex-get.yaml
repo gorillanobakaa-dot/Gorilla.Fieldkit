@@ -1,0 +1,8 @@
+problem: The law library has to be on the computer before it can be searched privately.
+without_it: A person must search online and reveals what they are worried about.
+analogy: Taking home the statute books so nobody sees which page you read.
+it_term: local legislation index installation
+protects_against: Private legal questions leaking through online searches.
+how_it_works: It downloads a verified package or builds the index from the official legislation website. After that, searching
+  needs no internet.
+limits: The index is a snapshot and later amendments need a fresh download.

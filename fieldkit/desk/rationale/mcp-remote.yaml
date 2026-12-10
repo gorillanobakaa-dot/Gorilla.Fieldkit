@@ -1,0 +1,7 @@
+problem: Inspecting a remote tool server normally means adding it to an agent and hoping.
+without_it: An unknown server's tools are handed to an agent before anyone looked at them.
+analogy: Interviewing a contractor at the gate before letting them inside.
+it_term: remote tool server inspection client
+protects_against: The risk of trusting unexamined remote tools.
+how_it_works: It connects over the web and shows tools, resources and prompts, or makes a single call. A dry run is available.
+limits: The remote server learns what you send it.

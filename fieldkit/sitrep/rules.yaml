@@ -89,3 +89,7 @@ owner_steps:
   programs: [fieldkit, fk, python, python3, py, mach, pwsh, powershell]
   # a fenced block with one of these tags (or none) anywhere in the report is a command for the reader to run
   fence_tags: [powershell, ps1, pwsh, ps, bash, sh, shell, cmd, console, bat]
+  # G11.33a: the ownercmd Stop hook lets a worker's answer show the owner a command block without an inbox item only
+  # when the turn's own user message asked for a command (one of these phrases), or in the Zero seat
+  user_asks: [command, commands, comanda, comandă, comenzi, comenzile, comando, commande, befehl, powershell,
+              terminal, script, how do i run, how to run, what do i run, what do i type, cum rulez, ce rulez, ce scriu]

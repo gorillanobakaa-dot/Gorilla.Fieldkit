@@ -1,0 +1,8 @@
+problem: With several computers, notes and sessions get confused about which machine is which.
+without_it: A command meant for the Linux laptop is run on the Windows one.
+analogy: A name tag sewn into each uniform, made once and never swapped.
+it_term: stable machine identifier
+protects_against: Acting on the wrong computer.
+how_it_works: It makes a short tag from the hardware model and system by fixed rules. The tag is stored in the household
+  list.
+limits: It labels computers and does not verify identity cryptographically.

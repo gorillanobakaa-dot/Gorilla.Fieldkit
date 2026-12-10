@@ -1,0 +1,8 @@
+problem: Temporary test copies get scattered across the disk and nobody knows which are safe to delete.
+without_it: The disk fills with forgotten folders, or a cleanup removes something that was still in use.
+analogy: A labeled workbench where every job's offcuts stay in a marked tray until swept.
+it_term: managed temporary workspace with ownership markers
+protects_against: Disk clutter and deleting another job's files.
+how_it_works: It keeps temporary work under one short folder, each job in a marked subfolder with an owner. Only your
+  own or clearly stale folders are removed.
+limits: Removal here is permanent, so nothing worth keeping should be put there.

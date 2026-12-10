@@ -1,0 +1,8 @@
+problem: Long status reports are hard to follow, especially for readers who lose focus easily.
+without_it: The one thing the owner must do is buried in paragraph six and never done.
+analogy: A field report with fixed headings that can be grasped at a glance.
+it_term: structured status reporting with automated lint
+protects_against: Missed actions, vague claims and unreadable reports.
+how_it_works: It provides a template, checks the report against written readability rules and renders it in several languages.
+  It can also collect the facts itself without a model.
+limits: A report can pass the checks and still be mistaken if its facts are wrong.

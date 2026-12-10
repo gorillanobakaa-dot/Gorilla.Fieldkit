@@ -1,0 +1,8 @@
+problem: A release can be published that users cannot actually install.
+without_it: The file on the download page is broken while the copy on the build machine works.
+analogy: Ordering your own product from the shop to see what customers receive.
+it_term: end-to-end release installation test
+protects_against: Broken or wrong published packages.
+how_it_works: It removes the installed browser, downloads the published package, checks it and installs it. Then it verifies
+  the result.
+limits: It covers the Linux package only and replaces the installed browser while testing.

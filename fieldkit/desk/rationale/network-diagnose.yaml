@@ -1,0 +1,8 @@
+problem: When there is no internet, the usual way of finding help is gone too.
+without_it: Someone restarts the router five times while the real fault is a Wi-Fi radio switched off on the laptop.
+analogy: A doctor working through a checklist from pulse to blood test, without phoning anyone.
+it_term: offline layered network diagnostics
+protects_against: Wrong guesses about why a connection failed.
+how_it_works: It checks the radio, nearby networks, saved settings, the system's connection history, address assignment
+  and routing, all without internet. It says which step failed.
+limits: It can only read what the operating system records, and a fault at the provider shows up only as no internet.

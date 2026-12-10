@@ -1,0 +1,7 @@
+problem: A Linux desktop theme can change colors when a window loses focus or break after login.
+without_it: Text becomes unreadable on inactive windows and the user blames the program.
+analogy: Checking that the paint does not change color when you leave the room.
+it_term: GTK theme state consistency check
+protects_against: Inconsistent or broken desktop appearance.
+how_it_works: It examines the theme for rules that differ with focus or session. Problems are named.
+limits: It concerns GTK desktops on Linux.

@@ -1,0 +1,7 @@
+problem: A program that ships helper tools can bundle different ones for each operating system.
+without_it: A feature works on Windows and silently fails on a Mac because its helper is older.
+analogy: Checking that every regional store received the same stock list.
+it_term: cross-platform dependency pin consistency
+protects_against: Uneven behavior between the supported platforms.
+how_it_works: It compares the pinned helper tools for Windows, Linux and Mac builds. Mismatches are reported.
+limits: It covers one product's helper list only.

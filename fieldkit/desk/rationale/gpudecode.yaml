@@ -1,0 +1,8 @@
+problem: A computer may play video on the processor when the graphics chip should do it.
+without_it: The fan roars and the battery drains during every video call.
+analogy: Checking the dishwasher is really washing instead of you.
+it_term: hardware video decode proof
+protects_against: Silent fallback to slow software decoding.
+how_it_works: It plays video in a browser and proves whether the video engine is used. It works on Windows and on an old
+  Mac over SSH.
+limits: The result applies to the tested video format and computer.

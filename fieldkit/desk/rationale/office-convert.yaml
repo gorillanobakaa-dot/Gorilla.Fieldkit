@@ -1,0 +1,8 @@
+problem: Information locked in many file formats cannot be searched or given to a model easily.
+without_it: Someone retypes pages by hand to get the text out.
+analogy: A translator who turns every kind of paperwork into one plain language.
+it_term: local document-to-Markdown conversion
+protects_against: Manual retyping and uploading private files to converters.
+how_it_works: It turns documents, archives, mail, pictures, audio and more into plain Markdown text offline. No account
+  or key is needed.
+limits: Formatting is simplified, and scans or audio may be transcribed imperfectly.

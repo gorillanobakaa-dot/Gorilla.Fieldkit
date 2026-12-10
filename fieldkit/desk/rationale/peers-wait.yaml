@@ -1,0 +1,8 @@
+problem: A script or terminal cannot normally receive messages from agent sessions.
+without_it: An answer is sent and has nowhere to arrive.
+analogy: Standing by the radio for a set time and writing down what comes in.
+it_term: temporary message receiver with untrusted fencing
+protects_against: Missed replies and obeying injected instructions.
+how_it_works: It acts as a session for a while and returns the messages that arrive. They are marked as outside text,
+  not orders.
+limits: Messages sent after it stops are not received by it.

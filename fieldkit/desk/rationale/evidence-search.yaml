@@ -1,0 +1,7 @@
+problem: General web search returns popular pages rather than scholarly or official data.
+without_it: An answer is built on a blog when a study existed.
+analogy: Going to the library catalog instead of asking people in the street.
+it_term: scholarly and open data API search
+protects_against: Relying on low quality sources.
+how_it_works: It queries free academic and data services and returns structured results. No paid account is needed.
+limits: The services see your query, and coverage differs between fields.

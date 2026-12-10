@@ -1,0 +1,8 @@
+problem: After an agent finishes a job, the person has no idea which steps were actually taken.
+without_it: The same task has to be paid for again because nobody learned how it was done.
+analogy: A recipe written down while watching the cook, including what came out of each step.
+it_term: command transcript extraction
+protects_against: Lost know-how and unverifiable claims about what was run.
+how_it_works: It reads a saved session record and lists every command in order with its output. The result is saved as
+  a log.
+limits: It covers commands only, not the reasoning behind them, and the output may contain private data.

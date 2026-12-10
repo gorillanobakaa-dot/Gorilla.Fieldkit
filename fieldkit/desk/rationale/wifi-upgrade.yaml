@@ -1,0 +1,8 @@
+problem: People buy a faster wireless card that turns out not to fit or not to be allowed by the laptop.
+without_it: The new part arrives and cannot be installed, or the antennas do not suit it.
+analogy: Measuring the socket and checking the rules before ordering a replacement engine.
+it_term: hardware upgrade feasibility assessment
+protects_against: Money wasted on an incompatible part.
+how_it_works: It reads what the computer reports about its current card and slot. It also states what software cannot
+  tell, so you know what to check by hand.
+limits: It cannot see inside the case, so a physical check may still be needed.

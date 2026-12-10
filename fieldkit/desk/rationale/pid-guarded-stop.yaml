@@ -1,0 +1,8 @@
+problem: Stopping a program by its number can hit the wrong one, because the system reuses numbers.
+without_it: A cleanup step closes the owner's editor with unsaved work instead of the old background job.
+analogy: Checking both the room number and the guest's name before knocking and asking them to leave.
+it_term: guarded process termination (name and start time verification)
+protects_against: Killing an unrelated program by mistake.
+how_it_works: It compares the program's name and start time with what you expect. Only when told to stop, and only on
+  a match, does it end the program and its children.
+limits: Stopping cannot be undone, and unsaved work in the target is lost.

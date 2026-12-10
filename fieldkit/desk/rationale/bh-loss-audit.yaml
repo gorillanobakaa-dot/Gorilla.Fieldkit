@@ -1,0 +1,8 @@
+problem: Across many versions, small changes can be lost without anyone seeing it.
+without_it: A privacy fix from two releases ago has vanished.
+analogy: Counting every brick ever added to make sure none fell out during the move.
+it_term: patch line retention audit
+protects_against: Silent loss of previously added changes.
+how_it_works: It collects every line the project's patches ever added from history and old folders. It counts which are
+  still present.
+limits: A missing line may have been replaced on purpose and needs judgment.

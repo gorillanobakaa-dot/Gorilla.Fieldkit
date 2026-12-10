@@ -1,0 +1,8 @@
+problem: Two files can have the same name and size and still differ.
+without_it: A tampered or half-downloaded release is passed on as genuine.
+analogy: A wax seal that breaks if anyone alters the letter.
+it_term: cryptographic checksum (SHA-256)
+protects_against: Corrupted or altered files going unnoticed.
+how_it_works: It computes a fingerprint for files or whole folders, using the processor's own help when present. Matching
+  fingerprints mean identical content.
+limits: A fingerprint proves sameness only if the reference one came from a trusted place.

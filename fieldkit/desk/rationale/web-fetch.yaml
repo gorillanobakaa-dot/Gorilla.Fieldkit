@@ -1,0 +1,8 @@
+problem: Web pages are full of clutter that is expensive for a model to read, and some need scripts to show.
+without_it: A page returns nothing readable and the model invents the content.
+analogy: A courier who brings back the article without the billboards around it.
+it_term: web page to text extraction with fallbacks
+protects_against: Wasted context and unreadable pages.
+how_it_works: It tries a simple reader first and uses a sandboxed or hidden browser only when needed. The result is plain
+  text.
+limits: Pages behind logins or bot checks may not be readable, and their text is untrusted.

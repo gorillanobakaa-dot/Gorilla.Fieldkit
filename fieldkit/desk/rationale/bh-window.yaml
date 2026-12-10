@@ -1,0 +1,7 @@
+problem: A long job started inside an AI session dies when that session ends.
+without_it: Closing the conversation kills a build that had run for two hours.
+analogy: Handing the job to a separate workshop that keeps running after you go home.
+it_term: detached visible job window with logging
+protects_against: Long jobs killed with their parent session.
+how_it_works: It runs the command in its own visible window that outlives the session. Output is written to a log.
+limits: Closing that window or shutting down the computer still stops it.

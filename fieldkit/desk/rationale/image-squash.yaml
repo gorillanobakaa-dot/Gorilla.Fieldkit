@@ -1,0 +1,8 @@
+problem: Large pictures slow down websites and downloads, and careless compression ruins them.
+without_it: An image is shrunk until it is mush, and the original has been overwritten.
+analogy: Vacuum packing clothes while checking they still come out wearable.
+it_term: quality-gated image compression
+protects_against: Oversized files, visible damage and lost originals.
+how_it_works: It converts pictures with proper compressors and measures the quality of the result. A result below the
+  target is refused and the original is never overwritten.
+limits: Some detail is lost in lossy formats even when the score passes.

@@ -1,0 +1,7 @@
+problem: Document generation leaves working files mixed in with the finished documents.
+without_it: Drafts get published or the working files are deleted before the result is safe.
+analogy: Clearing the scaffolding only after the building has been signed off.
+it_term: post-publication workspace cleanup
+protects_against: Premature deletion and cluttered documentation folders.
+how_it_works: It moves the working files out only once the finished text is committed and pushed. Until then they stay.
+limits: It tidies the documentation folder only.

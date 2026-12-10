@@ -1,0 +1,7 @@
+problem: Windows and Linux folders can contain shortcuts that secretly point somewhere else.
+without_it: Deleting a folder follows a shortcut and removes files outside it.
+analogy: Marking every trapdoor on the floor plan and seeing where each leads.
+it_term: symbolic link and junction inventory
+protects_against: Accidental changes through links and broken shortcuts.
+how_it_works: It lists every link with its target and flags broken ones. It never follows them.
+limits: It reports links but does not repair or remove them.

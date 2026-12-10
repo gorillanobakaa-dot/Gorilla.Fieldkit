@@ -1,0 +1,7 @@
+problem: A step can be marked done while the files do not actually contain the change.
+without_it: A release lacks a protection that the progress report listed as completed.
+analogy: An inspector who opens the wall to see the pipe really is there.
+it_term: hunk-level verification of applied changes
+protects_against: False completions, stray edits and missing files.
+how_it_works: It compares what each change should add with what the source holds. It reports gaps and unexpected edits.
+limits: It checks presence of text, not runtime behavior.

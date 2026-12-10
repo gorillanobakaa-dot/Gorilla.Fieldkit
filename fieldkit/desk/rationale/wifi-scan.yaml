@@ -1,0 +1,7 @@
+problem: Network names often claim a speed or band they do not really use.
+without_it: You join the network named fast and get the slower, crowded band.
+analogy: Reading the actual radio frequency instead of trusting the station's slogan.
+it_term: wireless site survey
+protects_against: Choosing a network by a misleading name.
+how_it_works: It lists every network in range with its true band. It reads this from the radio, not from the name.
+limits: It sees only networks that announce themselves at this spot right now.

@@ -1,0 +1,8 @@
+problem: A project that works on the author's computer may fail for everyone else.
+without_it: A new user follows the instructions and nothing runs.
+analogy: Handing the recipe to someone who has never been in your kitchen.
+it_term: clean-room installation test
+protects_against: Hidden dependencies on the author's own setup.
+how_it_works: It downloads the project fresh into an empty environment, as an outsider would. It follows the documented
+  steps.
+limits: It tests one operating system at a time.

@@ -1,0 +1,8 @@
+problem: A browser has many built-in internal pages, and a change can break one without notice.
+without_it: A user opens a settings page and finds it blank.
+analogy: Walking through every room of a renovated building, including the back rooms.
+it_term: internal page smoke test
+protects_against: Built-in browser pages that are broken.
+how_it_works: It opens every internal page in a copy of the installed browser and judges what appears. It compares with
+  an earlier build.
+limits: Pages needing special conditions may not show their problems.

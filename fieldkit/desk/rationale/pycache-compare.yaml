@@ -1,0 +1,8 @@
+problem: A new work folder can be much slower than the main one, and nobody knows how much time is lost.
+without_it: Every agent action in a new folder pays a hidden delay and the slowness is blamed on the model.
+analogy: Timing the same lap on a warmed-up car and a cold one.
+it_term: bytecode cache performance comparison (cold versus warm)
+protects_against: Unnoticed slowdowns in freshly created work folders.
+how_it_works: It runs the same timing test in the main folder and in a new job folder. It shows what the missing prepared
+  files cost.
+limits: It measures one particular test and fixes nothing.

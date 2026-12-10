@@ -1,0 +1,7 @@
+problem: Deciding where a test run should go is a chore and easy to get wrong.
+without_it: Runs pile up on one computer while another sits idle.
+analogy: A host who seats guests at whichever table has room.
+it_term: workload placement
+protects_against: Queueing behind a busy machine.
+how_it_works: It runs the tests here when there is room. Otherwise it uses an idle capable device over the cable.
+limits: It only places test runs.
