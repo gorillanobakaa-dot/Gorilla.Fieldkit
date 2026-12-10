@@ -2217,6 +2217,16 @@
    "hog-consoles"
   ]
  },
+ "hub": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "hub"
+  ]
+ },
  "i18n": {
   "platforms": [
    "linux",
