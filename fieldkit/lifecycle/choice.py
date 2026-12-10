@@ -236,11 +236,24 @@ def render(rows, where="this computer"):
             for m in p["model_rows"]:
                 if p["usable"] and m["usable"]:
                     n += 1
-                    lines.append(f"        {n:>2}. {m['model']:<34} reasoning: {', '.join(m['reasoning'])}"
+                    lines.append(f"        {n:>2}. {_spelled(m['model']):<34} reasoning: {', '.join(m['reasoning'])}"
                                  + f"   ({p.get('source', '')})" * (m is p["model_rows"][0]))
                 else:
-                    lines.append(f"            {m['model']:<34} NOT NOW: {m['why'] or p['why']}")
+                    lines.append(f"            {_spelled(m['model']):<34} NOT NOW: {m['why'] or p['why']}")
+    from . import modelexception
+    st = modelexception.standing()
+    if st:
+        lines.append(f"STANDING CHOICE (the owner's, models allow): workers on {st['model']}, helpers on {st['helper']} "
+                     f"until {st['until']}; task start uses it without asking")
+    lines.append("MODEL: any spelling works and the canonical id is recorded (claude-opus-5-5 = opus-5-5 = opus)")
     return "\n".join(lines)
+
+
+def _spelled(model):
+    """G10.5: a menu name with its canonical id, so the next command's spelling is never a guess."""
+    from . import modelnames
+    e = modelnames.resolve(model)
+    return model if not e or e["id"] == str(model).lower() else f"{model} = {e['id']}"
 
 
 def options(rows):
