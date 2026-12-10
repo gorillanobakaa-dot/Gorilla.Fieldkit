@@ -153,6 +153,8 @@ ENTRY_POINTS = {"fieldkit/cli.py": 'onestart.at_start("goal"', "fieldkit/emerge/
 INBOX_CALLERS = {
     "fieldkit/cli.py": "the `fieldkit inbox add` command; refused mid-job for a registry action by onestart.guard_inbox",
     "fieldkit/zero/net.py": "kind=net: the agent ledger, never the owner",
+    "fieldkit/peers/unread_ledger.py": "a note left unread past its deadline is told to the owner once (owner order "
+                                       "2026-12-10, rule UNREAD); a report, not an owner command asked mid-job",
     "fieldkit/zero/command.py": "kind=net: the agent ledger, never the owner",
     "fieldkit/autopilot/runbook.py": "a runbook step's own `run:`; lint-only: no registry command in it",
     "fieldkit/autopilot/inbox_selftest.py": "the self-test of the inbox routing",
