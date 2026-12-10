@@ -46,6 +46,8 @@ they are about to do first and ask Windows for admin in the open.
 """
 from __future__ import annotations
 
+from fieldkit import proc as fkproc
+
 import argparse
 import json
 import re
@@ -177,7 +179,7 @@ class Radio:
 
 def ps(script: str, timeout: int = 60) -> str:
     """One PowerShell call, text out. The tool fails loudly when PowerShell is missing."""
-    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
+    r = fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     return r.stdout
 
@@ -212,7 +214,7 @@ def rescan() -> str:
 
 
 def netsh(*args: str, timeout: int = 60) -> str:
-    r = subprocess.run(["netsh", "wlan", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    r = fkproc.run(["netsh", "wlan", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     return r.stdout
 
 
@@ -582,7 +584,7 @@ def switch_script(lines_by_radio: dict[str, list[str]], on: bool) -> str:
     return "\n".join(out) + "\n"
 
 
-def run_elevated(script_text: str, run=subprocess.run, timeout_min: float = 10) -> tuple[int, str]:
+def run_elevated(script_text: str, run=fkproc.run, timeout_min: float = 10) -> tuple[int, str]:
     """Write the script, start it through the elevate kit (one UAC prompt), wait for its transcript. -> (rc, log)."""
     import time as _t
     elevate_py, results = _paths()
@@ -615,7 +617,7 @@ def wait_status(names: list[str], want_on: bool, read=None, seconds: int = 60, s
         sleep(3)
 
 
-def switch(names, on: bool, run=subprocess.run, read=None, sleep=None) -> int:
+def switch(names, on: bool, run=fkproc.run, read=None, sleep=None) -> int:
     radios = read() if read else build_radios(read_adapters())
     if names:
         missing = [n for n in names if n not in {r.name for r in radios}]
@@ -844,7 +846,7 @@ def windows_facts(ssid: str, radio_name: str | None, expect_mac: str | None, ena
     return f
 
 
-def linux_facts(ssid: str, radio_name: str | None, expect_mac: str | None, run=subprocess.run) -> dict:
+def linux_facts(ssid: str, radio_name: str | None, expect_mac: str | None, run=fkproc.run) -> dict:
     import socket
     radios = linux_radios()
     r = next((x for x in radios if x.name == radio_name), radios[0] if radios else None)
@@ -965,7 +967,7 @@ def linux_plan(radio: Radio, on: bool) -> tuple[list[list[str]], str]:
     return [["nmcli", "device", "disconnect", radio.name], ["rfkill", "block", radio.rfkill or "wifi"]], ""
 
 
-def linux_switch(names, on: bool, run=subprocess.run, radios=None) -> int:
+def linux_switch(names, on: bool, run=fkproc.run, radios=None) -> int:
     radios = radios if radios is not None else linux_radios()
     if names:
         radios = [r for r in radios if r.name in names]
@@ -1010,7 +1012,7 @@ def nmcli_fields(line: str) -> list[str]:
     return out
 
 
-def linux_join(radio_name=None, profile=None, run=subprocess.run) -> int:
+def linux_join(radio_name=None, profile=None, run=fkproc.run) -> int:
     rows = [nmcli_fields(l) for l in run(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"],
                                          capture_output=True, text=True).stdout.splitlines() if l]
     saved = [r[0] for r in rows if len(r) >= 2 and r[1] == "802-11-wireless"]
