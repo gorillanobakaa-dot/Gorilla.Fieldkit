@@ -1,0 +1,112 @@
+# How `fieldkit cards distill` sorts the tools of local/tools.yaml that are not public cards (G11.36). Data, not code.
+#
+# Every local tool lands in exactly one group:
+#   publish  a general tool whose personal data is only inside it: sanitize it, then make it a public card
+#            (entry in tools.yaml, rationale, fk alias, platforms or platforms_why, a test). Allowed only when
+#            `fieldkit privacy scan` finds nothing in its file; otherwise it is kept local with the findings named.
+#   local    personal by nature (identity, household, devices, accounts, career, legal): it stays in local/ with a
+#            LOCAL rationale (local/rationale/<id>.yaml) that is never published.
+#   merge    a duplicate of a public card, a library or template that is not a tool, or a one-shot that is dead:
+#            merged into the card named by `into`, or listed for `fieldkit size recycle` (never deleted).
+#
+# Rules are tried in order; the first that matches wins. A tool no rule matches is `local`: when in doubt, keep it
+# local, since that choice can be undone and publishing cannot. Your own rules (names of your projects, people or
+# devices) go in local/distill.yaml, same shape, tried BEFORE these; they are never published.
+#
+# match keys (all given must hold): id_prefix, id_re, path_re, title_re, harness (regexes are case-insensitive,
+# paths use forward slashes). `into` may use \1 for the first group of path_re.
+
+rules:
+  - match: {id_prefix: "prog-"}
+    group: merge
+    into: installed
+    why: an installed program found on this computer; what it is lives in the public programs catalogue
+      (fieldkit/desk/programs.yaml), where it is lives in local/tools.yaml by design
+
+  - match: {path_re: "/(_templates|_common\\.ps1|_measurelib\\.ps1)"}
+    group: merge
+    into: recycle
+    why: a library or template other scripts load, not a tool of its own
+
+  - match: {title_re: "^(TEMPLATE|.*This is a LIBRARY)"}
+    group: merge
+    into: recycle
+    why: a library or template other scripts load, not a tool of its own
+
+  - match: {path_re: "/[A-Za-z.-]*-?20\\d\\d-\\d\\d-\\d\\d/|/[a-z-]*backup[a-z0-9-]*/"}
+    group: merge
+    into: recycle
+    why: a one-shot or a backup copy kept from a dated job; the work it did is finished
+
+  - match: {path_re: "tweaks[^/]*/modules/\\d\\d-(visual-effects|update-distribution|copilot|recommendations|xbox-services|services|update-deferral|app-debloat|onedrive|text-input-guard)/"}
+    group: merge
+    into: win11-\1
+    why: a step of a Windows 11 tweaks module; the public win11 cards run, check and undo the whole module
+
+  - match: {path_re: "/toolbox/searchfox-tools/"}
+    group: merge
+    into: searchfox
+    why: already a public card family (searchfox-*), gathered from the public repository
+
+  - match: {path_re: "/toolbox/model-eval/"}
+    group: merge
+    into: model-eval
+    why: already a public card family (model-eval, model-eval-grade)
+
+  - match: {path_re: "/toolbox/dual-track-doc-generator/"}
+    group: merge
+    into: dual-track-generator
+    why: already a public card family (dual-track-*)
+
+  - match: {path_re: "/toolbox/debian-kernel/"}
+    group: merge
+    into: debian-kernel-project
+    why: already a public card (the kernel project and its pipeline)
+
+  - match: {path_re: "/toolbox/code-review-toolkit/"}
+    group: merge
+    into: code-review
+    why: already a public card family (code-review, code-review-doctor)
+
+  - match: {path_re: "/toolbox/(sensors-gorilla|speaker-loudness-fix)/"}
+    group: merge
+    into: \1
+    why: already a public card, gathered from the public repository
+
+  - match: {path_re: "/toolbox/gorilla-size/"}
+    group: merge
+    into: gorilla-size
+    why: already a public card family (gorilla-size-*)
+
+  - match: {path_re: "/toolbox/pfind/"}
+    group: merge
+    into: pfind
+    why: already a public card
+
+  - match: {path_re: "/(toolbox/crisp-icon-kit|kits/IconKit)/"}
+    group: merge
+    into: fieldkit-icons
+    why: the icon kit is part of Fieldkit (fieldkit/icons); the public cards fieldkit-icons and fieldkit-icons-cache run it
+
+  - match: {path_re: "/toolbox/(leak-gate-launcher|herald)/"}
+    group: merge
+    into: bh-leakgate
+    why: part of the build harness already (fieldkit/buildh); the public bh-* cards run it
+
+  - match: {path_re: "/toolbox/academic-harness/"}
+    group: merge
+    into: academic-menu
+    why: the academic harness is part of Fieldkit (fieldkit/academic, the academic-* cards)
+
+  - match: {title_re: "superseded by"}
+    group: merge
+    into: recycle
+    why: its own title says a Fieldkit command replaced it
+
+  - match: {path_re: "/toolbox/(hdmi-harness|black-gorilla-theme)/"}
+    group: publish
+    why: gathered from a public repository; general for anyone with the same hardware or desktop
+
+  - match: {path_re: "/toolbox/windows-tweaks/READ-ONLY-(diagnostics|verification)/"}
+    group: publish
+    why: a read-only Windows check that changes nothing; general for every Windows 11 machine

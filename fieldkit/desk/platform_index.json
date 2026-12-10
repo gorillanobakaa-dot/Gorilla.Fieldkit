@@ -1679,6 +1679,16 @@
    "capture-slate"
   ]
  },
+ "cards distill": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "cards-distill"
+  ]
+ },
  "cards rationale": {
   "platforms": [
    "linux",
@@ -2018,6 +2028,16 @@
   "why": "reads /sys, the kernel log and /lib/modules: a Linux kernel",
   "ids": [
    "fieldkit-firmware-check"
+  ]
+ },
+ "fit": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "fit"
   ]
  },
  "flaky": {

@@ -1,0 +1,12 @@
+# How each coding agent is told what `fieldkit fit` found (YAML adapters: every agent, never one vendor only).
+# `fieldkit fit --agent NAME` prints the block for that agent's rules file; it never writes the file itself.
+#   rules_file   where that agent reads its standing instructions (the user's choice decides; this is the default)
+#   style        how the block is shaped: markdown (a heading and bullets) or plain (bare lines)
+agents:
+  claude-code: {rules_file: "CLAUDE.md", style: markdown}
+  codex:       {rules_file: "AGENTS.md", style: markdown}
+  gemini:      {rules_file: "GEMINI.md", style: markdown}
+  opencode:    {rules_file: "AGENTS.md", style: markdown}
+  kiro:        {rules_file: ".kiro/steering/fieldkit.md", style: markdown}
+  antigravity: {rules_file: "AGENTS.md", style: markdown}
+  any:         {rules_file: "your agent's rules file", style: plain}
