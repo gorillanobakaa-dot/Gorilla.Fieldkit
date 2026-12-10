@@ -55,6 +55,7 @@ PRs per class (F = Fieldkit, O = Opencode, W = Web):
 | A command handed to the owner untested (`models allow` with no MODEL) | 2 | none | `fieldkit cmd check` (cmdtree) on every owner command |
 | `rules.yaml` unquoted colon, lint finding | 1 | none | `rules-lint` (new) |
 | Cards without a rationale file; `fk man` re-reading tools.yaml per page | 2 (PR 985) | none | open PR 985 adds the checks; then a gate |
+| e2e-ship-batch-collect drained the CI token: `batch collect` read every open PR's CI (2 calls each, about 50 PRs) on two runners per CI run, even past `--max`; PR 1002 waited on it | 1 | `ci-github-api` | `collect` reads no CI once the batch is full and stops at a read budget of max(2 x max, 4); the e2e runs `--max 1` (tests/test_batch.py) |
 
 ## How a lesson is kept
 
