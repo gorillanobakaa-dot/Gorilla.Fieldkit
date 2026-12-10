@@ -1,0 +1,7 @@
+problem: A Windows touch keyboard process can get stuck and consume the processor.
+without_it: The laptop runs hot and slow with no visible program to blame.
+analogy: A caretaker who resets a doorbell that is stuck ringing.
+it_term: stuck process watchdog (TextInputHost)
+protects_against: A runaway system process draining power and speed.
+how_it_works: It installs a guard that notices when the process eats the processor. The guard then ends it.
+limits: Windows restarts the process later, and the underlying bug is not fixed.

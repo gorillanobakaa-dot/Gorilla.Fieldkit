@@ -1,0 +1,7 @@
+problem: Messages from another computer are only seen when someone happens to look.
+without_it: A reply sits unread for hours while work waits for it.
+analogy: A radio operator whose only duty is to listen and wake the right person.
+it_term: dedicated message listener session
+protects_against: Delayed or unnoticed incoming messages.
+how_it_works: It waits on the cable with no time limit until a note arrives. It also reports when nobody is listening.
+limits: Something must keep the listening session running.

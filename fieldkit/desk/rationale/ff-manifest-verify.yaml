@@ -1,0 +1,7 @@
+problem: It is hard to be sure a source folder matches a saved snapshot.
+without_it: A single altered file spoils comparisons for days.
+analogy: Counting every item against the inventory list with its seal number.
+it_term: SHA-256 manifest verification
+protects_against: Missing or silently altered source files.
+how_it_works: It checks each file against the recorded fingerprints. Missing and differing files are listed.
+limits: It cannot say why a file differs.

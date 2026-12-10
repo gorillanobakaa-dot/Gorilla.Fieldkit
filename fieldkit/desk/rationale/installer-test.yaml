@@ -1,0 +1,8 @@
+problem: An installer can build correctly and still fail on a user's computer.
+without_it: Users find missing files or a program that cannot be uninstalled.
+analogy: Moving into the flat for a day to check everything works before renting it out.
+it_term: installer install and uninstall acceptance test
+protects_against: Broken installers and leftover files.
+how_it_works: It installs the shipped Windows installer for real, checks every file against the proven package, then uninstalls.
+  It runs silently without shortcuts.
+limits: It covers Windows only, on one machine's setup.

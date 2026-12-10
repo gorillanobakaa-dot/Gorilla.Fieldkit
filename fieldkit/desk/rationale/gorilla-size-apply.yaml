@@ -1,0 +1,8 @@
+problem: Moving or recycling thousands of files on impulse is risky, and things change between review and action.
+without_it: A list reviewed yesterday removes a file that was updated this morning.
+analogy: Executing a signed order only if the situation still matches what was signed.
+it_term: reviewed plan execution with change detection
+protects_against: Acting on an outdated file list.
+how_it_works: It carries out a previously written plan for a large move or recycle. It refuses if the files have changed
+  since.
+limits: It does what the plan says, so a badly reviewed plan is still carried out.

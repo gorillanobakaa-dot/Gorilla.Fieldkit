@@ -1,0 +1,7 @@
+problem: A build can work technically while text is unreadable or menus are empty.
+without_it: Users get white text on white background in the new release.
+analogy: Walking through the shop as a customer before opening the doors.
+it_term: user interface acceptance check
+protects_against: Shipping unreadable or broken screens.
+how_it_works: It checks theme rules, contrast, script errors and empty menus. It proves what a user would see.
+limits: It cannot judge taste or every possible screen.

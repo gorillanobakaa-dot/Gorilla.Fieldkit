@@ -1,0 +1,25 @@
+# Unread ledger and the always-on ear: each mutation must make tests/test_unread_ledger.py or tests/test_ear_keep.py fail
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["if state not in STATES:", "if False:"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["if k in d[\"notes\"] or not owner or owner == sender:", "if k in d[\"notes\"]:"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["to_zero = [r for r in rows if now - r[\"ts\"] >= za and \"zero\" not in r[\"escalated\"]]", "to_zero = []"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["to_owner = [r for r in rows if now - r[\"ts\"] >= oa and \"owner\" not in r[\"escalated\"]]", "to_owner = []"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["            _mark(d, e[\"ref\"], \"acked\", frm, now)", "            pass"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["    return ZERO if to.rsplit(\"@\", 1)[0].lower() == ZERO else to", "    return to"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["what = \"ARCHIVE\" if name.endswith(\"archive_session\") else \"STOP\"", "return None"]
+- file: fieldkit/peers/ear_keep.py
+  swap: ["if st[\"up\"] and inst:", "if True:"]
+- file: fieldkit/peers/ear_keep.py
+  swap: ["    if age > STALE_S:", "    if False:"]
+- file: fieldkit/peers/ear_keep.py
+  swap: ["Restart=always", "Restart=no"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["    return {s, bare, f\"#{bare}\"} if bare.isdigit() else {s}", "    return {s}"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["        return 3 if unknown else (0 if n else 1)", "        return 0 if n else 1"]

@@ -1,0 +1,7 @@
+problem: An earlier patch collection changed files that the current port never touched.
+without_it: A protection from an earlier version quietly goes missing.
+analogy: Comparing the new packing list with last year's to spot forgotten items.
+it_term: patch coverage gap analysis
+protects_against: Silently dropped changes between versions.
+how_it_works: It finds files the last archived patches changed but this port did not. Those are listed for review.
+limits: A listed file may be fine to leave alone, so a person must judge.

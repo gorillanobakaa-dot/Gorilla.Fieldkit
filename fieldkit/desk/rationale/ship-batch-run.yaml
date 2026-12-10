@@ -1,0 +1,7 @@
+problem: Handling a batch merge by hand needs someone watching for an hour.
+without_it: The merge queue stays stuck until a person returns.
+analogy: An automatic conveyor from loading to delivery with no one standing by.
+it_term: unattended batch merge orchestration
+protects_against: Stalled merges waiting for a person.
+how_it_works: One command collects, builds, opens one pull request and follows it. No owner action is needed.
+limits: A failure that needs judgment still has to be looked into.

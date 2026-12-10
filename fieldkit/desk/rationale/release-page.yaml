@@ -1,0 +1,8 @@
+problem: Release pages written by hand often show developers' jargon first, or leave out the file checksums.
+without_it: An ordinary user cannot tell what changed or which file to download.
+analogy: A product leaflet with the plain instructions first and the technical sheet after.
+it_term: release page composition
+protects_against: Confusing or incomplete release descriptions.
+how_it_works: It builds the whole page from the release notes, plain language first and developer detail second. It includes
+  a table of files with sizes and fingerprints.
+limits: It can only be as clear and correct as the notes it is given.

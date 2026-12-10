@@ -1,0 +1,129 @@
+# The static gates CI runs, run here in seconds before any push (`fieldkit ship preflight`, alias `fk preflight`).
+# Lessons-loop G11.23 (owner, 2026-12-10): PRs 985, 994, 995, 998 and 1009 went red 2-4 times each on checks that take
+# seconds locally. `fieldkit ship push` runs these first and refuses the push with the exact fix.
+# This is NOT the test suite: tests run once, in CI (rules/CORE.md TESTS ONCE). Every gate is a command or a function
+# that reads files; none runs pytest.
+#
+# A gate:
+#   id      short name, printed on refusal
+#   what    one plain line: what it checks
+#   cmd     argv run with the repository as working directory (exit 0 = pass)    } one of the two
+#   fn      module:function(root) -> None (pass) or a string (the finding)       }
+#   when    path globs (fnmatch, forward slashes); the gate runs only when a changed file matches; absent = always
+#   fix     the exact command or step that fixes it
+#   source  the runs or PRs that made this gate (a lesson keeps the case that made it)
+#   timeout seconds (default 60)
+# Add a gate when `fieldkit triage` sees a failure class the 2nd time (the lesson loop, fieldkit/method/lessons.py).
+gates:
+- id: hold
+  what: no HOLD is set (fk hold stops every push until fk resume)
+  fn: fieldkit.lifecycle.brevity:hold_gate
+  fix: "wait: Zero lifts it with `fk resume`; carry on with local work"
+  source: "G11.34 (owner, 2026-12-10): stop pushes without waking any session"
+  timeout: 10
+
+- id: main-red
+  what: main's CI is green (a red main stops the line; only the fix of main may push)
+  fn: fieldkit.method.ciwatch:main_red_gate
+  fix: "wait for the fix of main, or fix main yourself on a branch named fix/main-*; `fk ci main` shows why main is red"
+  source: "2026-12-10 onestart INBOX_CALLERS bug: main red, every open PR turned red with it"
+  timeout: 20
+
+- id: compile
+  what: every changed Python file compiles
+  fn: fieldkit.method.shippreflight:compile_gate
+  when: ["*.py", "**/*.py"]
+  fix: "fix the syntax error the finding names (file and message), commit, push"
+  source: "F 878 959 (docs/LESSONS.md class 6): SyntaxError reached CI"
+
+- id: cmdtree
+  what: fieldkit/core/cmdtree.json matches the live command parsers
+  cmd: [python, -m, fieldkit.core.cmdtree, stale]
+  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/core/cmdtree.json"]
+  fix: "python -m fieldkit.core.cmdtree write, then commit fieldkit/core/cmdtree.json"
+  source: "PRs 994, 998, 995 (2026-12-09/10): cmdtree.json stale"
+
+- id: find-plain
+  what: find_plain.txt names each record once and every new command has a plain sentence
+  fn: fieldkit.method.shippreflight:find_plain_gate
+  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/*", "fieldkit/**/tools.yaml"]
+  fix: "remove the duplicate line, or write `ID|English|Romanian` in fieldkit/desk/find_plain.txt for each new command"
+  source: "PRs 985, 994, 998 (2026-12-09/10): duplicate find_plain line, new command without a sentence"
+
+- id: registry
+  what: a new command has a short name, a man page with every section, and a line in docs/METHODS.md
+  fn: fieldkit.method.shippreflight:registry_gate
+  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/aliases*.yaml", "fieldkit/desk/man.yaml", "docs/METHODS.md"]
+  fix: "fk --generate; add the page to fieldkit/desk/man.yaml (python -m fieldkit.man --record); name a method in docs/METHODS.md"
+  source: "PRs 977 982 990 (2026-12-07..10): test_alias_coverage, test_man, test_methods, test_fk_front red"
+
+- id: platform-index
+  what: fieldkit/desk/platform_index.json matches the cards
+  fn: fieldkit.method.shippreflight:platform_index_gate
+  when: ["fieldkit/**/tools.yaml", "local/tools.yaml", "fieldkit/desk/platform_index.json"]
+  fix: "python -m fieldkit.core.platform_gate --write, then commit fieldkit/desk/platform_index.json"
+  source: "AGENTS.md: after changing a card's platforms or entry the index must be rewritten"
+
+- id: no-console
+  what: no program opens a console window (raw subprocess without the hidden-window flags)
+  cmd: [python, -m, fieldkit, hog, consoles, --scan-repo, .]
+  when: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
+  fix: "use fieldkit.proc.run (or fkproc.run) instead of subprocess.run/Popen; the finding names the file and line"
+  source: "PRs 1009, 994, 998, 995: raw subprocess flagged by the no-console scan"
+
+- id: loop-gate
+  what: no new loop starts a program per item
+  cmd: [python, -m, fieldkit.loop_gate]
+  when: ["*.py", "**/*.py", "fieldkit/loop_allow.yaml"]
+  fix: "batch the items into one call (fieldkit many), or add a reasoned entry to fieldkit/loop_allow.yaml"
+  source: "tests.yml coverage job 'No new loop starts a program per item' (4 red runs, 2026-12-07..10)"
+
+- id: churn
+  what: the session hook starts no new program
+  cmd: [python, -m, fieldkit, hog, churn, scan]
+  when: ["fieldkit/autopilot/*.py", "fieldkit/hookd/*.py", "fieldkit/tokens/*.py", "hooks/**"]
+  fix: "move the new program start out of the hook path; the finding names it"
+  source: "tests.yml coverage job 'The session hook starts no new program'"
+
+- id: rules-lint
+  what: the rules have no duplicate, contradiction or broken proof anchor
+  cmd: [python, -m, fieldkit, rules, lint]
+  when: ["rules/*", "fieldkit/rules*.py"]
+  fix: "fix the rule the finding names in rules/rules.yaml, then `fieldkit rules build`"
+  source: "Zero lesson 2026-12-10: rules.yaml unquoted colon, lint finding on GOAL edit"
+
+- id: parity-os
+  what: the OS parity inventory and its generated documentation are current
+  cmd: [python, -m, fieldkit, parity, os, --check]
+  when: ["fieldkit/**/tools.yaml", "fieldkit/desk/os_parity.yaml", "docs/*PARITY*"]
+  fix: "python -m fieldkit parity os --write (or the command the finding names), then commit"
+  source: "tests.yml shard 1 'OS parity inventory and generated documentation' (6 red runs)"
+
+- id: unmapped
+  what: every changed file is covered by some test (else CI runs the whole suite for it)
+  cmd: [python, -m, fieldkit, testcost, unmapped]
+  when: ["*.py", "**/*.py", "tests/**"]
+  fix: "add a test that imports or runs the file the finding names, then push"
+  source: "I-57 analytics: coverage job 'Every tracked file has covering tests' (13 red runs, 2026-11-26..12-10)"
+  timeout: 120
+
+- id: crossos
+  what: a command for one system has a row in fieldkit/core/crossos.yaml
+  cmd: [python, -m, fieldkit.method.registrygates, crossos]
+  when: ["fieldkit/**/tools.yaml", "fieldkit/core/crossos.yaml", "fieldkit/core/crossos.py"]
+  fix: "add the command the finding names to fieldkit/core/crossos.yaml (dispatch, offload or none, with why)"
+  source: "I-57 analytics: tests/test_crossos.py::test_every_single_system_command_has_a_row (4 red runs)"
+
+- id: emerge-inventory
+  what: fieldkit/emerge/inventory.yaml and the recipes name each other
+  cmd: [python, -m, fieldkit.method.registrygates, emerge-inventory]
+  when: ["fieldkit/emerge/inventory.yaml", "fieldkit/emerge/recipes/**"]
+  fix: "name the recipe under its project in fieldkit/emerge/inventory.yaml (or remove the stale name)"
+  source: "I-57 analytics: tests/test_emerge.py inventory/recipes (11 jobs in 6 red runs)"
+
+# privacy is not repeated here: the pre-push hook runs `fieldkit privacy push-check` on exactly what is pushed.
+
+# The main-red gate stops the line only for a red a branch would inherit. These jobs run only on a push to main and
+# test nothing (durations merges shard timings; 2026-12-10 its gh call hit the hourly limit and main went "red").
+main_red:
+  advisory_jobs: [durations]

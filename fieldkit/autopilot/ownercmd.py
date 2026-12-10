@@ -8,7 +8,12 @@ saying where. Every ```powershell / ```ps1 / ```pwsh block in an answer must:
   1. start with `cd` to a full path ($HOME, $env:..., or a drive path);
   2. call every program by its full path, except the commands every machine of the owner has on PATH (PATH_OK);
   3. use PowerShell syntax only: no `&&`/`||` chains, no `export X=`, no `$VAR` that is not `$env:` or a
-     PowerShell variable, no `~/`, no backslash line continuations, no heredocs.
+     PowerShell variable, no `~/`, no backslash line continuations, no heredocs;
+  4. (G10.5, 2026-12-10) name only real fieldkit commands, complete: each `fieldkit ...` is parsed against the command
+     tree (fieldkit/core/cmdtree.json) and what it needs (fieldkit/core/cmdargs.yaml) - fieldkit_problems();
+  5. (G11.33a, owner 2026-12-10) in a worker session, cite an open owner item of the inbox as inbox [N]: an owner step
+     shown only in chat dies unseen on some machine. Exempt: the Zero seat, and a turn whose own user message asked
+     for a command (sitrep/rules.yaml owner_steps.user_asks) - owner_step_problem().
 A Claude Code Stop hook (stop_hook) sends a failing answer back to the model to fix.
 
     python -m fieldkit.autopilot.ownercmd FILE      check a text file; exit 3 with the problems
@@ -82,7 +87,33 @@ def check_block(block):
         if v.upper() not in ("HOME", "PWD", "NULL", "TRUE", "FALSE", "ERROR", "LASTEXITCODE", "PSSCRIPTROOT"):
             problems.append(f"`${v}` looks like a bash variable: use $env:{v}")
             break
+    problems += fieldkit_problems(stmts)
     return problems
+
+
+def fieldkit_problems(stmts):
+    """G10.5 (owner, 2026-12-10): every `fieldkit ...` command in an owner block is parsed against the real command
+    tree (fieldkit/core/cmdtree.json) and what each command needs (fieldkit/core/cmdargs.yaml) before it is shown:
+    an unknown verb or flag, a missing argument or flag, an unknown value (a model no command knows) is a problem.
+    Incident: the owner was handed `fieldkit models allow` with no arguments; it only printed usage."""
+    try:
+        from ..core import cmdtree
+    except Exception:  # noqa: BLE001 - a broken import never blocks an answer
+        return []
+    out = []
+    for s in stmts:
+        try:
+            for inv in cmdtree.find(s):
+                cmd = ("fieldkit " + " ".join(inv["argv"])).strip()
+                f = cmdtree.check_argv(inv["argv"], flags=True)
+                if f:
+                    out.append(f"`{cmd}`: unknown {f['kind']} `{f['word']}` after `{f['at']}`"
+                               + (f"; did you mean: {' | '.join(f['suggest'])}" if f.get("suggest") else ""))
+                    continue
+                out += [p if p.startswith("`fieldkit ") else f"`{cmd}`: {p}" for p in cmdtree.args_check(inv["argv"])]
+        except Exception:  # noqa: BLE001
+            continue
+    return out
 
 
 def check(text):
@@ -91,6 +122,64 @@ def check(text):
     for i, m in enumerate(FENCE.finditer(text), 1):
         out += [(i, p) for p in check_block(m.group(2))]
     return out
+
+
+_INBOX_CITE = re.compile(r"\binbox\s*\[?#?(\d+)\]?", re.I)
+_SYSTEM = re.compile(r"<(system-reminder|task-notification|local-command-stdout|command-name)>.*?</\1>", re.S | re.I)
+
+
+def _last_user_text(transcript_path):
+    """The text of the user message that started this turn, system blocks removed ("" for an automated turn)."""
+    last = ""
+    with open(transcript_path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            msg = e.get("message") or {}
+            if e.get("type") != "user" and msg.get("role") != "user":
+                continue
+            content = msg.get("content")
+            if isinstance(content, str):
+                last = content
+            elif isinstance(content, list) and any(isinstance(c, dict) and c.get("type") == "text" for c in content):
+                last = "".join(c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text")
+    return _SYSTEM.sub("", last).strip()
+
+
+def _is_zero(session_id):
+    try:
+        from ..lifecycle import readrun
+        return readrun.is_zero(session_id)
+    except Exception:  # noqa: BLE001 - unknown seat: a worker (the stricter rule)
+        return False
+
+
+def owner_step_problem(text, session_id="", user_text="", items=None, zero=None, asks=None):
+    """G11.33a: "" or why a worker's answer may not show the owner this command block. A block needs an open owner
+    item of the inbox cited as inbox [N], unless this is the Zero seat or the user's own message asked for a command."""
+    if not FENCE.search(text or ""):
+        return ""
+    if zero if zero is not None else _is_zero(session_id):
+        return ""
+    if asks is None:
+        try:
+            from .. import sitrep
+            asks = (sitrep.rules().get("owner_steps") or {}).get("user_asks") or []
+        except Exception:  # noqa: BLE001
+            asks = []
+    low = (user_text or "").lower()
+    if any(re.search(r"(?<!\w)" + re.escape(a.lower()) + r"(?!\w)", low) for a in asks):
+        return ""
+    if items is None:
+        from .. import sitrep
+        items = sitrep.owner_items()
+    if {int(n) for n in _INBOX_CITE.findall(text)} & set(items):
+        return ""
+    return ("a command block for the owner cites no open inbox item. An owner step never waits in chat: file it with "
+            "`fieldkit inbox add TITLE WHY COMMAND --kind hardline`, tell Zero in the same turn, cite it as inbox [N] "
+            "and leave the block out unless the owner asked for a command (owner, 2026-12-10, G11.33a)")
 
 
 def _last_assistant_text(transcript_path):
@@ -119,14 +208,21 @@ def stop_hook(stdin=sys.stdin, stdout=sys.stdout):
         payload = json.load(stdin)
         if payload.get("stop_hook_active"):
             return 0                                      # already sent back once: never loop
-        problems = check(_last_assistant_text(payload["transcript_path"]))
+        text = _last_assistant_text(payload["transcript_path"])
+        problems = check(text)
     except Exception:  # noqa: BLE001 - a broken check never blocks an answer
         return 0
-    if problems:
+    try:
+        step = owner_step_problem(text, payload.get("session_id") or "", _last_user_text(payload["transcript_path"]))
+    except Exception:  # noqa: BLE001 - the inbox rule fails closed: an unreadable inbox is no items
+        step = owner_step_problem(text, payload.get("session_id") or "", "", items={})
+    if problems or step:
         why = "; ".join(f"PowerShell block {n}: {p}" for n, p in problems[:6])
-        stdout.write(json.dumps({"decision": "block", "reason":
-            "Owner commands must be pasteable as they are (owner rule, checked by fieldkit.autopilot.ownercmd): " + why +
-            ". Rewrite those blocks: cd to a full path first, full paths to programs, PowerShell syntax only."}))
+        reason = ("Owner commands must be pasteable as they are (owner rule, checked by fieldkit.autopilot.ownercmd): " +
+                  why + ". Rewrite those blocks: cd to a full path first, full paths to programs, PowerShell syntax "
+                  "only." if problems else "")
+        stdout.write(json.dumps({"decision": "block", "reason": (reason + " " if reason else "") +
+                                 (f"Owner step: {step}." if step else "")}))
     return 0
 
 

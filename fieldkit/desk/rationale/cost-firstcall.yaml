@@ -1,0 +1,8 @@
+problem: A session can spend a lot before doing any work, because tools and instructions are loaded first.
+without_it: Every new conversation starts heavy and the extra weight is paid for again and again.
+analogy: Weighing an empty backpack to find how much the gear alone already weighs.
+it_term: baseline context size measurement
+protects_against: Hidden startup overhead from unused tools and long rule files.
+how_it_works: It makes one real test call and counts the tokens it carried. It can switch parts off one at a time to show
+  what each costs.
+limits: The test call itself costs a little, and it measures Claude Code only.

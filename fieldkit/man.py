@@ -69,6 +69,14 @@ def card_title(verb):
     return next((c.get("title", "") for c in cards if c.get("id") == verb), "")
 
 
+def why_section(run):
+    """WHY: the plain-language rationale of the command's card (fieldkit/desk/rationale/), when it has one."""
+    from .desk import rationalecheck as rc
+    card = rc.card(run, rc.published())
+    r = rc.rationale(card) if card else None
+    return ["", "WHY"] + ["  " + x for x in rc.lines(r)] if r else []
+
+
 def page(name, data=None, aliases=None):
     """-> the page's text, or None when `name` is neither a short name nor a fieldkit command."""
     data = load() if data is None else data
@@ -86,6 +94,7 @@ def page(name, data=None, aliases=None):
         recorded = ROOT / "fieldkit" / "desk" / "size_help" / f"{words[1]}.txt"
         if recorded.is_file():
             out += ["", "OPTIONS"] + ["  " + x for x in recorded.read_text(encoding="utf-8").rstrip().splitlines()]
+    out += why_section(" ".join(words))
     out += ["", "FOLDER", "  Run it in " + own.get("folder", FOLDER) + ".", "", "EXAMPLES"]
     for ex in own.get("examples") or []:
         out.append("  $ " + " ".join(["fk", *ex["args"]]))

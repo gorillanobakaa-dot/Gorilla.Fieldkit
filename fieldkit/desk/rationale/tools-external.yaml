@@ -1,0 +1,8 @@
+problem: A catalog of tools from someone else could contain unsafe or malformed entries.
+without_it: An outside tool is run just because its description looked friendly.
+analogy: Inspecting a parcel by X-ray without opening or switching on what is inside.
+it_term: untrusted catalog static validation
+protects_against: Executing or trusting unreviewed third-party tools.
+how_it_works: It reads the catalog entries as plain data and checks their shape, limits and paths. It never runs them
+  or marks them trusted.
+limits: Passing the check does not make a tool safe to run.

@@ -1,0 +1,7 @@
+problem: Copied wording can slip into a draft from notes without the student noticing.
+without_it: An accidental copy leads to a misconduct charge.
+analogy: Checking your own notes for sentences that are really someone else's.
+it_term: text overlap detection against local sources
+protects_against: Copying someone else by accident and being penalized.
+how_it_works: It finds runs of words that match the study sources, quoted or not. This happens before you upload.
+limits: It compares only with your own materials, not the whole internet.

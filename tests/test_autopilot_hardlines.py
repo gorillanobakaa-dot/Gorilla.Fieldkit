@@ -475,7 +475,9 @@ def test_every_ship_subcommand_is_classed_for_hard_line_1(nostop):
     from fieldkit.method.ship import ACTIONS
     publishing = {"push", "merge", "release", "prune", "gh-release"}
     reading = {"status", "plan", "sync", "commit", "audit", "tags", "release-ready", "ready", "train", "overlap", "freeze",
-               "unfreeze", "ci-wait", "update", "proof", "ci-record", "ci-local"}
+               "unfreeze", "ci-wait", "update", "proof", "ci-record", "ci-local",
+               "preflight", "watch",            # read-only: the gates before a push, the shared CI board
+               "batch"}                         # its one push goes through `ship push` and the mandate door, as train does
     assert set(ACTIONS) == publishing | reading, set(ACTIONS) ^ (publishing | reading)
     for a in sorted(ACTIONS):
         want = "deny" if a in publishing else "allow"

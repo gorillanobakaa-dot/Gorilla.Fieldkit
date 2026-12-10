@@ -1,0 +1,8 @@
+problem: A job dies halfway because one needed program was never installed.
+without_it: Two hours of work are thrown away over a missing tool that could have been fetched first.
+analogy: A chef laying out every ingredient before turning on the stove.
+it_term: upfront dependency resolution
+protects_against: Mid-job failures from missing tools, permissions or disk space.
+how_it_works: Before a task or build starts, it checks a written table of requirements and finds what is missing. It handles
+  that before the real work begins.
+limits: It knows only the requirements listed in the table.

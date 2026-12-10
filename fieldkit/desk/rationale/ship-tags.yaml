@@ -1,0 +1,7 @@
+problem: Over time a repository collects many tags whose meaning is unclear.
+without_it: A leftover tag is mistaken for a published release.
+analogy: Sorting old labels into current stock, withdrawn and archive.
+it_term: git tag classification
+protects_against: Confusing version markers with releases.
+how_it_works: It reads every tag from the server and classifies it. It changes nothing.
+limits: Classification follows naming patterns and the release list.

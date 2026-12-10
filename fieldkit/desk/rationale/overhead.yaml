@@ -1,0 +1,7 @@
+problem: It is unclear how much of a build or release was real work and how much was waiting or redoing.
+without_it: Effort goes into speeding the compiler while most time was spent waiting for a person.
+analogy: A time and motion study of the whole job, not just the machine.
+it_term: process overhead measurement
+protects_against: Optimizing the wrong part of the workflow.
+how_it_works: It reports time spent on bare work, rework, testing, models and waiting. It uses recorded timings.
+limits: Time that was never recorded cannot be counted.

@@ -1,0 +1,8 @@
+problem: After cleaning, you need to know the result really matches what was published.
+without_it: The cleanup is declared done while unsent work remains.
+analogy: A final headcount after the evacuation.
+it_term: post-reconciliation verification
+protects_against: False belief that everything is in sync.
+how_it_works: It checks local copies match the main line and the latest release. Any remaining unsaved or unsent work
+  fails the check.
+limits: It covers the repositories it was given.

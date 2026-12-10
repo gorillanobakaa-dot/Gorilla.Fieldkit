@@ -1,0 +1,7 @@
+problem: It is unclear which cooling and speed setting the laptop is using.
+without_it: A build crawls because the machine was left on the quiet setting.
+analogy: A gear lever with a clear label showing which gear you are in.
+it_term: power and cooling profile switching
+protects_against: Wrong performance settings for the task.
+how_it_works: It shows the current profile when given no value. It can switch to quiet, balanced, performance or off.
+limits: It depends on what the laptop and its system allow.

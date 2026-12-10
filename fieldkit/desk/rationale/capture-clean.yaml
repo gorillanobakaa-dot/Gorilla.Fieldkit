@@ -1,0 +1,8 @@
+problem: Captured scratch material piles up and some of it should not be kept.
+without_it: Old session files fill the disk and may hold sensitive text.
+analogy: Sorting the workshop bin before it is emptied.
+it_term: retention cleanup of agent scratch data
+protects_against: Disk growth and lingering sensitive leftovers.
+how_it_works: It lists temporary folders and session stores and previews what retention would remove. Cleaning happens
+  only on request.
+limits: Anything removed from the trash later is gone for good.

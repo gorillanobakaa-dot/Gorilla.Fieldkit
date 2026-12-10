@@ -1,0 +1,7 @@
+problem: PowerPoint's error messages about a broken file are long, cryptic and may quote private slide text.
+without_it: A confidential sentence is pasted into a bug report just to explain the error.
+analogy: A mechanic reading the fault code without opening your luggage.
+it_term: schema diagnostic classification with content suppression
+protects_against: Leaking slide text and misreading file errors.
+how_it_works: It sorts diagnostic messages into known fatal categories. It never repeats the source text.
+limits: It classifies known errors only and does not repair the file.

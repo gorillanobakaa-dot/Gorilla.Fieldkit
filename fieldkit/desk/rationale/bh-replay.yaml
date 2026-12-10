@@ -1,0 +1,7 @@
+problem: The published patches may not be what was actually compiled.
+without_it: Users who build from the published patches get a different program than the one distributed.
+analogy: Following the published recipe and confirming you bake the very same cake.
+it_term: patch set replay verification
+protects_against: Hidden differences between published source and shipped build.
+how_it_works: It applies the public patches to untouched original source. The result must match the compiled source exactly.
+limits: It proves the source matches, not that the binary was built from it.

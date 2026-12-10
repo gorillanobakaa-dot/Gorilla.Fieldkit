@@ -1,0 +1,8 @@
+problem: Heavy jobs started on a full or hot computer can freeze or damage a night's work.
+without_it: Two builds and an idle AI model exhaust the memory and the machine locks up.
+analogy: A pilot's checklist before takeoff, watched over by an engineer during the flight.
+it_term: resource guard with admission control and monitoring
+protects_against: Memory exhaustion and overheating during heavy work.
+how_it_works: It frees idle models and leftover processes and refuses to start below a free memory floor. While the job
+  runs it watches memory and temperature.
+limits: It can only free what the harness controls, and temperature readings depend on available sensors.

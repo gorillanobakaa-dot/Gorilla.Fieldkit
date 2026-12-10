@@ -1,0 +1,8 @@
+problem: A document typed by hand often lacks required details and carries the author's name inside.
+without_it: Anonymous marking is broken by a name hidden in the file.
+analogy: 'Tidying a form: add the candidate number, remove your name, number the pages.'
+it_term: submission formatting and metadata cleanup
+protects_against: Missing identifiers and identity leaks in submissions.
+how_it_works: It adds the student number header and page numbers and sets page size and language. The author name is removed
+  from the file.
+limits: It does not rewrite or check the content itself.

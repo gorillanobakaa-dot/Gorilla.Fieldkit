@@ -1,0 +1,7 @@
+problem: When wireless is slow, it is unclear which link in the chain is the weakest.
+without_it: Hours go into signal placement while the real limit is the internet plan.
+analogy: A plumber checking each joint to find where the pressure drops.
+it_term: bottleneck localization by network layer
+protects_against: Fixing a layer that was never the problem.
+how_it_works: It checks the connection and the card's true limits. It says which layer is holding the speed back.
+limits: It reasons from one moment's measurements, so an intermittent fault can be missed.

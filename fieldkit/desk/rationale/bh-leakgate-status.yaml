@@ -1,0 +1,7 @@
+problem: A running leak gate is silent for a long time and looks stuck.
+without_it: It is killed halfway and the evidence is lost.
+analogy: A progress light on a washing machine.
+it_term: long-running gate progress report
+protects_against: Interrupting a test that was working.
+how_it_works: It shows how many runs started and were recorded, the verdict and processor use. It changes nothing.
+limits: It reports progress, not an estimate of time left.

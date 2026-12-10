@@ -1,0 +1,7 @@
+problem: Finding the web page for a given source file means clicking through many folders.
+without_it: A colleague is sent a vague description instead of a link.
+analogy: Turning a shelf mark straight into the page to open.
+it_term: source file address builder
+protects_against: Wasted time locating a file online.
+how_it_works: It builds the Searchfox web address from a file path. It works offline.
+limits: It does not check that the file exists there.

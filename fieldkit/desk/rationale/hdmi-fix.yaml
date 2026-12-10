@@ -1,0 +1,8 @@
+problem: The laptop sees the television but the screen stays black.
+without_it: The computer is restarted again and again, losing open work.
+analogy: A projectionist who rethreads the film and, if jammed, restarts only the projector.
+it_term: display topology activation and graphics driver restart
+protects_against: A stuck connection that otherwise needs a reboot.
+how_it_works: It activates the television in the configured screen layout. If the driver is stuck, it restarts the graphics
+  driver.
+limits: Restarting the driver blanks the screens briefly and needs administrator rights.

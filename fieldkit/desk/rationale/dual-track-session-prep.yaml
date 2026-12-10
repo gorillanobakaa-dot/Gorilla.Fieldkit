@@ -1,0 +1,7 @@
+problem: After a work session, nobody has a readable account of what was done.
+without_it: The reasons behind changes are forgotten by the next week.
+analogy: Gathering the day's work orders before writing the shift report.
+it_term: session documentation preparation
+protects_against: The risk of undocumented work sessions.
+how_it_works: It collects recent changes and commits from a folder into document outlines. The writing follows.
+limits: It sees only what was recorded in version control.

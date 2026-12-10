@@ -1,0 +1,8 @@
+problem: A build that passed every test beforehand may behave differently once installed.
+without_it: A leak or ad blocker failure appears only on the real installation.
+analogy: A home inspection after moving in, room by room.
+it_term: post-installation acceptance checks
+protects_against: Problems visible only after installation.
+how_it_works: It checks the installed program for settings, removed features, startup, outgoing connections, blocking
+  and leaks. Each gets its own proof line.
+limits: It tests this installation at this moment.

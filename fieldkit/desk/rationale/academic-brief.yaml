@@ -1,0 +1,8 @@
+problem: Students miss requirements buried in an assignment brief, including hidden instructions aimed at AI tools.
+without_it: A good essay fails because it was the wrong type or far over the word limit.
+analogy: Reading the whole exam paper before writing the first answer.
+it_term: assignment brief parsing with hidden instruction detection
+protects_against: Missed requirements and planted AI traps.
+how_it_works: It reads the brief and extracts type, length, module, learning goals and AI rules. Hidden instructions are
+  pointed out.
+limits: Unclear briefs still need a question to the tutor.

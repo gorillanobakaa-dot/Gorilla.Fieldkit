@@ -53,6 +53,12 @@ aliases:
   agent-undo: {does: run undo in agent, run: agent undo}
   agents-ask: {does: run ask in agents, run: agents ask}
   agents-doctor: {does: run doctor in agents, run: agents doctor}
+  analytics: {does: Gorilla.Analytics, run: analytics}
+  analytics-classify: {does: 'run classify in analytics: the local stage only', run: analytics classify}
+  analytics-collect: {does: 'run collect in analytics: the network stage only', run: analytics collect}
+  analytics-handoff: {does: 'run handoff in analytics: a brief per NEW cluster', run: analytics handoff}
+  analytics-machine: {does: 'run machine in analytics: cores, RAM and AVX2 the engine sizes its pools by', run: analytics machine}
+  analytics-status: {does: show the current state of analytics, run: analytics status}
   antigravity: {does: Antigravity Harness, run: antigravity}
   app: {does: 'find and start any program by name on Windows, Linux and macOS', run: app}
   app-find: {does: find app entries by words, run: app find}
@@ -91,6 +97,7 @@ aliases:
   board-add: {does: add one board entry, run: board add}
   board-check: {does: check board and report problems, run: board check}
   board-cost: {does: run cost in board, run: board cost}
+  brevity: {does: 0-token brevity codes, run: brevity}
   build-harness: {does: Firefox & kernel build harness, run: build-harness}
   build-harness-about-pages: {does: run about pages in build harness, run: build-harness about-pages}
   build-harness-about-registry: {does: run about registry in build harness, run: build-harness about-registry}
@@ -232,6 +239,7 @@ aliases:
   cards-draft: {does: write a draft cards entry for review, run: cards draft}
   cards-export: {does: export cards to a file, run: cards export}
   cards-list: {does: list the cards entries, run: cards list}
+  cards-rationale: {does: run rationale in cards, run: cards rationale}
   cards-show: {does: show one cards entry or the current state, run: cards show}
   cards-smoke: {does: run smoke in cards, run: cards smoke}
   ci-cmd: {does: CI speed, run: ci}
@@ -264,6 +272,11 @@ aliases:
   cv-render: {does: 'run render in cv: profile.yaml -> CV_<variant>_<lang>_<date>.docx/.pdf', run: cv render}
   diag: {does: short human alias for `fieldkit diagnose`, run: diag}
   diagnose: {does: Fully offline Wi-Fi & network diagnostic, run: diagnose}
+  dispatch-dequeue: {does: take a PR out of the queue, run: dispatch dequeue}
+  dispatch-enqueue: {does: run enqueue in dispatch, run: dispatch enqueue}
+  dispatch-plan: {does: 'show what dispatch would do, without doing it', run: dispatch plan}
+  dispatch-status: {does: show the current state of dispatch, run: dispatch status}
+  dispatch-tick: {does: 'run tick in dispatch: the one merge dispatcher', run: dispatch tick}
   docs: {does: dual-track documentation, run: docs}
   docs-assign: {does: run assign in docs, run: docs assign}
   docs-check: {does: check docs and report problems, run: docs check}
@@ -489,6 +502,9 @@ aliases:
   leftovers-doctor: {does: 'run doctor in leftovers: the programs this tool needs', run: leftovers doctor}
   leftovers-restore: {does: 'run restore in leftovers: put a cleaned run back', run: leftovers restore}
   leftovers-scan: {does: scan for leftovers findings, run: leftovers scan}
+  lessons-check: {does: check lessons and report problems, run: lessons check}
+  lessons-cmd: {does: the lesson loop, run: lessons}
+  lessons-record: {does: count the CI signatures a red log shows, run: lessons record}
   lex: {does: 'UK legislation searched offline, with the legislation.gov.uk address to cite', run: lex}
   lifecycle: {does: see fk man lifecycle, run: lifecycle}
   liveness: {does: process liveness, run: liveness}
@@ -862,6 +878,7 @@ aliases:
   sessions-sweep: {does: run sweep in sessions, run: sessions sweep}
   ship: {does: the git side of shipping, run: ship}
   ship-audit: {does: audit ship for problems, run: ship audit}
+  ship-batch: {does: 'run batch in ship: the PRs a batch may take', run: ship batch}
   ship-ci-local: {does: 'run ci local in ship: GitHub''s runner down', run: ship ci-local}
   ship-ci-record: {does: 'run ci record in ship: remember that GitHub''s CI is green for SHA', run: ship ci-record}
   ship-commit: {does: 'run commit in ship: commit what is staged', run: ship commit}

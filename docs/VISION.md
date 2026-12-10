@@ -3,6 +3,64 @@
 Where Fieldkit is going, in one page. The measured gap and the work items that close it are in
 [HARNESS-PLAN.md](HARNESS-PLAN.md).
 
+## The five tests every decision passes (owner, 2026-12-10)
+
+Every action, past, present and future (a feature, a fix, a rule, a brief, a design choice), is checked against these
+five before it is made. A change that fails one is not done.
+
+1. **Long-horizon, no approvals.** Fieldkit runs for days on any number of machines, anywhere in the world, while the
+   owner sleeps. Nothing waits for a person. A worker asks its coordinator, a coordinator asks Zero, Zero decides
+   inside the signed standing mandate. The few acts only the owner may do go to the inbox for one daily review, and
+   the work continues around them. An owner interruption is a defect to fix, not a step.
+2. **Easy for a person with ADHD and no IT background.** One short screen, the result first, plain words, no wall of
+   text. Someone who cannot keep focus still knows what happened and what to do next.
+3. **Usable from the terminal by that person.** Every command has a short alias a person can remember and type
+   (`fk review`). Long commands with absolute paths are for models only. A person can find, filter and run any
+   tool without reading source (`fk what WORDS`, `fk man NAME`).
+4. **As easy for small and large models as for people.** Deterministic commands, `--json`, a `NEXT:` line, exit
+   codes; a small local model can drive it as well as a large one.
+5. **Every agent and provider.** Claude Code, Gorilla OpenCode with local models, Codex, Antigravity, Kiro, IBM Bob,
+   Aggie and the rest, through data adapters. Never one vendor only.
+
+## Why the five tests matter: a real example (owner, 2026-12-10)
+
+A worker session (on Opus, a large model) finished its job and closed by asking the owner, in chat, to run this in
+PowerShell:
+
+```
+cd <Fieldkit>; python -m fieldkit sync --apply; python -m fieldkit models policy sign --days 180
+```
+
+It did not tell Zero and it did not open an inbox item. The owner's words, without the swearing:
+
+> We already agreed to coordinate through Zero and wrote it into the harness. A large model has the reasoning to
+> remember that it must coordinate with Zero, and that Fieldkit must keep running on its own over a long horizon.
+>
+> Asking the user to run a command by hand without telling Zero is wrong. On a real network that request goes
+> unnoticed on some forgotten computer in a small warehouse 20,000 miles away, on another continent.
+>
+> Today's setup is tiny: three computers, two of them off. A family with two parents and a few children already has
+> 10 to 20 devices. A small company has about 100, spread over offices across town or the corners of a warehouse. An
+> enterprise has thousands, across towns, countries, continents and time zones.
+>
+> When a session needs the user to run a command, the whole system blocks on that one person. And the user does not
+> even notice, because they believe Fieldkit is already set up and running unattended over a long horizon, which is
+> exactly how we advertise it. That is before the ADHD problem, and before "easy to use".
+
+What every session takes from this:
+
+- **Think at fleet scale, not at this desk.** Before any step that involves a person, picture 10, 100 or 10,000
+  machines with nobody watching any of them. If the step still works there, it is allowed.
+- **A person is never a step in the pipeline.** An act only the owner may do (signing, a hard line) goes to
+  `fieldkit inbox add TITLE WHY COMMAND --kind hardline` plus a note to Zero, in the same turn, and the work
+  continues around it. Only Zero brings it to the owner, at the daily review or a milestone.
+- **Never a command in chat for the owner to run.** The owner may be asleep, away, or one of thousands of users
+  who think the harness runs itself. A chat request is a request that dies unseen.
+- **Model size is no excuse.** A large model is expected to remember the chain of command and the long-horizon
+  goal, not only the task in front of it.
+- **Easy means no homework.** Someone with ADHD, or with no IT background, should never have to find, copy and run
+  a command to keep the system alive.
+
 ## The Portage standard
 
 One command builds a whole product, unattended, the way Gentoo's Portage compiles the whole OS. Deterministic
@@ -37,6 +95,25 @@ task and the result, not the whole history.
 Every fix a reviewer makes becomes a deterministic program and a test, for the same or a close enough situation, so
 that a low-reasoning model handles it next time and the same task is never a bottleneck again. The same failure is
 never diagnosed twice. The point of all of it: build, compile, analyze and finish projects faster.
+
+## The learning loop (owner, 2026-12-10)
+
+For three days about 20 sessions repeated the same CI mistakes. Capturing them was not enough: a lesson counts only
+when it becomes a check that runs before the mistake can happen again. Sources, in plain words:
+[research/LEARNING-LOOP-SOURCES.md](research/LEARNING-LOOP-SOURCES.md). The evidence: [LESSONS.md](LESSONS.md).
+
+- **A red CI run is a verifiable reward.** A program says pass or fail; no opinion is needed (RLVR).
+- **Second time, a gate.** When `fieldkit triage` sees a signature for the second time, its fix lands in the same PR
+  as a preflight gate or a test. Advice that stays advice is not a lesson (PALADIN, CorrectAD).
+- **Check before the push, in seconds.** `fieldkit ship preflight` (`fk preflight`) runs every static gate CI runs,
+  before any push, and prints the exact fix. The tests still run once, in CI.
+- **Never forgotten.** Lessons live in YAML files every agent loads (signatures, gates), never in one session's
+  memory. Gates are added, never weakened, and each keeps the case that made it (TFGN, Forget Forgetting).
+- **Measure the loop itself.** The repeat-failure rate (failures whose class already had a signature) has a target
+  of 0 and is shown in `fieldkit review`. A class that returns after its gate exists is a broken gate (Meta-TTL,
+  MAGE).
+- **Change the harness only by measurement.** A change to the harness is kept only when CI on the held-out suite
+  scores it green, and the loop runs unattended for days (recursive self-improvement, Dream-RSI).
 
 ## Long Horizon: a goal, not a queue
 

@@ -1,0 +1,8 @@
+problem: Publishing sends files to the whole internet, and that cannot be taken back.
+without_it: A private file or a name goes public and is copied before anyone notices.
+analogy: A sealed envelope that is checked and signed by its owner before it leaves the building.
+it_term: release gate with privacy scan and explicit consent
+protects_against: Accidental leaks and unattended publishing.
+how_it_works: It runs the privacy checks first and then asks the owner to type yes. It refuses to run inside unattended
+  mode.
+limits: The privacy checks find known kinds of private data only, so the owner should still look.

@@ -1,0 +1,8 @@
+problem: Desktop icons often look blurry after installing or scaling.
+without_it: A polished program looks amateurish because its icon is smeared.
+analogy: Cleaning the glasses and replacing a badly printed label.
+it_term: icon rendering and cache management
+protects_against: Soft or outdated desktop icons.
+how_it_works: It manages icon caches, checks icon file sizes and recreates sharp versions. It covers Windows and common
+  Linux desktops.
+limits: It cannot sharpen an original picture that is too small.

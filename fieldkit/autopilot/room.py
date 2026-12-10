@@ -565,6 +565,26 @@ def _ear(call, event):
         return ""
 
 
+def _unread(call, event):
+    """Owner order 2026-12-10 (no note sent and forgotten): this station's notes that nobody acked or answered
+    (fieldkit/peers/unread_ledger.py). Every session start shows them in full; later prompts and tool calls only when
+    the set changed (only_new). Not in a headless run. Never fails the hook."""
+    if os.environ.get("FIELDKIT_AUTOPILOT") == "1" or not call.get("session_id"):
+        return ""
+    if event not in ("UserPromptSubmit", "PreToolUse", "SessionStart"):
+        return ""
+    try:
+        from ..peers import unread_ledger
+        from ..lifecycle import roundup
+        allow = roundup.allow_line()                  # owner item 417: on EVERY hook line while the exception lives
+        text = "\n".join(unread_ledger.hook_lines(call))
+        if text and event != "SessionStart" and not only_new(call["session_id"] + ".unread", text):
+            text = ""
+        return "\n".join(x for x in (text, allow) if x)
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 SAID_MAX = 200
 
 
@@ -697,7 +717,8 @@ def _context(call, event):
     ctx = _ideas(call, event, ctx)
     ctx = _refusals(call, event, ctx)
     ctx = _workflows(call, event, ctx)
-    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event)) if x)
+    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event),
+                                _unread(call, event)) if x)
     try:                                            # P37: the riders on a byte budget, and what was injected counted
         from .. import rules_song
         out = rules_song.apply_cap(out, event)
@@ -818,7 +839,8 @@ ANCHOR_EVENTS = {"PreCompact": "*", "SessionStart": "startup|resume|compact"}
 #: the tools the one tool-call hook must see: the router's checks and the room's lines (SendMessage: ask / approve;
 #: archive_session: Zero retires only into a new Zero, fieldkit/zero/retire.py; start_session: no own_initiative card)
 TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|SendMessage|mcp__ccd_session_mgmt__archive_session"
-              "|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__send_message|Agent|Task")
+              "|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__send_message"
+              "|mcp__ccd_session_mgmt__stop_session|Agent|Task")    # stop_session: the unread gate (2026-12-10)
 
 
 def _console_hooks(groups):

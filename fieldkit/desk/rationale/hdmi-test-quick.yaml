@@ -1,0 +1,8 @@
+problem: You cannot tell if the display setup works end to end without trying it.
+without_it: A problem is found during a film night in front of guests.
+analogy: A short sound check followed by putting the equipment back as configured.
+it_term: live display smoke test with restore
+protects_against: Display faults that nobody has noticed yet.
+how_it_works: It runs eight live checks and then restores the television to the configured layout. A stuck driver gets
+  the same repair as the fix command.
+limits: It needs administrator rights and may blank screens briefly.

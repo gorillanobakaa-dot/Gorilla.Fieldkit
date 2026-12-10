@@ -111,6 +111,27 @@ def prs(run=fkproc.run):
              "ci": ci_state(p.get("statusCheckRollup"))} for p in json.loads(r.stdout or "[]")]
 
 
+def merged(run=fkproc.run, now=None, hours=24):
+    """-> the pull requests merged in the last `hours` (one gh call, only when a sitrep is asked for)."""
+    now = now or time.time()
+    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - hours * 3600))
+    r = run(["gh", "pr", "list", "--state", "merged", "--limit", "100", "--search", f"merged:>={since}", "--json",
+             "number,title,mergedAt"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=40)
+    if r.returncode != 0:
+        return {"error": "gh: " + ((r.stderr or r.stdout or "no answer").strip().splitlines() or ["?"])[0][:140]}
+    return [{"number": p["number"], "title": short(p.get("title"))} for p in json.loads(r.stdout or "[]")
+            if (p.get("mergedAt") or since) >= since]
+
+
+def sessions(now=None, hours=24, rows=None):
+    """-> the visible desktop sessions active in the last `hours` (read from the app's records, nobody woken)."""
+    from ..lifecycle import desktop
+    now = now or time.time()
+    return [{"id": s["id"], "title": short(s["title"] or "untitled"), "age_min": int((now - s["last"]) // 60)}
+            for s in sorted(desktop.sessions() if rows is None else rows, key=lambda s: -s["last"])
+            if not s["archived"] and now - s["last"] < hours * 3600]
+
+
 def builds(root=None):
     """-> one row per emerge recipe that has a last report: {recipe, ok, at}."""
     from ..core import settings
@@ -176,7 +197,9 @@ def collect(now=None, hours=24, **kw):
     now = now or time.time()
     return {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), "hours": hours,
             "tasks": _try(tasks, now, hours, **{k: kw[k] for k in ("alive", "ledger", "plan_file") if k in kw}),
-            "prs": _try(prs, *([kw["run"]] if "run" in kw else [])), "builds": _try(builds, kw.get("builds_root")),
+            "prs": _try(prs, *([kw["run"]] if "run" in kw else [])),
+            "merged": _try(merged, kw.get("run", fkproc.run), now, hours),
+            "sessions": _try(sessions, now, hours, kw.get("session_rows")), "builds": _try(builds, kw.get("builds_root")),
             "inbox": _try(inbox), "ideas": _try(ideas), "defects": _try(defects),
             "watchers": _try(watchers), "net": _try(net, now), "tidy": _try(tidy, kw.get("tidy_repo"))}
 
@@ -207,17 +230,28 @@ def build_text(f, lang="en", order="ask-first"):
     prs_ = f["prs"] if isinstance(f["prs"], list) else []
     inbox_ = f["inbox"] if isinstance(f["inbox"], list) else []
     bad = len(t["blocked"]) + len(t["died"]) + len(t["failed"])
+    merged_ = f.get("merged") if isinstance(f.get("merged"), list) else []
+    sess = f.get("sessions") if isinstance(f.get("sessions"), list) else []
     sec = {}
     sec["One line"] = [s("one_line", run=len(t["running"]), bad=bad, prs=len(prs_) if isinstance(f["prs"], list) else "?", inbox=len(inbox_))]
     sec["What I need from you"] = ([s("ask", title=i["title"]) for i in inbox_[:3]] or [s("ask_none")])
     sec["Where we started"] = [s("window", n=len(t["done"]) + bad + len(t["running"]), h=f["hours"])]
+    if merged_ or sess:
+        sec["Where we started"].append(s("window_more", prs=len(merged_), sessions=len(sess), h=f["hours"]))
     happened = [s("t_" + k, title=x["title"], id=x["id"][-6:]) for k in ("done", "failed", "died", "blocked")
                 for x in t[k]][:7]
     sec["What happened"] = happened or [s("nothing")]
     sec["What was achieved"] = [s("pr_of", title=x["title"], pr=x["pr"].rsplit("/", 1)[-1]) for x in t["done"]
-                                if x.get("pr")][:5] or [s("nothing")]
+                                if x.get("pr")][:5]
+    sec["What was achieved"] += [s("pr_merged", n=p["number"], title=p["title"][:40]) for p in merged_[:5]]
+    if len(merged_) > 5:
+        sec["What was achieved"].append(s("merged_more", n=len(merged_) - 5))
+    sec["What was achieved"] = sec["What was achieved"] or [s("nothing")]
     now_ = [s("t_running", title=x["title"], id=x["id"][-6:]) for x in t["running"]][:4]
     now_ += [s("pr_" + p["ci"], n=p["number"], title=p["title"][:40]) for p in prs_[:5]]
+    now_ += [s("session", title=x["title"][:40], age=x["age_min"]) for x in sess[:4]]
+    if isinstance(f.get("merged"), dict):
+        now_.append(s("prs_unknown", why=f["merged"]["error"][:80]))
     if isinstance(f["prs"], dict):
         now_.append(s("prs_unknown", why=f["prs"]["error"][:80]))
     now_ += [s("build_" + ("ok" if b["ok"] else "bad"), name=b["recipe"], at=b["at"]) for b in

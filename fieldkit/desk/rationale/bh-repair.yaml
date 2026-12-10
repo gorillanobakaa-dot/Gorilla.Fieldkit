@@ -1,0 +1,8 @@
+problem: Some failures during porting follow familiar patterns that waste a model's time.
+without_it: Hours are spent diagnosing a fault the harness has seen before.
+analogy: A repair kit with the exact part for two common breakdowns.
+it_term: known-failure automated repair
+protects_against: Repeated manual diagnosis of familiar faults.
+how_it_works: It fixes known problems such as leftover references and moved parts of code. Each fix is proven with a syntax
+  check.
+limits: It handles known patterns only, and a syntax check does not prove behavior.

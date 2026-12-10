@@ -1,0 +1,8 @@
+problem: A permission copied from another computer could have been altered on the way.
+without_it: A forged order widens what agents are allowed to publish.
+analogy: Accepting a dispatch only when its wax seal matches the one on file.
+it_term: signed authorization import with verification
+protects_against: Tampered or forged permissions being installed.
+how_it_works: It installs a permission received from the other computer only when its seal checks out. Otherwise it is
+  refused.
+limits: It relies on the sealing key having been kept private.

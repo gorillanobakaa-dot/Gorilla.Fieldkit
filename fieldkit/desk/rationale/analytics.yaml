@@ -1,0 +1,18 @@
+problem: The same mistakes turned the checks on GitHub red for days, across many projects, and nobody counted them.
+  Over a thousand failed runs sat on GitHub, each one a lesson that was never written down.
+without_it: Every session meets an old failure as if it were new, asks a model to diagnose it again, and pays for it.
+  The fix lives in one conversation and is forgotten by the next.
+analogy: A flight-safety office reads every incident report, sorts them by cause, and turns each new cause into a line
+  on the pre-flight checklist. The pilots do not have to remember; the checklist does.
+it_term: CI failure mining with deterministic clustering and a verifiable-reward loop (signatures and gates)
+protects_against: Repeated red builds, model money spent on failures already understood, and the GitHub rate limit
+  being exhausted by many tools polling at once.
+how_it_works: It reads every failed run of every repository at a careful pace, keeping a copy so an unchanged answer
+  costs nothing, and remembers how far it got in each project. A fast local program sorts the failures into groups by
+  their error line. Groups with a known cause are counted; only a new group is written up for a model, and its fix
+  must become a check that fails on that error before it counts.
+limits: It reads only what GitHub still keeps (logs expire after about three months). A group is only as good as the
+  error line the log shows. It never deletes anything on GitHub; only the owner may, after a local archive.
+owner_words:
+- scrape failed PRs and runs of all my repos, classify them, hand only the new ones to a cheap model
+- Acum

@@ -1,0 +1,7 @@
+problem: It is not obvious whether a PDF can be filled in or is only a picture of a form.
+without_it: Time is spent trying to type into a form that has no fields.
+analogy: Checking whether a paper form has blank lines or is just a photocopy.
+it_term: PDF form field detection
+protects_against: Wasted effort and exposure of private form contents.
+how_it_works: It counts the fill-in fields without showing their names or values. Locked files are refused.
+limits: It only counts and does not fill anything in.

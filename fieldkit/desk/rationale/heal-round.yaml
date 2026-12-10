@@ -1,0 +1,8 @@
+problem: Automatic repair loops can flip between two wrong fixes forever.
+without_it: A night is spent undoing and redoing the same change.
+analogy: A doctor who must write down the suspected cause before each treatment.
+it_term: bounded self-healing loop with hypothesis log
+protects_against: Oscillating or endless repair attempts.
+how_it_works: Each round requires one written explanation of the suspected cause. A round that makes no progress stops
+  the loop.
+limits: It prevents circling but does not guarantee a solution is found.

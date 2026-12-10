@@ -1,0 +1,8 @@
+problem: Scoring test runs by asking a model again gives different marks each time and costs money.
+without_it: Two gradings of the same answers disagree and the ranking means little.
+analogy: Marking exams against a fixed answer sheet instead of an examiner's mood.
+it_term: offline deterministic grading
+protects_against: Inconsistent and repeatedly paid scoring.
+how_it_works: It scores the saved runs with fixed rules, without any model or network. The same runs always get the same
+  score.
+limits: It measures only what its rules can recognize.

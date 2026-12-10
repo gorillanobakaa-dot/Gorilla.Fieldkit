@@ -1,0 +1,8 @@
+problem: A privacy browser is only private if it truly sends nothing unexpected.
+without_it: A hidden connection to a company server ships to users.
+analogy: Locking the product in a soundproof room and listening for any signal at all.
+it_term: network leak gate with interception and packet capture
+protects_against: Undisclosed outbound connections in a release.
+how_it_works: It runs the built package on a quiet machine and records requests, name lookups and packets. Anything not
+  allowed fails the gate.
+limits: It observes the scripted scenes only, so rarely triggered connections may escape.

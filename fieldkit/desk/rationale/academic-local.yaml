@@ -1,0 +1,8 @@
+problem: Assignments kept only in a cloud folder can be locked, changed or unavailable offline.
+without_it: The only copy is stuck in the cloud on the day of the deadline.
+analogy: Bringing your documents home from a storage locker and labeling the locker as emptied.
+it_term: cloud-to-local migration with verification
+protects_against: Losing access to your own work.
+how_it_works: It copies assignments from cloud folders to this computer and checks the copy. The cloud copy is renamed
+  and never deleted.
+limits: Work done on the cloud copy afterwards is not brought over automatically.

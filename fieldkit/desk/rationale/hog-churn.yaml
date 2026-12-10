@@ -1,0 +1,8 @@
+problem: Safety hooks that start new programs on every action make the whole computer sluggish and flash windows.
+without_it: Thousands of short-lived programs start each hour and nobody knows which tool launches them.
+analogy: A turnstile counter showing which door people keep rushing through.
+it_term: process churn measurement against a process budget
+protects_against: Hidden process storms, console windows popping up and slow hooks.
+how_it_works: It counts how many programs each hook event starts and compares that with a budget. It also reports who
+  starts new command windows and checks the code for such calls.
+limits: It counts and reports; it does not stop the programs it finds.

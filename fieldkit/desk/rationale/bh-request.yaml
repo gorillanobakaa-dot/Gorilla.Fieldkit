@@ -1,0 +1,7 @@
+problem: A model may be tempted to skip a step just by declaring it unnecessary.
+without_it: A required step is quietly skipped and the result is incomplete.
+analogy: A soldier requests permission and the duty officer checks the facts before granting it.
+it_term: mediated skip or retry request
+protects_against: Models deciding on their own what to skip.
+how_it_works: The model asks the harness to skip a step or retry a blocked check. The harness decides using fixed checks.
+limits: It handles only these two kinds of request.

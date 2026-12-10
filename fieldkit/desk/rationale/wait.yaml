@@ -1,0 +1,7 @@
+problem: Scripts that sleep for a guessed time are either too early or needlessly slow.
+without_it: A step runs before the previous one finished and fails.
+analogy: Waiting for the kettle to click rather than counting to a hundred.
+it_term: condition-based waiting with deadline
+protects_against: Race conditions and wasted waiting.
+how_it_works: It repeatedly checks a command or file until the condition is true. A deadline ends the wait with an error.
+limits: It can only wait on something observable.

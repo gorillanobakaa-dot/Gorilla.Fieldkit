@@ -1,0 +1,7 @@
+problem: Two builds of the same source can differ, and then nobody can verify what was shipped.
+without_it: A tampered build cannot be told apart from an ordinary rebuild.
+analogy: Two bakers following one recipe whose cakes should be identical, with any difference explained.
+it_term: reproducible build comparison
+protects_against: Hidden changes and unverifiable builds.
+how_it_works: It compares two builds byte for byte, looking inside archives. It names what differs and the likely cause.
+limits: Matching builds do not prove the source itself is trustworthy.
