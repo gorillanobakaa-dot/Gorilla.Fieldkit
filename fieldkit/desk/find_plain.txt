@@ -1522,3 +1522,5 @@ command:recyclebin restore|Restore only the chosen Recycle Bin items.|Restaureaz
 command:recyclebin gui|Open the Recycle Bin viewer window.|Deschide fereastra de vizualizare a Coșului.
 command:recyclebin install-explorer|Add View with Fieldkit to the Recycle Bin right-click menu.|Adaugă View with Fieldkit în meniul clic dreapta al Coșului.
 command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle Bin right-click menu.|Scoate View with Fieldkit din meniul clic dreapta al Coșului.
+command:cards rationale|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.
+tool:rationale-check|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.

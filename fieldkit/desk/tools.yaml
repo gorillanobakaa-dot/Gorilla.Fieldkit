@@ -272,6 +272,7 @@ tools:
   title: "Every tool card says why it exists in plain words (fieldkit/desk/rationale/); a new or changed card without one fails"
   harness: desk
   entry: [python, -m, fieldkit, cards, rationale]
+  inputs: []
   path: ${FIELDKIT}/fieldkit/desk/rationalecheck.py
   platforms: [windows, linux]
   e2e: {linux: e2e-rationale-check-linux, windows: e2e-rationale-check-windows}

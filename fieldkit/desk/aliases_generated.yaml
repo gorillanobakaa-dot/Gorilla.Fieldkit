@@ -232,6 +232,7 @@ aliases:
   cards-draft: {does: write a draft cards entry for review, run: cards draft}
   cards-export: {does: export cards to a file, run: cards export}
   cards-list: {does: list the cards entries, run: cards list}
+  cards-rationale: {does: run rationale in cards, run: cards rationale}
   cards-show: {does: show one cards entry or the current state, run: cards show}
   ci-cmd: {does: CI speed, run: ci}
   ci-durations: {does: 'run durations in ci: per-test seconds, merged into F', run: ci durations}
