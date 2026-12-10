@@ -43,8 +43,10 @@ def _found(path):
     return path
 
 
-def script_argv(path, args):
+def script_argv(path, args, platform=None):
     """How a file of the framework is started. -Command for PowerShell, so that -Confirm:$false means false."""
+    if (platform or sys.platform) != "win32":
+        raise ValueError(f"not-this-platform: {path.name} runs on Windows")
     if path.suffix == ".py":
         return [sys.executable, str(path), *args]
     if path.suffix in (".cmd", ".bat"):
@@ -127,7 +129,7 @@ def module_op(tweak, op, params, repo, runner, admin):
     if params.get("remove_system_install"):
         args.append("-RemoveSystemInstall")
         elevate = op == "apply"
-    return run_script(script_argv(Path(argv[5]), args), elevate, op, runner, admin)
+    return run_script(script_argv(Path(argv[5]), args, "win32"), elevate, op, runner, admin)
 
 
 def perform(tweak, op, params, repo=None, registry=None, runner=fkproc.run, admin=None, platform=None, calls=None,
@@ -150,7 +152,7 @@ def perform(tweak, op, params, repo=None, registry=None, runner=fkproc.run, admi
             path = _found(repo_dir(repo) / folder / script)
             elevate = bool(data.module(tweak).get("admin")) and op in ("apply", "undo")
             elevate = elevate or (op == "apply" and "-RemoveSystemInstall" in args)
-            worst = max(worst, run_script(script_argv(path, args), elevate, op, runner, admin))
+            worst = max(worst, run_script(script_argv(path, args, platform), elevate, op, runner, admin))
         return worst
     return module_op(tweak, op, params, repo_dir(repo), runner, admin)
 
@@ -177,7 +179,7 @@ def run_old(old_id, op, params, repo=None, **kw):
     for script, *args in calls:
         path = _found(root / Path(old["file"]).parent / script)
         elevate = bool(tweak and data.module(tweak).get("admin")) and script == "Test-RoundTrip.ps1"
-        worst = max(worst, run_script(script_argv(path, args), elevate, "run", kw.get("runner", fkproc.run),
+        worst = max(worst, run_script(script_argv(path, args, platform), elevate, "run", kw.get("runner", fkproc.run),
                                       kw.get("admin")))
     return worst
 
