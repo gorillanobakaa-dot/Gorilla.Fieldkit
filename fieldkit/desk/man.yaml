@@ -306,6 +306,50 @@ pages:
       next: run it yourself at a real terminal
     see:
     - fk reports-off
+  sitrep-of:
+    examples:
+    - args:
+      - sitrep-of
+      - --show
+      out: 'sitrep-of = what a session is doing, read from disk, nobody woken (SESSION or all) (full command: fieldkit brevity sitrep)'
+    errors:
+    - when: the name matches no single session
+      next: fk sitrep-of all, then use the id
+    see:
+    - fk endex
+  endex:
+    examples:
+    - args:
+      - endex
+      - --show
+      out: 'endex = end a session safely: archive, wait or one wake line (SESSION or all) (full command: fieldkit brevity endex)'
+    errors:
+    - when: it says WAKE
+      next: send the one line it prints, then fk endex SESSION again
+    see:
+    - fk sitrep-of
+  hold:
+    examples:
+    - args:
+      - hold
+      - --show
+      out: 'hold = stop every push, merge and re-run until resume (full command: fieldkit brevity hold)'
+    errors:
+    - when: a push is refused with HOLD
+      next: carry on with local work; Zero runs fk resume
+    see:
+    - fk resume
+  resume:
+    examples:
+    - args:
+      - resume
+      - --show
+      out: 'resume = lift the hold: pushes and merges run again (full command: fieldkit brevity resume)'
+    errors:
+    - when: it says no HOLD was set
+      next: nothing to lift
+    see:
+    - fk hold
   reports-off:
     examples:
     - args:

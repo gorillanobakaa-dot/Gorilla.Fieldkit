@@ -15,6 +15,13 @@
 #   timeout seconds (default 60)
 # Add a gate when `fieldkit triage` sees a failure class the 2nd time (the lesson loop, fieldkit/method/lessons.py).
 gates:
+- id: hold
+  what: no HOLD is set (fk hold stops every push until fk resume)
+  fn: fieldkit.lifecycle.brevity:hold_gate
+  fix: "wait: Zero lifts it with `fk resume`; carry on with local work"
+  source: "G11.34 (owner, 2026-12-10): stop pushes without waking any session"
+  timeout: 10
+
 - id: main-red
   what: main's CI is green (a red main stops the line; only the fix of main may push)
   fn: fieldkit.method.ciwatch:main_red_gate

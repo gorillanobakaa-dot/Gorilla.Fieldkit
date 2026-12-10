@@ -618,6 +618,21 @@
    "open": false,
    "v": {}
   },
+  "brevity": {
+   "c": [
+    "endex",
+    "hold",
+    "resume",
+    "sitrep"
+   ],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "build-harness": {
    "c": [
     "about-pages",
