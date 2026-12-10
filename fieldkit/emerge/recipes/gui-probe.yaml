@@ -1,0 +1,49 @@
+# gui-probe (Rust): a one-window playground program that shows whether the screen tools see a native window. Its card
+# starts the built binary; it was `cargo run`, a compile at every start (HARNESS-PLAN G9.6). Not a git tree: the
+# inputs are the files themselves. Windows and Linux.
+name: gui-probe
+description: >-
+  gui-probe (Rust, eframe) from its folder: fetch the locked crates, the release binary, SHA256SUMS, a telemetry scan
+  of its source.
+baseline_minutes: 10
+vars:
+  src: "${DOCUMENTS}/Claude playground/gui-probe"
+config:
+  files: ["{src}/Cargo.toml", "{src}/Cargo.lock"]
+toolenv:
+  path_if_missing: {cargo: ["~/.cargo/bin"]}
+  tmpdir: {min_free_gb: 2, fallback: "~/.cache/fieldkit-scratch/tmp"}
+toolchain:
+  - [cargo, --version]
+  - [rustc, --version]
+preflight: {disk_gb: 3, ram_gb: 2, path: "{src}"}
+stages:
+  - id: crates
+    run: {cmd: [cargo, fetch, --locked], cwd: "{src}"}
+    timeout: 900
+    uses: [config, toolchain]
+    needs: []
+
+  - id: build
+    run: {cmd: [cargo, build, --release, --offline, --locked], cwd: "{src}"}
+    timeout: 1800
+    inputs: ["{src}/src/**/*.rs"]
+    outputs: ["{src}/target/release/gui-probe${EXE}"]
+    uses: [config, toolchain, inputs]
+    needs: [crates]
+
+  - id: checksums
+    run:
+      python: "fieldkit.emerge.stages:sha256sums"
+      args: {files: ["{src}/target/release/gui-probe${EXE}"], out: "{src}/target/release/SHA256SUMS"}
+    outputs: ["{src}/target/release/SHA256SUMS"]
+    uses: []
+    needs: [build]
+
+  - id: privacy
+    run: {python: "fieldkit.emerge.stages:telemetry_scan", args: {path: "{src}/src"}}
+    inputs: ["{src}/src/**/*.rs"]
+    uses: [inputs]
+    needs: []
+    privacy: true
+    bucket: tests
