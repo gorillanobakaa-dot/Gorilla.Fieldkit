@@ -307,6 +307,18 @@ MODELS:
     - fieldkit/lifecycle/modelpolicy.py
     - '    if day >= int(cap.get("per_day") or 0) or week >= int(cap.get("per_week") or 0):'
     - '    if False:'
+  - demand: 'I-56: a grant ends when its job PR merges or closes'
+    test: tests/test_modelpolicy.py::test_the_grant_ends_when_the_jobs_pr_merges_or_closes
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if states and "OPEN" not in states:'
+    - '    if False:'
+  - demand: 'I-56: a provider with no known model names is reported unsupported, never another tier'
+    test: tests/test_modelpolicy.py::test_an_empty_tier_is_unsupported_never_skipped_or_another_tier
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if tier == UNSUPPORTED:'
+    - '    if False:'
   - demand: 'I-56: a refused premium start degrades to the exact Sonnet call and queues the wish; work continues'
     test: tests/test_modelpolicy.py::test_without_a_policy_the_refusal_degrades_to_the_exact_sonnet_call_and_queues_the_wish
     mutate:

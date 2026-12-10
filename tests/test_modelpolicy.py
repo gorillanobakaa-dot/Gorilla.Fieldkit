@@ -31,6 +31,7 @@ def owner(tmp_path, monkeypatch):
     raw = k.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
     fp = mp.fingerprint(raw)
     monkeypatch.setattr(mp, "trusted_keys", lambda: {fp: raw})
+    monkeypatch.setattr(mp, "pr_states", lambda branch: ["OPEN"])        # the job's PR is open (GitHub not asked)
 
     def prove(action):
         at = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -175,6 +176,33 @@ def test_over_budget_the_job_drops_to_sonnet_and_continues(owner, tmp_path):
         assert toolrouter._model_guard(_start("claude-opus-5-5")) is None
     why = _reason(_start("claude-opus-5-5"))
     assert "DEGRADE" in why and 'model="claude-sonnet-5-5"' in why
+
+
+def test_the_grant_ends_when_the_jobs_pr_merges_or_closes(owner, tmp_path, monkeypatch):
+    assert _sign(owner) == 0
+    _strikes(tmp_path, "g/job-1", ["sonnet", "sonnet"])
+    ti = _start("claude-opus-5-5")["tool_input"]
+    assert mp.decide(ti)["grant"]
+    monkeypatch.setattr(mp, "pr_states", lambda branch: [])               # no PR yet: the job is open
+    assert mp.decide(ti)["grant"]
+    for states in (["MERGED"], ["CLOSED"], ["CLOSED", "MERGED"]):
+        monkeypatch.setattr(mp, "pr_states", lambda branch, s=states: s)
+        r = mp.decide(ti)
+        assert not r["grant"] and "grant ended" in r["why"], states
+    monkeypatch.setattr(mp, "pr_states", lambda branch: None)             # GitHub cannot be asked: fail closed
+    assert not mp.decide(ti)["grant"]
+    assert "DEGRADE" in _reason(_start("claude-opus-5-5"))
+
+
+def test_an_empty_tier_is_unsupported_never_skipped_or_another_tier(owner, tmp_path):
+    assert set(mp.unsupported_providers()) >= {"ibm-bob", "aggie"}
+    assert mp.tier_of("ibm-bob-large") == (mp.UNSUPPORTED, "ibm-bob") and mp.tier_of("aggie-pro")[0] == mp.UNSUPPORTED
+    assert any("aggie" in line and "unsupported: no model names known" in line for line in mp.tier_lines())
+    assert _sign(owner) == 0
+    r = mp.decide(_start("aggie-pro")["tool_input"])
+    assert not r["grant"] and "unsupported: no model names known" in r["why"]
+    spend = [json.loads(x) for x in (tmp_path / "lifecycle" / mp.SPEND_LEDGER).read_text(encoding="utf-8").splitlines()]
+    assert spend[-1]["verdict"] == mp.UNSUPPORTED and spend[-1]["provider"] == "aggie"
 
 
 def test_the_copies_stay_equal_to_their_sources():

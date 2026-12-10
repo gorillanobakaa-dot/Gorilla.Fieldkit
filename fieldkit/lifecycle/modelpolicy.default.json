@@ -10,8 +10,8 @@
   "mid":    {"cost": 15, "anthropic": ["opus"], "openai": ["gpt-5.6-terra"], "google": ["gemini-4-neon"],
              "amazon": [], "ibm-bob": [], "aggie": []},
   "worker": {"cost": 3, "anthropic": ["sonnet"], "openai": ["gpt-5.5", "gpt-5.6-luna"],
-             "google": ["gemini-4-carbon", "gemini-4-argon", "pro"], "amazon": ["auto"], "ibm-bob": [], "aggie": []},
-  "helper": {"cost": 1, "anthropic": ["haiku"], "openai": ["gpt-5.4-mini"], "google": ["gemini-3.8-flash", "flash"]},
+             "google": ["gemini-4-carbon", "gemini-4-argon"], "amazon": ["auto"], "ibm-bob": [], "aggie": []},
+  "helper": {"cost": 1, "anthropic": ["haiku"], "openai": ["gpt-5.4-mini"], "google": ["gemini-3.8-flash"]},
   "free":   {"cost": 0, "lmstudio": ["*"], "ollama": ["*"], "gorilla-opencode-local": ["*"]}
  },
  "rungs": [

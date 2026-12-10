@@ -27,3 +27,9 @@
 - file: fieldkit/lifecycle/modelpolicy.py
   swap: ["    if not pol:                                          # fail closed", "    if False:                                            # fail closed"]
   why: "no signed policy means today's refusal"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if states and \"OPEN\" not in states:", "    if False:"]
+  why: "a grant ends when its job's PR merges or closes"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if tier == UNSUPPORTED:", "    if False:"]
+  why: "an empty tier is reported, never skipped"

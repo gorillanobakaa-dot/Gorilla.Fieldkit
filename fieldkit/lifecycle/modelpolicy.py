@@ -165,11 +165,39 @@ def tier_of(model, pol=None):
     m = str(model or "").lower()
     if not m:
         return None, None
+    for provider in unsupported_providers(pol):          # a provider whose tiers name no model: said, never skipped,
+        if provider.lower() in m:                        # and never matched by another provider's names
+            return UNSUPPORTED, provider
     for tier in ("top", "mid", "worker", "helper", "free"):
         for provider, names in ((pol.get("tiers") or {}).get(tier) or {}).items():
             if isinstance(names, list) and any(n != "*" and str(n).lower() in m for n in names):
                 return tier, provider
     return None, None
+
+
+UNSUPPORTED = "unsupported"
+
+
+def unsupported_providers(pol=None):
+    """-> the providers whose climb and worker tiers all list no model name (IBM Bob, Aggie until their names are
+    known): their models are "unsupported: no model names known", never placed on another provider's tier."""
+    pol = pol if pol is not None else (_read_json(TEMPLATE) or {})
+    tiers = pol.get("tiers") or {}
+    seen = {p for t in ("top", "mid", "worker") for p in (tiers.get(t) or {})}
+    return sorted(p for p in seen if not any((tiers.get(t) or {}).get(p) for t in ("top", "mid", "worker", "helper")))
+
+
+def tier_lines(pol=None):
+    """The menu: every provider and tier, an empty one as 'unsupported: no model names known'."""
+    pol = pol if pol is not None else (_read_json(TEMPLATE) or {})
+    out = []
+    for tier, row in (pol.get("tiers") or {}).items():
+        for provider, names in row.items():
+            if provider == "cost":
+                continue
+            out.append(f"  {tier:<6} {provider:<22} " + (", ".join(names) if names else
+                                                          "unsupported: no model names known"))
+    return out
 
 
 def climbs(model, pol=None):
@@ -276,10 +304,49 @@ def _append(p, row):
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
+def pr_states(branch):
+    """-> the states of the PRs whose head is this branch (OPEN, MERGED, CLOSED), or None when GitHub cannot be asked.
+    Tests replace this function."""
+    import subprocess
+    try:
+        r = subprocess.run(["gh", "pr", "list", "--head", branch, "--state", "all", "--json", "state", "--limit", "20"],
+                           capture_output=True, text=True, timeout=15)
+        return [str(x.get("state") or "").upper() for x in json.loads(r.stdout or "[]")] if r.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def job_open(branch):
+    """-> (open: bool, why). A job is its branch: its grant ends when the branch's PR merges or closes (a grant that
+    outlived its job would be a hole). A branch with no PR yet is open; GitHub not answering is closed (fail closed)."""
+    states = pr_states(branch)
+    if states is None:
+        return False, f"the state of {branch} on GitHub could not be read: no climb (fail closed)"
+    if states and "OPEN" not in states:
+        return False, f"the job {branch} is closed ({', '.join(sorted(set(states)))}): its grant ended"
+    return True, ""
+
+
+def _unsupported_row(model, provider, now=None):
+    now = time.time() if now is None else now
+    row = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "epoch": now, "model": model,
+           "provider": provider, "verdict": UNSUPPORTED, "why": "unsupported: no model names known"}
+    for p in (escalations_path(), None):
+        try:
+            _append(p or (_state_dir() / SPEND_LEDGER), row)
+        except OSError:
+            pass
+
+
 def decide(tool_input, now=None, today=None, trusted=None, store=None):
     """-> {"grant": bool, "rung", "why", "branch"} for a worker session asking for a premium model."""
     ti = tool_input or {}
     model = str(ti.get("model") or "")
+    tier, provider = tier_of(model)
+    if tier == UNSUPPORTED:
+        _unsupported_row(model, provider, now)
+        return {"grant": False, "rung": None, "branch": "",
+                "why": f"{model}: unsupported: no model names known for {provider} (data: modelpolicy.default.json)"}
     if not climbs(model):
         return {"grant": False, "rung": None, "branch": "", "why": f"{model or 'no model'} is not a ladder rung"}
     pol, why = verify(today=today, trusted=trusted)
@@ -294,6 +361,7 @@ def decide(tool_input, now=None, today=None, trusted=None, store=None):
     tag = tagged(text, rung.get("tags"))
     if tag:
         reason = f"brief tagged {tag}"
+        branch = branch or next(iter(red_rounds(text, branch, store)), "")
     else:
         need = int(rung.get("red_strikes") or 0)
         for b, rounds in red_rounds(text, branch, store).items():
@@ -305,6 +373,10 @@ def decide(tool_input, now=None, today=None, trusted=None, store=None):
         return {"grant": False, "rung": key, "branch": branch,
                 "why": f"no ladder reason for {key}: {rung.get('red_strikes')} red CI rounds of the job's own branch "
                        f"or a brief tag ({', '.join(rung.get('tags') or []) or 'none'}) is needed"}
+    if branch:
+        ok, closed = job_open(branch)
+        if not ok:
+            return {"grant": False, "rung": key, "branch": branch, "why": closed}
     cap = (pol.get("budget") or {}).get(key) or {}
     day, week = spent(key, now)
     if day >= int(cap.get("per_day") or 0) or week >= int(cap.get("per_week") or 0):
@@ -516,6 +588,9 @@ def main(argv):
             print(f"  {r['key']}: {r['red_strikes']} red rounds on {r['strikes_on']} or tags {r['tags']}; "
                   f"budget used today {r['today']}, this week {r['week']}")
         print(f"premium wishes since yesterday: {s['wishes']} (fieldkit models policy wishes)")
+        print("tiers per provider:")
+        for line in tier_lines():
+            print(line)
         return 0
     if verb == "wishes":
         rows = wishes()
