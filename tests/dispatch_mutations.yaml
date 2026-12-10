@@ -1,0 +1,56 @@
+# fieldkit dispatch (G11.31): each rule broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/dispatch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_dispatch.py
+- file: fieldkit/method/dispatch.py
+  swap: ["        if cur and ((longest > floor * ratio and longest - floor >= gap) or len(cur) + len(u) > cap):", "        if cur and (len(cur) + len(u) > cap):"]
+  why: "3. a batch takes only PRs of similar predicted duration"
+- file: fieldkit/method/dispatch.py
+  swap: ["        if cur and ((longest > floor * ratio and longest - floor >= gap) or len(cur) + len(u) > cap):", "        if cur and ((longest > floor * ratio and longest - floor >= gap)):"]
+  why: "3. a batch never passes max_members"
+- file: fieldkit/method/dispatch.py
+  swap: ["            if f in owner:\n                parent[find(p[\"pr\"])] = find(owner[f])", "            if False:\n                pass"]
+  why: "5. PRs that share a file are one unit"
+- file: fieldkit/method/dispatch.py
+  swap: ["        if b[\"ci\"] == \"green\":\n            top_green = i", "        if b[\"ci\"] == \"green\" and top_green is None:\n            top_green = i"]
+  why: "4. only the HIGHEST green batch merges"
+- file: fieldkit/method/dispatch.py
+  swap: ["        elif b[\"ci\"] == \"red\":\n            break", "        elif b[\"ci\"] == \"red\":\n            continue"]
+  why: "4. nothing above a red batch merges"
+- file: fieldkit/method/dispatch.py
+  swap: ["    if eta - green_at <= wait_s and now - green_at < wait_s:", "    if False:"]
+  why: "4. a green batch waits for a close batch above it (one merge lands both)"
+- file: fieldkit/method/dispatch.py
+  swap: ["        st[\"good\"], st[\"suspects\"] = state[\"good\"] + half, s[len(half):]", "        st[\"good\"], st[\"suspects\"] = state[\"good\"], s[len(half):]"]
+  why: "6. a green probe's half is known good"
+- file: fieldkit/method/dispatch.py
+  swap: ["    return all(used.get(o, 0) + need.get(o, 0) <= int(cap.get(o, 20)) for o in dur.OSES)", "    return True"]
+  why: "8. runner slots are never exceeded"
+- file: fieldkit/method/dispatch.py
+  swap: ["        if left is not None and left - n < reserve:", "        if False:"]
+  why: "7. the computer-wide reserve is never spent"
+- file: fieldkit/method/dispatch.py
+  swap: ["        if self.st[\"ci_calls\"] + calls > per - reserve:", "        if False:"]
+  why: "7. the CI token budget limits new CI runs"
+- file: fieldkit/method/dispatch.py
+  swap: ["        if self.st.get(\"hour\") != hour:", "        if False:"]
+  why: "7. the budget resets each clock hour"
+- file: fieldkit/method/dispatch.py
+  swap: ["            later = {b for (_a, b) in clash}", "            later = set()"]
+  why: "5. a PR that really conflicts is serialized, not batched"
+- file: fieldkit/method/dispatch.py
+  swap: ["    if others:\n        rep[\"notes\"].append(", "    if False:\n        rep[\"notes\"].append("]
+  why: "one dispatcher per repository: another one's open batch means watch only"
+- file: fieldkit/method/dispatch.py
+  swap: ["    base = st[\"stack\"][-1][\"branch\"] if st[\"stack\"] else \"main\"", "    base = \"main\""]
+  why: "4. the next batch is stacked on the one in flight"
+- file: fieldkit/method/dispatch.py
+  swap: ["        if p.get(\"draft\") or n in flight or n in held or CULPRIT_LABEL in labels:", "        if p.get(\"draft\") or n in flight:"]
+  why: "6. a held culprit never rejoins until its head changes"
+- file: fieldkit/method/duration.py
+  swap: ["        if len(shard) >= MIN_SAMPLES:", "        if len(shard) >= 1:"]
+  why: "2. a job with fewer than 3 samples keeps the default"
+- file: fieldkit/method/duration.py
+  swap: ["    mine = min(test_seconds(tests, durations, d), full)", "    mine = full"]
+  why: "2. more tests predict a longer run"
+- file: fieldkit/method/dispatch.py
+  swap: ["(longest > floor * ratio and longest - floor >= gap)", "(longest > floor * ratio)"]
+  why: "3. PRs under similar_abs_s apart share a batch (a 100 s gap saves nothing)"
