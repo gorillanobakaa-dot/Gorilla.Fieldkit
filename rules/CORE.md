@@ -36,6 +36,7 @@ MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu
 Workers on Sonnet, helpers on Haiku; Opus 5.5/Fable workers only by `fieldkit models allow` (owner, terminal, one day).
 
 ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
+Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).
 
 IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now"; Zero asks the owner to
 `fieldkit review` at milestones.

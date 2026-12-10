@@ -139,6 +139,12 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
     ctx = context_tokens(conv, (payload or {}).get("transcriptPath"), home=home)
     if ctx < warn_lim:
         return None
+    from ..tokens import rotate_stop
+    if rotate_stop.permanent_zero(conv):              # the Zero seat holder compacts, it is never rotated or locked
+        said = (f"session rotation: COMPACT ({round(ctx / 1000)}k tokens): this session holds the Zero seat. Do not "
+                "hand over; compact and keep the seat (fieldkit zero anchor show).")
+        return {"level": "COMPACT", "context": ctx, "warn": warn_lim, "limit": rot_lim,
+                "markdown": said, "system": said, "reason": said}
     in_terminal = _in_terminal(payload)
     ctx_k = round(ctx / 1000)
     warn_k = round(warn_lim / 1000)
@@ -302,7 +308,7 @@ def pre_invocation(payload: dict, state_file: Path | None = None, home=None, cfg
             st.pop(conv, None)
             _save_state(sfile, st)
         return {}
-    if w["level"] == "WARN":
+    if w["level"] in ("WARN", "COMPACT"):             # said once, not at every invocation
         rec = st.get(conv) or {}
         if conv and rec.get("warned"):
             return {}

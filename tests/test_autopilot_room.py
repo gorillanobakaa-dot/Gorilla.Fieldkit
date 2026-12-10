@@ -136,7 +136,7 @@ def test_doctor_reports_the_missing_hooks_and_prints_the_change(tmp_path):
     s = tmp_path / "settings.json"
     s.write_text(json.dumps({"hooks": {}}), encoding="utf-8")
     r = room.doctor(s, python="py")
-    assert not r["ok"] and set(r["missing"]) == {"PreToolUse", "UserPromptSubmit", "Stop"} and r["stale"] == []
+    assert not r["ok"] and set(r["missing"]) == {"PreToolUse", "UserPromptSubmit", "Stop", "PreCompact", "SessionStart"} and r["stale"] == []
     s.write_text(json.dumps({"hooks": r["snippet"]}), encoding="utf-8")
     assert room.doctor(s, python="py")["ok"]
 
@@ -155,7 +155,7 @@ def test_doctor_apply_makes_one_process_per_tool_call_and_keeps_every_other_hook
         "Stop": [{"hooks": [{"type": "command", "command": "say done"}]}]}, "model": "x"}
     s.write_text(json.dumps(old), encoding="utf-8")
     r = room.doctor(s, python="py")
-    assert not r["ok"] and r["missing"] == ["PreToolUse", "Stop"] and r["stale"] == ["PostToolUse"]
+    assert not r["ok"] and r["missing"] == ["PreToolUse", "Stop", "PreCompact", "SessionStart"] and r["stale"] == ["PostToolUse"]
     code, lines = room.apply(s, python="py", keep_dir=tmp_path / "keep")
     assert code == 0 and "checked: ROOM HOOKS OK" in lines
     new = json.loads(s.read_text(encoding="utf-8"))
