@@ -53,6 +53,8 @@ SCOPES = (
     ("e2e_l15", {"fieldkit/method/shippreflight.py", "fieldkit/method/preflight.yaml", "fieldkit/method/ciwatch.py",
                  "fieldkit/method/lessons.py", "fieldkit/build/signatures/ci-gates.yaml"},
      both("ship-preflight", "ship-watch", "lessons")),
+    ("e2e_l15", {"fieldkit/method/dispatch.py", "fieldkit/method/dispatch.yaml", "fieldkit/method/duration.py",
+                 ".github/e2e/dispatch.py"}, both("dispatch")),
 )
 
 

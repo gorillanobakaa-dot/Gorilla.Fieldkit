@@ -46,6 +46,8 @@ aliases:
   sitrep:       {run: "sitrep", does: "the status report"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
+  dispatch:     {run: "dispatch {action=status}", does: "the merge dispatcher: queue, batches in flight, budget; tick does one step"}
+  enqueue:      {run: "enqueue {pr}", does: "queue your PR for the merge dispatcher and keep working; only it merges"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
 
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson

@@ -1556,3 +1556,10 @@ command:hub say|Says one short line on the agents' net, to everyone or to one se
 command:hub start|Starts the Hub for the agents with no wifi, on this computer and the cable.|Pornește Hub-ul pentru agenți fără wifi, pe acest calculator și pe cablu.
 command:hub status|Says whether the agents' net is up and who you are on it.|Spune dacă rețeaua agenților merge și cine ești în ea.
 command:hub who|Shows who is on the agents' net and who answered the comms check.|Arată cine e în rețeaua agenților și cine a răspuns la verificare.
+tool:dispatch|The one merger: joins waiting changes into batches and merges them, one at a time.|Singurul care îmbină: adună modificările care așteaptă în loturi și le îmbină, pe rând.
+command:dispatch tick|Does one step of merging: checks, merges a green batch, builds the next.|Face un pas de îmbinare: verifică, îmbină un lot verde, pregătește următorul.
+command:dispatch plan|Shows the next batch it would build, without sending anything.|Arată următorul lot pe care l-ar face, fără să trimită nimic.
+command:dispatch status|Says where your change is: queued, in a batch, or held.|Spune unde e modificarea ta: în coadă, într-un lot sau oprită.
+command:dispatch enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
+command:dispatch dequeue|Takes your change out of the merge queue.|Scoate modificarea ta din coada de îmbinare.
+command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.

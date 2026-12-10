@@ -272,6 +272,11 @@ aliases:
   cv-render: {does: 'run render in cv: profile.yaml -> CV_<variant>_<lang>_<date>.docx/.pdf', run: cv render}
   diag: {does: short human alias for `fieldkit diagnose`, run: diag}
   diagnose: {does: Fully offline Wi-Fi & network diagnostic, run: diagnose}
+  dispatch-dequeue: {does: take a PR out of the queue, run: dispatch dequeue}
+  dispatch-enqueue: {does: run enqueue in dispatch, run: dispatch enqueue}
+  dispatch-plan: {does: 'show what dispatch would do, without doing it', run: dispatch plan}
+  dispatch-status: {does: show the current state of dispatch, run: dispatch status}
+  dispatch-tick: {does: 'run tick in dispatch: the one merge dispatcher', run: dispatch tick}
   docs: {does: dual-track documentation, run: docs}
   docs-assign: {does: run assign in docs, run: docs assign}
   docs-check: {does: check docs and report problems, run: docs check}

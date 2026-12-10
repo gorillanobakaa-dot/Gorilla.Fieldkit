@@ -1413,6 +1413,23 @@
    "open": false,
    "v": {}
   },
+  "dispatch": {
+   "c": [
+    "dequeue",
+    "enqueue",
+    "plan",
+    "status",
+    "tick"
+   ],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "--repo": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "docs": {
    "c": [
     "assign",
@@ -1556,6 +1573,17 @@
     "--why": 1,
     "--with": 1,
     "--write": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "enqueue": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "--repo": 1,
     "-h": 0
    },
    "open": false,
