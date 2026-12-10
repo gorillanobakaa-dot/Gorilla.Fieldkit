@@ -125,3 +125,14 @@ def test_the_card_the_command_and_the_recipe_are_wired():
     assert "win-kb" in json.loads((ROOT / "fieldkit/core/cmdtree.json").read_text(encoding="utf-8"))["v"]
     recipe = yaml.safe_load((ROOT / "fieldkit/emerge/recipes/win-kb.yaml").read_text(encoding="utf-8"))
     assert [s["id"] for s in recipe["stages"]] == ["pack", "proof"]
+
+
+def test_a_copy_of_the_itpro_repo_is_indexed_with_learn_addresses(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("FIELDKIT_WINKB_DIR", str(tmp_path / "data"))
+    article(tmp_path / "copy" / "windows/client-management/mdm-overview.md", "MDM overview", "Mobile device management of Windows.")
+    assert cli.main(["get", "--local", str(tmp_path / "copy")]) == 0
+    capsys.readouterr()
+    assert cli.main(["find", "mobile", "management", "--json"]) == 0
+    hit = json.loads(capsys.readouterr().out)["results"][0]
+    assert hit["repo"] == "windows-itpro-docs"
+    assert hit["url"] == "https://learn.microsoft.com/windows/client-management/mdm-overview"

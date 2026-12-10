@@ -95,6 +95,9 @@ items:
     action: DOCUMENT
     status: PARTIAL
     target: git hooks run under Git Bash on Windows; this .sh helper needs no PowerShell twin
+  module:fieldkit/winkb/fixes.py:
+    reason: the fix recipes change Windows registry values and Windows service start types, which Linux does not have; search, get, fix list and fix preview run on both, apply, undo and verify say not-this-platform
+    status: NATIVE-ONLY
   module:fieldkit/desk/recyclebin.py:
     reason: the Windows Recycle Bin ($Recycle.Bin pairs, Shell undelete) exists only on Windows; Linux trash is a plain folder any file manager browses
     status: NATIVE-ONLY

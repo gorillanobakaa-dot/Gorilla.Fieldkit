@@ -81,7 +81,7 @@ repos:
       - {prefix: sysinternals/, url: "https://learn.microsoft.com/sysinternals/"}
 # Never in the pack, and why (each one is listed by `fieldkit win-kb sources`):
 excluded:
-  - {id: windows-itpro-docs, why: "MicrosoftDocs/windows-itpro-docs answers 404 on 2026-12-09: the IT-pro articles (client management, security, deployment) are published from a repository that is not public under that name, so no licence can be confirmed. Follow-up: find where they are published, or leave them to the owner's --local copy."}
+  - {id: windows-itpro-docs, why: "no public source to pin. Checked 2026-12-10: the client-management, security and deployment pages on learn.microsoft.com name the private MicrosoftDocs/windows-docs-pr as their source (meta original_content_git_url), and the public mirror their feedback link names, MicrosoftDocs/windows-itpro-docs, answers 404. Old third-party forks are stale and are not Microsoft's publication. A copy you already have is indexed with: fieldkit win-kb get --local PATH."}
   - {id: windows-powershell-docs, why: "MicrosoftDocs/windows-powershell-docs answers 404 on 2026-12-09 (not public); the PowerShell-Docs repo is in the pack."}
   - {id: windows-uwp, why: "renamed: MicrosoftDocs/windows-uwp is now windows-dev-docs, which is in the pack."}
   - {id: windows-driver-docs-ddi, why: "CC-BY-4.0, left out of the first pack for size (driver interface reference, 300 MB of source); add when asked."}
@@ -99,4 +99,4 @@ pack:
 local_only:
   - id: windows-itpro-docs
     url_map:
-      - {prefix: "", url: "https://learn.microsoft.com/windows/"}
+      - {prefix: windows/, url: "https://learn.microsoft.com/windows/"}
