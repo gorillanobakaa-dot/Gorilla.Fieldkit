@@ -3125,6 +3125,16 @@
    "parity-os"
   ]
  },
+ "peers ear": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "peers-ear"
+  ]
+ },
  "peers link": {
   "platforms": [
    "linux",
@@ -3314,6 +3324,16 @@
   "why": "",
   "ids": [
    "peers-send"
+  ]
+ },
+ "peers unread": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "peers-unread"
   ]
  },
  "peers wait": {
