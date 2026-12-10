@@ -583,6 +583,7 @@ tool:wintrace|Looks for signs that someone broke into this computer.|Caută semn
 tool:worktree-classify-recycle|Sorts old project copies and recycles finished ones.|Sortează copiile vechi de proiect și le reciclează pe cele gata.
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
 tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
+tool:zero-anchor|Keeps the coordinator's orders when memory fills.|Păstrează ordinele coordonatorului în memorie.
 tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
 command:agent-sessions agents|Shows where each AI coding program keeps its conversations.|Arată unde ține fiecare program AI de cod conversațiile.
 command:agent-sessions export|Saves one past conversation of any AI coding program as a text file.|Salvează o conversație veche a oricărui program AI de cod într-un fișier text.
@@ -1218,6 +1219,7 @@ command:cards draft|Writes a first version of a card for a new tool.|Scrie o pri
 command:cards export|Saves the tool cards as one catalog file.|Salvează fișele uneltelor într-un singur catalog.
 command:cards list|Lists all the tools.|Arată toate uneltele.
 command:cards show|Shows everything about one tool.|Arată totul despre o unealtă.
+command:cards smoke|Checks that every tool is there and readable, without changing anything.|Verifică dacă fiecare unealtă există și se poate citi, fără să schimbe nimic.
 command:ideas add|Saves an idea for later, without changing the current plan.|Pune deoparte o idee, fără să schimbe planul de acum.
 command:ideas brief|Shows each saved idea and what it would do.|Arată fiecare idee păstrată și ce ar face.
 command:ideas built|Marks a saved idea as already built.|Marchează o idee păstrată ca deja construită.

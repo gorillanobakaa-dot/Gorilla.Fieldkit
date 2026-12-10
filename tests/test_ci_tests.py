@@ -420,9 +420,10 @@ def test_shard_deadline_fires_before_the_github_step_timeout(monkeypatch):
     """2026-12-09: the shard's own deadline (cap 1680 s) came after GitHub's 600 s step timeout, whose kill could not end
     the Windows process tree: shards hung 36-53 min. Our deadline now stays 60 s under the step budget."""
     monkeypatch.setenv("FIELDKIT_STEP_BUDGET_S", "600")
-    assert ci.deadline_cap() == 540
+    assert ci.deadline_cap(spent=0) == 540
+    assert ci.deadline_cap() <= 540
     monkeypatch.setenv("FIELDKIT_STEP_BUDGET_S", "5400")
-    assert ci.deadline_cap() == 1680
+    assert ci.deadline_cap(spent=0) == 1680
     monkeypatch.delenv("FIELDKIT_STEP_BUDGET_S")
     assert ci.deadline_cap() == 1680
     import yaml
@@ -431,3 +432,10 @@ def test_shard_deadline_fires_before_the_github_step_timeout(monkeypatch):
         assert "timeout-minutes" in wf["jobs"][job], f"{job}: no job-level cap"
         step = next(s for s in wf["jobs"][job]["steps"] if s.get("name") == "the tests covering the change")
         assert "FIELDKIT_STEP_BUDGET_S" in step["env"], f"{job}: the step budget is not passed to ci_tests.py"
+
+
+def test_time_spent_before_pytest_counts_against_the_step(monkeypatch):
+    """2026-12-10 (PR 990): 87 s of reuse reads + 540 s of pytest passed the 600 s step; GitHub's kill came first."""
+    monkeypatch.setenv("FIELDKIT_STEP_BUDGET_S", "600")
+    assert ci.deadline_cap(spent=87) == 453
+    assert ci.deadline_cap(spent=10_000) == 60          # never zero or negative: the tree still gets stopped by us
