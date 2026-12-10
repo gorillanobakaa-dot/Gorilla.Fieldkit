@@ -270,6 +270,23 @@ tools:
 
 # Full agent cards: every field the agent interface uses, reviewed by hand.
 
+- id: zero-anchor
+  title: "Zero is never rotated, it compacts: its master plan, open jobs, standing orders, owed decisions and succession order are kept in a file and put back into its context; a job missing from its sitrep is a finding"
+  harness: fieldkit
+  skill: skills/fieldkit-net/SKILL.md
+  entry: [python, -m, fieldkit, zero, anchor]
+  path: ${FIELDKIT}/fieldkit/zero/anchor.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [show, add, drop, job, check], help: "show the anchor | add or drop a plan, order, decision or successor | job: add or update one job | check Zero's sitrep against the open jobs"}
+    - {name: sitrep, flag: --sitrep, type: str, required: false, help: "check: the sitrep file, or - for standard input (default: Zero's last check-in)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {linux: e2e-zero-anchor-linux, windows: e2e-zero-anchor-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_anchor.py"]
+
 - id: office-convert
   title: Convert any local document, archive, JSON/Gorilla session export, HTML, CSV, EML, IPYNB, EPUB, Office, PDF, image or audio file into Markdown offline (0 API keys)
   harness: office
