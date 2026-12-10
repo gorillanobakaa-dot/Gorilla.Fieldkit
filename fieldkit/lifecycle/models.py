@@ -795,6 +795,9 @@ def main(argv=None):
     if argv[:1] in (["menu"], ["status"], ["ask-choice"], ["remember"]):   # P39: the live four-level menu
         from . import choice
         return choice.main(argv[1:] if argv[0] != "remember" else argv)
+    if argv[:1] in (["allow"], ["allowed"], ["revoke"]):   # the owner's one-day exception to Sonnet workers (2026-12-10)
+        from . import modelexception
+        return modelexception.main(argv)
     if argv[:1] == ["block"] and len(argv) >= 2:
         ag = argv[1]
         until = None            # a quota block ends by itself (cooldown_minutes); --until DATE|always only when the owner says
@@ -834,6 +837,7 @@ def main(argv=None):
         print("models menu [--json] [--refresh] [--check] [--device NAME]: what works now, agent > provider > model > reasoning\n"
               "models remember JOB_TYPE AGENT PROVIDER MODEL REASONING: the owner's choice for headless jobs of a type\n"
               "models block AGENT [--until YYYY-MM-DD|always] [--why REASON] | models unblock AGENT | models ok AGENT\n"
+              "models allow opus-5-5|fable-5-2 --why TEXT [--hours N] (owner at a terminal) | models allowed | models revoke MODEL\n"
               "models report [--json]: counts per device and day from the spend ledger\n"
               "models table [--json]: success rate per model and job type (plan P9)\n"
               "models gguf FILE|URL: before loading a local model, dense or MoE and the expected speed (P21)\n"

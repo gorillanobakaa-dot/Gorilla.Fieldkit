@@ -8,6 +8,7 @@ check, for each reviewed card:
   - every input with a flag appears in that help (a renamed option breaks the card silently otherwise)
   - every choices list on the card is offered by the help, when the help lists choices
   - its test file exists
+  - it never compiles when it starts, and a built program names the emerge recipe that builds it
   - a card that changes things has a scope, an undo command, or says why not (effects without a way back)
 draft: inputs from add_argument calls, effects from what the code touches, a safety guess - marked draft: true so
 the agent door refuses it until a person reviews it and removes that line.
@@ -21,6 +22,7 @@ import sys
 from pathlib import Path
 
 from ..core import settings
+from . import buildcheck
 from . import cards as cardmod
 
 
@@ -36,7 +38,7 @@ def _help_text(entry, timeout=60):
 
 def check_card(card):
     """-> (problems, notes). Notes are facts about this machine (a gathered tool not here), not card faults."""
-    problems, notes = [], []
+    problems, notes = buildcheck.problems(card), []
     entry = card.get("entry") or []
     script = next((settings.expand(str(x), strict=False) for x in entry[1:2] if str(x).endswith(".py")), None)
     if script and not Path(script).is_file():
