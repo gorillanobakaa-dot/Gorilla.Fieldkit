@@ -171,7 +171,20 @@ def test_cli_check_exit_codes(capsys, monkeypatch):
     assert ul.main(["check", "--station", ME]) == 3
     assert ul.main(["ack", "M-1"]) == 0
     assert ul.main(["check", "--station", ME]) == 0
-    assert ul.main(["ack", "M-404"]) == 1
+    assert ul.main(["ack", "M-404"]) == 3                       # an id that names nothing is a finding, not silence
+    assert "NO NOTE with id M-404" in capsys.readouterr().out
+
+
+def test_bare_cable_numbers_ack_and_unknown_ids_are_named(capsys, monkeypatch):
+    """Zero, 2026-12-10: `ack 1117 1122 ...` with bare numbers silently ignored 8 of 11 ids."""
+    monkeypatch.setattr(ul, "sync", lambda now=None, **k: ul.open_rows())
+    for n in ("#1117", "#1122", "#1130"):
+        ul.register("cable", n, ME, "VAIO", "x", now=NOW)
+    assert ul.main(["ack", "1117", "#1122", "1130", "9999"]) == 3
+    out = capsys.readouterr().out
+    assert out.startswith("3 row(s) marked acked") and "NO NOTE with id 9999" in out
+    assert ul.open_rows() == []
+    assert ul.main(["ack", "1117"]) == 1                        # known, already read: nothing changed, nothing unknown
 
 
 def test_note_to_zero_alias_belongs_to_whoever_is_zero():

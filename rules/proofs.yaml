@@ -3,6 +3,26 @@
 #   test must FAIL with it (`fieldkit rules prove` runs each through fieldkit mutate; `fieldkit rules lint`
 #   checks the test exists and the swap text is in the file exactly once).
 # gaps: a demand with no deterministic enforcer, and why (or "buildable: ...").
+ROUNDUP:
+  proofs:
+  - demand: a third different session messaged by the same sender inside 15 minutes is refused
+    test: tests/test_roundup.py::test_fanout_window_is_per_sender
+    mutate:
+    - fieldkit/lifecycle/roundup.py
+    - '        if target not in seen and len(seen) >= FANOUT_MAX:'
+    - '        if False:'
+  - demand: SendMessage counts like the app's send_message
+    test: tests/test_roundup.py::test_fanout_counts_sendmessage_the_same
+    mutate:
+    - fieldkit/lifecycle/roundup.py
+    - '    if tool == "SendMessage":'
+    - '    if False:'
+  - demand: only the owner grants the up-chain exception (owner item 417, 2026-12-10)
+    test: tests/test_roundup.py::test_allow_is_owner_only_logged_and_expires
+    mutate:
+    - fieldkit/lifecycle/roundup.py
+    - '    if why:  # not a person at a terminal'
+    - '    if False:'
 UNREAD:
   proofs:
   - demand: a note counts as read only when acked or answered (any other state is refused)

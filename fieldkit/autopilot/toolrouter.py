@@ -777,7 +777,8 @@ def _permanence(call):
 def _fanout(call):
     """send_message to a third different session in 15 minutes is refused: read them with `fieldkit roundup` instead
     (fieldkit/lifecycle/roundup.py, I-51). Only send_message loads it (hook speed). Fails open."""
-    if not str(call.get("tool_name") or "").endswith("send_message"):
+    name = str(call.get("tool_name") or "")
+    if not (name.endswith("send_message") or name == "SendMessage"):    # both send tools count (2026-12-10)
         return None
     try:
         from ..lifecycle import roundup
