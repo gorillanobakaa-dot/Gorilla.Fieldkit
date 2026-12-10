@@ -1109,12 +1109,15 @@
     "draft",
     "export",
     "list",
-    "show"
+    "show",
+    "smoke"
    ],
    "f": {
     "--help": 0,
     "--json": 0,
     "--level": 1,
+    "--local": 1,
+    "--scope": 1,
     "--write": 0,
     "-h": 0
    },
