@@ -146,14 +146,14 @@ def test_a_report_never_hands_the_owner_a_command_without_an_open_inbox_item():
     """G11.33 (owner, 2026-12-10): an owner step shown only in chat dies unseen on some machine and stalls the long
     run. A command in an ask, or a command block anywhere, needs an open owner item cited as inbox [N]."""
     hard = {419: {"kind": "hardline"}}
-    for ask in ("1. Sign the policy with `fk model-sign`.", "1. Run C:\kit\python.exe -m fieldkit models policy sign.",
+    for ask in ("1. Sign the policy with `fk model-sign`.", "1. Run C:/kit/python.exe -m fieldkit models policy sign.",
                 "1. Semnează politica la un terminal, cu comanda de mai jos."):
         d = sitrep.check(_report(**{"What I need from you": [ask]}), items={})
         assert not d["ok"] and any("inbox" in p and "hardline" in p for p in d["problems"]), (ask, d)
         assert sitrep.check(_report(**{"What I need from you": [ask[:-1] + " (inbox [419])."]}), items=hard)["ok"], ask
         d = sitrep.check(_report(**{"What I need from you": [ask[:-1] + " (inbox [418])."]}), items=hard)
         assert not d["ok"] and any("not an open owner item" in p for p in d["problems"]), ask
-    block = "```powershell\ncd D:\kit; python -m fieldkit models policy sign --days 180\n```\n"
+    block = "```powershell\ncd D:/kit; python -m fieldkit models policy sign --days 180\n```\n"
     assert not sitrep.check(block + _report(), items={})["ok"]
     assert sitrep.check(block + _report(**{"What is left": ["- The signature, inbox [419]."]}), items=hard)["ok"]
     assert sitrep.check(_report(), items={})["ok"]                  # no command handed over: no inbox needed
