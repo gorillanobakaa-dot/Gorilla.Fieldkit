@@ -377,6 +377,33 @@
     }
    }
   },
+  "analytics": {
+   "c": [
+    "classify",
+    "collect",
+    "handoff",
+    "machine",
+    "run",
+    "status"
+   ],
+   "f": {
+    "--agent": 1,
+    "--budget": 1,
+    "--engine": 1,
+    "--handoff": 1,
+    "--help": 0,
+    "--json": 0,
+    "--no-logs": 0,
+    "--repos": 1,
+    "--reserve": 1,
+    "--start": 1,
+    "--threads": 1,
+    "--wait": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "antigravity": {
    "c": [],
    "f": {

@@ -91,6 +91,7 @@
     fieldkit release table|verify                the page's file table measured from SHA256SUMS; a published tag checked
     fieldkit lmstudio-log [--day D]              a local model's speed per request (LM Studio log); Vulkan device lost
     fieldkit testcost plan|run --fast|report     the cheapest test set that is enough; a passed tree is never re-tested
+    fieldkit analytics run|status|handoff        GitHub failures of every repo mined into clusters, new ones to a model
     fieldkit rules check|install                 the one core in every agent's rules file; size limit; no repeats
     fieldkit plan next [--write]                 where the harness plan stands: phase, open items, what merges finished
     fieldkit overhead [JOB] [--session ID]       how much longer than the bare build a job took, and where the time went
@@ -2111,6 +2112,10 @@ def build_parser():
                         help="CI speed: per-test durations kept as an artifact, and what the shard split uses "
                              "(fieldkit ci durations|plan|quarantine)")
     ci.add_argument("args", nargs=argparse.REMAINDER)
+    an = sub.add_parser("analytics", add_help=False,
+                        help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "
+                             "into clusters on all cores; only new clusters go to a model (fieldkit analytics run)")
+    an.add_argument("args", nargs=argparse.REMAINDER)
     tc = sub.add_parser("testcost", add_help=False,
                         help="what the checks cost and the cheapest set that is enough: tree-hash cache, test planner, "
                              "budgets, refusals logged (fieldkit testcost)")
@@ -3661,6 +3666,9 @@ def main(argv=None):
     if args[:1] == ["ciaudit"]:                       # what CI really ran (2026-11-02: 17 of 38 runs, whole suite)
         from .method import ciaudit
         return ciaudit.main(args[1:])
+    if args[:1] == ["analytics"]:                     # I-57 Gorilla.Analytics: GitHub failure mining into gates
+        from .analytics import cli as analytics_cli
+        return analytics_cli.main(args[1:])
     if args[:1] == ["testcost"]:                      # what the checks cost, the cheapest set that is enough
         from . import testcost
         return testcost.main(args[1:])

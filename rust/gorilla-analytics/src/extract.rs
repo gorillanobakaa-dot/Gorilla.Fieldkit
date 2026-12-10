@@ -52,8 +52,9 @@ fn is_exception(t: &str) -> bool {
     match t.find(": ") {
         Some(at) if at > 0 => {
             let head = &t[..at];
-            head.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
-                && (head.ends_with("Error") || head.ends_with("Exception"))
+            head != "Error" && head != "Exception"
+                && head.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+                &&(head.ends_with("Error") || head.ends_with("Exception"))
         }
         _ => false,
     }
