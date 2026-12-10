@@ -3,16 +3,26 @@
     fieldkit lessons record --log FILE [--pr N] [--branch B] [--sha S]   count the CI signatures a red log shows
     fieldkit lessons check     exit 3 when a signature seen 2+ times names no gate that exists (the loop is broken)
     fieldkit lessons rate      the repeat-failure rate: reds whose signature already had a gate (target 0)
-    fk lessons                 the same, short
+    fieldkit lessons add TEXT [--session NAME]   one lesson line into the shared lessons folder, from any worktree
+    fieldkit lessons collect   every lesson note: the shared folder plus the agents' notes folders (lessons.yaml)
+    fk lessons / fk lesson TEXT / fk lesson-notes   the same, short
 
 Signatures: fieldkit/build/signatures/ci-gates.yaml (every agent reads the same file; nothing lives in one session's
 memory). `ship ci-wait` records every red it sees (strikes.count_red). A signature's `gate:` is a gate id in
 fieldkit/method/preflight.yaml or a test file; `lessons check` proves it exists.
 Sightings are kept per computer in state/lessons-sightings.jsonl, next to the strikes, one line per
 (signature, commit), never rewritten.
+
+Written lessons (G11.32, owner order 2026-12-10): a session's own errors and fixes go to
+state/coordination/lessons/<session>.md of the MAIN checkout (settings.state_root). A session in a linked worktree could
+not write there: the agent app refuses an editor write outside the session's worktree, so almost no session kept its
+lessons. `lessons add` is a shell command, so every agent (Claude, OpenCode, Codex, Gemini) runs it from any folder;
+`lessons collect` also reads the notes folders the agents fall back to (globs in fieldkit/method/lessons.yaml).
 """
+import glob
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -20,6 +30,10 @@ from pathlib import Path
 SET = "ci-gates"
 ROOT = Path(__file__).resolve().parents[2]
 PREFLIGHT = Path(__file__).resolve().parent / "preflight.yaml"
+NOTES_DATA = Path(__file__).resolve().parent / "lessons.yaml"
+NOTES_ENV = "FIELDKIT_LESSON_NOTES_DIR"            # the shared lessons folder (tests move it)
+GLOBS_ENV = "FIELDKIT_LESSON_NOTES_GLOBS"          # extra notes globs, os.pathsep-separated (tests, other agents)
+SESSION_ENVS = ("FIELDKIT_SESSION", "CLAUDE_SESSION_ID", "CODEX_SESSION_ID", "GEMINI_SESSION_ID", "OPENCODE_SESSION")
 REPEAT_TARGET = 0.0
 
 
@@ -146,10 +160,103 @@ def review_lines(rows=None, now=time.time):
     return out
 
 
+def notes_dir():
+    """The shared lessons folder: state/coordination/lessons of the main checkout, also from a linked worktree."""
+    if os.environ.get(NOTES_ENV):
+        return Path(os.environ[NOTES_ENV])
+    from ..core import settings
+    return Path(settings.state_root()) / "state" / "coordination" / "lessons"
+
+
+def session_name(cwd=None, env=None):
+    """-> a file-safe name: the agent's session id variable, else the folder the session works in."""
+    env = os.environ if env is None else env
+    raw = next((env[k] for k in SESSION_ENVS if env.get(k)), "") or Path(cwd or os.getcwd()).name
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", str(raw)).strip("-.")[:80] or "session"
+
+
+def add(text, session=None, now=time.time, folder=None, cwd=None, env=None):
+    """Append one lesson line to <folder>/<session>.md (a header first when the file is new). -> the file."""
+    text = " ".join(str(text or "").split())
+    if not text:
+        raise ValueError("an empty lesson: say what failed and what fixed it")
+    name = session_name(env={"FIELDKIT_SESSION": session}) if session else session_name(cwd, env)
+    d = Path(folder or notes_dir())
+    d.mkdir(parents=True, exist_ok=True)
+    p = d / f"{name}.md"
+    stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(now()))
+    new = not p.exists()
+    with p.open("a", encoding="utf-8", newline="\n") as f:
+        if new:
+            f.write(f"# Lessons: {name}\n\n")
+        f.write(f"- {stamp} {text}\n")
+    return p
+
+
+def note_globs(path=None, env=None, local=None):
+    """-> the notes globs, expanded: lessons.yaml `notes_globs`, fieldkit.local.json lessons.notes_globs, the env.
+    A glob whose variable is not set on this computer is left out (never a literal search for the variable)."""
+    env = os.environ if env is None else env
+    out = []
+    try:
+        from ..core import settings
+        out += list((settings.read_file(path or NOTES_DATA) or {}).get("notes_globs") or [])
+        if local is None:
+            local = settings.local_settings()
+    except Exception:  # noqa: BLE001 - a broken data file is no notes, never a crash
+        pass
+    out += list(((local or {}).get("lessons") or {}).get("notes_globs") or [])
+    out += [g for g in str(env.get(GLOBS_ENV) or "").split(os.pathsep) if g]
+    done = []
+    for g in out:
+        x = os.path.expanduser(re.sub(r"\$\{(\w+)\}", lambda m: env.get(m.group(1)) or m.group(0), str(g)))
+        if "${" not in x and x not in done:
+            done.append(x)
+    return done
+
+
+SEPARATOR = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
+
+
+def count_lessons(lines):
+    """-> list items plus table body rows (a table's header row, the one above its |---| line, is not a lesson)."""
+    n = 0
+    for i, ln in enumerate(lines):
+        if re.match(r"^\s*(?:[-*]|\d+[.)])\s+\S", ln):
+            n += 1
+        elif ln.lstrip().startswith("|") and not SEPARATOR.match(ln):
+            n += not (i + 1 < len(lines) and SEPARATOR.match(lines[i + 1]))
+    return n
+
+
+def collect(folder=None, globs=None):
+    """-> [{"file", "source": "shared"|"notes", "lessons": n, "modified"}], newest first: every lesson file."""
+    files = {}
+    d = Path(folder or notes_dir())
+    for p in (sorted(d.glob("*.md")) if d.is_dir() else []):
+        files[str(p.resolve())] = (p, "shared")
+    for g in (note_globs() if globs is None else globs):
+        for f in sorted(glob.glob(g)):
+            p = Path(f)
+            if p.is_file():
+                files.setdefault(str(p.resolve()), (p, "notes"))
+    out = []
+    for p, src in files.values():
+        try:
+            lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+            mod = p.stat().st_mtime
+        except OSError:
+            continue
+        out.append({"file": str(p), "source": src, "lessons": count_lessons(lines), "modified": round(mod)})
+    return sorted(out, key=lambda r: -r["modified"])
+
+
 def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
-    ap.add_argument("action", choices=["record", "check", "rate"])
+    ap.add_argument("action", choices=["record", "check", "rate", "add", "collect"])
+    ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
+    ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
     ap.add_argument("--pr", type=int)
     ap.add_argument("--branch", default="")
@@ -157,6 +264,31 @@ def main(argv=None, prog="fieldkit lessons"):
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    if a.action == "add":
+        text = sys.stdin.read() if a.text == ["-"] else " ".join(a.text)
+        try:
+            p = add(text, session=a.session)
+        except ValueError as e:
+            ap.error(str(e))
+        except OSError as e:
+            print(f"LESSON NOT WRITTEN: {e}\nNEXT: set {NOTES_ENV} to a folder you can write")
+            return 1
+        print(json.dumps({"file": str(p)}) if a.json else f"LESSON KEPT in {p}\nNEXT: fieldkit lessons collect")
+        return 0
+    if a.action == "collect":
+        rows = collect()
+        total = sum(r["lessons"] for r in rows)
+        if a.json:
+            print(json.dumps({"files": rows, "lessons": total, "shared": str(notes_dir())}))
+        else:
+            for r in rows:
+                print(f"{r['lessons']:4d}  {r['source']:6s}  {r['file']}")
+            print(f"LESSONS: {total} in {len(rows)} file(s); shared folder {notes_dir()}\nNEXT: "
+                  + ("turn a repeated one into a gate (docs/LESSONS.md)" if rows else
+                     'fieldkit lessons add "WHAT FAILED - WHAT FIXED IT"'))
+        return 0
+    if a.text:
+        ap.error(f"{a.action} takes no text")
     if a.action == "record":
         if not a.log:
             ap.error("record needs --log FILE")

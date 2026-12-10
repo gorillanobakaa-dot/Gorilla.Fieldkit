@@ -55,6 +55,8 @@ PRs per class (F = Fieldkit, O = Opencode, W = Web):
 | A command handed to the owner untested (`models allow` with no MODEL) | 2 | none | `fieldkit cmd check` (cmdtree) on every owner command |
 | `rules.yaml` unquoted colon, lint finding | 1 | none | `rules-lint` (new) |
 | Cards without a rationale file; `fk man` re-reading tools.yaml per page | 2 (PR 985) | none | open PR 985 adds the checks; then a gate |
+| Almost no worktree session kept its lessons file: the agent app refuses an editor write to the base checkout's state/coordination/lessons, so notes went to side folders or nowhere | most sessions of 12-10 | none | `fieldkit lessons add` (`fk lesson`) writes there through the shell from any worktree and any agent; `lessons collect` also reads the side-session notes (G11.32) |
+| The installed `fk push` refused every branch that added a command: the find-plain gate read the installed copy's cards, not the branch's (found by PR 1021) | 1 | none | `find_plain_gate` passes the branch root to `findlist.export`; test in tests/test_ci_gates.py |
 
 ## How a lesson is kept
 

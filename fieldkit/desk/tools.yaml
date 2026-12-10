@@ -8361,6 +8361,36 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Lessons-loop G11.23 f (owner 2026-12-10): about 20 sessions repeated the same CI mistakes for 3 days. Research: docs/research/LEARNING-LOOP-SOURCES.md; evidence: docs/LESSONS.md."
 
+
+- id: lessons-add
+  title: "Write a lesson down from any folder: one line (what failed, what fixed it) into state/coordination/lessons/<session>.md of the main checkout, also from a linked worktree whose agent app refuses editor writes outside it"
+  harness: method
+  entry: [python, -m, fieldkit, lessons, add]
+  path: ${FIELDKIT}/fieldkit/method/lessons.py
+  inputs: [{name: text, type: str, required: true, help: "the lesson: what failed and what fixed it ('-' reads stdin)"}, {name: session, flag: --session, type: str, required: false, help: "the file name (default: the agent's session id, else this folder)"}]
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-lessons-install-linux, windows: e2e-lessons-install-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_lesson_notes.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "G11.32 (owner order 2026-12-10): almost no worktree session kept its lessons file because the agent app refuses an editor write to the base checkout. A shell command works for every agent."
+
+- id: lessons-collect
+  title: "Every written lesson in one list: the shared lessons folder plus the notes folders agents fall back to (globs in fieldkit/method/lessons.yaml and fieldkit.local.json)"
+  harness: method
+  entry: [python, -m, fieldkit, lessons, collect]
+  path: ${FIELDKIT}/fieldkit/method/lessons.py
+  inputs: []
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-lessons-install-linux, windows: e2e-lessons-install-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_lesson_notes.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "G11.32: the collector also reads the side-session notes folders, where sessions left their lessons when the write was refused."
 - id: ship-batch-collect
   title: "Batch merge (many PRs, one branch, one CI, one merge): Which open PRs can join one batch: auto-merge on, not draft, green on every required check at their CURRENT head (a red PR goes back to its own fix), not parked by TWO STRIKES; oldest first; why each other PR is left out"
   harness: method
