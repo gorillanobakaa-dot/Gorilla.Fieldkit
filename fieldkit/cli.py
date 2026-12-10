@@ -3111,9 +3111,17 @@ def cmd_sitrep(a):
             d["problems"] = list(d.get("problems") or []) + [f"FAIL honesty {x['kind']} line {x['line']}: "
                                                               f"{x['detail']}" for x in bad]
             d["ok"] = bool(d.get("ok")) and not bad
-        _emit(d, a.json, lambda x: print("\n".join(sitrep.lines(x))))
         from .lifecycle import sitrepgate             # the archive gate needs the pass; a later fail revokes it
         sid = sitrepgate.session_id(getattr(a, "session", None))
+        try:                                          # owner order 2026-12-10: no DONE while notes wait unread
+            from .peers import unread_ledger
+            bad_unread = unread_ledger.sitrep_problems(sid)
+        except Exception as e:  # noqa: BLE001 - fail closed: an unreadable ledger is not an empty one
+            bad_unread = [f"FAIL unread: the ledger could not be read ({type(e).__name__})"] if sid else []
+        if bad_unread:
+            d["problems"] = list(d.get("problems") or []) + bad_unread
+            d["ok"] = False
+        _emit(d, a.json, lambda x: print("\n".join(sitrep.lines(x))))
         if sid:
             sitrepgate.record(sid, text, d.get("ok"), a.lang, a.file)
             if not a.json:

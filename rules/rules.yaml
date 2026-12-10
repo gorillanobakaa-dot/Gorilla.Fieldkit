@@ -121,6 +121,16 @@ core:
   owner: 2026-12-06
   text: |-
     ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
+- id: UNREAD
+  subject: unread notes
+  audience: all
+  enforced_by:
+  - fieldkit/peers/unread_ledger.py (owner and age per note; Zero at 15 min, owner inbox at 60; sitrep check fails, archive_session and stop_session refused while unread)
+  - fieldkit/peers/ear_keep.py (the always-on ear; `fieldkit peers ear` exit 3 when down)
+  owner: 2026-12-10
+  uses: [fieldkit peers unread, fieldkit peers ear]
+  text: |-
+    UNREAD. No note is sent and forgotten: ack or answer yours (`fieldkit peers unread`); keep `fieldkit peers ear` up.
 - id: MODELS
   subject: models
   audience: all

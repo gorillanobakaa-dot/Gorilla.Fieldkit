@@ -1,0 +1,179 @@
+"""No note sent and forgotten (owner order 2026-12-10): every unread note has an owner and an age; read means acked
+or answered; past a deadline it escalates to Zero, then the owner; the hook, sitrep check and archive/stop gate see
+it. Windows and Linux alike (no system call)."""
+import json
+
+import pytest
+
+from fieldkit.peers import unread_ledger as ul
+from fieldkit.zero import net
+
+NOW = 2_000_000.0
+ME = "claude:abcd1234@L15"
+ZERO = "claude:zzzz9999@VAIO"
+
+
+@pytest.fixture(autouse=True)
+def home(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_LINK_HOME", str(tmp_path / "link"))
+    monkeypatch.delenv("FIELDKIT_UNREAD_ZERO_MIN", raising=False)
+    monkeypatch.delenv("FIELDKIT_UNREAD_OWNER_MIN", raising=False)
+    monkeypatch.setattr(ul, "current_zero", lambda: ZERO)
+    monkeypatch.setattr(ul, "station_of_session", lambda sid, kind=None: f"claude:{sid[:8]}@L15")
+    return tmp_path / "link"
+
+
+def fake_log(monkeypatch, items):
+    """items: entries; offsets are 1-based positions."""
+    monkeypatch.setattr(net, "log_size", lambda: len(items))
+    monkeypatch.setattr(net, "entries", lambda off=0: [(i + 1, e) for i, e in enumerate(items) if i >= off])
+
+
+def test_register_gives_owner_and_age_and_is_idempotent():
+    k = ul.register("net", "M-1", ME, ZERO, "hello", ts=NOW - 120, now=NOW)
+    assert k and ul.register("net", "M-1", ME, ZERO, "hello", now=NOW) is None
+    rows = ul.open_rows(ME)
+    assert [(r["id"], r["owner"], ul.age_min(r, NOW)) for r in rows] == [("M-1", ME, 2)]
+
+
+def test_note_to_oneself_or_nobody_is_not_a_row():
+    assert ul.register("net", "M-1", ME, ME, "x", now=NOW) is None
+    assert ul.register("net", "M-2", "", ME, "x", now=NOW) is None
+    assert ul.open_rows() == []
+
+
+def test_read_only_when_acked_or_answered():
+    ul.register("net", "M-1", ME, ZERO, "x", now=NOW)
+    ul.register("net", "M-1", "claude:other@L15", ZERO, "x", now=NOW)
+    assert ul.mark("M-1", "acked", by=ME, now=NOW) == 1
+    assert ul.open_rows(ME) == [] and len(ul.open_rows("claude:other@L15")) == 1
+    with pytest.raises(ValueError):
+        ul.mark("M-1", "seen")
+
+
+def test_sync_net_ack_and_answer_close_rows(monkeypatch):
+    items = [{"kind": "msg", "id": "M-1", "from": ZERO, "to": ME, "ts": NOW, "want_ack": True,
+              "data": {"expect": [ME]}, "text": "do X"},
+             {"kind": "msg", "id": "M-2", "from": ZERO, "to": ME, "ts": NOW, "want_ack": True,
+              "data": {"expect": [ME]}, "text": "do Y"},
+             {"kind": "msg", "id": "M-3", "from": ZERO, "to": ME, "ts": NOW, "text": "fyi, no ack wanted"}]
+    fake_log(monkeypatch, items)
+    open_ = ul.sync(NOW, cable_on=False)
+    assert sorted(r["id"] for r in open_) == ["M-1", "M-2"]
+    items += [{"kind": "ack", "id": "A", "from": ME, "ref": "M-1", "ts": NOW},
+              {"kind": "msg", "id": "M-4", "from": ME, "to": ZERO, "ref": "M-2", "ts": NOW, "text": "done"}]
+    fake_log(monkeypatch, items)
+    assert ul.sync(NOW, cable_on=False) == []
+    states = {r["id"]: r["state"] for r in ul.load()["notes"].values()}
+    assert states == {"M-1": "acked", "M-2": "answered"}
+
+
+def test_sync_is_incremental_and_skips_history(monkeypatch):
+    items = [{"kind": "msg", "id": "OLD", "from": ZERO, "to": ME, "ts": NOW - ul.WINDOW_S - 1, "want_ack": True,
+              "data": {"expect": [ME]}}]
+    fake_log(monkeypatch, items)
+    assert ul.sync(NOW, cable_on=False) == []
+    assert ul.load()["meta"]["net_off"] == 1
+
+
+def test_cable_note_owner_is_the_session_named_else_zero(home):
+    inbox = home / "inbox"
+    inbox.mkdir(parents=True)
+    at = "2026-12-10 01:00:00"
+    (inbox / "0001-message.json").write_text(json.dumps({"n": 1, "kind": "message", "to": "L15 inbox never",
+                                                          "from_host": "vaio", "at": at, "text": "for you"}))
+    (inbox / "0002-message.json").write_text(json.dumps({"n": 2, "kind": "message", "to": "any",
+                                                          "from_host": "vaio", "at": at, "text": "anyone"}))
+    (inbox / "0003-file.json").write_text(json.dumps({"n": 3, "kind": "file", "at": at}))
+    from fieldkit.peers import link_inbox
+    now = link_inbox.at_epoch({"at": at}) + 60
+    rows = ul.sync(now, net_on=False)
+    assert {(r["id"], r["owner"]) for r in rows} == {("#1", "L15 inbox never"), ("#2", ul.ZERO)}
+    assert [r["id"] for r in ul.open_rows(ZERO)] == ["#2"]           # Zero dispatches "any"
+    assert [r["id"] for r in ul.open_rows(ME, ids=["[L15] Inbox never forgotten"])] == []
+    assert [r["id"] for r in ul.open_rows(ME, ids=["L15 inbox never forgotten"])] == ["#1"]
+
+
+def test_escalates_once_to_zero_then_owner():
+    ul.register("net", "M-1", ME, ZERO, "x", ts=NOW, now=NOW)
+    told_zero, told_owner = [], []
+    nz = lambda text: told_zero.append(text) or True                # noqa: E731
+    io = lambda t, w, c: told_owner.append(w) or True                 # noqa: E731
+    assert ul.escalate(NOW + 60, nz, io) == {"zero": [], "owner": []}
+    s = ul.escalate(NOW + ul.zero_after_s(), nz, io)
+    assert [r["id"] for r in s["zero"]] == ["M-1"] and not s["owner"] and "M-1" in told_zero[0]
+    assert ul.escalate(NOW + ul.zero_after_s() + 5, nz, io)["zero"] == []          # once per stage
+    s = ul.escalate(NOW + ul.owner_after_s(), nz, io)
+    assert [r["id"] for r in s["owner"]] == ["M-1"] and len(told_owner) == 1
+
+
+def test_failed_escalation_is_retried():
+    ul.register("net", "M-1", ME, ZERO, "x", ts=NOW, now=NOW)
+    later = NOW + ul.zero_after_s()
+    assert ul.escalate(later, lambda t: False, lambda *a: True)["zero"] == []
+    assert [r["id"] for r in ul.escalate(later, lambda t: True, lambda *a: True)["zero"]] == ["M-1"]
+
+
+def test_acked_note_never_escalates():
+    ul.register("net", "M-1", ME, ZERO, "x", ts=NOW, now=NOW)
+    ul.mark("M-1", "answered", now=NOW)
+    assert ul.escalate(NOW + ul.owner_after_s(), lambda t: True, lambda *a: True) == {"zero": [], "owner": []}
+
+
+def test_deadlines_follow_the_environment(monkeypatch):
+    monkeypatch.setenv("FIELDKIT_UNREAD_ZERO_MIN", "2")
+    monkeypatch.setenv("FIELDKIT_UNREAD_OWNER_MIN", "nonsense")
+    assert ul.zero_after_s() == 120 and ul.owner_after_s() == ul.OWNER_AFTER_MIN * 60
+
+
+def test_sitrep_check_fails_while_unread():
+    sid = "abcd1234-0000"
+    assert ul.sitrep_problems(sid) == []
+    ul.register("net", "M-1", ME, ZERO, "x", now=NOW)
+    bad = ul.sitrep_problems(sid)
+    assert len(bad) == 1 and bad[0].startswith("FAIL unread") and "M-1" in bad[0]
+    ul.mark("M-1", now=NOW)
+    assert ul.sitrep_problems(sid) == []
+
+
+def test_archive_and_stop_refused_while_unread():
+    call = {"tool_name": "mcp__ccd_session_mgmt__archive_session", "session_id": "abcd1234-0000",
+            "tool_input": {"session_id": "self"}}
+    assert ul.archive_refusal(call) is None
+    ul.register("net", "M-1", ME, ZERO, "x", now=NOW)
+    assert ul.archive_refusal(call).startswith("ARCHIVE REFUSED (UNREAD)")
+    stop = dict(call, tool_name="mcp__ccd_session_mgmt__stop_session")
+    assert ul.archive_refusal(stop).startswith("STOP REFUSED (UNREAD)")
+    assert ul.archive_refusal(dict(call, tool_name="Bash")) is None
+    other = dict(call, tool_input={"session_id": "local_x"})
+    assert ul.archive_refusal(other, records={"local_x": {"cliSessionId": "abcd1234-0000"}})
+
+
+def test_archive_gate_fails_closed(monkeypatch):
+    monkeypatch.setattr(ul, "open_rows", lambda *a, **k: 1 / 0)
+    call = {"tool_name": "x__archive_session", "session_id": "abcd1234", "tool_input": {}}
+    assert ul.archive_refusal(call).startswith("REFUSED (UNREAD)")
+
+
+def test_hook_lines_show_the_station_its_notes(monkeypatch):
+    monkeypatch.setattr(ul, "sync_if_due", lambda now=None: None)
+    ul.register("net", "M-1", ME, ZERO, "please answer", now=NOW)
+    lines = ul.hook_lines({"session_id": "abcd1234-0000"})
+    assert lines[0].startswith("UNREAD: 1 note(s) for you") and "M-1" in lines[1]
+    assert ul.hook_lines({"session_id": "eeeeeeee-0000"}) == []
+
+
+def test_cli_check_exit_codes(capsys, monkeypatch):
+    monkeypatch.setattr(ul, "sync", lambda now=None, **k: ul.open_rows())
+    assert ul.main(["check", "--station", ME]) == 0
+    ul.register("net", "M-1", ME, ZERO, "x", now=NOW)
+    assert ul.main(["check", "--station", ME]) == 3
+    assert ul.main(["ack", "M-1"]) == 0
+    assert ul.main(["check", "--station", ME]) == 0
+    assert ul.main(["ack", "M-404"]) == 1
+
+
+def test_note_to_zero_alias_belongs_to_whoever_is_zero():
+    ul.register("net", "M-9", "zero@L15", ME, "split agreed", now=NOW)
+    assert [r["owner"] for r in ul.open_rows()] == [ul.ZERO]
+    assert [r["id"] for r in ul.open_rows(ZERO)] == ["M-9"] and ul.open_rows(ME) == []
