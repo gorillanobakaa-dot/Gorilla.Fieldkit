@@ -3481,6 +3481,26 @@ tools:
   platforms: [linux]
 
 # -- Windows 11 tweaks framework (fieldkit/win11; the framework itself: toolbox/windows-11-tweaks) ---------------
+- id: wintweak
+  title: "Every Windows tweak as one tool: preview, apply, undo, verify a tweak or an old tweak-script id (values are data)"
+  harness: win11
+  entry: [python, -m, fieldkit, wintweak]
+  path: ${FIELDKIT}/fieldkit/wintweak/cli.py
+  inputs:
+  - {name: what, type: str, required: true, help: "list, show, a tweak id or an old card id"}
+  - {name: id, type: str, required: false, help: "show: the tweak or old card id"}
+  effects: [registry, services, admin]
+  safety: reversible
+  modes:
+    preview: [+, --preview]
+    undo: [python, -m, fieldkit, wintweak, --undo]
+    verify: [+, --verify]
+  output: own
+  exits: {3: findings}
+  platforms: [windows]
+  platforms_why: "it changes the Windows registry, services and apps; on Linux list, show and preview read the data and apply answers not-this-platform"
+  skill: skills/fieldkit-win11/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_wintweak.py"]
 - id: win11-modules
   title: "The Windows 11 tweaks modules: is each complete (its check, its change with a preview, its undo)?"
   harness: win11

@@ -1,0 +1,1217 @@
+# fieldkit wintweak data (G9.3). Values read from gorillanobakaa-dot/windows.11.tweaks.optimisation.
+# Every card id from before the merge (zero-loss capture): what it did, as tweak + operation + parameters.
+# op run: a diagnostic, test, library or helper with no preview/apply/undo of its own; the file itself runs.
+ids:
+  tb-windows-tweaks-decision-records-export-load-into-chroma:
+    file: decision-records/export/load-into-chroma.py
+    op: run
+  tb-windows-tweaks-modules-01-visual-effects-1-check-what-is-on-now:
+    file: modules/01-visual-effects/1 - Check what is on now.cmd
+    op: verify
+    tweak: visual-effects
+    calls:
+    - - Test-VisualEffects.ps1
+  tb-windows-tweaks-modules-01-visual-effects-2-preview-the-changes-safe:
+    file: modules/01-visual-effects/2 - Preview the changes (safe).cmd
+    op: preview
+    tweak: visual-effects
+    calls:
+    - - Disable-VisualEffects.ps1
+      - -WhatIf
+  tb-windows-tweaks-modules-01-visual-effects-3-apply-the-changes:
+    file: modules/01-visual-effects/3 - Apply the changes.cmd
+    op: apply
+    tweak: visual-effects
+    calls:
+    - - Disable-VisualEffects.ps1
+      - -Confirm:$false
+  tb-windows-tweaks-modules-01-visual-effects-4-undo-everything:
+    file: modules/01-visual-effects/4 - UNDO everything.cmd
+    op: undo
+    tweak: visual-effects
+    calls:
+    - - Restore-VisualEffects.ps1
+      - -Confirm:$false
+  tb-windows-tweaks-modules-01-visual-effects-5-undo-back-to-the-original:
+    file: modules/01-visual-effects/5 - UNDO back to the original.cmd
+    op: undo
+    tweak: visual-effects
+    calls:
+    - - Restore-VisualEffects.ps1
+      - -Original
+      - -Confirm:$false
+    params:
+      original: true
+  tb-windows-tweaks-modules-01-visual-effects-6-prove-the-undo-works:
+    file: modules/01-visual-effects/6 - Prove the undo works.cmd
+    op: run
+    tweak: visual-effects
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-01-visual-effects-7-measure-what-it-actually-saves:
+    file: modules/01-visual-effects/7 - Measure what it actually saves.cmd
+    op: run
+    tweak: visual-effects
+    calls:
+    - - Measure-VisualEffects.ps1
+  tb-windows-tweaks-modules-01-visual-effects-8-test-the-safety-logic:
+    file: modules/01-visual-effects/8 - Test the safety logic.cmd
+    op: run
+    tweak: visual-effects
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-01-visual-effects-common:
+    file: modules/01-visual-effects/_Common.ps1
+    op: run
+    tweak: visual-effects
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-01-visual-effects-disable-visualeffects:
+    file: modules/01-visual-effects/Disable-VisualEffects.ps1
+    op: apply
+    tweak: visual-effects
+    calls:
+    - - Disable-VisualEffects.ps1
+  tb-windows-tweaks-modules-01-visual-effects-measure-visualeffects:
+    file: modules/01-visual-effects/Measure-VisualEffects.ps1
+    op: run
+    tweak: visual-effects
+    calls:
+    - - Measure-VisualEffects.ps1
+  tb-windows-tweaks-modules-01-visual-effects-restore-visualeffects:
+    file: modules/01-visual-effects/Restore-VisualEffects.ps1
+    op: undo
+    tweak: visual-effects
+    calls:
+    - - Restore-VisualEffects.ps1
+  tb-windows-tweaks-modules-01-visual-effects-test-roundtrip:
+    file: modules/01-visual-effects/Test-RoundTrip.ps1
+    op: run
+    tweak: visual-effects
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-01-visual-effects-test-safetylogic:
+    file: modules/01-visual-effects/Test-SafetyLogic.ps1
+    op: run
+    tweak: visual-effects
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-01-visual-effects-test-visualeffects:
+    file: modules/01-visual-effects/Test-VisualEffects.ps1
+    op: verify
+    tweak: visual-effects
+    calls:
+    - - Test-VisualEffects.ps1
+  tb-windows-tweaks-modules-02-update-distribution-1-check-what-is-on-now:
+    file: modules/02-update-distribution/1 - Check what is on now.cmd
+    op: verify
+    tweak: update-distribution
+    calls:
+    - - Test-UpdateDistribution.ps1
+  tb-windows-tweaks-modules-02-update-distribution-2-preview-the-changes-safe:
+    file: modules/02-update-distribution/2 - Preview the changes (safe).cmd
+    op: preview
+    tweak: update-distribution
+    calls:
+    - - Disable-PeerDistribution.ps1
+      - -WhatIf
+  tb-windows-tweaks-modules-02-update-distribution-3-apply-the-changes:
+    file: modules/02-update-distribution/3 - Apply the changes.cmd
+    op: apply
+    tweak: update-distribution
+    calls:
+    - - Disable-PeerDistribution.ps1
+  tb-windows-tweaks-modules-02-update-distribution-4-undo-everything:
+    file: modules/02-update-distribution/4 - UNDO everything.cmd
+    op: undo
+    tweak: update-distribution
+    calls:
+    - - Restore-UpdateDistribution.ps1
+      - -Confirm:$false
+  tb-windows-tweaks-modules-02-update-distribution-5-undo-back-to-the-original:
+    file: modules/02-update-distribution/5 - UNDO back to the original.cmd
+    op: undo
+    tweak: update-distribution
+    calls:
+    - - Restore-UpdateDistribution.ps1
+      - -Original
+      - -Confirm:$false
+    params:
+      original: true
+  tb-windows-tweaks-modules-02-update-distribution-6-prove-the-undo-works:
+    file: modules/02-update-distribution/6 - Prove the undo works.cmd
+    op: run
+    tweak: update-distribution
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-02-update-distribution-7-test-the-safety-logic:
+    file: modules/02-update-distribution/7 - Test the safety logic.cmd
+    op: run
+    tweak: update-distribution
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-02-update-distribution-common:
+    file: modules/02-update-distribution/_Common.ps1
+    op: run
+    tweak: update-distribution
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-02-update-distribution-disable-peerdistribution:
+    file: modules/02-update-distribution/Disable-PeerDistribution.ps1
+    op: apply
+    tweak: update-distribution
+    calls:
+    - - Disable-PeerDistribution.ps1
+  tb-windows-tweaks-modules-02-update-distribution-restore-updatedistribution:
+    file: modules/02-update-distribution/Restore-UpdateDistribution.ps1
+    op: undo
+    tweak: update-distribution
+    calls:
+    - - Restore-UpdateDistribution.ps1
+  tb-windows-tweaks-modules-02-update-distribution-test-roundtrip:
+    file: modules/02-update-distribution/Test-RoundTrip.ps1
+    op: run
+    tweak: update-distribution
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-02-update-distribution-test-safetylogic:
+    file: modules/02-update-distribution/Test-SafetyLogic.ps1
+    op: run
+    tweak: update-distribution
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-02-update-distribution-test-updatedistribution:
+    file: modules/02-update-distribution/Test-UpdateDistribution.ps1
+    op: verify
+    tweak: update-distribution
+    calls:
+    - - Test-UpdateDistribution.ps1
+  tb-windows-tweaks-modules-03-copilot-1-check-what-is-on-now:
+    file: modules/03-copilot/1 - Check what is on now.cmd
+    op: verify
+    tweak: copilot
+    calls:
+    - - Test-Copilot.ps1
+  tb-windows-tweaks-modules-03-copilot-2-preview-the-changes-safe:
+    file: modules/03-copilot/2 - Preview the changes (safe).cmd
+    op: preview
+    tweak: copilot
+    calls:
+    - - Remove-Copilot.ps1
+      - -RemoveApp
+      - -RemoveSystemInstall
+      - -WhatIf
+    params:
+      remove_app: true
+      remove_system_install: true
+  tb-windows-tweaks-modules-03-copilot-3-turn-copilot-off-settings-only:
+    file: modules/03-copilot/3 - Turn Copilot off (settings only).cmd
+    op: apply
+    tweak: copilot
+    calls:
+    - - Remove-Copilot.ps1
+  tb-windows-tweaks-modules-03-copilot-4-undo-the-settings:
+    file: modules/03-copilot/4 - UNDO the settings.cmd
+    op: undo
+    tweak: copilot
+    calls:
+    - - Restore-Copilot.ps1
+  tb-windows-tweaks-modules-03-copilot-5-prove-the-settings-undo-works:
+    file: modules/03-copilot/5 - Prove the settings undo works.cmd
+    op: run
+    tweak: copilot
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-03-copilot-6-remove-the-copilot-app:
+    file: modules/03-copilot/6 - REMOVE the Copilot app.cmd
+    op: apply
+    tweak: copilot
+    calls:
+    - - Remove-Copilot.ps1
+      - -RemoveApp
+    params:
+      remove_app: true
+  tb-windows-tweaks-modules-03-copilot-7-remove-everything-needs-admin:
+    file: modules/03-copilot/7 - REMOVE everything (needs admin).cmd
+    op: apply
+    tweak: copilot
+    calls:
+    - - Remove-Copilot.ps1
+      - -RemoveApp
+      - -RemoveSystemInstall
+    params:
+      remove_app: true
+      remove_system_install: true
+  tb-windows-tweaks-modules-03-copilot-8-test-the-safety-logic:
+    file: modules/03-copilot/8 - Test the safety logic.cmd
+    op: run
+    tweak: copilot
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-03-copilot-common:
+    file: modules/03-copilot/_Common.ps1
+    op: run
+    tweak: copilot
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-03-copilot-remove-copilot:
+    file: modules/03-copilot/Remove-Copilot.ps1
+    op: apply
+    tweak: copilot
+    calls:
+    - - Remove-Copilot.ps1
+  tb-windows-tweaks-modules-03-copilot-restore-copilot:
+    file: modules/03-copilot/Restore-Copilot.ps1
+    op: undo
+    tweak: copilot
+    calls:
+    - - Restore-Copilot.ps1
+  tb-windows-tweaks-modules-03-copilot-test-copilot:
+    file: modules/03-copilot/Test-Copilot.ps1
+    op: verify
+    tweak: copilot
+    calls:
+    - - Test-Copilot.ps1
+  tb-windows-tweaks-modules-03-copilot-test-roundtrip:
+    file: modules/03-copilot/Test-RoundTrip.ps1
+    op: run
+    tweak: copilot
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-03-copilot-test-safetylogic:
+    file: modules/03-copilot/Test-SafetyLogic.ps1
+    op: run
+    tweak: copilot
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-04-recommendations-1-check-what-is-on-now:
+    file: modules/04-recommendations/1 - Check what is on now.cmd
+    op: verify
+    tweak: recommendations
+    calls:
+    - - Test-Recommendations.ps1
+  tb-windows-tweaks-modules-04-recommendations-2-preview-the-changes-safe:
+    file: modules/04-recommendations/2 - Preview the changes (safe).cmd
+    op: preview
+    tweak: recommendations
+    calls:
+    - - Disable-Recommendations.ps1
+      - -WhatIf
+      - -IncludeObserved
+    params:
+      include_observed: true
+  tb-windows-tweaks-modules-04-recommendations-3-apply-the-changes:
+    file: modules/04-recommendations/3 - Apply the changes.cmd
+    op: apply
+    tweak: recommendations
+    calls:
+    - - Disable-Recommendations.ps1
+  tb-windows-tweaks-modules-04-recommendations-4-apply-the-undocumented-ones-too:
+    file: modules/04-recommendations/4 - Apply the undocumented ones too.cmd
+    op: apply
+    tweak: recommendations
+    calls:
+    - - Disable-Recommendations.ps1
+      - -IncludeObserved
+    params:
+      include_observed: true
+  tb-windows-tweaks-modules-04-recommendations-5-undo-everything:
+    file: modules/04-recommendations/5 - UNDO everything.cmd
+    op: undo
+    tweak: recommendations
+    calls:
+    - - Restore-Recommendations.ps1
+  tb-windows-tweaks-modules-04-recommendations-6-undo-back-to-the-original:
+    file: modules/04-recommendations/6 - UNDO back to the original.cmd
+    op: undo
+    tweak: recommendations
+    calls:
+    - - Restore-Recommendations.ps1
+      - -Original
+    params:
+      original: true
+  tb-windows-tweaks-modules-04-recommendations-7-prove-the-undo-works:
+    file: modules/04-recommendations/7 - Prove the undo works.cmd
+    op: run
+    tweak: recommendations
+    calls:
+    - - Test-RoundTrip.ps1
+      - -IncludeObserved
+  tb-windows-tweaks-modules-04-recommendations-8-test-the-safety-logic:
+    file: modules/04-recommendations/8 - Test the safety logic.cmd
+    op: run
+    tweak: recommendations
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-04-recommendations-common:
+    file: modules/04-recommendations/_Common.ps1
+    op: run
+    tweak: recommendations
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-04-recommendations-disable-recommendations:
+    file: modules/04-recommendations/Disable-Recommendations.ps1
+    op: apply
+    tweak: recommendations
+    calls:
+    - - Disable-Recommendations.ps1
+  tb-windows-tweaks-modules-04-recommendations-restore-recommendations:
+    file: modules/04-recommendations/Restore-Recommendations.ps1
+    op: undo
+    tweak: recommendations
+    calls:
+    - - Restore-Recommendations.ps1
+  tb-windows-tweaks-modules-04-recommendations-test-recommendations:
+    file: modules/04-recommendations/Test-Recommendations.ps1
+    op: verify
+    tweak: recommendations
+    calls:
+    - - Test-Recommendations.ps1
+  tb-windows-tweaks-modules-04-recommendations-test-roundtrip:
+    file: modules/04-recommendations/Test-RoundTrip.ps1
+    op: run
+    tweak: recommendations
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-04-recommendations-test-safetylogic:
+    file: modules/04-recommendations/Test-SafetyLogic.ps1
+    op: run
+    tweak: recommendations
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-05-xbox-services-1-check-what-is-on-now:
+    file: modules/05-xbox-services/1 - Check what is on now.cmd
+    op: verify
+    tweak: xbox-services
+    calls:
+    - - Test-XboxServices.ps1
+  tb-windows-tweaks-modules-05-xbox-services-2-preview-the-changes-safe:
+    file: modules/05-xbox-services/2 - Preview the changes (safe).cmd
+    op: preview
+    tweak: xbox-services
+    calls:
+    - - Disable-XboxServices.ps1
+      - -WhatIf
+  tb-windows-tweaks-modules-05-xbox-services-3-apply-the-changes:
+    file: modules/05-xbox-services/3 - Apply the changes.cmd
+    op: apply
+    tweak: xbox-services
+    calls:
+    - - Disable-XboxServices.ps1
+  tb-windows-tweaks-modules-05-xbox-services-4-undo-everything:
+    file: modules/05-xbox-services/4 - UNDO everything.cmd
+    op: undo
+    tweak: xbox-services
+    calls:
+    - - Restore-XboxServices.ps1
+  tb-windows-tweaks-modules-05-xbox-services-5-undo-back-to-the-original:
+    file: modules/05-xbox-services/5 - UNDO back to the original.cmd
+    op: undo
+    tweak: xbox-services
+    calls:
+    - - Restore-XboxServices.ps1
+      - -Original
+    params:
+      original: true
+  tb-windows-tweaks-modules-05-xbox-services-6-prove-the-undo-works:
+    file: modules/05-xbox-services/6 - Prove the undo works.cmd
+    op: run
+    tweak: xbox-services
+    calls:
+    - - Test-RoundTrip.ps1
+      - -Force
+  tb-windows-tweaks-modules-05-xbox-services-7-test-the-safety-logic:
+    file: modules/05-xbox-services/7 - Test the safety logic.cmd
+    op: run
+    tweak: xbox-services
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-05-xbox-services-common:
+    file: modules/05-xbox-services/_Common.ps1
+    op: run
+    tweak: xbox-services
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-05-xbox-services-disable-xboxservices:
+    file: modules/05-xbox-services/Disable-XboxServices.ps1
+    op: apply
+    tweak: xbox-services
+    calls:
+    - - Disable-XboxServices.ps1
+  tb-windows-tweaks-modules-05-xbox-services-restore-xboxservices:
+    file: modules/05-xbox-services/Restore-XboxServices.ps1
+    op: undo
+    tweak: xbox-services
+    calls:
+    - - Restore-XboxServices.ps1
+  tb-windows-tweaks-modules-05-xbox-services-test-roundtrip:
+    file: modules/05-xbox-services/Test-RoundTrip.ps1
+    op: run
+    tweak: xbox-services
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-05-xbox-services-test-safetylogic:
+    file: modules/05-xbox-services/Test-SafetyLogic.ps1
+    op: run
+    tweak: xbox-services
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-05-xbox-services-test-xboxservices:
+    file: modules/05-xbox-services/Test-XboxServices.ps1
+    op: verify
+    tweak: xbox-services
+    calls:
+    - - Test-XboxServices.ps1
+  tb-windows-tweaks-modules-06-services-1-check-what-is-on-now:
+    file: modules/06-services/1 - Check what is on now.cmd
+    op: verify
+    tweak: services
+    calls:
+    - - Test-Services.ps1
+  tb-windows-tweaks-modules-06-services-10-prove-the-undo-works:
+    file: modules/06-services/10 - Prove the undo works.cmd
+    op: run
+    tweak: services
+    calls:
+    - - Test-RoundTrip.ps1
+      - -Force
+  tb-windows-tweaks-modules-06-services-11-test-the-safety-logic:
+    file: modules/06-services/11 - Test the safety logic.cmd
+    op: run
+    tweak: services
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-06-services-12-does-alt-tab-still-work:
+    file: modules/06-services/12 - Does Alt-Tab still work.cmd
+    op: run
+    tweak: services
+    calls:
+    - - Test-AltTab.ps1
+  tb-windows-tweaks-modules-06-services-2-preview-light:
+    file: modules/06-services/2 - Preview LIGHT.cmd
+    op: preview
+    tweak: services
+    calls:
+    - - Test-Services.ps1
+      - -Profile
+      - light
+      - -Full
+    params:
+      profile: light
+  tb-windows-tweaks-modules-06-services-3-preview-moderate:
+    file: modules/06-services/3 - Preview MODERATE.cmd
+    op: preview
+    tweak: services
+    calls:
+    - - Test-Services.ps1
+      - -Profile
+      - moderate
+      - -Full
+    params:
+      profile: moderate
+  tb-windows-tweaks-modules-06-services-4-preview-super:
+    file: modules/06-services/4 - Preview SUPER.cmd
+    op: preview
+    tweak: services
+    calls:
+    - - Test-Services.ps1
+      - -Profile
+      - super
+      - -Full
+    params:
+      profile: super
+  tb-windows-tweaks-modules-06-services-5-apply-profile-light:
+    file: modules/06-services/5 - APPLY profile LIGHT.cmd
+    op: apply
+    tweak: services
+    calls:
+    - - Apply-ServiceProfile.ps1
+      - -Profile
+      - light
+    params:
+      profile: light
+  tb-windows-tweaks-modules-06-services-6-apply-profile-moderate:
+    file: modules/06-services/6 - APPLY profile MODERATE.cmd
+    op: apply
+    tweak: services
+    calls:
+    - - Apply-ServiceProfile.ps1
+      - -Profile
+      - moderate
+    params:
+      profile: moderate
+  tb-windows-tweaks-modules-06-services-7-apply-profile-super:
+    file: modules/06-services/7 - APPLY profile SUPER.cmd
+    op: apply
+    tweak: services
+    calls:
+    - - Apply-ServiceProfile.ps1
+      - -Profile
+      - super
+    params:
+      profile: super
+  tb-windows-tweaks-modules-06-services-8-undo-everything:
+    file: modules/06-services/8 - UNDO everything.cmd
+    op: undo
+    tweak: services
+    calls:
+    - - Restore-Services.ps1
+  tb-windows-tweaks-modules-06-services-9-undo-back-to-the-original:
+    file: modules/06-services/9 - UNDO back to the original.cmd
+    op: undo
+    tweak: services
+    calls:
+    - - Restore-Services.ps1
+      - -Original
+    params:
+      original: true
+  tb-windows-tweaks-modules-06-services-apply-serviceprofile:
+    file: modules/06-services/Apply-ServiceProfile.ps1
+    op: apply
+    tweak: services
+    calls:
+    - - Apply-ServiceProfile.ps1
+  tb-windows-tweaks-modules-06-services-common:
+    file: modules/06-services/_Common.ps1
+    op: run
+    tweak: services
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-06-services-disable-lenovoservices:
+    file: modules/06-services/Disable-LenovoServices.ps1
+    op: run
+    tweak: services
+    calls:
+    - - Disable-LenovoServices.ps1
+  tb-windows-tweaks-modules-06-services-extract:
+    file: modules/06-services/extract.ps1
+    op: run
+    tweak: services
+    calls:
+    - - extract.ps1
+  tb-windows-tweaks-modules-06-services-fix-powerbatterymenu:
+    file: modules/06-services/Fix-PowerBatteryMenu.ps1
+    op: run
+    tweak: services
+    calls:
+    - - Fix-PowerBatteryMenu.ps1
+  tb-windows-tweaks-modules-06-services-restore-services:
+    file: modules/06-services/Restore-Services.ps1
+    op: undo
+    tweak: services
+    calls:
+    - - Restore-Services.ps1
+  tb-windows-tweaks-modules-06-services-test-roundtrip:
+    file: modules/06-services/Test-RoundTrip.ps1
+    op: run
+    tweak: services
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-06-services-test-safetylogic:
+    file: modules/06-services/Test-SafetyLogic.ps1
+    op: run
+    tweak: services
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-06-services-test-services:
+    file: modules/06-services/Test-Services.ps1
+    op: verify
+    tweak: services
+    calls:
+    - - Test-Services.ps1
+  tb-windows-tweaks-modules-07-update-deferral-1-check-what-is-on-now:
+    file: modules/07-update-deferral/1 - Check what is on now.cmd
+    op: verify
+    tweak: update-deferral
+    calls:
+    - - Test-UpdateDeferral.ps1
+  tb-windows-tweaks-modules-07-update-deferral-2-preview-the-3-month-hold-safe:
+    file: modules/07-update-deferral/2 - Preview the 3-month hold (safe).cmd
+    op: preview
+    tweak: update-deferral
+    calls:
+    - - Set-UpdateDeferral.ps1
+      - -Months
+      - '3'
+      - -WhatIf
+    params:
+      months: '3'
+  tb-windows-tweaks-modules-07-update-deferral-3-hold-feature-updates-3-months:
+    file: modules/07-update-deferral/3 - HOLD feature updates 3 months.cmd
+    op: apply
+    tweak: update-deferral
+    calls:
+    - - Set-UpdateDeferral.ps1
+      - -Months
+      - '3'
+    params:
+      months: '3'
+  tb-windows-tweaks-modules-07-update-deferral-4-hold-feature-updates-6-months:
+    file: modules/07-update-deferral/4 - HOLD feature updates 6 months.cmd
+    op: apply
+    tweak: update-deferral
+    calls:
+    - - Set-UpdateDeferral.ps1
+      - -Months
+      - '6'
+    params:
+      months: '6'
+  tb-windows-tweaks-modules-07-update-deferral-5-hold-feature-updates-12-months:
+    file: modules/07-update-deferral/5 - HOLD feature updates 12 months.cmd
+    op: apply
+    tweak: update-deferral
+    calls:
+    - - Set-UpdateDeferral.ps1
+      - -Months
+      - '12'
+    params:
+      months: '12'
+  tb-windows-tweaks-modules-07-update-deferral-6-undo-everything:
+    file: modules/07-update-deferral/6 - UNDO everything.cmd
+    op: undo
+    tweak: update-deferral
+    calls:
+    - - Restore-UpdateDeferral.ps1
+  tb-windows-tweaks-modules-07-update-deferral-7-undo-back-to-the-original:
+    file: modules/07-update-deferral/7 - UNDO back to the original.cmd
+    op: undo
+    tweak: update-deferral
+    calls:
+    - - Restore-UpdateDeferral.ps1
+      - -Original
+    params:
+      original: true
+  tb-windows-tweaks-modules-07-update-deferral-8-prove-the-undo-works:
+    file: modules/07-update-deferral/8 - Prove the undo works.cmd
+    op: run
+    tweak: update-deferral
+    calls:
+    - - Test-RoundTrip.ps1
+      - -Force
+  tb-windows-tweaks-modules-07-update-deferral-9-test-the-safety-logic:
+    file: modules/07-update-deferral/9 - Test the safety logic.cmd
+    op: run
+    tweak: update-deferral
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-07-update-deferral-common:
+    file: modules/07-update-deferral/_Common.ps1
+    op: run
+    tweak: update-deferral
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-07-update-deferral-restore-updatedeferral:
+    file: modules/07-update-deferral/Restore-UpdateDeferral.ps1
+    op: undo
+    tweak: update-deferral
+    calls:
+    - - Restore-UpdateDeferral.ps1
+  tb-windows-tweaks-modules-07-update-deferral-set-updatedeferral:
+    file: modules/07-update-deferral/Set-UpdateDeferral.ps1
+    op: apply
+    tweak: update-deferral
+    calls:
+    - - Set-UpdateDeferral.ps1
+  tb-windows-tweaks-modules-07-update-deferral-test-roundtrip:
+    file: modules/07-update-deferral/Test-RoundTrip.ps1
+    op: run
+    tweak: update-deferral
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-07-update-deferral-test-safetylogic:
+    file: modules/07-update-deferral/Test-SafetyLogic.ps1
+    op: run
+    tweak: update-deferral
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-07-update-deferral-test-updatedeferral:
+    file: modules/07-update-deferral/Test-UpdateDeferral.ps1
+    op: verify
+    tweak: update-deferral
+    calls:
+    - - Test-UpdateDeferral.ps1
+  tb-windows-tweaks-modules-08-app-debloat-1-check-what-is-on-now:
+    file: modules/08-app-debloat/1 - Check what is on now.cmd
+    op: verify
+    tweak: app-debloat
+    calls:
+    - - Test-Apps.ps1
+  tb-windows-tweaks-modules-08-app-debloat-10-test-the-safety-logic:
+    file: modules/08-app-debloat/10 - Test the safety logic.cmd
+    op: run
+    tweak: app-debloat
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-08-app-debloat-2-preview-light:
+    file: modules/08-app-debloat/2 - Preview LIGHT.cmd
+    op: preview
+    tweak: app-debloat
+    calls:
+    - - Remove-Apps.ps1
+      - -Tier
+      - light
+      - -WhatIf
+    params:
+      tier: light
+  tb-windows-tweaks-modules-08-app-debloat-3-preview-moderate:
+    file: modules/08-app-debloat/3 - Preview MODERATE.cmd
+    op: preview
+    tweak: app-debloat
+    calls:
+    - - Remove-Apps.ps1
+      - -Tier
+      - moderate
+      - -WhatIf
+    params:
+      tier: moderate
+  tb-windows-tweaks-modules-08-app-debloat-4-preview-super:
+    file: modules/08-app-debloat/4 - Preview SUPER.cmd
+    op: preview
+    tweak: app-debloat
+    calls:
+    - - Remove-Apps.ps1
+      - -Tier
+      - super
+      - -WhatIf
+    params:
+      tier: super
+  tb-windows-tweaks-modules-08-app-debloat-5-remove-tier-light:
+    file: modules/08-app-debloat/5 - REMOVE tier LIGHT.cmd
+    op: apply
+    tweak: app-debloat
+    calls:
+    - - Remove-Apps.ps1
+      - -Tier
+      - light
+    params:
+      tier: light
+  tb-windows-tweaks-modules-08-app-debloat-6-remove-tier-moderate:
+    file: modules/08-app-debloat/6 - REMOVE tier MODERATE.cmd
+    op: apply
+    tweak: app-debloat
+    calls:
+    - - Remove-Apps.ps1
+      - -Tier
+      - moderate
+    params:
+      tier: moderate
+  tb-windows-tweaks-modules-08-app-debloat-7-remove-tier-super:
+    file: modules/08-app-debloat/7 - REMOVE tier SUPER.cmd
+    op: apply
+    tweak: app-debloat
+    calls:
+    - - Remove-Apps.ps1
+      - -Tier
+      - super
+    params:
+      tier: super
+  tb-windows-tweaks-modules-08-app-debloat-8-try-to-put-back-what-was-removed:
+    file: modules/08-app-debloat/8 - Try to put back what was removed.cmd
+    op: undo
+    tweak: app-debloat
+    calls:
+    - - Restore-Apps.ps1
+  tb-windows-tweaks-modules-08-app-debloat-9-show-what-was-removed:
+    file: modules/08-app-debloat/9 - Show what was removed.cmd
+    op: run
+    tweak: app-debloat
+    calls:
+    - - Restore-Apps.ps1
+      - -List
+  tb-windows-tweaks-modules-08-app-debloat-common:
+    file: modules/08-app-debloat/_Common.ps1
+    op: run
+    tweak: app-debloat
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-08-app-debloat-remove-apps:
+    file: modules/08-app-debloat/Remove-Apps.ps1
+    op: apply
+    tweak: app-debloat
+    calls:
+    - - Remove-Apps.ps1
+  tb-windows-tweaks-modules-08-app-debloat-restore-apps:
+    file: modules/08-app-debloat/Restore-Apps.ps1
+    op: undo
+    tweak: app-debloat
+    calls:
+    - - Restore-Apps.ps1
+  tb-windows-tweaks-modules-08-app-debloat-test-apps:
+    file: modules/08-app-debloat/Test-Apps.ps1
+    op: verify
+    tweak: app-debloat
+    calls:
+    - - Test-Apps.ps1
+  tb-windows-tweaks-modules-08-app-debloat-test-safetylogic:
+    file: modules/08-app-debloat/Test-SafetyLogic.ps1
+    op: run
+    tweak: app-debloat
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-09-onedrive-1-check-what-is-on-now:
+    file: modules/09-onedrive/1 - Check what is on now.cmd
+    op: verify
+    tweak: onedrive
+    calls:
+    - - Test-OneDrive.ps1
+  tb-windows-tweaks-modules-09-onedrive-2-preview-the-changes-safe:
+    file: modules/09-onedrive/2 - Preview the changes (safe).cmd
+    op: preview
+    tweak: onedrive
+    calls:
+    - - Remove-OneDriveLeftovers.ps1
+      - -WhatIf
+    - - Block-OneDrive.ps1
+      - -WhatIf
+  tb-windows-tweaks-modules-09-onedrive-3-remove-my-account-s-leftovers:
+    file: modules/09-onedrive/3 - Remove my account's leftovers.cmd
+    op: apply
+    tweak: onedrive-leftovers
+    calls:
+    - - Remove-OneDriveLeftovers.ps1
+  tb-windows-tweaks-modules-09-onedrive-4-block-onedrive-on-this-machine:
+    file: modules/09-onedrive/4 - BLOCK OneDrive on this machine.cmd
+    op: apply
+    tweak: onedrive
+    calls:
+    - - Block-OneDrive.ps1
+  tb-windows-tweaks-modules-09-onedrive-5-prove-the-undo-works:
+    file: modules/09-onedrive/5 - Prove the undo works.cmd
+    op: run
+    tweak: onedrive
+    calls:
+    - - Test-RoundTrip.ps1
+      - -Part
+      - Account
+  tb-windows-tweaks-modules-09-onedrive-6-prove-the-machine-undo-works:
+    file: modules/09-onedrive/6 - Prove the machine undo works.cmd
+    op: run
+    tweak: onedrive
+    calls:
+    - - Test-RoundTrip.ps1
+      - -Part
+      - Machine
+  tb-windows-tweaks-modules-09-onedrive-7-undo-my-account:
+    file: modules/09-onedrive/7 - UNDO my account.cmd
+    op: undo
+    tweak: onedrive-leftovers
+    calls:
+    - - Restore-OneDrive.ps1
+      - -Part
+      - Account
+  tb-windows-tweaks-modules-09-onedrive-8-undo-the-machine-block:
+    file: modules/09-onedrive/8 - UNDO the machine block.cmd
+    op: undo
+    tweak: onedrive
+    calls:
+    - - Restore-OneDrive.ps1
+      - -Part
+      - Machine
+  tb-windows-tweaks-modules-09-onedrive-9-test-the-safety-logic:
+    file: modules/09-onedrive/9 - Test the safety logic.cmd
+    op: run
+    tweak: onedrive
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-09-onedrive-block-onedrive:
+    file: modules/09-onedrive/Block-OneDrive.ps1
+    op: apply
+    tweak: onedrive
+    calls:
+    - - Block-OneDrive.ps1
+  tb-windows-tweaks-modules-09-onedrive-common:
+    file: modules/09-onedrive/_Common.ps1
+    op: run
+    tweak: onedrive
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-09-onedrive-remove-onedriveleftovers:
+    file: modules/09-onedrive/Remove-OneDriveLeftovers.ps1
+    op: apply
+    tweak: onedrive-leftovers
+    calls:
+    - - Remove-OneDriveLeftovers.ps1
+  tb-windows-tweaks-modules-09-onedrive-restore-onedrive:
+    file: modules/09-onedrive/Restore-OneDrive.ps1
+    op: undo
+    tweak: onedrive
+    calls:
+    - - Restore-OneDrive.ps1
+  tb-windows-tweaks-modules-09-onedrive-test-onedrive:
+    file: modules/09-onedrive/Test-OneDrive.ps1
+    op: verify
+    tweak: onedrive
+    calls:
+    - - Test-OneDrive.ps1
+  tb-windows-tweaks-modules-09-onedrive-test-roundtrip:
+    file: modules/09-onedrive/Test-RoundTrip.ps1
+    op: run
+    tweak: onedrive
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-09-onedrive-test-safetylogic:
+    file: modules/09-onedrive/Test-SafetyLogic.ps1
+    op: run
+    tweak: onedrive
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-1-check-what-is-on-now:
+    file: modules/10-text-input-guard/1 - Check what is on now.cmd
+    op: verify
+    tweak: text-input-guard
+    calls:
+    - - Test-TextInputGuard.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-2-check-textinputhost-for-a-minute-safe:
+    file: modules/10-text-input-guard/2 - Check TextInputHost for a minute (safe).cmd
+    op: run
+    tweak: text-input-guard
+    calls:
+    - - Invoke-TextInputGuard.ps1
+      - -WhatIf
+  tb-windows-tweaks-modules-10-text-input-guard-3-preview-the-install-safe:
+    file: modules/10-text-input-guard/3 - Preview the install (safe).cmd
+    op: preview
+    tweak: text-input-guard
+    calls:
+    - - Install-TextInputGuard.ps1
+      - -WhatIf
+  tb-windows-tweaks-modules-10-text-input-guard-4-install-the-guard:
+    file: modules/10-text-input-guard/4 - Install the guard.cmd
+    op: apply
+    tweak: text-input-guard
+    calls:
+    - - Install-TextInputGuard.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-5-prove-the-undo-works:
+    file: modules/10-text-input-guard/5 - Prove the undo works.cmd
+    op: run
+    tweak: text-input-guard
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-6-undo-remove-the-guard:
+    file: modules/10-text-input-guard/6 - UNDO (remove the guard).cmd
+    op: undo
+    tweak: text-input-guard
+    calls:
+    - - Restore-TextInputGuard.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-7-undo-back-to-the-original:
+    file: modules/10-text-input-guard/7 - UNDO back to the original.cmd
+    op: undo
+    tweak: text-input-guard
+    calls:
+    - - Restore-TextInputGuard.ps1
+      - -Original
+    params:
+      original: true
+  tb-windows-tweaks-modules-10-text-input-guard-8-test-the-safety-logic:
+    file: modules/10-text-input-guard/8 - Test the safety logic.cmd
+    op: run
+    tweak: text-input-guard
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-9-end-a-stuck-textinputhost-now:
+    file: modules/10-text-input-guard/9 - End a stuck TextInputHost now.cmd
+    op: run
+    tweak: text-input-guard
+    calls:
+    - - Invoke-TextInputGuard.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-common:
+    file: modules/10-text-input-guard/_Common.ps1
+    op: run
+    tweak: text-input-guard
+    calls:
+    - - _Common.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-install-textinputguard:
+    file: modules/10-text-input-guard/Install-TextInputGuard.ps1
+    op: apply
+    tweak: text-input-guard
+    calls:
+    - - Install-TextInputGuard.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-invoke-textinputguard:
+    file: modules/10-text-input-guard/Invoke-TextInputGuard.ps1
+    op: run
+    tweak: text-input-guard
+    calls:
+    - - Invoke-TextInputGuard.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-restore-textinputguard:
+    file: modules/10-text-input-guard/Restore-TextInputGuard.ps1
+    op: undo
+    tweak: text-input-guard
+    calls:
+    - - Restore-TextInputGuard.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-test-roundtrip:
+    file: modules/10-text-input-guard/Test-RoundTrip.ps1
+    op: run
+    tweak: text-input-guard
+    calls:
+    - - Test-RoundTrip.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-test-safetylogic:
+    file: modules/10-text-input-guard/Test-SafetyLogic.ps1
+    op: run
+    tweak: text-input-guard
+    calls:
+    - - Test-SafetyLogic.ps1
+  tb-windows-tweaks-modules-10-text-input-guard-test-textinputguard:
+    file: modules/10-text-input-guard/Test-TextInputGuard.ps1
+    op: verify
+    tweak: text-input-guard
+    calls:
+    - - Test-TextInputGuard.ps1
+  tb-windows-tweaks-modules-templates-template-launcher-needs-admin:
+    file: modules/_templates/TEMPLATE - launcher (needs admin).cmd
+    op: run
+  tb-windows-tweaks-modules-templates-template-launcher-no-admin-needed:
+    file: modules/_templates/TEMPLATE - launcher (no admin needed).cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-audit-webview2:
+    file: READ-ONLY-diagnostics/Audit-WebView2.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-check-power-history:
+    file: READ-ONLY-diagnostics/Check power history.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-inventory-services:
+    file: READ-ONLY-diagnostics/Inventory-Services.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-measure-performance:
+    file: READ-ONLY-diagnostics/Measure-Performance.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-measurelib:
+    file: READ-ONLY-diagnostics/_MeasureLib.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-probe-activatedsurface:
+    file: READ-ONLY-diagnostics/Probe-ActivatedSurface.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-probe-defender:
+    file: READ-ONLY-diagnostics/Probe-Defender.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-probe-powerstate:
+    file: READ-ONLY-diagnostics/Probe-PowerState.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-probe-updatedistribution:
+    file: READ-ONLY-diagnostics/Probe-UpdateDistribution.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-probe-visualeffects:
+    file: READ-ONLY-diagnostics/Probe-VisualEffects.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-report-blastradius:
+    file: READ-ONLY-diagnostics/Report-BlastRadius.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-audit-webview2:
+    file: READ-ONLY-diagnostics/Run - Audit-WebView2.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-inventory-services:
+    file: READ-ONLY-diagnostics/Run - Inventory-Services.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-measure-performance:
+    file: READ-ONLY-diagnostics/Run - Measure-Performance.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-probe-activatedsurface:
+    file: READ-ONLY-diagnostics/Run - Probe-ActivatedSurface.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-probe-defender:
+    file: READ-ONLY-diagnostics/Run - Probe-Defender.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-probe-powerstate:
+    file: READ-ONLY-diagnostics/Run - Probe-PowerState.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-probe-updatedistribution:
+    file: READ-ONLY-diagnostics/Run - Probe-UpdateDistribution.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-probe-visualeffects:
+    file: READ-ONLY-diagnostics/Run - Probe-VisualEffects.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-report-blastradius:
+    file: READ-ONLY-diagnostics/Run - Report-BlastRadius.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-save-statereport:
+    file: READ-ONLY-diagnostics/Run - Save-StateReport.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-scan-staleinstalls:
+    file: READ-ONLY-diagnostics/Run - Scan-StaleInstalls.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-scan-system:
+    file: READ-ONLY-diagnostics/Run - Scan-System.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-run-test-alttab:
+    file: READ-ONLY-diagnostics/Run - Test-AltTab.cmd
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-save-statereport:
+    file: READ-ONLY-diagnostics/Save-StateReport.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-scan-staleinstalls:
+    file: READ-ONLY-diagnostics/Scan-StaleInstalls.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-scan-system:
+    file: READ-ONLY-diagnostics/Scan-System.ps1
+    op: run
+  tb-windows-tweaks-read-only-diagnostics-test-alttab:
+    file: READ-ONLY-diagnostics/Test-AltTab.ps1
+    op: run
+  tb-windows-tweaks-read-only-verification-assert-readonlylayout:
+    file: READ-ONLY-verification/Assert-ReadOnlyLayout.ps1
+    op: run
+  tb-windows-tweaks-read-only-verification-build-referencelibrary:
+    file: READ-ONLY-verification/Build-ReferenceLibrary.py
+    op: run
+  tb-windows-tweaks-read-only-verification-check-citationlinks:
+    file: READ-ONLY-verification/Check-CitationLinks.py
+    op: run
+  tb-windows-tweaks-read-only-verification-collect-evidence:
+    file: READ-ONLY-verification/Collect-Evidence.ps1
+    op: run
+  tb-windows-tweaks-read-only-verification-export-knowledgepayload:
+    file: READ-ONLY-verification/Export-KnowledgePayload.py
+    op: run
+  tb-windows-tweaks-read-only-verification-harvest-serviceguidance:
+    file: READ-ONLY-verification/Harvest-ServiceGuidance.py
+    op: run
+  tb-windows-tweaks-read-only-verification-lookup-servicedocs:
+    file: READ-ONLY-verification/Lookup-ServiceDocs.py
+    op: run
+  tb-windows-tweaks-read-only-verification-run-assert-readonlylayout:
+    file: READ-ONLY-verification/Run - Assert-ReadOnlyLayout.cmd
+    op: run
+  tb-windows-tweaks-read-only-verification-run-collect-evidence:
+    file: READ-ONLY-verification/Run - Collect-Evidence.cmd
+    op: run
+  tb-windows-tweaks-read-only-verification-run-verify-citations:
+    file: READ-ONLY-verification/Run - Verify-Citations.cmd
+    op: run
+  tb-windows-tweaks-read-only-verification-verify-citations:
+    file: READ-ONLY-verification/Verify-Citations.ps1
+    op: run
+  tb-windows-tweaks-read-only-verification-verify-decisionrecords:
+    file: READ-ONLY-verification/Verify-DecisionRecords.py
+    op: run
+  tweaks-visual-effects:
+    op: apply
+    tweak: visual-effects
+  tweaks-update-distribution:
+    op: apply
+    tweak: update-distribution
+  tweaks-copilot-settings:
+    op: apply
+    tweak: copilot
+  tweaks-recommendations:
+    op: apply
+    tweak: recommendations
+  tweaks-xbox-services:
+    op: apply
+    tweak: xbox-services
+  tweaks-service-profile:
+    op: apply
+    tweak: services
+  tweaks-update-deferral:
+    op: apply
+    tweak: update-deferral
+  tweaks-app-debloat:
+    op: apply
+    tweak: app-debloat
+  tweaks-onedrive-leftovers:
+    op: apply
+    tweak: onedrive-leftovers
+  tweaks-onedrive-block:
+    op: apply
+    tweak: onedrive
+  tweaks-text-input-guard:
+    op: apply
+    tweak: text-input-guard

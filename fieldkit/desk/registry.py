@@ -267,7 +267,8 @@ def load(strict=False):
                 SUPERSEDED.add(t["id"])
                 continue
             raw.append(t)
-    tools = settings.expand(raw, strict=strict)
+    from ..wintweak.data import overlay             # G9.3: the old Windows tweak cards start fieldkit wintweak
+    tools = settings.expand(overlay(raw), strict=strict)
     ids = [t["id"] for t in tools]
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:

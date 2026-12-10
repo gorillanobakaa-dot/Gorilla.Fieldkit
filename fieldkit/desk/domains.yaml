@@ -24,7 +24,7 @@ domains:
     # removed programs), the Microsoft knowledge base index, take ownership and the trash menu on right-click, the
     # Recycle Bin viewer, PowerToys and Sysinternals
     title: Windows (services and maintenance, settings, right-click tools, the knowledge base)
-    ids: [win11, windows-, win-, take-ownership, trashmenu, gorilla-trash, tb-gorilla-trash, wintrace, recycle,
+    ids: [win11, wintweak, windows-, win-, take-ownership, trashmenu, gorilla-trash, tb-gorilla-trash, wintrace, recycle,
           powertoys, sysinternals, tb-windows-tweaks]
     harness: [win11]
     paths: [/windows-tweaks/]
