@@ -1,10 +1,11 @@
 """An owner-approved exception to "workers run on Sonnet" (owner, 2026-12-10).
 
 The rule stays: a worker session starts on Sonnet (or another cheap model), and its helpers that read and search run on
-Haiku (fieldkit/lifecycle/sessionmode.py, unchanged). For a serious case the owner can allow, for one day at most,
-worker sessions on a premium model (Opus 5.5, or Fable):
+Haiku (fieldkit/lifecycle/sessionmode.py, unchanged). For a serious case the owner can allow
+worker sessions on a premium model (Opus 5.5, or Fable). The duration is the owner's choice, never capped for the
+owner (owner decision 2026-12-10, I-56): today by default, --hours N, --days N, or --until-revoked:
 
-    fieldkit models allow opus-5-5 --why "G9 workers must not make mistakes" [--hours 8]
+    fieldkit models allow opus-5-5 --why "G9 workers must not make mistakes" [--hours 8 | --days 30 | --until-revoked]
     fieldkit models allowed                     what is allowed now, and until when
     fieldkit models revoke opus-5-5             end it early
 
@@ -23,7 +24,7 @@ import time
 from pathlib import Path
 
 ALLOWED = {"opus-5-5": re.compile(r"opus-5-5", re.I), "fable-5-2": re.compile(r"fable-5-2|\bfable\b", re.I)}
-MAX_HOURS = 24
+UNTIL_REVOKED = "until revoked"
 DIR_NAME = "model-exceptions"
 
 
@@ -64,18 +65,20 @@ def active(model, now=None):
     e = _load().get(k)
     if not isinstance(e, dict) or e.get("by") != "owner-at-terminal":
         return None
+    if e.get("until") == UNTIL_REVOKED and e.get("until_epoch") is None:
+        return e
     try:
         until = float(e.get("until_epoch"))
     except (TypeError, ValueError):
         return None
     now = time.time() if now is None else now
-    if now >= until or until - float(e.get("at_epoch") or 0) > MAX_HOURS * 3600 + 60:
-        return None
-    return e
+    return None if now >= until else e
 
 
-def allow(model, why, hours=None, confirm=None, isatty=None, say=print, now=None):
-    """The owner allows worker sessions on a premium model until the end of today (or for N hours, at most 24)."""
+def allow(model, why, hours=None, confirm=None, isatty=None, say=print, now=None, days=None, until_revoked=False):
+    """The owner allows worker sessions on a premium model until the end of today, for N hours or days, or until
+    revoked. No cap: the owner chooses the duration (owner decision 2026-12-10); a model never reaches this (no
+    terminal, and the router refuses its write to the file)."""
     k = key_of(model)
     if not k:
         say(f"REFUSED: {model!r} is not one of {', '.join(ALLOWED)}; Sonnet needs no exception")
@@ -84,19 +87,26 @@ def allow(model, why, hours=None, confirm=None, isatty=None, say=print, now=None
         say("REFUSED: say why (--why TEXT): the reason is kept with the exception")
         return 2
     now = time.time() if now is None else now
-    if hours is None:
+    if sum(x is not None and x is not False for x in (hours, days, until_revoked or None)) > 1:
+        say("REFUSED: give one of --hours, --days or --until-revoked")
+        return 2
+    if until_revoked:
+        until = None
+    elif hours is None and days is None:
         lt = time.localtime(now)
         until = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 23, 59, 59, 0, 0, -1))
     else:
+        flag, n = ("--hours", hours) if hours is not None else ("--days", days)
         try:
-            h = float(hours)
+            h = float(n) * (24 if flag == "--days" else 1)
         except (TypeError, ValueError):
-            say("REFUSED: --hours takes a number")
+            say(f"REFUSED: {flag} takes a number")
             return 2
-        if not 0 < h <= MAX_HOURS:
-            say(f"REFUSED: --hours must be more than 0 and at most {MAX_HOURS}")
+        if not h > 0:
+            say(f"REFUSED: {flag} must be more than 0")
             return 2
         until = now + h * 3600
+    until_text = UNTIL_REVOKED if until is None else time.strftime("%Y-%m-%d %H:%M", time.localtime(until))
     if os.environ.get("FIELDKIT_AUTOPILOT") == "1":
         say("REFUSED: a model exception is the owner's; never granted from inside an autopilot run")
         return 3
@@ -104,7 +114,7 @@ def allow(model, why, hours=None, confirm=None, isatty=None, say=print, now=None
         if not (isatty if isatty is not None else (sys.stdin is not None and sys.stdin.isatty())):
             say("REFUSED: allowing a premium model needs the owner typing yes at a real terminal")
             return 3
-        say(f"Worker sessions may start on {k} until {time.strftime('%Y-%m-%d %H:%M', time.localtime(until))}.")
+        say(f"Worker sessions may start on {k} {'' if until is None else 'until '}{until_text}.")
         say("Helpers that read and search stay on Haiku; the session mode does not change.")
         confirm = input("Allow it? Type yes: ").strip().lower() == "yes"
     if not confirm:
@@ -113,9 +123,11 @@ def allow(model, why, hours=None, confirm=None, isatty=None, say=print, now=None
     data = _load()
     data[k] = {"by": "owner-at-terminal", "why": str(why).strip(), "at_epoch": now, "until_epoch": until,
                "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
-               "until": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(until)), "host": socket.gethostname()}
+               "until": UNTIL_REVOKED if until is None else time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(until)),
+               "host": socket.gethostname()}
     _save(data)
-    say(f"ALLOWED: worker sessions on {k} until {data[k]['until']} ({data[k]['why']})")
+    say(f"ALLOWED: worker sessions on {k} {'' if until is None else 'until '}{data[k]['until']} ({data[k]['why']}); "
+        f"end it: fieldkit models revoke {k}")
     return 0
 
 
@@ -141,7 +153,8 @@ def listing(now=None):
 
 
 def main(argv):
-    """models allow MODEL --why TEXT [--hours N] | models allowed [--json] | models revoke MODEL"""
+    """models allow MODEL --why TEXT [--hours N | --days N | --until-revoked] | models allowed [--json] |
+models revoke MODEL | models policy sign|show|revoke|wishes"""
     verb = argv[0] if argv else ""
 
     def opt(name):
@@ -151,7 +164,8 @@ def main(argv):
         return None
 
     if verb == "allow" and len(argv) >= 2:
-        return allow(argv[1], opt("--why"), hours=opt("--hours"))
+        return allow(argv[1], opt("--why"), hours=opt("--hours"), days=opt("--days"),
+                     until_revoked="--until-revoked" in argv)
     if verb == "revoke" and len(argv) >= 2:
         return revoke(argv[1])
     if verb == "allowed":

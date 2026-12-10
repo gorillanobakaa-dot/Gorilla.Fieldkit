@@ -1,0 +1,472 @@
+"""I-56 points 2 and 3 (owner, 2026-12-10): a standing, signed model policy, a ladder per job, and refusals that degrade.
+
+A long unattended run must not stop because nobody is at a terminal to type `fieldkit models allow` (that one-day
+exception, fieldkit/lifecycle/modelexception.py, stays as an extra path). Instead the owner signs ONE policy, valid for
+months, with the mandate key passphrase (fieldkit/lifecycle/ownerproof.py, the same key `fieldkit mandate keygen` made):
+
+    fieldkit models policy sign [--file F]    at a real terminal: show, type yes, passphrase -> policy + seal
+    fieldkit models policy show [--json]      in force or not, and why; the rungs and what is left of the budget
+    fieldkit models policy revoke             remove the seal (narrows only: anyone may)
+    fieldkit models policy wishes [--json]    premium models a refused start asked for (the owner's morning review)
+
+The ladder (data: modelpolicy.default.json, copied and sealed into ~/.fieldkit/model-policy/):
+  - workers start on Sonnet; a worker SESSION may start on Opus 5.5 for one job when that job's branch has 2 red CI
+    rounds of its own (the `fieldkit ship ci-wait` strike counter, state/parked.json) or its brief is tagged
+    security / release-critical; on Fable only when 2 of those rounds ran on Opus;
+  - every climb is logged (escalations.jsonl beside the policy, and the spend ledger `fieldkit models report` reads)
+    and refused once the rung's budget for the day or the week is spent;
+  - helpers (Agent/Task) never climb; the session mode never changes.
+
+Point 3: a refused premium start degrades instead of halting: the refusal names the exact Sonnet (or Haiku) call to
+make instead, and the premium wish is queued for the owner's morning review (`fieldkit review` shows it).
+
+A model can neither write nor widen the policy: an edited file no longer matches its seal (fail closed, nothing is
+granted), only the owner's passphrase makes a seal, and the tool router refuses a model's write to the folder.
+Light on purpose: the pre-tool hook calls decide(), so json and hashlib only, never yaml; the signature check
+imports `cryptography` only when a premium start is asked for.
+"""
+import hashlib
+import json
+import os
+import re
+import socket
+import sys
+import time
+from datetime import date, timedelta
+from pathlib import Path
+
+DIR_NAME = "model-policy"
+TEMPLATE = Path(__file__).with_name("modelpolicy.default.json")
+UNTIL_REVOKED = "until-revoked"             # valid_days: a number of days, or this (owner decision 2026-12-10: no cap
+                                            # on the owner's duration; only agents are capped, and they cannot sign)
+WISHES = "premium-wishes.jsonl"
+SPEND_LEDGER = "model-spend.jsonl"          # = models.yaml `ledger` (a test keeps them equal)
+DOMAIN = "fieldkit-force"                   # ownerproof.prove signs f"{DOMAIN}\n{at}\n{action}"
+TAG_RX = r"(?:\[{t}\]|#{t}\b|^\s*tags?\s*:[^\n]*\b{t}\b)"
+
+
+def folder():
+    env = os.environ.get("FIELDKIT_MODEL_POLICY_DIR")
+    return Path(env) if env else Path.home() / ".fieldkit" / DIR_NAME
+
+
+def policy_path():
+    return folder() / "policy.json"
+
+
+def seal_path():
+    return folder() / "policy.seal.json"
+
+
+def escalations_path():
+    return folder() / "escalations.jsonl"
+
+
+def _state_dir():
+    from .friction import state_dir
+    return state_dir()
+
+
+def _sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def fingerprint(raw):
+    """= mandate.fingerprint (a test keeps them equal); here so the hook path never imports mandate.py (yaml)."""
+    d = hashlib.sha256(raw).hexdigest()[:16]
+    return "-".join(d[i:i + 4] for i in range(0, 16, 4))
+
+
+def trusted_keys():
+    """The owner keys pinned in the guarded store (mandate.trusted_keys, without its yaml import)."""
+    from ..mandate import guarded
+    out = {}
+    for p in guarded.listing("trusted"):
+        try:
+            raw = bytes.fromhex(p.read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            continue
+        if fingerprint(raw) == p.stem:
+            out[p.stem] = raw
+    return out
+
+
+def action_text(sha, expires):
+    return f"model-policy sha256={sha} expires={expires}"
+
+
+def _read_json(p):
+    try:
+        d = json.loads(Path(p).read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def verify(today=None, trusted=None):
+    """-> (policy dict | None, why). Fail closed on every doubt: missing, edited, unsigned, untrusted, expired."""
+    try:
+        raw = policy_path().read_bytes()
+    except OSError:
+        return None, "no signed model policy (the owner runs `fieldkit models policy sign` once, at a terminal)"
+    seal = _read_json(seal_path())
+    if not seal:
+        return None, "the model policy has no seal (not signed)"
+    try:
+        pol = json.loads(raw.decode("utf-8"))
+    except ValueError:
+        return None, "the model policy is not JSON"
+    # the signed action names the file's sha256 and expiry: an edited (widened) policy no longer matches its seal
+    if seal.get("action") != action_text(_sha(raw), pol.get("expires")):
+        return None, "the model policy changed after the owner signed it: nothing is granted"
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    except ImportError:
+        return None, "the cryptography package is missing: the seal cannot be checked (fail closed)"
+    try:
+        keys = (trusted or trusted_keys)()
+    except Exception:                                        # noqa: BLE001 - an unreadable store trusts nothing
+        keys = {}
+    pub = keys.get(str(seal.get("key") or ""))
+    if pub is None:
+        return None, f"the seal's key {seal.get('key')} is not pinned as the owner's (fieldkit mandate trust)"
+    try:
+        Ed25519PublicKey.from_public_bytes(pub).verify(
+            bytes.fromhex(seal["sig"]), f"{DOMAIN}\n{seal['at']}\n{seal['action']}".encode("utf-8"))
+    except (InvalidSignature, ValueError, KeyError, TypeError):
+        return None, "the seal's signature is not valid"
+    if pol.get("expires") == UNTIL_REVOKED:
+        return pol, f"in force until the owner revokes it (signed {seal.get('at')}, key {seal.get('key')})"
+    try:
+        ends = date.fromisoformat(str(pol.get("expires")))
+    except ValueError:
+        return None, "the policy's expires is not a date"
+    if (today or date.today()) > ends:
+        return None, f"the model policy expired on {ends}: the owner signs it again"
+    return pol, f"in force until {ends} (signed {seal.get('at')}, key {seal.get('key')})"
+
+
+# ---- the ladder ----------------------------------------------------------------------------------------------------
+def key_of(model):
+    from . import modelexception
+    return modelexception.key_of(model)
+
+
+def _rung(pol, key):
+    for r in pol.get("rungs") or []:
+        if isinstance(r, dict) and r.get("key") == key:
+            return r
+    return None
+
+
+def tagged(text, tags):
+    """-> the first tag the brief carries ([security], #security or a `tags:` line), or ''."""
+    for t in tags or ():
+        if re.search(TAG_RX.format(t=re.escape(str(t))), text or "", re.I | re.M):
+            return str(t)
+    return ""
+
+
+def _parked_store():
+    env = os.environ.get("FIELDKIT_PARKED_FILE")
+    if env:
+        return Path(env)
+    from ..core import settings
+    return Path(settings.state_root()) / "state" / "parked.json"
+
+
+def red_rounds(text, branch="", store=None):
+    """-> {branch: [round models]} for the branches the job names (branch_name, or a store branch named in the brief):
+    the own red CI rounds `fieldkit ship ci-wait` counted (strikes and parked alike)."""
+    d = _read_json(store or _parked_store()) or {}
+    out = {}
+    for part in ("strikes", "parked"):
+        for b, rec in (d.get(part) or {}).items():
+            if not isinstance(rec, dict) or not b:
+                continue
+            if b == branch or re.search(r"(?<![\w./-])" + re.escape(b) + r"(?![\w/-])", text or ""):
+                out.setdefault(b, []).extend(str((r or {}).get("model") or "sonnet")
+                                             for r in rec.get("rounds") or [] if isinstance(r, dict))
+    return out
+
+
+def _strikes_for(rung, rounds):
+    on = str(rung.get("strikes_on") or "any")
+    if on == "any":
+        return len(rounds)
+    rx = re.compile(re.escape(on), re.I)
+    return sum(1 for m in rounds if rx.search(m))
+
+
+def _log_rows(p):
+    try:
+        lines = Path(p).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    out = []
+    for line in lines:
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            continue
+    return out
+
+
+def spent(key, now=None):
+    """-> (last 24 h, last 7 days) climbs to this rung: the larger count of the policy's own log and the spend ledger
+    (a row removed from one does not reset the budget)."""
+    now = time.time() if now is None else now
+    best = (0, 0)
+    try:
+        spend = _state_dir() / SPEND_LEDGER
+    except Exception:                                        # noqa: BLE001
+        spend = None
+    for p in (escalations_path(), spend):
+        if p is None:
+            continue
+        day = week = 0
+        for r in _log_rows(p):
+            if r.get("verdict") != "policy-ladder" or r.get("rung") != key:
+                continue
+            age = now - float(r.get("epoch") or 0)
+            if 0 <= age < 7 * 86400:
+                week += 1
+                day += age < 86400
+        best = (max(best[0], day), max(best[1], week))
+    return best
+
+
+def _append(p, row):
+    p = Path(p)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def decide(tool_input, now=None, today=None, trusted=None, store=None):
+    """-> {"grant": bool, "rung", "why", "branch"} for a worker session asking for a premium model."""
+    ti = tool_input or {}
+    model = str(ti.get("model") or "")
+    key = key_of(model)
+    if not key:
+        return {"grant": False, "rung": None, "branch": "", "why": f"{model or 'no model'} is not a ladder rung"}
+    pol, why = verify(today=today, trusted=trusted)
+    if not pol:
+        return {"grant": False, "rung": key, "branch": "", "why": why}
+    rung = _rung(pol, key)
+    if not rung:
+        return {"grant": False, "rung": key, "branch": "", "why": f"the signed policy has no {key} rung"}
+    text = " ".join(str(ti.get(k) or "") for k in ("prompt", "title", "description", "brief"))
+    reason, branch = "", str(ti.get("branch_name") or "")
+    tag = tagged(text, rung.get("tags"))
+    if tag:
+        reason = f"brief tagged {tag}"
+    else:
+        need = int(rung.get("red_strikes") or 0)
+        for b, rounds in red_rounds(text, branch, store).items():
+            n = _strikes_for(rung, rounds)
+            if need and n >= need:
+                reason, branch = f"{n} red CI rounds on {b} (counted on {rung.get('strikes_on', 'any')})", b
+                break
+    if not reason:
+        return {"grant": False, "rung": key, "branch": branch,
+                "why": f"no ladder reason for {key}: {rung.get('red_strikes')} red CI rounds of the job's own branch "
+                       f"or a brief tag ({', '.join(rung.get('tags') or []) or 'none'}) is needed"}
+    cap = (pol.get("budget") or {}).get(key) or {}
+    day, week = spent(key, now)
+    if day >= int(cap.get("per_day") or 0) or week >= int(cap.get("per_week") or 0):
+        return {"grant": False, "rung": key, "branch": branch,
+                "why": f"the {key} budget is spent ({day}/{cap.get('per_day', 0)} today, "
+                       f"{week}/{cap.get('per_week', 0)} this week)"}
+    now = time.time() if now is None else now
+    row = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "epoch": now, "device": socket.gethostname(),
+           "model": model, "rung": key, "tier": "premium", "role": "worker", "origin": "policy-ladder",
+           "verdict": "policy-ladder", "branch": branch, "title": str(ti.get("title") or "")[:120], "why": reason}
+    _append(escalations_path(), row)
+    try:
+        _append(_state_dir() / SPEND_LEDGER, row)
+    except OSError:
+        pass
+    return {"grant": True, "rung": key, "branch": branch, "why": f"ladder: {key} for one job ({reason})"}
+
+
+# ---- point 3: degrade, never halt ----------------------------------------------------------------------------------
+def cheap_call(tool, ti):
+    """-> the exact call to make instead: Sonnet for a worker session, Haiku for a helper."""
+    helper = not str(tool or "").lower().endswith("start_session")
+    pol = _read_json(TEMPLATE) or {}
+    model = pol.get("helper" if helper else "default_worker") or ("claude-haiku-5-5" if helper else "claude-sonnet-5-5")
+    name = "Agent" if helper else "start_session"
+    keep = {k: ti[k] for k in ("title", "description", "subagent_type", "initiation", "context") if ti.get(k)}
+    args = ", ".join(f"{k}={json.dumps(str(v))[:60]}" for k, v in keep.items())
+    return model, f"{name}({args + ', ' if args else ''}prompt=<the same prompt>, model=\"{model}\")"
+
+
+def queue_wish(tool, ti, why, now=None):
+    """The premium model a worker start asked for, for the owner's morning review. -> the row, or None (never raises;
+    the same model and title the same day is one row)."""
+    try:
+        model = str(ti.get("model") or "")
+        if not key_of(model) or not str(tool or "").lower().endswith("start_session"):
+            return None
+        now = time.time() if now is None else now
+        day = time.strftime("%Y-%m-%d", time.localtime(now))
+        title = str(ti.get("title") or ti.get("description") or "")[:120]
+        p = _state_dir() / WISHES
+        for r in _log_rows(p):
+            if r.get("day") == day and r.get("model") == model and r.get("title") == title:
+                return r
+        row = {"day": day, "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "model": model,
+               "title": title, "why_refused": str(why)[:300], "started_on": cheap_call(tool, ti)[0]}
+        _append(p, row)
+        return row
+    except Exception:                                        # noqa: BLE001 - the queue never stops the start
+        return None
+
+
+def degrade_text(tool, ti, why):
+    model, call = cheap_call(tool, ti)
+    wished = str(ti.get("model") or "")
+    queued = (f" The wish for {wished} is queued for the owner's morning review (fieldkit review); the owner may "
+              f"sign a standing policy (fieldkit models policy sign) or allow it for today (fieldkit models allow)."
+              if key_of(wished) and str(tool or "").lower().endswith("start_session") else "")
+    return f"{why} DEGRADE, do not stop: make this call now and carry on: {call}.{queued}"
+
+
+def wishes(days=7, now=None):
+    now = time.time() if now is None else now
+    since = time.strftime("%Y-%m-%d", time.localtime(now - days * 86400))
+    try:
+        return [r for r in _log_rows(_state_dir() / WISHES) if str(r.get("day") or "") >= since]
+    except Exception:                                        # noqa: BLE001
+        return []
+
+
+def wish_lines(days=1, now=None):
+    """For `fieldkit review`: the premium starts refused since yesterday, each started on the cheap rung instead."""
+    rows = wishes(days, now)
+    if not rows:
+        return []
+    return (["Premium models workers asked for and did not get (they ran on the cheap rung); a standing answer: "
+             "fieldkit models policy sign"] + [f"    {r.get('at')} {r.get('model')} for '{r.get('title')}': "
+                                               f"{str(r.get('why_refused'))[:120]}" for r in rows[-10:]])
+
+
+# ---- signing (the owner, once) -------------------------------------------------------------------------------------
+def sign(src=None, confirm=None, isatty=None, prove=None, say=print, today=None, days=None):
+    """The owner seals the policy (the local one, or the packaged template, or --file F) for valid_days (or --days N,
+    or --until-revoked): the owner's choice, no cap."""
+    if os.environ.get("FIELDKIT_AUTOPILOT") == "1":
+        say("REFUSED: the model policy is the owner's; never signed from inside an autopilot run")
+        return 3
+    src = Path(src) if src else (policy_path() if policy_path().is_file() else TEMPLATE)
+    pol = _read_json(src)
+    if not pol or not isinstance(pol.get("rungs"), list) or not isinstance(pol.get("budget"), dict):
+        say(f"REFUSED: {src} is not a model policy (rungs and budget are needed)")
+        return 2
+    if days is not None:
+        pol["valid_days"] = days
+    if pol.get("valid_days") == UNTIL_REVOKED:
+        pol["expires"] = UNTIL_REVOKED
+    else:
+        try:
+            n = int(pol.get("valid_days") or 180)
+        except (TypeError, ValueError):
+            n = 0
+        if n <= 0:
+            say(f"REFUSED: valid_days is a number of days above 0, or {UNTIL_REVOKED!r}")
+            return 2
+        pol["expires"] = ((today or date.today()) + timedelta(days=n)).isoformat()
+    if confirm is None:
+        if not (isatty if isatty is not None else (sys.stdin is not None and sys.stdin.isatty())):
+            say("REFUSED: signing the model policy needs the owner at a real terminal")
+            return 3
+        say(json.dumps({k: pol[k] for k in ("rungs", "budget", "expires")}, indent=1))
+        say("Workers start on Sonnet; one job climbs only by the rules above, inside the budget. Helpers stay Haiku.")
+        confirm = input("Sign this policy? Type yes: ").strip().lower() == "yes"
+    if not confirm:
+        say("not signed")
+        return 1
+    raw = (json.dumps(pol, indent=1, ensure_ascii=False) + "\n").encode("utf-8")
+    sha = _sha(raw)
+    action = action_text(sha, pol["expires"])
+    if prove is None:
+        from .ownerproof import prove
+    p = prove(action)
+    if not p.get("ok"):
+        say(f"REFUSED: {p.get('why')}")
+        return 3
+    folder().mkdir(parents=True, exist_ok=True)
+    tmp = policy_path().with_suffix(".tmp")
+    tmp.write_bytes(raw)
+    os.replace(tmp, policy_path())
+    seal = {"sha256": sha, "key": p["key"], "sig": p["sig"], "at": p["at"], "action": action}
+    seal_path().write_text(json.dumps(seal, indent=1) + "\n", encoding="utf-8")
+    say(f"SIGNED: model policy in force until {pol['expires']} (key {p['key']}); revoke: fieldkit models policy revoke")
+    return 0
+
+
+def revoke(say=print):
+    try:
+        seal_path().unlink()
+    except FileNotFoundError:
+        say("no signed model policy")
+        return 0
+    say("REVOKED: the model policy grants nothing; worker sessions start on Sonnet")
+    return 0
+
+
+def status(now=None, today=None, trusted=None):
+    pol, why = verify(today=today, trusted=trusted)
+    out = {"in_force": bool(pol), "why": why, "rungs": [], "wishes": len(wishes(1, now))}
+    for r in (pol or {}).get("rungs") or []:
+        day, week = spent(r.get("key"), now)
+        cap = ((pol or {}).get("budget") or {}).get(r.get("key")) or {}
+        out["rungs"].append({"key": r.get("key"), "red_strikes": r.get("red_strikes"),
+                             "strikes_on": r.get("strikes_on"), "tags": r.get("tags") or [],
+                             "today": f"{day}/{cap.get('per_day', 0)}", "week": f"{week}/{cap.get('per_week', 0)}"})
+    return out
+
+
+def main(argv):
+    """models policy sign [--file F] [--days N | --until-revoked] | show [--json] | revoke | wishes [--json]"""
+    verb = argv[1] if len(argv) > 1 else ""
+
+    def opt(name):
+        i = argv.index(name) if name in argv else -1
+        return argv[i + 1] if 0 <= i < len(argv) - 1 else None
+
+    if verb == "sign":
+        days = UNTIL_REVOKED if "--until-revoked" in argv else opt("--days")
+        if days not in (None, UNTIL_REVOKED):
+            try:
+                days = int(days)
+            except ValueError:
+                print("REFUSED: --days takes a whole number")
+                return 2
+        return sign(opt("--file"), days=days)
+    if verb == "revoke":
+        return revoke()
+    if verb in ("show", "status", ""):
+        s = status()
+        if "--json" in argv:
+            print(json.dumps(s, indent=1))
+            return 0
+        print(("IN FORCE: " if s["in_force"] else "NOT IN FORCE: ") + s["why"])
+        for r in s["rungs"]:
+            print(f"  {r['key']}: {r['red_strikes']} red rounds on {r['strikes_on']} or tags {r['tags']}; "
+                  f"budget used today {r['today']}, this week {r['week']}")
+        print(f"premium wishes since yesterday: {s['wishes']} (fieldkit models policy wishes)")
+        return 0
+    if verb == "wishes":
+        rows = wishes()
+        if "--json" in argv:
+            print(json.dumps(rows, indent=1))
+        elif not rows:
+            print("no premium wishes in the last 7 days")
+        for r in rows if "--json" not in argv else []:
+            print(f"{r.get('at')} {r.get('model')} for '{r.get('title')}' -> ran on {r.get('started_on')}")
+        return 0
+    print(main.__doc__)
+    return 2

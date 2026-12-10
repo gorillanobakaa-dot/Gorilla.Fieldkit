@@ -1,0 +1,16 @@
+{
+ "about": "I-56 (owner, 2026-12-10): the standing model policy the owner signs once. Workers start on default_worker; one job climbs a rung only when its own branch has red_strikes red CI rounds (counted on strikes_on) or its brief carries one of the rung's tags; every climb is inside the budget. Helpers stay on helper. `fieldkit models policy sign` copies this file to the owner's ~/.fieldkit folder, sets expires and seals it with the mandate key passphrase.",
+ "version": 1,
+ "valid_days": 180,
+ "default_worker": "claude-sonnet-5-5",
+ "helper": "claude-haiku-5-5",
+ "rungs": [
+  {"key": "opus-5-5", "call": "claude-opus-5-5", "red_strikes": 2, "strikes_on": "any",
+   "tags": ["security", "release-critical"]},
+  {"key": "fable-5-2", "call": "claude-fable-5-2", "red_strikes": 2, "strikes_on": "opus", "tags": []}
+ ],
+ "budget": {
+  "opus-5-5": {"per_day": 4, "per_week": 12},
+  "fable-5-2": {"per_day": 1, "per_week": 3}
+ }
+}

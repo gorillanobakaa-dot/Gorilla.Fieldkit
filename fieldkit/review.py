@@ -275,6 +275,15 @@ def counsel_lines():
         return []
 
 
+def premium_wish_lines():
+    """I-56: premium models a worker start asked for and did not get (it ran on Sonnet instead), since yesterday."""
+    try:
+        from .lifecycle import modelpolicy
+        return modelpolicy.wish_lines()
+    except Exception:                                        # noqa: BLE001 - the review never fails on this line
+        return []
+
+
 def render(es, root=None):
     titles = plan_titles(root)
     out = [GOAL, FINAL, ""] + where_we_are(root)
@@ -287,6 +296,9 @@ def render(es, root=None):
     cl = counsel_lines()
     if cl:
         out += [""] + cl
+    pw = premium_wish_lines()
+    if pw:
+        out += [""] + pw
     if not es:
         return out + ["", "Nothing waits for you."]
     out += ["", f"{len(es)} item(s) wait for you, in three groups."]

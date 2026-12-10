@@ -277,6 +277,36 @@ MODELS:
     - fieldkit/autopilot/toolrouter.py
     - '    if tool.endswith("start_session") and ti.get("model"):'
     - '    if ti.get("model"):'
+  - demand: 'I-56: one job climbs to Opus only after 2 red CI rounds of its own branch (or a brief tag)'
+    test: tests/test_modelpolicy.py::test_two_red_rounds_of_the_jobs_own_branch_let_one_worker_climb_to_opus_never_a_helper
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '            if need and n >= need:'
+    - '            if need and n >= 0:'
+  - demand: 'I-56: every climb is checked against the budget in the spend ledger'
+    test: tests/test_modelpolicy.py::test_the_budget_is_checked_against_the_spend_ledger
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if day >= int(cap.get("per_day") or 0) or week >= int(cap.get("per_week") or 0):'
+    - '    if False:'
+  - demand: 'I-56: a policy edited (widened) after the owner signed it grants nothing'
+    test: tests/test_modelpolicy.py::test_an_edited_unsigned_untrusted_or_expired_policy_grants_nothing
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if seal.get("action") != action_text(_sha(raw), pol.get("expires")):'
+    - '    if False:'
+  - demand: 'I-56: a refused premium start degrades to the exact Sonnet call and queues the wish; work continues'
+    test: tests/test_modelpolicy.py::test_without_a_policy_the_refusal_degrades_to_the_exact_sonnet_call_and_queues_the_wish
+    mutate:
+    - fieldkit/autopilot/toolrouter.py
+    - '        return modelpolicy.degrade_text(tool, ti, why)'
+    - '        return why'
+  - demand: 'I-56: a model never writes the model policy folder'
+    test: tests/test_modelpolicy.py::test_a_model_cannot_write_the_policy_folder
+    mutate:
+    - fieldkit/autopilot/toolrouter.py
+    - 'OWNER_MODEL_FILES = re.compile(r"model-exceptions|model-policy", re.I)'
+    - 'OWNER_MODEL_FILES = re.compile(r"model-exceptions", re.I)'
   gaps:
   - demand: Opus or Fable only for parked repairs and reviews
     why: 'only the reviewer role is enforced; ''parked repair'' is not checked against a parked record (buildable: require
