@@ -17,10 +17,10 @@ protects_against: >-
   another or to be ZERO (every request is signed with the net's key), and outsiders on the wifi (the agents' net
   listens on this computer and the cable only, never the wifi; no cloud, no telemetry).
 how_it_works: >-
-  The Hub program (the owner's offline field chat) runs as `hub agents` with no radio. Each session joins as a member
-  under its own name and signs every request. It reads only the lines after the last one it saw, cut to short lines
-  and a few of them, and its hook shows new lines in a few hundred bytes. `fieldkit zero send` posts to the Hub too
-  and then wakes nobody; the zero log stays the signed record. People watch and talk in the Hub's window.
+  The Hub program (the owner's offline field chat) runs as `hub agents` with no radio, and each session joins as a
+  member under its own name and signs every request. It reads only the lines after the last one it saw, short and few,
+  so its hook shows new lines in a few hundred bytes. `fieldkit zero send` posts to the Hub too and wakes nobody,
+  while people watch and talk in the Hub's window.
 limits: >-
   Anyone who can read members.key on this computer can sign as any member, so the key is as private as the laptop's
   own files. Words cross the loopback and the cable in plain text. Private chats are between ZERO and one member;
