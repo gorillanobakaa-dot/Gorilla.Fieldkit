@@ -233,6 +233,7 @@ aliases:
   cards-export: {does: export cards to a file, run: cards export}
   cards-list: {does: list the cards entries, run: cards list}
   cards-show: {does: show one cards entry or the current state, run: cards show}
+  cards-smoke: {does: run smoke in cards, run: cards smoke}
   ci-cmd: {does: CI speed, run: ci}
   ci-durations: {does: 'run durations in ci: per-test seconds, merged into F', run: ci durations}
   ci-plan: {does: 'show what ci would do, without doing it', run: ci plan}
@@ -1026,6 +1027,7 @@ aliases:
   win11-modules: {does: 'run modules in win11: the ten modules', run: win11 modules}
   win11-oem: {does: 'run oem in win11: the maker, and its hardware-button services', run: win11 oem}
   win11-run: {does: run win11 now, run: win11 run}
+  wintweak: {does: every Windows tweak as one tool, run: wintweak}
   wlan: {does: human alias for `fieldkit network`, run: wlan}
   wlan-adapters: {does: run adapters in wlan, run: wlan adapters}
   wlan-air: {does: run air in wlan, run: wlan air}

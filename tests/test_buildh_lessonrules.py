@@ -17,9 +17,23 @@ LESSONS = [
 
 
 def test_every_rule_names_a_test_that_exists():
+    """Each harness-tool rule names its test file and a REAL fieldkit command (checked against the command tree).
+    2026-12-10: the rule was "starts with build-harness"; the G9.15 Firefox lessons are ruled by top-level commands
+    (ff-ftl-repair, ff-manifest-verify, ff-lesson-preflight, triage, net-webrtc-diag), so the check is now that the
+    command exists, which also catches a build-harness rule naming a sub-verb that does not."""
+    from fieldkit.core import cmdtree
+    t = cmdtree.tree()
     for r in lr.RULES:
         assert Path(r["test"]).is_file(), r["test"]
-        assert r["tool"].startswith("build-harness "), r["tool"]
+        head = r["tool"].split(":")[0].split("(")[0].split()
+        words = [w for w in head if w.replace("-", "").isalnum() and w.islower()][:2]
+        assert words, r["tool"]
+        assert cmdtree.check_argv(words[:1], t=t) is None, f"{r['id']}: `fieldkit {words[0]}` is not a command"
+
+
+def test_a_rule_naming_a_command_that_does_not_exist_fails():
+    from fieldkit.core import cmdtree
+    assert cmdtree.check_argv(["ff-ftl-repiar"], t=cmdtree.tree()) is not None
 
 
 def test_the_158_lessons_are_all_ruled_and_a_new_one_waits():

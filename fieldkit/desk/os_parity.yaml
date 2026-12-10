@@ -26,6 +26,7 @@ rows:
   hdmi-fix: {status: PORT, order: 4, mechanism: "xrandr --output HDMI-n --mode/--auto, with the same undo record"}
   hdmi-test-quick: {status: PORT, order: 4, mechanism: "mode set through xrandr plus a short ffplay/mpv clip"}
   hdmi-tv-wake: {status: PORT, order: 4, mechanism: "HDMI-CEC: cec-ctl --tv --image-view-on, or xrandr --output off/auto"}
+  wintweak: {status: NATIVE-ONLY, reason: "changes Windows registry values, services and apps; list, show and preview read the same data on Linux, apply answers not-this-platform"}
   win11-visual-effects-check: {status: NATIVE-ONLY, reason: "read-only check of the same: sets Windows registry UI-effect keys (DWM animations); Linux desktops keep these in a theme, not in OS policy"}
   win11-update-distribution-check: {status: NATIVE-ONLY, reason: "read-only check of the same: Windows Update delivery optimization; apt and dnf have no peer-distribution feature to turn off"}
   win11-copilot-check: {status: NATIVE-ONLY, reason: "read-only check of the same: turns off the Windows Copilot component, which does not exist on Linux"}

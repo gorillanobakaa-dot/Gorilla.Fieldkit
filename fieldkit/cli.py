@@ -1161,6 +1161,11 @@ def cmd_cards(a):
             + "".join(f"\n  skipped {n}: {why}" for why, n in d["skipped"].items())
             + ("" if d["written"] else "\nNEXT: fieldkit cards adopt " + (a.id or "") + " --write")))
         return 0
+    if a.action == "smoke":                           # G9.4: one check per card that cannot change anything
+        from .desk import smoke
+        rep = smoke.run(a.id, scope=a.scope, local=a.local)
+        _emit(rep, a.json, lambda d: print(chr(10).join(smoke.lines(d))))
+        return 3 if rep["counts"][smoke.FAIL] else 0
     all_c = cards.all_cards()
     results = cards.test_results()
     if a.action == "export":
@@ -1979,6 +1984,10 @@ def build_parser():
                               "safely (fieldkit win11)")
     w11.add_argument("args", nargs=argparse.REMAINDER)
     w11.set_defaults(fn=lambda a: __import__("fieldkit.win11.cli", fromlist=["main"]).main(a.args))
+    wtw = sub.add_parser("wintweak", add_help=False,
+                         help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
+    wtw.add_argument("args", nargs=argparse.REMAINDER)
+    wtw.set_defaults(fn=lambda a: __import__("fieldkit.wintweak.cli", fromlist=["main"]).main(a.args))
     asn = sub.add_parser("agent-sessions", add_help=False,
                          help="list, find, read and export the sessions of every coding agent: Claude Code, Codex, "
                               "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
@@ -2351,12 +2360,14 @@ def build_parser():
     sub.add_parser("mcp", help="serve the agent interface over MCP (stdio)").set_defaults(fn=cmd_mcp, json=False)
 
     cd = sub.add_parser("cards", parents=[common])
-    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt"],
+    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke"],
                     help="check: every reviewed card against its command; draft FILE.py: a card to review; "
                          "export [FILE]: the catalogue Gorilla OpenCode embeds (carded or better); "
                          "adopt [FOLDER]: card the toolbox scripts that have none, into local/tools.yaml (--write)")
     cd.add_argument("--write", action="store_true", help="adopt: write the cards (without it: only count)")
     cd.add_argument("id", nargs="?")
+    cd.add_argument("--scope", choices=["all", "public", "private"], default="all", help="smoke: which cards")
+    cd.add_argument("--local", help="smoke: the private card file (default: local/tools.yaml of this checkout)")
     cd.add_argument("--level", choices=["gathered", "carded", "tested", "verified"])
     cd.set_defaults(fn=cmd_cards)
 
@@ -3538,6 +3549,9 @@ def main(argv=None):
     if args[:1] == ["win11"]:                         # the Windows 11 tweaks framework (fieldkit/win11)
         from .win11 import cli as win11_cli
         return win11_cli.main(args[1:])
+    if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
+        from .wintweak import cli as wintweak_cli
+        return wintweak_cli.main(args[1:])
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])
