@@ -103,3 +103,7 @@ fieldkit ship ci-wait PR [--merge]   one PR: run it in the BACKGROUND, one wake 
 Never `gh pr checks --watch && gh pr merge` or an `until gh pr checks ...; sleep` loop by hand (the tool router
 refuses both): the exit code of a watch is not the CI of the head (a re-run still running read as green).
 Never `git merge origin/main` by hand on a PR branch when `ship update` can do it.
+
+## Before every push: preflight (G11.23)
+
+`fieldkit ship push` runs `fieldkit ship preflight` first (card ship-preflight, `fk preflight`): the static gates of `fieldkit/method/preflight.yaml` whose files changed, in seconds; a failure refuses the push with the exact fix. While main's CI is red only a `fix/main-*` branch may push (`fk ci-board`, card ship-watch). A red ci-wait sees is counted by `fieldkit lessons` (card lessons-check); a class seen twice gets a gate in the same PR as its fix.

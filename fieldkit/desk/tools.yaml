@@ -8316,6 +8316,51 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/capture/test_projects.py"]
   notes: "P26. Built from fieldkit/capture/projects.yaml, the emerge recipes and the tool cards; captured candidates carry the project prefix and are listed here once adopted."
 
+- id: ship-preflight
+  title: "Before a push, every static gate CI runs, here in seconds (compile, cmdtree, find_plain, platform index, no-console, loop gate, hook churn, rules lint, OS parity, a red main); the push is refused with the exact fix"
+  harness: method
+  entry: [python, -m, fieldkit, ship, preflight]
+  path: ${FIELDKIT}/fieldkit/method/shippreflight.py
+  inputs: [{name: all, flag: --all, type: bool, required: false, help: "every gate, not only those whose files changed"}, {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}]
+  effects: [network]
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-ship-preflight-linux, windows: e2e-ship-preflight-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ci_gates.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Lessons-loop G11.23 a (owner 2026-12-10): PRs 985 994 995 998 1009 went red 2-4 times each on checks that take seconds locally. Gates are data: fieldkit/method/preflight.yaml; another repository declares its own in .github/preflight.yaml. Not the test suite (tests run once, in CI). docs/LESSONS.md has the evidence."
+
+- id: ship-watch
+  title: "The shared CI board: main's CI and every open PR's checks from ONE poll per computer (2 GitHub calls per 45 s whatever the number of waiters); ship ci-wait reads it; a red main stops every push but fix/main-*"
+  harness: method
+  entry: [python, -m, fieldkit, ship, watch]
+  path: ${FIELDKIT}/fieldkit/method/ciwatch.py
+  inputs: [{name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}]
+  effects: [network]
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-ship-watch-linux, windows: e2e-ship-watch-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ciwatch.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Lessons-loop G11.23 c and d (owner 2026-12-10): up to 16 ci-wait callers each polled GitHub every 30 s; the API limit was hit and main went red (e2e-ship-batch-collect refused). Main red at the onestart bug turned every PR red. docs/LESSONS.md."
+
+- id: lessons-check
+  title: "The lesson loop: CI failure signatures (build/signatures/ci-gates.yaml) counted per commit by ship ci-wait; a signature seen twice must name a gate that exists; the repeat-failure rate (target 0) is shown in fieldkit review"
+  harness: method
+  entry: [python, -m, fieldkit, lessons, check]
+  path: ${FIELDKIT}/fieldkit/method/lessons.py
+  inputs: []
+  effects: []
+  safety: read-only
+  output: own
+  platforms: [linux, windows]
+  e2e: {linux: e2e-lessons-linux, windows: e2e-lessons-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ci_gates.py"]
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Lessons-loop G11.23 f (owner 2026-12-10): about 20 sessions repeated the same CI mistakes for 3 days. Research: docs/research/LEARNING-LOOP-SOURCES.md; evidence: docs/LESSONS.md."
+
 - id: ship-batch-collect
   title: "Batch merge (many PRs, one branch, one CI, one merge): Which open PRs can join one batch: auto-merge on, not draft, green on every required check at their CURRENT head (a red PR goes back to its own fix), not parked by TWO STRIKES; oldest first; why each other PR is left out"
   harness: method

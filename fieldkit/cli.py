@@ -1791,6 +1791,8 @@ METHODS = {
                      "merge into main only under a project mandate; never forces"),
     "ci-steps": ("cisteps", "the CI workflow's job for this OS, run in this tree: the step runner `fieldkit ship "
                             "ci-local` sends over the cable when GitHub's runner is down (--os --base --report)"),
+    "lessons": ("lessons", "the lesson loop: CI failure signatures counted per commit; seen twice needs a gate "
+                           "(record --log F | check | rate)"),
     "strikes": ("strikes", "TWO STRIKES: only a PR's OWN red counts; 3 on one model climbs to the next stronger model, parked past the strongest allowed "
                            "(list | park ID | unpark ID | check BRANCH)"),
     "handover": ("handover", "fixes to someone else's tool as a handover: before/after, why, test, proof; checked to apply"),

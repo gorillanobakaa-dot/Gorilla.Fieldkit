@@ -813,6 +813,9 @@ def main(argv=None):
     if argv[:1] in (["menu"], ["status"], ["ask-choice"], ["remember"]):   # P39: the live four-level menu
         from . import choice
         return choice.main(argv[1:] if argv[0] != "remember" else argv)
+    if argv[:1] == ["policy"]:                       # I-56: the owner's signed standing policy and the per-job ladder
+        from . import modelpolicy
+        return modelpolicy.main(argv)
     if argv[:1] in (["allow"], ["allowed"], ["revoke"]):   # the owner's one-day exception to Sonnet workers (2026-12-10)
         from . import modelexception
         return modelexception.main(argv)

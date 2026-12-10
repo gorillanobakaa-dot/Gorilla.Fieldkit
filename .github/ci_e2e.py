@@ -50,6 +50,9 @@ SCOPES = (
     ("e2e", {"fieldkit/lifecycle/pool.py"}, both("pool")),
     ("e2e_l15", {"fieldkit/method/batch.py", "fieldkit/method/train.py"},
      both("ship-batch-status", "ship-batch-collect", "ship-batch-select", "ship-batch-build", "ship-batch-run")),
+    ("e2e_l15", {"fieldkit/method/shippreflight.py", "fieldkit/method/preflight.yaml", "fieldkit/method/ciwatch.py",
+                 "fieldkit/method/lessons.py", "fieldkit/build/signatures/ci-gates.yaml"},
+     both("ship-preflight", "ship-watch", "lessons")),
 )
 
 
