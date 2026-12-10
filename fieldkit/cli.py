@@ -3122,9 +3122,17 @@ def cmd_sitrep(a):
             d["problems"] = list(d.get("problems") or []) + [f"FAIL honesty {x['kind']} line {x['line']}: "
                                                               f"{x['detail']}" for x in bad]
             d["ok"] = bool(d.get("ok")) and not bad
-        _emit(d, a.json, lambda x: print("\n".join(sitrep.lines(x))))
         from .lifecycle import sitrepgate             # the archive gate needs the pass; a later fail revokes it
         sid = sitrepgate.session_id(getattr(a, "session", None))
+        try:                                          # owner order 2026-12-10: no DONE while notes wait unread
+            from .peers import unread_ledger
+            bad_unread = unread_ledger.sitrep_problems(sid)
+        except Exception as e:  # noqa: BLE001 - fail closed: an unreadable ledger is not an empty one
+            bad_unread = [f"FAIL unread: the ledger could not be read ({type(e).__name__})"] if sid else []
+        if bad_unread:
+            d["problems"] = list(d.get("problems") or []) + bad_unread
+            d["ok"] = False
+        _emit(d, a.json, lambda x: print("\n".join(sitrep.lines(x))))
         if sid:
             sitrepgate.record(sid, text, d.get("ok"), a.lang, a.file)
             if not a.json:
@@ -3517,9 +3525,15 @@ def main(argv=None):
     if args[:1] in (["connect"], ["join"], ["reconnect"]):   # top-level human shortcut: `fieldkit connect [to] [SSID]`
         from .network import cli as network_cli
         return network_cli.shortcut_main("connect", args[1:], prog=f"fieldkit {args[0]}")
+    if args[:2] == ["zero", "anchor"]:                # what Zero keeps across compaction (fieldkit/zero/anchor.py)
+        from .zero import anchor
+        return anchor.main(args[2:])
     if args[:1] == ["zero"] or (args[:1] == ["net"] and (len(args) == 1 or args[1] in ZERO_VERBS)):
         from .zero import net as zero_net             # the agent net, "Zero has been established" (fieldkit/zero)
-        return zero_net.main(args[1:], prog="fieldkit " + args[0])
+        code = zero_net.main(args[1:], prog="fieldkit " + args[0])
+        from .zero import anchor                      # every Zero action rewrites the anchor
+        anchor.after_action()
+        return code
     if args[:1] == ["peers"]:                         # messages between sessions on this computer (fieldkit/peers)
         from .peers import peers as peers_cli
         return peers_cli.main(args[1:])

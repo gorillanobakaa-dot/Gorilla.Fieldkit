@@ -270,6 +270,23 @@ tools:
 
 # Full agent cards: every field the agent interface uses, reviewed by hand.
 
+- id: zero-anchor
+  title: "Zero is never rotated, it compacts: its master plan, open jobs, standing orders, owed decisions and succession order are kept in a file and put back into its context; a job missing from its sitrep is a finding"
+  harness: fieldkit
+  skill: skills/fieldkit-net/SKILL.md
+  entry: [python, -m, fieldkit, zero, anchor]
+  path: ${FIELDKIT}/fieldkit/zero/anchor.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [show, add, drop, job, check], help: "show the anchor | add or drop a plan, order, decision or successor | job: add or update one job | check Zero's sitrep against the open jobs"}
+    - {name: sitrep, flag: --sitrep, type: str, required: false, help: "check: the sitrep file, or - for standard input (default: Zero's last check-in)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {linux: e2e-zero-anchor-linux, windows: e2e-zero-anchor-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_anchor.py"]
+
 - id: office-convert
   title: Convert any local document, archive, JSON/Gorilla session export, HTML, CSV, EML, IPYNB, EPUB, Office, PDF, image or audio file into Markdown offline (0 API keys)
   harness: office
@@ -9204,3 +9221,38 @@ tools:
     linux: e2e-task-adapters-linux
     windows: e2e-task-adapters-windows
   notes: "Owner order 2026-12-10, plan row G11.17, scope M-e06da794 (every agent, adapters as YAML data in fieldkit/lifecycle/agent_jobs.yaml). Peer side: fieldkit/peers/link_jobs.py answers task-list (read-only) and task-stop (cable only). `peers link send FILE` alone is refused (use put); `put --to-folder` says it takes a folder name, not a path."
+
+- id: peers-unread
+  title: "No note sent and forgotten: every unread note (cable, room, zero send) with its owner and age; read only when acked or answered; past 15 min Zero is told, past 60 min the owner; sitrep check fails and archive/stop are refused while a station has unread notes (Windows and Linux)"
+  harness: peers
+  entry: [python, -m, fieldkit, peers, unread]
+  path: ${FIELDKIT}/fieldkit/peers/unread_ledger.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "list (default), check, ack, answer, sync, escalate"}
+    - {name: ids, flag: null, type: str, required: false, help: "ack, answer: note ids (M-xxxx, #1234)"}
+    - {name: station, flag: --station, type: str, required: false, help: "list, check: only this station's notes"}
+  effects: [reads-files, writes-files]
+  safety: safe
+  headline: "One line per unread note: id, age in minutes, owner, sender, text; UNREAD N open, M past the Zero deadline; check exits 3 while any is unread."
+  exits: {1: nothing-marked, 2: bad-usage, 3: findings}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_unread_ledger.py"]
+  e2e: {linux: e2e-peers-unread-linux, windows: e2e-peers-unread-windows}
+  notes: "Owner order 2026-12-10 (via Zero): note seq 1248 was stored on the VAIO with heard false and nothing escalated it. Ledger under <link home>/unread/notes.json; incremental (net log offset, inbox number). Gates: room hook (UNREAD lines), fieldkit sitrep check (FAIL unread), tool router (archive_session, stop_session; fails closed). Rule UNREAD. Mutation plan tests/unread_mutations.yaml."
+
+- id: peers-ear
+  title: "The always-on ear: a service per computer (systemd user unit / Windows user task every 5 min, no window) that takes every cable and net note into the unread ledger and escalates past deadlines; exit 3 when the ear is down (Windows and Linux)"
+  harness: peers
+  entry: [python, -m, fieldkit, peers, ear]
+  path: ${FIELDKIT}/fieldkit/peers/ear_keep.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "status (default), run, install, units"}
+    - {name: once, flag: --once, type: bool, required: false, help: "run: one round, then exit"}
+  effects: [reads-files, writes-files, processes]
+  safety: safe
+  headline: "ear UP|DOWN with the reason, keeper installed or not; EAR OK or EAR DOWN with the install command; exit 3 when down."
+  exits: {2: bad-usage, 3: findings}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_ear_keep.py"]
+  e2e: {linux: e2e-peers-ear-linux, windows: e2e-peers-ear-windows}
+  notes: "Owner order 2026-12-10: both laptops read their inboxes. Kept alive the way the cable listener is (link_keepalive.py): Restart=always + linger on Linux, a 5-minute user task on Windows (a running ear is left alone). Hearing is not reading: the ear never marks a note read. Rule UNREAD."

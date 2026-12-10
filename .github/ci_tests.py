@@ -21,9 +21,11 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path, PurePosixPath
 
-REFUSED = False                       # the selection refuses: CI fails in seconds, no test runs
+STARTED = time.monotonic()            # the step's clock starts here, not when pytest starts (deadline_cap)
+REFUSED = False                      # the selection refuses: CI fails in seconds, no test runs
 MUTATION_PLAN = re.compile(r"^tests/[^/]+_mutations\.yaml$")
 
 
@@ -193,16 +195,22 @@ def run_checked(cmd, tests, shard):
     return rc2
 
 
-def deadline_cap(default=1680):
+def deadline_cap(default=1680, spent=None):
     """-> the most seconds the shard's own containment may give pytest: under the step's GitHub timeout
-    (FIELDKIT_STEP_BUDGET_S, set by tests.yml), with 60 s to stop the tree and print the hung test.
+    (FIELDKIT_STEP_BUDGET_S, set by tests.yml), minus what this step already spent before pytest (selection, the
+    reuse-evidence reads), with 60 s to stop the tree and print the hung test.
     2026-12-09: the cap was 1680 s against a 600 s step timeout, so GitHub's kill always came first; on Windows it could
-    not end the process tree and the shard hung 36-53 min until the run was cancelled, with no log kept."""
+    not end the process tree and the shard hung 36-53 min until the run was cancelled, with no log kept.
+    2026-12-10 (PR 990): the reuse reads took 87 s, so 540 s from pytest's start ran past the 600 s step and GitHub's
+    kill came first again; the time already spent now counts."""
     try:
         step = int(os.environ.get("FIELDKIT_STEP_BUDGET_S") or 0)
     except ValueError:
         step = 0
-    return min(default, step - 60) if step > 120 else default
+    if step <= 120:
+        return default
+    spent = time.monotonic() - STARTED if spent is None else spent
+    return max(60, min(default, int(step - 60 - spent)))
 
 
 def run_tests(cmd, tests, shard):

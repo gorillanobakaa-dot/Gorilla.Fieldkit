@@ -3,6 +3,10 @@
 # Core rules (every agent, every project, every machine)
 
 GOAL. One command builds a product unattended; models run only on failure, and fixes become scripts.
+VISION (check every decision and feature against it): (1) long-horizon runs on any number of machines with
+no approvals from a person: every question goes up the chain to Zero; (2) easy for people with ADHD
+and for people without an IT background, from the terminal too; (3) as easy for small and large models as
+for people; (4) every agent and provider, never one vendor only; (5) every command has a short alias a person can remember (`fk review`); long paths are for models only.
 
 WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
 yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only decision:
@@ -30,10 +34,13 @@ WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-
 
 ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
 
+UNREAD. No note is sent and forgotten: ack or answer yours (`fieldkit peers unread`); keep `fieldkit peers ear` up.
+
 MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); spend guard gates premium/Opus/Fable.
 Workers on Sonnet, helpers on Haiku; Opus 5.5/Fable workers only by `fieldkit models allow` (owner, terminal, one day).
 
 ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
+Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).
 
 IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now"; Zero asks the owner to
 `fieldkit review` at milestones.

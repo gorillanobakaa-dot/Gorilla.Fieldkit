@@ -565,6 +565,24 @@ def _ear(call, event):
         return ""
 
 
+def _unread(call, event):
+    """Owner order 2026-12-10 (no note sent and forgotten): this station's notes that nobody acked or answered
+    (fieldkit/peers/unread_ledger.py). Every session start shows them in full; later prompts and tool calls only when
+    the set changed (only_new). Not in a headless run. Never fails the hook."""
+    if os.environ.get("FIELDKIT_AUTOPILOT") == "1" or not call.get("session_id"):
+        return ""
+    if event not in ("UserPromptSubmit", "PreToolUse", "SessionStart"):
+        return ""
+    try:
+        from ..peers import unread_ledger
+        text = "\n".join(unread_ledger.hook_lines(call))
+        if not text or event == "SessionStart":
+            return text
+        return text if only_new(call["session_id"] + ".unread", text) else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 SAID_MAX = 200
 
 
@@ -697,7 +715,8 @@ def _context(call, event):
     ctx = _ideas(call, event, ctx)
     ctx = _refusals(call, event, ctx)
     ctx = _workflows(call, event, ctx)
-    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event)) if x)
+    out = "\n".join(x for x in (rows, only_new(call.get("session_id"), ctx), _ear(call, event), _link(call, event),
+                                _unread(call, event)) if x)
     try:                                            # P37: the riders on a byte budget, and what was injected counted
         from .. import rules_song
         out = rules_song.apply_cap(out, event)
@@ -812,6 +831,9 @@ def set_name(session_id, name):
 HOOK_CMD = '"{py}" -m fieldkit.autopilot.room --hook'
 STOP_CMD = '"{py}" -m fieldkit.tokens.rotate --stop-hook'
 ROUTER_CMD = '"{py}" -m fieldkit.autopilot.toolrouter --hook'
+#: the Zero anchor is put back around every compaction (fieldkit/zero/anchor.py; silent for any other session)
+ANCHOR_CMD = '"{py}" -m fieldkit.zero.anchor --hook'
+ANCHOR_EVENTS = {"PreCompact": "*", "SessionStart": "startup|resume|compact"}
 #: the tools the one tool-call hook must see: the router's checks and the room's lines (SendMessage: ask / approve;
 #: archive_session: Zero retires only into a new Zero, fieldkit/zero/retire.py; start_session: no own_initiative card)
 TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|SendMessage|mcp__ccd_session_mgmt__archive_session"
@@ -855,6 +877,7 @@ def doctor(settings=None, python=None):
         missing.append("UserPromptSubmit")
     if not _has(hooks.get("Stop", []), "fieldkit.tokens.rotate --stop-hook"):
         missing.append("Stop")
+    missing += [ev for ev in ANCHOR_EVENTS if not _has(hooks.get(ev, []), "fieldkit.zero.anchor")]
     if _has(hooks.get("PostToolUse", []), "fieldkit.autopilot.room"):
         stale.append("PostToolUse")
     py = nowindow.windowless(python or sys.executable)
@@ -866,6 +889,8 @@ def doctor(settings=None, python=None):
                "UserPromptSubmit": [{"matcher": "*", "hooks": [{"type": "command", "command": HOOK_CMD.format(py=py),
                                                                 "timeout": 10}]}],
                "Stop": [{"hooks": [{"type": "command", "command": STOP_CMD.format(py=py), "timeout": 30}]}]}
+    snippet.update({ev: [{"matcher": m, "hooks": [{"type": "command", "command": ANCHOR_CMD.format(py=py),
+                                                   "timeout": 20}]}] for ev, m in ANCHOR_EVENTS.items()})
     snippet = {ev: snippet[ev] for ev in missing}
     return {"ok": not missing and not stale, "missing": missing, "stale": stale, "settings": str(settings),
             "snippet": snippet}
@@ -900,6 +925,10 @@ def apply(settings=None, python=None, keep_dir=None):
     if "Stop" in r["missing"]:
         hooks.setdefault("Stop", []).extend(r["snippet"]["Stop"])      # the existing Stop hooks stay as they are
         done.append("Stop: end-of-turn open-PR check added")
+    for ev in ANCHOR_EVENTS:
+        if ev in r["missing"]:
+            hooks.setdefault(ev, []).extend(r["snippet"][ev])
+            done.append(f"{ev}: Zero anchor added")
     for ev in ("PreToolUse", "UserPromptSubmit", "Stop"):
         if "console:" + ev in r["stale"]:
             for h in _console_hooks(hooks.get(ev, [])):
