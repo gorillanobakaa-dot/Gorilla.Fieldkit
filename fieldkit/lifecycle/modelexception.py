@@ -12,17 +12,28 @@ worker sessions on a premium model (Opus 5.5, or Fable):
 itself an exception (and the tool router refuses a model's write to the file). The exception covers starting worker
 sessions only; it never changes the session mode, so a premium session in Economy still spawns Haiku helpers only.
 The file is local (~/.fieldkit/model-exceptions/exceptions.json), never published. Light on purpose: the pre-tool hook
-reads it, so json only, no yaml.
+reads it, so json plus the one small names file (modelnames.yaml).
+
+G10.5 (owner, 2026-12-10): every spelling of a model is accepted (claude-opus-5-5, opus-5-5, opus; modelnames.yaml)
+and the canonical id is printed back. `allow` also records the owner's STANDING choice (workers on the allowed model,
+helpers on Haiku) for as long as the exception lasts: `route choose` and `task start` read it through standing(), so
+no agent asks the owner again which model to start. The yes at a terminal and the 24 h cap stay.
 """
 import json
 import os
-import re
 import socket
 import sys
 import time
 from pathlib import Path
 
-ALLOWED = {"opus-5-5": re.compile(r"opus-5-5", re.I), "fable-5-2": re.compile(r"fable-5-2|\bfable\b", re.I)}
+from . import modelnames
+
+
+
+def allowed_keys():
+    """The short ids `allow` covers (modelnames.yaml exception: true), read only when a model is named: the pre-tool
+    hook imports this module and must not load the YAML parser on every call."""
+    return modelnames.exception_keys()
 MAX_HOURS = 24
 DIR_NAME = "model-exceptions"
 
@@ -49,11 +60,13 @@ def _save(data):
 
 
 def key_of(model):
-    """'claude-opus-5-5' -> 'opus-5-5'; a model outside ALLOWED -> None (Sonnet needs no exception; others none)."""
-    for k, rx in ALLOWED.items():
-        if rx.search(str(model or "")):
-            return k
-    return None
+    """'claude-opus-5-5' -> 'opus-5-5'; a model outside allowed_keys() -> None (Sonnet needs no exception; others none)."""
+    e = modelnames.resolve(model)
+    return e["short"] if e and e["short"] in allowed_keys() else None
+
+
+def _spellings_text():
+    return "; ".join(" | ".join(modelnames.spellings(e)) for e in modelnames.entries() if e["short"] in allowed_keys())
 
 
 def active(model, now=None):
@@ -78,7 +91,8 @@ def allow(model, why, hours=None, confirm=None, isatty=None, say=print, now=None
     """The owner allows worker sessions on a premium model until the end of today (or for N hours, at most 24)."""
     k = key_of(model)
     if not k:
-        say(f"REFUSED: {model!r} is not one of {', '.join(ALLOWED)}; Sonnet needs no exception")
+        say(f"REFUSED: {model!r} is not a premium model the owner can allow (any of: {_spellings_text()}); "
+            "Sonnet and Haiku need no exception")
         return 2
     if not str(why or "").strip():
         say("REFUSED: say why (--why TEXT): the reason is kept with the exception")
@@ -111,11 +125,15 @@ def allow(model, why, hours=None, confirm=None, isatty=None, say=print, now=None
         say("not allowed")
         return 1
     data = _load()
+    cid = modelnames.canonical(k)
     data[k] = {"by": "owner-at-terminal", "why": str(why).strip(), "at_epoch": now, "until_epoch": until,
+               "model": cid, "standing": {"agent": "claude", "workers": cid, "helpers": modelnames.helper()},
                "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
                "until": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(until)), "host": socket.gethostname()}
     _save(data)
-    say(f"ALLOWED: worker sessions on {k} until {data[k]['until']} ({data[k]['why']})")
+    say(f"ALLOWED: worker sessions on {modelnames.shown(k)} until {data[k]['until']} ({data[k]['why']})")
+    say(f"STANDING CHOICE: workers on {cid}, helpers on {modelnames.helper()}; route choose and task start use it "
+        "until then, so no agent asks again")
     return 0
 
 
@@ -127,17 +145,36 @@ def revoke(model, say=print):
         return 0
     data.pop(k)
     _save(data)
-    say(f"REVOKED: {k}; worker sessions are back to Sonnet")
+    say(f"REVOKED: {modelnames.shown(k)}; worker sessions are back to Sonnet")
     return 0
 
 
 def listing(now=None):
     out = []
-    for k in ALLOWED:
+    for k in allowed_keys():
         e = active(k, now)
         if e:
-            out.append({"model": k, "until": e.get("until"), "why": e.get("why"), "at": e.get("at")})
+            out.append({"model": k, "canonical": modelnames.canonical(k), "until": e.get("until"), "why": e.get("why"),
+                        "at": e.get("at")})
     return out
+
+
+def standing(now=None):
+    """-> the owner's standing worker choice while an exception is live: {"agent", "model", "helper", "until", "why"},
+    the newest grant first; None when no exception is live (workers then start on Sonnet: the rule, no question)."""
+    best = None
+    for k in allowed_keys():
+        e = active(k, now)
+        if e and (best is None or float(e.get("at_epoch") or 0) > float(best[1].get("at_epoch") or 0)):
+            best = (k, e)
+    if not best:
+        return None
+    k, e = best
+    st = e.get("standing") if isinstance(e.get("standing"), dict) else {}
+    return {"agent": st.get("agent") or "claude", "model": modelnames.canonical(st.get("workers") or k),
+            "helper": modelnames.canonical(st.get("helpers") or modelnames.helper()),
+            "thinking": st.get("thinking") or "high", "until": e.get("until"),
+            "why": e.get("why")}
 
 
 def main(argv):
@@ -161,7 +198,12 @@ def main(argv):
         elif not rows:
             print("no exception: worker sessions start on Sonnet (the rule)")
         for r in rows if "--json" not in argv else []:
-            print(f"{r['model']}: allowed until {r['until']} ({r['why']}), granted {r['at']}")
+            print(f"{modelnames.shown(r['model'])}: allowed until {r['until']} ({r['why']}), granted {r['at']}")
+        st = standing()
+        if st and "--json" not in argv:
+            print(f"STANDING CHOICE: workers on {st['model']}, helpers on {st['helper']} until {st['until']}")
         return 0
     print(main.__doc__)
+    print(f"MODEL is any spelling of: {_spellings_text()}")
+    print('NEXT: fieldkit models allow opus-5-5 --why "TEXT" --hours 24   (owner, at a terminal)')
     return 2

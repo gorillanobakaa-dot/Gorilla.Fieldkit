@@ -23,6 +23,8 @@ import yaml
 
 from fieldkit import proc as fkproc
 
+from . import modelnames
+
 DATA = Path(__file__).with_name("models.yaml")
 TIERS = ("cheap", "review", "premium")
 SANE = re.compile(r"[\w.\-\[\]:/]{1,80}")
@@ -65,7 +67,8 @@ def mandate_allows(model, today=None):
             if not ok:
                 continue
             for n in (M.load(p).get("models_allowed") or []):
-                if str(n).lower() and str(n).lower() in model.lower():
+                # G10.5: any spelling on either side (claude-opus-5-5 / opus-5-5 / opus; modelnames.yaml)
+                if str(n).lower() and (str(n).lower() in model.lower() or modelnames.same(n, model)):
                     return True, f"allowed by the mandate {p.stem} (models_allowed: {n})"
     except Exception as e:  # noqa: BLE001 - no readable mandate = no allow (fail closed)
         return False, f"no mandate could be read ({type(e).__name__})"
@@ -97,12 +100,20 @@ def check_model(model, role="worker", origin="local", device=None, today=None, d
             ok, why = True, "review tier, reviewer role"
         else:
             ok, why = mandate_allows(model, today)
+            if not ok and role == "worker":
+                # G10.5: the owner's own yes at a terminal (`fieldkit models allow`, at most 24 h) is a yes here too;
+                # before, the start_session hook honoured it but this guard did not, so the same model was refused
+                from . import modelexception
+                ex = modelexception.active(model)
+                if ex:
+                    ok, why = True, f"allowed by the owner's exception until {ex.get('until')} ({ex.get('why')})"
             if not ok:
                 known = tier == "review" or any(str(n).lower() in model.lower() for n in d["premium"])
                 why = (f"{model} is {'a reviewer-only' if tier == 'review' else 'a premium' if known else 'an unknown'}"
                        f" model for a {role}: {why}")
     verdict = "allowed" if ok else "refused"
-    out = {"ok": ok, "model": model, "tier": tier, "verdict": verdict, "why": why}
+    out = {"ok": ok, "model": model, "canonical": modelnames.canonical(model), "tier": tier, "verdict": verdict,
+           "why": why}
     if log and (not ok or tier != "cheap"):
         try:
             from ..peers import machine
@@ -739,6 +750,13 @@ def validate_agent_choice(
         return {"ok": False, "verdict": "invalid-thinking", "prompt": CHOICE_PROMPT,
                 "why": f"REFUSED: reasoning {t!r} is not one of {a}'s: {', '.join(acfg['thinking_levels'])}"}
     known = [x.lower() for x in acfg["models"]]
+    # G10.5: any spelling of a model the agent offers is the same model (claude-opus-5-5 = opus-5-5 = opus); the
+    # canonical id is what is recorded, checked and passed on
+    ent = modelnames.resolve(m)
+    if ent and (not ent["agent"] or ent["agent"] == a) and (
+            m.lower() in known or any(modelnames.same(x, m) for x in known)):
+        m = ent["id"]
+        known.append(m)
     if m.lower() not in known and not acfg["local"]:      # a local server names its own models; it refuses unknown ones
         return {"ok": False, "verdict": "invalid-model-for-agent", "prompt": CHOICE_PROMPT,
                 "why": f"REFUSED: model {m!r} is not offered by {a} ({', '.join(acfg['models'])})"}
@@ -837,7 +855,8 @@ def main(argv=None):
         print("models menu [--json] [--refresh] [--check] [--device NAME]: what works now, agent > provider > model > reasoning\n"
               "models remember JOB_TYPE AGENT PROVIDER MODEL REASONING: the owner's choice for headless jobs of a type\n"
               "models block AGENT [--until YYYY-MM-DD|always] [--why REASON] | models unblock AGENT | models ok AGENT\n"
-              "models allow opus-5-5|fable-5-2 --why TEXT [--hours N] (owner at a terminal) | models allowed | models revoke MODEL\n"
+              "models allow MODEL --why TEXT [--hours N] (owner at a terminal; MODEL: claude-opus-5-5 | opus-5-5 | opus, "
+              "or fable) | models allowed | models revoke MODEL\n"
               "models report [--json]: counts per device and day from the spend ledger\n"
               "models table [--json]: success rate per model and job type (plan P9)\n"
               "models gguf FILE|URL: before loading a local model, dense or MoE and the expected speed (P21)\n"
