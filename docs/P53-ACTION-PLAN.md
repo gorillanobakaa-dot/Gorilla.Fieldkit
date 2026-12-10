@@ -503,6 +503,7 @@ The owner named the L15 session `[L15-WIN] Zero.Control.Session` (station `claud
 | G11.19 | Compaction is automatic for every session and agent; no hook or agent ever asks anyone to compact. Zero's anchor comes back after compaction | owner, 2026-12-10 | F | TODO: zero-permanence |
 | G11.20 | Chain of command for long-horizon runs on many machines: worker -> coordinator -> site Zero -> global Zero -> owner (once a day, inbox digest only). Site Zeros hold a lease and fail over (G11.2). Owner authority is delegated in advance by the signed standing mandate (I-56 + G11.3), so nothing waits for the owner | owner, 2026-12-10 | F | TODO |
 | G11.21 | Coordination traffic is pull, not wake: bring I-55 (Network Hub channel) forward so workers and Zero talk without the fan-out guard blocking orders; the guard stays for wakes | owner, 2026-12-10 | F | TODO |
+| G11.22 | Every command (about 5,000 across 1,700+ tools) gets a short memorable alias, and a check fails a new command without one. The five tests in docs/VISION.md and the GOAL rule are read before every decision (owner, 2026-12-10) | owner, 2026-12-10 | F | TODO |
 
 ### Coverage: every point of the owner's text and its step
 
