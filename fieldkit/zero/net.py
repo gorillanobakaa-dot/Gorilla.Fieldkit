@@ -829,7 +829,15 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
     _ledger(e, expect)                                     # unread_ledger: owner + age until acked or answered
     pushed = _push(e, net, channels or ch.default(), now, flash)
     wake_res = None
-    if to.startswith("claude:") and "@" in to and not str(me).startswith("ear-supervisor@"):
+    # I-54/I-55: the Hub is the live line. Posted there, the reader PULLS it (its hook shows a few bytes), so no
+    # session is woken with the whole message; the log above stays the signed record and the ledger still counts it.
+    hubbed = False
+    if not flash:
+        from ..hub import client as hub
+        hubbed = hub.bridge_send(e)
+        if hubbed:
+            pushed = list(pushed) + [{"channel": "hub", "target": to, "ok": True, "detail": "posted to the agents' net"}]
+    if not hubbed and to.startswith("claude:") and "@" in to and not str(me).startswith("ear-supervisor@"):
         wake_fn = wake_claude_session if wake is None else wake
         wake_res = wake_fn(e, net, st, now)
         if isinstance(wake_res, dict) and wake_res.get("ok"):
@@ -1306,7 +1314,12 @@ def hook_line(call, event, now=None):
         tagline = machine_tags.hook_line(call, event)
     except Exception:  # noqa: BLE001
         tagline = ""
-    return "\n".join(x for x in (tagline, _net_line(call, event, now)) if x)
+    try:                                              # I-54/I-55: new #main lines in a few bytes (fieldkit/hub)
+        from ..hub import client as hub
+        hubline = hub.hook_line()
+    except Exception:  # noqa: BLE001
+        hubline = ""
+    return "\n".join(x for x in (tagline, _net_line(call, event, now), hubline) if x)
 
 
 def _hook_ingest(now):
@@ -1418,7 +1431,12 @@ def _net_line(call, event, now=None):
                        "the hook. Owner words: 'zero', 'comms check', 'roll call' mean fieldkit zero (skill "
                        "fieldkit-net); 'sitrep' means the session report (skill fieldkit-sitrep): where we started, "
                        "what we did, what is going on now, what is left.")
-        for _, e in items:
+        try:                                          # shown once: what the Hub already carried is not repeated
+            from ..hub import client as hub
+            shown = [(o, e) for o, e in items if not hub.bridged(e.get("id"))]
+        except Exception:  # noqa: BLE001
+            shown = items
+        for _, e in shown:
             out.append(ch.human(e, net, now=now))
         if more:
             out.append(f"  +{more} more: fieldkit zero checkin")
