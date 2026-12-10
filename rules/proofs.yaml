@@ -607,3 +607,17 @@ ASK FIRST:
   gaps:
   - demand: cooperate when the other session confirms
     why: not deterministic; the ROOM line states it, nothing measures behaviour
+REPORTS:
+  proofs:
+  - demand: a report missing a required part fails its check (every type in fieldkit/reports/schema.yaml)
+    test: tests/test_reports.py::test_each_required_section_missing_is_a_fail
+    mutate:
+    - fieldkit/reports/__init__.py
+    - 'problems.append(f"FAIL missing section: ''{name}''")'
+    - pass
+  - demand: a job folder state file goes stale when the folder changes after it, and the gate then refuses
+    test: tests/test_jobstate.py::test_write_then_fresh_then_stale
+    mutate:
+    - fieldkit/reports/jobstate.py
+    - newer = _newest(d, {README, items_path(d).name}, at + 2)
+    - newer = None

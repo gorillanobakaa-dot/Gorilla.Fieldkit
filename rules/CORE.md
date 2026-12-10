@@ -30,6 +30,9 @@ WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-
 
 ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
 
+REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
+job folder's state file fresh: `fieldkit sitrep state write DIR`.
+
 MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); spend guard gates premium/Opus/Fable.
 Workers on Sonnet, helpers on Haiku; Opus 5.5/Fable workers only by `fieldkit models allow` (owner, terminal, one day).
 

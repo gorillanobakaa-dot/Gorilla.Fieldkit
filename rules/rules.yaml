@@ -121,6 +121,16 @@ core:
   owner: 2026-12-06
   text: |-
     ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
+- id: REPORTS
+  subject: reports
+  audience: all
+  enforced_by:
+  - fieldkit/reports (one schema, a checker per type; the state of the job file)
+  - fieldkit/lifecycle/finishgate.py (a stale job state file refuses sitrep check, archive and stop)
+  owner: 2026-12-10
+  text: |-
+    REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
+    job folder's state file fresh: `fieldkit sitrep state write DIR`.
 - id: MODELS
   subject: models
   audience: all
