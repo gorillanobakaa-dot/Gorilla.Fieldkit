@@ -3521,9 +3521,15 @@ def main(argv=None):
     if args[:1] in (["connect"], ["join"], ["reconnect"]):   # top-level human shortcut: `fieldkit connect [to] [SSID]`
         from .network import cli as network_cli
         return network_cli.shortcut_main("connect", args[1:], prog=f"fieldkit {args[0]}")
+    if args[:2] == ["zero", "anchor"]:                # what Zero keeps across compaction (fieldkit/zero/anchor.py)
+        from .zero import anchor
+        return anchor.main(args[2:])
     if args[:1] == ["zero"] or (args[:1] == ["net"] and (len(args) == 1 or args[1] in ZERO_VERBS)):
         from .zero import net as zero_net             # the agent net, "Zero has been established" (fieldkit/zero)
-        return zero_net.main(args[1:], prog="fieldkit " + args[0])
+        code = zero_net.main(args[1:], prog="fieldkit " + args[0])
+        from .zero import anchor                      # every Zero action rewrites the anchor
+        anchor.after_action()
+        return code
     if args[:1] == ["peers"]:                         # messages between sessions on this computer (fieldkit/peers)
         from .peers import peers as peers_cli
         return peers_cli.main(args[1:])

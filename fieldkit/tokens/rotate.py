@@ -2,7 +2,8 @@
 """Session rotation: get rid of the monster sessions before they cost more, and start a fresh one. Deterministic.
 
     fieldkit rotate check [--hours 24] [--session ID] [--json]   every session active in the last N hours, measured,
-                                                                 one verdict each: OK / WARN / ROTATE (exit 0 / 1 / 2)
+                                                                 one verdict each: OK / WARN / ROTATE (exit 0 / 1 / 2); the
+                                                                 Zero seat holder: OK / COMPACT (0 / 1), never ROTATE
         [--source AGENT] [--cwd DIR] [--newest]                  an agent asking about itself: its newest session
     fieldkit rotate rule [--install FILE]                        the rule for agents with no hook (AGENTS.md, GEMINI.md)
     fieldkit rotate handover --transcript PATH|--session ID --title T --next TEXT [--done TEXT] [--not-verified TEXT]
@@ -37,6 +38,10 @@ THE RULE (defaults below; override under "rotate" in fieldkit.local.json)
              owner 2026-11-16). Dollars still rotate it: compaction does not refund the bill.
     dollars  the session's bill so far (subagents included, priced from prices.json): >= $40 WARN, >= $75 ROTATE
     A call on a model with no published price adds no dollars; the verdict says how many such calls there were.
+
+THE ZERO SEAT (owner, 2026-12-10: "0 should have a permanence"). The session that holds the Zero seat, and one the
+    owner listed in rules/permanent_zero.json, is never told to rotate or hand over: over a line its verdict is
+    COMPACT, and its orders and master plan come back to it from the anchor (fieldkit/zero/anchor.py).
 
 WHAT HAPPENS ON ROTATE
     Claude Code / the desktop Code tab: the room hook adds the verdict and the exact next step to the session's
@@ -85,7 +90,7 @@ SOURCE_DEFAULTS = {
 NO_COMPACT_ENV = ("DISABLE_AUTO_COMPACT", "DISABLE_COMPACT")
 ONE_M = "[1m]"
 LEVELS = ("OK", "WARN", "ROTATE")
-EXIT = {"OK": 0, "WARN": 1, "ROTATE": 2}
+EXIT = {"OK": 0, "WARN": 1, "COMPACT": 1, "ROTATE": 2}      # COMPACT: the Zero seat's only verdict over a line
 PR_URL = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 #: what the ship push command prints: "pushed SHA (...) to origin/BRANCH (N commit(s)); PR_URL ..." (the line is JSON text)
 PUSHED_PR = re.compile(r"\bpushed [0-9a-f]{7,40}\b[^\"\\]{0,200}?\bto origin/[^\"\\]{0,300}?"
@@ -400,6 +405,11 @@ def judged(facts, cfg=None, compact=None):
     if surface(facts)["how"] == "in-place" and level != "OK":
         level = "WARN"                                # there is no other session to rotate to
         why.append("the conversation is summarized in this window and the work goes on there")
+    if level != "OK" and rotate_stop.permanent_zero(str(facts.get("session") or "")):
+        level = "COMPACT"                             # a command post does not change its commander
+        why = [w.replace(">= ROTATE", "over the line").replace(">= WARN", "over the line")
+               .replace(": WARN, not a rotation", "") for w in why]
+        why.append("this session holds the Zero seat: compact, never rotate")
     facts = {**facts, "window": win, "compactable": compact}
     if facts.get("unpriced_calls"):
         why.append(f"{facts['unpriced_calls']} call(s) on models with no published price add no dollars")
@@ -604,7 +614,8 @@ def preflight_check(ctx=None, env=None):
         return "ok", ""
     if top["level"] == "OK":
         return "ok", "rotate: this session is under the WARN line"
-    act = ("hand over: fieldkit rotate handover --session " + top["session"][:8] if top["level"] == "ROTATE"
+    act = (COMPACT_ACT if top["level"] == "COMPACT"
+           else "hand over: fieldkit rotate handover --session " + top["session"][:8] if top["level"] == "ROTATE"
            else "finish this job, the next one in a fresh session")
     return "warn", (f"rotate: {top['level']} {top['source']} {top['session'][:8]} - {'; '.join(top['why'][:2])}; "
                     f"{act}")
@@ -672,6 +683,14 @@ def next_step(row, transcript=None, owner=False):
             f"(writes the dated PLAN.md section and the note, prints the brief); 2) {start_text(row, owner)}.")
 
 
+#: what Zero does instead of rotating
+COMPACT_ACT = "compact this session (/compact); keep the seat, the anchor comes back to you (fieldkit zero anchor show)"
+
+
+def compact_line(row):
+    return f"session rotation: COMPACT - {'; '.join(row['why'])}. Do not hand over: {COMPACT_ACT}."
+
+
 def warn_line(row):
     return (f"session rotation: WARN - {'; '.join(row['why'])}. Finish the current job in this session and hand "
             "the next one to a fresh session (fieldkit rotate check).")
@@ -705,8 +724,8 @@ def _hook_line_core(call, event, now=None):
         now = now or time.time()
         cfg = config()
         sid = Path(tp).stem
-        if rotate_stop.permanent_zero(sid):
-            return "\n".join(_wakes(sid))               # owner 2026-11-09: Session 0 never rotates (no ROTATE/BUDGET)
+        if rotate_stop.permanent_zero(sid):              # owner 2026-11-09: Session 0 never rotates (no ROTATE/BUDGET)
+            return "\n".join(x for x in (_zero_lines(Path(tp), call, event, now, cfg), *_wakes(sid)) if x)
         wakes = _wakes(sid)                               # a ci-wait that ended wakes its session (method/ci_wake.py)
         mark = state_dir() / "said" / (sid + ".json")
         try:
@@ -737,6 +756,33 @@ def _hook_line_core(call, event, now=None):
         return "\n".join(x for x in (text, bud, *wakes, hid) if x)      # the verdict first: the hook's contract
     except Exception:  # noqa: BLE001 - a courtesy line must never break the session's hook
         return ""
+
+
+def _zero_lines(tp, call, event, now, cfg):
+    """The Zero seat's lines: the anchor rewritten, put back after a start or a compaction, and COMPACT once when a
+    line is crossed. Never raises."""
+    out = []
+    try:
+        from ..zero import anchor
+        out.append(anchor.on_zero_event(tp.stem, call, event, now=now))
+    except Exception:  # noqa: BLE001 - the anchor must never break the session's hook
+        pass
+    try:
+        mark = state_dir() / "said" / (tp.stem + ".json")
+        try:
+            said = rotate_stop.read_mark(mark)
+        except (OSError, ValueError):
+            said = {"level": "OK", "t": 0}
+        if event in ("UserPromptSubmit", "SessionStart") or now - said.get("t", 0) >= cfg["hook_every_s"]:
+            row = judged(measure(sc.ClaudeCode(), tp), cfg)
+            if row["level"] != said.get("level"):
+                log(row, "hook")
+                if row["level"] == "COMPACT":
+                    out.append(compact_line(row))
+            rotate_stop.write_mark(mark, {"level": row["level"], "t": now, "owner": False, "how": surface(row)["how"]})
+    except Exception:  # noqa: BLE001
+        pass
+    return "\n".join(x for x in out if x)
 
 
 def _wakes(sid):
@@ -1506,7 +1552,7 @@ def _table(rows, out=sys.stdout):
                   f"budget  {(r.get('title') or '')[:48]}\n")
         for w in r["why"]:
             out.write(f"          {w}\n")
-        lv = budget.level(budget.fraction(r))
+        lv = None if r["level"] == "COMPACT" else budget.level(budget.fraction(r))   # Zero has no handover
         if lv == "HALF":
             out.write(f"          BUDGET: {budget.HALF_TEXT}\n")
         elif lv == "STOP":
@@ -1578,7 +1624,9 @@ def main(argv=None):
         else:
             _table(rows)
             n = {lv: sum(r["level"] == lv for r in rows) for lv in LEVELS}
-            print(f"{len(rows)} session(s): {n['ROTATE']} ROTATE, {n['WARN']} WARN, {n['OK']} OK")
+            zero = sum(r["level"] == "COMPACT" for r in rows)
+            print(f"{len(rows)} session(s): {n['ROTATE']} ROTATE, {n['WARN']} WARN, {n['OK']} OK"
+                  + (f", {zero} COMPACT" if zero else ""))
         return max([EXIT[r["level"]] for r in rows] or [0])
     if a.cmd == "handover":
         try:

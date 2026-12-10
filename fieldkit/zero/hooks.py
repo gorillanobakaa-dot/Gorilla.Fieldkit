@@ -210,6 +210,8 @@ def receive(agent, event, raw, receive_line=None):
     if agent == "codex":
         call["host_session"] = sid
     text = receive_line(call, event)
+    from . import anchor                              # the Zero seat holder gets its anchor back
+    text = "\n".join(x for x in (text, anchor.inject_for(sid, agent, event)) if x)
     if not text:
         return {}
     from ..autopilot.room import redact
