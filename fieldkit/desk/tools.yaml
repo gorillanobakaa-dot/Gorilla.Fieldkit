@@ -4129,8 +4129,8 @@ tools:
     - {name: render, flag: --render, type: bool, required: false, help: "gather: the facts as a checked report, no model"}
     - {name: words, flag: --words, type: bool, required: false, help: "gather: one Haiku call writes the prose"}
     - {name: hours, flag: --hours, type: int, required: false, help: "gather: tasks that ended within this many hours"}
-  effects: [reads-files, writes-files]
-  safety: reversible
+  effects: [reads-files]
+  safety: read-only
   platforms: [linux, darwin, windows, freebsd]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_sitrep.py", "${FIELDKIT}/tests/test_sitrep_gather.py", "${FIELDKIT}/tests/test_reports.py", "${FIELDKIT}/tests/test_jobstate.py"]
   skill: skills/fieldkit-sitrep/SKILL.md

@@ -21,6 +21,8 @@ import os
 import re
 import subprocess
 import time
+
+from .. import proc
 from pathlib import Path
 
 import yaml
@@ -57,7 +59,7 @@ def _sha(p):
 
 def _run(cmd, timeout=30):
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        r = proc.run(cmd, capture_output=True, text=True, timeout=timeout)
         return r.returncode, r.stdout
     except (OSError, subprocess.SubprocessError):
         return None, ""
@@ -151,16 +153,21 @@ def render(d, data, results, now=None):
 
 def rows(items):
     """The Items section's table rows -> [{status, status_raw, paths, evidence}]; header rows skipped. Pure."""
-    out = []
+    out, col = [], None
     for line in items:
         if not line.strip().startswith("|"):
             continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         low = [re.sub(r"[*_`]", "", c).strip().lower() for c in cells]
-        if "status" in low:
+        if "status" in low:                                  # the header names the status column
+            col = low.index("status")
             continue
-        st = next((c for c in low if c in STATUSES), None)
-        raw = next((c for c in low if re.search(r"\b(done|verified|open|todo|partial)\b", c)), "")
+        if col is not None and col < len(low):
+            st = low[col] if low[col] in STATUSES else None
+        else:
+            st = next((c for c in low if c in STATUSES), None)
+        raw = (low[col] if col is not None and col < len(low) else
+               next((c for c in low if re.search(r"\b(done|verified|open|todo|partial)\b", c)), ""))
         paths = [p.strip(" `") for c in cells for p in re.split(r"<br>|;", c) if is_abs(p.strip(" `"))]
         paths = paths or [p for c in cells for p in ABS_PATH.findall(c) if len(p) > 3]
         ev_cell = cells[-1] if cells else ""
