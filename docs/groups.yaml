@@ -1,7 +1,7 @@
 # Documentation groups for `fieldkit docs` (Gorilla.Documentation.IBM.Style).
 #
 # Each group is documented as one unit, in two tracks (layman and developer),
-# by DualTrackAgent's dual_track.py. `sources` are globs relative to fieldkit/.
+# by dual_track.py (toolbox/dual-track-doc-generator). `sources` are globs relative to fieldkit/.
 # Every .py file under fieldkit/ (except __init__.py and __main__.py) must match
 # exactly one group: `fieldkit docs check` fails and lists the orphans otherwise.
 #
@@ -180,6 +180,7 @@ groups:
       - parity.py
       - parity_goal.py
       - plan.py
+      - plan_progress.py
       - proc.py
       - review_verdict.py
       - rules.py
@@ -369,6 +370,10 @@ groups:
   - name: visual
     title: Visual quality, crisp icons and aligned pages of the built browser
     sources: ["visual/*.py"]
+
+  - name: analytics
+    title: Gorilla.Analytics - failed CI jobs classified and clustered locally, with the same rules in Rust and Python
+    sources: ["analytics/*.py"]
 
   - name: documentation
     title: Gorilla.Documentation.IBM.Style, the documentation workflow itself

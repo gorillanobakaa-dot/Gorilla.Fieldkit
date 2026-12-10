@@ -1,0 +1,7 @@
+problem: Finding the television's details on the home network is not obvious.
+without_it: The wrong device is configured because the TV's address is unknown.
+analogy: Reading the nameplate on the appliance from across the room.
+it_term: local network device discovery
+protects_against: Not knowing the TV's model or address.
+how_it_works: It finds the Samsung television on the local network. It shows its model, power state and network details.
+limits: It looks for Samsung televisions only, on your own network.

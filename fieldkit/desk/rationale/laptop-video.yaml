@@ -1,0 +1,7 @@
+problem: Some NVIDIA drivers arrive without the control panel app, leaving settings unreachable.
+without_it: The graphics card cannot be configured and the user thinks the driver is broken.
+analogy: A car delivered without its dashboard, which can be ordered separately.
+it_term: missing DCH control panel remediation
+protects_against: Being unable to change graphics settings.
+how_it_works: It detects the missing app. When told to apply, it installs it from the Microsoft Store.
+limits: It applies to Windows computers with NVIDIA graphics only.

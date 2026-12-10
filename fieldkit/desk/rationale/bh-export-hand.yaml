@@ -1,0 +1,7 @@
+problem: Fixes typed by hand during a port exist only in the working copy.
+without_it: The next rebuild from patches silently loses every hand fix.
+analogy: Turning notes scribbled in the margin into official numbered amendments.
+it_term: hand edit export to patch set
+protects_against: Losing fixes that were made by hand.
+how_it_works: It takes the saved hand-edit checkpoints of a task. It turns them into patches in the owner's patch collection.
+limits: It exports only edits that were recorded as checkpoints.

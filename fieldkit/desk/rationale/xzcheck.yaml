@@ -1,0 +1,7 @@
+problem: A compressed package can be larger than necessary or need too much memory to unpack.
+without_it: A user on an old computer cannot install the release.
+analogy: Checking a parcel is packed tightly and can still be opened on a small table.
+it_term: archive compression ratio and memory limit check
+protects_against: Bloated downloads and unpacking failures.
+how_it_works: It checks an xz archive is compressed as well as possible. It also checks it unpacks within a memory limit.
+limits: It applies to xz archives only.

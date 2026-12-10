@@ -1,0 +1,7 @@
+problem: A tool server may be configured but not actually answer correctly.
+without_it: An agent silently loses its tools and carries on guessing.
+analogy: Dialing the number and listening to the menu before printing it on the brochure.
+it_term: Model Context Protocol server handshake test
+protects_against: Broken or oversized tool servers.
+how_it_works: It connects as a client would and lists the tools and how large the list is. It can also make one test call.
+limits: One successful call does not prove every tool works.

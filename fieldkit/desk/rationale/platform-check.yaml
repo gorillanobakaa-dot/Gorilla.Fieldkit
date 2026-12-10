@@ -1,0 +1,16 @@
+problem: A tool written on the Windows laptop may silently never work on the Linux computer, or the other way round.
+without_it: A fix is made on one computer, the other computer is assumed to have it too, and the day the first one
+  breaks the second cannot take over.
+analogy: Both posts are issued the same kit, and the quartermaster checks that every item really works at both,
+  not just at the one it was tested at.
+it_term: cross-platform parity check (CI gate on the platforms field)
+protects_against: Tools that promise both systems while only being tested on one, and new one-system tools added
+  without a reason.
+how_it_works: Every tool card names the systems it runs on. The check fails a card that names only one system without
+  a written reason, and a card whose tests are switched off on a system it promises. The test suite runs it on Windows
+  and Linux for every change.
+limits: 'It trusts the tests: a tool whose test exists but checks very little passes; it does not cover macOS beyond
+  what a card says.'
+owner_words:
+- make sure that the tools we have made in the harness work in linux as well and when linux creates another tool
+  that one will work on windows as well

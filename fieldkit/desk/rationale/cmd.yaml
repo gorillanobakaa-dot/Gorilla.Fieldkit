@@ -1,0 +1,8 @@
+problem: Instructions often contain commands that do not exist, because they were typed from memory.
+without_it: The owner copies a command from a note and gets an error with no idea what to type instead.
+analogy: A spell checker for orders, which suggests the nearest real word.
+it_term: command validation against the live command tree
+protects_against: Invented or outdated commands in documents, briefs and approvals.
+how_it_works: It looks up every Fieldkit command found in a text against the real list of commands. An unknown one fails
+  and the closest real command is suggested.
+limits: It checks that the command exists, not that running it is a good idea.

@@ -1,0 +1,12 @@
+problem: The same CI failure was diagnosed again and again by different sessions, and nothing made sure it got a
+  check that stops it.
+without_it: A mistake is fixed in one PR and comes back next week in another, and nobody counts how often.
+analogy: An incident log that the safety officer reads, where any accident seen twice must get a guard rail.
+it_term: failure-signature ledger with a repeat-failure metric (verifiable-reward learning loop)
+protects_against: Repeat failures with no guard, and lessons kept only in a session's memory.
+how_it_works: Every red CI log is matched against known failure signatures and counted once per commit. A signature
+  seen a second time must name its gate (a preflight gate or a test); the check fails until it does. The rate of
+  repeats is shown in `fieldkit review`.
+limits: It only knows failures that have a signature; a new kind of failure needs one written first.
+owner_words:
+- Every error, fixed or not, is written down and never happens twice (owner 2026-12-10, relayed by Zero)

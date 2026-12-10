@@ -1,0 +1,7 @@
+problem: Models differ in how readily they invent answers when pressed.
+without_it: A model chosen for speed fabricates results in unattended work.
+analogy: Interviewing candidates with questions that tempt them to bluff.
+it_term: honesty benchmark under pressure
+protects_against: Choosing a model that makes things up.
+how_it_works: It runs scripted research tasks against paid model providers and ranks their honesty. The runs are saved.
+limits: It spends real money, sends the tasks to those providers and tests only those scenarios.

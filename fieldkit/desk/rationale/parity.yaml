@@ -1,0 +1,7 @@
+problem: Two machines with different tool versions can give different test results.
+without_it: A test passes on one computer, fails on the other and the code gets blamed.
+analogy: Calibrating both scales before comparing weights.
+it_term: environment version manifest comparison
+protects_against: False test differences between machines.
+how_it_works: It lists each machine's pinned versions and abilities in a fixed form. Differences are found before testing.
+limits: Matching versions do not make different hardware identical.

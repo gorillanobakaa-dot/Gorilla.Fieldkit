@@ -1,0 +1,8 @@
+problem: Before sending work to a computer, you need to know which AI agents it has.
+without_it: A task is sent to a machine where the needed agent is not installed.
+analogy: Asking which specialists are on duty at the other post.
+it_term: agent inventory and session discovery
+protects_against: Dispatching work to missing agents.
+how_it_works: It lists each known coding agent with its path and version. It shows which are running and which sessions
+  can receive messages.
+limits: It finds agents it knows about, and it shows presence, not whether they have quota left.

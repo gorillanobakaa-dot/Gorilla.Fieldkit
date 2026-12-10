@@ -1,0 +1,7 @@
+problem: A packaged program can carry many unused or duplicated pictures.
+without_it: The download is bigger than needed and leftover brand images remain.
+analogy: Taking inventory of every poster in the building and noting the copies.
+it_term: packaged asset inventory
+protects_against: Bloat and unnoticed leftover images.
+how_it_works: It counts every picture in the installed build with sizes and exact duplicates. It changes nothing.
+limits: It cannot tell whether an image is actually used.

@@ -1,0 +1,7 @@
+problem: It is unclear whether the animations are currently off.
+without_it: Someone blames slowness on effects that were already disabled.
+analogy: Looking at the door to see which kind is fitted.
+it_term: read-only visual setting check
+protects_against: Wrong assumptions about current display settings.
+how_it_works: It reports the animation and transparency settings. It changes nothing.
+limits: Individual programs may still animate on their own.

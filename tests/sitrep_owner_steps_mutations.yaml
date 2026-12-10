@@ -1,0 +1,17 @@
+# G11.33 (owner steps only via the inbox and Zero): every check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/sitrep_owner_steps_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_sitrep.py
+- file: fieldkit/sitrep/__init__.py
+  swap: ["    problems += owner_step_problems(text, asks, items, r.get(\"owner_steps\") or {})", "    pass"]
+  why: "sitrep check runs the owner-step gate"
+- file: fieldkit/sitrep/__init__.py
+  swap: ["    if cited & set(items):", "    if cited:"]
+  why: "a cited inbox number counts only when it is an open owner item"
+- file: fieldkit/sitrep/__init__.py
+  swap: ["    if not handed and not fenced:", "    if not handed:"]
+  why: "a command block anywhere in the report is a command handed to the owner"
+- file: fieldkit/sitrep/__init__.py
+  swap: ["        return {int(i[\"n\"]): i for i in inbox.items(\"open\") if i.get(\"kind\") in inbox.OWNER_KINDS and \"n\" in i}", "        return {int(i[\"n\"]): i for i in inbox.items(None) if \"n\" in i}"]
+  why: "only open items of an owner kind count"
+- file: fieldkit/sitrep/__init__.py
+  swap: ["    if re.search(r\"`[^`]+`\", item):", "    if False:"]
+  why: "a code span in an ask is a command"

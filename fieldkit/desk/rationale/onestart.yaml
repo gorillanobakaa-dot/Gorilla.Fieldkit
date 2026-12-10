@@ -1,0 +1,8 @@
+problem: A long job stops again and again to ask for logins and permissions one at a time.
+without_it: The owner leaves, and an hour later the job halts on a question that could have been asked at the start.
+analogy: Collecting every signature before the convoy leaves instead of stopping at each checkpoint.
+it_term: upfront prerequisite and consent collection
+protects_against: Mid-job interruptions in unattended work.
+how_it_works: It checks all owner-only needs when a job starts and asks about them once on one screen. If declined or
+  nobody is there, the job starts anyway and uses a fallback for each.
+limits: It knows only the needs listed in its registry; a new kind can still appear later.

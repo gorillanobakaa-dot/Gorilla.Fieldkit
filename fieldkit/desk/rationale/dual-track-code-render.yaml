@@ -1,0 +1,7 @@
+problem: Filled-in document outlines still need turning into readable files and checking.
+without_it: Documents with missing sections or empty phrases get published.
+analogy: A typesetter who also refuses to print a page with blank boxes.
+it_term: document rendering with quality checks
+protects_against: Incomplete or low quality documentation.
+how_it_works: It turns filled specifications into text documents. It checks structure and banned phrases.
+limits: Passing the checks does not prove the content is accurate.

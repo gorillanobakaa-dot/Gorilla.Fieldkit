@@ -1,0 +1,7 @@
+problem: Linux sound can pass through several layers that process it twice and make it sound bad.
+without_it: Volume is boosted and then cut again, and music sounds distorted or faint.
+analogy: Tracing a water pipe to find two filters installed one after the other.
+it_term: audio processing chain diagnosis
+protects_against: Double processing and unexplained poor sound.
+how_it_works: It shows each stage the sound passes through and what is done twice. It suggests the fix and changes nothing.
+limits: It is for Linux and cannot fix weak speakers.

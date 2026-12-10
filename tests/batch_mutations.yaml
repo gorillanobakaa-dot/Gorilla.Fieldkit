@@ -55,3 +55,9 @@
   - '    if parked:                                         # a batch is never a way round TWO STRIKES'
   - '    if False:'
   why: a parked branch is not pushed through a batch
+- file: fieldkit/method/batch.py
+  swap: ['        elif len(take) >= limit:\n            why = f"over --max {limit}: the next batch (its CI not read)"\n', '']
+  why: a full batch reads no more CI (the e2e drained the CI token, 2026-12-10)
+- file: fieldkit/method/batch.py
+  swap: ['        elif reads >= budget:', '        elif False:']
+  why: CI reads stop at the read budget

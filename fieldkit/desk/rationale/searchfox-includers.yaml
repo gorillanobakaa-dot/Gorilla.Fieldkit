@@ -1,0 +1,7 @@
+problem: Changing a shared header file can break every file that uses it.
+without_it: A small edit triggers hours of rebuilding and new errors.
+analogy: Finding everyone who has a copy of a form before changing it.
+it_term: reverse include lookup
+protects_against: Surprise breakage from editing a shared header.
+how_it_works: It lists the Firefox files that include a given header. The answer comes from the public index.
+limits: Indirect use through other headers may not appear.

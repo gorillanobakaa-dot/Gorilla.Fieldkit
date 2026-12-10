@@ -1,0 +1,7 @@
+problem: Speed test results are saved as pictures that cannot be sorted or compared.
+without_it: Someone invents a rough figure from memory and plans around it.
+analogy: Reading a meter photograph and writing down only what is clearly visible.
+it_term: optical character recognition of speed test results
+protects_against: Measurements that were guessed or misread.
+how_it_works: It pulls download, upload and delay from the screenshot. If a value cannot be read, it does not guess.
+limits: It depends on the picture being clear and in a layout it understands.

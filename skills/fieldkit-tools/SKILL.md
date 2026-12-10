@@ -165,6 +165,10 @@ fieldkit appcapture start|show|stop|recycle|status APP   capture a desktop app's
 
 Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 
+## Is the plan shrinking or growing?
+
+`fieldkit plan progress` (`fk progress`, card plan) reads the plan's git history, no model: rows at the start, done, added, left, and the change in open rows per day. `--since 48h`, `--by stage`, `--plan docs/HARNESS-PLAN.md`, `--write` (state/coordination/PROGRESS.md and the `plan.progress_dir` folder of fieldkit.local.json). `fieldkit plan next` says what to work on.
+
 ## From the SECOND.BRAIN scripts and lessons (G9.15)
 
 `fieldkit ff-ftl-repair gate|dedup-brand|variant-keys|graft TREE [--apply]` (card ff-ftl-repair: Fluent files a brand rename damaged; run `gate` after any .ftl edit), `fieldkit ff-manifest-verify SNAPSHOT TREE` (card ff-manifest-verify: a tree against sha256 manifests), `fieldkit ff-lesson-preflight tree TREE | prefs FILE` (card ff-lesson-preflight: the 154 build's failures and the telemetry-off prefs), `fieldkit kernel-preflight --script BUILD.sh --version X.Y.Z` (card kernel-preflight: .deb names, patch registry, read-only vault; lessons in docs/KERNEL-LESSONS.md), `fieldkit net-webrtc-diag monitor|packets` (card net-webrtc-diag), `fieldkit size-dupfuncs FOLDER` (card size-dupfuncs: one function name in two files). The sorting of every script is in docs/SECOND-BRAIN-SCRIPTS.md.
@@ -178,3 +182,12 @@ that do more (namer, make_patches, self-test) still run themselves. `fieldkit fi
 --preview|--apply|--undo|--verify` (card firefox-oneshot): the one-shot Firefox source patches read without running
 them; each one that only replaces text becomes data (private, in local/firefox/oneshot.yaml) and `--verify` says
 whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill fieldkit-win11).
+
+## The lesson loop (G11.23)
+
+`fieldkit ship preflight` (card ship-preflight, `fk preflight`): every static gate CI runs, here in seconds, before a push; `ship push` runs it first. `fieldkit ship watch` (card ship-watch, `fk ci-board`): main and every open PR from one poll per computer; a red main stops every push but `fix/main-*`. `fieldkit lessons record|check|rate` (card lessons-check, `fk lessons`): a CI signature seen twice must name a gate; the repeat-failure rate (target 0) is in `fieldkit review`. Evidence: docs/LESSONS.md.
+
+`fieldkit dispatch` (card dispatch, `fk dispatch`, `fk enqueue PR`): the one merge dispatcher. A session runs `fk enqueue PR` and keeps working; only the dispatcher merges. It batches PRs of similar predicted CI time, stacks each batch on the one in flight, merges the highest green batch, bisects a red one and sends back only the culprit. `fk dispatch status PR` reads the board file, never GitHub. Design: docs/DISPATCH.md.
+## Brevity codes (G11.34)
+
+`fieldkit brevity sitrep|endex SESSION|all` (card brevity, `fk sitrep-of`, `fk endex`): a session's status and safe end read from disk, nobody woken. `fk hold` / `fk resume`: freeze and unfreeze push, merge and re-run.

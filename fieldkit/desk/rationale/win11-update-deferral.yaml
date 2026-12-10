@@ -1,0 +1,7 @@
+problem: Large Windows feature updates can arrive at a bad moment and break things.
+without_it: An update restarts the machine and changes settings in the middle of important work.
+analogy: Waiting a few months before moving into a newly built wing until the paint is dry.
+it_term: feature update deferral policy
+protects_against: Disruption from brand new feature releases.
+how_it_works: It holds feature updates for three, six or twelve months. Security updates still install.
+limits: It delays rather than cancels, and the update arrives after the period ends.

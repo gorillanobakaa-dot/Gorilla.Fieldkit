@@ -1,0 +1,8 @@
+problem: Helper agents can silently switch to an expensive model after an update or a stray edit.
+without_it: Simple file searches are billed at premium rates for weeks before anyone notices.
+analogy: A fuel cap lock that ensures the small van is never filled from the jet fuel pump.
+it_term: subagent model pinning with drift detection
+protects_against: Hidden cost increases from helper model changes.
+how_it_works: It compares the helper definition files with approved templates at session start and reports differences.
+  A repair command restores them, and an audit shows which model each helper really used.
+limits: It applies to Claude Code helpers only.

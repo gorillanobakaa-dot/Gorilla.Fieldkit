@@ -189,6 +189,13 @@ def delta_files(head):
     return {t.replace("\\", "/") for t in plan["tests"]}
 
 
+def deltas_of(evidence):
+    """{head: delta_files(head)}, asked once per head. A run leaves one receipt per shard: asked once per receipt,
+    PR 1021's shards spent their whole 10 minutes here (run 48569810842) and ran no test."""
+    heads = dict.fromkeys(proof.get("_head") for proof in evidence if isinstance(proof, dict))
+    return {head: delta_files(head) for head in heads}
+
+
 def reuse_plan(files, token="", repair=False):
     """(pending files, node ids to skip, count of reused test files). On a pull request `repair` also reads red runs."""
     started = time.monotonic()
@@ -206,8 +213,7 @@ def reuse_plan(files, token="", repair=False):
         pending = missing_files(files, identity, evidence, scoped_inputs(files))
         skip = set()
         if repair:
-            deltas = {proof.get("_head"): delta_files(proof.get("_head")) for proof in evidence if isinstance(proof, dict)}
-            skip = skippable_nodes(pending, identity, evidence, deltas)
+            skip = skippable_nodes(pending, identity, evidence, deltas_of(evidence))
         print(f"ci-tests: reused recorded passes for {len(files) - len(pending)} of {len(files)} test files, "
               f"{len(skip)} single tests, in {time.monotonic() - started:.2f} s", flush=True)
         return pending, skip, len(files) - len(pending)

@@ -1,0 +1,7 @@
+problem: It is unclear which computer is busy or too hot to take more work.
+without_it: A job is pushed onto the one machine that is already overheating.
+analogy: A dispatcher's board showing how loaded each truck is.
+it_term: fleet load and thermal status
+protects_against: Overloading a busy or hot computer.
+how_it_works: It shows each device's processor, memory, temperature and free job slots in one line. It changes nothing.
+limits: It is a snapshot and load can change a moment later.

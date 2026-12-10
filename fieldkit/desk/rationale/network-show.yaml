@@ -1,0 +1,8 @@
+problem: The facts about a connection are scattered over many screens and commands.
+without_it: A problem is described as the Wi-Fi being weird because nobody can see the actual state.
+analogy: The instrument panel of a car, with every gauge in one place.
+it_term: network status overview
+protects_against: Decisions made without knowing which network, route or device is actually in use.
+how_it_works: It reads the radios, current network, routes, saved networks, local devices and router. It prints them together
+  in one readable report.
+limits: It shows the state at one moment and changes nothing.

@@ -1,0 +1,8 @@
+problem: A running port may contain whole changes that their author says should be removed.
+without_it: Half-removed changes leave files in a mixed state that cannot be explained.
+analogy: Taking one layer out of a wall by rebuilding it from the bare frame.
+it_term: patch removal with clean reapplication
+protects_against: Leftover fragments of removed changes.
+how_it_works: It returns affected files to the original and applies the kept changes again. The dropped ones are left
+  out entirely.
+limits: Kept changes that depended on a dropped one may then fail to apply.

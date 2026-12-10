@@ -1,0 +1,7 @@
+problem: After a change, a long list of failing tests hides which ones are new.
+without_it: A new breakage is mistaken for one that was already there.
+analogy: Comparing two medical charts to see which symptoms appeared after the treatment.
+it_term: test failure set comparison
+protects_against: Newly introduced failures going unnoticed.
+how_it_works: It records the failing test names before and after a change. It compares the two sets.
+limits: It compares names, so a test that fails differently counts as the same.

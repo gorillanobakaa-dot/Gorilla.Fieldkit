@@ -1,0 +1,18 @@
+[package]
+name = "gorilla-analytics"
+version = "0.1.0"
+edition = "2021"
+description = "Gorilla.Analytics: the local stage of GitHub failure mining (parse, classify, cluster) on all cores; std only, offline"
+license = "MIT"
+publish = false
+
+[lib]
+name = "gorilla_analytics"
+
+[[bin]]
+name = "gorilla-analytics"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+strip = true

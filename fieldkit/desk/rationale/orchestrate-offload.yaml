@@ -1,0 +1,7 @@
+problem: Running the full test set locally ties up the laptop for a long time.
+without_it: The person cannot work while their computer is busy testing.
+analogy: Sending the laundry to a machine in the next room and getting a signed receipt back.
+it_term: remote test execution with signed results
+protects_against: Blocked laptops and untrusted remote results.
+how_it_works: It runs the test set on an idle Linux device over a direct cable. A signed result and test report come back.
+limits: It needs a Linux device connected by cable and cannot test Windows behavior there.

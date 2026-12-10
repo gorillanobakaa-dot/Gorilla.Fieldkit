@@ -1,0 +1,10 @@
+problem: The same build or release failure keeps coming back, and each time someone spends hours working out what
+  it is.
+without_it: A helper reads a long failure log from scratch, guesses, and repeats the work someone already did last
+  month.
+analogy: 'A field manual of known faults: match the symptom, read the cause, apply the drill.'
+it_term: log signature matching (known-error database)
+protects_against: Diagnosing the same failure twice and paying a model to rediscover a known cause.
+how_it_works: It reads the failure log and compares it with stored signatures of known failures. A match names the
+  cause and runs the stored checks; no match is reported as new so a signature can be added.
+limits: It only recognizes failures someone has already recorded; a new kind of failure still needs a diagnosis.

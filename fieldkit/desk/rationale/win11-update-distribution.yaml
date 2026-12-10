@@ -1,0 +1,7 @@
+problem: Windows can use your connection to send update files to other computers.
+without_it: Your internet slows and a metered connection is used up without you knowing.
+analogy: Declining to be a relay depot for your neighbors' parcels.
+it_term: Delivery Optimization peering disablement
+protects_against: Unwanted upload traffic and data use.
+how_it_works: It stops Windows Update sharing downloads with other PCs. The change can be undone.
+limits: Your own updates still download from Microsoft as usual.

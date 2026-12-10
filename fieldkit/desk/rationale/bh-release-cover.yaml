@@ -1,0 +1,7 @@
+problem: A release page may leave out an important change or be too long for GitHub to accept.
+without_it: Users are never told that a feature was removed.
+analogy: Checking the minutes record every decision and still fit on the official form.
+it_term: release notes completeness and size check
+protects_against: Undisclosed decisions and rejected release pages.
+how_it_works: It checks that every decision since the last release is named. It also checks the length limit.
+limits: It checks the mention exists, not that the explanation is clear.

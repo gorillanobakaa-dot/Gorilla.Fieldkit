@@ -1,0 +1,8 @@
+problem: Small visual differences between two screens are hard to describe and easy to imagine.
+without_it: Hours are spent changing font settings based on a vague feeling that text looks blurry.
+analogy: A magnifying glass and ruler laid over two photographs side by side.
+it_term: visual diff and text rendering measurement
+protects_against: Subjective judgments about how things look.
+how_it_works: It cuts out, enlarges without smoothing and stacks parts of pictures. It also measures text thickness, blur
+  and color fringes.
+limits: It measures the pictures given, not how your particular screen displays them.

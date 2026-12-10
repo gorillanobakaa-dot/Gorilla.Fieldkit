@@ -1,0 +1,8 @@
+problem: Reviewers' notes on suspicious addresses must become a formal proposal without bypassing approval.
+without_it: Notes are treated as decisions and an address slips onto the allowed list.
+analogy: Turning witness notes into a draft ruling that still awaits the judge's signature.
+it_term: unapproved disposition proposal generation
+protects_against: Reviewer opinions acting as approvals.
+how_it_works: It converts review results into a proposal file with the approval left empty. A readable summary accompanies
+  it.
+limits: Nothing takes effect until the owner approves.
