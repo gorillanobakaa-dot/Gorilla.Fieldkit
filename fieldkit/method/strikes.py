@@ -397,6 +397,8 @@ def count_red(branch, head, log, base_sha, why="", pr=None, job="", runner=None,
     if head in set(load(p).get("cleared", {}).get(branch, [])):    # forgiven by an unpark: never counted again,
         return {"kind": "forgiven", "evidence": "counted before the owner's unpark", "counted": False,  # by any
                 "parked": parked_for(branch, p) is not None}                                          # caller
+    from . import lessons                                  # G11.23: every red teaches the lesson ledger first
+    lessons.record_lines(log, pr=pr, branch=branch, sha=head, path=Path(p or path()).parent / "lessons-sightings.jsonl")
     ids = failed_tests(log)
     proof = proof or default_proof
     kind, ev = whose_red(head, ids, base_sha, runner or default_runner, job,

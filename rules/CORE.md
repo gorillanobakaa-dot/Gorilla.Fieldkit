@@ -37,7 +37,8 @@ ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` r
 UNREAD. No note is sent and forgotten: ack or answer yours (`fieldkit peers unread`); keep `fieldkit peers ear` up.
 
 MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); spend guard gates premium/Opus/Fable.
-Workers on Sonnet, helpers on Haiku; Opus 5.5/Fable workers only by `fieldkit models allow` (owner, terminal, one day).
+Workers on Sonnet, helpers on Haiku. A job climbs to Opus 5.5/Fable only by the owner's signed ladder (`fieldkit
+models policy`: 2 red strikes or a security tag, in budget) or `fieldkit models allow`; a refusal degrades to Sonnet.
 
 ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
 Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).

@@ -323,6 +323,72 @@ MODELS:
     - fieldkit/autopilot/toolrouter.py
     - '    if tool.endswith("start_session") and ti.get("model"):'
     - '    if ti.get("model"):'
+  - demand: 'I-56: one job climbs to Opus only after 2 red CI rounds of its own branch (or a brief tag)'
+    test: tests/test_modelpolicy.py::test_two_red_rounds_of_the_jobs_own_branch_let_one_worker_climb_to_opus_never_a_helper
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '            if need and n >= need:'
+    - '            if need and n >= 0:'
+  - demand: 'I-56 on G10.5: every spelling of a model resolves through the one name list before the rung is looked up'
+    test: tests/test_modelpolicy.py::test_every_spelling_of_a_model_lands_on_the_same_rung_through_the_one_name_list
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    key = climbs(model, pol, resolve=True)'
+    - '    key = climbs(model, pol)'
+  - demand: 'I-56 on G10.5: a refusal degrades to the standing worker choice built on modelexception.standing()'
+    test: tests/test_modelpolicy.py::test_a_refusal_degrades_to_the_owners_standing_choice_built_on_models_allow
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if st and st.get("model"):'
+    - '    if False:'
+  - demand: 'I-56: every climb is checked against the budget in the spend ledger'
+    test: tests/test_modelpolicy.py::test_the_budget_is_checked_against_the_spend_ledger
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if day >= int(cap.get("per_day") or 0) or week >= int(cap.get("per_week") or 0):'
+    - '    if False:'
+  - demand: 'I-56: a policy edited (widened) after the owner signed it grants nothing'
+    test: tests/test_modelpolicy.py::test_an_edited_unsigned_untrusted_or_expired_policy_grants_nothing
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if seal.get("action") != action_text(_sha(raw), pol.get("expires")):'
+    - '    if False:'
+  - demand: 'I-56: no signed policy means the refusal of today (fail closed)'
+    test: tests/test_modelpolicy.py::test_an_edited_unsigned_untrusted_or_expired_policy_grants_nothing
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if not pol:                                          # fail closed: no, expired or tampered policy = today''s refusal'
+    - '    if False:                                            # fail closed: no, expired or tampered policy = today''s refusal'
+  - demand: 'I-56: over budget the job drops to Sonnet and continues'
+    test: tests/test_modelpolicy.py::test_over_budget_the_job_drops_to_sonnet_and_continues
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if day >= int(cap.get("per_day") or 0) or week >= int(cap.get("per_week") or 0):'
+    - '    if False:'
+  - demand: 'I-56: a grant ends when its job PR merges or closes'
+    test: tests/test_modelpolicy.py::test_the_grant_ends_when_the_jobs_pr_merges_or_closes
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if states and "OPEN" not in states:'
+    - '    if False:'
+  - demand: 'I-56: a provider with no known model names is reported unsupported, never another tier'
+    test: tests/test_modelpolicy.py::test_an_empty_tier_is_unsupported_never_skipped_or_another_tier
+    mutate:
+    - fieldkit/lifecycle/modelpolicy.py
+    - '    if tier == UNSUPPORTED:'
+    - '    if False:'
+  - demand: 'I-56: a refused premium start degrades to the exact Sonnet call and queues the wish; work continues'
+    test: tests/test_modelpolicy.py::test_without_a_policy_the_refusal_degrades_to_the_exact_sonnet_call_and_queues_the_wish
+    mutate:
+    - fieldkit/autopilot/toolrouter.py
+    - '        return modelpolicy.degrade_text(tool, ti, why)'
+    - '        return why'
+  - demand: 'I-56: a model never writes the model policy folder'
+    test: tests/test_modelpolicy.py::test_a_model_cannot_write_the_policy_folder
+    mutate:
+    - fieldkit/autopilot/toolrouter.py
+    - 'OWNER_MODEL_FILES = re.compile(r"model-exceptions|model-policy", re.I)'
+    - 'OWNER_MODEL_FILES = re.compile(r"model-exceptions", re.I)'
   gaps:
   - demand: Opus or Fable only for parked repairs and reviews
     why: 'only the reviewer role is enforced; ''parked repair'' is not checked against a parked record (buildable: require

@@ -57,6 +57,25 @@ Every fix a reviewer makes becomes a deterministic program and a test, for the s
 that a low-reasoning model handles it next time and the same task is never a bottleneck again. The same failure is
 never diagnosed twice. The point of all of it: build, compile, analyze and finish projects faster.
 
+## The learning loop (owner, 2026-12-10)
+
+For three days about 20 sessions repeated the same CI mistakes. Capturing them was not enough: a lesson counts only
+when it becomes a check that runs before the mistake can happen again. Sources, in plain words:
+[research/LEARNING-LOOP-SOURCES.md](research/LEARNING-LOOP-SOURCES.md). The evidence: [LESSONS.md](LESSONS.md).
+
+- **A red CI run is a verifiable reward.** A program says pass or fail; no opinion is needed (RLVR).
+- **Second time, a gate.** When `fieldkit triage` sees a signature for the second time, its fix lands in the same PR
+  as a preflight gate or a test. Advice that stays advice is not a lesson (PALADIN, CorrectAD).
+- **Check before the push, in seconds.** `fieldkit ship preflight` (`fk preflight`) runs every static gate CI runs,
+  before any push, and prints the exact fix. The tests still run once, in CI.
+- **Never forgotten.** Lessons live in YAML files every agent loads (signatures, gates), never in one session's
+  memory. Gates are added, never weakened, and each keeps the case that made it (TFGN, Forget Forgetting).
+- **Measure the loop itself.** The repeat-failure rate (failures whose class already had a signature) has a target
+  of 0 and is shown in `fieldkit review`. A class that returns after its gate exists is a broken gate (Meta-TTL,
+  MAGE).
+- **Change the harness only by measurement.** A change to the harness is kept only when CI on the held-out suite
+  scores it green, and the loop runs unattended for days (recursive self-improvement, Dream-RSI).
+
 ## Long Horizon: a goal, not a queue
 
 A long horizon task is a goal handed over and worked toward for days without the owner (design of 2026-10-22):

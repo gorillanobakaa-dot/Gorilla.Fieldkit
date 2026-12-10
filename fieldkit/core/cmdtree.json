@@ -1398,6 +1398,23 @@
    "open": false,
    "v": {}
   },
+  "dispatch": {
+   "c": [
+    "dequeue",
+    "enqueue",
+    "plan",
+    "status",
+    "tick"
+   ],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "--repo": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "docs": {
    "c": [
     "assign",
@@ -1541,6 +1558,23 @@
     "--why": 1,
     "--with": 1,
     "--write": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "enqueue": {
+   "c": [
+    "dequeue",
+    "enqueue",
+    "plan",
+    "status",
+    "tick"
+   ],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "--repo": 1,
     "-h": 0
    },
    "open": false,
@@ -3037,6 +3071,25 @@
      "v": {}
     }
    }
+  },
+  "lessons": {
+   "c": [
+    "check",
+    "rate",
+    "record"
+   ],
+   "f": {
+    "--branch": 1,
+    "--days": 1,
+    "--help": 0,
+    "--json": 0,
+    "--log": 1,
+    "--pr": 1,
+    "--sha": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
   },
   "lex": {
    "c": [],
@@ -6267,6 +6320,7 @@
   "ship": {
    "c": [
     "audit",
+    "batch",
     "ci-local",
     "ci-record",
     "ci-wait",
@@ -6276,6 +6330,7 @@
     "merge",
     "overlap",
     "plan",
+    "preflight",
     "proof",
     "prune",
     "push",
@@ -6287,7 +6342,8 @@
     "tags",
     "train",
     "unfreeze",
-    "update"
+    "update",
+    "watch"
    ],
    "f": {
     "--add": 1,
