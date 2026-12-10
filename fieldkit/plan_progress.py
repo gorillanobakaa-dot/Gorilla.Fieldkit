@@ -12,7 +12,7 @@ version of the file did not have. History is main as it was (origin/main, first 
 
 --write puts the report in state/coordination/PROGRESS.md, and also in the folder named by "plan": {"progress_dir": ...}
 in fieldkit.local.json (a Desktop folder, say). The one line is saved in state/plan-progress.json; `fieldkit zero`,
-both handovers, the room hook and the keeper show it.
+Zero's relief, the room hook and the keeper show it.
 """
 import argparse
 import calendar

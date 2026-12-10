@@ -192,19 +192,19 @@ def save(r, root=None):
     return f
 
 
-def line(root=None, live=True):
+def line(root=None, live=True, progress=True):
     """The plan's one line: computed (live) and saved, or read from the saved file (the hook: no git). "" on none.
-    The progress line (fieldkit plan progress) rides under it, the same way."""
+    The progress line (fieldkit plan progress) rides under it, the same way; progress=False where space is capped."""
     try:
         from . import plan_progress
-        progress = plan_progress.refresh(root) if live else plan_progress.saved(root).get("line", "")
+        extra = "" if not progress else plan_progress.refresh(root) if live else plan_progress.saved(root).get("line", "")
         if live:
             r = next_(root)
             if r.get("ok"):
                 save(r, root)
-            return "\n".join(x for x in (r["line"], progress) if x)
+            return "\n".join(x for x in (r["line"], extra) if x)
         out = json.loads(state_file(root).read_text(encoding="utf-8")).get("line") or ""
-        out = "\n".join(x for x in (out, progress) if x)
+        out = "\n".join(x for x in (out, extra) if x)
         try:                          # P26: a capture about to lapse rides the same hook line (asked of the owner once)
             from .capture import switch
             out = "\n".join(x for x in (out, switch.ask_extension()) if x)

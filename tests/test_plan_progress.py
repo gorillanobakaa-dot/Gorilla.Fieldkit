@@ -113,7 +113,7 @@ def test_the_line_rides_the_plan_line_without_git(repo):
 
     plan.state_file(repo).write_text(json.dumps({"line": "PLAN: x"}), encoding="utf-8")
     assert plan.line(repo, live=False).split("\n")[:2] == ["PLAN: x", line]
-    assert pp.saved(repo)["line"] == line
+    assert line not in plan.line(repo, live=False, progress=False)      # a capped brief leaves it out
     assert pp.refresh(repo, now=now + 60) == line
     assert pp.refresh(repo.parent / "nothing", run=no_git) == ""
 
