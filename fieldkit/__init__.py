@@ -15,6 +15,10 @@ __version__ = "0.10.30"
 
 import os as _os
 
+from .core import gitenv as _gitenv
+
+_gitenv.no_fsmonitor()   # every child git without the fsmonitor daemon (G10.4c, fieldkit/core/gitenv.py)
+
 if _os.environ.get("FIELDKIT_OFFLINE") == "1":   # a caller that must not touch the network (fieldkit/core/offline.py)
     from .core import offline as _offline
     _offline.install()
