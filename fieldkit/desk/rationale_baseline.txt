@@ -1,10 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 242
-academic-accessed 3b008e5d1c0f
-academic-brief 83201d526e5f
-academic-build 0b01a67519b8
+# cap: 226
 academic-check 24a1dae1d5c1
 academic-countries 0db81f54117d
 academic-dashes 0838d5cd8d9c
@@ -32,11 +29,7 @@ academic-words 7de64aca8262
 agent-sessions d63e9edc5496
 app 70125cc65622
 bh-briefs 651920797e50
-bh-capture 18bc6bbdfd94
-bh-claims 89ab32d6d7d6
 bh-decide c4a5841ba6a5
-bh-decisions e5fd6cd98783
-bh-install e257f5690953
 bh-leakgate bf26334c2bd9
 bh-leakgate-approve 3547c42648a5
 bh-leakgate-baseline 3387bb3271b9
@@ -52,11 +45,7 @@ bh-leakgate-status 1de9c5d67c7f
 bh-leakgate-summary a9e97edc48c7
 bh-migrate ad817cfa8976
 bh-netbench 7a7c40997494
-bh-post-install 50f195b97419
 bh-visual b7ae47b80782
-bh-weigh 066406a4e9c1
-bh-whole-files fdbdf5bdc210
-bh-window 411e9892aefc
 canary b2a60eb96060
 capture 8686a9294ddd
 capture-clean 44a0a59781ff
@@ -88,7 +77,6 @@ explain 824662e46c09
 ff-ftl-repair fe597ca0f5a4
 ff-lesson-preflight 0110d8456fd7
 ff-manifest-verify a27872ee2afc
-fieldkit-audio 9de84d4a400e
 fieldkit-cookbook 57b16871520e
 fieldkit-cv ec815e260456
 fieldkit-firefox 64ecaacf3971
@@ -120,7 +108,6 @@ i18n a044ed1c9865
 install-ps1 4f1cd95b2fe2
 install-sh 2655ad0a9942
 install-verify e4f22a71d348
-installer-test 45b08a6f70e6
 integration 60e0cd06b0e8
 inventory 5fc709b2bbf1
 laptop-alerts-say 2cf7773b431e
@@ -149,7 +136,6 @@ merge-train 0c03e1ed50f6
 model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
 mutate 49ca77b0bbce
-night-pack 3f7e6e1bc452
 peers-link-agents 397086948c0c
 peers-link-check ec61d73d935e
 peers-link-connect 03cf7484bdb7
@@ -171,12 +157,10 @@ peers-send 0a696e16183f
 peers-wait 19848d5a4b70
 photokit 70dde617667c
 pins 5d0bc78452ba
-pref-conflicts 92da445d8ad6
 prefix-diff 2e835dc0c2e4
 profilefix d901fc2679ce
 regress 9ee83edc1e32
 release-cycle e547e38ef650
-release-publish b9fd54bccd09
 searchfox 8877ba2c44a6
 searchfox-blast-radius f2b002c40753
 searchfox-deps 5947a8a273af
