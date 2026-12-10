@@ -1,0 +1,13 @@
+problem: Notes only reach the unread list when something on the receiving computer is listening, and a listener
+  that stops goes unnoticed.
+without_it: The listening program on one laptop dies after a restart, notes pile up unheard, and no deadline ever
+  fires because nothing saw them arrive.
+analogy: A radio operator who stays on watch around the clock, logging every call that comes in, even when nobody
+  is at the desk.
+it_term: always-on background service (systemd user unit / scheduled user task)
+protects_against: Notes going unheard because the listener stopped, and missed escalation deadlines.
+how_it_works: A small service runs on each computer, restarted automatically on Linux and every 5 minutes on Windows,
+  with no window. It takes every incoming cable and net note into the unread list and raises the deadlines. It never
+  marks a note as read, and it reports when it is down.
+limits: It hears notes and escalates them; it does not read or answer them, and a computer that is switched off
+  hears nothing.

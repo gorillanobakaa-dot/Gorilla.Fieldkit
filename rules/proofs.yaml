@@ -3,6 +3,32 @@
 #   test must FAIL with it (`fieldkit rules prove` runs each through fieldkit mutate; `fieldkit rules lint`
 #   checks the test exists and the swap text is in the file exactly once).
 # gaps: a demand with no deterministic enforcer, and why (or "buildable: ...").
+UNREAD:
+  proofs:
+  - demand: a note counts as read only when acked or answered (any other state is refused)
+    test: tests/test_unread_ledger.py::test_read_only_when_acked_or_answered
+    mutate:
+    - fieldkit/peers/unread_ledger.py
+    - 'if state not in STATES:'
+    - 'if False:'
+  - demand: an unread note past the deadline is escalated to Zero, then to the owner
+    test: tests/test_unread_ledger.py::test_escalates_once_to_zero_then_owner
+    mutate:
+    - fieldkit/peers/unread_ledger.py
+    - 'to_zero = [r for r in rows if now - r["ts"] >= za and "zero" not in r["escalated"]]'
+    - 'to_zero = []'
+  - demand: archive_session and stop_session are refused while the session has unread notes
+    test: tests/test_unread_ledger.py::test_archive_and_stop_refused_while_unread
+    mutate:
+    - fieldkit/peers/unread_ledger.py
+    - 'what = "ARCHIVE" if name.endswith("archive_session") else "STOP"'
+    - 'return None'
+  - demand: a dead ear is a finding, exit 3
+    test: tests/test_ear_keep.py::test_status_exit_3_when_down_or_not_kept
+    mutate:
+    - fieldkit/peers/ear_keep.py
+    - 'if st["up"] and inst:'
+    - 'if True:'
 GOAL:
   proofs:
   - demand: a job's time is measured against the bare script and WARNs past overhead.max_ratio (time close to the pre-AI
