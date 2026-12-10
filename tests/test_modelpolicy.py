@@ -228,3 +228,35 @@ def test_a_refused_premium_start_in_the_hook_process_loads_no_yaml(tmp_path):
                FIELDKIT_PARKED_FILE=str(tmp_path / "parked.json"))
     r = subprocess.run([sys.executable, "-c", code, c], capture_output=True, text=True, env=env, timeout=120)
     assert json.loads(r.stdout.strip().splitlines()[-1]) == {"yaml": False}, r.stderr
+
+
+def test_every_spelling_of_a_model_lands_on_the_same_rung_through_the_one_name_list(owner, tmp_path):
+    """G10.5: the ladder resolves names through fieldkit/lifecycle/modelnames.yaml, so a policy naming only the
+    canonical id still grants `opus`, `opus-5.5` or `claude-opus`, and the log carries the canonical id."""
+    pol = json.loads(mp.TEMPLATE.read_text(encoding="utf-8"))
+    pol["tiers"]["mid"]["anthropic"] = ["claude-opus-5-5"]
+    src = tmp_path / "canonical-only.json"
+    src.write_text(json.dumps(pol), encoding="utf-8")
+    assert mp.tier_of("opus", pol) == (None, None)
+    assert mp.tier_of("opus", pol, resolve=True) == ("mid", "anthropic")
+    assert _sign(owner, src=str(src)) == 0
+    tagged = "fix the guard\ntags: security\nbranch g/job-9"
+    for name in ("opus", "opus-5.5", "claude-opus"):
+        assert mp.decide(_start(name, prompt=tagged)["tool_input"])["grant"], name
+    rows = [json.loads(x) for x in mp.escalations_path().read_text(encoding="utf-8").splitlines()]
+    assert {r["model"] for r in rows} == {"claude-opus-5-5"}
+
+
+def test_a_refusal_degrades_to_the_owners_standing_choice_built_on_models_allow(owner):
+    """The standing worker choice is modelexception.standing() (G10.5) when the owner's `models allow` is live, else
+    the policy's default worker; `policy show` reports which."""
+    from fieldkit.lifecycle import modelexception
+    assert mp.worker_choice() == {"model": "claude-sonnet-5-5", "helper": "claude-haiku-5-5", "source": "policy default"}
+    assert mp.cheap_call(START, {})[0] == "claude-sonnet-5-5"
+    assert modelexception.allow("opus", "a long security run", days=1, confirm=True, isatty=True,
+                                say=lambda *_: None) == 0
+    st = mp.worker_choice()
+    assert st["model"] == "claude-opus-5-5" and st["source"].startswith("models allow")
+    assert mp.cheap_call(START, {})[0] == "claude-opus-5-5"
+    assert mp.cheap_call("Agent", {})[0] == "claude-haiku-5-5"
+    assert mp.status()["standing"]["model"] == "claude-opus-5-5"

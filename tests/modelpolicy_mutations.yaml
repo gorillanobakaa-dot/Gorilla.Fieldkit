@@ -36,3 +36,12 @@
 - file: fieldkit/lifecycle/modelexception.py
   swap: ["    data = _load()\n    if not data:\n        return None\n    k = key_of(model)", "    data = _load()\n    k = key_of(model)"]
   why: "with no exception on file, a refused start in the pre-tool hook loads no YAML (G10.5 names resolve lazily)"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    key = climbs(model, pol, resolve=True)", "    key = climbs(model, pol)"]
+  why: "every spelling of a model resolves through the one name list (G10.5) before the rung is looked up"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if st and st.get(\"model\"):", "    if False:"]
+  why: "the standing worker choice is built on modelexception.standing(), not beside it"
+- file: fieldkit/lifecycle/modelexception.py
+  swap: ["    if not _load():                                     # nothing on file", "    if False:                                     # nothing on file"]
+  why: "standing() with nothing on file reads no YAML, so the degrade path in the hook stays YAML-free"

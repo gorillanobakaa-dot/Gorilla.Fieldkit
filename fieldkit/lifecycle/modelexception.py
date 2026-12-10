@@ -178,6 +178,8 @@ def listing(now=None):
 def standing(now=None):
     """-> the owner's standing worker choice while an exception is live: {"agent", "model", "helper", "until", "why"},
     the newest grant first; None when no exception is live (workers then start on Sonnet: the rule, no question)."""
+    if not _load():                                     # nothing on file: no YAML read (the pre-tool hook calls this)
+        return None
     best = None
     for k in allowed_keys():
         e = active(k, now)

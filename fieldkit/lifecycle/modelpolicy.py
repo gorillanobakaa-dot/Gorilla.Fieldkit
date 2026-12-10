@@ -157,13 +157,42 @@ def verify(today=None, trusted=None):
 CLIMB_TIERS = ("mid", "top")                 # the rungs above the worker tier (data: tiers, rungs, budget)
 
 
-def tier_of(model, pol=None):
+def spellings(model):
+    """-> every spelling of the model in the one name list (fieldkit/lifecycle/modelnames.yaml, G10.5): the name as
+    asked, the canonical id, the short id, the family, the aliases. Reads YAML, so the pre-tool hook calls it only once
+    a signed policy is in force (a refused start with no policy loads no YAML)."""
+    m = str(model or "").strip().lower()
+    try:
+        from . import modelnames
+        e = modelnames.resolve(m)
+        return [m] + [s for s in modelnames.spellings(e) if s and s != m] if e else [m]
+    except Exception:                                   # the name list unreadable: the name as asked, nothing wider
+        return [m]
+
+
+def canonical(model):
+    """-> the canonical model id (modelnames, G10.5) for logs and the digest; the name unchanged when not listed."""
+    try:
+        from . import modelnames
+        return modelnames.canonical(model)
+    except Exception:
+        return str(model or "")
+
+
+def tier_of(model, pol=None, resolve=False):
     """-> (tier, provider) for a model name from the policy's per-provider tier map (every agent: Claude, OpenAI/Codex,
     Gemini/Antigravity, Kiro, IBM Bob, Aggie; the local free tier), or (None, None). Highest tier first; a provider's
-    "*" marks a whole provider (local) and matches no name here."""
+    "*" marks a whole provider (local) and matches no name here. resolve=True matches every spelling of the model
+    in the one name list (spellings()), so `opus`, `opus-5-5` and `claude-opus-5-5` land on the same rung."""
     pol = pol if pol is not None else (_read_json(TEMPLATE) or {})
     m = str(model or "").lower()
     if not m:
+        return None, None
+    if resolve:
+        for s in spellings(m):
+            hit = tier_of(s, pol)
+            if hit[0]:
+                return hit
         return None, None
     for provider in unsupported_providers(pol):          # a provider whose tiers name no model: said, never skipped,
         if provider.lower() in m:                        # and never matched by another provider's names
@@ -200,9 +229,9 @@ def tier_lines(pol=None):
     return out
 
 
-def climbs(model, pol=None):
+def climbs(model, pol=None, resolve=False):
     """-> 'mid' | 'top' when the model is above the worker tier, else None."""
-    t = tier_of(model, pol)[0]
+    t = tier_of(model, pol, resolve)[0]
     return t if t in CLIMB_TIERS else None
 
 
@@ -348,12 +377,12 @@ def decide(tool_input, now=None, today=None, trusted=None, store=None):
         _unsupported_row(model, provider, now)
         return {"grant": False, "rung": None, "branch": "",
                 "why": f"{model}: unsupported: no model names known for {provider} (data: modelpolicy.default.json)"}
-    if not climbs(model):
-        return {"grant": False, "rung": None, "branch": "", "why": f"{model or 'no model'} is not a ladder rung"}
     pol, why = verify(today=today, trusted=trusted)
     if not pol:                                          # fail closed: no, expired or tampered policy = today's refusal
         return {"grant": False, "rung": climbs(model), "branch": "", "why": why}
-    key = climbs(model, pol)
+    key = climbs(model, pol, resolve=True)               # every spelling, through the one name list (G10.5)
+    if not key:
+        return {"grant": False, "rung": None, "branch": "", "why": f"{model or 'no model'} is not a ladder rung"}
     rung = _rung(pol, key) if key else None
     if not rung:
         return {"grant": False, "rung": key, "branch": "", "why": f"the signed policy has no {key} rung"}
@@ -386,7 +415,7 @@ def decide(tool_input, now=None, today=None, trusted=None, store=None):
                        f"{week}/{cap.get('per_week', 0)} this week)"}
     now = time.time() if now is None else now
     row = {"at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "epoch": now, "device": socket.gethostname(),
-           "model": model, "rung": key, "provider": tier_of(model, pol)[1], "cost": _cost(pol, key), "tier": "premium",
+           "model": canonical(model), "rung": key, "provider": tier_of(model, pol, resolve=True)[1], "cost": _cost(pol, key), "tier": "premium",
            "role": "worker", "origin": "policy-ladder", "verdict": "policy-ladder", "job": branch or
            str(ti.get("title") or "")[:120], "branch": branch, "title": str(ti.get("title") or "")[:120], "why": reason}
     _append(escalations_path(), row)
@@ -398,11 +427,28 @@ def decide(tool_input, now=None, today=None, trusted=None, store=None):
 
 
 # ---- point 3: degrade, never halt ----------------------------------------------------------------------------------
+def worker_choice(now=None):
+    """-> {"model", "helper", "source"}: the standing worker choice, built on modelexception.standing() (G10.5): the
+    owner's live `models allow` choice when there is one, else the policy's default worker and helper (Sonnet, Haiku).
+    standing() answers None without reading YAML when no exception is on file, so the hook stays YAML-free."""
+    try:
+        from . import modelexception
+        st = modelexception.standing(now)
+    except Exception:
+        st = None
+    if st and st.get("model"):
+        return {"model": st["model"], "helper": st.get("helper") or "claude-haiku-5-5",
+                "source": f"models allow until {st.get('until')}"}
+    pol = _read_json(policy_path()) or _read_json(TEMPLATE) or {}
+    return {"model": pol.get("default_worker") or "claude-sonnet-5-5", "helper": pol.get("helper") or "claude-haiku-5-5",
+            "source": "policy default"}
+
+
 def cheap_call(tool, ti):
     """-> the exact call to make instead: Sonnet for a worker session, Haiku for a helper."""
     helper = not str(tool or "").lower().endswith("start_session")
-    pol = _read_json(TEMPLATE) or {}
-    model = pol.get("helper" if helper else "default_worker") or ("claude-haiku-5-5" if helper else "claude-sonnet-5-5")
+    st = worker_choice()
+    model = st["helper" if helper else "model"]
     name = "Agent" if helper else "start_session"
     keep = {k: ti[k] for k in ("title", "description", "subagent_type", "initiation", "context") if ti.get(k)}
     args = ", ".join(f"{k}={json.dumps(str(v))[:60]}" for k, v in keep.items())
@@ -550,7 +596,7 @@ def revoke(say=print):
 
 def status(now=None, today=None, trusted=None):
     pol, why = verify(today=today, trusted=trusted)
-    out = {"in_force": bool(pol), "why": why, "rungs": [], "wishes": len(wishes(1, now))}
+    out = {"in_force": bool(pol), "why": why, "rungs": [], "wishes": len(wishes(1, now)), "standing": worker_choice(now)}
     for r in (pol or {}).get("rungs") or []:
         day, week = spent(r.get("tier"), now)
         cap = ((pol or {}).get("budget") or {}).get(r.get("tier")) or {}
@@ -591,6 +637,8 @@ def main(argv):
         for r in s["rungs"]:
             print(f"  {r['key']}: {r['red_strikes']} red rounds on {r['strikes_on']} or tags {r['tags']}; "
                   f"budget used today {r['today']}, this week {r['week']}")
+        st = s["standing"]
+        print(f"workers start on {st['model']}, helpers on {st['helper']} ({st['source']})")
         print(f"premium wishes since yesterday: {s['wishes']} (fieldkit models policy wishes)")
         print("tiers per provider:")
         for line in tier_lines():
