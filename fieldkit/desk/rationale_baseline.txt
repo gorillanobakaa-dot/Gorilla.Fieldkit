@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 332
+# cap: 317
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -50,16 +50,11 @@ bh-compare bc052f61b388
 bh-creep a20e12cfb052
 bh-decide c4a5841ba6a5
 bh-decisions e5fd6cd98783
-bh-drive c27391280dbf
-bh-drop 6f5e89dcb9af
-bh-export-hand 261a83483d12
-bh-fluent-check f2aa728f0e87
 bh-follow 9aec6a3e26a7
 bh-herald 69060607d4a5
 bh-hidden-pages-doc 702625d1e672
 bh-images 3876d0bbe828
 bh-install e257f5690953
-bh-latest 324181ec3795
 bh-leakgate bf26334c2bd9
 bh-leakgate-approve 3547c42648a5
 bh-leakgate-baseline 3387bb3271b9
@@ -73,26 +68,16 @@ bh-leakgate-scope 1f74c5c2c1f6
 bh-leakgate-selftest dc0ab368101a
 bh-leakgate-status 1de9c5d67c7f
 bh-leakgate-summary a9e97edc48c7
-bh-lessons 17302db3a9aa
 bh-lists-refresh 58fad06dfa2d
-bh-log 7d07a6c55e61
 bh-loss-audit 2acc21110257
 bh-migrate ad817cfa8976
 bh-netbench 7a7c40997494
-bh-next d5d9d53653b5
-bh-platform-steps 0b3d096695d9
 bh-post-install 50f195b97419
 bh-preflight 465beb0b36ec
-bh-probe f1236002c559
-bh-probe-compare 66b2ca9f7059
 bh-profile-check 555bc2ecbb4e
 bh-profile-diff 8546839693b6
 bh-profile-fresh 5a2520b20255
 bh-profile-keep 7cd8c28cef39
-bh-proposals 69b739dc8554
-bh-rebase-set 8a9106eb44db
-bh-record 202e79c03240
-bh-release-check b89326205fc3
 bh-release-cover 04b6f2526055
 bh-release-page a0961ebfa720
 bh-release-shots 98c5c67c9ef5

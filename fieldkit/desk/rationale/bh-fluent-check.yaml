@@ -1,0 +1,8 @@
+problem: Translation text files break easily, leaving menus empty or showing code names.
+without_it: A release ships with blank buttons that nobody saw until users did.
+analogy: Checking every sign in a building has words and points to a real room.
+it_term: localization file validation
+protects_against: Missing, orphaned or malformed interface text.
+how_it_works: It checks the syntax of the text files in the ported source. It finds messages that are orphaned, moved
+  or missing.
+limits: It cannot judge whether a translation reads well.

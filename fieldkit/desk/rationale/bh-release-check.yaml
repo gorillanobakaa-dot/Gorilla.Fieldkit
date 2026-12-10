@@ -1,0 +1,8 @@
+problem: A build can compile fine and still be unfit to release.
+without_it: A version goes out with a privacy leak or an unmet promise.
+analogy: The final inspection before a ship is allowed to leave harbor.
+it_term: release readiness gate
+protects_against: Releasing leaking, unreproducible or unproven builds.
+how_it_works: It runs all the final checks, including patch replay, claims, leak test and documents. Any failure means
+  not releasable.
+limits: It can only catch what its checks look for.
