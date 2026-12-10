@@ -45,3 +45,30 @@ def test_the_stop_hook_sends_a_bad_answer_back_once(tmp_path):
     again = io.StringIO()
     ownercmd.stop_hook(io.StringIO(json.dumps({"transcript_path": str(t), "stop_hook_active": True})), again)
     assert again.getvalue() == ""                                            # never a loop
+
+
+def test_fieldkit_commands_are_parsed_against_the_command_tree_before_the_owner_sees_them():
+    """G10.5 (owner, 2026-12-10): the owner was handed `fieldkit models allow` with no arguments (usage only)."""
+    def probs(cmd):
+        return [p for _, p in ownercmd.check(block("cd $HOME; " + cmd))]
+    assert any("needs 1 argument" in p for p in probs("python -m fieldkit models allow"))
+    assert any("--why" in p for p in probs("python -m fieldkit models allow opus-5-5"))
+    assert any("not a known model" in p for p in probs('python -m fieldkit models allow opux --why "x"'))
+    assert any("placeholder" in p for p in probs("fieldkit route choose --session-agent claude --session-model MODEL"))
+    assert any("unknown verb" in p for p in probs("fieldkit nosuchverb x"))
+    assert any("did you mean" in p for p in probs("fieldkit task strat B.md"))
+    for good in ('python -m fieldkit models allow opus --why "G9 workers" --hours 24',
+                 'fieldkit models allow claude-opus-5-5 --why "G9"',
+                 "fieldkit route choose --session-agent claude --session-model opus-5-5 --session-thinking high",
+                 'fieldkit inbox add "T" "W"', "fieldkit models allowed"):
+        assert probs(good) == [], good
+
+
+def test_every_cmdargs_entry_names_a_real_command():
+    from fieldkit.core import cmdtree
+    t = cmdtree.tree()
+    for key in cmdtree.args_spec():
+        words = key.split()
+        assert words[0] in t["v"], key
+        node = t["v"][words[0]]
+        assert node.get("open") or words[1] in node["v"] or words[1] in node.get("c", []), key
