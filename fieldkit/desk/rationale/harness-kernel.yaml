@@ -1,0 +1,7 @@
+problem: Building a custom Debian kernel involves many ordered steps that are easy to muddle.
+without_it: A build is started before patches are checked.
+analogy: A recipe card index for one particular dish.
+it_term: project entry card for kernel work
+protects_against: The risk of out-of-order kernel build steps.
+how_it_works: It shows the entry card and workflows for the kernel work. A model can follow them step by step.
+limits: It applies to the Debian kernel project only.

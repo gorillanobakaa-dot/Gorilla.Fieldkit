@@ -200,6 +200,25 @@ def test_collect_with_only_reads_no_ci_of_a_pr_not_asked_for(world):
     assert [m["pr"] for m in batch.collect(gh, POL, parked=no_parked, only=[3])["take"]] == [3] and len(asked) == 1
 
 
+def test_collect_reads_no_ci_once_the_batch_is_full_and_stops_at_its_read_budget(world):
+    """2026-12-10: e2e-ship-batch-collect read every open PR's CI on two runners and drained the CI token."""
+    w, gh = world, world["gh"]
+    for n in range(1, 9):
+        w["pr"](n, f"feat/p{n}", card=f"p{n}.txt", ci="red" if n == 1 else "green")
+    asked = []
+    real = gh.required_ok
+    gh.required_ok = lambda head, need: asked.append(head) or real(head, need)
+    got = batch.collect(gh, POL, 1, parked=no_parked)
+    assert [m["pr"] for m in got["take"]] == [2] and len(asked) == 2        # the red one, then the first green
+    assert all("CI not read" in x["why"] for x in got["left"] if x["pr"] > 2)
+    for n in range(2, 9):
+        gh.ci[n] = "red"
+    asked.clear()
+    got = batch.collect(gh, POL, 1, parked=no_parked)
+    assert got["take"] == [] and len(asked) == 4                             # budget max(2 x 1, 4)
+    assert sum("read budget" in x["why"] for x in got["left"]) == 4
+
+
 # -- 1. collect: only PRs green at their own head ----------------------------------------------------------------------
 def test_collect_takes_only_green_nondraft_automerge_unparked_oldest_first(world):
     w, gh = world, world["gh"]
@@ -498,3 +517,17 @@ def test_keeper_tick_alone_turns_three_waiting_prs_into_one_batch(world, monkeyp
     assert any(a["rule"] == "batch_join" and a["ok"] for a in r["actions"]), r["actions"]
     assert len(started) == 1 and started[0]["state"] == "merged" and sorted(started[0]["merged"]) == [1, 2, 3], started
     assert gh.merged == [100] and gh.auto == [100] and list(gh.prs_).count(100) == 1, "ONE batch PR, merged once"
+
+
+def test_a_generator_exit_listed_in_ok_exit_is_not_a_failure(tmp_path):
+    """`parity os --write` writes docs/PLATFORMS.md and exits 3 (open gaps, findings): the batch goes on. Any exit
+    not in ok_exit still fails (G11.31: every batch build stopped at generator-failed)."""
+    (tmp_path / "g.py").write_text("import sys; open('out.md','w').write('x'); sys.exit(3)\n", encoding="utf-8")
+    pol = {"generated": [{"path": "out.md", "regenerate": ["{python}", "g.py"], "ok_exit": [0, 3]}]}
+    assert batch._regenerate(tmp_path, pol, ["out.md"]) == ["out.md"]
+    pol["generated"][0]["ok_exit"] = [0]
+    with pytest.raises(RuntimeError):
+        batch._regenerate(tmp_path, pol, ["out.md"])
+    del pol["generated"][0]["ok_exit"]
+    with pytest.raises(RuntimeError):
+        batch._regenerate(tmp_path, pol, ["out.md"])

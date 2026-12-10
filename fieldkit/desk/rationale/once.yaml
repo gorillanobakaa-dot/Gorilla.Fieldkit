@@ -1,0 +1,7 @@
+problem: Repeating a command that already succeeded wastes time and can cause duplicates.
+without_it: A finished build or release step runs again after a restart.
+analogy: A stamp on a ticket showing it was already used.
+it_term: idempotency check from a success journal
+protects_against: Duplicate work and repeated side effects.
+how_it_works: It records successful commands with their inputs. The same command with unchanged inputs is skipped.
+limits: Changes it does not count as inputs will not trigger a rerun.

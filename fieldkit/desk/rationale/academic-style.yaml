@@ -1,0 +1,7 @@
+problem: Reference styles have fussy rules about commas, italics and order.
+without_it: Marks are lost on every entry for the same small error.
+analogy: A tailor checking every button is sewn on the same way.
+it_term: reference formatting validation
+protects_against: Incorrectly formatted citations and references.
+how_it_works: It checks entries and citations against the shape the chosen style requires. It reports the problems.
+limits: Rare source types may need checking against the official guide.

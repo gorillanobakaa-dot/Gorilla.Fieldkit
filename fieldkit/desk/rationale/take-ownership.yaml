@@ -1,0 +1,7 @@
+problem: One file or folder refuses to open or delete because it belongs to another account.
+without_it: A leftover folder from an old installation cannot be removed.
+analogy: Getting a new key cut for one particular door.
+it_term: single path ownership transfer with elevation
+protects_against: Access denied errors on your own computer.
+how_it_works: It asks Windows for administrator approval and takes ownership of the one item given. Nothing else is changed.
+limits: It is for Windows only and should not be used on system files.

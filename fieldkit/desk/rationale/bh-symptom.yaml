@@ -1,0 +1,7 @@
+problem: When something looks wrong on screen, people write new tests although one already exists.
+without_it: A day is spent building a checker that was already built.
+analogy: A first aid chart that goes from the symptom to the right kit.
+it_term: symptom-to-tool lookup
+protects_against: Building the same diagnostic tool twice.
+how_it_works: You describe the visible problem or complaint. It names the proven tool to run first.
+limits: It knows only symptoms that have been recorded.

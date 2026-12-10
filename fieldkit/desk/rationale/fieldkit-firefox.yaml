@@ -1,0 +1,7 @@
+problem: Building the same Firefox variant on Linux, Windows and an old Mac needs three sets of steps.
+without_it: Instructions for one system are followed on another and fail.
+analogy: One cookbook with a marked page for each kind of oven.
+it_term: cross-platform build cookbook
+protects_against: Confusion between platform build procedures.
+how_it_works: It shows where each system's steps and files are. It is the one entry point for the build.
+limits: It points the way and the build itself takes hours.

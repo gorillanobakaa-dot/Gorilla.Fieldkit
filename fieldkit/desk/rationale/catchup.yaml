@@ -1,0 +1,8 @@
+problem: A second computer or a new assistant starts without the knowledge built up on the first.
+without_it: Settled lessons are relearned and repositories drift apart.
+analogy: A returning soldier briefed on everything that happened while away.
+it_term: machine catch-up handover
+protects_against: Lost context and diverging repositories between machines.
+how_it_works: It reports repository positions and collects memory notes and instructions into a handover. Remote addresses
+  are shown without access tokens.
+limits: The collected notes may contain private details, so share them only between your own machines.

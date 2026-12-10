@@ -1,0 +1,7 @@
+problem: A tool that must be started from a terminal is out of reach for many students.
+without_it: The student cannot find the program again the next day.
+analogy: Putting a labeled button on the desk.
+it_term: desktop and start menu shortcut creation
+protects_against: Tools being installed but never found.
+how_it_works: It places a shortcut on the desktop and Start menu that opens the menu. It removes only shortcuts it made.
+limits: It only opens the menu and changes nothing else.

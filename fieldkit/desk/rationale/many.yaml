@@ -1,0 +1,8 @@
+problem: Starting one program per file opens hundreds of windows or processes and can freeze the computer.
+without_it: A loop over two thousand files flashes two thousand console windows and the laptop stops responding.
+analogy: One clerk working through the pile at a steady pace, instead of hiring a new clerk for every sheet of paper.
+it_term: batched job runner (bounded concurrency in one console)
+protects_against: Process storms, window floods and overloading the computer.
+how_it_works: It takes a list of commands or files and runs them in one console at a safe pace. It limits how many
+  run at once and reports each result.
+limits: It does not make a slow program faster; it only keeps many runs from overwhelming the machine.

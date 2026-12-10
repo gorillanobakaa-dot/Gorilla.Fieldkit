@@ -1,0 +1,7 @@
+problem: Nobody knows how big a collection of projects really is or which lack tests.
+without_it: Effort is planned on guesses about what exists.
+analogy: A stocktake counting every shelf before ordering.
+it_term: codebase census
+protects_against: Unknown project size and coverage gaps.
+how_it_works: It counts code, tests, settings and skills for each project folder. It changes nothing.
+limits: Counts say nothing about quality.

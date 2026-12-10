@@ -1,0 +1,7 @@
+problem: Splitting tests across several machines is unbalanced if nobody knows how long each takes.
+without_it: One machine runs for twenty minutes while the others finish in two.
+analogy: Weighing the luggage before dividing it between porters.
+it_term: per-test duration collection for shard balancing
+protects_against: Slow test runs caused by uneven splitting.
+how_it_works: It keeps how long each test took as a saved file. It shows which timings the splitter uses.
+limits: Timings from one kind of machine may not suit another.

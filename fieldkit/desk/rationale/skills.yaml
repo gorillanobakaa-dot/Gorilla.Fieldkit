@@ -1,0 +1,8 @@
+problem: Skills collected from different places can be broken, outdated or secretly reach out to the internet.
+without_it: An adopted skill sends data to an outside server, or silently never loads.
+analogy: Customs inspection for every package before it enters the warehouse.
+it_term: skill specification compliance and supply chain checks
+protects_against: Broken skills, unwanted network access and stale installed copies.
+how_it_works: It checks every skill against the open standard and looks for network use in outside ones. It compares installed
+  copies with their sources and rebuilds borrowed skills from a fixed version.
+limits: A network check finds known patterns only, so unknown tricks may pass.

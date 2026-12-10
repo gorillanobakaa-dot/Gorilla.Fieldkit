@@ -1,0 +1,7 @@
+problem: Moving to a new major version is a long campaign that loses its way without structure.
+without_it: Stages are skipped and nobody can say what remains.
+analogy: A campaign map with numbered phases, checkpoints and situation reports.
+it_term: staged migration control with gates
+protects_against: Chaotic or skipped upgrade stages.
+how_it_works: It tracks stages zero to nine with gates and status reports. It records intentions and checks consistency.
+limits: It controls the process but does not perform the porting.

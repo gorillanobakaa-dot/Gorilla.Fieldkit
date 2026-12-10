@@ -1,0 +1,8 @@
+problem: An antenna bought without knowing the radio bands in use often makes the signal worse.
+without_it: A long cheap cable eats the whole gain of an expensive outdoor antenna.
+analogy: Choosing a bucket and hose by working out how much water leaks on the way.
+it_term: cellular antenna selection and link loss budget
+protects_against: Useless antenna purchases and hidden cable losses.
+how_it_works: It takes the mobile bands in use and says what antenna they need. It subtracts the loss caused by the chosen
+  cable length and type.
+limits: It is a calculation, not a measurement, and local terrain still matters.

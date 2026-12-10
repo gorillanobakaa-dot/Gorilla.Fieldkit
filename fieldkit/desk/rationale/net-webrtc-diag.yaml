@@ -1,0 +1,8 @@
+problem: Video calls stutter and nobody can tell whether the browser, the computer or the network is to blame.
+without_it: Hours are spent changing router settings when the real cause was the video decoder using the whole processor.
+analogy: A mechanic who listens to each part of the engine separately before replacing anything.
+it_term: WebRTC performance diagnosis (per-process CPU, UDP sockets, packet jitter)
+protects_against: Guesswork fixes for choppy calls in a Firefox-based browser.
+how_it_works: It measures processor use for each part of the browser and counts the network connections during a call.
+  It can also summarize a packet capture into counts, spacing and jitter.
+limits: It reports numbers and does not fix anything; the packet summary needs the separate tshark program.

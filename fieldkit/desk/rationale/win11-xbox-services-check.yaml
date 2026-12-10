@@ -1,0 +1,7 @@
+problem: You cannot tell whether the gaming services are running.
+without_it: A game fails to sign in and nobody suspects the disabled services.
+analogy: Checking whether the sports channel is still switched on.
+it_term: read-only service state check
+protects_against: Confusion about why games stopped working.
+how_it_works: It reports the current state of the Xbox services. It changes nothing.
+limits: It checks only those services.

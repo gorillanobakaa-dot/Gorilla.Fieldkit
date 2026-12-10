@@ -1,0 +1,8 @@
+problem: Some laptop speakers are too quiet even at full volume.
+without_it: Calls and videos cannot be heard without headphones.
+analogy: A hearing aid that lifts quiet sounds without making loud ones painful.
+it_term: audio dynamic range compressor
+protects_against: Inaudible sound from weak speakers.
+how_it_works: It adds a loudness compressor to the Linux sound system and can restore the previous output. If a plugin
+  is missing it stops and shows the command to run.
+limits: It cannot make weak speakers sound rich, and it applies to Linux only.

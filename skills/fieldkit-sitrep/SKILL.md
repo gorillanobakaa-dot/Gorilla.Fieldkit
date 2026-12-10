@@ -89,6 +89,8 @@ A later failing check revokes an earlier pass (`fieldkit/lifecycle/sitrepgate.py
 ## A status of OTHER sessions: read them, never message them
 
 Messaging a session wakes it to re-read its whole context; nine at once cost 20% of the 5-hour limit (owner,
-2026-12-06). Run `python -m fieldkit roundup sitreps` (reads the app's records and transcripts, wakes nobody), then
+2026-12-06). One line per session: `fk sitrep-of all`; end one: `fk endex SESSION|all` (archive, wait, keep or one wake
+line; the archive gate accepts its record for another session for 15 minutes); freeze pushes and merges: `fk hold`,
+`fk resume`. For the full reports run `python -m fieldkit roundup sitreps` (reads the app's records and transcripts, wakes nobody), then
 `roundup handover` (one brief per session plus FINISHER.md for ONE fresh session), then `roundup retire` (the quiet
 briefed ones, ready to archive). The tool router refuses a send_message to a third session in 15 minutes.

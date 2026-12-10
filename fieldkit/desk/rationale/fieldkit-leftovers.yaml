@@ -1,0 +1,7 @@
+problem: Removed programs leave configuration, services and login entries behind on Linux.
+without_it: Dead entries slow startup and confuse later installs.
+analogy: Collecting the packaging and old keys after moving out.
+it_term: orphaned package and startup entry detection
+protects_against: Clutter and errors from removed software.
+how_it_works: It finds packages removed but not purged and duplicate or dead startup entries. It reports them.
+limits: Deciding what to delete stays with the user.

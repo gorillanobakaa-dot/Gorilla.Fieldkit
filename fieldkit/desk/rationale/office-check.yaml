@@ -1,0 +1,7 @@
+problem: A document can be damaged without showing it until the receiver opens it.
+without_it: An important application arrives as a file that will not open.
+analogy: Looking over the envelope and pages before posting them.
+it_term: document integrity validation
+protects_against: Sending someone a file that is corrupt.
+how_it_works: It opens the file structure and checks that it is not broken. It changes nothing.
+limits: A sound file can still contain wrong or embarrassing content.

@@ -1,0 +1,7 @@
+problem: Full commands are long and hard to remember, especially for people who lose focus.
+without_it: A person gives up on a useful tool because typing it correctly is too hard.
+analogy: Speed dial buttons that show the full number before calling.
+it_term: command aliases with preview
+protects_against: Typing mistakes and forgotten commands.
+how_it_works: Short plain names stand for long commands. The full command is printed before it runs.
+limits: Only commands that have a short name are covered.

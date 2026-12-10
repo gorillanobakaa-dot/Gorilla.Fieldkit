@@ -1,0 +1,7 @@
+problem: Reading code by eye misses mistakes that automatic analyzers catch at once.
+without_it: A plain bug ships because nobody ran the checker that was already installed.
+analogy: Using a metal detector instead of squinting at the sand.
+it_term: static analysis with structured findings
+protects_against: Common coding mistakes going unnoticed.
+how_it_works: It runs the installed analyzers on a file or folder. Verified findings are returned in a structured form.
+limits: Analyzers find certain classes of mistakes and cannot confirm the program does the right thing.

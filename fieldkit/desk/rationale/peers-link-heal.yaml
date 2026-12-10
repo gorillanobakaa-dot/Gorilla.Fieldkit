@@ -1,0 +1,8 @@
+problem: Connection failures give one vague error for many different causes.
+without_it: Hours are spent on the network while the listener program simply stopped.
+analogy: Climbing a ladder rung by rung to find which one is broken.
+it_term: layered connectivity diagnosis
+protects_against: The risk of misdiagnosed link failures.
+how_it_works: It tests each layer from this computer's address to the other side's service, with evidence. The first failing
+  step shows the cause.
+limits: It diagnoses and cannot repair a dead cable or a powered-off device.

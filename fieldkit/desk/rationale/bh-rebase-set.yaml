@@ -1,0 +1,8 @@
+problem: A new upstream version makes some patches stop applying.
+without_it: The owner edits dozens of patches by hand and loses track of which are replaced.
+analogy: Reissuing a manual for a new model, marking the pages that were replaced.
+it_term: patch set rebase with supersession
+protects_against: Broken patch sets after upgrades.
+how_it_works: It brings the patches onto the new release and generates replacements for failing ones. By default it only
+  shows what would change.
+limits: Replacements still need to be checked and built.

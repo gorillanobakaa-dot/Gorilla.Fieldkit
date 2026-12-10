@@ -1,0 +1,8 @@
+problem: A computer that shut off by itself gives no plain explanation.
+without_it: Overheating is dismissed as a random glitch until hardware is damaged.
+analogy: A flight recorder reader that names the cause of each forced landing.
+it_term: shutdown and sleep event classification
+protects_against: Shutdowns that keep happening without explanation.
+how_it_works: It collects unexpected shutdowns and sleeps since a date and assigns a cause to each. It consults the temperature
+  journal too.
+limits: If the system recorded nothing, the cause can remain unknown.

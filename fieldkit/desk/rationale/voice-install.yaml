@@ -1,0 +1,7 @@
+problem: Installing a natural-sounding voice by hand takes many fiddly steps.
+without_it: Someone gives up halfway and the computer is left with a broken speech setup.
+analogy: An installer who delivers the new loudspeaker and plugs in every cable.
+it_term: neural voice installation at user level
+protects_against: A speech setup left half finished by hand.
+how_it_works: It downloads the voice and connects it for your user account. It does nothing unless told to apply.
+limits: It needs the internet once, and the download comes from an outside source.

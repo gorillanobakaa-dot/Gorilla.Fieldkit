@@ -1,0 +1,8 @@
+problem: Every installed skill adds its description to the start of each conversation, and that is paid every time.
+without_it: Dozens of rarely used descriptions fill the agent's memory before any work begins.
+analogy: Keeping manuals on a shelf with their titles visible, instead of all of them open on the desk.
+it_term: on-demand skill loading (lazy loading of agent instructions)
+protects_against: Startup context bloat and a long list quietly growing back.
+how_it_works: It shortens what is listed at startup and lets a skill be found and read only when needed. A check warns
+  when the list has grown again.
+limits: Claude Code keeps names listed and other agents get one small pointer skill, so the savings differ between agents.

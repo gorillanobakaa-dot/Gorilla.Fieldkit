@@ -28,6 +28,7 @@ of each one:
                     activity, no live ci-wait), or whose auto-report (fieldkit/zero/autoreport.py, the Stop hook) says
                     `rotating` -> wake Zero: "STATION silent since HH:MM, last words: ..." / the successor brief path,
                     to start VISIBLE (budget.py WHY_VISIBLE); never a headless model, never a card.
+    progress        the plan's burndown line (`fieldkit plan progress`), in the room when it changes (hourly at most)
     wake            only a model can decide (a blocked task without a handoff, a red nobody can attribute, a stalled
                     job): said in the room and in Zero's hook file now; a headless Sonnet job with the situation as its
                     brief once the finding is headless_after_min old. Never waits silently.
@@ -233,6 +234,17 @@ class Ports(HookPorts):
         from ..method import batchwatch
         return batchwatch.start(self.repo)
 
+    def dispatch_start(self):
+        from ..core import sync
+        from ..method import dispatch
+        slug = sync._slug(self.repo)
+        if not dispatch.live(slug):
+            return None
+        board = dispatch.status(slug)
+        if not (dispatch.load_queue(slug)["prs"] or board.get("stack")):
+            return None                                  # nothing queued, nothing in flight: no tick, no API call
+        return dispatch.start_detached(self.repo)
+
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
 
@@ -284,6 +296,10 @@ class Ports(HookPorts):
             if str(m.get("session") or "").startswith(sid) and ci_wake.pid_alive(m.get("pid")):
                 return True
         return False
+
+    def progress(self):
+        from .. import plan_progress
+        return plan_progress.refresh(self.repo)
 
     def watch_findings(self, led):
         return watch.findings(led, notes=(), stalled_min=60)   # a worker thinking for 20 minutes is not stalled
@@ -406,6 +422,17 @@ def rule_batch_join(p, cfg, st, ctx):
     out.append(_act("batch_join", "batch:" + sig, f"{d['why']}: `fieldkit ship batch run` " +
                     (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started ({r.get('error')})"), bool(r.get("ok"))))
     return out
+
+
+def rule_dispatch(p, cfg, st, ctx):
+    """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
+    model. It merges the highest green batch, bisects a red one and builds the next; a culprit goes to its session."""
+    start = getattr(p, "dispatch_start", None)
+    r = start() if start else None
+    if not r:
+        return []
+    return [_act("dispatch", f"dispatch:{int(ctx['now']) // 60}", "fieldkit dispatch tick started" +
+                 (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
 
 
 def rule_behind_update(p, cfg, st, ctx):
@@ -753,10 +780,24 @@ def rule_inbox_clean(p, cfg, st, ctx):
     return [_act("inbox_clean", "inbox_clean", "; ".join(link_clean.lines(rows))[:300], True)] if moved else []
 
 
+def rule_progress(p, cfg, st, ctx):
+    """Is the plan shrinking or growing (fieldkit plan progress)? Refreshed each tick; said in the room, so Zero sees it,
+    when the numbers changed and at most every every_h hours."""
+    read = getattr(p, "progress", None)
+    line = read() if read else ""
+    if not line:
+        return []
+    last = st.get("progress") or {}
+    if last.get("line") == line or ctx["now"] - float(last.get("at") or 0) < float(cfg.get("every_h", 1)) * 3600:
+        return []
+    st["progress"] = {"line": line, "at": ctx["now"]}
+    return [_act("progress", "progress", line)]
+
+
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"dispatch": rule_dispatch, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "permanence": rule_permanence,
-         "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "wake": rule_wake}
+         "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):

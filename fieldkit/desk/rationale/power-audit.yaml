@@ -1,0 +1,7 @@
+problem: After a sudden power cut, the computer may not record which program caused it.
+without_it: The same shutdown happens again and nobody can name the culprit.
+analogy: Checking that the security camera is actually recording before you need the footage.
+it_term: process creation audit policy check
+protects_against: Untraceable actions before a crash.
+how_it_works: It checks whether the system logs which program started which, with command lines. It reports what is missing.
+limits: It checks the logging settings on Windows and does not look into past events.

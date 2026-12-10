@@ -1,0 +1,8 @@
+problem: A local AI model feels slow and the program's raw log is too dense to explain why.
+without_it: The wrong setting is changed for days because nobody read how long each stage took.
+analogy: Splitting a delivery's travel time into loading and driving to see which one drags.
+it_term: local model server log analysis (prefill and generation speed)
+protects_against: Guesswork about local model slowness.
+how_it_works: It reads LM Studio's server log request by request. It shows the prompt size and the reading and writing
+  speeds.
+limits: It works with LM Studio logs only and changes no settings.

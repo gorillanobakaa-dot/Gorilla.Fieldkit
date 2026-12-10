@@ -1,0 +1,7 @@
+problem: Automated web tasks fail because nobody knows which browsers are installed or controllable.
+without_it: A script assumes one browser and breaks on another computer.
+analogy: Taking stock of the vehicles in the garage and how each one is started.
+it_term: browser inventory and automation capability
+protects_against: Wrong assumptions about available browsers.
+how_it_works: It finds every installed browser with version and engine. It says how each can be driven.
+limits: It does not check that websites work in them.

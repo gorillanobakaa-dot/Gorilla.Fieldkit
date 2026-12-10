@@ -1,0 +1,8 @@
+problem: A small source edit can break rules or disappear from the record.
+without_it: A hand fix is lost at the next rebuild because it was never captured.
+analogy: A quality inspector who checks and logs every alteration before it leaves the bench.
+it_term: post-change verification pipeline
+protects_against: Unrecorded, rule-breaking or unrepeatable source changes.
+how_it_works: It confirms the change is recorded and the record is intact. It checks the rules and exports and replays
+  the change.
+limits: It cannot judge whether the change achieves what you wanted.

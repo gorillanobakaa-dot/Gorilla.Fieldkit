@@ -1,0 +1,8 @@
+problem: Picture tools fail with obscure messages when a helper program is missing.
+without_it: A conversion job breaks halfway and nobody knows what to install.
+analogy: A toolbox inventory that says which tool is missing and where to get it.
+it_term: dependency check for image codecs
+protects_against: Surprise failures from missing programs.
+how_it_works: It lists which picture programs are present with their versions. For each missing one it shows the exact
+  install command.
+limits: It only reports and installs nothing itself.

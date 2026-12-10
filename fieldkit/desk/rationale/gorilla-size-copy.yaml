@@ -1,0 +1,8 @@
+problem: An ordinary copy can silently produce damaged files or overwrite something important.
+without_it: Originals are deleted after a copy that was later found to be corrupt.
+analogy: Counting the money again in front of both parties after handing it over.
+it_term: byte-verified copy with undo journal
+protects_against: Silent corruption and accidental overwriting.
+how_it_works: It copies and then compares every byte, keeping a record for undoing. An existing target is refused or set
+  aside.
+limits: It verifies the copy at that moment, not the long-term health of the disk.

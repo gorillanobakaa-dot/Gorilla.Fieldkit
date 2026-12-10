@@ -1,0 +1,7 @@
+problem: Instructions for one operating system fail on another.
+without_it: A person follows Linux steps on Windows and gets stuck.
+analogy: A guide that hands you directions for the town you are actually in.
+it_term: platform-specific instruction generation
+protects_against: Wrong commands for the operating system.
+how_it_works: It looks at the machine and works out what to do there for the task. It prints those steps.
+limits: It covers the steps the task defines.
