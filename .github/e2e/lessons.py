@@ -20,8 +20,9 @@ def git(repo, *a):
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=e2e", "-c", "user.email=e2e", *a],
                    check=True, capture_output=True)
 
-LOG = "E   AssertionError: write a line in find_plain.txt for: ['command:x']
-"
+LOG = "E   AssertionError: write a line in find_plain.txt for: ['command:x']\n"
+
+
 with tempfile.TemporaryDirectory() as d:
     env = {"FIELDKIT_LESSONS_DIR": d}
     log = Path(d) / "red.log"

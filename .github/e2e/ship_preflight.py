@@ -28,17 +28,8 @@ with tempfile.TemporaryDirectory() as d:
     assert rc == 0 and json.loads(out)["ran"] == [], out
     (repo / ".github").mkdir()
     (repo / ".github" / "preflight.yaml").write_text(
-        "gates:
-- id: planted
-  what: a gate that always fails
-  cmd: [python, -c, 'import sys; sys.exit(1)']
-"
-        "  fix: the planted fix
-- id: fine
-  what: a gate that passes
-  cmd: [python, -V]
-  fix: none
-",
+        "gates:\n- id: planted\n  what: a gate that always fails\n  cmd: [python, -c, 'import sys; sys.exit(1)']\n"
+        "  fix: the planted fix\n- id: fine\n  what: a gate that passes\n  cmd: [python, -V]\n  fix: none\n",
         encoding="utf-8")
     rc, out = fk("ship", "preflight", "--repo", str(repo), "--all")
     assert rc == 3 and "FAIL planted" in out and "FIX: the planted fix" in out and "ok   fine" in out, out
