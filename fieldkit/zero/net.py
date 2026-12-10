@@ -826,6 +826,7 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
     expect = [to] if to != "*" else [s for s, r in st.items() if s != me and state_of(r, now) != "OFF"]
     e = append("msg", me, to=to, text=text, want_ack=want_ack,
                data={"expect": expect, "flash": flash} if want_ack else {"flash": flash}, now=now)
+    _ledger(e, expect)                                     # unread_ledger: owner + age until acked or answered
     pushed = _push(e, net, channels or ch.default(), now, flash)
     wake_res = None
     if to.startswith("claude:") and "@" in to and not str(me).startswith("ear-supervisor@"):
@@ -835,6 +836,20 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
             pushed = list(pushed) + [{"channel": "wake", "target": to, "ok": True,
                                       "detail": f"woke via Zero ({wake_res.get('wake')})"}]
     return {"entry": e, "pushed": pushed, "wake": wake_res}
+
+
+def _ledger(e, owners):
+    """Register a message that wants an ack in the unread ledger (fieldkit/peers/unread_ledger.py), one row per owner.
+    A broken ledger never stops a send; the ear's sync takes the note in from the log anyway."""
+    if not e.get("want_ack"):
+        return
+    try:
+        from ..peers import unread_ledger
+        for o in owners:
+            if o and o != "*":
+                unread_ledger.register("net", e["id"], o, e.get("from"), e.get("text", ""), ts=e.get("ts"))
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def ack(me, ref, now=None):
@@ -1052,6 +1067,8 @@ def ingest_cable(items=None, now=None):
                eid=e["id"], now=now, epoch=e.get("epoch"))
         if k in ("msg", "rollcall"):
             _to_opencode(e, net)
+        if k == "msg" and e.get("want_ack"):
+            _ledger(e, (e.get("data") or {}).get("expect") or [e.get("to", "*")])
         n += 1
     if since == since0 and len(seen) == seen0:       # C6: nothing came, nothing rewritten
         return n
