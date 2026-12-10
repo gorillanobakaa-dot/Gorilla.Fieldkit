@@ -211,6 +211,13 @@ pub struct Verdict {
 }
 
 const GENERIC_ANNOTATION: &str = "Process completed with exit code";
+/// Runner notices GitHub attaches to every job of an old workflow: never the cause of a failure.
+pub const NOTICES: [&str; 4] = ["Node.js ", "The following actions use", "The `set-output` command",
+                                "The `save-state` command"];
+
+fn is_notice(a: &str) -> bool {
+    NOTICES.iter().any(|p| a.starts_with(p))
+}
 
 /// One failed job -> its error line, kind, normalized text, cluster key and failing tests.
 pub fn classify(excerpt: &str, annotations: &[String], failed_steps: &[String], job_name: &str) -> Verdict {
@@ -242,7 +249,7 @@ pub fn classify(excerpt: &str, annotations: &[String], failed_steps: &[String], 
         Some((k, text)) => (k, text),
         None => {
             let ann = annotations.iter().map(|a| clean(a.lines().next().unwrap_or(""))).find(|a| {
-                !a.is_empty() && !a.starts_with(GENERIC_ANNOTATION)
+                !a.is_empty() && !a.starts_with(GENERIC_ANNOTATION) && !is_notice(a)
             });
             match ann {
                 Some(a) => (9, a),

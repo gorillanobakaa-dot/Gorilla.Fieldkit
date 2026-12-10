@@ -10,6 +10,8 @@ from collections import Counter
 KINDS = ["gh-error", "pytest-failed", "go-fail", "cargo-fail", "compiler", "panic", "exception", "pytest-e",
          "generic", "annotation", "step", "job"]
 GENERIC_ANNOTATION = "Process completed with exit code"
+# Runner notices GitHub attaches to every job of an old workflow: never the cause of a failure.
+NOTICES = ("Node.js ", "The following actions use", "The `set-output` command", "The `save-state` command")
 
 
 def _lines(text):
@@ -194,7 +196,7 @@ def classify(excerpt, annotations, failed_steps, job_name):
             add(test_id(clean(raw)))
     if best is None:
         ann = next((x for x in (clean((_lines(a) or [""])[0]) for a in annotations or [])
-                    if x and not x.startswith(GENERIC_ANNOTATION)), None)
+                    if x and not x.startswith(GENERIC_ANNOTATION) and not x.startswith(NOTICES)), None)
         if ann:
             best = (9, ann)
         else:
