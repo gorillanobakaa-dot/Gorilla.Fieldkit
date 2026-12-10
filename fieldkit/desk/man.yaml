@@ -6,6 +6,18 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  progress:
+    folder: any
+    examples:
+    - args:
+      - progress
+      - --show
+      out: 'progress = is the plan shrinking or growing? (full command: fieldkit plan progress)'
+    errors:
+    - when: 'PROGRESS: this clone is shallow'
+      next: git fetch --unshallow
+    see:
+    - fk sitrep
   model-policy:
     examples:
     - args:
@@ -287,7 +299,8 @@ pages:
     - args:
       - reports-on
       - --show
-      out: 'reports-on = owner: let sessions report to Zero until midnight (full command: fieldkit roundup allow --up-chain --until today)'
+      out: 'reports-on = owner: let sessions report to Zero until midnight (full command: fieldkit roundup allow
+        --up-chain --until today)'
     errors:
     - when: 'it says REFUSED: only the owner may allow'
       next: run it yourself at a real terminal
@@ -298,7 +311,8 @@ pages:
     - args:
       - reports-off
       - --show
-      out: 'reports-off = owner: end the permission for sessions to report up (full command: fieldkit roundup allow --off)'
+      out: 'reports-off = owner: end the permission for sessions to report up (full command: fieldkit roundup allow
+        --off)'
     errors:
     - when: it says nothing was allowed
       next: 'nothing to end: reports were never opened'
@@ -395,7 +409,8 @@ pages:
     - args:
       - batch
       - --show
-      out: 'batch = join the green PRs that wait into one branch, one CI, one merge (full command: fieldkit ship batch run)'
+      out: 'batch = join the green PRs that wait into one branch, one CI, one merge (full command: fieldkit ship
+        batch run)'
     errors:
     - when: fewer than 2 PRs are ready
       next: wait for their CI to turn green; the keeper starts the batch then
