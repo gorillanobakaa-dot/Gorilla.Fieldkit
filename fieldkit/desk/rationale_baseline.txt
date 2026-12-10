@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 317
+# cap: 302
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -82,34 +82,22 @@ bh-release-cover 04b6f2526055
 bh-release-page a0961ebfa720
 bh-release-shots 98c5c67c9ef5
 bh-repair 10cc3b17cbcb
-bh-replay 4f110ecc9207
 bh-report 862ceef33932
-bh-repro 0d31293a5a3b
 bh-request 77caa4d29086
-bh-rewind 1a51c1c646b8
 bh-satellite 3e1ae66a1515
 bh-search-strip 16940f5dfca7
 bh-set-proof 682ce3263a21
-bh-snapshot 94f9417b57d8
-bh-start 60d3dec2584d
 bh-stats 32070649763f
-bh-status 73b8e1b944fc
 bh-stops 669f7d67d20c
-bh-submit ed23180900af
 bh-symptom 067e5707ad08
-bh-techniques c66276a5aa60
 bh-timebombs 7e822735c9ff
 bh-truthbound 2273f228565a
-bh-ui-check 1da3ef300cc1
-bh-unblock 56d2a1737a95
-bh-vault 1f52d5f08725
 bh-verify 90cc4487135d
 bh-visual b7ae47b80782
 bh-watch 70cf5dec40e2
 bh-weigh 066406a4e9c1
 bh-whole-files fdbdf5bdc210
 bh-window 411e9892aefc
-bh-withdraw ae5eaf59af85
 canary b2a60eb96060
 capture 8686a9294ddd
 capture-clean 44a0a59781ff
@@ -120,7 +108,6 @@ ciaudit b2630cab9150
 clean-slate-audit 060629b713ef
 code-review e822c7ae0775
 code-review-doctor fda96050bd7e
-compileonce 654a96d66419
 debian-kernel-project a3a60d67cbc1
 drift fe119bbab6ad
 dual-track-cleanup 8e1fddf31bd6
@@ -154,7 +141,6 @@ fieldkit-jobs e16bad22091d
 fieldkit-leftovers 3acf1e7ad5c4
 fieldkit-mac 40af199b7e07
 fieldkit-macair befadeeaf34c
-fk-aliases 974c01608c50
 flaky 52e1d2a71c51
 gpudecode 9b9a70ef73a1
 handover 5cad247445a0
@@ -172,7 +158,6 @@ hdmi-tv-wake fc057454a921
 hdmi-tv-wifi-report 4338dd042466
 heal-round 3a97c69d889c
 i18n a044ed1c9865
-ideas 04796305503c
 install-ps1 4f1cd95b2fe2
 install-sh 2655ad0a9942
 install-verify e4f22a71d348

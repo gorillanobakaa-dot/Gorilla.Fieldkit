@@ -1,0 +1,7 @@
+problem: Original release sources can change or vanish, leaving nothing to compare against.
+without_it: A past build cannot be verified because the original files are gone.
+analogy: A safe holding sealed originals of every blueprint.
+it_term: pristine upstream source archive with verification
+protects_against: Lost or altered original sources.
+how_it_works: It fetches, verifies, measures and restores untouched release sources. Single files can be restored too.
+limits: The vault uses a lot of disk space and holds only what was fetched.
