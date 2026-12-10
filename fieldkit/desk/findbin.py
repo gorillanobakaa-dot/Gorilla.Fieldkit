@@ -24,10 +24,12 @@ PROGRAMS = ("windows-x64/fieldkit-find.exe", "linux-x64/fieldkit-find", "macos-x
             "macos-arm64/fieldkit-find")
 
 def fingerprint(root: Path = ROOT) -> str:
-    """One SHA-256 over what the program is built from; line endings do not count."""
+    """One SHA-256 over what the program is built from; line endings do not count. The data it carries inside itself
+    (words.yaml, read with include_str!) is part of it: new words need new programs."""
     crate = Path(root) / CRATE
     out = hashlib.sha256()
-    for path in [crate / "Cargo.toml", crate / "Cargo.lock", *sorted((crate / "src").rglob("*.rs"))]:
+    for path in [crate / "Cargo.toml", crate / "Cargo.lock", *sorted(crate.glob("*.yaml")),
+                 *sorted((crate / "src").rglob("*.rs"))]:
         out.update(path.relative_to(crate).as_posix().encode() + b"\0")
         out.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return out.hexdigest()

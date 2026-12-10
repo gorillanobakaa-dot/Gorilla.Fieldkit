@@ -36,6 +36,11 @@ def test_a_changed_program_or_changed_sources_are_not_used(tmp_path):
     source.write_bytes(b"fn main() { }\n")
     assert findbin.packaged(folder, tmp_path, name)[0] is None
     source.write_bytes(b"fn main() {}\n")
+    assert findbin.packaged(folder, tmp_path, name)[0] == folder / name
+    words = tmp_path / findbin.CRATE / "words.yaml"
+    words.write_text("floor: 0.7\n")                                           # the data the program carries counts
+    assert findbin.packaged(folder, tmp_path, name)[0] is None
+    words.unlink()
     (folder / name).write_bytes(b"something else")
     path, why = findbin.packaged(folder, tmp_path, name)
     assert path is None and "damaged" in why
