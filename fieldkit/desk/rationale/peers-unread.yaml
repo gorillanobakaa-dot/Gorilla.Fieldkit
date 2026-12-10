@@ -1,0 +1,13 @@
+problem: A note sent between the computers or sessions can be stored, never read, and forgotten, with nobody noticing.
+without_it: A note asking the other computer for an answer sat unread on the Linux laptop, marked as never heard,
+  and nothing raised the alarm.
+analogy: 'A message log at the signals desk: every incoming message is listed with who must act on it and how long
+  it has waited, until it is acknowledged.'
+it_term: unread message ledger with escalation deadlines
+protects_against: Notes that are delivered but never read, and sessions closing while someone still waits for their
+  answer.
+how_it_works: It lists every unread note from the cable, the room and Zero with its owner and age. A note counts
+  as read only when it is acknowledged or answered. Past 15 minutes Zero is told, past 60 minutes the owner, and
+  a session with unread notes cannot be archived or stopped.
+limits: It tracks that a note was read, not that the answer was right; notes sent outside Fieldkit's channels are
+  not seen.
