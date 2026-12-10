@@ -1,0 +1,32 @@
+# G11.33a (a worker's answer never leaves an owner step in chat): every check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/ownercmd_owner_steps_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_autopilot_ownercmd.py
+- file: fieldkit/autopilot/ownercmd.py
+  swap:
+  - '    if {int(n) for n in _INBOX_CITE.findall(text)} & set(items):'
+  - '    if _INBOX_CITE.findall(text):'
+  why: a cited inbox number counts only when it is an open owner item
+- file: fieldkit/autopilot/ownercmd.py
+  swap:
+  - '    if zero if zero is not None else _is_zero(session_id):'
+  - '    if False:'
+  why: the Zero seat is exempt
+- file: fieldkit/autopilot/ownercmd.py
+  swap:
+  - '    if any(re.search(r"(?<!\w)" + re.escape(a.lower()) + r"(?!\w)", low) for a in asks):'
+  - '    if False:'
+  why: a turn whose own user message asked for a command is exempt
+- file: fieldkit/autopilot/ownercmd.py
+  swap:
+  - '    if any(re.search(r"(?<!\w)" + re.escape(a.lower()) + r"(?!\w)", low) for a in asks):'
+  - '    if True:'
+  why: only the user's own words exempt a turn, never every turn
+- file: fieldkit/autopilot/ownercmd.py
+  swap:
+  - '    return _SYSTEM.sub("", last).strip()'
+  - '    return last.strip()'
+  why: an automated turn (system blocks only) is not the owner asking
+- file: fieldkit/autopilot/ownercmd.py
+  swap:
+  - '    if problems or step:'
+  - '    if problems:'
+  why: the Stop hook sends back an owner step left in chat
