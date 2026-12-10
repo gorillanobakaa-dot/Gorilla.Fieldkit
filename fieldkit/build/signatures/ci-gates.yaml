@@ -47,6 +47,13 @@ signatures:
   cause: A shard ran to its deadline, often a test waiting for input on the Windows runner's console (isatty is true there).
   fix: "give the gate an injectable isatty/confirm; the shard's faulthandler stack names the waiting test"
 
+- id: ci-prompt-hang
+  pattern: "a test reached a REAL terminal prompt|in getpass|in _typed_yes|msvcrt\\.getw?ch|input\\(.*Type yes"
+  gate: tests/test_stdin_no_terminal.py
+  source: "Windows shard 11 hung on input('Type yes') for hours, blamed on the runner (Zero 2026-12-10, PR 1010)"
+  cause: A test reached an owner prompt that reads the console (input, getpass or msvcrt); the Windows runner has one.
+  fix: "inject the gate's isatty=/confirm= in the test; conftest makes stdin empty and getpass/msvcrt fail the test at once"
+
 - id: ci-github-api
   pattern: "secondary rate limit|API rate limit exceeded|was submitted too quickly|HTTP 5\\d\\d: Server Error|stream error"
   whole_log: true

@@ -193,6 +193,33 @@ def _stdin_is_no_terminal(monkeypatch):
     yield
 
 
+PROMPT_REACHED = "a test reached a REAL terminal prompt"
+
+
+def _no_console_prompt(name):
+    def refuse(*a, **k):
+        pytest.fail(f"{PROMPT_REACHED} ({name}): it would wait forever on a runner with a console. Inject the gate's "
+                    "isatty=/confirm=/ask= (or monkeypatch this reader) in the test (lessons-loop, ci-prompt-hang)")
+    return refuse
+
+
+# getpass and msvcrt read the console itself (Windows: msvcrt.getwch; Linux: /dev/tty), so the empty stdin above does
+# not stop them. Any test that reaches one fails at once with its own stack, never a silent shard timeout. A test that
+# means to type sets its own reader (monkeypatch runs after this fixture).
+@pytest.fixture(autouse=True)
+def _console_readers_refuse(monkeypatch):
+    import getpass as _gp
+    monkeypatch.setattr(_gp, "getpass", _no_console_prompt("getpass.getpass"))
+    try:
+        import msvcrt as _ms
+    except ImportError:
+        _ms = None
+    for fn in ("getch", "getwch", "getche", "getwche"):
+        if _ms is not None and hasattr(_ms, fn):
+            monkeypatch.setattr(_ms, fn, _no_console_prompt("msvcrt." + fn))
+    yield
+
+
 # A test never starts the real machine governor (keeper.refusal would spawn it), the build guard's own tests included;
 # tests of the keeper are marked `real_keeper` and inject their own spawn and lease folder.
 @pytest.fixture(autouse=True)

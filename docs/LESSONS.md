@@ -46,7 +46,8 @@ PRs per class (F = Fieldkit, O = Opencode, W = Web):
 | Main red (onestart INBOX_CALLERS): every open PR turned red with it | 1 main, ~13 PRs | `ci-main-red` (new) | `main-red`: a red main stops every push except `fix/main-*`, Zero told once |
 | Up to 16 PRs BEHIND main for 50+ min; each merge made the rest BEHIND | many | none | batch by default (`ship batch run`); the board shows BEHIND |
 | GitHub rate limit hit by many `ci-wait` callers polling alone | 2 (12-09, 12-10) | `ci-github-api` | one shared CI board per computer |
-| Shard hung: `input()` waited on the Windows runner's console | many | `ci-shard-timeout` | PR 1010 test, plus this table |
+| Shard hung: `input()` waited on the Windows runner's console, blamed on "runner flakiness" for hours | many | `ci-shard-timeout`, `ci-prompt-hang` | conftest: stdin empty (PR 1010); getpass and msvcrt fail the test at once; faulthandler stack at 300 s. A CI hang with no log is a blocked-on-input suspect before it is "the runner" |
+| The fix of a red main sat inside 2 bigger PRs for 1 h+ (PR 986 red, fixed alone in PR 1013) | 1 | `ci-main-red` | ship a red-main fix alone on a `fix/main-*` branch; the main-red gate lets only that branch push |
 | A command handed to the owner untested (`models allow` with no MODEL) | 2 | none | `fieldkit cmd check` (cmdtree) on every owner command |
 | `rules.yaml` unquoted colon, lint finding | 1 | none | `rules-lint` (new) |
 | Cards without a rationale file; `fk man` re-reading tools.yaml per page | 2 (PR 985) | none | open PR 985 adds the checks; then a gate |
