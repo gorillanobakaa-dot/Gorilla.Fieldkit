@@ -45,3 +45,6 @@
 - file: fieldkit/lifecycle/modelexception.py
   swap: ["    if not _load():                                     # nothing on file", "    if False:                                     # nothing on file"]
   why: "standing() with nothing on file reads no YAML, so the degrade path in the hook stays YAML-free"
+- file: fieldkit/lifecycle/modelpolicy.py
+  swap: ["    if \"--help\" in argv or \"-h\" in argv:", "    if False:"]
+  why: "--help on any policy verb prints the usage and acts on nothing"

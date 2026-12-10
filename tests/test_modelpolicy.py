@@ -260,3 +260,15 @@ def test_a_refusal_degrades_to_the_owners_standing_choice_built_on_models_allow(
     assert mp.cheap_call(START, {})[0] == "claude-opus-5-5"
     assert mp.cheap_call("Agent", {})[0] == "claude-haiku-5-5"
     assert mp.status()["standing"]["model"] == "claude-opus-5-5"
+
+
+@pytest.mark.parametrize("verb", ["sign", "show", "revoke", "wishes", ""])
+def test_help_on_every_policy_verb_prints_usage_and_acts_on_nothing(verb, tmp_path):
+    """`fieldkit models policy sign --help` prints the usage and exits 0; it never starts the signing dialogue, never
+    revokes and writes nothing (Zero, 2026-12-10)."""
+    env = dict(os.environ, FIELDKIT_MODEL_POLICY_DIR=str(tmp_path / "p"), FIELDKIT_LIFECYCLE_DIR=str(tmp_path / "l"))
+    argv = [sys.executable, "-m", "fieldkit", "models", "policy"] + ([verb] if verb else []) + ["--help"]
+    r = subprocess.run(argv, capture_output=True, text=True, env=env, timeout=120, stdin=subprocess.DEVNULL)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "models policy sign" in r.stdout and "REFUSED" not in r.stdout + r.stderr
+    assert not (tmp_path / "p").exists() or not any((tmp_path / "p").iterdir())
