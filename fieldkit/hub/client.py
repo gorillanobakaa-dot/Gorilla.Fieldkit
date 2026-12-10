@@ -378,12 +378,11 @@ def start(cable=None, window=True, port=None, env=None):
                        "(fieldkit emerge run gorilla-portable-network-hub builds it)")
     argv = [exe, "agents"] + (["--cable", cable] if cable else []) + (["--port", str(port)] if port else []) \
         + ([] if window else ["--no-window"])
-    flags = {}
-    if sys.platform == "win32":
-        flags["creationflags"] = 0x00000008 | 0x00000200 | (0 if window else 0x08000000)   # detached, own group, no console
-    else:
-        flags["start_new_session"] = True
-    p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
+    from fieldkit import proc as fkproc
+    # Windows: its own hidden console and process group, so it outlives this command and opens no console window
+    # (the Hub's own window still shows). Elsewhere: its own session.
+    flags = {"creationflags": fkproc.BACKGROUND} if sys.platform == "win32" else {"start_new_session": True}
+    p = fkproc.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **flags)
     for _ in range(50):
         if up(env, timeout=0.2):
             return {"started": True, "pid": p.pid, "address": address(env)}
