@@ -145,6 +145,45 @@ def _words(s):
     return len(re.findall(r"[^\s]+", s))
 
 
+def readability(name, items, text="", asks=False, exempt=()):
+    """The reader rules for the items of one section, shared by every report type (fieldkit/reports):
+    sentence length, idioms, abbreviations, banned marks, italics; warnings for stray questions and unexpanded
+    capitals. `exempt` are substrings (paths, commands) removed before the checks. -> (problems, warnings)."""
+    r = rules()
+    lim = r.get("limits", {})
+    ban = r.get("banned", {})
+    problems, warnings = [], []
+    for item in items:
+        for x in exempt:
+            item = item.replace(x, " ")
+        low = item.lower()
+        for s in _sentences(item):
+            n = _words(s)
+            if n > lim.get("sentence_words", 25):
+                problems.append(f"FAIL {n}-word sentence under '{name}' (limit {lim.get('sentence_words', 25)}):"
+                                f" '{s[:60]}...'")
+        for key in [k for k in ban if k == "idioms" or k.startswith("idioms_")]:
+            for idiom in ban.get(key, []):
+                if re.search(r"(?<!\w)" + re.escape(idiom.lower()) + r"(?!\w)", low):
+                    problems.append(f"FAIL idiom under '{name}': '{idiom}'. Say the literal thing")
+        for ab in ban.get("abbreviations", []):
+            if re.search(r"(?<![A-Za-z])" + re.escape(ab.lower()) + r"(?![A-Za-z])", low):
+                problems.append(f"FAIL abbreviation under '{name}': '{ab}'. Use the full words")
+        for mk in ban.get("markup", []):
+            if mk in item:
+                problems.append(f"FAIL banned mark under '{name}': '{mk}'")
+        if re.search(r"(?<!\*)\*(?!\*)[^*\n]+\*(?!\*)|(?<!\w)_[^_\n]+_(?!\w)", item):
+            problems.append(f"FAIL italics under '{name}': use bold for the first words, or nothing")
+        if not asks and item.rstrip().endswith("?"):
+            warnings.append(f"WARN question outside the asks under '{name}': a question reads as a request")
+        caps = [w for w in re.findall(r"\b[A-Z]{4,}\b", item) if not re.search(r"\(" + w, text)
+                and not re.search(w + r"\s*\(", text)]
+        for w in sorted(set(caps)):
+            warnings.append(f"WARN '{w}' in capitals under '{name}' and not expanded anywhere; expand it "
+                            f"once or write it as a word")
+    return problems, warnings
+
+
 def check(text):
     """-> {"ok", "problems": [FAIL ...], "warnings": [WARN ...], "counts"}. Pure: the text and the rules."""
     r = rules()
@@ -188,32 +227,9 @@ def check(text):
             warnings.append(f"WARN ask {i} hands over a bare command; give the full path to the program "
                             f"(the owner's rule: it must run from any folder)")
     for name, items in sec.items():
-        for item in items:
-            low = item.lower()
-            for s in _sentences(item):
-                n = _words(s)
-                if n > lim.get("sentence_words", 25):
-                    problems.append(f"FAIL {n}-word sentence under '{name}' (limit {lim.get('sentence_words', 25)}):"
-                                    f" '{s[:60]}...'")
-            for key in [k for k in ban if k == "idioms" or k.startswith("idioms_")]:
-                for idiom in ban.get(key, []):
-                    if re.search(r"(?<!\w)" + re.escape(idiom.lower()) + r"(?!\w)", low):
-                        problems.append(f"FAIL idiom under '{name}': '{idiom}'. Say the literal thing")
-            for ab in ban.get("abbreviations", []):
-                if re.search(r"(?<![A-Za-z])" + re.escape(ab.lower()) + r"(?![A-Za-z])", low):
-                    problems.append(f"FAIL abbreviation under '{name}': '{ab}'. Use the full words")
-            for mk in ban.get("markup", []):
-                if mk in item:
-                    problems.append(f"FAIL banned mark under '{name}': '{mk}'")
-            if re.search(r"(?<!\*)\*(?!\*)[^*\n]+\*(?!\*)|(?<!\w)_[^_\n]+_(?!\w)", item):
-                problems.append(f"FAIL italics under '{name}': use bold for the first words, or nothing")
-            if name != "What I need from you" and item.rstrip().endswith("?"):
-                warnings.append(f"WARN question outside the asks under '{name}': a question reads as a request")
-            caps = [w for w in re.findall(r"\b[A-Z]{4,}\b", item) if not re.search(r"\(" + w, text)
-                    and not re.search(w + r"\s*\(", text)]
-            for w in sorted(set(caps)):
-                warnings.append(f"WARN '{w}' in capitals under '{name}' and not expanded anywhere; expand it "
-                                f"once or write it as a word")
+        p, w = readability(name, items, text, asks=(name == "What I need from you"))
+        problems += p
+        warnings += w
     ok = not problems
     return {"ok": ok, "problems": problems, "warnings": warnings,
             "counts": {k: len(v) for k, v in sec.items()}}
