@@ -9319,3 +9319,42 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_ear_keep.py"]
   e2e: {linux: e2e-peers-ear-linux, windows: e2e-peers-ear-windows}
   notes: "Owner order 2026-12-10: both laptops read their inboxes. Kept alive the way the cable listener is (link_keepalive.py): Restart=always + linger on Linux, a 5-minute user task on Windows (a running ear is left alone). Hearing is not reading: the ear never marks a note read. Rule UNREAD."
+
+# --- The experience layer and the distill sort (G11.36, owner idea 2026-12-10) ---------------------------------
+- id: fit
+  title: The experience layer - what kind of developer machine this is (Firefox source, kernel tree, local models, GitHub CI, laptop heat, Windows dev) and which cards apply; offline, patterns in YAML
+  harness: method
+  entry: [python, -m, fieldkit, fit]
+  path: ${FIELDKIT}/fieldkit/experience/cli.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "setup NAME | list (default: read this machine)"}
+    - {name: all, flag: --all, type: bool, required: false, help: "also the patterns that did not match"}
+    - {name: root, flag: --root, type: str, required: false, help: "search this folder for markers (repeatable)"}
+    - {name: agent, flag: --agent, type: str, required: false, help: "print the block for that agent's rules file"}
+    - {name: run, flag: --run, type: bool, required: false, help: "setup: run the read-only steps"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {1: "the patterns file could not be read", 2: "bad usage or no such pattern"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_experience.py"]
+  e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
+  skill: skills/fieldkit-methods/SKILL.md
+  notes: "Owner idea 2026-12-10 (G11.36): every developer who works with Firefox, the kernel, a local model or GitHub has a similar setup; Fieldkit recognizes it and applies the right cards. Patterns and their cards are data (fieldkit/experience/patterns.yaml); how each agent is told is data too (fieldkit/experience/agents.yaml). Reads files, PATH, the system, the maker (DMI or the BIOS key) and Windows registry values; nothing is written, started or sent. `setup --run` runs only steps marked read-only."
+
+- id: cards-distill
+  title: Sort your own local tools into publish (a general card, after the privacy scan finds nothing), local (personal by nature) or merge (a duplicate, a library, a dead one-shot); rules in YAML, ledger kept local
+  harness: desk
+  entry: [python, -m, fieldkit, cards, distill]
+  path: ${FIELDKIT}/fieldkit/desk/distill.py
+  inputs:
+    - {name: write, flag: --write, type: bool, required: false, help: "save the ledger to local/distill/ledger.json"}
+    - {name: json, flag: --json, type: bool, required: false, help: "machine-readable output"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_distill.py"]
+  e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
+  notes: "G11.36: the 829 local tools of the owner sorted into publish, local and merge. Public rules: fieldkit/desk/distill.yaml; the owner's own rules: local/distill.yaml, tried first and never published. A tool no rule matches stays local. A duplicate of a public card is merged whatever the rules say; a publish with any privacy finding is kept local. Nothing is moved or deleted; merges into `recycle` are listed for fieldkit size recycle."

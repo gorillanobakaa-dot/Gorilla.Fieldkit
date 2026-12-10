@@ -38,6 +38,9 @@ aliases:
   sitrep:       {run: "sitrep", does: "the status report"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
+  fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}
+  setup:        {run: "fit setup {pattern}", does: "the steps that set this machine up for one kind of work (fk fit names it)"}
+  distill:      {run: "cards distill", does: "sort your own tools: publish, keep private, or merge into an existing one"}
 
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
