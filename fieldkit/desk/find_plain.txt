@@ -593,7 +593,6 @@ command:agent-sessions read|Shows one past conversation of any AI coding program
 tool:agent-sessions|Reads the past conversations of every AI coding program.|Citește conversațiile vechi ale tuturor programelor AI de cod.
 command:win-kb|Searches Microsoft's own Windows documentation offline.|Caută offline în documentația Microsoft pentru Windows.
 command:win-kb build|Makes the downloadable pack of the Microsoft documentation index.|Face pachetul descărcabil cu indexul documentației Microsoft.
-command:win-kb fix|Applies a documented Windows fix, with preview and undo.|Aplică o reparație Windows documentată, cu previzualizare și anulare.
 command:win-kb fix apply|Applies one documented Windows fix and checks it.|Aplică o reparație Windows documentată și o verifică.
 command:win-kb fix list|Lists the documented Windows fixes.|Arată reparațiile Windows documentate.
 command:win-kb fix preview|Shows what a Windows fix would change.|Arată ce ar schimba o reparație Windows.
