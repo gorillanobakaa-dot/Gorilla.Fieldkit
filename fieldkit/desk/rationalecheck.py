@@ -52,9 +52,19 @@ HOME = re.compile(r"(%USERPROFILE%|~[/\\][A-Za-z]|[A-Za-z]:\\Users\\|/home/[a-z]
 SENT = re.compile(r"[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$")
 
 
+_CARDS = {}
+
+
 def published():
-    """The published cards only: local/tools.yaml is never named in a public file."""
-    return platformcheck.cards([HERE / "tools.yaml"])
+    """The published cards only: local/tools.yaml is never named in a public file. Read once per process while the
+    file is unchanged: `fk man` asks for every page's WHY, and 1,239 pages at 1 s of YAML each ran CI past its
+    deadline (PR 985)."""
+    f = HERE / "tools.yaml"
+    key = (str(f), f.stat().st_mtime_ns, f.stat().st_size)
+    if key not in _CARDS:
+        _CARDS.clear()
+        _CARDS[key] = platformcheck.cards([f])
+    return _CARDS[key]
 
 
 def fingerprint(card):
