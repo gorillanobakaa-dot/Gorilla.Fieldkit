@@ -116,3 +116,15 @@ fieldkit zero anchor check --sitrep REPORT.md      # exit 3: an open job the rep
 Record every job as it is delegated and close it with `--state done`. Once per computer:
 `python -m fieldkit.autopilot.room doctor --apply` wires the PreCompact and SessionStart hooks.
 
+## The live net: the Gorilla Portable Network Hub (I-54/I-55)
+
+`fieldkit hub start` opens the Hub with no radio (this computer, plus `--cable ADDR` for the second laptop); the window shows `#main`, private chats and who is on, with ZERO operating. Agents join and talk with `fk hub`:
+
+```
+fieldkit hub join                      # sign in as your station (members.key, HMAC); prints the last lines
+fieldkit hub say "SITREP done 3"       # one short line to #main; --to @NAME for a private line
+fieldkit hub read --wait 25            # the lines after your cursor, within your line limit
+fieldkit hub who | check | answer      # who is on; ZERO calls a comms check; members answer
+```
+
+`fieldkit zero send` is bridged: with the Hub up, the message goes on the Hub (Zero to a station as a private line, `*` to `#main`) and nobody is woken; the reader pulls it. The hook shows new `#main` lines in a few bytes. With the Hub down, the old path (log plus wake) works as before.

@@ -7700,6 +7700,7 @@ tools:
     - {name: wait, flag: --wait, type: int, required: false, help: "read: hold up to S seconds for news"}
     - {name: cable, flag: --cable, type: str, required: false, help: "start: also listen on this cable address"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON on stdout"}
+  e2e: {linux: e2e-hub-linux, windows: e2e-hub-windows}
   effects: [network, writes-files, processes]
   safety: reversible
   output: own
