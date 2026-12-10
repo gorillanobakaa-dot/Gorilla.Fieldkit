@@ -90,6 +90,24 @@ def elevated_wrapper(argv, outfile):
             f"-ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-Command',{_quote(inner)}); exit $p.ExitCode"]
 
 
+def execute(argv, elevated, runner=fkproc.run):
+    """-> (the script's exit code, its output). elevated: through the Windows consent prompt, waited for."""
+    if not elevated:
+        r = runner(argv, capture_output=True, text=True)
+        return r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
+    fd, out = tempfile.mkstemp(prefix="fieldkit-win11-", suffix=".txt")
+    os.close(fd)
+    try:
+        r = runner(elevated_wrapper(argv, out), capture_output=True, text=True)
+        text = Path(out).read_text(encoding="utf-8", errors="replace") if Path(out).is_file() else ""
+        return r.returncode, (text + (r.stderr or "")).strip()
+    finally:
+        try:
+            os.unlink(out)
+        except OSError:
+            pass
+
+
 def run(module_id, action, values=None, repo=None, runner=fkproc.run, admin=None):
     """-> (exit code for Fieldkit, text). runner and admin are for tests."""
     mods = modules()
@@ -99,22 +117,7 @@ def run(module_id, action, values=None, repo=None, runner=fkproc.run, admin=None
     argv, elevate = command(m, action, values or {}, repo)
     if not Path(argv[5]).is_file():
         raise FileNotFoundError(f"{argv[5]} is not here: fieldkit gather --only windows-11-tweaks, or --repo PATH")
-    if elevate and not (is_admin() if admin is None else admin):
-        fd, out = tempfile.mkstemp(prefix="fieldkit-win11-", suffix=".txt")
-        os.close(fd)
-        try:
-            r = runner(elevated_wrapper(argv, out), capture_output=True, text=True)
-            text = Path(out).read_text(encoding="utf-8", errors="replace") if Path(out).is_file() else ""
-            text = (text + (r.stderr or "")).strip()
-        finally:
-            try:
-                os.unlink(out)
-            except OSError:
-                pass
-        code = r.returncode
-    else:
-        r = runner(argv, capture_output=True, text=True)
-        code, text = r.returncode, ((r.stdout or "") + (r.stderr or "")).strip()
+    code, text = execute(argv, elevate and not (is_admin() if admin is None else admin), runner)
     if action == "check":
         return (0 if code == 0 else 1), text
     if code == 0:

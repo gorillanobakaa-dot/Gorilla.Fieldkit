@@ -26,4 +26,18 @@ hits = json.loads(fk("find", "open", "a", "file", "--json").stdout)["results"]
 assert hits and hits[0]["url"] == "https://learn.microsoft.com/windows/win32/fs/createfile", hits
 fk("sources")
 fk("status")
+
+# fix recipes (G9.17)
+assert "win-kb fix preview crash-dumps" in fk("find", "crash", "dump", expect=3).stdout
+fk("fix", "list")
+fk("fix", "preview", "crash-dumps")
+if sys.platform != "win32":
+    assert "not-this-platform" in fk("fix", "apply", "crash-dumps", expect=3).stdout
+elif os.environ.get("GITHUB_ACTIONS"):                  # a throwaway runner (administrator): the real change and back
+    for fix in ("crash-dumps", "print-spooler-off"):    # registry values, then a service through sc.exe
+        before = fk("fix", "preview", fix).stdout
+        fk("fix", "apply", fix)
+        fk("fix", "verify", fix)
+        fk("fix", "undo", fix)
+        assert fk("fix", "preview", fix).stdout == before, f"{fix}: not as before after undo"
 print("PASS: win-kb e2e")

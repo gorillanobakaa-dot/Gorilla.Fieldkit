@@ -276,6 +276,10 @@ groups:
     title: "The Windows 11 tweaks framework, driven safely: modules, fit to this PC, the maker's buttons, elevated runs"
     sources: ["win11/*.py"]
 
+  - name: wintweak
+    title: "Every Windows tweak as one tool: preview, apply, undo, verify from data; the old card ids as aliases"
+    sources: ["wintweak/*.py"]
+
   - name: agentsessions
     title: "One reader for the sessions of every coding agent: an adapter per agent, read-only copies of their stores, list, find, read, export"
     sources: ["agentsessions/*.py"]
