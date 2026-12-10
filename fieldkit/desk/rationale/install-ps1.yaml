@@ -1,0 +1,8 @@
+problem: Many people on Windows do not have git or know how to install a developer tool.
+without_it: The newcomer gives up before ever running anything.
+analogy: A kit delivered in one box that assembles itself in its own corner.
+it_term: no-git Windows installer with private environment
+protects_against: The risk of failed installation for non-developers.
+how_it_works: It downloads the code as a zip, builds a private Python environment and installs the small set. A health
+  check follows.
+limits: It still needs internet access and downloads from GitHub.

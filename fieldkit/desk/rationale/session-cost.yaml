@@ -1,0 +1,8 @@
+problem: Nobody can see what an AI coding session is costing while it runs.
+without_it: A long conversation keeps re-reading its own history and the price per step quietly multiplies.
+analogy: A taxi meter visible to the passenger, with a warning before the fare gets large.
+it_term: live per-call token cost accounting
+protects_against: Surprise bills and overlong sessions.
+how_it_works: It reads each agent's usage records and works out the price of every call. It shows how much went on re-reading
+  old context and warns past a set amount.
+limits: It depends on what each agent records, and prices are estimates.

@@ -1,0 +1,8 @@
+problem: On Windows, a script can crash simply because a file contains an accented letter or symbol.
+without_it: A job that worked for weeks dies on one unusual character and loses its progress.
+analogy: Agreeing on which alphabet both people use before they start writing to each other.
+it_term: explicit text encoding (UTF-8 versus Windows code page)
+protects_against: Character encoding crashes in Python scripts.
+how_it_works: It finds places that read or write text without saying which encoding to use. When asked, it adds exactly
+  those missing words.
+limits: It handles Python files only and does not repair text that was already garbled.

@@ -1,0 +1,8 @@
+problem: A new computer lacks things Fieldkit needs, and the errors do not say which.
+without_it: A first install fails in confusing ways and the newcomer gives up.
+analogy: A packing list checked at the door, with where to get each missing item.
+it_term: prerequisite and environment probe
+protects_against: Failed installs from missing software.
+how_it_works: It checks what the computer still needs and shows the line that installs it. A deeper probe describes the
+  system and the best way to install.
+limits: It reports and suggests; some installs still need your permission.

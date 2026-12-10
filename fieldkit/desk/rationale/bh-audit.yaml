@@ -1,0 +1,8 @@
+problem: The system that supervises the work could itself have been bypassed or tampered with.
+without_it: Results are trusted although the protected originals or the records were altered.
+analogy: 'Auditing the auditor: checking the seals, the logbook pages and the safe.'
+it_term: supervisor integrity audit with hash-chained journal
+protects_against: Tampering, cheating and silent rule violations.
+how_it_works: It checks the stored originals, the owner's settings and that the record chain is unbroken. It also checks
+  no answer files leaked to the worker.
+limits: It detects tampering after the fact rather than preventing it.

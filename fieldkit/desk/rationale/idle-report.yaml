@@ -1,0 +1,8 @@
+problem: It is hard to see how much time work sat open while nothing was happening.
+without_it: A project looks busy but spent most of the night waiting on a finished check nobody noticed.
+analogy: A timesheet that marks the hours a machine stood switched on but unused.
+it_term: idle gap analysis over activity timestamps
+protects_against: Invisible dead time in unattended runs.
+how_it_works: It reads the times from the shared journal, jobs and pull requests. It lists the gaps where something was
+  open and nothing acted.
+limits: It shows when nothing happened, not always why.

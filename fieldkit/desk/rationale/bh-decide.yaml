@@ -1,0 +1,7 @@
+problem: A decision relayed by a model could be misquoted or invented.
+without_it: An agent claims the owner agreed to something the owner never saw.
+analogy: The commander signs the order in their own handwriting.
+it_term: authenticated decision recording at a terminal
+protects_against: Forged or paraphrased owner decisions.
+how_it_works: The owner types the answer to a brief in their own words. It works only at a real terminal.
+limits: It cannot judge whether the decision is wise.

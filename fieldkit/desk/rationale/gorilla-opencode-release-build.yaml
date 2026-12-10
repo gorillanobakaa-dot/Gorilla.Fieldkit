@@ -1,0 +1,7 @@
+problem: Making release files by hand for several systems is slow and easy to get wrong.
+without_it: One platform's package is forgotten or built from different code.
+analogy: A single press run that prints every edition from the same plates.
+it_term: multi-platform release packaging
+protects_against: Missing, inconsistent or damaged release files.
+how_it_works: It builds every release file in one run on Linux or Windows. Packages are checked for known packaging faults.
+limits: It builds one product only, and building does not prove each file works on every system.

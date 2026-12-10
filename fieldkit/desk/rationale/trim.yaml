@@ -1,0 +1,9 @@
+problem: A single command can print thousands of lines that the AI model must then pay to read.
+without_it: A build log floods the conversation, pushing out the instructions the agent needed.
+analogy: A secretary who hands the boss one page of highlights and files the full report in the cabinet.
+it_term: command output compaction with full log retention
+protects_against: Wasted context, higher cost and lost instructions.
+how_it_works: It runs the command and removes colors, progress bars and repeats, keeping the start, end and error lines.
+  The full output is saved to a local file and the original result code is kept.
+limits: Something important may sit in the cut part, so check the saved file when in doubt; the command it runs can still
+  change things.

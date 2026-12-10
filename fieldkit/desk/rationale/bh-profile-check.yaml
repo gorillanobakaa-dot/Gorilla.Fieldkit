@@ -1,0 +1,8 @@
+problem: A browser keeps several user profiles, and the wrong one may be opened after an update.
+without_it: Bookmarks appear to be gone because a shortcut points at an empty profile.
+analogy: Checking which key opens which locker and who last used it.
+it_term: profile and launcher mapping audit
+protects_against: Confusion that looks like lost data.
+how_it_works: It lists each profile and the version that last used it, and each shortcut with its profile. It also checks
+  the menu cache.
+limits: It reports the situation and changes nothing.

@@ -1,0 +1,7 @@
+problem: Some porting steps cannot be done because the original code they changed no longer exists.
+without_it: These leftovers are silently forgotten and a protection quietly disappears.
+analogy: A tray of parked cases, each with a note, awaiting a ruling.
+it_term: deferred patch step tracking
+protects_against: Silently lost features during upgrades.
+how_it_works: It lists parked steps and explains each. Only the owner may drop one.
+limits: It does not find a new way to apply a parked change.

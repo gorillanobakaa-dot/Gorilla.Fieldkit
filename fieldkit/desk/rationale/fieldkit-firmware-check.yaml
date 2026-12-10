@@ -1,0 +1,7 @@
+problem: A device is plugged in and does nothing because Linux lacks its firmware file.
+without_it: A new adapter is returned as faulty although one small file was missing.
+analogy: A toy that needs batteries which were not in the box.
+it_term: missing device firmware detection
+protects_against: Misdiagnosing working hardware as broken.
+how_it_works: It looks for devices that asked for firmware and did not get it. It names what is missing.
+limits: It applies to Linux and cannot supply firmware that does not exist.

@@ -1,0 +1,8 @@
+problem: A long job can freeze or lose its parent while still looking like it is running.
+without_it: A stuck step holds everything for a night and nobody notices it stopped doing anything.
+analogy: A sentry checking that each sleeping bag still contains a breathing person.
+it_term: stall and orphan detection for long-running processes
+protects_against: Frozen and abandoned background work.
+how_it_works: It labels each harness job as fine, stalled or orphaned. When told to act, it stops only its own, identified
+  by number and start time.
+limits: It covers jobs the harness started, not other programs.

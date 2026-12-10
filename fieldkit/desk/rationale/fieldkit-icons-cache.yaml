@@ -1,0 +1,7 @@
+problem: It is not obvious why an updated icon still looks old or soft.
+without_it: The icon is redrawn repeatedly while a stale cache is shown.
+analogy: Checking the date on the photocopy being displayed.
+it_term: icon cache inspection
+protects_against: Chasing a drawing problem that is really caching.
+how_it_works: It shows the icon caches with their age and size. It only reads.
+limits: Clearing the cache is a separate action.

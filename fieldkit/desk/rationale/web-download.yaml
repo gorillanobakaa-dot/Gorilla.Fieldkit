@@ -1,0 +1,7 @@
+problem: A download can overwrite a file or arrive damaged without anyone noticing.
+without_it: A fake or partial file replaces a good one.
+analogy: Receiving a parcel into an empty shelf and noting its weight and seal.
+it_term: non-destructive download with checksum
+protects_against: Overwritten files and unverified downloads.
+how_it_works: It saves the address to a new file without unpacking it. It prints the size and fingerprint and never overwrites.
+limits: The fingerprint proves nothing about safety unless compared with a trusted one.

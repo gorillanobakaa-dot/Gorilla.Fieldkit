@@ -1,0 +1,7 @@
+problem: After an update or restart it is unclear whether the loudness fix is still working.
+without_it: The volume drops again and the cause is guessed at.
+analogy: A glance at the indicator light on an amplifier.
+it_term: audio filter status check
+protects_against: Assuming a sound fix is active when it is not.
+how_it_works: It reports whether the compressor is installed and in use. It only reads.
+limits: It does not measure how loud the sound actually is.

@@ -1,0 +1,7 @@
+problem: When rules or the allowed list change, repeating a long capture is wasteful.
+without_it: A full test is run again just to apply one new ruling.
+analogy: Re-grading the same exam papers with the corrected answer key.
+it_term: re-evaluation of stored gate evidence
+protects_against: Wasted reruns and outdated verdicts.
+how_it_works: It judges the saved evidence again with the current rules. The verdict is updated.
+limits: It cannot find traffic that was not captured the first time.

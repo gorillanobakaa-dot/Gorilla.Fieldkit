@@ -1,0 +1,7 @@
+problem: A computer with several connections may send traffic over a different one than you think.
+without_it: A speed test measures the cable link while you believed you were testing mobile data.
+analogy: Checking which road the truck actually left by before timing the journey.
+it_term: default route identification
+protects_against: Measuring or blaming the wrong connection.
+how_it_works: It asks the system which interface internet traffic currently uses. It prints that before any measurement.
+limits: It shows the main route only and measures no speed itself.

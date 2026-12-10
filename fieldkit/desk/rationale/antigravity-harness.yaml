@@ -1,0 +1,8 @@
+problem: One coding agent's saved sessions and add-on skills pile up and slow every new conversation down.
+without_it: Old sessions and unused skills are loaded again and again, and the user pays for it each time.
+analogy: A filing clerk who archives finished folders and clears the desk.
+it_term: agent session and skill lifecycle management
+protects_against: Context bloat, forgotten stuck sessions and lost conversation history.
+how_it_works: It lists, archives, exports and removes saved sessions, with a backup required before deleting. It can set
+  aside unused skills and flag sessions that went silent.
+limits: It covers only the Antigravity editor and its command-line agent.

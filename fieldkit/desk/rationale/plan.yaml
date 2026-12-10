@@ -1,0 +1,8 @@
+problem: A long project plan is hard to read and its real position is unclear.
+without_it: Someone works on a later item while an earlier phase is still open.
+analogy: A you are here marker on the campaign map.
+it_term: plan progress resolution
+protects_against: Working on the wrong item.
+how_it_works: It reads the plan document and shows the current phase and open items. It also considers what was already
+  merged.
+limits: It is only as accurate as the plan document is kept.

@@ -1,0 +1,8 @@
+problem: Two people adding lines to the same log create a conflict, although both lines should stay.
+without_it: Someone resolves it by hand and accidentally drops the other person's entry.
+analogy: Merging two guest book pages by writing one list after the other.
+it_term: append-only merge conflict resolution
+protects_against: Lost log entries and leftover conflict markers.
+how_it_works: It keeps our lines and then their lines inside each conflict block and removes the markers. It refuses damaged
+  files and generated lists.
+limits: It is right only for add-only files; real code conflicts need a person or a model to decide.

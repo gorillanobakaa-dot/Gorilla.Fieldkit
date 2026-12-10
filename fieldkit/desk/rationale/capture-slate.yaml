@@ -1,0 +1,8 @@
+problem: Agents leave scripts scattered in many folders that nobody knows about.
+without_it: An old throwaway script is run again by mistake.
+analogy: Wiping every whiteboard in the building after showing what was written.
+it_term: agent scratch folder inventory and recycling
+protects_against: Forgotten scripts lying around the computer.
+how_it_works: It shows each folder where agents leave scripts, with counts and full paths. It can move them to the Recycle
+  Bin.
+limits: Save anything useful first, since emptying the bin is permanent.

@@ -1,0 +1,8 @@
+problem: Text inside pictures cannot be searched or copied.
+without_it: An important error message in a screenshot is retyped by hand with mistakes.
+analogy: A typist who transcribes signs seen in photographs.
+it_term: optical character recognition (OCR)
+protects_against: Retyping errors and unsearchable pictures.
+how_it_works: It reads the text in each picture with a standard recognition program. It can also report where each word
+  sits.
+limits: Blurry, tilted or handwritten text is often read wrongly.

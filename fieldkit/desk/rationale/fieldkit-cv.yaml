@@ -1,0 +1,8 @@
+problem: A job application can be rejected for avoidable mistakes in the document.
+without_it: A CV with a photo or missing dates is set aside unread.
+analogy: A careers adviser running through the same checklist for every applicant.
+it_term: rule-based CV linting and generation
+protects_against: Common mistakes that sink applications.
+how_it_works: It checks a CV against fixed rules and lists the questions to ask. It can write UK style CVs in English
+  and Romanian.
+limits: It cannot judge your experience or guarantee an interview.

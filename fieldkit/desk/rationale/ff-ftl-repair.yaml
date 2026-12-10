@@ -1,0 +1,8 @@
+problem: Renaming a product can damage translation files in small, hard to see ways.
+without_it: Menus show the brand word twice or break entirely.
+analogy: A proofreader fixing the stutter left by a careless find and replace.
+it_term: localization file repair after rebranding
+protects_against: Doubled or broken interface text.
+how_it_works: It finds the damage caused by the brand rename in the text files. It collapses doubled words and repairs
+  them.
+limits: It repairs known damage patterns only.
