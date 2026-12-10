@@ -1,7 +1,7 @@
 # Tool cards still waiting for their plain-language rationale (fieldkit/desk/rationalecheck.py).
 # This list only shrinks: write fieldkit/desk/rationale/<id>.yaml, then delete the line (--prune does it).
 # Each line pins the card's function (entry and inputs); a card whose function changes must be explained first.
-# cap: 498
+# cap: 483
 academic-accessed 3b008e5d1c0f
 academic-brief 83201d526e5f
 academic-build 0b01a67519b8
@@ -266,7 +266,6 @@ leakgate-runs 14240b040ea1
 lex-find 8f3a937c6ea5
 lex-get 7ea2a617d2c6
 lex-silence 1f881b82c31a
-lifecycle 27b9a88cd877
 linkcheck 830bebfa2c48
 liveness 0f2ba1860201
 lmstudio-log 62f2ab828671
@@ -287,12 +286,6 @@ metrics 696f55f8ca84
 missing-import-fix a7041907ae2e
 model-eval b1bd258e3b2a
 model-eval-grade 590d706737c7
-models-bench eea18286c39f
-models-gguf 3e1507566977
-models-menu e86f2fe5f162
-models-preset 582e517c59b6
-models-remember e98516480103
-models-tune 778bf540710d
 mutate 49ca77b0bbce
 net-antenna 2112dba1d4ed
 net-route 98308f02b81d
@@ -305,7 +298,6 @@ office-deliver 62eb125f241d
 office-read 695884269222
 office-scrub a9bf7d55fadd
 once 271a07c2f910
-onestart 1d6b680ba63a
 orchestrate 9a309f2ee7b7
 orchestrate-job 6ba855f3d52e
 orchestrate-load 8b62ac6533bb
@@ -339,7 +331,6 @@ peers-link-watchdog 1aee95529a89
 peers-list cf19c54e92af
 peers-send 0a696e16183f
 peers-wait 19848d5a4b70
-permanence-check e50ef8a7f3d9
 pfind a4973ed6bca1
 photokit 70dde617667c
 pid-guarded-stop 0375e6e57212
@@ -348,7 +339,6 @@ pipeline 973ecf35f020
 pipeline-plan f29855e700ec
 plan ec99a0fd174a
 plan-row-insert 37ad13d0d7c2
-pool-plan 527ab6118d36
 power-audit 78ff5ae438e9
 power-drift 21808f49fe92
 power-incidents 029903ef467e
@@ -380,7 +370,6 @@ release-table ab4e27522f79
 release-verify 88a1588df305
 repro-compare 45f695ef392f
 review ab6f43367272
-route 7a9b759cb2d1
 rules 07f2b56f920c
 rules-song 6c19367c6068
 scratch 64d49b2c0587
@@ -394,9 +383,6 @@ searchfox-svg-keeplist eeb50ef42bab
 searchfox-symbol e5e7c1467d49
 sensors-gorilla a3a60d67cbc1
 session-cost 76c7399b3f9c
-session-review 2dcdfef07271
-sessions 73c01e06233f
-sessions-hidden 343d81c6e26c
 sessions-tag 80e47bc412ab
 ship-batch-build 9873a4b81781
 ship-batch-collect 4572a44c5aa0
@@ -422,7 +408,6 @@ stranger a98fd6ca92de
 survey 5adbebbd627d
 take-drive-ownership 9703a59c40a2
 take-ownership bc1c0b89fd8c
-task 118175ccc545
 teach b7c77bf251f2
 telemetry 20029a0ab6a9
 terminal 04458f3949c2
