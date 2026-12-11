@@ -268,7 +268,9 @@ def load(strict=False):
                 continue
             raw.append(t)
     from ..wintweak.data import overlay             # G9.3: the old Windows tweak cards start fieldkit wintweak
-    tools = settings.expand(overlay(raw), strict=strict)
+    from ..firefox.oneshot import overlay as ff_overlay   # G9.3: the old one-shot Firefox patches start the tool
+    from ..kerneltweak.cli import overlay as k_overlay    # G9.3: the old kernel value scripts start kerneltweak
+    tools = settings.expand(k_overlay(ff_overlay(overlay(raw))), strict=strict)
     ids = [t["id"] for t in tools]
     dup = {i for i in ids if ids.count(i) > 1}
     if dup:

@@ -282,6 +282,10 @@ groups:
     title: "Every Windows tweak as one tool: preview, apply, undo, verify from data; the old card ids as aliases"
     sources: ["wintweak/*.py"]
 
+  - name: kerneltweak
+    title: "The kernel scripts that set values as one tool: the .config change-set and the patched files, preview, apply, undo, verify; the old card ids as aliases"
+    sources: ["kerneltweak/*.py"]
+
   - name: agentsessions
     title: "One reader for the sessions of every coding agent: an adapter per agent, read-only copies of their stores, list, find, read, export"
     sources: ["agentsessions/*.py"]
