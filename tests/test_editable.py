@@ -161,10 +161,13 @@ def test_antigravity_is_found_on_path_or_where_it_installs_itself(tmp_path):
 
 
 def test_both_installers_use_that_one_door_for_fieldkit_itself():
-    for name in ("install.sh", "install.ps1"):
-        text = (editable.ROOT / name).read_text(encoding="utf-8")
-        assert "-m fieldkit.core.editable" in text, name
-        assert "--no-deps -e" not in text, name
+    ps1 = (editable.ROOT / "install.ps1").read_text(encoding="utf-8")
+    sh = (editable.ROOT / "install.sh").read_text(encoding="utf-8")
+    assert "[switch]$Wheel" in ps1 and "$flags += '--wheel'" in ps1
+    assert "--wheel) WHEEL=1" in sh and 'FLAG="--wheel"' in sh
+    for text in (ps1, sh):
+        assert "-m fieldkit.core.editable" in text
+        assert "--no-deps -e" not in text
 
 
 def test_an_update_never_turns_a_wheel_back_into_editable(tmp_path, monkeypatch):
@@ -191,14 +194,6 @@ def test_repair_keeps_a_wheel_a_wheel(tmp_path, monkeypatch):
     monkeypatch.setattr(editable, "wheel", lambda main, run=None: called.append(main) or 0)
     assert editable.repair({"install": "CMD", "mode": "wheel"}, main=tmp_path, run=_ran(0)) == 0
     assert called == [tmp_path]
-
-
-def test_both_installers_offer_the_wheel():
-    root = editable.ROOT
-    ps1 = (root / "install.ps1").read_text(encoding="utf-8")
-    sh = (root / "install.sh").read_text(encoding="utf-8")
-    assert "[switch]$Wheel" in ps1 and "-m fieldkit doctor --wheel" in ps1 and "agy" in ps1
-    assert "--wheel) WHEEL=1" in sh and "-m fieldkit doctor --wheel" in sh and "agy" in sh
 
 
 def test_doctor_starts_one_fresh_python_for_both_checks(tmp_path, monkeypatch):
