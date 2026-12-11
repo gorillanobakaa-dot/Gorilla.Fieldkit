@@ -6,8 +6,7 @@ global rules file (Gorilla OpenCode) reads `rules/CORE.md` first.
 Why Fieldkit exists and for whom: `PHILOSOPHY.md` (read once per session). Where the harness is going: `docs/VISION.md`; the work that gets it there, item by item: `docs/HARNESS-PLAN.md`.
 Where a plan, idea, hand-over or brief is kept, and where a new one goes: `docs/WHERE-THINGS-LIVE.md`.
 
-Prefer Fieldkit commands to one-off scripts. The model chooses the action; Fieldkit runs it deterministically and
-reports the result. Find one: `fk what WORDS`, `fk man NAME`.
+Prefer Fieldkit commands to one-off scripts: the model chooses, Fieldkit runs it deterministically. Find one: `fk what WORDS`, `fk man NAME`.
 
 ## Commands
 
