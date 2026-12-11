@@ -7,11 +7,10 @@ it_term: configuration as code with drift detection (repository rulesets), least
   auto-merge instead of a self-built merge queue
 protects_against: Settings drift, merges that serialize, merges before CI ends, moved or deleted tags, and a program
   quietly removing a protection.
-how_it_works: fieldkit/desk/github-settings.yaml says what every repository should look like. `fk gh-doctor` reads each
-  repository and compares. What only adds protection (or switches on auto-merge) is applied under your signed mandate,
+how_it_works: '`fk gh-doctor` compares each repository with fieldkit/desk/github-settings.yaml, after `fk push` and once
+  a day, in the background. What only adds protection (or switches on auto-merge) is applied under your signed mandate,
   saved first so it can be undone. What would remove a protection is never applied; it becomes one item in your inbox
-  with the exact command. It runs after `fk push` and once a day, in the background. `fk gh-numbers` shows whether
-  changes now merge faster.
+  with the exact command, and `fk gh-numbers` shows whether changes now merge faster.'
 limits: A run with no GitHub login (an unattended autopilot job, a fresh install without gh) checks nothing and says so.
   The daily run needs the keeper timer, which rests when nothing is open. Private repositories on GitHub's free plan
   may refuse rulesets; that is reported, not fixed.
