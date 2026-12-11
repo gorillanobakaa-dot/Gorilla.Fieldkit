@@ -13,7 +13,7 @@ One tweak, one command (the values are data, `fieldkit wintweak list` and `show`
 
 Always in this order. Every step is one command; every answer ends with NEXT:.
 
-1. `fieldkit win11 modules` - the ten modules, each with its check, its change (with a preview) and its undo.
+1. `fieldkit win11 modules` - the modules, each with its check, its change (with a preview) and its undo.
 2. `fieldkit win11 oem` - who made the PC. On a Lenovo, the hardware buttons (mic mute, airplane mode,
    brightness) need Lenovo's services: no profile disables them, and nothing here will.
    Another maker: no verified list - read every "OEM" entry of a services profile before applying it.
@@ -26,6 +26,9 @@ Always in this order. Every step is one command; every answer ends with NEXT:.
 6. Exit 3 = the framework changed nothing (refused without a backup, nothing to do, or a safety stop): read why.
 7. Undo: `fieldkit win11 run MODULE undo` - back to the state before the last apply.
    app-debloat cannot always put an app back: it is marked irreversible.
+
+Explorer: `fieldkit win11 run explorer-separate check|apply|undo` keeps the desktop up when a folder window crashes
+(ships with Fieldkit, no gather needed). `fk explorer-dump` saves the proof of the next Explorer crash locally.
 
 The framework is never edited from here; the ThinkPad it was measured on keeps its profiles.
 

@@ -13,7 +13,8 @@ pages:
       - gorilla-opencode
       - release
       - --show
-      out: 'step = the one step of a project''s procedure (its cookbook) to do now (full command: fieldkit cookbook next gorilla-opencode release)'
+      out: 'step = the one step of a project''s procedure (its cookbook) to do now (full command: fieldkit cookbook
+        next gorilla-opencode release)'
     errors:
     - when: 'REFUSED: no cookbook for ID'
       next: fk step-done
@@ -26,7 +27,8 @@ pages:
       - gorilla-opencode
       - release
       - --show
-      out: 'step-done = run that step''s check; a pass moves to the next step, a fail stops (full command: fieldkit cookbook done gorilla-opencode release)'
+      out: 'step-done = run that step''s check; a pass moves to the next step, a fail stops (full command: fieldkit
+        cookbook done gorilla-opencode release)'
     errors:
     - when: the check FAILED, there is no next step
       next: fk step
@@ -48,7 +50,8 @@ pages:
     - args:
       - hub-read
       - --show
-      out: 'hub-read = new #main lines after your cursor, waiting up to 25 s (full command: fieldkit hub read --wait 25)'
+      out: 'hub-read = new #main lines after your cursor, waiting up to 25 s (full command: fieldkit hub read --wait
+        25)'
     errors:
     - when: the agents net is not reachable
       next: fk hub start
@@ -165,25 +168,17 @@ pages:
     see:
     - fk dispatch
   next:
-    folder: any folder; it reads the plan of the clone you are in, else Fieldkit's own
     examples:
-    - args: [next, --show]
-      out: 'next = what this session does next: its held PR, Zero''s order, the oldest free plan row (full command: fieldkit
-        next-order)'
-    errors:
-    - when: 'no session: pass --session ID'
-      next: fieldkit next-order --session ID (Claude Code sets CLAUDE_CODE_SESSION_ID)
-    - when: 'brake: N orders in the last hour'
-      next: nothing; the session may stop, a fresh one takes the next row
-    - when: 'row:ID is held by SESSION'
-      next: fieldkit next-order leases; the holder gives it back with fieldkit next-order release row:ID --why WHY
-    see:
-    - fk dispatch
-    - fieldkit next-order leases
+    - args:
+      - next
+      - --show
+      out: 'next = the one next thing to do (full command: fieldkit next)'
   fit:
     folder: any folder; it reads this computer and writes nothing
     examples:
-    - args: [fit, --show]
+    - args:
+      - fit
+      - --show
       out: 'fit = what kind of developer machine this is, and which tools apply to it (full command: fieldkit fit)'
     errors:
     - when: This machine looks like none of the setups Fieldkit knows yet
@@ -194,18 +189,23 @@ pages:
   setup:
     folder: any folder
     examples:
-    - args: [setup, windows-dev, --show]
+    - args:
+      - setup
+      - windows-dev
+      - --show
       out: 'setup = the steps that set this machine up for one kind of work (fk fit names it) (full command: fieldkit
         fit setup windows-dev)'
     errors:
-    - when: "fit setup: no pattern named"
+    - when: 'fit setup: no pattern named'
       next: fieldkit fit list
     see:
     - fieldkit fit
   distill:
     folder: the Fieldkit checkout whose local/tools.yaml holds your tools
     examples:
-    - args: [distill, --show]
+    - args:
+      - distill
+      - --show
       out: 'distill = sort your own tools: publish, keep private, or merge into an existing one (full command: fieldkit
         cards distill)'
     errors:
@@ -289,8 +289,8 @@ pages:
     - args:
       - sessions
       - --show
-      out: 'sessions = your open AI sessions as one table: id, last active, agent, title; sessions another started sit
-        under it (full command: fieldkit agent-sessions table)'
+      out: 'sessions = your open AI sessions as one table: id, last active, agent, title; sessions another started
+        sit under it (full command: fieldkit agent-sessions table)'
     errors:
     - when: No open session found
       next: fk sessions --all
@@ -298,13 +298,14 @@ pages:
     - fk id
     - fk sessions-read
   id:
-    folder: any folder; inside a session it reads that agent's own variable, elsewhere the newest session of this folder
+    folder: any folder; inside a session it reads that agent's own variable, elsewhere the newest session of this
+      folder
     examples:
     - args:
       - id
       - --show
-      out: 'id = the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...) (full command:
-        fieldkit agent-sessions current)'
+      out: 'id = the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...) (full
+        command: fieldkit agent-sessions current)'
     errors:
     - when: No session found
       next: fk sessions-list
@@ -455,7 +456,8 @@ pages:
       - stop-job
       - T-1
       - --show
-      out: 'stop-job = stop one job by its id (add --on PEER for the other computer) (full command: fieldkit task stop T-1)'
+      out: 'stop-job = stop one job by its id (add --on PEER for the other computer) (full command: fieldkit task
+        stop T-1)'
     errors:
     - when: it says no task with that id
       next: fk peer-jobs DEVICE
@@ -501,7 +503,8 @@ pages:
     - args:
       - sitrep-of
       - --show
-      out: 'sitrep-of = what a session is doing, read from disk, nobody woken (SESSION or all) (full command: fieldkit brevity sitrep)'
+      out: 'sitrep-of = what a session is doing, read from disk, nobody woken (SESSION or all) (full command: fieldkit
+        brevity sitrep)'
     errors:
     - when: the name matches no single session
       next: fk sitrep-of all, then use the id
@@ -512,7 +515,8 @@ pages:
     - args:
       - endex
       - --show
-      out: 'endex = end a session safely: archive, wait or one wake line (SESSION or all) (full command: fieldkit brevity endex)'
+      out: 'endex = end a session safely: archive, wait or one wake line (SESSION or all) (full command: fieldkit
+        brevity endex)'
     errors:
     - when: it says WAKE
       next: send the one line it prints, then fk endex SESSION again
@@ -552,12 +556,23 @@ pages:
       next: 'nothing to end: reports were never opened'
     see:
     - fk reports-on
+  explorer-dump:
+    examples:
+    - args:
+      - explorer-dump
+      - --show
+      out: 'explorer-dump = save the proof when Windows Explorer next crashes (full command: fieldkit win11 explorer-dump)'
+    errors:
+    - when: the Sysinternals license is not accepted yet
+      next: the owner runs the one line the refusal shows
+    see:
+    - fk rm
   rm:
     examples:
     - args:
       - rm
       - --show
-      out: 'rm = move files to the trash, not delete (full command: fieldkit size recycle)'
+      out: 'rm = trash files; delete a worktree that is on GitHub (full command: fieldkit size recycle)'
     errors:
     - when: a folder that holds files is refused
       next: fk rm --whole-folder FOLDER
@@ -632,8 +647,8 @@ pages:
     - args:
       - gh-doctor
       - --show
-      out: 'gh-doctor = are the GitHub settings as written down? fixes what only adds safety (full command: fieldkit ship
-        doctor)'
+      out: 'gh-doctor = are the GitHub settings as written down? fixes what only adds safety (full command: fieldkit
+        ship doctor)'
     errors:
     - when: it says not checked
       next: fieldkit github doctor
@@ -645,8 +660,8 @@ pages:
     - args:
       - gh-numbers
       - --show
-      out: 'gh-numbers = how fast changes merge: per day, wait after green, CI minutes, conflicts (full command: fieldkit
-        ship numbers)'
+      out: 'gh-numbers = how fast changes merge: per day, wait after green, CI minutes, conflicts (full command:
+        fieldkit ship numbers)'
     errors:
     - when: GitHub refuses with a rate limit
       next: wait an hour, then fk gh-numbers again
@@ -769,12 +784,6 @@ pages:
       - needs
       - --show
       out: 'needs = what every tool still needs here (full command: fieldkit doctor)'
-  next:
-    examples:
-    - args:
-      - next
-      - --show
-      out: 'next = the one next thing to do (full command: fieldkit next)'
   tools:
     examples:
     - args:
@@ -1689,7 +1698,8 @@ pages:
     - args:
       - fix-citations
       - --show
-      out: 'fix-citations = turn local Microsoft Learn paths into real web addresses (full command: fieldkit kit citation-fixer)'
+      out: 'fix-citations = turn local Microsoft Learn paths into real web addresses (full command: fieldkit kit
+        citation-fixer)'
     errors:
     - when: No module named
       next: fk installed sync

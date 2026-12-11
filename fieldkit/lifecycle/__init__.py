@@ -266,8 +266,8 @@ def cmd_task(argv):
             print(f"{len(new)} report(s) came over the cable")
         if done:
             print(f"{len(done)} run job result(s) checked")
-        for w in gone["removed"]:
-            print(f"worktree removed (its work is on origin): {w}")
+        for line in gone.get("told", []):
+            print(line)
         for w, why in gone["kept"]:
             print(f"worktree kept: {w} ({why})")
     return 0

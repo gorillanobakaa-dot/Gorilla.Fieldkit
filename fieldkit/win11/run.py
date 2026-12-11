@@ -37,6 +37,11 @@ def repo_dir(repo=None):
     return Path(repo or os.environ.get("FIELDKIT_WIN11") or settings.ROOT / "toolbox" / "windows-11-tweaks")
 
 
+def module_dir(module, mdir):
+    """A module's scripts: in the framework, or inside Fieldkit itself (`here`)."""
+    return HERE / module["folder"] if module.get("here") else mdir / module["folder"]
+
+
 def ps_args(module, values):
     """The change script's PowerShell arguments from Fieldkit's --param values."""
     out = []
@@ -57,7 +62,7 @@ def ps_args(module, values):
 
 def command(module, action, values, repo=None):
     """-> (script argv, needs elevation)."""
-    folder = repo_dir(repo) / "modules" / module["folder"]
+    folder = module_dir(module, repo_dir(repo) / "modules")
     if action == "check":
         script, args, elevate = module["check"][0], list(module["check"][1:]), False
     elif action in ("preview", "apply"):

@@ -292,6 +292,12 @@ def main(argv, prog="fieldkit size"):
         return 0 if exe else 1
     if argv[:1] == ["record-help"]:
         return record_help()
+    code = 0
+    if argv[:1] == ["recycle"]:
+        from . import saferemove                       # a worktree that is safe on GitHub is deleted, not binned (W3)
+        argv, code = saferemove.recycle(argv)
+        if argv is None:
+            return code
     exe = locate()
     if not exe:
         if "--help" in argv or "-h" in argv:
@@ -309,6 +315,10 @@ def main(argv, prog="fieldkit size"):
     # pass the streams explicitly: a console-less parent (a tool's pipe) starts the child with CREATE_NO_WINDOW and, with no
     # handle named, the child's output went nowhere (2026-10-30: `fieldkit size --help` printed nothing there)
     sys.stdout.flush()
+    if argv[:1] in (["recycle"], ["apply"], ["move"]) and not {"--help", "-h"} & set(argv):   # to the bin: one at a time
+        from . import saferemove
+        with saferemove.one_at_a_time(" ".join(a for a in argv[1:] if not a.startswith("-"))):
+            return _run_renamed(exe, argv) or code
     if any(a in PLAN_SUBS for a in argv[:1]):
         return _run_renamed(exe, argv)
     return fkproc.run([str(exe), *argv], stdout=sys.stdout, stderr=sys.stderr).returncode
@@ -329,15 +339,23 @@ def _run_renamed(exe, argv):
     import threading
     p = fkproc.Popen([str(exe), *argv], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
+    from . import saferemove
+    advice = []
+
     def pump(src, dst):
         for raw in iter(src.readline, b""):
-            dst.write(rename_next(raw.decode("utf-8", "replace")))
+            line = rename_next(raw.decode("utf-8", "replace"))
+            advice.append(saferemove.no_room_advice(line))
+            dst.write(line)
             dst.flush()
     t = threading.Thread(target=pump, args=(p.stderr, sys.stderr))
     t.start()
     pump(p.stdout, sys.stdout)
     t.join()
-    return p.wait()
+    rc = p.wait()
+    for tip in dict.fromkeys(a for a in advice if a):
+        print(tip, file=sys.stderr)
+    return rc
 
 
 HELP_DIR = Path(__file__).resolve().parent / "size_help"

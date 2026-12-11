@@ -218,6 +218,7 @@ if [ "$RC" = 0 ]; then
       echo "added       the shortcut Find with Fieldkit (desktop, menu)        remove: cd $SRC && $VPY -m fieldkit find --shortcut --remove" >> "$SRC/INSTALLED.txt"
     fi
   fi
+  say "The Windows setting that keeps the desktop up when a folder window crashes is not needed here: nothing to set."
   say "$OPEN"
 else
   say "NOT READY yet: the doctor's lines above say what is missing and the line that installs it."

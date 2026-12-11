@@ -5192,6 +5192,15 @@
    "win-kb-get"
   ]
  },
+ "win11 explorer-dump": {
+  "platforms": [
+   "windows"
+  ],
+  "why": "Windows Explorer exists only on Windows",
+  "ids": [
+   "win11-explorer-dump"
+  ]
+ },
  "win11 fit": {
   "platforms": [
    "windows"
@@ -5254,6 +5263,24 @@
   "why": "",
   "ids": [
    "win11-copilot-check"
+  ]
+ },
+ "win11 run explorer-separate apply": {
+  "platforms": [
+   "windows"
+  ],
+  "why": "Windows Explorer exists only on Windows",
+  "ids": [
+   "win11-explorer-separate"
+  ]
+ },
+ "win11 run explorer-separate check": {
+  "platforms": [
+   "windows"
+  ],
+  "why": "Windows Explorer exists only on Windows",
+  "ids": [
+   "win11-explorer-separate-check"
   ]
  },
  "win11 run onedrive apply": {

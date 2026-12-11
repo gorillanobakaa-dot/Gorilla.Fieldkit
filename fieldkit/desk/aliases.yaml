@@ -34,7 +34,8 @@ aliases:
   black-theme: {run: "kit black-gorilla-theme", does: "a pure black, high-contrast desktop theme (Linux)"}
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
-  rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  rm:           {run: "size recycle", does: "trash files; delete a worktree that is on GitHub"}
+  explorer-dump: {run: "win11 explorer-dump", does: "save the proof when Windows Explorer next crashes"}
   hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
   hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
   stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}

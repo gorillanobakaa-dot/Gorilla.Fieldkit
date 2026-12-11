@@ -688,6 +688,7 @@ command:win11|Changes Windows 11 settings, each with a check and an undo.|Schimb
 command:win11 run|Runs one Windows 11 change, or only shows what is on now.|Rulează o schimbare în Windows 11 sau doar arată ce e activ acum.
 command:win11 run app-debloat|Removes apps that came with Windows.|Scoate aplicațiile venite odată cu Windows.
 command:win11 run copilot|Turns Copilot off.|Oprește Copilot.
+command:win11 run explorer-separate|Keeps the desktop up when a folder window crashes.|Păstrează desktopul pornit când se blochează o fereastră de dosar.
 command:win11 run onedrive|Blocks OneDrive on this computer.|Blochează OneDrive pe acest calculator.
 command:win11 run recommendations|Turns off tips and suggestions in the Start menu.|Oprește sfaturile și sugestiile din meniul Start.
 command:win11 run services|Turns off Windows background services you do not need.|Oprește servicii din fundal ale Windows de care nu ai nevoie.

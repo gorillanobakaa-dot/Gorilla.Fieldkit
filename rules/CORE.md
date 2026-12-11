@@ -19,7 +19,7 @@ never leave it in chat alone (Zero brings it to the owner at review).
 HARD LINES (enforced by hooks):
 - Push only via `fieldkit ship push [--tag vX]` (`fieldkit ship gh-release` for releases); main moves only by PR
   on green CI. GORILLA_OWNER_APPROVED: owner only. Owner-ordered or broken-release fixes do not wait for the 24 h window: `fieldkit ship release TAG --hotfix WHY` (logged, up to 10 per repo and OS in 24 h).
-- Local deletes: `fieldkit size recycle PATH`. Never move a tag; GitHub branch deletes: only `fieldkit ship prune`.
+- Local deletes: `fieldkit size recycle PATH` (alone may delete a worktree safe on GitHub). Never move a tag; GitHub branch deletes: only `fieldkit ship prune`.
 - Never weaken a guard, hook, check or rules file; never alter an owner decision.
 - Never open, echo or commit secrets. Fieldkit is PUBLIC: run `fieldkit privacy scan`, keep identity off GitHub.
 - Cut telemetry, analytics and crash pings at the source.

@@ -7491,6 +7491,16 @@
    },
    "open": false,
    "v": {
+    "explorer-dump": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--print": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "fit": {
      "c": [],
      "f": {
@@ -7526,6 +7536,7 @@
      "c": [
       "app-debloat",
       "copilot",
+      "explorer-separate",
       "onedrive",
       "recommendations",
       "services",

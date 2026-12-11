@@ -1,0 +1,7 @@
+problem: Nobody remembers whether folder windows run on their own.
+without_it: The setting is changed twice, or assumed on when it is not.
+analogy: Looking at the fuse box before adding a fuse.
+it_term: read-only state check
+protects_against: Acting on a guess.
+how_it_works: Reads the one setting and says ON or OFF.
+limits: Says what is stored; a change made since sign-in is not yet in effect.

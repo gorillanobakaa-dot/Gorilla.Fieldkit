@@ -1,6 +1,7 @@
 """fieldkit win11: the Windows 11 tweaks framework (gorillanobakaa-dot/windows.11.tweaks.optimisation), driven safely.
 
-    fieldkit win11 modules                         the ten modules: is each complete (check, change, undo)?
+    fieldkit win11 modules                         the modules: is each complete (check, change, undo)?
+    fieldkit win11 explorer-dump                   proof of the next Explorer crash, saved locally (see dump.py)
     fieldkit win11 fit [--profile light|moderate|super]   which service-profile entries would be WRONG on this PC
     fieldkit win11 oem                             the maker, and its hardware-button services (Lenovo: protected)
     fieldkit win11 run MODULE check|preview|apply|undo [--PARAM VALUE]   one module, safely (see run.py)
@@ -30,7 +31,7 @@ def conformance(mdir):
     """Each module against MODULE-STANDARD R2.1: its check, its change and its undo exist; the change can preview."""
     rows = []
     for m in runmod.modules().values():
-        folder = mdir / m["folder"]
+        folder = runmod.module_dir(m, mdir)
         files = {"check": folder / m["check"][0], "change": folder / m["apply"], "undo": folder / m["undo"][0]}
         missing = [k for k, p in files.items() if not p.is_file()]
         preview = files["change"].is_file() and bool(
@@ -51,6 +52,8 @@ def main(argv=None, prog="fieldkit win11"):
     s.add_argument("--json", action="store_true")
     s = sub.add_parser("oem", help="the maker and its hardware-button services (read-only)")
     s.add_argument("--json", action="store_true")
+    s = sub.add_parser("explorer-dump", help="wait for Windows Explorer to crash and save the proof, on this PC only")
+    s.add_argument("--print", action="store_true", dest="print_only", help="show the command, start nothing")
     r = sub.add_parser("run", help="one module: check, preview, apply or undo")
     r.add_argument("module", choices=list(runmod.modules()))
     r.add_argument("action", choices=["check", "preview", "apply", "undo"])
@@ -65,6 +68,9 @@ def main(argv=None, prog="fieldkit win11"):
     r.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "explorer-dump":
+            from . import dump
+            return dump.run(a.print_only)
         if a.cmd == "run":
             if sys.platform != "win32":
                 print("REFUSED: the Windows 11 framework runs on Windows only")

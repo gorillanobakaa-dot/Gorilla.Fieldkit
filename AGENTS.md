@@ -54,7 +54,8 @@ owner says "add it to git" (a plan-row document is the exception: rules/CORE.md 
    one (`fieldkit release-page compose`).
 1. Verify the artefact, not the exit code.
 2. Stop only what you started (by PID). Clean up what your job left with `fieldkit size recycle`. Exception: the
-   scratch root (`fieldkit scratch new`, `scratch clean --mine` deletes directly); nothing is executed from it.
+   scratch root (`fieldkit scratch new`, `scratch clean --mine` deletes directly); nothing is executed from it. Second
+   exception (owner, 2026-12-11): `size recycle --whole-folder` deletes a git worktree that is safe on GitHub.
 3. Do not probe a script that runs on load: `fieldkit tools check` first.
 4. Nothing personal is published: `fieldkit privacy scan REPO --git` before any commit, push or release.
 5. The same failure is never diagnosed twice: when `triage` says unrecognized, add the signature.

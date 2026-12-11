@@ -7,8 +7,9 @@ environment in the folder, only the lean packages, then `fieldkit doctor --lean`
 .DESCRIPTION
 The Windows twin of install.sh. Every download and every install is asked for first (y/N; anything
 but y is no, and no stops the script). Nothing is installed outside the target folder: no PATH change,
-no registry, no scheduled task. Two things are outside it, both asked for first: the "Find with Fieldkit" shortcut
-on the desktop and in the Start menu, and the rules for AI coding agents (step 5b, text only). INSTALLED.txt in the folder lists every download and
+no scheduled task. What is outside it is asked for first: the "Find with Fieldkit" shortcut on the desktop and in the
+Start menu, the Recycle Bin menu entry, the Explorer "separate process" setting (one per-user registry value, with
+undo), and the rules for AI coding agents (step 5b, text only). INSTALLED.txt in the folder lists every download and
 install with its size, and the step the script stopped at.
 
 Refused: a target folder that already has files, a target under OneDrive (synced to Microsoft's cloud)
@@ -403,6 +404,14 @@ for name in sys.argv[1:]:
         try { & $vpy -m fieldkit recyclebin install-explorer | Out-Null; $menu = $LASTEXITCODE -eq 0 } finally { Pop-Location }
         if ($menu) {
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: View with Fieldkit on the Recycle Bin right-click menu (this user only). Remove: $vpy -m fieldkit recyclebin uninstall-explorer (from $Target)"
+        }
+    }
+    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\win11\explorer-separate\Set-ExplorerSeparate.ps1')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and
+        (Read-Answer 'Open folder windows in their own process? If one folder window crashes, your desktop and taskbar then stay. One setting for you only, can be undone, starts at your next sign-in.')) {
+        Push-Location -LiteralPath $Target
+        try { & $vpy -m fieldkit win11 run explorer-separate apply; $sep = $LASTEXITCODE -eq 0 } finally { Pop-Location }
+        if ($sep) {
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: folder windows open in their own process (this user only). Undo: $vpy -m fieldkit win11 run explorer-separate undo (from $Target)"
         }
     }
     Write-Host $open
