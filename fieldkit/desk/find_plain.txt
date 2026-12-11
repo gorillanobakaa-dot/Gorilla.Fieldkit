@@ -1274,6 +1274,7 @@ command:agent-models audit|Shows which AI models the helpers really used.|Arată
 command:agent-models check|Checks that AI helpers are set to the cheap model.|Verifică dacă ajutoarele AI sunt puse pe modelul ieftin.
 command:agent-models doctor|Shows or installs the cheap model setting on this computer.|Arată sau pune setarea de model ieftin pe acest calculator.
 command:agent-models enforce|Puts the cheap model setting back.|Pune la loc setarea de model ieftin.
+command:agent-models savings|Shows whether the cheap search helper saved money.|Arată dacă ajutorul ieftin de căutare a economisit bani.
 command:agent-models template|Shows the setting files for the cheap model.|Arată fișierele de setare pentru modelul ieftin.
 command:appcapture recycle|Moves the recorded app traffic to the Recycle Bin.|Mută la Coșul de reciclare traficul înregistrat al aplicației.
 command:appcapture show|Shows what a desktop app really sends.|Arată ce trimite de fapt o aplicație de pe calculator.
