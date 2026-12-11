@@ -4083,6 +4083,16 @@
    "ship-batch-status"
   ]
  },
+ "ship doctor": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ship-doctor"
+  ]
+ },
  "ship gh-release": {
   "platforms": [
    "darwin",

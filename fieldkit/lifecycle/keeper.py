@@ -181,6 +181,12 @@ class Ports(HookPorts):
                 return str(h)
         return ""
 
+    labelled = ()                  # open PRs still carrying the dispatcher's queue label (set by prs())
+
+    def settings_doctor(self):
+        from ..method import shipdoctor
+        return shipdoctor.start_if_stale("all-repositories", ["--all"])
+
     # GitHub
     def gh(self):
         if self._gh is None:
@@ -190,8 +196,10 @@ class Ports(HookPorts):
 
     def prs(self):
         g = self.gh()
-        return g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", "100", "--json",
-                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,autoMergeRequest")
+        rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", "100", "--json",
+                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,autoMergeRequest,labels")
+        self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
+        return rows
 
     def ci_state(self, sha):
         return self.gh().ci_state(sha)
@@ -241,7 +249,7 @@ class Ports(HookPorts):
         from ..method import dispatch
         slug = sync._slug(self.repo)
         if not dispatch.live(slug):
-            return None
+            return dispatch.release_queue(self.repo, slug, labelled=self.labelled)
         board = dispatch.status(slug)
         if not (dispatch.load_queue(slug)["prs"] or board.get("stack")):
             return None                                  # nothing queued, nothing in flight: no tick, no API call
@@ -407,11 +415,12 @@ def rule_batch_join(p, cfg, st, ctx):
     run stuck over stuck_after_min is cancelled and re-run once per head."""
     from ..method import batchwatch
     out, prs, now = [], ctx["prs"], ctx["now"]
+    batching = cfg.get("run", True)
     alive = getattr(p, "batch_alive", None)
     d = batchwatch.decide(prs, parked=p.parked, now=now, alive=alive, green=lambda sha: ctx["ci"](sha)[0] == "green")
     with contextlib.suppress(Exception):
-        batchwatch.observe(prs, parked=p.parked, now=now)
-    ctx["batch_hold"] = set(d["behind"]) if len(d["waiting"]) >= 2 else set()
+        batchwatch.observe(prs if batching else [], parked=p.parked, now=now)   # [] forgets: no hook line
+    ctx["batch_hold"] = set(d["behind"]) if batching and len(d["waiting"]) >= 2 else set()
     waiting = batchwatch.waiting_of(prs, p.parked)
     for pr in waiting:                                   # a red PR goes back to its own session, never into a batch
         n, head = pr["number"], pr["headRefOid"]
@@ -426,8 +435,10 @@ def rule_batch_join(p, cfg, st, ctx):
             out.append(_act("batch_join", key, f"PR {n} red at {head[:8]} by infrastructure ({strikes.infra(log)[:60]}): failed jobs re-run once" +
                             ("" if ok else f" (FAILED {msg[:80]})"), ok))
             continue
-        ok, _ = p.comment(n, batchwatch.red_note(n, head, strikes.failed_tests(log)))
-        out.append(_act("batch_join", key, f"PR {n} is red at {head[:8]}: not batched, its failing tests were posted on the PR", ok))
+        note = batchwatch.red_note if batching else batchwatch.red_note_auto
+        ok, _ = p.comment(n, note(n, head, strikes.failed_tests(log)))
+        out.append(_act("batch_join", key, f"PR {n} is red at {head[:8]}: {'not batched' if batching else 'GitHub will not merge it'}, "
+                        "its failing tests were posted on the PR", ok))
         ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
                             "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
                             "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
@@ -442,6 +453,9 @@ def rule_batch_join(p, cfg, st, ctx):
             out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} stuck over "
                             f"{int(cfg.get('stuck_after_min', batchwatch.STUCK_AFTER_MIN))} min: cancelled and re-run once" +
                             ("" if ok else f" (FAILED {msg[:80]})"), ok))
+    if not batching:
+        _green_unmerged(cfg, st, ctx, waiting)
+        return out
     if d["action"] != "run":
         return out
     sig = ",".join(f"{x['number']}@{x['headRefOid'][:8]}" for x in sorted(waiting, key=lambda x: x["number"]) if x["number"] in d["waiting"])
@@ -455,6 +469,29 @@ def rule_batch_join(p, cfg, st, ctx):
     return out
 
 
+def _green_unmerged(cfg, st, ctx, waiting):
+    """GitHub merges a green auto-merge PR in minutes. One that stays is a stall nobody else sees: Zero, once per head."""
+    now, seen = ctx["now"], st.setdefault("green_since", {})
+    keys = set()
+    for pr in waiting:
+        head = pr["headRefOid"]
+        if pr.get("mergeStateStatus") == "DIRTY" or ctx["ci"](head)[0] != "green":
+            continue                                     # a conflict is pr_events', a red is red_fix's
+        key = f"{pr['number']}:{head}"
+        keys.add(key)
+        if now - seen.setdefault(key, now) >= float(cfg.get("stall_after_min", 30)) * 60:
+            ctx["wake"].append({"key": f"unmerged:{key}", "state": "STALE",
+                                "line": f"PR {pr['number']} ({pr['headRefName']}) is green with auto-merge on and still not merged",
+                                "next": "fieldkit ship doctor"})
+    st["green_since"] = {k: v for k, v in seen.items() if k in keys}
+
+
+def rule_settings_doctor(p, cfg, st, ctx):
+    """G11.45: the nightly look at every repository's settings (detached; its own once-a-day stamp)."""
+    start = getattr(p, "settings_doctor", None)
+    return [_act("settings_doctor", "settings_doctor", "fieldkit ship doctor --all started")] if start and start() else []
+
+
 def rule_dispatch(p, cfg, st, ctx):
     """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
     model. It merges the highest green batch, bisects a red one and builds the next; a culprit goes to its session."""
@@ -462,6 +499,9 @@ def rule_dispatch(p, cfg, st, ctx):
     r = start() if start else None
     if not r:
         return []
+    if "released" in r:
+        return [_act("dispatch", f"released:{n}", f"PR {n}: left the dispatcher queue, GitHub auto-merge on")
+                for n in r["released"]]
     return [_act("dispatch", f"dispatch:{int(ctx['now']) // 60}", "fieldkit dispatch tick started" +
                  (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
 
@@ -877,7 +917,7 @@ def rule_zero_heartbeat(p, cfg, st, ctx):
 RULES = {"dispatch": rule_dispatch, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):
@@ -935,7 +975,7 @@ def tick(p=None, cfg=None, now=None, dry=False):
                "model_jobs_per_day": cfg.get("model_jobs_per_day", MODEL_JOBS_PER_DAY)}
         if dry:
             found = [f["line"] for f in watched]
-            if (cfg["rules"].get("batch_join") or {}).get("enabled"):
+            if (cfg["rules"].get("batch_join") or {}).get("enabled") and cfg["rules"]["batch_join"].get("run", True):
                 from ..method import batchwatch          # a dry run says what the batch rule WOULD do (it once said "nothing to move on")
                 d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None), green=lambda sha: ci(sha)[0] == "green")
                 if len(batchwatch.waiting_of(prs, p.parked)) >= 2:

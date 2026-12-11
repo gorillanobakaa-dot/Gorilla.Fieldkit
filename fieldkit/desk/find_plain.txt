@@ -1586,3 +1586,4 @@ command:next-order worker|Marks a session as a helper, so it gets the next task 
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
+command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub

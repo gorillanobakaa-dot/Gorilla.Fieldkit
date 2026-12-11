@@ -140,8 +140,8 @@ pages:
     - args:
       - dispatch
       - --show
-      out: 'dispatch = the merge dispatcher: queue, batches in flight, budget; tick does one step (full command: fieldkit
-        dispatch status)'
+      out: 'dispatch = the old merge dispatcher (off: GitHub merges by itself); shows what is left in it (full command:
+        fieldkit dispatch status)'
     errors:
     - when: 'budget-hold (dispatcher budget: N of M REST calls used this hour)'
       next: nothing; the next keeper pass tries again after the hour resets
@@ -157,8 +157,8 @@ pages:
       - enqueue
       - '1021'
       - --show
-      out: 'enqueue = queue your PR for the merge dispatcher and keep working; only it merges (full command: fieldkit
-        enqueue 1021)'
+      out: 'enqueue = the old queue (off): switches GitHub auto-merge on for your PR (full command: fieldkit enqueue
+        1021)'
     errors:
     - when: 'held: culprit of batch #N'
       next: fix the failing tests on your branch and push; the dispatcher takes it back when the head changes
@@ -598,6 +598,32 @@ pages:
       next: do what its FIX line says, commit, then fk preflight again
     see:
     - fk push
+  gh-doctor:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - gh-doctor
+      - --show
+      out: 'gh-doctor = are the GitHub settings as written down? fixes what only adds safety (full command: fieldkit ship
+        doctor)'
+    errors:
+    - when: it says not checked
+      next: fieldkit github doctor
+    see:
+    - fk gh-numbers
+  gh-numbers:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - gh-numbers
+      - --show
+      out: 'gh-numbers = how fast changes merge: per day, wait after green, CI minutes, conflicts (full command: fieldkit
+        ship numbers)'
+    errors:
+    - when: GitHub refuses with a rate limit
+      next: wait an hour, then fk gh-numbers again
+    see:
+    - fk gh-doctor
   ci-board:
     examples:
     - args:
