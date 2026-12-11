@@ -52,8 +52,8 @@ groups:
     title: Zero friction - everything that can wait on the owner's click found on every machine, side jobs started headless instead of as session cards, and finished or idle sessions listed with the RAM they hold for archiving
     sources: [lifecycle/*.py, lifecycle/lmbench/*.py, handoff.py, session_review.py, session_selection.py]
   - name: zero
-    title: The agent net, the military way - Zero (net control) established with a fencing epoch, a 2IC, check-ins on a lease, roll calls with a fixed sitrep, clocks, an append-only net log
-    sources: [zero/*.py]
+    title: The agent net, the military way - Zero (net control) established with a fencing epoch, a 2IC, check-ins on a lease, roll calls with a fixed sitrep, clocks, an append-only net log, and the live net on the Network Hub (fieldkit hub)
+    sources: [zero/*.py, hub/*.py]
   - name: scratch
     title: The scratch root - marked job folders for test copies and transfers, deleted directly and only when yours or stale, and the owner's Defender exclusion
     sources: [scratch/*.py]
@@ -378,3 +378,6 @@ groups:
   - name: documentation
     title: Gorilla.Documentation.IBM.Style, the documentation workflow itself
     sources: ["gdocs/*.py"]
+  - name: experience
+    title: The experience layer - developer setups recognized on a machine, mapped to the cards that apply (G11.36)
+    sources: ["experience/*.py"]

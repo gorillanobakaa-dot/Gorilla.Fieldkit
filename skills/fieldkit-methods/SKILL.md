@@ -59,6 +59,8 @@ fieldkit ciaudit --since DATE                                  what CI really ra
 fieldkit ciaudit --run RUN                                    queue, active time and gaps for all attempts of one Actions run
 fieldkit analytics run [--wait 8]  (fk gh-lessons)          every failed CI run of every repo, clustered; only NEW clusters to a model
 fieldkit analytics status | handoff --start 3              watermarks and the shared API limit | briefs for new clusters, started headless
+fieldkit fit [--agent NAME]  (fk fit)                     what kind of developer machine this is; the cards that apply
+fieldkit fit setup NAME [--run]  (fk setup NAME)          its steps, read-only first | cards distill (fk distill): sort your own tools
 fieldkit ci plan --selection F [--check|--explain] | ci durations merge|fetch | ci quarantine --check | ci covmap build|merge|show|key | ci runner | agentperms audit|fix   CI runners N, durations, hung tests, covmap, runner CPU/RAM (xdist workers), allow-everything agent settings
 fieldkit testcost report                                       what the suite cost, re-runs avoided, what refusals caught
 fieldkit testcost flags                                        gate tiers the owner decides (all off until his yes)

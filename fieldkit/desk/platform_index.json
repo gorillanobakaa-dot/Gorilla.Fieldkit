@@ -1679,6 +1679,16 @@
    "capture-slate"
   ]
  },
+ "cards distill": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "cards-distill"
+  ]
+ },
  "cards rationale": {
   "platforms": [
    "linux",
@@ -2030,6 +2040,16 @@
    "fieldkit-firmware-check"
   ]
  },
+ "fit": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "fit"
+  ]
+ },
  "flaky": {
   "platforms": [
    "linux",
@@ -2225,6 +2245,16 @@
   "why": "conhost.exe exists only on Windows; elsewhere it reports 0 hosts and PASS. Not run on a Mac.",
   "ids": [
    "hog-consoles"
+  ]
+ },
+ "hub": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "hub"
   ]
  },
  "i18n": {

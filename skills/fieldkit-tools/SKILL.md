@@ -18,6 +18,11 @@ fieldkit tools list [--harness desk|build|office|core] [--json]
 fieldkit tools list --all        # plus every script gathered into toolbox/ (about 260)
 ```
 
+On a new computer, `fieldkit fit` (`fk fit`) names the kind of developer machine it is and the cards that apply;
+`fieldkit fit setup NAME` lists their steps. `fieldkit cards distill` (`fk distill`) sorts your own local tools into
+publish, local or merge; `fieldkit cards rationale --scope private` checks their local explanations.
+`fieldkit plan next` shows where the harness plan stands.
+
 GitHub repositories and local folders are gathered into `toolbox/<name>/` by
 `fieldkit gather` (public rules in imports.yaml, your own in local/imports.yaml).
 The public list includes searchfox-tools, code-review-toolkit, pfind, model-eval,
@@ -191,3 +196,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 ## Brevity codes (G11.34)
 
 `fieldkit brevity sitrep|endex SESSION|all` (card brevity, `fk sitrep-of`, `fk endex`): a session's status and safe end read from disk, nobody woken. `fk hold` / `fk resume`: freeze and unfreeze push, merge and re-run.
+`fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
