@@ -179,6 +179,8 @@ $script:RecordReady = $false
 $script:RulesWritten = $false
 
 function Add-Record([string]$Line) { $script:Record.Add($Line); Write-Host "  $Line" }
+# detail for INSTALLED.txt only: the screen shows one line per step (E10 fault 4)
+function Add-Detail([string]$Line) { $script:Record.Add($Line) }
 
 function Save-Record([string]$Outcome) {
     if (-not $script:RecordReady) { return }
@@ -218,7 +220,9 @@ $ZipUrl = $env:FIELDKIT_ZIP_URL
 if (-not $ZipUrl) { $ZipUrl = "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/archive/refs/heads/$Branch.zip" }
 $isFile = $ZipUrl -like 'file:*'
 
-Write-Host "Fieldkit goes into $Target. Each download and install is asked for first."
+Write-Host 'Fieldkit is a menu that finds the right tool for what you want to do, plus safety rules for AI coding agents.'
+Write-Host 'At the end you will have that menu, one command away. It takes about 5 minutes.'
+Write-Host "Everything goes into $Target; nothing outside it changes unless you say yes. Each download is asked first."
 $work = Join-Path ([IO.Path]::GetTempPath()) ('fieldkit-install-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
@@ -262,7 +266,7 @@ try {
     Get-ChildItem -LiteralPath $top.FullName -Force | Move-Item -Destination $Target
     $script:RecordReady = $true
     if ($isFile) { Add-Record "Copied (not downloaded): $ZipUrl" } else { Add-Record "Downloaded: $ZipUrl" }
-    Add-Record "  size $(Format-Bytes $zipBytes), sha256 $zipHash"
+    Add-Detail "  size $(Format-Bytes $zipBytes), sha256 $zipHash"
     Add-Record "Unpacked: $Target, $(Format-Bytes (Get-FolderBytes $Target))"
 
     # 3. Python
@@ -276,14 +280,17 @@ try {
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\core\doctor.py')) {
         # the machine and the way in, for the reader; standard library only, informational (as install.sh)
         Push-Location -LiteralPath $Target
-        try { Invoke-Quiet { & $py.Path -m fieldkit.core.doctor --probe } | ForEach-Object { Write-Host "   $_" } } finally { Pop-Location }
+        try { Invoke-Quiet { & $py.Path -m fieldkit.core.doctor --probe } | ForEach-Object { Add-Detail "   $_" } } finally { Pop-Location }
     }
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\desk\install_preflight.py')) {
         # read-only installer preflight before creating .venv or installing packages
         Push-Location -LiteralPath $Target
         try {
-            & $py.Path -m fieldkit.desk.install_preflight --lean --allow-missing-terminal
-            if ($LASTEXITCODE -ne 0) { Stop-Install "installer preflight exit $LASTEXITCODE" }
+            $pf = & $py.Path -m fieldkit.desk.install_preflight --lean --allow-missing-terminal 2>&1
+            $pfCode = $LASTEXITCODE
+            $pf | ForEach-Object { Add-Detail "   $_" }
+            if ($pfCode -ne 0) { $pf | ForEach-Object { Write-Host "   $_" }; Stop-Install "installer preflight exit $pfCode" }
+            Write-Host '   This computer is ready for the install.'
         } finally { Pop-Location }
     }
 
@@ -309,8 +316,11 @@ try {
         if (-not (Read-Answer '   Download and install them?')) { Stop-Install 'at step 4b (your no): no package was downloaded' }
         $env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
         $env:PIP_NO_INPUT = '1'
-        & $vpy -m pip install --no-cache-dir @($lean.Packages)
-        if ($LASTEXITCODE -ne 0) { Stop-Install "pip install $($lean.Packages -join ' ') failed (exit $LASTEXITCODE)" }
+        $pipOut = & $vpy -m pip install --quiet --no-cache-dir @($lean.Packages) 2>&1
+        $pipCode = $LASTEXITCODE
+        $pipOut | ForEach-Object { Add-Detail "   $_" }
+        if ($pipCode -ne 0) { $pipOut | ForEach-Object { Write-Host "   $_" } }
+        if ($pipCode -ne 0) { Stop-Install "pip install $($lean.Packages -join ' ') failed (exit $LASTEXITCODE)" }
         # an agent in a sandbox may not read this folder through an editable install (WinError 5): where
         # Antigravity is, Fieldkit goes in as a wheel
         $flags = @(); if ($Wheel) { $flags += '--wheel' }
@@ -318,7 +328,8 @@ try {
         $out = & $vpy -m fieldkit.core.editable $Target @flags
         $code = $LASTEXITCODE
         Pop-Location
-        $out | ForEach-Object { Write-Host "   $_" }
+        $out | ForEach-Object { Add-Detail "   $_" }
+        if ($code -ne 0) { $out | ForEach-Object { Write-Host "   $_" } }
         if ($code -ne 0) { Stop-Install "installing Fieldkit itself failed (exit $code)" }
         $Wheel = @($out) -contains 'mode: wheel'
         Add-Record "Lean list from: $($lean.From)"
@@ -346,14 +357,16 @@ for name in sys.argv[1:]:
     try {
         & $vpy -m fieldkit.compileonce build
         if ($LASTEXITCODE -ne 0) { Stop-Install 'compileonce failed' }
-        & $vpy -m fieldkit.core.doctor --lean
+        $docOut = & $vpy -m fieldkit.core.doctor --lean
         $doctor = $LASTEXITCODE
+        $docOut | ForEach-Object { Add-Detail "   $_" }
+        if ($doctor -ne 0) { $docOut | ForEach-Object { Write-Host "   $_" } } else { Write-Host '   Everything Fieldkit needs to start is here.' }
     } finally { Pop-Location }
     Add-Record "python -m fieldkit.core.doctor --lean: exit $doctor"
     # GitHub repository settings against fieldkit\desk\github-settings.yaml: read only, never stops the install
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\shipdoctor.py')) {
         Push-Location -LiteralPath $Target
-        try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Write-Host "   $_" } } finally { Pop-Location }
+        try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Add-Detail "   $_" } } finally { Pop-Location }
     }
 
     # 6. optional agent rules and the record
@@ -379,9 +392,7 @@ for name in sys.argv[1:]:
     }
     Save-Record 'ready; doctor --lean passed'
     Write-Host ''
-    Write-Host "6. Written: $(Join-Path $Target 'INSTALLED.txt')"
-    if (-not $script:RulesWritten) { Write-Host "Optional AI agent rules: $vpy -m fieldkit rules install (from $Target)" }
-    Write-Host "Run Fieldkit with: $vpy -m fieldkit (from $Target)"
+    Write-Host "6. Details of every step: $(Join-Path $Target 'INSTALLED.txt')"
     $open = "To search for what you want to do, copy this line, paste it and press Enter: cd '$Target'; & '$vpy' -m fieldkit find"
     if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\academic\shortcut.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and
         (Read-Answer 'Put "Find with Fieldkit" on your desktop and in the Start menu?')) {
