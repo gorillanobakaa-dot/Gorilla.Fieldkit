@@ -166,6 +166,16 @@ def test_release_gives_a_row_back():
     assert _decide("worker-bbbb")["key"] == "row:A4"
 
 
+def test_a_released_row_is_never_offered_back_to_the_session_that_gave_it_back():
+    """Unhobbling item 9 (2026-12-11, sessions a4459b64, a7598057, dfb09dc6): release, then the Stop hook leased the
+    same row right back, a loop until the hourly brake."""
+    assert _decide()["key"] == "row:A4"
+    assert no.release("row:A4", "worker-aaaa", why="outside my brief")
+    again = _decide()
+    assert again.get("key") != "row:A4"
+    assert _decide("worker-bbbb")["key"] == "row:A4"                    # another session still gets it
+
+
 # -- brakes -------------------------------------------------------------------------------------------------------------
 def test_the_runaway_brake_and_the_dollar_line():
     many = PLAN + "".join(f"| A{n} | row {n} | owner | F | TODO |\n" for n in range(6, 12))
