@@ -279,26 +279,19 @@ class Ports:
         except OSError:
             return ""
 
-    def open_pr_text(self, ttl_s):
-        """-> {pr: title + body + branch} of the open PRs, cached ttl_s (one gh call per window, never per stop)."""
-        f = home() / "open-prs.json"
-        c = _read(f, {})
-        if c and time.time() - float(c.get("at") or 0) < ttl_s:
-            return {int(k): v for k, v in (c.get("prs") or {}).items()}
-        try:
-            from fieldkit import proc as fkproc
-            r = fkproc.run(["gh", "pr", "list", "--state", "open", "--limit", "200", "--json",
-                            "number,title,body,headRefName"], capture_output=True, text=True, timeout=20,
-                           cwd=str(ROOT))
-            rows = json.loads(r.stdout) if r.returncode == 0 else None
-        except Exception:  # noqa: BLE001
-            rows = None
-        if rows is None:
-            return {int(k): v for k, v in (c.get("prs") or {}).items()}   # gh down: the last list, however old
-        prs = {int(x["number"]): f"{x.get('title', '')} {x.get('headRefName', '')} {(x.get('body') or '')[:4000]}"
-               for x in rows}
-        _write(f, {"at": time.time(), "prs": prs})
-        return prs
+    def open_pr_text(self):
+        """-> {pr: title + branch} of the open PRs, as the keeper's last pass saw them (save_open_prs). The Stop hook
+        starts no program (hog churn budget: Stop 0), so it never asks GitHub itself."""
+        return {int(k): v for k, v in (_read(home() / "open-prs.json", {}).get("prs") or {}).items()}
+
+
+def save_open_prs(prs, now=None):
+    """The keeper's open-PR list (number, title, headRefName, body if any) for the hook: a row an open PR names is
+    nobody's next job. Called once per keeper pass with what it already read; no extra GitHub call."""
+    rows = {int(x["number"]): f"{x.get('title', '')} {x.get('headRefName', '')} {(x.get('body') or '')[:4000]}"
+            for x in prs or [] if isinstance(x, dict) and x.get("number")}
+    _write(home() / "open-prs.json", {"at": now or time.time(), "prs": rows})
+    return len(rows)
 
 
 # -- who is a worker ----------------------------------------------------------------------------------------------------
@@ -436,7 +429,7 @@ def src_plan_row(ctx):
     if len(mine) >= int(pol.get("rows_in_hand", 2)):
         return None
     held = {str(r["key"])[4:] for r in leases() if str(r["key"]).startswith("row:") and lease_live(r, now, pol, ctx["gone"])}
-    in_flight = ports.open_pr_text(float(pol.get("open_pr_ttl_min", 10)) * 60)
+    in_flight = ports.open_pr_text()
     skip = [s.upper() for s in pol.get("skip_status") or []]
     for rel in pol.get("plans") or []:
         rows = plan_rows(ports.plan_text(rel))

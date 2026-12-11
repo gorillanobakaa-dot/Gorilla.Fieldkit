@@ -10,7 +10,6 @@ nextorder:
   max_per_hour: 6           # continuations per session per hour: the runaway brake
   usd_line: 40              # a session past this list-price spend gets no new order (its context costs too much)
   zero_order_redeliver: 1   # an unread order from Zero is handed over this many times; later stops leave it to the ear
-  open_pr_ttl_min: 10       # the open-PR list (a row already in flight in a PR is skipped) is read again after this
   # a session counts as a WORKER (gets orders) when any of these is true; everything else - the owner's own chats - is
   # never held back. Zero is always exempt.
   worker:

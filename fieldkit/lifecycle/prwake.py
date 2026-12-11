@@ -215,6 +215,8 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
     from . import keeper
     ports = ports or Ports()
     pol = pol or (no.load().get("prwake") or {})
+    if ctx.get("prs"):
+        no.save_open_prs(ctx["prs"], ctx["now"])            # the hook's open-PR list: no GitHub call of its own
     st = load_state()
     kinds = set(pol.get("kinds") or [])
     out = []

@@ -67,7 +67,7 @@ class FakePorts:
     def plan_text(self, rel):
         return self._plan if rel.endswith("P53-ACTION-PLAN.md") else ""
 
-    def open_pr_text(self, ttl_s):
+    def open_pr_text(self):
         return self._open
 
 
@@ -137,8 +137,7 @@ def test_two_sessions_never_get_the_same_row_and_a_stale_or_archived_lease_is_ta
 
 
 def test_a_session_with_rows_in_hand_gets_no_new_row():
-    many = FakePorts(plan=PLAN + "| A6 | row 6 | owner | F | TODO |
-")
+    many = FakePorts(plan=PLAN + "| A6 | row 6 | owner | F | TODO |\n")
     _decide(ports=many)
     _decide(now=NOW + 1, ports=many)
     assert _decide(now=NOW + 2, rows_in_hand=2, ports=many)["action"] == "stop"
@@ -153,6 +152,14 @@ def test_an_open_pr_naming_a_row_alone_or_in_a_range_keeps_it_free_of_a_second_j
     assert d["action"] == "stop"
 
 
+def test_the_keeper_pass_leaves_the_open_pr_list_for_the_hook(tmp_path, monkeypatch):
+    d = _dispatch_home(tmp_path, monkeypatch)
+    assert d.is_dir()
+    ctx = dict(_ctx(), prs=[{"number": 1053, "title": "Stage B rows B1.3-B1.5 done", "headRefName": "feat/b"}])
+    prwake.rule_pr_events(None, {}, {}, ctx, ports=WakePorts())
+    assert no.named("B1.4", no.Ports().open_pr_text()[1053])
+
+
 def test_release_gives_a_row_back():
     _decide()
     assert no.release("row:A4", "worker-aaaa", why="parked: owner")
@@ -161,8 +168,7 @@ def test_release_gives_a_row_back():
 
 # -- brakes -------------------------------------------------------------------------------------------------------------
 def test_the_runaway_brake_and_the_dollar_line():
-    many = PLAN + "".join(f"| A{n} | row {n} | owner | F | TODO |
-" for n in range(6, 12))
+    many = PLAN + "".join(f"| A{n} | row {n} | owner | F | TODO |\n" for n in range(6, 12))
     for i in range(3):
         assert _decide(now=NOW + i, max_per_hour=3, rows_in_hand=9, ports=FakePorts(plan=many))["action"] == "order"
     assert _decide(now=NOW + 3, max_per_hour=3, rows_in_hand=9, ports=FakePorts(plan=many))["action"] == "brake"
@@ -219,7 +225,7 @@ def test_the_claude_stop_hook_gives_the_next_order_even_in_a_continued_turn(tmp_
         def plan_text(self, rel):
             return PLAN if rel.endswith("P53-ACTION-PLAN.md") else ""
 
-        def open_pr_text(self, ttl_s):
+        def open_pr_text(self):
             return {}
     monkeypatch.setattr(no, "Ports", P)
     t = _worker_transcript(tmp_path)
