@@ -5051,6 +5051,27 @@
    "open": false,
    "v": {}
   },
+  "next-order": {
+   "c": [
+    "free",
+    "leases",
+    "release",
+    "show",
+    "worker"
+   ],
+   "f": {
+    "--cwd": 1,
+    "--help": 0,
+    "--json": 0,
+    "--session": 1,
+    "--take": 0,
+    "--transcript": 1,
+    "--why": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "observe": {
    "c": [],
    "f": {

@@ -51,6 +51,7 @@ aliases:
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   dispatch:     {run: "dispatch {action=status}", does: "the merge dispatcher: queue, batches in flight, budget; tick does one step"}
   enqueue:      {run: "enqueue {pr}", does: "queue your PR for the merge dispatcher and keep working; only it merges"}
+  next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
   fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}
   setup:        {run: "fit setup {pattern}", does: "the steps that set this machine up for one kind of work (fk fit names it)"}

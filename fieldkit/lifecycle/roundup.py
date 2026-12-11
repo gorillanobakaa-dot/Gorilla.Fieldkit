@@ -408,6 +408,17 @@ def _is_up(target, ups):
     return any(target == u or (len(u) >= 8 and u in target) for u in ups)
 
 
+def _event_wake(target, now):
+    """G11.42, the one narrow exemption: a wake the keeper registered for this exact session because the dispatcher
+    held, sent back or merged its PR (deduplicated per event, at most prwake event_wakes_per_15min). Counted in its own
+    file, never in the model's fan-out count; a message a model chose to send never matches. Fails closed (no pass)."""
+    try:
+        from . import prwake
+        return prwake.fanout_event_ok(target, now)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def fanout_refusal(call, now=None, recs=None, zero_session=None):
     """A message to a third different session inside FANOUT_MINUTES, from the SAME sender, is refused (one-line fix:
     roundup). Both send tools. Up-chain reports pass only while the owner's exception is active. Fails open."""
@@ -428,6 +439,8 @@ def fanout_refusal(call, now=None, recs=None, zero_session=None):
             all_ = {}
         all_ = {s: w for s, w in all_.items() if isinstance(w, dict)}          # the old machine-wide shape is dropped
         seen = {k: v for k, v in (all_.get(sender) or {}).items() if now - v < FANOUT_MINUTES * 60}
+        if target not in seen and _event_wake(target, now):
+            return None                                   # G11.42: a system event wake, counted apart (prwake.py)
         if target not in seen and len(seen) >= FANOUT_MAX:
             return ("SESSION FAN-OUT REFUSED: messaging a third different session in "
                     f"{FANOUT_MINUTES} minutes wakes each one to re-read its whole context (2026-12-06: 9 sessions "
