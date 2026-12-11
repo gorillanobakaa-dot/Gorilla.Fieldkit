@@ -18,7 +18,7 @@ reads it, so json plus the one small names file (modelnames.yaml).
 G10.5 (owner, 2026-12-10): every spelling of a model is accepted (claude-opus-5-5, opus-5-5, opus; modelnames.yaml)
 and the canonical id is printed back. `allow` also records the owner's STANDING choice (workers on the allowed model,
 helpers on Haiku) for as long as the exception lasts: `route choose` and `task start` read it through standing(), so
-no agent asks the owner again which model to start. The yes at a terminal and the 24 h cap stay.
+no agent asks the owner again which model to start. The yes at a terminal stays; the duration has no cap.
 """
 import json
 import os
@@ -199,6 +199,9 @@ def main(argv):
     """models allow MODEL --why TEXT [--hours N | --days N | --until-revoked] | models allowed [--json] |
 models revoke MODEL | models policy sign|show|revoke|wishes"""
     verb = argv[0] if argv else ""
+    if "--help" in argv or "-h" in argv:                 # 2026-12-10: `models allow --help` was read as a model name
+        print(__doc__)
+        return 0
 
     def opt(name):
         if name in argv:

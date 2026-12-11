@@ -94,6 +94,7 @@ _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-te
 # 2026-11-16: refusals.record() with no root wrote fixture rows into the real state/refusals.jsonl, which
 # refusals.push sends over the cable as LEDGER1 notes: Windows test runs flooded the VAIO Zero. Tests write elsewhere.
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
+_os.environ["FIELDKIT_OVERRIDES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-overrides-")   # no test pass is real
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
 # Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.

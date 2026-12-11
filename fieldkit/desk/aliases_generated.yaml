@@ -274,6 +274,9 @@ aliases:
   cv-import: {does: import cv from a file, run: cv import}
   cv-init: {does: set up cv for the first time, run: cv init}
   cv-render: {does: 'run render in cv: profile.yaml -> CV_<variant>_<lang>_<date>.docx/.pdf', run: cv render}
+  default-terminal: {does: which program opens console windows on Windows, run: default-terminal}
+  default-terminal-set: {does: set a default terminal value, run: default-terminal set}
+  default-terminal-status: {does: show the current state of default terminal, run: default-terminal status}
   diag: {does: short human alias for `fieldkit diagnose`, run: diag}
   diagnose: {does: Fully offline Wi-Fi & network diagnostic, run: diagnose}
   dispatch-dequeue: {does: take a PR out of the queue, run: dispatch dequeue}
@@ -697,6 +700,7 @@ aliases:
   next-order: {does: a worker's next order at the end of its turn, run: next-order}
   next-order-free: {does: 'run free in next order: worker sessions that stopped with nothing left', run: next-order free}
   next-order-leases: {does: 'run leases in next order: who holds which plan row or orphaned order, and until when', run: next-order leases}
+  next-order-pool: {does: 'run pool in next order: let this session take plan rows', run: next-order pool}
   next-order-release: {does: 'run release in next order: give a row back', run: next-order release}
   next-order-show: {does: show one next order entry or the current state, run: next-order show}
   next-order-worker: {does: run worker in next order, run: next-order worker}
@@ -932,7 +936,6 @@ aliases:
   sitrep-check: {does: check sitrep and report problems, run: sitrep check}
   sitrep-doctor: {does: 'run doctor in sitrep: what this machine can run', run: sitrep doctor}
   sitrep-example: {does: 'run example in sitrep: a report that passes, to copy from', run: sitrep example}
-  sitrep-gather: {does: run gather in sitrep, run: sitrep gather}
   sitrep-render: {does: run render in sitrep, run: sitrep render}
   sitrep-rhythm: {does: 'run rhythm in sitrep: every station''s last sitrep against the battle rhythm', run: sitrep rhythm}
   sitrep-roundup: {does: run roundup in sitrep, run: sitrep roundup}

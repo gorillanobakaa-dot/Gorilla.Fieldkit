@@ -118,6 +118,33 @@ def is_stop(text):
     return bool(t) and any(re.match(p, t, re.I) for p in policy().get("stops", []))
 
 
+def is_fixture(text):
+    """A test fixture's refusal (refusals_policy.yaml fixtures): never a real problem, never shown (unhobbling item 5)."""
+    t = " ".join((text or "").split())
+    return bool(t) and any(re.search(p, t, re.I) for p in policy().get("fixtures", []))
+
+
+BURST_S = 600                                            # repeats of one key closer than this are one occurrence
+
+
+def _shown(root):
+    """-> the rows a person sees: fixtures dropped, and a burst of one key (each within BURST_S of the last) is one row."""
+    last, out = {}, []
+    for r in sorted(_rows(root), key=lambda r: r.get("t") or ""):
+        if is_fixture(r.get("text")):
+            continue
+        try:
+            t = time.mktime(time.strptime(r.get("t") or "", "%Y-%m-%dT%H:%M:%S"))
+        except ValueError:
+            t = None
+        k, prev = r.get("key"), last.get(r.get("key"))
+        last[k] = t
+        if t is not None and prev is not None and 0 <= t - prev < BURST_S:
+            continue
+        out.append(r)
+    return out
+
+
 def machine():
     """This computer's tag ([VAIO-LNX], [L15-WIN]); the host name when the household has none. Cached."""
     if not _machine_cache:
@@ -209,6 +236,8 @@ def record(tool, text, session=None, root=None, command=None, job=None, machine_
             row["lost_min"] = lost_min
         row["id"] = row_id(row)
         d = state(root)
+        if os.environ.get("PYTEST_CURRENT_TEST") and d == state_root(ROOT) / "state":
+            return 0                                   # a test never writes the real ledger, even from a child process
         d.mkdir(parents=True, exist_ok=True)
         with open(d / LEDGER, "a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
@@ -424,7 +453,7 @@ def lost(root=None):
 def summary(root=None):
     """-> [{key, tool, count, last, row_open}] newest first; row_open reads the defect table."""
     by = {}
-    for r in _rows(root):
+    for r in _shown(root):
         e = by.setdefault(r.get("key"), {"key": r.get("key"), "tool": r.get("tool"), "count": 0, "last": "", "machines": []})
         e["count"] += 1
         e["last"] = r.get("text", "")

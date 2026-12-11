@@ -39,3 +39,7 @@ A change you find there is made through a win11 module or another Fieldkit tool 
 by typing it in free. When `find` prints a `FIX:` line (JSON: `fixes`), that is a recipe for it:
 `fieldkit win-kb fix preview ID`, then `apply ID`, `verify ID`, and `undo ID` to put the earlier values back (`list`
 shows them all). apply, undo and verify are Windows only; HKLM and services need an elevated terminal.
+
+Command windows open in Windows Terminal (tabs, Ctrl+click links) with `fieldkit default-terminal set wt` (`fk use-terminal`);
+`status` shows the current host, `undo` puts back the earlier one. Per user, no admin; install.ps1 sets it only while
+Windows still decides.

@@ -14,6 +14,8 @@ from fieldkit.lifecycle import nextorder as no
 from fieldkit.lifecycle import prwake
 
 NOW = 1_800_000_000.0
+SIDE = "Background (from the session that started this one):\nDo the job."
+POOL = SIDE + "\nPLAN ROWS: pool"
 PLAN = """| Id | What | Who | Stage | Status |
 |---|---|---|---|---|
 | A1 | first row, done | owner | F | DONE |
@@ -32,7 +34,7 @@ def _home(tmp_path, monkeypatch):
 
 
 class FakePorts:
-    def __init__(self, task="Background (from the session that started this one):\nDo the job.", prs=(), usd=1.0,
+    def __init__(self, task=POOL, prs=(), usd=1.0,
                  holds=None, unread=(), stations=None, gone=(), plan=PLAN, open_prs=None, zero_sid="zero0000"):
         self.task, self.prs, self.usd = task, set(prs), usd
         self._holds, self._unread, self._stations = holds or {}, list(unread), stations or {}
@@ -84,10 +86,11 @@ def test_zero_and_the_owners_own_chat_are_never_held_back():
 
 def test_a_station_with_a_zero_order_or_a_job_env_is_a_worker(monkeypatch):
     owner_chat = "hello"
-    p = FakePorts(task=owner_chat, stations={"claude:worker-a@pc": {"order": {"id": "O1", "objective": "x"}}})
+    zero = [{"id": "M-7", "text": "do Z"}]                                # a Zero order: no pool needed
+    p = FakePorts(task=owner_chat, unread=zero, stations={"claude:worker-a@pc": {"order": {"id": "O1", "objective": "x"}}})
     assert _decide(ports=p)["action"] == "order"
     monkeypatch.setenv("FIELDKIT_JOB_DIR", "x")
-    assert _decide(ports=FakePorts(task=owner_chat))["action"] == "order"
+    assert _decide("worker-bbbb", ports=FakePorts(task=owner_chat, unread=zero))["action"] == "order"
 
 
 # -- the order of the sources -------------------------------------------------------------------------------------------
@@ -166,6 +169,41 @@ def test_release_gives_a_row_back():
     assert _decide("worker-bbbb")["key"] == "row:A4"
 
 
+def test_a_released_row_is_never_offered_back_to_the_session_that_gave_it_back():
+    """Unhobbling item 9 (2026-12-11, sessions a4459b64, a7598057, dfb09dc6): release, then the Stop hook leased the
+    same row right back, a loop until the hourly brake."""
+    assert _decide()["key"] == "row:A4"
+    assert no.release("row:A4", "worker-aaaa", why="outside my brief")
+    again = _decide()
+    assert again.get("key") != "row:A4"
+    assert _decide("worker-bbbb")["key"] == "row:A4"                    # another session still gets it
+
+
+# -- scope: rows only for the pool --------------------------------------------------------------------------------------
+def test_a_scoped_session_is_never_offered_a_plan_row():
+    for brief in (SIDE, "# EMERGENCY: fix one hook\nPLAN ITEM: W2", POOL + "\n- no plan rows"):
+        assert _decide(ports=FakePorts(task=brief, stations={"claude:worker-a@pc": {"order": {"id": "O1"}}}))[
+            "action"] == "stop", brief
+    assert no.leases() == []
+
+
+def test_a_pool_worker_still_gets_a_row_by_its_brief_or_by_its_mark():
+    stage = "# Stage C: finish the oldest open rows of the owner's plan (Zero)\n\nDo them."
+    assert _decide("worker-aaaa", ports=FakePorts(task=stage))["key"] == "row:A4"
+    assert no.main(["pool", "worker-bbbb"]) == 0
+    assert _decide("worker-bbbb", ports=FakePorts(task="hello"))["key"] == "row:A5"
+
+
+def test_a_session_that_released_once_gets_no_second_offer_of_any_row_or_orphan():
+    assert _decide()["key"] == "row:A4"
+    assert no.release("row:A4", why="outside my brief")                  # the command the order prints names no session
+    orphan = {"claude:dead0000@pc": {"order": {"id": "O9", "objective": "x"}}}
+    p = FakePorts(stations=orphan, gone={"dead0000-full"})
+    assert _decide(ports=p, now=NOW + 1)["action"] == "stop"
+    assert _decide(ports=FakePorts(), now=NOW + 10**7)["action"] == "stop"          # for the rest of its life
+    assert _decide("worker-bbbb", ports=p)["kind"] == "orphan_order"
+
+
 # -- brakes -------------------------------------------------------------------------------------------------------------
 def test_the_runaway_brake_and_the_dollar_line():
     many = PLAN + "".join(f"| A{n} | row {n} | owner | F | TODO |\n" for n in range(6, 12))
@@ -191,7 +229,7 @@ def _worker_transcript(tmp_path):
     t = tmp_path / "projects" / "p" / "work1234-5678.jsonl"
     t.parent.mkdir(parents=True)
     rows = [{"type": "user", "timestamp": "2026-12-11T06:00:00Z", "cwd": str(tmp_path),
-             "message": {"content": "Background (from the session that started this one):\nbuild it"}},
+             "message": {"content": POOL}},
             {"type": "assistant", "timestamp": "2026-12-11T06:01:00Z", "cwd": str(tmp_path),
              "message": {"id": "m1", "model": "claude-sonnet-5-5", "stop_reason": "end_turn", "content": [],
                          "usage": {"input_tokens": 1, "output_tokens": 1}}}]
