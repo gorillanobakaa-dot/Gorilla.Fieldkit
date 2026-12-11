@@ -5,16 +5,24 @@
                                                            cwd prints "no project", exit 0, loads nothing.
     cookbook list                                          every registered project
     cookbook show ID                                       the project record
-    cookbook check                                         validate every projects/*/project.yaml (CI); exit 3 on a problem
+    cookbook check                                         validate every projects/*/project.yaml and cookbook.yaml (CI);
+                                                           exit 3 on a problem
+    cookbook next ID PROCEDURE [--set K=V ...] [--json]    the ONE step to do now: what it does, its command, its check
+    cookbook done ID PROCEDURE [--step S] [--set K=V ...] [--cwd DIR] [--json]
+                                                           run that step's check; exit 0 records it and prints the next
+                                                           step, a failing check stops the procedure (exit 3, no next)
+    cookbook reset ID PROCEDURE                            start the procedure again from its first step
+    cookbook text ID                                       the cookbook in words for people, generated from the YAML
 
-Registry only: no file search, no filesystem walk (projects/<id>/project.yaml, see projects/README.md)."""
+Registry only: no file search, no filesystem walk (projects/<id>/project.yaml, see projects/README.md). The one
+cookbook form (procedures of steps): fieldkit/cookbook/schema.py."""
 import argparse
 import json
 import subprocess
 from fieldkit import proc as fkproc
 import sys
 
-from . import registry
+from . import registry, schema, steps
 
 TOKEN_CHARS = 4  # a token is about 4 characters
 
@@ -127,10 +135,25 @@ def main(argv=None, prog="fieldkit cookbook"):
     sh = sub.add_parser("show")
     sh.add_argument("id")
     sub.add_parser("check")
+    for name in ("next", "done", "reset"):
+        sp = sub.add_parser(name)
+        sp.add_argument("id")
+        sp.add_argument("procedure")
+        if name != "reset":
+            sp.add_argument("--set", action="append", default=[], metavar="K=V", help="a value a step needs")
+            sp.add_argument("--json", action="store_true", dest="json_sub")
+    dn = sub.choices["done"]
+    dn.add_argument("--step", help="refuse unless this is the step to do now")
+    dn.add_argument("--cwd", help="run the check in this folder (the project's checkout)")
+    dn.add_argument("--timeout", type=int, default=900)
+    tx = sub.add_parser("text")
+    tx.add_argument("id")
     sub.add_parser("hook", help="SessionStart hook: reads the hook JSON on stdin, prints the brief as hook JSON")
     a = ap.parse_args(argv)
     if a.cmd == "hook":
         return hook(sys.stdin.read())
+    if a.cmd in ("next", "done", "reset", "text"):
+        return walk(a)
     if a.cmd == "list":
         rows = [{"id": d.get("id"), "name": d.get("name"), "recipes": d.get("recipes")} for d in registry.load_all()]
         print(json.dumps(rows, indent=1) if a.json else "\n".join(f"{r['id']:18} {r['name']}  recipes: {', '.join(r['recipes'] or [])}" for r in rows))
@@ -162,3 +185,62 @@ def main(argv=None, prog="fieldkit cookbook"):
     p = build(proj, with_state=not a.no_state)
     print(json.dumps(p, indent=1) if a.json else render(p, a.budget))
     return 0
+
+
+def _sets(items):
+    out = {}
+    for it in items or []:
+        k, eq, v = it.partition("=")
+        if not eq or not k.strip():
+            raise steps.CookbookError(f"--set wants NAME=VALUE, not {it!r}")
+        out[k.strip()] = v
+    return out
+
+
+def _say(v, project, pid):
+    if v["finished"]:
+        return [f"{project} {pid}: finished ({v['title']}).", "NEXT: fieldkit cookbook list"]
+    L = [f"{project} {pid} step {v['number']} of {v['of']}: {v['step']} ({', '.join(v['systems'])})",
+         f"  {v['does']}", f"  Run:   {v['run']}", f"  Check: {v['check']}"]
+    if v.get("failed"):
+        L.append("  Last check FAILED: " + v["failed"].splitlines()[-1][:200] if v["failed"].strip() else
+                 "  Last check FAILED")
+    for k, why in (v.get("missing") or {}).items():
+        L.append(f"  Needs --set {k}=...: {why}")
+    L.append(f"NEXT: run the command above, then fieldkit cookbook done {project} {pid}")
+    return L
+
+
+def walk(a):
+    as_json = a.json or getattr(a, "json_sub", False)
+    try:
+        if a.cmd == "text":
+            print(schema.text(steps.load(a.id), (registry.get(a.id) or {}).get("name")))
+            return 0
+        if a.cmd == "reset":
+            steps.reset(a.id, a.procedure)
+            print(f"{a.id} {a.procedure}: back to the first step")
+            print(f"NEXT: fieldkit cookbook next {a.id} {a.procedure}")
+            return 0
+        given = _sets(a.set)
+        if a.cmd == "next":
+            v = steps.view(a.id, a.procedure, given)
+            print(json.dumps(v, indent=1) if as_json else "\n".join(_say(v, a.id, a.procedure)))
+            return 0
+        r = steps.done(a.id, a.procedure, a.step, given, cwd=a.cwd, timeout=a.timeout)
+    except steps.CookbookError as e:
+        print(json.dumps({"ok": False, "error": str(e)}) if as_json else f"REFUSED: {e}")
+        return 2
+    if as_json:
+        print(json.dumps(r, indent=1))
+    elif not r["ok"]:
+        print(f"{a.id} {a.procedure} step {r['step']}: the check FAILED (exit {r['rc']}): {r['ran']}")
+        if r["output"]:
+            print("\n".join("  " + x for x in r["output"].splitlines()))
+        print("There is no next step until this check passes.")
+        print(f"NEXT: fix it, then fieldkit cookbook done {a.id} {a.procedure}")
+    else:
+        if r.get("done_step"):
+            print(f"{a.id} {a.procedure} step {r['done_step']}: check passed.")
+        print("\n".join(_say(r, a.id, a.procedure)))
+    return 0 if r["ok"] else 3

@@ -216,6 +216,17 @@
      "open": false,
      "v": {}
     },
+    "savings": {
+     "c": [],
+     "f": {
+      "--days": 1,
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "template": {
      "c": [],
      "f": {
@@ -1339,6 +1350,20 @@
      "open": false,
      "v": {}
     },
+    "done": {
+     "c": [],
+     "f": {
+      "--cwd": 1,
+      "--help": 0,
+      "--json": 0,
+      "--set": 1,
+      "--step": 1,
+      "--timeout": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "hook": {
      "c": [],
      "f": {
@@ -1369,7 +1394,36 @@
      "open": false,
      "v": {}
     },
+    "next": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "--set": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "reset": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "show": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "text": {
      "c": [],
      "f": {
       "--help": 0,
@@ -1514,6 +1568,7 @@
     "--json": 0,
     "--lean": 0,
     "--probe": 0,
+    "--wheel": 0,
     "-h": 0
    },
    "open": false,
@@ -5271,6 +5326,27 @@
    "open": false,
    "v": {}
   },
+  "next-order": {
+   "c": [
+    "free",
+    "leases",
+    "release",
+    "show",
+    "worker"
+   ],
+   "f": {
+    "--cwd": 1,
+    "--help": 0,
+    "--json": 0,
+    "--session": 1,
+    "--take": 0,
+    "--transcript": 1,
+    "--why": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "observe": {
    "c": [],
    "f": {
@@ -6799,17 +6875,25 @@
     "example",
     "gather",
     "render",
-    "template"
+    "rhythm",
+    "roundup",
+    "state",
+    "template",
+    "types"
    ],
    "f": {
+    "--all": 0,
     "--help": 0,
     "--hours": 1,
+    "--interval-min": 1,
     "--json": 0,
     "--lang": 1,
     "--md": 0,
     "--order": 1,
+    "--out": 1,
     "--render": 0,
     "--session": 1,
+    "--type": 1,
     "--words": 0,
     "-h": 0
    },
@@ -7006,6 +7090,7 @@
   },
   "task": {
    "c": [
+    "adapters",
     "lint",
     "report",
     "start",
@@ -7018,6 +7103,7 @@
     "--act": 0,
     "--again": 0,
     "--agent": 1,
+    "--all": 0,
     "--allow-expensive": 0,
     "--apply": 0,
     "--artefact": 1,
@@ -7031,6 +7117,7 @@
     "--note": 1,
     "--on": 1,
     "--once": 0,
+    "--owner-order": 0,
     "--pin": 0,
     "--plan": 1,
     "--pr": 1,
@@ -9000,20 +9087,27 @@
     "checkin",
     "close",
     "comms",
+    "depose",
     "doctor",
+    "drill",
     "establish",
+    "failover",
     "handover",
+    "health",
     "hooks",
     "log",
     "open",
     "orders",
+    "readmit",
     "release",
     "retire",
+    "revoke",
     "rollcall",
     "schedule",
     "send",
     "sitrep",
     "status",
+    "succession",
     "task",
     "time"
    ],
@@ -9060,6 +9154,7 @@
     "--verify": 0,
     "--wait": 1,
     "--waiting": 1,
+    "--why": 1,
     "-h": 0
    },
    "open": false,

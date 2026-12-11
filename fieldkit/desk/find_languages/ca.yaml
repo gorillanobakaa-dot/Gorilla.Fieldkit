@@ -28,6 +28,7 @@ say:
   prompt: "Escriu què vols o tria un número:"
   heading: "Per a «{typed}»:"
   corrected: "Per a «{typed}» he cercat «{found}»:"
+  closest: "El més proper: «{found}» (semblança {score} d'1)."
   nothing: "No he trobat res semblant a «{typed}». Prova amb altres paraules o prem Retorn per veure què hi ha."
   wrong: "Aquest número no és a la pantalla."
   start: "Fes-ho ara"
