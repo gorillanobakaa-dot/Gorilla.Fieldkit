@@ -171,11 +171,11 @@ def test_a_finished_died_or_overdue_twin_does_not_block(tmp_path, monkeypatch):
     tasks.report(a["id"], "done")
     b = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 1, wall=30, again="rerun a done job")  # done: free again with a reason
     alive["v"] = False
-    c = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 2, wall=30)      # b's process is gone
+    c = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 2, wall=30, again="rerun a dead job")      # b's process is gone
     alive["v"] = True
     with pytest.raises(tasks.AlreadyStarted):
         tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 2 + 59 * 60)      # c still in budget
-    d = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 2 + 61 * 60)      # past wall + slack
+    d = tasks.start(brief(tmp_path), cwd=tmp_path, launch=go, now=NOW + 2 + 61 * 60, again="rerun an overdue job")      # past wall + slack
     assert b["status"] == c["status"] == d["status"] == "started"
 
 
