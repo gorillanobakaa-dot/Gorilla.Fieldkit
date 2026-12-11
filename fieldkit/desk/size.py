@@ -333,11 +333,35 @@ def _run_renamed(exe, argv):
         for raw in iter(src.readline, b""):
             dst.write(rename_next(raw.decode("utf-8", "replace")))
             dst.flush()
+    seen = []
     t = threading.Thread(target=pump, args=(p.stderr, sys.stderr))
     t.start()
-    pump(p.stdout, sys.stdout)
+    pump(p.stdout, type("Tee", (), {"write": lambda self, s: (seen.append(s), sys.stdout.write(s))[1],
+                                    "flush": lambda self: sys.stdout.flush()})())
     t.join()
-    return p.wait()
+    code = p.wait()
+    if code == 0:
+        note_undo(argv, "".join(seen))
+    return code
+
+
+UNDO_LINE = re.compile(r"fieldkit size undo (\S+)")
+
+
+def note_undo(argv, text):
+    """A recycle, move or copy that was applied names its journal ("fieldkit size undo JOURNAL"): that is its own undo,
+    so it goes into the action journal (`fk undo`). A plan names no journal. Never breaks the command."""
+    try:
+        m = UNDO_LINE.search(text)
+        if argv[:1] not in (["recycle"], ["move"], ["copy"]) or not m or "--plan" in argv:
+            return None
+        from fieldkit.method import undo
+        what = ", ".join(Path(a).name or a for a in argv[1:] if not a.startswith("-"))[:80]
+        verb, words = ("recycle", f"you recycled {what}") if argv[0] == "recycle" else (
+            "tool-run", f"you {'moved' if argv[0] == 'move' else 'copied'} {what}")
+        return undo.record_command(verb, words, [sys.executable, "-m", "fieldkit", "size", "undo", m.group(1)])
+    except Exception:  # noqa: BLE001
+        return None
 
 
 HELP_DIR = Path(__file__).resolve().parent / "size_help"

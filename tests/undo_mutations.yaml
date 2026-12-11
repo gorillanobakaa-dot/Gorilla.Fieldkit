@@ -35,3 +35,8 @@
   - '"undo": "Changed your mind? Type U to undo.",'
   - '"undo": "",'
   why: every change in the menu ends with the way back
+- file: fieldkit/desk/size.py
+  swap:
+  - '        return undo.record_command(verb, words,'
+  - '        return (lambda *a: None)(verb, words,'
+  why: a direct recycle reaches the journal

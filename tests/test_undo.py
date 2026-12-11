@@ -209,3 +209,21 @@ def test_default_terminal_set_is_journaled_with_its_own_undo(root, monkeypatch, 
     assert dt.main(["set", "conhost"], reg=Fake()) == 0
     row = undo.listing()[0]
     assert "default terminal to conhost" in row["words"] and row["inverse"][-2:] == ["default-terminal", "undo"]
+
+
+def test_a_direct_recycle_names_its_journal_and_goes_into_the_journal(root, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "u"))
+    from fieldkit.desk import size
+    j = str(root / "j" / "recycle-1.json")
+    text = f"recycled 1 item\nNEXT: fieldkit size undo {j}\n"
+    assert size.note_undo(["recycle", str(root / "data" / "old.txt")], text)
+    row = undo.listing()[0]
+    assert row["words"] == "you recycled old.txt" and row["inverse"][-3:] == ["size", "undo", j]
+
+
+def test_a_plan_or_another_subcommand_is_not_journaled(root, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "u"))
+    from fieldkit.desk import size
+    assert size.note_undo(["recycle", "x", "--plan"], "NEXT: fieldkit size undo J\n") is None
+    assert size.note_undo(["find", "x"], "NEXT: fieldkit size undo J\n") is None
+    assert size.note_undo(["recycle", "x"], "no journal named\n") is None
