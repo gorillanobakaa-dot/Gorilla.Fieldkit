@@ -36,7 +36,8 @@
     "fedora": "sudo dnf install -y patch",
     "windows": "winget install --id Git.Git -e",
     "mac": "built into macOS (/usr/bin/patch); if it is missing, the Firefox patch work cannot run on this Mac"
-   }
+   },
+   "later_when": "lean"
   },
   "make": {
    "why": "the kernel build",

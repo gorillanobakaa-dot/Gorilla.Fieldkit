@@ -273,6 +273,9 @@ aliases:
   cost-daily: {does: run daily in cost, run: cost daily}
   cost-firstcall: {does: 'run firstcall in cost: a session''s first call here, in tokens, by part', run: cost firstcall}
   cost-report: {does: write the cost report, run: cost report}
+  costguard: {does: never pay for a cold wake, run: costguard}
+  costguard-guard: {does: refuse a costly wake and start a fresh small job instead, run: costguard guard}
+  costguard-sweep: {does: 'run sweep in costguard: retire every session idle longer than the prompt cache lives', run: costguard sweep}
   cv: {does: check a CV against fixed rules, run: cv}
   cv-check: {does: check cv and report problems, run: cv check}
   cv-import: {does: import cv from a file, run: cv import}
@@ -1001,6 +1004,7 @@ aliases:
   survey: {does: facts about a repository before reading it, run: survey}
   sweep: {does: see fk man sweep, run: sweep}
   task: {does: start a job from a brief with no click, run: task}
+  task-lease: {does: run lease in task, run: task lease}
   task-lint: {does: run lint in task, run: task lint}
   task-report: {does: write the task report, run: task report}
   task-start: {does: start task, run: task start}
