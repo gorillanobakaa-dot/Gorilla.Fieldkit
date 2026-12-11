@@ -220,6 +220,12 @@ def _n(x, key=None):
     return len(x[key] if key else x)
 
 
+def ask_title(title):
+    """An inbox title as the object of "Decide: ...": no second "Decide:", no question mark that splits the sentence."""
+    t = re.sub(r"^\s*(decide|de decis)\s*:\s*", "", str(title or ""), flags=re.I)
+    return t.rstrip(" ?!.") or str(title or "")
+
+
 def build_text(f, lang="en", order="ask-first"):
     """-> the markdown report (the seven headings, any language) for the facts `f`."""
     from . import heading, ORDER_ASK_FIRST, ORDER_CLASSIC
@@ -234,7 +240,7 @@ def build_text(f, lang="en", order="ask-first"):
     sess = f.get("sessions") if isinstance(f.get("sessions"), list) else []
     sec = {}
     sec["One line"] = [s("one_line", run=len(t["running"]), bad=bad, prs=len(prs_) if isinstance(f["prs"], list) else "?", inbox=len(inbox_))]
-    sec["What I need from you"] = ([s("ask", title=i["title"], n=i["n"]) for i in inbox_[:3]] or [s("ask_none")])
+    sec["What I need from you"] = ([s("ask", title=ask_title(i["title"]), n=i["n"]) for i in inbox_[:3]] or [s("ask_none")])
     sec["Where we started"] = [s("window", n=len(t["done"]) + bad + len(t["running"]), h=f["hours"])]
     if merged_ or sess:
         sec["Where we started"].append(s("window_more", prs=len(merged_), sessions=len(sess), h=f["hours"]))
