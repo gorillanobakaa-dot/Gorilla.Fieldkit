@@ -14,8 +14,8 @@ from fieldkit.autopilot import toolrouter as tr
     ("dir C:\\Users /s /b vctip.exe", "recursive-file-search"),
     ("find / -name vctip.exe 2>/dev/null", "recursive-file-search"),
     ("where /r C:\\ vctip.exe", "recursive-file-search"),
-    ("du -sh ~/Documents/*", "folder-size"),
-    ("robocopy C:\\a C:\\b /L /E /BYTES", "folder-size"),
+    ("du -sh ~", "folder-size"),
+    ("robocopy C:\\ D:\\b /L /E /BYTES", "folder-size"),
     ("(Get-ChildItem x -File | Measure-Object -Property Length -Sum).Sum", "folder-size"),
     ("findstr /s /i telemetry *.py", "text-search-in-tree"),
 ])
@@ -70,18 +70,6 @@ HABITS = {
         ["gh release download v0.1.152 -R o/r -D dl", "gh workflow run linux-install.yml -R o/r -f tag=v1"],
         ["gh release view v0.1.152 -R o/r", "gh workflow run arch-package.yml -f tag=v1",
          "python -m fieldkit release verify v0.1.152 --repo o/r"]),
-    "lmstudio-log-by-hand": (
-        ["grep -n 'eval time' ~/.cache/lm-studio/server-logs/2026-10/2026-10-25.1.log",
-         "tail -50 /c/Users/x/.cache/lm-studio/server-logs/2026-10/2026-10-25.1.log",
-         "Get-Content $HOME\\.cache\\lm-studio\\server-logs\\2026-10\\a.log -Tail 40"],
-        ["python -m fieldkit lmstudio-log --day 2026-10-25",
-         "python -m fieldkit lmstudio-log ~/.cache/lm-studio/server-logs/2026-10/2026-10-25.1.log",
-         "ls ~/.cache/lm-studio/server-logs/"]),
-    "hash-by-hand": (
-        ["Get-FileHash C:\\gfobj\\dist\\x.exe -Algorithm SHA256",
-         "certutil -hashfile setup.exe SHA256",
-         "sha256sum firefox.tar.xz"],
-        ["sha256sum -c SHA256SUMS", "sha256sum --check SHA256SUMS.txt", "python -m fieldkit size hash x.exe --json"]),
     "permanent-delete": (
         ["Remove-Item C:\\Build.Work\\157.0-clean -Recurse -Force",
          "rm -rf ~/Documents/Gorilla.firefox/old",
@@ -96,15 +84,6 @@ HABITS = {
     "tree-copy-by-hand": (
         ["robocopy C:\\src D:\\dst /E /COPYALL", "xcopy C:\\src D:\\dst /s /e /h"],
         ["robocopy C:\\a C:\\b /L /E /BYTES", "Copy-Item notes.txt D:\\backup\\", "xcopy a.txt b.txt"]),
-    "office-by-hand": (
-        ['python -c "import docx; print(docx.Document(\'a.docx\').paragraphs)"',
-         'python -c "from openpyxl import load_workbook"',
-         "pdftotext report.pdf -"],
-        ["python -m fieldkit office read report.docx", "Get-Content notes.md", "pip show python-docx"]),
-    "network-diagnosis-by-hand": (
-        ["ipconfig /all", "netsh wlan show interfaces", "Test-NetConnection 1.1.1.1 -Port 443", "tracert 8.8.8.8",
-         "nmcli dev status"],
-        ["ipconfig", "Get-NetAdapter | Select-Object Name,Status", "python -m fieldkit net route"]),
     "icon-cache-by-hand": (
         ["ie4uinit.exe -show", "Remove-Item $HOME\\AppData\\Local\\IconCache.db -Force",
          "del %LOCALAPPDATA%\\Microsoft\\Windows\\Explorer\\iconcache_32.db"],
@@ -113,10 +92,11 @@ HABITS = {
         ["taskkill /F /IM firefox.exe", "Stop-Process -Name WhatsApp -Force", "pkill -f gorilla", "killall firefox"],
         ["Stop-Process -Id 12345", "taskkill /PID 12345 /T", "Get-Process -Name firefox"]),
     "download-by-hand": (
-        ["Invoke-WebRequest https://example.org/x.zip -OutFile x.zip", "iwr https://example.org/a",
+        ["Invoke-WebRequest https://example.org/x.zip -OutFile x.zip", "iwr https://example.org/a -OutFile a",
          "curl -L -o x.tar.gz https://example.org/x.tar.gz", "curl.exe --output a.bin https://example.org/a.bin",
          "wget https://example.org/x.iso", "bitsadmin /transfer j https://example.org/a C:\\a"],
-        ["curl -s http://127.0.0.1:1234/v1/models", "git fetch origin", "gh release view v1 -R o/r"]),
+        ["curl -s http://127.0.0.1:1234/v1/models", "git fetch origin", "gh release view v1 -R o/r",
+         "iwr https://example.org/a", "curl -s -o /dev/null -w '%{http_code}' https://example.org"]),
     "registry-edit-by-hand": (
         ["reg add HKLM\\SOFTWARE\\Policies\\X /v Y /t REG_DWORD /d 0 /f",
          "Set-ItemProperty -Path HKCU:\\Software\\X -Name Y -Value 0",
@@ -132,11 +112,6 @@ HABITS = {
         ["Start-Sleep -Seconds 60", "Start-Sleep 30", "while true; do ls; sleep 30; done"],
         ["Start-Sleep -Milliseconds 300", "Start-Sleep -Seconds 2", "sleep 1",
          'python -m fieldkit wait --until "git log -1" --matches abc --timeout 600']),
-    "tidy-audit-by-hand": (
-        ["git cherry -v origin/main", "git worktree list", "git worktree list --porcelain",
-         "git branch --merged main", "git -C /repo branch -a --merged"],
-        ["git cherry-pick abc1234", "git worktree add ../wt -b feat/x", "git branch -a",
-         "python -m fieldkit tidy prove"]),
 }
 
 
@@ -219,7 +194,7 @@ def _guards(tmp_path, monkeypatch):
             "tool_input": {"command": "git commit -m same"}}
     for _ in range(breaker.LIMIT - 1):
         breaker.repeat_refusal(loop)
-    return {"route": ({"tool_name": "Bash", "tool_input": {"command": "du -sh ~/x # git commit"}}, "TOOL ROUTER"),
+    return {"route": ({"tool_name": "Bash", "tool_input": {"command": "du -sh ~ # git commit"}}, "TOOL ROUTER"),
             "claims": ({"tool_name": "Edit", "tool_input": {"file_path": "C:/claimed/Documents/Scripts/Fieldkit/a"}},
                        "GROUND CLAIM"),
             "rotate": ({"tool_name": "Bash", "transcript_path": str(tmp_path / "rot.jsonl"),
@@ -263,10 +238,11 @@ def test_an_allowed_call_gets_the_room_in_the_same_process(tmp_path, monkeypatch
 def test_ls_recurses_only_with_capital_r_in_bash_and_with_r_in_powershell():
     for cmd in ["ls -r x", "ls -s", "ls -lrt logs", "git ls-files -s", "git ls-remote origin"]:
         assert tr.route(cmd) is None, cmd
-    for cmd in ["ls -R /", "ls -laR x", "ls --recursive x", "ls -Recurse C:\\x"]:
+    for cmd in ["ls -R /", "ls -laR x", "ls --recursive x", "ls -Recurse C:\\"]:
         assert tr.route(cmd)["route"] == "recursive-file-search", cmd
-    assert tr.route("ls -r C:\\x", shell="PowerShell")["route"] == "recursive-file-search"   # Get-ChildItem -Recurse
-    assert tr.route("dir C:\\x -r")["route"] == "recursive-file-search"
+    assert tr.route("ls -r C:\\", shell="PowerShell")["route"] == "recursive-file-search"   # Get-ChildItem -Recurse
+    assert tr.route("dir C:\\ -r")["route"] == "recursive-file-search"
+    assert tr.route("ls -laR x", "C:\\work\\proj") is None              # item 2: inside a project folder
     assert tr.route("git ls-files -s", shell="powershell") is None
     assert tr.route("git ls-files --recursive x") is None              # a git subcommand is never ls, whatever its flags
 
@@ -284,18 +260,17 @@ def test_a_habit_named_inside_quotes_or_a_search_is_data():
     for cmd in ['gh pr create --title "tree copy: robocopy is routed"', 'echo "wget https://example.org/x"']:
         assert tr.route(cmd) is None, cmd
     for cmd in ["grep -n Get-FileHash docs/x.md", "rg -n 'taskkill /IM' fieldkit", 'grep -c "robocopy" f']:
-        assert tr.route(cmd)["route"] == "text-search-in-tree", cmd
+        assert tr.route(cmd, "C:\\work\\proj") is None, cmd             # item 2: a targeted search runs
     for cmd, name in [("robocopy C:\\src D:\\dst /E", "tree-copy-by-hand"),
                       ('bash -c "robocopy a b /E"', "tree-copy-by-hand"),
                       ("grep -n x f; robocopy a b /E", "tree-copy-by-hand"),
                       ('echo hi && wget https://example.org/x', "download-by-hand"),
                       ("findstr /s /i telemetry *.py", "text-search-in-tree"),
-                      ("grep -n 'eval' ~/.cache/lm-studio/server-logs/a.log", "lmstudio-log-by-hand"),
                       ('rm -rf "/srv/x/old"', "permanent-delete")]:
         assert tr.route(cmd)["route"] == name, cmd
     # on purpose (R5): the delete row reads the raw line, so a search naming `rm -rf` is still refused
     assert tr.route('grep -rn "rm -rf ~/x" docs')["route"] == "permanent-delete"
-    assert tr.route('python3.12 -c "import docx"')["route"] == "office-by-hand"
+    assert tr.route('python3.12 -c "import docx"') is None             # item 2: an import reads, it runs
     assert tr.route('cmd /c "robocopy a b /E"')["route"] == "tree-copy-by-hand"
 
 
@@ -386,7 +361,6 @@ def test_audit_only_blocks_shell_python_and_native_search(monkeypatch):
     ("rg --files .", "recursive-file-search"),
     ("find . -maxdepth 1", "recursive-file-search"),
     ("Get-ChildItem -Recurse", "recursive-file-search"),
-    ("tail -n 20 app.log", "static-file-read"),
     ('bash -c "rg needle ."', "text-search-in-tree"),
     ("du .", "folder-size"),
 ])
@@ -397,7 +371,7 @@ def test_raw_searches_go_to_fieldkit(cmd, route):
 def test_follow_is_live_and_simple_rg_rewrites_in_place():
     assert tr.route("tail -f app.log") is None
     assert tr.route("Get-Content app.log -Tail 20 -Wait", shell="PowerShell") is None
-    call = {"tool_name": "PowerShell", "tool_input": {"command": "rg needle ."}}
+    call = {"tool_name": "PowerShell", "tool_input": {"command": "rg needle ."}, "cwd": "C:\\"}
     decision = tr.verdict(call)["hookSpecificOutput"]
     assert decision["updatedInput"]["command"] == "python -B -m fieldkit.desk.pfind --content --regex -- needle ."
 
@@ -500,3 +474,56 @@ def test_agent_and_task_need_a_model_too(tool):
 
 def test_other_tools_are_not_subject_to_the_model_guard():
     assert tr._model_guard({"tool_name": "Bash", "tool_input": {"command": "ls"}}) is None
+
+
+# -- unhobbling item 2 (owner approved 2026-12-11): the router refuses only what crosses a boundary ----------------------
+@pytest.mark.parametrize("cmd", [
+    "grep -n foo fieldkit/front.py", "cat README.md", "head -50 build.log", "tail -n 20 app.log", "rg needle .",
+    "rg --files .", "find . -name '*.py'", "Get-ChildItem -Recurse", "du -sh .", "findstr /s /i telemetry *.py",
+    "curl -s https://rdap.org/domain/example.dev", "iwr https://example.org/api", "git worktree list", "git cherry -v",
+    "Get-FileHash a.exe", "certutil -hashfile setup.exe SHA256", "ipconfig /all", "tracert 8.8.8.8",
+    'python -c "import docx"', "grep -n eval ~/.cache/lm-studio/server-logs/a.log",
+])
+def test_a_targeted_read_in_a_project_folder_runs(cmd):
+    """Each was refused before: a read crosses no boundary (lmstudio-log, hash, office, network and tidy-audit rows
+    removed; searches are a boundary only over a whole disk, a home folder, AppData or a system folder)."""
+    assert tr.route(cmd, "C:\\Users\\me\\Documents\\proj") is None
+
+
+@pytest.mark.parametrize("cmd,cwd,route", [
+    ("rg needle ~", "C:\\work\\proj", "text-search-in-tree"),
+    ("grep -rn foo /", "/srv/proj", "text-search-in-tree"),
+    ("find / -name x 2>/dev/null", "/srv/proj", "recursive-file-search"),
+    ("Get-ChildItem -Recurse", "C:\\Users\\me", "recursive-file-search"),
+    ("Get-ChildItem -Recurse", "C:\\Users\\me\\AppData\\Local", "recursive-file-search"),
+    ("rg needle .", "C:\\", "text-search-in-tree"),
+    ("du -sh C:/", "C:\\work\\proj", "folder-size"),
+    ("curl -o f.zip https://example.org/f.zip", "C:\\work\\proj", "download-by-hand"),
+    ("rm -rf build", "C:\\work\\proj", "permanent-delete"),
+])
+def test_a_sweep_a_download_a_delete_and_a_push_stay_refused(cmd, cwd, route):
+    assert (tr.route(cmd, cwd) or {}).get("route") == route, cmd
+    assert tr.push_repo("git push origin x", "C:\\work\\proj")       # a hand push is still caught by its own guard
+
+
+@pytest.mark.parametrize("path,want", [
+    ("C:/", True), ("C:\\Users\\me", True), ("/home", True), ("~", True), ("/", True), ("..", True),
+    ("C:/Users/me/AppData/Local", True), ("/usr", True), ("C:\\Program Files", True),
+    ("C:/Users/me/Documents/proj", False), ("fieldkit", False), ("/srv/proj", False), ("", False),
+])
+def test_broad_is_a_disk_a_home_or_a_system_folder(path, want):
+    assert tr.broad(path) is want
+
+
+def test_the_grep_glob_and_read_tools_run_in_a_project_and_refuse_a_sweep_or_a_secret(tmp_path):
+    ok = tmp_path / "a.txt"
+    ok.write_text("x" * 300000, encoding="utf-8")          # a big file: the Read tool pages it itself
+    (tmp_path / ".env").write_text("x", encoding="utf-8")
+    proj = str(tmp_path)
+    assert tr.verdict({"tool_name": "Grep", "tool_input": {"pattern": "x", "path": "a.txt"}, "cwd": proj}) is None
+    assert tr.verdict({"tool_name": "Glob", "tool_input": {"pattern": "**/*.py"}, "cwd": proj}) is None
+    assert tr.verdict({"tool_name": "Read", "tool_input": {"file_path": str(ok)}, "cwd": proj}) is None
+    for call in ({"tool_name": "Grep", "tool_input": {"pattern": "x", "path": "C:/"}, "cwd": proj},
+                 {"tool_name": "Glob", "tool_input": {"pattern": "**/*.exe"}, "cwd": "/"},
+                 {"tool_name": "Read", "tool_input": {"file_path": str(tmp_path / ".env")}, "cwd": proj}):
+        assert tr.verdict(call)["hookSpecificOutput"]["permissionDecision"] == "deny", call

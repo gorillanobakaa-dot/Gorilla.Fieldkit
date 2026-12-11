@@ -135,7 +135,63 @@ def check_philosophy(proj, gh=gh_has_file):
     return probs
 
 
-def check(root=None, recipes=None, github=True):
+def repo_base(proj, name):
+    """-> the folder of repo NAME here: Fieldkit itself is always this checkout (CI has no fieldkit.local.json)."""
+    for r in proj.get("repos") or []:
+        if r.get("name") == name and str(r.get("local") or "").strip() == "${FIELDKIT}":
+            return ROOT
+    return repo_path(proj, name)
+
+
+def tracked(base, rel):
+    """-> True when REL is committed to git in the clone BASE, False when it is not, None when git cannot say."""
+    try:
+        r = fkproc.run(["git", "-C", str(base), "ls-files", "--error-unmatch", "--", rel], capture_output=True,
+                       text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.returncode == 0
+
+
+def entry_problems(proj, f, names):
+    """C3: a cookbook entry is refused when it is missing, not in git, or in a repository with no public address (a
+    new user could never read it). A repository that is not cloned here is checked where it is cloned."""
+    out = []
+    public = {r.get("name") for r in proj.get("repos") or [] if isinstance(r, dict) and r.get("github")}
+    for c in proj.get("cookbook") or []:
+        if not isinstance(c, dict) or not c.get("path") or c.get("repo") not in names:
+            out.append(f"{f}: cookbook entry {c!r} needs a path and a repo named in repos")
+            continue
+        if c["repo"] not in public:
+            out.append(f"{f}: cookbook entry {c['path']} is in repo {c['repo']}, which has no public address "
+                       "(github): a new user cannot read it; move it into the project's cookbook.yaml")
+            continue
+        base = repo_base(proj, c["repo"])
+        if not base or not Path(base).is_dir():
+            continue
+        if not (Path(base) / c["path"]).exists():
+            out.append(f"{f}: cookbook path {c['path']} does not exist in repo {c['repo']}")
+        elif tracked(base, c["path"]) is False:
+            out.append(f"{f}: cookbook path {c['path']} is not in git in repo {c['repo']} (commit it, or it is not "
+                       "published)")
+    return out
+
+
+def cookbook_problems(proj, f, root, commands=True):
+    """C1: projects/<id>/cookbook.yaml, when there is one, is in the one form and listed among the project's
+    cookbook entries."""
+    from . import schema
+    book = Path(root) / f / "cookbook.yaml"
+    if not book.is_file():
+        return []
+    out = [f"{f}/cookbook.yaml: {p}" for p in schema.problems(schema.load(book), f, commands=commands)]
+    rel = f"projects/{f}/cookbook.yaml"
+    if not any(isinstance(c, dict) and c.get("path") == rel for c in proj.get("cookbook") or []):
+        out.append(f"{f}: cookbook entries must list {rel} (repo fieldkit)")
+    return out
+
+
+def check(root=None, recipes=None, github=True, commands=True):
     """-> list of problem strings; [] when every project.yaml is sound. recipes: names `emerge list` knows."""
     if recipes is None:
         from ..emerge import recipe
@@ -171,13 +227,8 @@ def check(root=None, recipes=None, github=True):
         for r in d.get("recipes") or []:
             if r not in recipes:
                 problems.append(f"{f}: recipe {r} is not in `fieldkit emerge list`")
-        for c in d.get("cookbook") or []:
-            if not isinstance(c, dict) or not c.get("path") or c.get("repo") not in names:
-                problems.append(f"{f}: cookbook entry {c!r} needs a path and a repo named in repos")
-                continue
-            base = repo_path(d, c["repo"])
-            if base and base.is_dir() and not (base / c["path"]).exists():
-                problems.append(f"{f}: cookbook path {c['path']} does not exist in repo {c['repo']}")
+        problems += entry_problems(d, f, names)
+        problems += cookbook_problems(d, f, Path(root or PROJECTS), commands=commands)
         for t in d.get("tests") or []:
             if not isinstance(t, dict) or not t.get("cmd") or not t.get("paths"):
                 problems.append(f"{f}: test entry {t!r} needs cmd and paths")

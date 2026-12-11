@@ -13,7 +13,7 @@
   swap: ["    net[\"epoch\"] = int(net.get(\"epoch\") or 0) + 1", "    net[\"epoch\"] = int(net.get(\"epoch\") or 0)"]
   why: "a handover raises the epoch"
 - file: fieldkit/zero/net.py
-  swap: ["        if state_of(zrec, now) != \"MISSING\":", "        if False:"]
+  swap: ["        if zs != \"MISSING\":", "        if False:"]
   why: "the 2IC assumes only when Zero is MISSING"
 - file: fieldkit/zero/net.py
   swap: ["    return 0 if now <= lu else 1 + int((now - lu) // ttl)", "    return 0 if now < lu + ttl else 1 + int((now - lu) // ttl)"]

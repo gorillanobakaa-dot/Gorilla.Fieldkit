@@ -59,17 +59,6 @@ ROUTES = [
      "fieldkit release verify TAG --repo OWNER/NAME (into a new empty folder: every asset against SHA256SUMS and "
      "GitHub's digest, the page's table, then linux-install.yml run and its jobs read)",
      FK + " release verify v0.1.152 --repo gorillanobakaa-dot/Gorilla.Opencode"),
-    ("lmstudio-log-by-hand",
-     re.compile(r"\b(grep|rg|cat|tail|head|less|type|Get-Content|gc|Select-String|sls)\b[^|;\n]*lm-studio[\\/]+server-logs",
-                re.I),
-     "fieldkit lmstudio-log (per request: prompt tokens, prefill and generation tok/s, n_tokens; Vulkan device lost "
-     "with the fix)",
-     FK + " lmstudio-log --day 2026-10-25 --last 10"),
-    ("hash-by-hand",
-     re.compile(r"\bGet-FileHash\b|\bcertutil(\.exe)?\s+-hashfile\b|(^|[;&|]\s*)sha(1|256|512)sum\s+(?!-c\b|--check\b)",
-                re.I),
-     "fieldkit size hash (SHA-256 on the CPU's SHA instructions, files or whole folders, JSON per file)",
-     FK + r" size hash C:\gfobj\dist\firefox-158.0.en-US.win64.installer.exe --json"),
     ("permanent-delete",
      # a folder removed for good, outside the session's own scratch or temp folders (2026-10-16: a "recycle" that
      # destroyed 157.0-clean; the owner's rule: never a permanent delete)
@@ -83,16 +72,6 @@ ROUTES = [
      re.compile(r"\brobocopy\b(?![^|;\n]*/L\b)|\bxcopy\b[^|;\n]*/[sSeE]\b", re.I),
      "fieldkit size copy / move (every byte compared after, journalled, undo; a plan above 1000 files or 10 GiB)",
      FK + r" size copy C:\src\tree --to D:\backup --json"),
-    ("office-by-hand",
-     re.compile(r"\b(import\s+(docx|openpyxl|pptx|PyPDF2|pypdf|fitz)\b|from\s+(docx|openpyxl|pptx|pypdf|PyPDF2)\s+import)|"
-                r"\bpdftotext\b", re.I),
-     "fieldkit office read (Word, Excel, PowerPoint and PDF as text, offline; office check / scrub / render too)",
-     FK + r" office read C:\path\report.docx"),
-    ("network-diagnosis-by-hand",
-     re.compile(r"\bipconfig\s+/all\b|\bnetsh\s+(wlan|interface|int)\s+show\b|\bTest-NetConnection\b|\btracert\b|"
-                r"\bGet-NetRoute\b|\bnmcli\s+(dev|device|general)\b", re.I),
-     "the nettriage card first (which link carries the internet, the hub, the radio), then fieldkit net / wifi",
-     FK + " agent describe nettriage"),
     ("icon-cache-by-hand",
      re.compile(r"\bie4uinit(\.exe)?\s+-(show|ClearIconCache)\b|IconCache\.db|iconcache_\w*\.db", re.I),
      "fieldkit icons cache (rebuilds the icon cache with a backup; the desktop button does the same)",
@@ -103,8 +82,10 @@ ROUTES = [
      "Stop-Process -Id <PID> of a process this session started (find it with Get-CimInstance Win32_Process)",
      "Stop-Process -Id 12345   # the PID your own Start-Process returned"),
     ("download-by-hand",
-     re.compile(r"\b(Invoke-WebRequest|iwr|Start-BitsTransfer|bitsadmin)\b|\bwget\s+https?://|"
-                r"\bcurl(\.exe)?\s+[^|;\n]*(-[a-zA-Z]*[oO]\b|--output\b)", re.I),
+     # item 2 (2026-12-11): a read is allowed (curl without -o, or -o /dev/null / NUL; Invoke-WebRequest without -OutFile)
+     re.compile(r"\b(Start-BitsTransfer|bitsadmin)\b|\b(Invoke-WebRequest|iwr|Invoke-RestMethod|irm)\b[^|;\n]*-OutFile\b|"
+                r"\bwget\s+https?://|"
+                r"\bcurl(\.exe)?\s+[^|;\n]*(-[a-zA-Z]*[oO]|--output)\b(?!\s+(/dev/null|NUL|\$null)(\s|$))", re.I),
      "a fetcher that names its host and checks the hash: fieldkit evidence fetch (pages), build-harness vault fetch "
      "(sources); every download is a door, say which and why",
      FK + " evidence fetch https://example.org/page"),
@@ -124,17 +105,19 @@ ROUTES = [
      re.compile(r"\bStart-Sleep\s+(-s(econds)?\s+)?([1-9]\d|\d{3,})\b|(^|[;&|]\s*|\bdo\s+|\bthen\s+)sleep\s+([1-9]\d|\d{3,})\b", re.I),
      "fieldkit wait --until CMD --matches RE --timeout S (wait on the condition, never on a clock)",
      FK + ' wait --until "git log -1 --format=%h" --matches c75f600 --timeout 600'),
-    ("tidy-audit-by-hand",
-     re.compile(r"\bgit\s+(?:-C\s+(?:\"[^\"]+\"|'[^']+'|\S+)\s+)?(?:cherry\b(?!-pick\b)|worktree\s+list\b|branch\b[^|;\n]*--merged\b)", re.I),
-     "fieldkit tidy prove (proves every branch, worktree and dirty tree against the published release with evidence and JSON output)",
-     FK + " tidy prove"),
+    # -- 2026-12-11 unhobbling item 2 (owner approved in Zero chat): rows removed because each only READ and crossed no
+    #    boundary: lmstudio-log-by-hand (reading a log), hash-by-hand (hashing a file), office-by-hand (opening a
+    #    document), network-diagnosis-by-hand (ipconfig and friends only show), tidy-audit-by-hand (git worktree list,
+    #    git cherry only list). Their tools stay; they are offered, not forced.
 ]
 #: PowerShell: ls is Get-ChildItem, so -r and -s are -Recurse there (the bash row above lets them through)
 PS_LS = re.compile(r"(?<![\w-])ls(?![\w-])[^|;\n]*\s-(r|s)\b", re.I)
 #: rows whose habit IS a search command: a search statement is judged for them (R5 fix 4 exempts it for the others)
-SEARCH_ROWS = {"lmstudio-log-by-hand", "text-search-in-tree"}
+SEARCH_ROWS = {"text-search-in-tree"}
 #: rows judged on the raw command line: the delete exemption needs the quoted path
 RAW_ROWS = {"permanent-delete"}
+#: rows that are a boundary only when the search sweeps a broad folder (item 2, _sweeps)
+SWEEP_ROWS = {"recursive-file-search", "folder-size", "text-search-in-tree"}
 #: a script handed to a shell or an interpreter (`grep -c "x" f` is a count, not a script)
 INNER = re.compile(r"\b(?:(?:ba|z|da)?sh|pwsh|powershell|python[\d.]*|py|cmd)(?:\.exe)?(?![\w.-])[\"']?[^|;&\n]*?"
                    r"\s(?:-c|-Command|/c)\s+"
@@ -511,21 +494,55 @@ RAW_SEARCH = (
 FOLLOW = re.compile(r"\s(?:--follow(?:=(?:name|descriptor))?|-\w*[fF]\w*|-Wait)(?=\s|$)", re.I)
 
 
-def search_route(command):
-    """Find covered searches outside quoted data and inside recognized shell wrappers."""
+#: unhobbling item 2 (owner approved 2026-12-11): a search is a boundary only when it sweeps a whole disk, a home folder,
+#: AppData or a system folder (2026-10-18: Get-ChildItem -Recurse over AppData ran 10 minutes). Anywhere else it is a
+#: targeted read and is allowed: grep / cat / head on a file, rg or find in a project folder.
+_BROAD = re.compile(r"""(?:[A-Za-z]:|/[A-Za-z])?[\\/]*"""
+                    r"""(?:|~|\$HOME|\$env:USERPROFILE|\$env:LOCALAPPDATA|\$env:APPDATA|\.\.(?:[\\/]+\.\.)*|"""
+                    r"""Users(?:[\\/]+[^\\/]+(?:[\\/]+AppData(?:[\\/]+(?:Local|Roaming|LocalLow))?)?)?|"""
+                    r"""home(?:[\\/]+[^\\/]+)?|Windows|Program Files(?: \(x86\))?|ProgramData|usr|etc|var|opt|proc|sys|mnt)"""
+                    r"""[\\/]*""", re.I)
+
+
+def broad(path):
+    """True when `path` is a whole disk, a home folder, AppData or a system folder (or empty: nothing to judge)."""
+    p = (path or "").strip().strip("\"'")
+    return bool(p) and bool(_BROAD.fullmatch(p))
+
+
+_ARG = re.compile(r"\"[^\"\n]*\"|'[^'\n]*'|[^\s\"']+")
+
+
+def _sweeps(statement, cwd=""):
+    """True when a search statement names a broad folder, or names none (or `.`) and runs in a broad folder. An unknown
+    folder (no cwd) counts as broad: the router fails closed."""
+    words = [w.strip("\"'") for w in _ARG.findall(statement)[1:]]
+    paths = [w for w in words if not w.startswith("-") and not re.fullmatch(r"/[A-Za-z?]{1,2}", w)    # /s is a switch
+             and (re.search(r"[\\/~$:]", w) or w in (".", ".."))]
+    here = not cwd or broad(cwd)
+    return any(here if p in (".", "./", ".\\") else broad(p) for p in paths) or (not paths and here)
+
+
+def search_route(command, cwd=""):
+    """Find covered searches outside quoted data and inside recognized shell wrappers. Item 2: only a search that
+    sweeps a broad folder (_sweeps) is routed; reads of a file (cat, head, tail) are never refused."""
     quoted = [m.span() for m in re.finditer(r"\"[^\"\n]*\"|'[^'\n]*'", command)]
     for offset, _, statement in _statements(command):
+        if not _sweeps(statement, cwd):
+            continue
         if re.match(r"^\s*cat\s+(?:[<>]|/proc/|/sys/)", statement):
             continue
         if re.match(r"^\s*(?:tail|Get-Content|gc)(?:\.exe)?\s", statement, re.I) and FOLLOW.search(statement):
             continue
         for pattern, route in RAW_SEARCH:
+            if route is READ_ROUTE:
+                continue                              # item 2: reading a file is never a boundary
             for match in pattern.finditer(statement):
                 start = offset + match.start()
                 if not any(left < start < right for left, right in quoted):
                     return route
     for wrapped in INNER.finditer(command):
-        if result := search_route(wrapped.group(2)):
+        if result := search_route(wrapped.group(2), cwd):
             return result
     return None
 
@@ -584,10 +601,12 @@ def route(command, cwd="", shell=""):
     for name, pat, use, example in ROUTES:
         hit = _hit(name, pat, cmd) or (name == "recursive-file-search" and shell.lower() == "powershell"
                                        and _hit(name, PS_LS, cmd))
+        if hit and name in SWEEP_ROWS and not any(_sweeps(st, cwd) for _, _, st in _statements(cmd)):
+            continue                                  # item 2: a search inside a project folder is allowed
         if hit and not (name == "sleep-to-wait" and _sampling(cmd)):
             return {"route": name, "use": use, "example": example}
     from . import loops
-    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd)
+    return (unknown_verb_refusal(cmd) or heavy_refusal(cmd, cwd) or push_refusal(cmd, cwd) or search_route(cmd, cwd)
             or loops.refusal(cmd))
 
 
@@ -812,6 +831,18 @@ def _sitrep(call):
                 "show the report, then the owner archives.")
 
 
+def _jobstate_stop(call):
+    """stop_session is refused while a job folder bound to the session has a stale state file (fieldkit/reports/
+    jobstate.py, owner 2026-12-10). Only stop_session loads it (hook speed). Fails CLOSED."""
+    if not str(call.get("tool_name") or "").endswith("stop_session"):
+        return None
+    try:
+        from ..lifecycle import sitrepgate
+        return sitrepgate.stop_refusal(call)
+    except Exception as e:  # noqa: BLE001
+        return f"STOP REFUSED (JOB STATE): the gate is broken ({type(e).__name__}); the owner stops it."
+
+
 def _hold(call):
     """HOLD (fk hold, lifecycle/brevity.py): push, merge and CI re-run are refused while the flag is set. The flag
     file is looked for first, so an ordinary call imports nothing (hook speed). Fails open without a flag."""
@@ -983,7 +1014,7 @@ def verdict(call):
         return deny
     stop = (_no_card(call) or _model_degrade(call) or _exception_tamper(call) or _proof_tamper(call)
             or _hold(call) or _nested(call) or _permanence(call) or _retire(call)
-            or _fanout(call) or _sitrep(call) or _unread(call) or _rotate_stop(call) or _breaker(call))
+            or _fanout(call) or _sitrep(call) or _jobstate_stop(call) or _unread(call) or _rotate_stop(call) or _breaker(call))
     if stop:
         return _deny(stop)
     tool = (call.get("tool_name") or "").lower()
@@ -991,20 +1022,28 @@ def verdict(call):
         return _deny("Audit mode permits only the fixed clean_slate_audit tool.")
     texts = {"grep", "search_file_content", "grep_search", "git_grep"}
     if tool in texts | {"glob", "find_by_name", "list_directory", "list_dir"}:
+        ti = call.get("tool_input") or {}
+        asked = next((str(ti[k]) for k in ("path", "Path", "dir_path", "DirectoryPath", "SearchDirectory", "SearchPath")
+                      if ti.get(k)), "")
+        cwd = call.get("cwd") or ""
+        # a relative folder with no cwd is unknown: refused (fail closed), as before item 2
+        where = asked if os.path.isabs(asked) or re.match(r"[A-Za-z]:|~|\$", asked) else (
+            os.path.join(cwd, asked) if cwd and asked else cwd)
+        if where and not broad(where):            # item 2: a search in a project folder is the answer itself
+            return None
         from . import say
         route_ = PFIND_ROUTE if tool in texts else SIZE_FIND_ROUTE
-        built = say.tool_search(tool, call.get("tool_input") or {})     # F3: its own pattern and folder
+        built = say.tool_search(tool, ti)                              # F3: its own pattern and folder
         return _deny(message(dict(route_, command=built) if built else route_))
     if tool in {"read", "read_file", "view_file"}:
         from . import say
         ti = call.get("tool_input") or {}
-        if say.read_is_safe(ti):                 # P44: a bounded read is the answer itself, not a refusal
-            return None
         asked = str(ti.get("file_path") or ti.get("path") or "")
         if why := say.missing(asked, call.get("cwd") or ""):          # F6: the wrong path is the problem, say so
             return _deny(why)
-        path = say.quote(asked)
-        return _deny(message(dict(READ_ROUTE, command=f"{FK} size find --head 200 {path}") if path else READ_ROUTE))
+        if not (say._secret(asked) or (asked and say._secret(os.path.realpath(asked)))):
+            return None                           # item 2: any read but a credential file (the Read tool pages itself)
+        return _deny("TOOL ROUTER: a credential file is never opened (hard line: secrets). Ask Zero for what you need.")
     if tool in ("agent", "task", "invoke_subagent", "run_workflow", "swarm"):
         return _mode_spawn(call)
     if tool not in ("bash", "powershell", "exec_command", "run_shell_command", "run_command"):
@@ -1017,14 +1056,13 @@ def verdict(call):
         sc_why = None
     if sc_why:
         return _deny(sc_why)
-    r = route(ti.get("command", ""), call.get("cwd") or "", tool)
+    command = ti.get("command", "")
+    from . import say
+    if why := say.missing_read(command, call.get("cwd") or ""):      # F6: a read of a missing file gets close paths
+        return _deny(why)
+    r = route(command, call.get("cwd") or "", tool)
     if not r:
         return None
-    command = ti.get("command", "")
-    if r == READ_ROUTE:
-        from . import say
-        if why := say.missing_read(command, call.get("cwd") or ""):
-            return _deny(why)
     if fixed := search_rewrite(command, r):
         return _allow(fixed, r["route"], ti)
     fix = rewrite(command, call.get("cwd") or "") if tool == "bash" else None

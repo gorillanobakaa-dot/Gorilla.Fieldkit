@@ -8,6 +8,9 @@ no approvals from a person: every question goes up the chain to Zero; (2) easy f
 and for people without an IT background, from the terminal too; (3) as easy for small and large models as
 for people; (4) every agent and provider, never one vendor only; (5) every command has a short alias a person can remember (`fk review`); long paths are for models only.
 WHY: read PHILOSOPHY.md once per session (who it is for: no money, ADHD, no IT, learners; total transparency).
+LONG HORIZON. Before any hook, loop, timer or automatic action, ask what it does to a run of months with
+1,000 PRs. Idle is not dead: a session between CI runs and merges is idle, not gone. Never replace, kill or take over a session for
+silence alone, only on proof (its process is gone); wake it instead.
 
 WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
 yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only step:
@@ -38,12 +41,17 @@ ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` r
 
 UNREAD. No note is sent and forgotten: ack or answer yours (`fieldkit peers unread`); keep `fieldkit peers ear` up.
 
+REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
+job folder's state file fresh: `fieldkit sitrep state write DIR`.
+
 MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); spend guard gates premium/Opus/Fable.
 Workers on Sonnet, helpers on Haiku. A job climbs to Opus 5.5/Fable only by the owner's signed ladder (`fieldkit
 models policy`: 2 red strikes or a security tag, in budget) or `fieldkit models allow`; a refusal degrades to Sonnet.
 
 ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
 Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).
+
+ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --why WORDS`; the watchdog fails over.
 
 IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now"; Zero asks the owner to
 `fieldkit review` at milestones.

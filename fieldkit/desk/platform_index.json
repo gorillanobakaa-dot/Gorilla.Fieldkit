@@ -2914,6 +2914,16 @@
    "next-step"
   ]
  },
+ "next-order": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "next-order"
+  ]
+ },
  "observe": {
   "platforms": [
    "darwin",
@@ -4191,6 +4201,18 @@
    "sitrep"
   ]
  },
+ "sitrep state": {
+  "platforms": [
+   "darwin",
+   "freebsd",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "sitrep-state"
+  ]
+ },
  "size": {
   "platforms": [
    "linux",
@@ -4494,6 +4516,16 @@
   "why": "",
   "ids": [
    "task"
+  ]
+ },
+ "task adapters": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "task-adapters"
   ]
  },
  "teach": {
