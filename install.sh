@@ -68,6 +68,9 @@ if [ -z "$PY" ]; then
   esac
   exit 3
 fi
+say "Fieldkit is a menu that finds the right tool for what you want to do, plus safety rules for AI coding agents."
+say "At the end you will have that menu, one command away. It takes about 5 minutes."
+say "Everything goes into one folder; nothing outside it changes unless you say yes. Each download is asked first."
 say "Python: $PY ($("$PY" -c 'import sys; print(sys.version.split()[0])'))"
 
 # 2 the code: here already, or GitHub's zip
@@ -204,7 +207,7 @@ fi
 say "The list of everything downloaded and installed: $SRC/INSTALLED.txt"
 if [ "$RC" = 0 ]; then
   [ "$RULES_DONE" = 0 ] && say "Optional AI agent rules: cd $SRC && $VPY -m fieldkit rules install"
-  say "READY. Start with: $VPY -m fieldkit next"
+  FKBIN="$(dirname "$VPY")/fk"
   OPEN="To search for what you want to do, copy this line, paste it and press Enter: cd '$SRC' && '$VPY' -m fieldkit find"
   # a computer with no desktop folder (a server) gets no shortcut
   if [ -f "$SRC/fieldkit/academic/shortcut.py" ] && [ "${FIELDKIT_SKIP_PIP:-0}" != 1 ] && [ -d "$HOME/Desktop" ]      && ask "Put \"Find with Fieldkit\" on your desktop?"; then
@@ -213,7 +216,15 @@ if [ "$RC" = 0 ]; then
       echo "added       the shortcut Find with Fieldkit (desktop, menu)        remove: cd $SRC && $VPY -m fieldkit find --shortcut --remove" >> "$SRC/INSTALLED.txt"
     fi
   fi
-  say "The Windows setting that keeps the desktop up when a folder window crashes is not needed here: nothing to set."
+  say ""
+  say "Fieldkit is ready."
+  say "To open the menu, copy this line, paste it and press Enter:"
+  if [ -x "$FKBIN" ] && "$FKBIN" --version >/dev/null 2>&1; then
+    say "  '$FKBIN'"
+    say "To type just fk from any folder, add this line to your ~/.profile: export PATH=\"$(dirname "$FKBIN"):\$PATH\""
+  else
+    say "  cd '$SRC' && '$VPY' -m fieldkit"
+  fi
   say "$OPEN"
 else
   say "NOT READY yet: the doctor's lines above say what is missing and the line that installs it."
