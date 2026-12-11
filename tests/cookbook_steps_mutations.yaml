@@ -27,3 +27,9 @@
 - file: fieldkit/cookbook/registry.py
   swap: ['        if not (Path(base) / c["path"]).exists():', '        if False:']
   why: "C3: a missing entry must be refused"
+- file: fieldkit/cookbook/registry.py
+  swap: ['        if r not in owned and r not in why:', '        if False:']
+  why: "C7/C8: a recipe with no project and no reason must be refused"
+- file: fieldkit/cookbook/registry.py
+  swap: ['    if not book.is_file():', '    if False:']
+  why: "C8: a project record without a cookbook must be refused"

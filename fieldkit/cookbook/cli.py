@@ -13,6 +13,8 @@
                                                            step, a failing check stops the procedure (exit 3, no next)
     cookbook reset ID PROCEDURE                            start the procedure again from its first step
     cookbook text ID                                       the cookbook in words for people, generated from the YAML
+    cookbook new ID --name N --purpose P --github OWNER/REPO --recipe R [--platforms linux,windows] [--platforms-why W]
+                                                           write the skeleton of a new project: its record and its cookbook
 
 Registry only: no file search, no filesystem walk (projects/<id>/project.yaml, see projects/README.md). The one
 cookbook form (procedures of steps): fieldkit/cookbook/schema.py."""
@@ -148,12 +150,31 @@ def main(argv=None, prog="fieldkit cookbook"):
     dn.add_argument("--timeout", type=int, default=900)
     tx = sub.add_parser("text")
     tx.add_argument("id")
+    nw = sub.add_parser("new")
+    nw.add_argument("id")
+    nw.add_argument("--name", required=True)
+    nw.add_argument("--purpose", required=True)
+    nw.add_argument("--github", required=True, help="OWNER/REPOSITORY: the public address")
+    nw.add_argument("--recipe", required=True, help="its emerge recipe (fieldkit emerge list)")
+    nw.add_argument("--platforms", default="linux,windows")
+    nw.add_argument("--platforms-why")
     sub.add_parser("hook", help="SessionStart hook: reads the hook JSON on stdin, prints the brief as hook JSON")
     a = ap.parse_args(argv)
     if a.cmd == "hook":
         return hook(sys.stdin.read())
     if a.cmd in ("next", "done", "reset", "text"):
         return walk(a)
+    if a.cmd == "new":
+        from . import skeleton
+        try:
+            folder = skeleton.new(a.id, a.name, a.purpose, a.github, a.recipe,
+                                  [x.strip() for x in a.platforms.split(",") if x.strip()], why=a.platforms_why)
+        except ValueError as e:
+            print(f"REFUSED: {e}")
+            return 2
+        print(f"wrote {folder.as_posix()}/project.yaml and cookbook.yaml")
+        print(f"NEXT: add a procedure for each job, then fieldkit cookbook check")
+        return 0
     if a.cmd == "list":
         rows = [{"id": d.get("id"), "name": d.get("name"), "recipes": d.get("recipes")} for d in registry.load_all()]
         print(json.dumps(rows, indent=1) if a.json else "\n".join(f"{r['id']:18} {r['name']}  recipes: {', '.join(r['recipes'] or [])}" for r in rows))

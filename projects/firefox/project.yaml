@@ -27,7 +27,8 @@ release:
       workflow: .github/workflows/release-candidate.yml
 cookbook:
   - {repo: fieldkit, path: docs/FIREFOX-COOKBOOK.md, what: "the one procedure, Mozilla release to all three systems"}
-  - {repo: fieldkit, path: fieldkit/firefox/cookbook.yaml, what: "the same procedure as data (steps S0-S9, systems)"}
+  - {repo: fieldkit, path: projects/firefox/cookbook.yaml, what: "the procedure in the one form: steps S0-S9, handovers, Mac, the release (fieldkit cookbook next firefox release)"}
+  - {repo: fieldkit, path: fieldkit/firefox/cookbook.yaml, what: "the naming scheme, systems, knowledge places and repairs"}
   - {repo: fieldkit, path: fieldkit/firefox/lesson_rules.yaml, what: "port lessons and the rule each became"}
 entry:
   - {cmd: "fieldkit firefox status", what: "where each system stands"}
