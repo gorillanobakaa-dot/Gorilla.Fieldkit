@@ -5,7 +5,7 @@ param(
     [string]$Backup = (Join-Path $env:LOCALAPPDATA 'Fieldkit\win11\explorer-separate.json')
 )
 $ErrorActionPreference = 'Stop'
-if (-not (Test-Path -LiteralPath $Backup)) { Write-Output "No backup at $Backup: Fieldkit did not change this. Nothing to do."; exit 4 }
+if (-not (Test-Path -LiteralPath $Backup)) { Write-Output "No backup at ${Backup}: Fieldkit did not change this. Nothing to do."; exit 4 }
 $was = Get-Content -LiteralPath $Backup -Raw | ConvertFrom-Json
 if (-not $PSCmdlet.ShouldProcess("$KeyPath SeparateProcess", 'restore')) { exit 0 }
 if ($was.existed) { New-ItemProperty -LiteralPath $KeyPath -Name SeparateProcess -PropertyType DWord -Value $was.value -Force | Out-Null }

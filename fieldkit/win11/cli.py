@@ -67,6 +67,10 @@ def main(argv=None, prog="fieldkit win11"):
     r.add_argument("--preview", action="store_true", help="show what apply would change, changing nothing (-WhatIf)")
     r.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    # 2026-12-11: `run MODULE undo --preview` ran the undo for real; a preview that cannot be given is refused
+    if a.cmd == "run" and a.preview and a.action not in ("apply", "preview"):
+        print(f"REFUSED: --preview shows what apply would change; there is no preview of {a.action}. Nothing was run.")
+        return 2
     try:
         if a.cmd == "explorer-dump":
             from . import dump

@@ -1306,6 +1306,7 @@ command:appcapture status|Says whether app traffic is being recorded.|Spune dac�
 command:appcapture stop|Stops the traffic recorder and that app.|Oprește înregistratorul și aplicația respectivă.
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
 command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
+command:cookbook new|Writes the start of a new project's record and cookbook.|Scrie începutul fișei și rețetarului unui proiect nou.
 command:cookbook next|Shows the one step of a project's procedure to do now.|Arată singurul pas dintr-o procedură a proiectului de făcut acum.
 command:cookbook reset|Starts a project's procedure again from its first step.|Ia de la capăt procedura unui proiect, de la primul pas.
 command:cookbook text|Shows a project's cookbook in words for people.|Arată rețetarul unui proiect în cuvinte pentru oameni.

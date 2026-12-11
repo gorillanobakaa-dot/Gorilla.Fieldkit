@@ -162,7 +162,16 @@ def release(key, session=None, why=""):
         with contextlib.suppress(OSError):
             f.unlink()
         log("release", key=key, session=cur.get("session"), why=why[:200])
+        gave = _read(home() / "given_back.json", {})        # never offered back to the session that gave it back
+        mine = [k for k in gave.get(cur.get("session"), []) if k != key][-199:]
+        gave[cur.get("session")] = mine + [key]
+        _write(home() / "given_back.json", gave)
         return True
+
+
+def given_back(session):
+    """-> the keys this session gave back: the Stop hook never offers them to it again (unhobbling item 9)."""
+    return set(_read(home() / "given_back.json", {}).get(session, []))
 
 
 def held_by(session, now, pol, gone=frozenset()):
@@ -429,6 +438,7 @@ def src_plan_row(ctx):
     if len(mine) >= int(pol.get("rows_in_hand", 2)):
         return None
     held = {str(r["key"])[4:] for r in leases() if str(r["key"]).startswith("row:") and lease_live(r, now, pol, ctx["gone"])}
+    held |= {k[4:] for k in given_back(ctx["session"]) if k.startswith("row:")}
     in_flight = ports.open_pr_text()
     skip = [s.upper() for s in pol.get("skip_status") or []]
     for rel in pol.get("plans") or []:
@@ -444,8 +454,8 @@ def src_plan_row(ctx):
                 return {"kind": "plan_row", "key": f"row:{ident}",
                         "text": (f"the oldest free plan row is {ident} ({rel}, status {status[:60]}): {text[:900]}. "
                                  f"You hold its lease; nobody else gets it. Work it to a merged PR (`fieldkit ship push "
-                                 f"--auto`) and mark it DONE in the plan, or give it back with the reason: `fieldkit "
-                                 f"next-order release row:{ident} --why WHY`.")}
+                                 f"--auto`) and mark it DONE in the plan, or give it back with the reason: `python -m "
+                                 f"fieldkit.lifecycle.nextorder release row:{ident} --why WHY`.")}
             tried.add(ident)
     return None
 
@@ -591,7 +601,7 @@ def main(argv=None, prog="fieldkit next-order"):
                   f"{str(r.get('what'))[:90]}")
         if not rows and not a.json:
             print("no leases")
-        print("NEXT: fieldkit next-order release KEY --why WHY gives one back", file=sys.stderr)
+        print("NEXT: python -m fieldkit.lifecycle.nextorder release KEY --why WHY gives one back", file=sys.stderr)
         return 0
     if a.action == "release":
         if not a.arg:

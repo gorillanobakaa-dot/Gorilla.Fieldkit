@@ -261,6 +261,7 @@ aliases:
   cookbook-hook: {does: run hook in cookbook, run: cookbook hook}
   cookbook-list: {does: list the cookbook entries, run: cookbook list}
   cookbook-load: {does: run load in cookbook, run: cookbook load}
+  cookbook-new: {does: make a new cookbook entry, run: cookbook new}
   cookbook-reset: {does: run reset in cookbook, run: cookbook reset}
   cookbook-show: {does: show one cookbook entry or the current state, run: cookbook show}
   cookbook-text: {does: run text in cookbook, run: cookbook text}

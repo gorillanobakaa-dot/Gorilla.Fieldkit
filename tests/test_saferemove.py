@@ -183,6 +183,13 @@ def test_explorer_dump_never_starts_before_the_owner_accepted_the_license(tmp_pa
     assert ran[0][1:5] == ["-e", "-ma", "-w", "explorer.exe"]
 
 
+def test_a_preview_of_undo_runs_nothing(monkeypatch, capsys):
+    from fieldkit.win11 import cli, run
+    monkeypatch.setattr(run, "run", lambda *a, **k: pytest.fail("the undo ran under --preview"))
+    assert cli.main(["run", "explorer-separate", "undo", "--preview"]) == 2
+    assert "Nothing was run" in capsys.readouterr().out
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="the registry setting exists only on Windows")
 def test_the_explorer_setting_applies_and_undoes_on_a_scratch_key(tmp_path):
     here = Path(saferemove.__file__).resolve().parents[1] / "win11" / "explorer-separate"

@@ -4,7 +4,7 @@ purpose: "Custom hardened kernel (.deb/.rpm) built from the pinned kernel.org ta
 repos:
   - {name: work, github: null, local: "${DOCUMENTS}/Debian.Kernel.Work"}
   - {name: fieldkit, github: gorillanobakaa-dot/Gorilla.Fieldkit, local: "${FIELDKIT}"}
-recipes: [debian-kernel, kernel-7.0.9-unleashed]
+recipes: [debian-kernel, kernel-7.0.9-unleashed, kernel-7.0.5-release, kernel-6.19.13-ultimate]
 cookbook:
   - {repo: fieldkit, path: projects/debian-kernel/cookbook.yaml, what: "every procedure: new version, moving patches, build, install, roll back (fieldkit cookbook next debian-kernel PROCEDURE)"}
   - {repo: fieldkit, path: fieldkit/emerge/recipes/debian-kernel.yaml, what: "the kernel build as stages"}
