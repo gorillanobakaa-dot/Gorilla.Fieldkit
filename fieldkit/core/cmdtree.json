@@ -7134,6 +7134,15 @@
    "open": false,
    "v": {}
   },
+  "timers": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "token-audit": {
    "c": [],
    "f": {

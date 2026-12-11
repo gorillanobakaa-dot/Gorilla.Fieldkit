@@ -4884,6 +4884,16 @@
    "tidy-verify"
   ]
  },
+ "timers": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "timers"
+  ]
+ },
  "token-audit": {
   "platforms": [
    "darwin",

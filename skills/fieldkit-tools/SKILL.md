@@ -212,3 +212,4 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 - `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
+`fieldkit timers` (`fk timers`): every place that stops, cancels or takes over and reads a clock, with the proof or run-time limit behind it; `fk timers check` fails on a new one with no row. Slow is not stuck: a silent worker or a queued CI run is left running (docs/LONG-HORIZON-TIMERS.md).

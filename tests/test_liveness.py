@@ -214,23 +214,17 @@ def test_a_runbook_step_is_contained(tmp_path):
 SILENT = "import sys, time; print('partial: started the commit', flush=True); time.sleep(90)"
 
 
-def test_a_silent_child_is_a_stall_with_its_tail_kept_and_reported(tmp_path, monkeypatch):
-    """No output and no CPU for idle_s: stopped as STALL long before the wall deadline, tail on disk, ROOM told."""
+def test_a_silent_child_is_reported_once_and_left_running(tmp_path, monkeypatch):
+    """No output and no CPU for idle_s is NOT proof of death (long horizon): one ROOM line, the child runs to its end."""
     said = []
     monkeypatch.setattr(liveness, "room_line", lambda verb, text: said.append((verb, text)))
-    t0 = time.time()
+    code = "import time; print('partial', flush=True); time.sleep(7); print('done', flush=True)"
     with liveness.beacon("autopilot", "silent") as b:
-        o = contain.run([PY, "-c", SILENT], label="silent relief", deadline_s=600, idle_s=3)
+        o = contain.run([PY, "-c", code], label="silent relief", deadline_s=600, idle_s=3)
         assert b.rec["steps"] == {}
-    assert o.status == "stalled" and o.stalled and o.timed_out and o.rc == 124
-    assert time.time() - t0 < 30, "a 3 s stall must be stopped within seconds, not at the 600 s deadline"
-    assert "STALL: no progress for 3 s" in o.why and o.killed
-    assert "partial: started the commit" in o.out
-    tail = open(o.tail_file, encoding="utf-8").read()
-    assert "partial: started the commit" in tail and "STALL" in tail
-    assert said and said[0][0] == "stop" and "STALL silent relief" in said[0][1]
-    acts = (liveness.state_dir() / "actions.jsonl").read_text()
-    assert '"stall"' in acts
+    assert o.status == "ok" and o.rc == 0 and not o.killed and "done" in o.out
+    stalls = [x for x in said if "STALL silent relief" in x[1]]
+    assert len(stalls) == 1 and "slow is not stuck" in stalls[0][1]
 
 
 def test_a_busy_but_quiet_child_is_not_a_stall(tmp_path):
@@ -240,21 +234,18 @@ def test_a_busy_but_quiet_child_is_not_a_stall(tmp_path):
     assert o.status == "ok", o.as_dict()
 
 
-def test_autopilot_claude_reports_a_silent_stall(tmp_path, monkeypatch):
-    """The relief run of 2026-10-26 (90 min, rc 124, empty output), with a fake silent claude and a 3 s idle limit."""
+def test_autopilot_claude_is_not_stopped_for_silence(tmp_path, monkeypatch):
+    """The relief run of 2026-10-26 was silent for 90 min; a silent worker is reported, never killed (only its wall is)."""
     from fieldkit.autopilot import hardlines, run
     fake = tmp_path / "silent_claude.py"
     fake.write_text("import sys, json, time\nsys.stdin.read()\n"
-                    "print(json.dumps({'type': 'system', 'subtype': 'init'}), flush=True)\ntime.sleep(90)\n")
+                    "print(json.dumps({'type': 'system', 'subtype': 'init'}), flush=True)\ntime.sleep(5)\n")
     monkeypatch.setattr(hardlines, "STATE", tmp_path / "ap")
     monkeypatch.setenv("FIELDKIT_CLAUDE_EXE", str(fake))
     monkeypatch.setenv("FIELDKIT_IDLE_MINUTES", "0.05")
     monkeypatch.setattr(liveness, "room_line", lambda *a: None)
-    t0 = time.time()
     out = run.claude("commit staged set 2", cwd=str(tmp_path), timeout=600)
-    assert out["stalled"] and out["timed_out"] and out["rc"] == 124 and not out["ok"]
-    assert time.time() - t0 < 40
-    assert '"init"' in out["stdout"] and '"init"' in open(out["tail_file"], encoding="utf-8").read()
+    assert not out["stalled"] and not out["timed_out"] and out["rc"] == 0
     assert liveness.current() is None, "the run's own beacon was not closed"
 
 
@@ -273,7 +264,7 @@ def test_a_step_without_progress_is_stalled_in_the_check():
     live = {(10, 1.0), (20, 2.0)}
     assert liveness.assess(r, now=400 + 600 + liveness.GRACE_S - 1, same=same_for(live)) == []
     f = liveness.assess(r, now=400 + 600 + liveness.GRACE_S + 1, same=same_for(live))
-    assert f[0]["state"] == "STALLED" and "no progress" in f[0]["line"] and f[0]["kill"] == [[20, 2.0]]
+    assert f[0]["state"] == "STALLED" and "no progress" in f[0]["line"] and f[0]["kill"] == []   # reported, never stopped
 
 
 # ---- FM-5: the guard (pre-commit) --------------------------------------------------------------------------------

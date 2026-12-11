@@ -2194,6 +2194,10 @@ def build_parser():
                          help="pass a broken WORKFLOW gate once with a reason; logged, opens one repair per gate; "
                               "hard lines never (fieldkit override GATE --why TEXT)")
     ovp.add_argument("args", nargs=argparse.REMAINDER)
+    tmp_ = sub.add_parser("timers", add_help=False,
+                          help="every place that stops, cancels or takes over and reads a clock, and why it is safe "
+                               "(slow is not stuck); check fails on a new one (fieldkit timers [show|check|write])")
+    tmp_.add_argument("args", nargs=argparse.REMAINDER)
     rfp = sub.add_parser("refusals", add_help=False,
                          help="refusals repeated by train, ship, guard, goal or task: each repeated reason opens one "
                               "defect row (fieldkit refusals list)")
@@ -3870,6 +3874,9 @@ def _main(argv=None):
     if args[:2] == ["inbox", "review"]:
         from . import review
         return review.main(args[2:])
+    if args[:1] == ["timers"]:                        # owner 2026-12-11 L2: no timer kills on time alone
+        from .lifecycle import timers
+        return timers.main(args[1:])
     if args[:1] == ["override"]:                      # owner 2026-12-11: a way past a broken workflow gate, logged
         from .autopilot import override
         return override.main(args[1:])

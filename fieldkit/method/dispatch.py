@@ -404,7 +404,9 @@ def _born(pid):
 
 def holder(slug, now, wall_s):
     """Who holds the tick lock -> None, or {"pid", "at", "alive", "ours", "stale"}. `ours` = the live process is the one
-    that wrote the lock (a reused pid is not, and is never killed). stale = dead, or past the tick's wall clock."""
+    that wrote the lock (a reused pid is not, and is never killed). stale = PROOF it is dead (its process is gone or the
+    pid is another process now); a live tick past its wall clock is `slow`, never stale: slow is not stuck (owner
+    2026-12-11, docs/LONG-HORIZON-TIMERS.md). A lock with no readable pid has no one to prove, so only there age counts."""
     p = home(slug) / "tick.lock"
     try:
         text, mtime = p.read_text(encoding="utf-8"), p.stat().st_mtime
@@ -421,7 +423,23 @@ def holder(slug, now, wall_s):
     old = now - at > wall_s
     dead = bool(d.get("pid")) and (not alive or (d.get("born") is not None and abs(born - d["born"]) > 2))
     return {"pid": d.get("pid"), "at": at, "alive": alive and not dead,
-            "ours": alive and d.get("born") is not None and not dead, "stale": dead or old}
+            "ours": alive and d.get("born") is not None and not dead,
+            "slow": bool(old and alive and not dead), "stale": dead or (old and not d.get("pid"))}
+
+
+def _once_slow(slug, pid):
+    """One journal line per slow holder, not one per tick (a tick that runs for days is not stuck)."""
+    f = home(slug) / "tick.slow"
+    try:
+        if f.read_text(encoding="utf-8").strip() == str(pid):
+            return False
+    except OSError:
+        pass
+    try:
+        f.write_text(str(pid), encoding="utf-8")
+    except OSError:
+        pass
+    return True
 
 
 def _lock(slug, now, wall_s=120, kill=None):
@@ -436,11 +454,10 @@ def _lock(slug, now, wall_s=120, kill=None):
         except FileExistsError:
             h = holder(slug, now, wall_s)
             if h is not None and not h["stale"]:
+                if h.get("slow") and _once_slow(slug, h["pid"]):  # a waiter says who holds the lock; it never breaks it
+                    journal(slug, "lock-held-slow", pid=h["pid"], age_s=round(now - h["at"]))
                 return None
             if h is not None:
-                if h["ours"] and h["pid"] != os.getpid():       # a hung tick past its wall clock: stop it, by PID
-                    from fieldkit import proc as fkproc
-                    (kill or fkproc.kill_tree)(h["pid"])
                 journal(slug, "lock-taken-over", pid=h["pid"], age_s=round(now - h["at"]), alive=h["alive"])
             p.unlink(missing_ok=True)
     return None

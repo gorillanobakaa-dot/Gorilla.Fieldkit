@@ -578,6 +578,17 @@ pages:
       next: fk override GATE --why "what blocked you and why it is wrong"
     see:
     - fk overrides
+  timers:
+    examples:
+    - args:
+      - timers
+      - --show
+      out: 'timers = show every place that could stop something on a timer, and why it is safe (slow is not stuck) (full command: fieldkit timers)'
+    errors:
+    - when: 'stops, cancels or ends something AND reads a clock, but is not in fieldkit/lifecycle/timers.yaml'
+      next: fk timers
+    see:
+    - fk override
   overrides:
     examples:
     - args:

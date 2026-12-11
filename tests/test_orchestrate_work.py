@@ -242,17 +242,12 @@ def test_run_contained_appends_both_streams_to_the_log_and_opens_its_own_beacon(
     assert liveness.current() is None
 
 
-def test_a_silent_job_is_stopped_as_a_stall_within_seconds_not_at_the_wall_cap(home, tmp_path):
+def test_a_silent_job_is_left_running_until_its_wall_cap(home, tmp_path):
     log = tmp_path / "job.log"
-    silent = "import time; print('partial: tests collected', flush=True); time.sleep(40)"
-    t0 = time.time()
+    silent = "import time; print('partial: tests collected', flush=True); time.sleep(6); print('end')"
     o = ow.run_contained([PY, "-c", silent], tmp_path, dict(os.environ), log, 600, 3, "job silent")
-    assert o.status == "stalled" and o.rc == 124 and o.killed, o.as_dict()
-    assert time.time() - t0 < 30, "a 3 s stall must be stopped within seconds, not at the 600 s wall cap"
-    assert "partial: tests collected" in log.read_text()
-    assert o.tail_file and "partial: tests collected" in Path(o.tail_file).read_text(encoding="utf-8")
-    rc, concerns = ow.job_concerns(o, 600, 3)
-    assert rc is None and concerns[0]["text"].startswith("STALL: no output and no CPU for 0.05 min")
+    assert o.status == "ok" and o.rc == 0 and not o.killed, o.as_dict()
+    assert "end" in log.read_text()
 
 
 def test_the_wall_cap_stops_the_whole_tree_grandchild_included(home, tmp_path):
