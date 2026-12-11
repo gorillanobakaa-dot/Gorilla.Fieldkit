@@ -1356,6 +1356,21 @@
      "open": false,
      "v": {}
     },
+    "new": {
+     "c": [],
+     "f": {
+      "--github": 1,
+      "--help": 0,
+      "--name": 1,
+      "--platforms": 1,
+      "--platforms-why": 1,
+      "--purpose": 1,
+      "--recipe": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "next": {
      "c": [],
      "f": {
