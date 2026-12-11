@@ -57,6 +57,13 @@ fn fill(text: &str, typed: &str, found: &str) -> String {
     text.split("{typed}").map(|part| part.replace("{found}", found)).collect::<Vec<_>>().join(typed)
 }
 
+/// "Closest: “fan” (0.67)": what was near when nothing was found, and how near (G3.3). Empty when nothing was near.
+fn closest_line(index: &Index, closest: Option<(String, f32)>) -> String {
+    closest.map_or(String::new(), |(word, score)| {
+        fill(&index.say("closest").replace("{score}", &format!("{score:.2}")), "", &word)
+    })
+}
+
 /// Positions and IDs, never words of the screen: the same screen can be shown in another language.
 #[derive(Clone)]
 enum Screen {
@@ -192,6 +199,10 @@ fn guided(
                     None => "heading",
                 };
                 writeln!(output, "{}\n", fill(index.say(words), typed, correction.as_deref().unwrap_or_default()))?;
+                let near = if ids.is_empty() { closest_line(index, index.closest(typed)) } else { String::new() };
+                if !near.is_empty() {
+                    writeln!(output, "{near}\n")?;
+                }
             }
             Screen::One(id) => {
                 let record = index.get(id).expect("shown before");
@@ -287,6 +298,14 @@ fn guided(
         trail.push(next);
     }
     Ok(())
+}
+
+/// One short JSON line for a model or a script; a message asking how Find is used is told to browse.
+fn answer(index: &Index, query: &str, kind: Option<&str>) -> String {
+    if kind.is_none() && index.asks_how(query) {
+        return fieldkit_find::Search::how_json().to_owned();
+    }
+    index.search(query, kind).compact_json()
 }
 
 /// Fieldkit says in the list which tools can be started from a screen (`start` in goals.yaml).
@@ -411,15 +430,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             }
             if found.hits.is_empty() {
                 writeln!(output, "{}", index.say("none"))?;
+                let near = closest_line(&index, found.closest.clone());
+                if !near.is_empty() {
+                    writeln!(output, "{near}")?;
+                }
             }
         }
-        Some("--compact") => writeln!(
-            output,
-            "{}",
-            index
-                .search(&args.collect::<Vec<_>>().join(" "), kind.as_deref())
-                .compact_json()
-        )?,
+        Some("--compact") => {
+            let query = args.collect::<Vec<_>>().join(" ");
+            writeln!(output, "{}", answer(&index, &query, kind.as_deref()))?
+        }
         // For the shells: what the last word may become, one per line.
         Some("--complete") => {
             for word in index.complete(&args.last().unwrap_or_default()) {
@@ -439,7 +459,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         Some("--stdio") if args.next().is_none() => {
             while let Some(query) = line(&mut input)? {
-                writeln!(output, "{}", index.search(&query, kind.as_deref()).compact_json())?;
+                writeln!(output, "{}", answer(&index, &query, kind.as_deref()))?;
                 output.flush()?;
             }
         }
