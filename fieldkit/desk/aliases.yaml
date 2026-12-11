@@ -37,6 +37,8 @@ aliases:
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
+  gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
+  gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
   batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
   lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
@@ -49,8 +51,8 @@ aliases:
   sitrep:       {run: "sitrep", does: "the status report"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
-  dispatch:     {run: "dispatch {action=status}", does: "the merge dispatcher: queue, batches in flight, budget; tick does one step"}
-  enqueue:      {run: "enqueue {pr}", does: "queue your PR for the merge dispatcher and keep working; only it merges"}
+  dispatch:     {run: "dispatch {action=status}", does: "the old merge dispatcher (off: GitHub merges by itself); shows what is left in it"}
+  enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
   next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
   fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}

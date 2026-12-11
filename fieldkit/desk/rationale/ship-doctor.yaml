@@ -1,0 +1,20 @@
+problem: The GitHub settings of each repository were set by hand and nobody compared them. One box, "branches must be
+  up to date", made every merge restart every other change's checks, so about one change merged per check run.
+without_it: A wrong setting stays for weeks. Changes wait for hours, or merge before their checks ran, and nobody sees why.
+analogy: The pre-flight checklist. One written list, the same for every aircraft; the crew compares each switch with it
+  before taking off. Adding a safety pin is done at once; pulling one out needs the captain's signature.
+it_term: configuration as code with drift detection (repository rulesets), least-privilege reconciliation and native
+  auto-merge instead of a self-built merge queue
+protects_against: Settings drift, merges that serialize, merges before CI ends, moved or deleted tags, and a program
+  quietly removing a protection.
+how_it_works: fieldkit/desk/github-settings.yaml says what every repository should look like. `fk gh-doctor` reads each
+  repository and compares. What only adds protection (or switches on auto-merge) is applied under your signed mandate,
+  saved first so it can be undone. What would remove a protection is never applied; it becomes one item in your inbox
+  with the exact command. It runs after `fk push` and once a day, in the background. `fk gh-numbers` shows whether
+  changes now merge faster.
+limits: A run with no GitHub login (an unattended autopilot job, a fresh install without gh) checks nothing and says so.
+  The daily run needs the keeper timer, which rests when nothing is open. Private repositories on GitHub's free plan
+  may refuse rulesets; that is reported, not fixed.
+owner_words:
+- GitHub does the merging; settings as data, checked by the harness; a setting that removes protection is never applied
+  by an agent (Zero's order, 2026-12-11)

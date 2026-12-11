@@ -572,6 +572,32 @@ pages:
       next: do what its FIX line says, commit, then fk preflight again
     see:
     - fk push
+  gh-doctor:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - gh-doctor
+      - --show
+      out: 'gh-doctor = are the GitHub settings as written down? fixes what only adds safety (full command: fieldkit ship
+        doctor)'
+    errors:
+    - when: it says not checked
+      next: fieldkit github doctor
+    see:
+    - fk gh-numbers
+  gh-numbers:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - gh-numbers
+      - --show
+      out: 'gh-numbers = how fast changes merge: per day, wait after green, CI minutes, conflicts (full command: fieldkit
+        ship numbers)'
+    errors:
+    - when: GitHub refuses with a rate limit
+      next: wait an hour, then fk gh-numbers again
+    see:
+    - fk gh-doctor
   ci-board:
     examples:
     - args:
