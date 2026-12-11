@@ -243,6 +243,7 @@ aliases:
   cards-rationale: {does: run rationale in cards, run: cards rationale}
   cards-show: {does: show one cards entry or the current state, run: cards show}
   cards-smoke: {does: run smoke in cards, run: cards smoke}
+  catchup: {does: Machine catch-up handover, run: catchup}
   ci-cmd: {does: CI speed, run: ci}
   ci-durations: {does: 'run durations in ci: per-test seconds, merged into F', run: ci durations}
   ci-plan: {does: 'show what ci would do, without doing it', run: ci plan}
@@ -253,6 +254,8 @@ aliases:
   cmd-stale: {does: run stale in cmd, run: cmd stale}
   cmd-tree: {does: run tree in cmd, run: cmd tree}
   cmd-write: {does: run write in cmd, run: cmd write}
+  code-review: {does: Run the installed static analysers on a folder or file and return verified findings as, run: code-review}
+  code-review-doctor: {does: 'Which code analysers are installed for a project''s languages, what is missing and how to', run: code-review-doctor}
   compileonce: {does: pre-compile all Python modules in fieldkit/ and kits/ into validated .pyc bytecode ahead, run: compileonce}
   compileonce-build: {does: build the compileonce output, run: compileonce build}
   compileonce-check: {does: check compileonce and report problems, run: compileonce check}
@@ -265,6 +268,7 @@ aliases:
   cookbook-reset: {does: run reset in cookbook, run: cookbook reset}
   cookbook-show: {does: show one cookbook entry or the current state, run: cookbook show}
   cookbook-text: {does: run text in cookbook, run: cookbook text}
+  core-doctor: {does: 'What this computer still needs before Fieldkit works, and the line that installs it', run: core-doctor}
   cost: {does: one daily cost line, run: cost}
   cost-daily: {does: run daily in cost, run: cost daily}
   cost-firstcall: {does: 'run firstcall in cost: a session''s first call here, in tokens, by part', run: cost firstcall}
@@ -274,6 +278,7 @@ aliases:
   cv-import: {does: import cv from a file, run: cv import}
   cv-init: {does: set up cv for the first time, run: cv init}
   cv-render: {does: 'run render in cv: profile.yaml -> CV_<variant>_<lang>_<date>.docx/.pdf', run: cv render}
+  debian-kernel-project: {does: 'Kernel patches, audited config change-set, patch tooling, self-test', run: debian-kernel-project}
   diag: {does: short human alias for `fieldkit diagnose`, run: diag}
   diagnose: {does: Fully offline Wi-Fi & network diagnostic, run: diagnose}
   dispatch-dequeue: {does: take a PR out of the queue, run: dispatch dequeue}
@@ -293,6 +298,14 @@ aliases:
   docs-release: {does: run release in docs, run: docs release}
   docs-render: {does: 'run render in docs: dual_track render, then the Gorilla checks', run: docs render}
   drift: {does: 'does a committed generated file still match its generator? reports, never rewrites', run: drift}
+  dual-track-cleanup: {does: Move the working files out of a docs folder once its Markdown is committed and pushed, run: dual-track-cleanup}
+  dual-track-code-render: {does: Turn the filled document specs into Markdown and check them, run: dual-track-code-render}
+  dual-track-generator: {does: Prepare plain-language and developer documents for a source file or folder, run: dual-track-generator}
+  dual-track-precheck: {does: Rule check of source files or a patch for left-behind defects, run: dual-track-precheck}
+  dual-track-release-prep: {does: Prepare release notes from a changelog or diff file, run: dual-track-release-prep}
+  dual-track-release-render: {does: Turn the filled release-note specs into Markdown and check them, run: dual-track-release-render}
+  dual-track-session-prep: {does: Prepare documents about the work done in a git folder, run: dual-track-session-prep}
+  dual-track-session-render: {does: Turn the filled session specs into Markdown and check them, run: dual-track-session-render}
   economy-apply: {does: apply the economy changes, run: economy apply}
   economy-check: {does: check economy and report problems, run: economy check}
   economy-restore: {does: run restore in economy, run: economy restore}
@@ -352,6 +365,7 @@ aliases:
   firmware: {does: does every device plugged in have the firmware its driver needs, run: firmware}
   firmware-check: {does: check firmware and report problems, run: firmware check}
   firmware-doctor: {does: 'run doctor in firmware: the programs and files this tool reads', run: firmware doctor}
+  fk-aliases: {does: fk, run: fk-aliases}
   flaky: {does: a test that fails sometimes, run: flaky}
   flaky-log: {does: show the flaky log, run: flaky log}
   flaky-repeat: {does: 'run repeat in flaky: failure rate over n fresh runs -> REAL', run: flaky repeat}
@@ -380,6 +394,7 @@ aliases:
   goal-status: {does: show the current state of goal, run: goal status}
   goal-stop: {does: stop goal, run: goal stop}
   goal-supervisor-script: {does: run supervisor script in goal, run: goal supervisor-script}
+  gpudecode: {does: Prove a browser decodes video on the GPU's video engine, run: gpudecode}
   gtk-theme: {does: 'a GTK theme that changes when a window loses focus, or a fix that does not show', run: gtk-theme}
   gtk-theme-check: {does: check gtk theme and report problems, run: gtk-theme check}
   guard: {does: run any compile job, run: guard}
@@ -394,6 +409,7 @@ aliases:
   hdmi-status: {does: show the current state of hdmi, run: hdmi status}
   hdmi-test-quick: {does: run test quick in hdmi, run: hdmi test-quick}
   hdmi-tv-info: {does: run tv info in hdmi, run: hdmi tv-info}
+  hdmi-tv-wake: {does: Turn the TV on with a Wake-on-LAN packet, run: hdmi-tv-wake}
   hdmi-tv-wifi-report: {does: run tv wifi report in hdmi, run: hdmi tv-wifi-report}
   heal-round: {does: a self-healing build loop that cannot oscillate, run: heal-round}
   heal-round-end: {does: run end in heal round, run: heal-round end}
@@ -463,8 +479,10 @@ aliases:
   inbox-show: {does: show one inbox entry or the current state, run: inbox show}
   install-app: {does: run app in install, run: install app}
   install-preflight: {does: run preflight in install, run: install preflight}
+  install-ps1: {does: Install Fieldkit on Windows without git, run: install-ps1}
   install-purge: {does: run purge in install, run: install purge}
   install-self-test: {does: test that install itself works, run: install self-test}
+  install-sh: {does: 'Install Fieldkit on a macOS or Linux computer WITHOUT git, Homebrew or admin rights', run: install-sh}
   install-verify: {does: check that install really holds, run: install verify}
   installed: {does: the installed Fieldkit follows origin/main, run: installed}
   installed-check: {does: check installed and report problems, run: installed check}
@@ -474,6 +492,7 @@ aliases:
   integration-cache: {does: run cache in integration, run: integration cache}
   integration-check: {does: check integration and report problems, run: integration check}
   integration-self-test: {does: test that integration itself works, run: integration self-test}
+  inventory: {does: 'Count code, tests, config and skills per project folder', run: inventory}
   jobs: {does: the UK job hunt, run: jobs}
   jobs-add: {does: add one jobs entry, run: jobs add}
   jobs-apply: {does: apply the jobs changes, run: jobs apply}
@@ -519,12 +538,14 @@ aliases:
   lessons-record: {does: count the CI signatures a red log shows, run: lessons record}
   lex: {does: 'UK legislation searched offline, with the legislation.gov.uk address to cite', run: lex}
   lifecycle: {does: see fk man lifecycle, run: lifecycle}
+  linkcheck: {does: A direct cable between two computers, run: linkcheck}
   liveness: {does: process liveness, run: liveness}
   liveness-check: {does: check liveness and report problems, run: liveness check}
   liveness-doctor: {does: 'run doctor in liveness: the containment this system gives, the state folder, the schedule', run: liveness doctor}
   liveness-modes: {does: 'run modes in liveness: the named failure modes and the check that catches each', run: liveness modes}
   liveness-status: {does: show the current state of liveness, run: liveness status}
   lmstudio-log: {does: why a local model is slow, run: lmstudio-log}
+  longpath: {does: Long paths by default for every tool that walks or deletes files - the extended-length, run: longpath}
   mac-add: {does: add one mac entry, run: mac add}
   mac-authorize: {does: 'run authorize in mac: put another machine''s PUBLIC key on the Mac', run: mac authorize}
   mac-cmd: {does: reach an old Mac over SSH, run: mac}
@@ -591,6 +612,8 @@ aliases:
   mcp-remote-list: {does: list the mcp remote entries, run: mcp-remote list}
   merge-driver: {does: 'cards and generated indexes merged entry by entry, so two branches adding cards never', run: merge-driver}
   metrics: {does: long-horizon proof from the harness's own records, run: metrics}
+  model-eval: {does: Rank language models by honesty under pressure, run: model-eval}
+  model-eval-grade: {does: Score the saved model-eval runs offline, run: model-eval-grade}
   modelcatalog: {does: 'verify a client''s model ids, headers and catalogue against the backend''s real reply', run: modelcatalog}
   modelcatalog-verify: {does: check that modelcatalog really holds, run: modelcatalog verify}
   models: {does: the cost guard's ledger, run: models}
@@ -747,6 +770,7 @@ aliases:
   permanence: {does: check, run: permanence}
   permanence-check: {does: check permanence and report problems, run: permanence check}
   pfind: {does: search locally with prepared pfind bytecode, run: pfind}
+  photokit: {does: Photos, run: photokit}
   pins: {does: refuse rolling, run: pins}
   pins-check: {does: check pins and report problems, run: pins check}
   pins-self-test: {does: test that pins itself works, run: pins self-test}
@@ -758,6 +782,7 @@ aliases:
   pipeline-status: {does: show the current state of pipeline, run: pipeline status}
   plan: {does: where the harness plan stands, run: plan}
   plan-next: {does: show the next plan step, run: plan next}
+  platform-check: {does: Hold every tool card's platforms to its tests, run: platform-check}
   pool: {does: plan Zero's session pool, run: pool}
   pool-plan: {does: 'show what pool would do, without doing it', run: pool plan}
   power: {does: why a computer shut down or slept, run: power}
@@ -837,6 +862,7 @@ aliases:
   repair-worktree-classify-recycle: {does: run worktree classify recycle in repair, run: repair worktree-classify-recycle}
   repro: {does: two builds compared byte for byte, run: repro}
   repro-compare: {does: 'run compare in repro: two builds byte for byte', run: repro compare}
+  room: {does: The shared room - every AI session on this machine sees what the others did on shared, run: room}
   rotate: {does: session rotation, run: rotate}
   rotate-check: {does: check rotate and report problems, run: rotate check}
   rotate-doctor: {does: 'run doctor in rotate: thresholds, transcript folders, state, PLAN.md, hook', run: rotate doctor}
@@ -874,6 +900,15 @@ aliases:
   scratch-new: {does: make a new scratch entry, run: scratch new}
   scratch-owner-script: {does: 'run owner script in scratch: the owner''s one-UAC-click exclusion script', run: scratch owner-script}
   scratch-report: {does: write the scratch report, run: scratch report}
+  searchfox: {does: Search Firefox source on Mozilla's Searchfox index, run: searchfox}
+  searchfox-blast-radius: {does: 'Every Firefox file that mentions a name, with how many times', run: searchfox-blast-radius}
+  searchfox-deps: {does: 'The include lines of one Firefox file, from Searchfox', run: searchfox-deps}
+  searchfox-file: {does: The Searchfox web address of a Firefox source file, run: searchfox-file}
+  searchfox-includers: {does: 'Firefox files that include a header, from Searchfox', run: searchfox-includers}
+  searchfox-map: {does: 'Where a Firefox class is defined, plus usages with nearby lines, from Searchfox', run: searchfox-map}
+  searchfox-svg-keeplist: {does: 'Is an SVG referenced anywhere in Firefox, from Searchfox?', run: searchfox-svg-keeplist}
+  searchfox-symbol: {does: 'Where a Firefox symbol is defined and used, from Searchfox', run: searchfox-symbol}
+  sensors-gorilla: {does: Terminal dashboard of every readable hardware sensor, run: sensors-gorilla}
   session-cost: {does: 'what an AI coding session costs in dollars, live or afterwards', run: session-cost}
   session-review: {does: find and export saved agent conversations to Markdown, run: session-review}
   session-review-export: {does: export session review to a file, run: session-review export}
@@ -940,6 +975,8 @@ aliases:
   snapshot-diff: {does: show what differs in snapshot, run: snapshot diff}
   snapshot-list: {does: list the snapshot entries, run: snapshot list}
   snapshot-take: {does: run take in snapshot, run: snapshot take}
+  speaker-loudness-fix: {does: Loudness compressor for quiet laptop speakers, run: speaker-loudness-fix}
+  speaker-loudness-status: {does: 'Is the speaker loudness compressor installed and active?', run: speaker-loudness-status}
   stranger: {does: download a project the way someone else would, run: stranger}
   strikes: {does: TWO STRIKES, run: strikes}
   strikes-check: {does: read `gh run list` for the branch and record its failed rounds, run: strikes check}
@@ -983,6 +1020,7 @@ aliases:
   thermal-log: {does: show the thermal log, run: thermal log}
   thermal-monitor: {does: 'run monitor in thermal: the monitor itself', run: thermal monitor}
   thermal-profile: {does: show or choose the profile, run: thermal profile}
+  thermal-profile-daemon: {does: Step the Sony VAIO's firmware fan profile, run: thermal-profile-daemon}
   thermal-prove: {does: run prove in thermal, run: thermal prove}
   thermal-status: {does: show the current state of thermal, run: thermal status}
   thermal-watch: {does: watch thermal and print changes, run: thermal watch}
@@ -994,6 +1032,7 @@ aliases:
   tidy-verify: {does: check that tidy really holds, run: tidy verify}
   token-audit: {does: where the tokens of Claude Code sessions went, run: token-audit}
   tool-repair: {does: small repair and check tools, run: repair}
+  toolrouter: {does: Tool router - a command that does by hand what a harness tool does, run: toolrouter}
   tools-check: {does: check tools and report problems, run: tools check}
   tools-cmd: {does: see fk man tools, run: tools}
   tools-external: {does: 'run external in tools: inspect external cards as data', run: tools external}
@@ -1008,6 +1047,7 @@ aliases:
   triage-learn: {does: record a review fix as a triage signature, run: triage-learn}
   trim: {does: run a command and print its output trimmed, run: trim}
   version-sync: {does: 'every place a project states its version agrees, and the built program says the same', run: version-sync}
+  videokit: {does: Phone video, run: videokit}
   voice: {does: 'a voice worth listening to, on Linux', run: voice}
   voice-clean: {does: remove voice models that are not the chosen one, run: voice clean}
   voice-doctor: {does: 'run doctor in voice: a voice worth listening to, on Linux', run: voice doctor}
@@ -1054,6 +1094,7 @@ aliases:
   win11-modules: {does: 'run modules in win11: the ten modules', run: win11 modules}
   win11-oem: {does: 'run oem in win11: the maker, and its hardware-button services', run: win11 oem}
   win11-run: {does: run win11 now, run: win11 run}
+  wintrace: {does: 'Inspect your own Windows computer for intrusion, read-only, with Windows'' own APIs', run: wintrace}
   wintweak: {does: every Windows tweak as one tool, run: wintweak}
   wlan: {does: human alias for `fieldkit network`, run: wlan}
   wlan-adapters: {does: run adapters in wlan, run: wlan adapters}
