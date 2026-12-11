@@ -393,7 +393,7 @@ class BFake(Fake):
     def batch_alive(self, pid): return pid in self.alive_pids
     def batch_start(self): self.batches.append(1); return {"ok": True, "pid": 4242}
     def comment(self, n, body): self.comments.append((n, body)); return True, ""
-    def stuck_runs(self, pr): return self.stuck.get(pr["number"], [])
+    def stuck_runs(self, pr, after_min=None): return self.stuck.get(pr["number"], [])
     def rerun(self, ids): self.reran.append(list(ids)); return True, ""
 
 
@@ -481,6 +481,18 @@ def test_stuck_run_is_rerun_once_per_head(benv):
     keeper.tick(benv, BCFG, NOW)
     keeper.tick(benv, BCFG, NOW + 300)
     assert benv.reran == [[11, 12]]
+
+
+def test_a_queued_run_is_never_stuck_and_in_progress_waits_ninety_minutes():
+    """2026-12-11: runs queued over 30 min (20 PRs sharing the runners) were cancelled and read as red. Queued waits;
+    a run in progress is stuck only after STUCK_AFTER_MIN (90), the keeper.yaml value."""
+    import time as _t
+    def row(i, status, mins):
+        return {"databaseId": i, "status": status, "createdAt": _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime(NOW - mins * 60))}
+    runs = [row(1, "queued", 200), row(2, "in_progress", 45), row(3, "in_progress", 120), row(4, "completed", 300)]
+    assert batchwatch.STUCK_AFTER_MIN >= 90
+    assert batchwatch.stuck(runs, now=NOW) == [3]
+    assert batchwatch.stuck(runs, now=NOW, after_min=30) == [2, 3]
 
 
 def test_dry_run_says_what_the_batch_rule_would_do(benv):

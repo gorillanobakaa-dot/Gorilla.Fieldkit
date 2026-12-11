@@ -208,13 +208,14 @@ class Ports(HookPorts):
         return self.gh().update_branch(n, head)
 
     # the batch (rule batch_join)
-    def stuck_runs(self, pr):
-        """-> ids of runs of this PR's CURRENT head in progress or queued for over 30 min."""
+    def stuck_runs(self, pr, after_min=None):
+        """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml)."""
         from ..method import batchwatch
         g = self.gh()
         runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
                        "databaseId,status,createdAt,headSha") or []
-        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]])
+        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
+                                after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
 
     def rerun(self, ids):
         """Cancel the stuck runs, then re-run their failed (cancelled) jobs. -> (ok, text)."""
@@ -449,7 +450,7 @@ def rule_batch_join(p, cfg, st, ctx):
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
             continue
-        ids = p.stuck_runs(pr)
+        ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
         if ids:
             st["done"][key] = ctx["stamp"]
             ok, msg = p.rerun(ids)

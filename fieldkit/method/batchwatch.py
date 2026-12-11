@@ -34,7 +34,7 @@ from pathlib import Path
 from .. import proc as fkproc
 
 BEHIND_HINT_S = 15 * 60
-STUCK_AFTER_MIN = 30
+STUCK_AFTER_MIN = 90   # PR CI takes 20-40 min, longer when many PRs share the runners (owner 2026-12-11: runs cancelled at 30 min held every PR)
 INFLIGHT_H = 4
 
 
@@ -143,11 +143,13 @@ def hook_line(now=None, after_s=BEHIND_HINT_S):
 
 
 def stuck(runs, now=None, after_min=STUCK_AFTER_MIN):
-    """-> ids of runs `in_progress` or `queued` for longer than after_min. `runs`: gh run list rows (databaseId, status, createdAt)."""
+    """-> ids of runs `in_progress` for longer than after_min. `runs`: gh run list rows (databaseId, status, createdAt).
+    A `queued` run is waiting for a free runner, not stuck: cancelling it only sends it to the back of the queue
+    (2026-12-11: 20 PRs queued over 30 min were cancelled and read as red by their sessions)."""
     now = time.time() if now is None else now
     out = []
     for r in runs or []:
-        if r.get("status") not in ("in_progress", "queued"):
+        if r.get("status") != "in_progress":
             continue
         try:
             t = time.mktime(time.strptime(str(r.get("createdAt"))[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone

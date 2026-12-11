@@ -10,7 +10,7 @@ rules:
     enabled: true
     run: false            # G11.45: no batches, GitHub merges; the red-PR note, the infra re-run and the stuck-run re-run stay
     stall_after_min: 30   # green, auto-merge on and still open this long: said to Zero once per head
-    stuck_after_min: 30   # a run in progress this long is cancelled and re-run once per head
+    stuck_after_min: 90   # a run IN PROGRESS this long is cancelled and re-run once per head; a queued run never is
     again_after_min: 30   # the same set of PR heads is not started again within this time
   behind_update:          # a PR with auto-merge on, CI green and BEHIND main: GitHub's update-branch (once per head)
     enabled: true
