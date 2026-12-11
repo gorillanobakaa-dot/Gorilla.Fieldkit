@@ -1,0 +1,52 @@
+# The mandate's inbox door (owner, 2026-12-11): every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/mandate_inbox_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_mandate_inbox.py
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '        return "keep", f"HARD LINE, never approved by a mandate: {hl}", cls'
+  - '        pass'
+  why: a hard line is checked first and wins over every class; no mandate ever approves it
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '    (re.compile(r"\b(secrets?|tokens?|passwords?'
+  - '    (re.compile(r"\b(xsecrets?|xtokens?|passwords?'
+  why: an item about a secret or a token stays the owner's
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '    if cls not in door(m)["covers"]:'
+  - '    if False:'
+  why: only a class the signed mandate lists is approved
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '        if branch and M.BASE_BRANCHES.match(branch):'
+  - '        if False:'
+  why: a push to a base branch is never an own-repo push the door covers
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - 'is in the signed ladder") if model and model in d["ladder"] else'
+  - 'is in the signed ladder") if model else'
+  why: a model outside the signed ladder is kept
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '        hit = [p for p in d["rows"] if row and fnmatch.fnmatchcase(row, p)]'
+  - '        hit = d["rows"]'
+  why: only the run's own plan rows are approved
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '        if not M.verify(p, today)[0]:'
+  - '        if False:'
+  why: only a mandate in force (seal, key, date, not stopped) opens the door
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '        if line.split()[:1] == ["inbox-door"]:'
+  - '        if False:'
+  why: a revocation in the guarded list holds after the local file is deleted
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '        return "the guarded stop list is unreadable (closed, fail closed)"'
+  - '        return ""'
+  why: an unreadable stop list keeps the door closed (fail closed)
+- file: fieldkit/review.py
+  swap:
+  - '        if it.get("mandate_approved"):                # approved by the signed mandate: Zero''s job, listed after the fact'
+  - '        if False:'
+  why: an item the mandate approved is not asked again in the review; it is listed after the fact

@@ -15,6 +15,10 @@ aliases:
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  inbox-auto:   {run: "mandate inbox", does: "which inbox items your signed mandate approves by itself"}
+  inbox-sweep:  {run: "mandate inbox sweep", does: "approve now the open inbox items your mandate covers"}
+  inbox-why:    {run: "mandate inbox check {n}", does: "why the mandate would or would not approve inbox item N"}
+  inbox-auto-off: {run: "mandate inbox revoke", does: "owner: stop the mandate approving inbox items by itself"}
   hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
   hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}

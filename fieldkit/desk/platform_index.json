@@ -2669,6 +2669,17 @@
    "mandate-gate"
   ]
  },
+ "mandate inbox": {
+  "platforms": [
+   "darwin",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "mandate-inbox"
+  ]
+ },
  "mandate install-hooks": {
   "platforms": [
    "darwin",
