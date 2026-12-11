@@ -1,9 +1,11 @@
-"""env-bootstrap: which common command-line tools are missing on this Windows computer, and install them with winget.
+"""env-bootstrap: which common command-line tools are missing on this computer, and install them.
 
   python -m fieldkit.kits.env_bootstrap           list what is present and missing (changes nothing)
-  python -m fieldkit.kits.env_bootstrap --apply   install the missing ones with winget (pip for the Python one)
+  python -m fieldkit.kits.env_bootstrap --apply   install the missing ones (winget and pip on Windows, apt on Linux)
 
-winget downloads from Microsoft's package source: Microsoft learns which packages this computer asks for.
+Whoever runs the package source (Microsoft for winget, your distribution's mirror for apt) learns which packages
+this computer asks for. On Linux it never waits for a password: without passwordless sudo it fails and prints the
+command.
 Exit codes: 0 nothing missing (or all installed), 1 an install failed, 3 something is missing.
 """
 import argparse
@@ -23,9 +25,24 @@ WINGET_TOOLS = {
 PIP_TOOLS = {"oiiotool": "OpenImageIO"}
 
 
+# command -> apt package (Linux)
+APT_TOOLS = {
+    "fd": "fd-find", "rg": "ripgrep", "eza": "eza", "wget": "wget", "curl": "curl", "pandoc": "pandoc",
+    "tesseract": "tesseract-ocr", "magick": "imagemagick", "ffmpeg": "ffmpeg", "7z": "p7zip-full", "jq": "jq",
+    "fzf": "fzf", "oiiotool": "openimageio-tools",
+}
+# Debian installs some of them under another command name
+OTHER_NAMES = {"fd": "fdfind", "magick": "convert", "7z": "7zz"}
+
+
+def wanted():
+    if sys.platform == "win32":
+        return [(c, "winget", p) for c, p in WINGET_TOOLS.items()] + [(c, "pip", p) for c, p in PIP_TOOLS.items()]
+    return [(c, "apt", p) for c, p in APT_TOOLS.items()]
+
+
 def missing(which=shutil.which):
-    return [(c, "winget", p) for c, p in WINGET_TOOLS.items() if not which(c)] + \
-           [(c, "pip", p) for c, p in PIP_TOOLS.items() if not which(c)]
+    return [t for t in wanted() if not (which(t[0]) or (t[1] == "apt" and which(OTHER_NAMES.get(t[0], t[0]))))]
 
 
 def command(manager, package):
@@ -40,7 +57,7 @@ def main(argv=None):
     ap.add_argument("--apply", action="store_true", help="install the missing tools (without it: only list)")
     a = ap.parse_args(argv)
     todo = missing()
-    total = len(WINGET_TOOLS) + len(PIP_TOOLS)
+    total = len(wanted())
     print(f"{total - len(todo)} of {total} tools present")
     for cmd, manager, package in todo:
         print(f"  missing {cmd}  ({manager}: {package})")
@@ -50,8 +67,13 @@ def main(argv=None):
         print("NEXT: python -m fieldkit.kits.env_bootstrap --apply")
         return 3
     if sys.platform != "win32":
-        print("not-this-platform: winget installs on Windows only")
-        return 0
+        cmd = ["sudo", "-n", "apt-get", "install", "-y", *(p for _, _, p in todo)]
+        try:
+            code = fkproc.run(cmd).returncode
+        except OSError:
+            code = 1
+        print("failed; run it yourself: " + " ".join(cmd[:1] + cmd[2:]) if code else "all installed")
+        return 1 if code else 0
     failed = []
     for cmd, manager, package in todo:
         try:

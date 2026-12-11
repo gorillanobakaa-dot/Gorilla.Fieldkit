@@ -2477,6 +2477,16 @@
    "citation-fixer"
   ]
  },
+ "kit duplicate-report": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "duplicate-report"
+  ]
+ },
  "kit elevate": {
   "platforms": [
    "windows"
@@ -2488,21 +2498,12 @@
  },
  "kit env-bootstrap": {
   "platforms": [
-   "windows"
-  ],
-  "why": "it installs with winget, which is part of Windows",
-  "ids": [
-   "env-bootstrap"
-  ]
- },
- "kit find-duplicates": {
-  "platforms": [
    "linux",
    "windows"
   ],
   "why": "",
   "ids": [
-   "find-duplicates"
+   "env-bootstrap"
   ]
  },
  "kit gohang": {
@@ -2615,9 +2616,10 @@
  },
  "kit validate-pwsh": {
   "platforms": [
+   "linux",
    "windows"
   ],
-  "why": "it asks Windows PowerShell to parse each script",
+  "why": "",
   "ids": [
    "validate-pwsh"
   ]

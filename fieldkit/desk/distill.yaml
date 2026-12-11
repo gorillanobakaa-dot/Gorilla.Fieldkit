@@ -114,6 +114,11 @@ rules:
     into: hdmi-harness
     why: a module or launcher of the HDMI harness; the one card hdmi-harness runs it
 
+  - match: {path_re: "/kits/deduplicator/"}
+    group: publish
+    into: duplicate-report
+    why: general content-hash duplicate report
+
   - match: {path_re: "/toolbox/black-gorilla-theme/"}
     group: publish
     into: black-gorilla-theme

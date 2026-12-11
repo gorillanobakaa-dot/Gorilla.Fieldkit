@@ -197,14 +197,14 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 - `fk mojibake` = `fieldkit kit sweep-encoding`: find text files with broken characters
 - `fk backup-fresh` = `fieldkit kit preflight-backup`: is there a fresh backup of this file or folder?
 - `fk safe-replace` = `fieldkit kit blast-radius`: replace a file only if the change is small
-- `fk duplicates` = `fieldkit kit find-duplicates`: find files with identical content
+- `fk same-files` = `fieldkit kit duplicate-report`: find files with identical content
 - `fk fix-citations` = `fieldkit kit citation-fixer`: turn local Microsoft Learn paths into real web addresses
 - `fk ms-docs` = `fieldkit kit msdocs`: keep an offline copy of Microsoft Learn pages up to date
 - `fk prompt-cost` = `fieldkit kit prompt-audit`: what written instructions cost and where they contradict
 - `fk token-count` = `fieldkit kit prompt-tokens`: count the tokens in a text or file
 - `fk tool-manners` = `fieldkit kit tool-discipline-benchmark`: does a model use tools only when asked?
 - `fk no-index` = `fieldkit kit markdir-ignore`: tell search tools to skip one folder, and prove it
-- `fk tools-missing` = `fieldkit kit env-bootstrap`: list and install missing command-line tools (Windows)
+- `fk tools-missing` = `fieldkit kit env-bootstrap`: list and install missing command-line tools
 - `fk net-triage` = `fieldkit kit nettriage`: why is the internet not working? (Windows)
 - `fk wifi-radios` = `fieldkit kit wifiradios`: which wifi radios are here and what each really is
 - `fk admin-run` = `fieldkit kit elevate`: run an admin script with one Yes from the person (Windows)

@@ -33,6 +33,8 @@ def relaunch_elevated(argv, gui=False, cwd=None):
 
 
 def ps(cmd, timeout=30):
+    if sys.platform != "win32":
+        return subprocess.CompletedProcess([], 1, "", "not-this-platform: Windows only")
     r = fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd],
                        capture_output=True, text=True, timeout=timeout, creationflags=NO_WINDOW)
     return r
@@ -127,6 +129,8 @@ ASPM = "ee12f906-d277-404b-b6da-e5fa1a576df5"
 
 def pcie_aspm():
     """PCI Express Link State Power Management (0 off, 1 moderate, 2 max) for AC/DC."""
+    if sys.platform != "win32":
+        return {"ac": None, "dc": None}
     r = fkproc.run(["powercfg", "/query", "SCHEME_CURRENT", PCIE_SUB, ASPM],
                        capture_output=True, text=True, creationflags=NO_WINDOW)
     ac = dc = None
@@ -140,6 +144,8 @@ def pcie_aspm():
 
 
 def set_pcie_aspm_off():
+    if sys.platform != "win32":
+        return None
     for sw in ("/setacvalueindex", "/setdcvalueindex"):
         fkproc.run(["powercfg", sw, "SCHEME_CURRENT", PCIE_SUB, ASPM, "0"],
                        capture_output=True, creationflags=NO_WINDOW)

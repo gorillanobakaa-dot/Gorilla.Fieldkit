@@ -1,6 +1,7 @@
 """Laptop Mobile Hotspot: a TV-friendly network (visible, WPA2, 2.4 GHz) the
 laptop controls, so TV and laptop end up on the same network automatically."""
 
+import sys
 from fieldkit import proc as fkproc
 import json
 import os
@@ -19,6 +20,8 @@ ICS_KEY = r"SYSTEM\CurrentControlSet\Services\icssvc\Settings"
 
 
 def _run(action, **kw):
+    if sys.platform != "win32":
+        return {"ok": False, "error": "not-this-platform: Windows only"}
     args = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", PS1, "-Action", action]
     for k, v in kw.items():
         if v:
@@ -96,6 +99,8 @@ def disable_power_saving():
 
 def client_ip(mac):
     """IP of a hotspot client by MAC (ARP/neighbor table)."""
+    if sys.platform != "win32":
+        return {"ok": False, "error": "not-this-platform: Windows only"}
     want = mac.lower().replace(":", "-")
     r = fkproc.run(["powershell", "-NoProfile", "-Command",
                         "Get-NetNeighbor -AddressFamily IPv4 | Where-Object { $_.State -ne 'Unreachable' } | "

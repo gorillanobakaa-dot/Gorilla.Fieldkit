@@ -61,6 +61,8 @@ def desktop_shortcut(log=print):
 
 
 def install(log=print):
+    if sys.platform != "win32":
+        return "not-this-platform: Windows only"
     if not system.is_admin():
         return "install needs admin"
     user = os.environ.get("USERDOMAIN", "") + "\\" + os.environ.get("USERNAME", "")
@@ -130,6 +132,8 @@ def shortcut_args(lnk):
 
 
 def start(log=print):
+    if sys.platform != "win32":
+        return "not-this-platform: Windows only"
     fkproc.run(["schtasks", "/Run", "/TN", TASK_NAME], capture_output=True)
     return "agent started"
 

@@ -34,7 +34,7 @@ PACKAGES = [
 # Windows programs the tool calls (all ship with Windows 10/11)
 PROGRAMS = [("powershell.exe", True), ("pnputil.exe", True), ("DisplaySwitch.exe", True),
             ("schtasks.exe", True), ("netsh.exe", False), ("powercfg.exe", False),
-            ("nvidia-smi.exe", False)]
+            ("nvidia-smi.exe", False)] if sys.platform == "win32" else []
 
 
 def _has_module(name):

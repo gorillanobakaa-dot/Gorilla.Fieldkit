@@ -9480,9 +9480,8 @@ tools:
   effects: [reads-files]
   safety: read-only
   output: own
-  platforms: [windows]
-  platforms_why: it asks Windows PowerShell to parse each script
-  e2e: {windows: e2e-kits-batch1-windows}
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
   test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
 
 - id: sweep-encoding
@@ -9536,11 +9535,11 @@ tools:
   e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
   test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
 
-- id: find-duplicates
+- id: duplicate-report
   title: Report files with identical content (report only)
   harness: fieldkit
-  entry: [python, -m, fieldkit, kit, find-duplicates, --action, report]
-  path: ${FIELDKIT}/fieldkit/kits/find_duplicates.py
+  entry: [python, -m, fieldkit, kit, duplicate-report, --action, report]
+  path: ${FIELDKIT}/fieldkit/kits/duplicate_report.py
   inputs:
   - {name: dir, flag: --dir, type: str, required: true, help: 'folder to scan, subfolders too'}
   - {name: ext, flag: --ext, type: str, required: false, help: only files ending in this (default .md)}
@@ -9636,7 +9635,7 @@ tools:
   test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
 
 - id: env-bootstrap
-  title: List common command-line tools that are missing; --apply installs them with winget
+  title: List common command-line tools that are missing; --apply installs them with the system installer
   harness: fieldkit
   entry: [python, -m, fieldkit, kit, env-bootstrap]
   path: ${FIELDKIT}/fieldkit/kits/env_bootstrap.py
@@ -9646,9 +9645,8 @@ tools:
   output: own
   modes:
     preview: [python, -m, fieldkit, kit, env-bootstrap]
-  platforms: [windows]
-  platforms_why: it installs with winget, which is part of Windows
-  e2e: {windows: e2e-kits-batch1-windows}
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
   test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
 
 - id: nettriage

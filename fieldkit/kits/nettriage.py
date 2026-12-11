@@ -167,6 +167,8 @@ EE_SIM_STATE = {0: "unknown SIM", 1: "connected", 2: "connected", 3: "SIM PIN re
 
 def ps(script: str, timeout: int = 40) -> str:
     """Run one PowerShell expression and return its stdout (empty on failure)."""
+    if sys.platform != "win32":
+        return ""
     try:
         r = fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
                            capture_output=True, text=True, encoding="utf-8", errors="replace",

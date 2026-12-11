@@ -5,6 +5,7 @@ no password on the TV. ICS follows the laptop's *current* upstream, so the
 agent re-applies it when the laptop switches Wi-Fi networks.
 """
 
+import sys
 from fieldkit import proc as fkproc
 import json
 import os
@@ -16,6 +17,8 @@ SUBNET = "192.168.137."
 
 
 def _run(action, **kw):
+    if sys.platform != "win32":
+        return {"ok": False, "error": "not-this-platform: Windows only"}
     args = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", PS1, "-Action", action]
     for k, v in kw.items():
         if v:
@@ -29,6 +32,8 @@ def _run(action, **kw):
 
 
 def _ps_lines(cmd):
+    if sys.platform != "win32":
+        return {"ok": False, "error": "not-this-platform: Windows only"}
     r = fkproc.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True,
                        creationflags=NO_WINDOW)
     return [x.strip() for x in r.stdout.splitlines() if x.strip()]

@@ -179,6 +179,8 @@ class Radio:
 
 def ps(script: str, timeout: int = 60) -> str:
     """One PowerShell call, text out. The tool fails loudly when PowerShell is missing."""
+    if sys.platform != "win32":
+        return ""
     r = fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     return r.stdout
@@ -214,6 +216,8 @@ def rescan() -> str:
 
 
 def netsh(*args: str, timeout: int = 60) -> str:
+    if sys.platform != "win32":
+        return ""
     r = fkproc.run(["netsh", "wlan", *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     return r.stdout
 

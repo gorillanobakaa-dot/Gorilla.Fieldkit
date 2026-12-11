@@ -49,7 +49,7 @@ class Skip(Exception):
 # ------------------------------------------------------------ quick
 
 @test("H01", "Hot-plug detect: TV present on cable")
-def _(ctx):
+def _h01(ctx):
     t = fix.tv_target()
     if not t:
         return False, "no external display detected"
@@ -57,7 +57,7 @@ def _(ctx):
 
 
 @test("H02", "EDID readable and valid")
-def _(ctx):
+def _h02(ctx):
     _need_tv()
     e = fix.tv_edid()
     if not e:
@@ -67,7 +67,7 @@ def _(ctx):
 
 
 @test("H03", "EDID read is stable (5 reads identical)")
-def _(ctx):
+def _h03(ctx):
     _need_tv()
     t = fix.tv_target()
     from . import edid
@@ -76,7 +76,7 @@ def _(ctx):
 
 
 @test("H04", "Driver offers modes for the TV")
-def _(ctx):
+def _h04(ctx):
     _need_tv()
     n = fix.tv_mode_count()
     if n is None:
@@ -85,7 +85,7 @@ def _(ctx):
 
 
 @test("H05", "Signal timing matches the Windows mode")
-def _(ctx):
+def _h05(ctx):
     _need_tv()
     s, g = ccd.tv_signal(), ccd.tv_gdi_name()
     if not (s and g):
@@ -96,7 +96,7 @@ def _(ctx):
 
 
 @test("H06", "Pixel clock within link budget")
-def _(ctx):
+def _h06(ctx):
     _need_tv()
     s, e = ccd.tv_signal(), fix.tv_edid()
     if not (s and e):
@@ -107,14 +107,14 @@ def _(ctx):
 
 
 @test("H07", "Stability hold 15 s")
-def _(ctx):
+def _h07(ctx):
     _need_tv()
     ok, d = fix.hold(15, ctx["cfg"]["topology"])
     return ok, d
 
 
 @test("H08", "TV network API reachable")
-def _(ctx):
+def _h08(ctx):
     ip, d = samsung.discover(log=lambda *_: None)
     if not ip:
         raise Skip(d)
@@ -124,7 +124,7 @@ def _(ctx):
 # ------------------------------------------------------------ full (disruptive)
 
 @test("H10", "Repair from 'laptop only' (time to picture)", "full")
-def _(ctx):
+def _h10(ctx):
     _need_tv()
     ccd.set_topology("internal", lambda *_: None)
     if not system.wait_until(lambda: not ccd.status()[1], 6):
@@ -136,7 +136,7 @@ def _(ctx):
 
 
 @test("H11", "Topology switch extend -> clone -> extend", "full")
-def _(ctx):
+def _h11(ctx):
     _need_tv()
     out = []
     for kind in ("clone", "extend"):
@@ -153,7 +153,7 @@ def _(ctx):
 
 
 @test("H12", "Mode matrix: each feasible profile mode holds 6 s", "full")
-def _(ctx):
+def _h12(ctx):
     _need_tv()
     g, e = ccd.tv_gdi_name(), fix.tv_edid()
     if not (g and e):
@@ -188,7 +188,7 @@ def _(ctx):
 
 
 @test("H13", "Stuck-driver recovery (GPU driver restart)", "full", admin=True)
-def _(ctx):
+def _h13(ctx):
     _need_tv()
     t = fix.tv_target()
     t0 = time.time()
@@ -202,7 +202,7 @@ def _(ctx):
 
 
 @test("H14", "Agent restores topology by itself", "full")
-def _(ctx):
+def _h14(ctx):
     _need_tv()
     from . import install
     from . import agent
@@ -234,7 +234,7 @@ def interactive(ctx):
 
 
 @test("H20", "Hot-plug: unplug and replug the cable (latency)", "interactive")
-def _(ctx):
+def _h20(ctx):
     print("\n  >>> UNPLUG the HDMI cable now (waiting 30 s)...")
     if not system.wait_until(lambda: not ccd.status()[0], 30, 0.2):
         return False, "unplug not detected in 30 s"

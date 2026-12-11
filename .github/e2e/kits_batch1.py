@@ -33,14 +33,15 @@ with tempfile.TemporaryDirectory() as d:
     (folder / "b.md").write_text("same text\n", encoding="utf-8")
     kit("validate-json", d)
     kit("sweep-encoding", d)
-    assert "a.md" in kit("find-duplicates", "--dir", d, "--action", "report")
+    assert "a.md" in kit("duplicate-report", "--dir", d, "--action", "report")
     kit("prompt-tokens", "--text", "hello")
     kit("preflight-backup", "--target", str(folder / "a.json"), want=1)
     if HERE_OS == "windows":
         (folder / "ok.ps1").write_text("Write-Output 1\n", encoding="utf-8")
-        kit("validate-pwsh", d)
-        kit("env-bootstrap", want=(0, 3))
         kit("elevate", "check")
     else:
         kit("black-gorilla-theme", "--check")
+    (folder / "ok.ps1").write_text("Write-Output 1\n", encoding="utf-8")
+    kit("validate-pwsh", d)
+    kit("env-bootstrap", want=(0, 3))
 print("PASS", ran, "kits")

@@ -266,6 +266,7 @@ tool:dual-track-release-prep|Prepares release notes from a list of changes.|Preg
 tool:dual-track-release-render|Turns filled forms into release notes.|Face note de versiune din formulare completate.
 tool:dual-track-session-prep|Prepares documents about the work just done.|Pregătește documente despre munca abia făcută.
 tool:dual-track-session-render|Turns filled forms into work reports.|Face rapoarte de lucru din formulare completate.
+tool:duplicate-report|Finds files that are exact copies.|Găsește fișiere care sunt copii identice.
 tool:economy|Keeps AI helpers within cheap limits.|Ține ajutoarele AI în limite ieftine.
 tool:elevate|Runs an admin script after one Yes.|Rulează un script de administrator după un singur Da.
 tool:emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
@@ -297,7 +298,6 @@ tool:fieldkit-jobs|Searches UK jobs and prepares applications.|Caută joburi în
 tool:fieldkit-leftovers|Finds leftovers of removed programs on Linux.|Găsește resturi de programe șterse pe Linux.
 tool:fieldkit-mac|Connects to an old Mac on your network.|Se conectează la un Mac vechi din rețea.
 tool:fieldkit-macair|Builds the browser for an old MacBook Air.|Construiește navigatorul pentru un MacBook Air vechi.
-tool:find-duplicates|Finds files that are exact copies.|Găsește fișiere care sunt copii identice.
 tool:fk-aliases|Gives short names to long commands.|Dă nume scurte comenzilor lungi.
 tool:flaky|Explains a test that fails only sometimes.|Explică un test care pică doar uneori.
 tool:friction|Finds what makes work wait for a person.|Găsește ce face munca să aștepte un om.

@@ -7,6 +7,7 @@ Reasons a TV does not list a network, all detectable from the laptop:
   * SSID with emoji / non-ASCII characters
 """
 
+import sys
 from fieldkit import proc as fkproc
 import re
 import subprocess
@@ -16,6 +17,8 @@ DFS_5GHZ = set(range(52, 145))
 
 
 def _netsh(*args):
+    if sys.platform != "win32":
+        return ""
     r = fkproc.run(["netsh", "wlan", *args], capture_output=True, text=True,
                        creationflags=NO_WINDOW, encoding="utf-8", errors="replace")
     return r.stdout

@@ -18,10 +18,8 @@
 commands:
   kit black-gorilla-theme: {route: none, why: "writes GTK stylesheets: there is no GTK desktop to style on Windows"}
   kit elevate: {route: none, why: "drives the Windows UAC prompt; on Linux use pkexec or sudo with a script you reviewed"}
-  kit env-bootstrap: {route: none, port: true, why: "installs with winget; the apt list is not written yet"}
-  kit hdmi-harness: {route: none, port: true, why: "drives Windows display and Wi-Fi settings; the Linux readers are not written yet"}
+  kit hdmi-harness: {route: none, why: "drives Windows display and Wi-Fi settings; the Linux readers are not written yet"}
   kit nettriage: {route: none, port: true, why: "reads Windows routes and event log with PowerShell; fieldkit network covers Linux"}
-  kit validate-pwsh: {route: none, port: true, why: "calls Windows PowerShell; a pwsh call is not written yet"}
   build-harness build-run:
     route: dispatch
     dispatch: {linux: [emerge, run, firefox-debian]}

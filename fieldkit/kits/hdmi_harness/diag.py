@@ -52,7 +52,7 @@ class Ctx:
 # ============================================================ WINDOWS
 
 @check("W01", "laptop", "Running elevated")
-def _(c):
+def _w01(c):
     u = system.uac_mode()
     if system.is_admin():
         return PASS, f"admin=yes; UAC: {u['text']}", ""
@@ -60,7 +60,7 @@ def _(c):
 
 
 @check("W02", "laptop", "GPU adapters and drivers")
-def _(c):
+def _w02(c):
     bad, lines = [], []
     for g in c.gpus:
         state = "phantom (old instance)" if not g.get("Present") else g.get("Status")
@@ -80,7 +80,7 @@ def _(c):
 
 
 @check("W03", "laptop", "Which GPU drives the HDMI port")
-def _(c):
+def _w03(c):
     t = c.target
     if not t:
         ext = [x for x in ccd.targets() if x.external]
@@ -92,7 +92,7 @@ def _(c):
 
 
 @check("W04", "laptop", "TV detected on the cable (hot-plug + EDID)")
-def _(c):
+def _w04(c):
     if not c.target:
         return FAIL, "no external display with hot-plug detect", \
             "Cable not seated / TV off / broken cable or port. Re-seat both ends, try another HDMI input on the TV."
@@ -100,7 +100,7 @@ def _(c):
 
 
 @check("W05", "laptop", "TV active on the desktop")
-def _(c):
+def _w05(c):
     if not c.target:
         return SKIP, "no TV", ""
     if c.target.active:
@@ -113,7 +113,7 @@ def _(c):
 
 
 @check("W06", "laptop", "GPU driver offers modes for the TV (stuck-driver test)")
-def _(c):
+def _w06(c):
     if not c.gdi:
         return SKIP, "TV inactive - covered by W05 (repair restarts a stuck driver)", ""
     n = len(c.modes)
@@ -126,7 +126,7 @@ def _(c):
 
 
 @check("W07", "laptop", "Topology matches configuration")
-def _(c):
+def _w07(c):
     want, topo = c.cfg["topology"], ccd.topology()
     if not c.gdi or want == "leave":
         return SKIP, f"topology {topo}", ""
@@ -136,7 +136,7 @@ def _(c):
 
 
 @check("W08", "laptop", "Signal actually sent to the TV")
-def _(c):
+def _w08(c):
     s = ccd.tv_signal()
     if not s:
         return SKIP, "no active TV signal", ""
@@ -144,7 +144,7 @@ def _(c):
 
 
 @check("W09", "laptop", "Current mode vs best profile")
-def _(c):
+def _w09(c):
     if not (c.gdi and c.edid):
         return SKIP, "TV inactive or no EDID", ""
     name = c.cfg["profile"] if c.cfg["profile"] != "keep" else "balanced"
@@ -160,7 +160,7 @@ def _(c):
 
 
 @check("W10", "laptop", "Link bandwidth headroom")
-def _(c):
+def _w10(c):
     s = ccd.tv_signal()
     if not (s and c.edid):
         return SKIP, "", ""
@@ -175,7 +175,7 @@ def _(c):
 
 
 @check("W11", "laptop", "Display driver errors / resets (24 h)")
-def _(c):
+def _w11(c):
     ev = system.display_events(24)
     tdr = [e for e in ev if e.get("Id") in (4101,) or e.get("ProviderName") in ("nvlddmkm", "igfx", "igfxn", "amdkmdag")]
     crash = [e for e in ev if e.get("Id") == 41]
@@ -191,7 +191,7 @@ def _(c):
 
 
 @check("W12", "laptop", "PCIe link power management (can drop the dGPU link)")
-def _(c):
+def _w12(c):
     a = system.pcie_aspm()
     names = {0: "off", 1: "moderate", 2: "maximum"}
     ev = f"AC={names.get(a['ac'], a['ac'])} DC={names.get(a['dc'], a['dc'])}"
@@ -205,7 +205,7 @@ def _(c):
 
 
 @check("W13", "laptop", "Auto-connect agent installed correctly")
-def _(c):
+def _w13(c):
     from . import install
     ti = system.task_info(install.TASK_NAME)
     old = system.task_info(install.OLD_TASK)
@@ -230,7 +230,7 @@ def _(c):
 
 
 @check("W14", "laptop", "Laptop can host a Wi-Fi network for the TV")
-def _(c):
+def _w14(c):
     from .win import hotspot
     r = hotspot.probe()
     if not r.get("ok"):
@@ -247,7 +247,7 @@ def _(c):
 
 
 @check("W15", "laptop", "Phone hotspot usable by a TV")
-def _(c):
+def _w15(c):
     from .win import wifi
     conn = wifi.current()
     if not conn:
@@ -263,7 +263,7 @@ def _(c):
 # ============================================================ TV (via cable)
 
 @check("T01", "tv", "EDID integrity")
-def _(c):
+def _t01(c):
     e = c.edid
     if not c.target:
         return SKIP, "no TV", ""
@@ -275,7 +275,7 @@ def _(c):
 
 
 @check("T02", "tv", "TV identity / operating system")
-def _(c):
+def _t02(c):
     e = c.edid
     if not e:
         return SKIP, "", ""
@@ -284,7 +284,7 @@ def _(c):
 
 
 @check("T03", "tv", "TV HDMI capabilities")
-def _(c):
+def _t03(c):
     e = c.edid
     if not e:
         return SKIP, "", ""
@@ -295,7 +295,7 @@ def _(c):
 
 
 @check("T04", "tv", "Samsung 'Input Signal Plus' on this TV port")
-def _(c):
+def _t04(c):
     e = c.edid
     if not e:
         return SKIP, "", ""
@@ -308,7 +308,7 @@ def _(c):
 
 
 @check("T05", "tv", "TV reachable on the network")
-def _(c):
+def _t05(c):
     ip = c.cfg.get("tv_ip")
     if ip:
         try:
@@ -331,7 +331,7 @@ def _(c):
 
 
 @check("T08", "tv", "TV's own Wi-Fi radio is on the air")
-def _(c):
+def _t08(c):
     ok, d = samsung.wifi_radio_on_air(c.tv_ip, 20)
     if ok is None:
         return SKIP, d, ""
@@ -345,7 +345,7 @@ def _(c):
 
 
 @check("T09", "tv", "TV firmware vs samsung.com")
-def _(c):
+def _t09(c):
     from .tv import support
     model = samsung.load_state().get("model") or ((c.tv_info or {}).get("device", {}).get("modelName"))
     if not model:
@@ -366,7 +366,7 @@ def _(c):
 
 
 @check("T10", "tv", "Every way to the TV: HDMI (main), network cable, Wi-Fi")
-def _(c):
+def _t10(c):
     from .win import hotspot, ics
     hdmi_ok = bool(c.target and c.target.active)
     eth, st = ics.ethernet_adapter()
@@ -398,7 +398,7 @@ def _(c):
 
 
 @check("T06", "tv", "TV remote-control pairing")
-def _(c):
+def _t06(c):
     if not c.tv_ip:
         return SKIP, "TV not on network", ""
     import os
@@ -408,7 +408,7 @@ def _(c):
 
 
 @check("T07", "tv", "HDMI-CEC control path")
-def _(c):
+def _t07(c):
     if cec.available():
         ok, out = cec.power_status()
         return PASS if ok else WARN, out[-200:], ""

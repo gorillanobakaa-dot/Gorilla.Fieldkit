@@ -29,6 +29,8 @@ IS_ADMIN = ("([Security.Principal.WindowsPrincipal][Security.Principal.WindowsId
 
 
 def ps(command):
+    if sys.platform != "win32":
+        return subprocess.CompletedProcess([], 1, "", "not-this-platform: Windows only")
     return fkproc.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True)
 
 

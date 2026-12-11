@@ -1,9 +1,11 @@
 """validate-pwsh: syntax-check every PowerShell script in a folder with PowerShell's own parser. Nothing is run.
 
-Exit codes: 0 every script parses, 1 at least one does not (named, with the parser's message).
+Exit codes: 0 every script parses, 1 at least one does not (named, with the parser's message),
+2 PowerShell is not installed (Linux needs pwsh).
 """
 import argparse
 import os
+import shutil
 import sys
 
 from fieldkit import proc as fkproc
@@ -22,11 +24,14 @@ def scripts(directory):
                 yield os.path.abspath(os.path.join(root, f))
 
 
+def shell():
+    return "powershell" if sys.platform == "win32" else "pwsh"
+
 def validate_pwsh_dir(directory):
     paths = list(scripts(directory))
     if not paths:
         return False
-    r = fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", PARSE],
+    r = fkproc.run([shell(), "-NoProfile", "-NonInteractive", "-Command", PARSE],
                    input="\n".join(paths), capture_output=True, text=True)
     print(r.stdout.strip() or f"{len(paths)} script(s) parse")
     return r.returncode != 0
@@ -35,7 +40,11 @@ def validate_pwsh_dir(directory):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("dir", help="folder to check, subfolders too")
-    return 1 if validate_pwsh_dir(ap.parse_args(argv).dir) else 0
+    a = ap.parse_args(argv)
+    if not shutil.which(shell()):
+        print(f"{shell()} is not installed, so nothing was checked")
+        return 2
+    return 1 if validate_pwsh_dir(a.dir) else 0
 
 
 if __name__ == "__main__":

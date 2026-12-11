@@ -66,18 +66,18 @@ pages:
       next: fk installed sync
     see:
     - fk what safe replace
-  duplicates:
+  same-files:
     folder: any
     examples:
     - args:
-      - duplicates
+      - same-files
       - --show
-      out: 'duplicates = find files with identical content (full command: fieldkit kit find-duplicates)'
+      out: 'same-files = find files with identical content (full command: fieldkit kit duplicate-report)'
     errors:
     - when: No module named
       next: fk installed sync
     see:
-    - fk what duplicates
+    - fk what identical content
   fix-citations:
     folder: any
     examples:
@@ -156,7 +156,7 @@ pages:
     - args:
       - tools-missing
       - --show
-      out: 'tools-missing = list and install missing command-line tools (Windows) (full command: fieldkit kit env-bootstrap)'
+      out: 'tools-missing = list and install missing command-line tools (full command: fieldkit kit env-bootstrap)'
     errors:
     - when: No module named
       next: fk installed sync
