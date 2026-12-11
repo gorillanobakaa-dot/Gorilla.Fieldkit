@@ -1,0 +1,8 @@
+
+problem: A new user installs Fieldkit and sees hundreds of tools, with no idea which of them fit the work they do on this computer.
+without_it: Someone who builds Firefox every day never finds the patch and Searchfox tools, and solves the same build failure by hand again.
+analogy: A mechanic who opens the bonnet, sees which engine it is, and takes out only the spanners that fit it.
+it_term: environment fingerprinting with a pattern-to-capability map
+protects_against: Wasted hours on problems a ready tool already solves, and running tools that do not fit the machine.
+how_it_works: It looks for signs such as a source checkout, a program on the path, the computer's maker or a Windows setting, without the internet. Each known setup scores its signs, and a setup that scores enough is named with the cards that apply. The setup command then lists the steps, read-only checks first.
+limits: It only knows the setups written in its pattern list, and it never installs or changes anything by itself.

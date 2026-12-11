@@ -15,6 +15,8 @@ aliases:
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
+  hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
   endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}
   hold:         {run: "brevity hold", does: "stop every push, merge and re-run until resume"}
@@ -48,6 +50,9 @@ aliases:
   dispatch:     {run: "dispatch {action=status}", does: "the merge dispatcher: queue, batches in flight, budget; tick does one step"}
   enqueue:      {run: "enqueue {pr}", does: "queue your PR for the merge dispatcher and keep working; only it merges"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
+  fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}
+  setup:        {run: "fit setup {pattern}", does: "the steps that set this machine up for one kind of work (fk fit names it)"}
+  distill:      {run: "cards distill", does: "sort your own tools: publish, keep private, or merge into an existing one"}
 
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}

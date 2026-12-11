@@ -151,3 +151,8 @@ def test_release_cycle_installed_stage_needs_both_computers(tmp_path, monkeypatc
 def test_release_cycle_installed_stage_skips_a_project_with_no_install(tmp_path, monkeypatch):
     monkeypatch.setattr(rc, "_r", lambda ctx: {"project": "app"})
     assert rc.installed(Ctx(tmp_path, "app"), run=lambda *a, **k: 1 / 0)["ok"]
+
+
+def test_lnk_target_through_windows_terminal_is_the_quoted_last_argument():
+    args = '-w new -M new-tab --title "Gorilla OpenCode" -d "C:\\work dir" "C:\\a\\;b\\x.exe"'
+    assert ox.lnk_exe({"target": "C:\\w\\wt.exe", "args": args}) == "C:\\a;b\\x.exe"

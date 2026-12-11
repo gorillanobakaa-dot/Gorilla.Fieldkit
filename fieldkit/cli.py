@@ -93,6 +93,7 @@
     fieldkit testcost plan|run --fast|report     the cheapest test set that is enough; a passed tree is never re-tested
     fieldkit dispatch tick|status|plan / enqueue PR   the one merge dispatcher: queue, stacked batches, bisect
     fieldkit analytics run|status|handoff        GitHub failures of every repo mined into clusters, new ones to a model
+    fieldkit fit [setup NAME|list]               what kind of developer machine this is; the cards that apply (fk fit)
     fieldkit rules check|install                 the one core in every agent's rules file; size limit; no repeats
     fieldkit plan next [--write]                 where the harness plan stands: phase, open items, what merges finished
     fieldkit plan progress [--since 48h]         the plan burndown from git history: shrinking or growing (fk progress)
@@ -1143,7 +1144,10 @@ def cmd_cards(a):
     from .desk import cards
     if a.action == "rationale":
         from .desk import rationalecheck
-        return rationalecheck.main(["--json"] if a.json else [])
+        return rationalecheck.main((["--json"] if a.json else []) + (["--private"] if a.scope == "private" else []))
+    if a.action == "distill":                          # G11.36: sort the local tools into publish, local, merge
+        from .desk import distill
+        return distill.main(as_json=a.json, write=a.write)
     if a.action in ("check", "draft"):
         from .desk import cardcheck
         try:
@@ -2097,6 +2101,8 @@ def build_parser():
                        ("machine", "this machine's tag ([VAIO-LNX]) from the household registry; every device "
                                    "with tag, OS, address, last seen; `machine reach`: each device of household.yaml by its "
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
+                       ("hub", "the Hub as the agents' live net: start, join, say, read after N, who, comms check, "
+                               "answer, hook; signed members, no radio, no cloud (fieldkit/hub, I-54/I-55)"),
                        ("board", "every finished session has its Board row in PLAN.md: check (with / all today), "
                                  "add from the transcript, no model (fieldkit/lifecycle/board.py)"),
                        ("brevity", "0-token brevity codes: sitrep / endex a session from disk without waking it, hold and "
@@ -2133,6 +2139,10 @@ def build_parser():
                         help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "
                              "into clusters on all cores; only new clusters go to a model (fieldkit analytics run)")
     an.add_argument("args", nargs=argparse.REMAINDER)
+    ft = sub.add_parser("fit", add_help=False,
+                        help="the experience layer: what kind of developer machine this is (Firefox, kernel, local "
+                             "models, GitHub CI, laptop heat, Windows dev) and which cards apply (fieldkit fit)")
+    ft.add_argument("args", nargs=argparse.REMAINDER)
     tc = sub.add_parser("testcost", add_help=False,
                         help="what the checks cost and the cheapest set that is enough: tree-hash cache, test planner, "
                              "budgets, refusals logged (fieldkit testcost)")
@@ -2382,14 +2392,16 @@ def build_parser():
     sub.add_parser("mcp", help="serve the agent interface over MCP (stdio)").set_defaults(fn=cmd_mcp, json=False)
 
     cd = sub.add_parser("cards", parents=[common])
-    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke", "rationale"],
+    cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke", "rationale",
+                                       "distill"],
                     help="check: every reviewed card against its command; rationale: every card says why it exists "
                          "(fieldkit/desk/rationale/); draft FILE.py: a card to review; "
                          "export [FILE]: the catalogue Gorilla OpenCode embeds (carded or better); "
-                         "adopt [FOLDER]: card the toolbox scripts that have none, into local/tools.yaml (--write)")
+                         "adopt [FOLDER]: card the toolbox scripts that have none, into local/tools.yaml (--write); "
+                         "distill: sort the local tools into publish, local or merge (--write saves the ledger)")
     cd.add_argument("--write", action="store_true", help="adopt: write the cards (without it: only count)")
     cd.add_argument("id", nargs="?")
-    cd.add_argument("--scope", choices=["all", "public", "private"], default="all", help="smoke: which cards")
+    cd.add_argument("--scope", choices=["all", "public", "private"], default="all", help="smoke: which cards; rationale: private = the LOCAL check of local/rationale/ (never in CI)")
     cd.add_argument("--local", help="smoke: the private card file (default: local/tools.yaml of this checkout)")
     cd.add_argument("--level", choices=["gathered", "carded", "tested", "verified"])
     cd.set_defaults(fn=cmd_cards)
@@ -3557,6 +3569,9 @@ def main(argv=None):
         from .zero import anchor                      # every Zero action rewrites the anchor
         anchor.after_action()
         return code
+    if args[:1] == ["hub"]:                           # I-54/I-55: the Hub as the agents' live net (fieldkit/hub)
+        from .hub import cli as hub_cli
+        return hub_cli.main(args[1:])
     if args[:1] == ["peers"]:                         # messages between sessions on this computer (fieldkit/peers)
         from .peers import peers as peers_cli
         return peers_cli.main(args[1:])
@@ -3693,6 +3708,9 @@ def main(argv=None):
     if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
         from .method import dispatch
         return dispatch.enqueue_main(args[1:])
+    if args[:1] == ["fit"]:                           # G11.36 the experience layer: patterns -> cards
+        from .experience import cli as fit_cli
+        return fit_cli.main(args[1:])
     if args[:1] == ["analytics"]:                     # I-57 Gorilla.Analytics: GitHub failure mining into gates
         from .analytics import cli as analytics_cli
         return analytics_cli.main(args[1:])
