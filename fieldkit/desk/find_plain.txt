@@ -1505,7 +1505,7 @@ command:release-page check|Checks the page of a new version.|Verifică pagina un
 command:release-page compose|Writes the page of a new version, plain words first.|Scrie pagina unei versiuni noi, întâi pe înțeles.
 command:repair|Small tools that find and fix common file mistakes.|Unelte mici care găsesc și repară greșeli obișnuite în fișiere.
 command:repro|Checks whether two builds are identical.|Verifică dacă două construiri sunt identice.
-command:brevity endex|Ends a finished AI session safely, without waking it.|Închide în siguranță o sesiune AI terminată, fără s-o trezească.
+command:brevity endex|Ends a finished AI session safely, without waking it: archive a pinned or idle session in one plan.|Închide în siguranță o sesiune AI terminată, fără s-o trezească.
 command:brevity hold|Stops every send to GitHub until resumed.|Oprește orice trimitere la GitHub până la reluare.
 command:brevity resume|Lifts the stop on sending to GitHub.|Ridică oprirea trimiterilor la GitHub.
 command:brevity sitrep|Shows what each AI session is doing, free of charge.|Arată ce face fiecare sesiune AI, fără niciun cost.

@@ -154,6 +154,9 @@ def archive_refusal(call, records=None):
             if why and other_id:                              # another session: proof of no lost work counts too
                 from . import brevity
                 proof = brevity.record_verdict(sid, tp)
+                if proof is not None and other_id != sid:      # the record may be filed under the local id
+                    alt = brevity.record_verdict(other_id, tp)
+                    proof = None if alt is None else proof
                 why = None if proof is None else (f"{why}; {proof}. Run `fk endex {other_id}` (0 tokens, nobody "
                                                   "woken), then archive it")
     except Exception as e:  # noqa: BLE001 - fail closed: an unproven report is no report

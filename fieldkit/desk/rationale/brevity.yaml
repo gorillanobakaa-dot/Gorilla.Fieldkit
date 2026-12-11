@@ -9,7 +9,7 @@ protects_against: Token bills from waking sessions for status, work lost by arch
 how_it_works: fk sitrep-of reads each session's files, git folder and CI board from disk, and fk endex records proof
   that no work would be lost before it says archive, wait, keep or send one short wake line. The archive guard accepts
   that proof for another session only while it is clean, under 15 minutes old and the session has had no turn since,
-  and fk hold sets a flag that stops pushes and merges until fk resume.
+  and for an idle session fk endex prints the whole archive in order: unpin it (the app refuses pinned ones), ack its stale broadcast notes, then archive, or WAIT with the time it becomes archivable, so nobody repeats the refusals by hand. fk hold sets a flag that stops pushes and merges until fk resume.
 limits: A read from disk shows what a session last wrote, not what it is thinking. HOLD does not stop a person or a
   tool that calls GitHub outside Fieldkit on an agent with no hook, and any agent that may run fk may run fk resume.
 owner_words:
