@@ -39,6 +39,7 @@ gates:
 - id: cmdtree
   what: the command tree builds from the live parsers (the generated files are not committed)
   cmd: [python, -m, fieldkit.core.generated, build]
+  timeout: 600
   when: ["fieldkit/*.py", "fieldkit/**/*.py"]
   fix: "python -m fieldkit.core.generated build"
   source: "PRs 994, 998, 995 (2026-12-09/10): cmdtree.json stale"
