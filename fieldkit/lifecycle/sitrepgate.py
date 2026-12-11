@@ -143,6 +143,9 @@ def archive_refusal(call, records=None):
             other = (recs.get(target) or {}).get("cliSessionId") or target
             if other != sid:
                 sid, tp, other_id = other, permanence.transcript_for(other), target
+        from . import costguard
+        if sid and costguard.safe_to_archive(sid):            # G11.39: retired, handover on disk, nothing unpushed
+            return None
         if not (sid and tp):
             why = "its transcript cannot be found, so no report can be proven"
         else:

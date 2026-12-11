@@ -106,11 +106,16 @@ def run(now=None, send=None):
         return []
     send = send or (lambda text: net.append("msg", "ear-supervisor@" + net.machine(), to=zero, text=text))
     done = load_woken()
+    from ..lifecycle import costguard
+    woken = []
     for w in items:
-        send(wake_text(w))
+        g = costguard.guard(w["station"], f"Read net note {w['id']} to {w['station']} and do what it asks.")
+        if g["allow"]:
+            send(wake_text(w))
+            woken.append(w)
         done.add(w["id"])
     save_woken(done)
-    return items
+    return woken
 
 
 def main(as_json=False):

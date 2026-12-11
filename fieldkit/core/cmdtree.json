@@ -1369,6 +1369,80 @@
    "open": false,
    "v": {}
   },
+  "costguard": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "ask-cap": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "cap": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "estimate": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "guard": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "--task": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "retire": {
+     "c": [],
+     "f": {
+      "--branch": 1,
+      "--help": 0,
+      "--json": 0,
+      "--left": 1,
+      "--pr": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "sweep": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
+  },
   "cv": {
    "c": [
     "check",

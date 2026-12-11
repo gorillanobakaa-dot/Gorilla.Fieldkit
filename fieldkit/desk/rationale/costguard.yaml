@@ -1,0 +1,14 @@
+problem: An AI session left alone forgets nothing but its short-term memory at the provider expires. Waking it later
+  means paying to read its whole history again. 60 sessions of 200,000 tokens each is 12 million tokens for one round
+  of wake-ups, before any work is done.
+without_it: A person with a bank card on the account wakes up to a large bill, spent on reading old conversations,
+  re-running broken checks and waiting.
+analogy: Calling back a worker who went home days ago and paying them to re-read the whole project file, when a short
+  handover note given to someone cheap would do.
+it_term: cold prompt cache, wake guard, spend cap with circuit breaker
+protects_against: Costly wake-ups, repeated re-runs by an expensive model, and spending that nobody notices until the bill.
+how_it_works: Before a wake it reads the session's own file on this computer to see its size and how long it has been
+  quiet. A costly wake is refused and a fresh small job gets a short handover instead. Idle sessions are retired. A
+  daily and a monthly limit stop new jobs, with one note to you. Only you, typing at a terminal, change the limit.
+limits: The money figures are estimates at published list prices; on a flat subscription they are not your bill. It
+  stops new jobs, not a session you are typing in. A session on another computer is judged by that computer.

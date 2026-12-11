@@ -1565,3 +1565,10 @@ command:dispatch dequeue|Takes your change out of the merge queue.|Scoate modifi
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
+command:costguard ask-cap|Ask a new user for the spending limit in plain words|Intreaba un utilizator nou care e limita de bani
+command:costguard cap|Money spent today and this month, and your limit|Banii cheltuiti azi si luna aceasta si limita ta
+command:costguard estimate|What would waking that session cost|Cat costa trezirea acelei sesiuni
+command:costguard guard|Refuse a costly wake and start a small fresh job instead|Refuza o trezire scumpa si porneste o sarcina mica noua
+command:costguard retire|Write a session handover and never wake it again|Scrie predarea sesiunii si nu o mai trezi niciodata
+command:costguard sweep|Retire every session that has been quiet too long|Retrage toate sesiunile tacute de prea mult timp
+tool:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite

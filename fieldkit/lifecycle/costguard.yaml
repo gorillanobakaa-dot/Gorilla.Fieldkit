@@ -1,0 +1,26 @@
+# fieldkit costguard (plan G11.39, owner 2026-12-11): never pay for a cold wake, and never spend past the cap.
+# Data, not code. A machine overrides any key in fieldkit.local.json under "costguard"; the caps are set with
+# `fk cap DAILY MONTHLY` at a real terminal.
+costguard:
+  wake:
+    cache_ttl_s: 3600          # the prompt cache lives this long after the last call; older = cold
+    live_s: 120                # written to this recently = working now: a note to it is not a wake
+    max_tokens: 100000         # above this a wake is refused, cold or not
+    expensive: ["opus", "fable", "mythos"]   # a cold session on one of these is never woken, whatever its size
+    bytes_per_token: 12        # only when a transcript carries no usage record
+    tail_bytes: 262144
+  fresh:                       # what a refused wake starts instead
+    model: sonnet
+    tokens: 30000              # what a fresh job reads before it works (for the logged saving)
+    price_as: claude-sonnet-5-5
+    max_per_day: 6             # more than this in 24 h: the work is written down and waits, nothing is started
+    wall_min: 60
+    plan: P59
+  fallback_price_per_mtok: 20  # a model with no published price is estimated at this (dollars per million tokens)
+  caps:
+    daily_usd: 10              # per provider; the safe default of a new install
+    monthly_usd: 100
+    velocity_factor: 3         # today above this many times the average day of the last week trips the breaker
+    velocity_min_usd: 5        # ... but never for less than this
+    velocity_min_days: 3       # ... and only with this many earlier days to compare with
+    cache_s: 600               # how long a spend reading is reused
