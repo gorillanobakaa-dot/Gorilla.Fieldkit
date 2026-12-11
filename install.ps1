@@ -409,6 +409,28 @@ for name in sys.argv[1:]:
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: console windows open in Windows Terminal (this user only). Undo: $vpy -m fieldkit default-terminal undo (from $Target)"
         }
     }
+    # The last lines: one plain sentence, the exact command (checked), and the optional PATH offer (E10 fault 3).
+    $fk = Join-Path (Split-Path -Parent $vpy) 'fk.exe'
+    $fkOk = $false
+    if (Test-Path -LiteralPath $fk) { & $fk --version *> $null; $fkOk = ($LASTEXITCODE -eq 0) }
+    Write-Host ''
+    Write-Host 'Fieldkit is ready.'
+    if ($fkOk) {
+        Write-Host 'To open the menu, copy this line, paste it and press Enter:'
+        Write-Host "  & '$fk'"
+        if (Read-Answer 'Also make "fk" work from any folder (adds the Scripts folder to your own PATH, this user only)?') {
+            $scripts = Split-Path -Parent $fk
+            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+            if (-not (($userPath -split ';') -contains $scripts)) {
+                [Environment]::SetEnvironmentVariable('Path', (($userPath, $scripts | Where-Object { $_ }) -join ';'), 'User')
+            }
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: $scripts added to your own PATH (this user only). Undo: remove that folder from Environment Variables."
+            Write-Host 'Done. Open a new window, then type: fk'
+        }
+    } else {
+        Write-Host 'To open the menu, copy this line, paste it and press Enter:'
+        Write-Host "  cd '$Target'; & '$vpy' -m fieldkit"
+    }
     Write-Host $open
     exit 0
 } finally {
