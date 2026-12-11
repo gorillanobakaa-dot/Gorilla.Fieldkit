@@ -474,13 +474,23 @@ def test_red_pr_is_told_its_failing_tests_once_and_never_batched(benv):
     assert len(benv.comments) == 1 and benv.comments[0][0] == 840 and "tests/test_a.py::test_one" in benv.comments[0][1]
 
 
-def test_stuck_run_is_rerun_once_per_head(benv):
+def test_a_long_run_is_said_once_per_head_and_never_cancelled(benv):
+    """Long horizon (owner 2026-12-11): hundreds of PRs in the queue make every run slow; cancelling on time alone
+    sent each run to the back of the queue and read as red. The keeper only reports it, once per head."""
     benv.pr_list = [pr(840, "a1"), pr(845, "b1")]
     benv.ci = {"a1": ("pending", ""), "b1": ("pending", "")}
     benv.stuck = {840: [11, 12]}
-    keeper.tick(benv, BCFG, NOW)
-    keeper.tick(benv, BCFG, NOW + 300)
-    assert benv.reran == [[11, 12]]
+    r1 = keeper.tick(benv, BCFG, NOW)
+    r2 = keeper.tick(benv, BCFG, NOW + 300)
+    assert benv.reran == []
+    said = [f for f in r1["findings"] + r2["findings"] if "left running" in f]
+    assert len(said) == 1 and "840" in said[0]
+
+
+def test_the_keeper_never_cancels_a_ci_run():
+    """No `gh run cancel` in the keeper: a time limit alone is never proof that a run is dead (long horizon)."""
+    src = Path(keeper.__file__).read_text(encoding="utf-8")
+    assert '"run", "cancel"' not in src
 
 
 def test_a_queued_run_is_never_stuck_and_in_progress_waits_ninety_minutes():
