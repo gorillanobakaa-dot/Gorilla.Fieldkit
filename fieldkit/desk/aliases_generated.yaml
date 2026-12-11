@@ -1147,19 +1147,26 @@ aliases:
   zero-checkin: {does: 'run checkin in zero: a rotated station''s relief takes over its order and ground', run: zero checkin}
   zero-close: {does: close one zero entry, run: zero close}
   zero-comms: {does: run comms in zero, run: zero comms}
+  zero-depose: {does: 'run depose in zero: the owner''s order', run: zero depose}
   zero-doctor: {does: 'run doctor in zero: files, chain, hook, schedule, cable key, the agent rules, the clock', run: zero doctor}
+  zero-drill: {does: run drill in zero, run: zero drill}
   zero-establish: {does: run establish in zero, run: zero establish}
+  zero-failover: {does: 'run failover in zero: the watchdog tick, by hand', run: zero failover}
   zero-handover: {does: run handover in zero, run: zero handover}
+  zero-health: {does: 'run health in zero: named health states of this computer', run: zero health}
   zero-hooks: {does: 'run hooks in zero: inspect or install Codex, Gemini CLI, Antigravity or Gorilla OpenCode hooks', run: zero hooks}
   zero-log: {does: show the zero log, run: zero log}
   zero-open: {does: open one zero entry, run: zero open}
   zero-orders: {does: run orders in zero, run: zero orders}
+  zero-readmit: {does: 'run readmit in zero: only the owner, at a real terminal', run: zero readmit}
   zero-release: {does: 'run release in zero: Zero closes the order', run: zero release}
   zero-retire: {does: 'run retire in zero: may this session archive itself? Zero only after a handover to an UP Zero', run: zero retire}
+  zero-revoke: {does: 'run revoke in zero: a compromised computer', run: zero revoke}
   zero-rollcall: {does: run rollcall in zero, run: zero rollcall}
   zero-schedule: {does: 'run schedule in zero: the comms check every 15 min', run: zero schedule}
   zero-send: {does: send a zero message, run: zero send}
   zero-sitrep: {does: run sitrep in zero, run: zero sitrep}
   zero-status: {does: show the current state of zero, run: zero status}
+  zero-succession: {does: 'run succession in zero: the standing succession order', run: zero succession}
   zero-task: {does: 'run task in zero: Zero gives a station its order and ground', run: zero task}
   zero-time: {does: run time in zero, run: zero time}
