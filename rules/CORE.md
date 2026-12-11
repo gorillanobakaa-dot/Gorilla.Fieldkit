@@ -47,6 +47,8 @@ models policy`: 2 red strikes or a security tag, in budget) or `fieldkit models 
 ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
 Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).
 
+ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --why WORDS`; the watchdog fails over.
+
 IDEAS. Mid-job owner idea: `fieldkit ideas add TITLE --why W` unless told "now"; Zero asks the owner to
 `fieldkit review` at milestones.
 
