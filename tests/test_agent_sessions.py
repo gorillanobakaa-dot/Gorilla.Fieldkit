@@ -293,6 +293,6 @@ def test_current_falls_back_to_the_newest_session_in_the_folder_as_a_guess(world
 
 
 def test_same_folder_ignores_separators_and_trailing_slash():
-    assert cli._same_folder("C:/Work/Proj/", "C:\Work\Proj")
+    assert cli._same_folder("C:/Work/Proj/", r"C:\Work\Proj")
     assert not cli._same_folder("", "")
     assert not cli._same_folder("/a/b", "/a/bc")
