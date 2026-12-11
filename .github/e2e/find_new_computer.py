@@ -27,15 +27,30 @@ with tempfile.TemporaryDirectory(prefix="new computer ", ignore_cleanup_errors=T
                       LOCALAPPDATA=str(home / "AppData" / "Local"), FIELDKIT_ZIP_URL=archive.as_uri(), FIELDKIT_LANG="en")
     if sys.platform == "win32":
         install = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "install.ps1"),
-                   "-Target", str(target), "-Yes"]
+                   "-Target", str(target), "-Yes", "-Wheel"]    # the wheel mode: what E10 test 1 crashed in
         python = target / ".venv" / "Scripts" / "python.exe"
     else:
         shutil.copy(ROOT / "install.sh", alone / "install.sh")          # downloaded on its own, as the page says
-        install = ["sh", str(alone / "install.sh"), "--yes", str(target)]
+        install = ["sh", str(alone / "install.sh"), "--yes", "--wheel", str(target)]
         python = target / ".venv" / "bin" / "python"
     done = subprocess.run(install, cwd=alone, capture_output=True, text=True, errors="replace", timeout=900)
     assert done.returncode == 0, (done.stdout[-4000:], done.stderr[-4000:])
     assert 'double-click "Find with Fieldkit"' in done.stdout, done.stdout[-3000:]
+
+    # E10 (2026-12-11): the install is judged the way a new person sees it: no traceback, a plain "ready", the command to type
+    shown = done.stdout + done.stderr
+    assert "Traceback" not in shown, shown[-3000:]
+    assert "Fieldkit is ready." in shown, shown[-3000:]
+    fk_exe = python.parent / ("fk.exe" if sys.platform == "win32" else "fk")
+    assert fk_exe.is_file() and str(fk_exe) in shown, ("no 'type this' line naming", str(fk_exe), shown[-3000:])
+    where = subprocess.run([python, "-c", "import fieldkit; print(fieldkit.__file__)"], cwd=alone, capture_output=True, text=True,
+                           check=True, timeout=120).stdout.strip()
+    assert "site-packages" in where, ("not a wheel install", where)
+    assert (Path(where).parent / "core" / "cmdtree.json").is_file(), "the wheel lacks fieldkit/core/cmdtree.json"
+    for args in (["--version"], ["sitrep"], ["next"]):
+        r = subprocess.run([fk_exe, *args], cwd=alone, capture_output=True, text=True, errors="replace", timeout=300)
+        assert "Traceback" not in r.stdout + r.stderr, (args, (r.stdout + r.stderr)[-3000:])
+        assert r.returncode in (0, 3), (args, r.returncode, (r.stdout + r.stderr)[-2000:])
 
     used = subprocess.run([python, "-c", "from fieldkit.desk import finder; print(finder.find_binary())"], cwd=alone,
                           capture_output=True, text=True, check=True, timeout=120).stdout.strip()
