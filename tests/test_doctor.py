@@ -175,3 +175,26 @@ def test_no_install_line_joins_commands_with_ampersands(tmp_path):
     r = doctor.check(pyproject=pp, requirements=req, have_dist=lambda n: None, which=lambda n: "/x", h=DEB, lean=True)
     assert len(r["install"]) == 2 and not any("&&" in line for line in r["install"])
     assert "--no-deps" in r["install"][1]
+
+
+def test_patch_is_found_next_to_git_and_is_only_a_later_note_on_a_lean_first_run(tmp_path, monkeypatch):
+    """E10 test 1 (2026-12-11): Git for Windows was installed, doctor still said patch was missing and to install Git."""
+    pp, _ = _files(tmp_path)
+    req = tmp_path / "req2.json"
+    req.write_text(json.dumps({"tools": {"patch": {"why": "w", "for": ["core"], "later_when": "lean",
+                                                   "install": {"windows": "winget install --id Git.Git -e"}}}}))
+    monkeypatch.setattr(doctor, "is_debian_family", lambda: False)
+    root = tmp_path / "Git"
+    (root / "cmd").mkdir(parents=True)
+    (root / "usr" / "bin").mkdir(parents=True)
+    (root / "cmd" / "git.exe").write_text("x")
+    (root / "usr" / "bin" / "patch.exe").write_text("x")
+    which = lambda n: str(root / "cmd" / "git.exe") if n == "git" else None
+    r = doctor.check(None, pp, req, have_dist=lambda n: "1", which=which, h=WIN)
+    row = [x for x in r["rows"] if x["name"] == "patch"][0]
+    assert row["ok"] and row["detail"].endswith("patch.exe")
+    r = doctor.check(None, pp, req, have_dist=lambda n: "1", which=lambda n: None, h=WIN, lean=True)
+    row = [x for x in r["rows"] if x["name"] == "patch"][0]
+    assert row["ok"] and "later" in row["detail"] and r["install"] == []
+    r = doctor.check(None, pp, req, have_dist=lambda n: "1", which=lambda n: None, h=WIN)
+    assert not r["ok"]                                    # a full (not lean) run still asks for it
