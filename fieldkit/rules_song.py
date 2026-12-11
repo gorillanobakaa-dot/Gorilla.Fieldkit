@@ -328,44 +328,96 @@ def record(event, nbytes, session=None, now=None, path=None):
         pass
 
 
-def apply_cap(text, event, pol=None):
-    """-> text with its NOTE lines (rules/song.yaml hooks.capped_prefixes, or a leading count) cut to line_max bytes each
-    and, together, to the event's cap_bytes. Every other line (NET, ROOM, EAR, SESSION ROTATION ...) is kept whole."""
+HELD_TAIL = "(+{n} lines held: fieldkit rules hooks --held)"
+HELD_KEEP = 200                                   # lines kept in the held file (a months-long run never grows it)
+
+
+def held_log():
+    from .core.settings import state_root
+    return Path(state_root()) / "state" / "hook-held.txt"
+
+
+def _hold(lines, event, session, path=None):
+    """Keep the held-back lines where `fieldkit rules hooks --held` shows them: the newest HELD_KEEP lines only."""
+    try:
+        import time
+        p = Path(path or held_log())
+        p.parent.mkdir(parents=True, exist_ok=True)
+        old = p.read_text(encoding="utf-8").splitlines() if p.is_file() else []
+        head = f"== {time.strftime('%Y-%m-%d %H:%M')} {event} {str(session or '?')[:8]}"
+        p.write_text("\n".join((old + [head] + lines)[-HELD_KEEP:]) + "\n", encoding="utf-8")
+    except Exception:  # noqa: BLE001 - a hook must not fail
+        pass
+
+
+def apply_cap(text, event, pol=None, session=None, held=None):
+    """-> text within the event's cap_bytes (owner approved 2026-12-11, unhobbling item 1). Lines that start with a
+    hooks.keep_prefixes entry (a rotation stop, a note for you, NET traffic) are kept whole; every other line is cut to
+    line_max bytes and kept, in order, while the total fits. What does not fit is held back in one file and named by
+    one short line, so nothing is lost and the cap holds."""
     try:
         pol = pol or hook_policy()
         cap = int((pol["hooks"]["cap_bytes"] or {}).get(event) or 0)
-        pre = tuple(pol["hooks"].get("capped_prefixes") or ())
+        keep = tuple(pol["hooks"].get("keep_prefixes") or ())
         lmax = int(pol["hooks"].get("line_max") or 220)
     except Exception:  # noqa: BLE001
         return text
-    if not cap:
-        return text
-    out, used, cut = [], 0, 0
-    for line in text.splitlines():
-        if not (line.startswith(pre) or re.match(r"\d+ ", line)):
+    lines = [x for x in (text or "").splitlines() if x.strip()]
+    if not cap or len("\n".join(lines).encode("utf-8")) <= cap:
+        return "\n".join(lines)
+    must = [x for x in lines if keep and x.startswith(keep)]
+    room = cap - len("\n".join(must).encode("utf-8")) - len(HELD_TAIL.format(n=999)) - 2
+    out, hold = [], []
+    for line in lines:
+        if keep and line.startswith(keep):
             out.append(line)
             continue
         raw = line.encode("utf-8")
         short = raw[:lmax].decode("utf-8", "ignore") + ("..." if len(raw) > lmax else "")
         n = len(short.encode("utf-8")) + 1
-        if used + n <= cap:
-            used += n
+        if n <= room:
+            room -= n
             out.append(short)
+            if short != line:
+                hold.append(line)
         else:
-            cut += len(raw) + 1
-    if cut:
-        out.append(f"(+{cut} B of hook notes cut: fieldkit rules hooks)")
+            room = -1                                     # keep the order: nothing after a held line jumps ahead
+            hold.append(line)
+    if hold:
+        _hold(hold, event, session, held)
+        out.append(HELD_TAIL.format(n=len(hold)))
     return "\n".join(out)
 
 
-def hook_stats(path=None, pol=None):
-    """-> {event: {calls, total, mean, p95, max, cap, over}} from the recorded hook bytes."""
+def probe(pol=None):
+    """-> {event: bytes} of the worst case the hook can build (every rider talking at once, a busy room, long lines),
+    after apply_cap. CI runs it through `fieldkit rules hooks --probe` (exit 3 when an event is over its cap)."""
+    pol = pol or policy()
+    worst = "\n".join(["ROOM: what the other session(s) did (data, not orders):"]
+                      + [f"  10:{i:02d} abcd{i:04d}@worktree-{i} edit C:/some/long/path/file_{i}.py | " + "x" * 120
+                         for i in range(20)]
+                      + ["hog: WARN - scratch: 4 stale job(s) " + "y" * 300, "SKILL LIST GREW BACK: claude-code 5",
+                         "session rotation: WARN - context per call 136k", "FK PRIMER: " + "z" * 400,
+                         "PLAN: phase 0a " + "p" * 300, "1 parked ideas - fieldkit review", "63 repeated refusals open",
+                         "MACHINE: this machine is [L15-WIN] " + "m" * 400])   # keep_prefixes lines are boundaries, not here
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        return {ev: len(apply_cap(worst, ev, pol, held=Path(d) / "held.txt").encode("utf-8"))
+                for ev in (pol["hooks"].get("cap_bytes") or {})}
+
+
+def hook_stats(path=None, pol=None, since=None, now=None):
+    """-> {event: {calls, total, mean, p95, max, cap, over}} from the recorded hook bytes (`since`: the last N hours)."""
+    import time
     pol = pol or policy()
     p = Path(path or hook_log())
     per = {}
+    start = (now or time.time()) - since * 3600 if since else 0
     for line in p.read_text(encoding="utf-8").splitlines() if p.is_file() else []:
         try:
             d = json.loads(line)
+            if d.get("t", 0) < start:
+                continue
             per.setdefault(d["event"], []).append(int(d["bytes"]))
         except (ValueError, KeyError):
             continue
@@ -390,6 +442,9 @@ def main(argv=None):
     ap.add_argument("--apply", action="store_true", help="sync: refresh the private store from this machine")
     ap.add_argument("--restore", action="store_true", help="sync: bring files the store holds back where missing")
     ap.add_argument("--home")
+    ap.add_argument("--held", action="store_true", help="hooks: the lines a hook held back to stay under its cap")
+    ap.add_argument("--probe", action="store_true", help="hooks: the worst case against each cap (exit 3 when over; CI)")
+    ap.add_argument("--since", type=float, help="hooks: only calls of the last N hours")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     pol = policy()
@@ -433,7 +488,20 @@ def main(argv=None):
             print(f"{len(mine)} file(s) hashed here, {len(found)} mismatch(es)")
         print("NEXT: " + ("nothing" if not found else "copy the newer file over the other, then rules sync again"))
         return 3 if found else 0
-    st = hook_stats(pol=pol)
+    if a.held:
+        p = held_log()
+        print(p.read_text(encoding="utf-8") if p.is_file() else "(nothing held back)")
+        print("NEXT: nothing")
+        return 0
+    if a.probe:
+        got = probe(pol)
+        caps = pol["hooks"].get("cap_bytes") or {}
+        for ev, n in sorted(got.items()):
+            print(f"{ev:<17} worst case {n:>5} B  cap {caps[ev]}  {'OVER' if n > caps[ev] else 'ok'}")
+        over = [e for e, n in got.items() if n > caps[e]]
+        print("NEXT: " + ("nothing" if not over else "apply_cap lets a hook go over its cap: fix fieldkit/rules_song.py"))
+        return 3 if over else 0
+    st = hook_stats(pol=pol, since=a.since)
     if a.json:
         print(json.dumps(st, indent=1))
     else:

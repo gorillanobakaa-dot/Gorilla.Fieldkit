@@ -43,12 +43,12 @@ conflicts:
     b: '\bpassed test is never re-run\b'
 # Same-subject different-verb: "always X" in one place and "never X" in another (X = up to 6 words).
 polarity: true
-# Hook text injected into the conversation (bytes per event). Only the NOTE riders are on a budget: a line that starts
-# with one of capped_prefixes (or with a count, "13 parked ideas", "44 repeated refusals") is cut to line_max bytes and
-# the notes of one turn to cap_bytes together. Everything else (NET, ROOM, EAR, SESSION ROTATION, MACHINE, rules the hook
-# enforces) is never cut: it is what the hook is for. `fieldkit rules hooks` reads state/hook-bytes.jsonl.
+# Hook text injected into the conversation (bytes per event). Owner approved 2026-12-11 (unhobbling item 1): the cap
+# holds for the whole injection. A line that starts with keep_prefixes (a rotation stop, a note waiting for you, a CI
+# wake, net traffic) is kept whole; every other line is cut to line_max bytes and kept in order while it fits; the rest
+# is held back in state/hook-held.txt (`fieldkit rules hooks --held`). A session's first prompt gets the SessionStart
+# cap. `fieldkit rules hooks` reads state/hook-bytes.jsonl; `--probe` checks the worst case (CI).
 hooks:
   cap_bytes: {UserPromptSubmit: 600, PreToolUse: 300, SessionStart: 1200}
   line_max: 220
-  capped_prefixes: ["hog:", "WORKFLOW", "PLAN:", "parked", "ideas"]
-  ear_short: "EAR NOT RUNNING: restart your relay listen (line given earlier this session)"
+  keep_prefixes: ["SESSION ROTATION", "ASK FIRST:", "EAR NOT RUNNING", "FAIL unread", "LINK:", "!!", "CI #", "NET:"]
