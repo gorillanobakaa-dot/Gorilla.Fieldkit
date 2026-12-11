@@ -45,6 +45,7 @@ aliases:
   agent-models-check: {does: check agent models and report problems, run: agent-models check}
   agent-models-doctor: {does: 'run doctor in agent models: kit state on this machine', run: agent-models doctor}
   agent-models-enforce: {does: run enforce in agent models, run: agent-models enforce}
+  agent-models-savings: {does: 'run savings in agent models: did Explore save money? estimate from local transcripts', run: agent-models savings}
   agent-models-template: {does: print the templates, run: agent-models template}
   agent-run: {does: run agent now, run: agent run}
   agent-sessions: {does: 'list, find, read and export the sessions of every coding agent', run: agent-sessions}
@@ -260,7 +261,9 @@ aliases:
   cookbook-hook: {does: run hook in cookbook, run: cookbook hook}
   cookbook-list: {does: list the cookbook entries, run: cookbook list}
   cookbook-load: {does: run load in cookbook, run: cookbook load}
+  cookbook-reset: {does: run reset in cookbook, run: cookbook reset}
   cookbook-show: {does: show one cookbook entry or the current state, run: cookbook show}
+  cookbook-text: {does: run text in cookbook, run: cookbook text}
   cost: {does: one daily cost line, run: cost}
   cost-daily: {does: run daily in cost, run: cost daily}
   cost-firstcall: {does: 'run firstcall in cost: a session''s first call here, in tokens, by part', run: cost firstcall}

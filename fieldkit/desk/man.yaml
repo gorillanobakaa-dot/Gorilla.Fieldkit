@@ -6,6 +6,32 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  step:
+    examples:
+    - args:
+      - step
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step = the one step of a project''s procedure (its cookbook) to do now (full command: fieldkit cookbook next gorilla-opencode release)'
+    errors:
+    - when: 'REFUSED: no cookbook for ID'
+      next: fk step-done
+    see:
+    - fk step-done
+  step-done:
+    examples:
+    - args:
+      - step-done
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step-done = run that step''s check; a pass moves to the next step, a fail stops (full command: fieldkit cookbook done gorilla-opencode release)'
+    errors:
+    - when: the check FAILED, there is no next step
+      next: fk step
+    see:
+    - fk step
   hub:
     examples:
     - args:

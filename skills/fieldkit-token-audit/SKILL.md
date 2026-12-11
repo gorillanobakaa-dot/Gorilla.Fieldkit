@@ -20,6 +20,7 @@ local kit TokenAudit 2026-10-26), cards `session-cost`, `token-audit`, `trim`, `
 | run a noisy command and read only what matters | `fieldkit trim -- CMD ...` (exit code is the command's; whole log kept locally) |
 | tokens, context per call, hook text, as a table | `fieldkit token-audit --all` |
 | is Explore on Haiku, general-purpose on Sonnet? did a subagent run on Opus? | `fieldkit agent-models check`, `fieldkit agent-models audit --days 7` |
+| did the Explore helper save money? (estimate from this computer's transcripts; quality not measured) | `fieldkit agent-models savings --days 30` |
 | which sessions are monsters now? | `fieldkit rotate check` (exit 0 OK, 1 WARN, 2 ROTATE) |
 | hand this session over to a fresh one | `fieldkit rotate handover --transcript PATH --title T --done D --next N --not-verified V` |
 | find a scoped job and its pending CI | `fieldkit rotate takeover --job-id ID --json` |
