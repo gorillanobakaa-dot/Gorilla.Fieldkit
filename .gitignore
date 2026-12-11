@@ -35,3 +35,5 @@ INSTALLED.txt
 # Rust build output (built from source by `fieldkit emerge run agy-tools`; never committed)
 rust/**/target/
 rust/**/target-emerge-repro/
+# pip builds the non-editable wheel in the tree (fieldkit doctor --wheel, G10.2)
+/build/
