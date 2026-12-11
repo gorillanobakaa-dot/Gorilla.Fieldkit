@@ -9515,8 +9515,8 @@ tools:
   entry: [python, -m, fieldkit, next-order]
   path: ${FIELDKIT}/fieldkit/lifecycle/nextorder.py
   inputs:
-    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker (default show)"}
-    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker: a SESSION id"}
+    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker | pool (default show)"}
+    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker, pool: a SESSION id"}
     - {name: session, flag: --session, type: str, required: false, help: "the session (Claude Code sets CLAUDE_CODE_SESSION_ID)"}
     - {name: take, flag: --take, type: bool, required: false, help: "show: take the lease and count the order (an agent loop with no Stop hook)"}
   effects: [reads-files, writes-files]
