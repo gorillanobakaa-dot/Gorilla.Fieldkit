@@ -2896,7 +2896,9 @@
     "--if-leave": 1,
     "--json": 0,
     "--kind": 1,
+    "--option": 1,
     "--plan": 1,
+    "--recommended": 1,
     "--what": 1,
     "-h": 0
    },
