@@ -561,6 +561,9 @@ def test_a_silent_zero_wake_never_touches_the_real_inbox(tmp_path):
     before = sorted(p.name for p in real.glob("*.json")) if real.is_dir() else []
     assert inbox.INBOX != real and str(inbox.INBOX).startswith(str(tmp_path))
     opened()
+    st = net.load_stations()
+    st["stations"][ZERO].update(pid=2 ** 31 - 2, pid_start=1.0)          # I-60: dead, not merely idle
+    net.save_stations(st)
     checked(W1, "cccccccc-1", sit=SIT)
     tasked(tmp_path, W1, ("a",))
     at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(T0 + 3 * 3600))

@@ -71,7 +71,7 @@ def test_watchdog_never_moves_a_zero_in_lease():
 
 
 def test_open_and_assume_refusals_unchanged():
-    opened()
+    opened(second=TWO)
     up(TWO, T0 + 60)
     with pytest.raises(net.Refused, match="split-brain refused"):
         net.open_net(TWO, channels=[], now=T0 + 60, env={})

@@ -25,6 +25,11 @@ def fk(*args):
     return r.returncode, r.stdout + r.stderr
 
 
+def seat_line():
+    """The status line that names Zero (the plan line may come before it)."""
+    return next(x for x in fk()[1].splitlines() if x.startswith("ZERO ESTABLISHED"))
+
+
 def lapse(zero_pid):
     """Zero's lease ended three lease lengths ago; `zero_pid` is the process recorded at its check-in."""
     p = tmp / "coord" / "net-stations.json"
@@ -41,7 +46,7 @@ try:
     lapse(zero)
     code, out = fk("handover", "--assume", "--as", "claude:bbbbbbbb")
     assert code == 4 and "is IDLE, not MISSING" in out, (code, out)
-    assert "IDLE" in fk()[1]
+    assert "Zero IDLE" in fk()[1]
 finally:
     zero.kill()                                        # this script's own child
     zero.wait()
@@ -50,6 +55,6 @@ code, out = fk("handover", "--assume", "--as", "claude:cccccccc")
 assert code == 4 and "only the named 2IC" in out, (code, out)
 code, out = fk("handover", "--assume", "--as", "claude:bbbbbbbb")
 assert code == 0, (code, out)
-assert "claude:bbbbbbbb" in fk()[1].splitlines()[0]
+assert "claude:bbbbbbbb" in seat_line()
 assert fk("drill")[0] == 0
 print("PASS zero-idle e2e")
