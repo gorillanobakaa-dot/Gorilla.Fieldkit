@@ -1898,6 +1898,9 @@ def build_parser():
     jb.add_argument("--min-score", type=int, default=0)
     jb.set_defaults(fn=cmd_jobs)
 
+    sub.add_parser("kit", add_help=False,
+                   help="small stand-alone tools: file checks, instruction cost, network and TV triage (fieldkit kit)"
+                   ).add_argument("args", nargs=argparse.REMAINDER)
     ic = sub.add_parser("icons", add_help=False,
                         help="crisp desktop icons: why they are soft, rebuild the icon cache, make and check .ico "
                              "(fieldkit icons --help)")
@@ -3708,6 +3711,9 @@ def main(argv=None):
     if args[:1] == ["hookd"]:                         # fieldkit/hookd/switch.py
         from .hookd import switch
         return switch.main(args[1:])
+    if args[:1] == ["kit"]:                           # the stand-alone kits (fieldkit/kits/cli.py)
+        from .kits import cli as kits_cli
+        return kits_cli.main(args[1:])
     if args[:1] == ["hog"]:                           # the resource watchdog has its own parser (fieldkit/hog)
         from . import hog
         return hog.main(args[1:])

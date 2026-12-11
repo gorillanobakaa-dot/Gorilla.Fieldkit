@@ -1,6 +1,7 @@
 """The GitHub fast path, G3 and G4 (plan G11.44): what a pull request runs, who watches main, one file per plan row,
 generated files built not committed."""
 import importlib.util
+import os
 import subprocess
 from pathlib import Path
 
@@ -165,3 +166,23 @@ def test_a_pull_or_branch_switch_rebuilds_the_generated_files():
     hook = (ROOT / "hooks" / "post-merge").read_text(encoding="utf-8")
     lines = [line.strip() for line in hook.splitlines() if not line.lstrip().startswith("#")]
     assert any(line.startswith('"$c" -m fieldkit.core.generated build ') for line in lines)
+
+
+def test_a_build_lets_no_child_text_reach_the_terminal(tmp_path, monkeypatch, capfd):
+    from fieldkit import aliases
+    from fieldkit.core import cmdtree, generated, platform_gate
+
+    def noisy(*_):
+        os.write(1, b"HELP-LEAK")
+        os.write(2, b"HELP-LEAK")
+        return "x"
+
+    monkeypatch.setattr(generated, "ROOT", tmp_path)
+    monkeypatch.setattr(cmdtree, "generate", noisy)
+    monkeypatch.setattr(cmdtree, "render", lambda tree: tree)
+    monkeypatch.setattr(aliases, "generated_text", noisy)
+    monkeypatch.setattr(platform_gate, "build_index", lambda tools: {})
+    monkeypatch.setattr(platform_gate, "public_tools", lambda: [])
+    assert len(generated.build_here()) == 3
+    seen = capfd.readouterr()
+    assert "HELP-LEAK" not in seen.out + seen.err

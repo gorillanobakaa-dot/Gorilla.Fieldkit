@@ -32,6 +32,25 @@ def _put(path, text):
     return True
 
 
+def _quiet():
+    """Some parsers start a program for their help; it writes to the real terminal, past sys.stdout. Point the two
+    file descriptors at nothing while a file is made. -> the call that puts them back."""
+    sys.stdout.flush()
+    sys.stderr.flush()
+    saved = [(fd, os.dup(fd)) for fd in (1, 2)]
+    null = os.open(os.devnull, os.O_WRONLY)
+    for fd, _ in saved:
+        os.dup2(null, fd)
+    os.close(null)
+
+    def back():
+        for fd, copy in saved:
+            os.dup2(copy, fd)
+            os.close(copy)
+
+    return back
+
+
 def build_here(missing_only=False):
     """Write this checkout's generated files, in this process. -> the paths written."""
     import contextlib
@@ -55,8 +74,12 @@ def build_here(missing_only=False):
             # Some parsers read the command tree while the tree is walked, so a first build from nothing is incomplete
             # (the whole `academic` branch was missing in CI): make it again until it no longer changes.
             for _ in range(3):
-                with contextlib.redirect_stdout(io.StringIO()):     # parsers that print their help while walked
-                    text = make()
+                back = _quiet()
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()):     # parsers that print their help while walked
+                        text = make()
+                finally:
+                    back()
                 changed = _put(path, text)
                 cmdtree._CACHE.clear()
                 if changed and rel not in done:

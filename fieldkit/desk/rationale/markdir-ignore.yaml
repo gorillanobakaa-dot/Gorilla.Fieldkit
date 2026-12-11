@@ -1,0 +1,7 @@
+problem: Huge folders slow every search and drown the results.
+without_it: Searches take minutes and return junk.
+analogy: A do-not-disturb sign on one door.
+it_term: ignore marker files
+protects_against: Search tools reading folders nobody wants.
+how_it_works: It writes ignore markers in the folder. It then checks that the folder is skipped.
+limits: Programs that do not honor the markers still read it.

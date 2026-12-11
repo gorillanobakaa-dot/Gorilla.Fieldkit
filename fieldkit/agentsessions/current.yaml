@@ -1,0 +1,46 @@
+# Where each coding agent tells a running session its own id: environment variables it sets for the shell and the
+# tools it starts. Read by `fieldkit agent-sessions current` (`fk id`). Data, not code: a new agent or a renamed
+# variable is one line here. An agent with no variable listed is found the other way: the newest session whose
+# project is the current folder (reported as a guess, never as a fact).
+#
+# Each entry: agent (as in --agent) -> list of {env: VARIABLE, kind: what the id is, note: where it is used}.
+# "verified" says whether the variable was seen in a real session of that agent (date) or is only documented.
+agents:
+  claude:
+    - {env: CLAUDE_CODE_SESSION_ID, kind: session, note: "the transcript file name under ~/.claude/projects", verified: "2026-12-11"}
+    - {env: CLAUDE_CODE_HOST_SESSION_ID, kind: app, note: "the Claude desktop app's id (local_...): links, messages, archive", verified: "2026-12-11"}
+  codex:
+    - {env: CODEX_THREAD_ID, kind: session, note: "the rollout id under ~/.codex/sessions", verified: "no"}
+  agy: []
+  antigravity: []
+  bob: []
+  chatgpt: []
+  gorilla-opencode: []
+  kiro: []
+
+# Where an agent's desktop app keeps its own record of each session: the title shown in its sidebar, whether it is
+# archived and which session started it. `fieldkit agent-sessions table` (`fk sessions`) reads these, read-only.
+# Patterns per system; {home} {appdata} {localappdata} are filled in. An app that keeps no such record lists flat.
+apps:
+  claude:
+    fields: {app_id: sessionId, session: cliSessionId, title: title, archived: isArchived, parent: spawnedFrom.sessionId,
+             detached: lineageDetached, active: lastActivityAt, model: model}
+    win32:
+      - "{localappdata}/Claude-Data/*/claude-code-sessions/*/*/*.json"          # verified 2026-12-11 (app 18.35363)
+      - "{localappdata}/Packages/Claude_*/LocalCache/Roaming/Claude/claude-code-sessions/*/*/*.json"
+      - "{appdata}/Claude/claude-code-sessions/*/*/*.json"
+    darwin:
+      - "{home}/Library/Application Support/Claude/claude-code-sessions/*/*/*.json"   # not verified
+    linux:
+      - "{home}/.config/Claude/claude-code-sessions/*/*/*.json"                     # not verified
+
+# The AI provider of a session, from its model name when the agent does not record the provider itself. First match
+# wins (Python regular expressions, case-insensitive). `fk sessions` groups each agent's sessions by provider.
+providers:
+  - {match: "^(claude|anthropic)", provider: Anthropic}
+  - {match: "^(gpt|o[0-9]|codex|chatgpt|openai)", provider: OpenAI}
+  - {match: "^(gemini|models/gemini|google)", provider: Google}
+  - {match: "^(grok|xai)", provider: xAI}
+  - {match: "^(mistral|codestral|devstral|magistral)", provider: Mistral}
+  - {match: "^(deepseek)", provider: DeepSeek}
+  - {match: "(qwen|llama|gemma|phi|lmstudio|ollama|gguf|local)", provider: "Local model"}

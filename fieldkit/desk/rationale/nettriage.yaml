@@ -1,0 +1,7 @@
+problem: A computer with two connections can use the dead one.
+without_it: Hours go on typing network commands by hand.
+analogy: A mechanic who checks fuel, battery and spark in order.
+it_term: network triage
+protects_against: Hours spent fixing the wrong thing.
+how_it_works: check reads adapters, routes, DNS and the router page. It ends with a verdict and a next step.
+limits: It knows only some router models. Some repair commands need admin rights.

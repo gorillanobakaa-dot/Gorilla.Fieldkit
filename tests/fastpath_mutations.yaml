@@ -35,3 +35,8 @@
   - '"$c" -m fieldkit.core.generated build '
   - '"$c" -m fieldkit.core.generated check '
   why: a pull no longer rebuilds the generated files
+- file: fieldkit/core/generated.py
+  swap:
+  - 'os.dup2(null, fd)'
+  - 'pass'
+  why: a child's help text reaches the terminal during a build

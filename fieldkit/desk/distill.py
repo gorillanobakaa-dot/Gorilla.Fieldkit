@@ -119,7 +119,9 @@ def sort(local_tools, public_cards, rules, privacy=None):
                 row.update(group=r.get("group", "local"), into=into, why=" ".join(str(r.get("why", "")).split()),
                            rule=f"rule {i + 1}")
                 break
-        if row["into"] and row["into"] != "recycle" and row["into"] not in pub_ids:
+        if row["group"] == "publish" and row["into"] in pub_ids:       # its card exists now
+            row.update(group="merge", why=f"published as the public card {row['into']}")
+        if row["group"] == "merge" and row["into"] and row["into"] != "recycle" and row["into"] not in pub_ids:
             row["evidence"].append(f"merge target {row['into']} is not a public card")
             row.update(group="local", why=f"merge target {row['into']} missing: kept local until it exists")
         if row["group"] == "publish" and privacy is not None:
