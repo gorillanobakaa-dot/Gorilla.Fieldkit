@@ -3,7 +3,7 @@
 A. Windows (per-user install, `gorilla-opencode install`): the exe on PATH and the exe the Desktop and Start-menu
    shortcuts launch are the same file, sha256 = the release's; the installed .ico holds every frame the release's exe
    embeds (hash per size) and so does the installed exe; both shortcuts exist, point at the exe (directly or through
-   conhost.exe) and use the installed .ico; no Explorer icon cache older than the icons; no other copy or shortcut shadows.
+   wt.exe or conhost.exe) and use the installed .ico; no Explorer icon cache older than the icons; no other copy or shortcut shadows.
 B. macOS: the binary on PATH = the one the app bundle runs (when the release ships a bundle), sha256 = the release's;
    the bundle's .icns has the release's sha256; the icon services cache is newer than the icns; no second bundle.
 C. Remote: `--peer` asks the paired computer's link listener for the `install-verify` probe; `--host macair` sends this
@@ -124,8 +124,13 @@ def windows_environment(env=None):
 
 
 def lnk_exe(info):
-    """The program a shortcut launches: its target, or the quoted first argument when the target is conhost.exe."""
+    """The program a shortcut launches: its target; the quoted first argument behind conhost.exe; the quoted last
+    argument behind wt.exe (Windows Terminal, where ';' is written '\\;')."""
     t = info.get("target") or ""
+    if ntpath.basename(t).lower() == "wt.exe":
+        a = (info.get("args") or "").strip()
+        last = a[a.rfind('"', 0, -1) + 1:-1] if a.endswith('"') and len(a) > 1 else a.split(" ")[-1]
+        return last.replace("\\;", ";")
     if ntpath.basename(t).lower() == "conhost.exe":   # a Windows path, whichever system reads it
         a = (info.get("args") or "").strip()
         return a[1:a.index('"', 1)] if a.startswith('"') and '"' in a[1:] else a.split(" ")[0]

@@ -18,6 +18,11 @@ fieldkit tools list [--harness desk|build|office|core] [--json]
 fieldkit tools list --all        # plus every script gathered into toolbox/ (about 260)
 ```
 
+On a new computer, `fieldkit fit` (`fk fit`) names the kind of developer machine it is and the cards that apply;
+`fieldkit fit setup NAME` lists their steps. `fieldkit cards distill` (`fk distill`) sorts your own local tools into
+publish, local or merge; `fieldkit cards rationale --scope private` checks their local explanations.
+`fieldkit plan next` shows where the harness plan stands.
+
 GitHub repositories and local folders are gathered into `toolbox/<name>/` by
 `fieldkit gather` (public rules in imports.yaml, your own in local/imports.yaml).
 The public list includes searchfox-tools, code-review-toolkit, pfind, model-eval,
