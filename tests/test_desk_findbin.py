@@ -74,3 +74,13 @@ def test_a_run_that_is_still_going_is_waited_for_and_must_then_succeed(tmp_path,
     got = findbin.fetch(run="1", src=str(tmp_path))
     assert asked == ["view", "watch", "view"]
     assert got["ok"] is False and "not a successful" in got["detail"]
+
+
+def test_a_wheel_without_the_rust_sources_still_uses_the_program_that_came_with_it(tmp_path):
+    """E10 test 1 (2026-12-11): in a wheel there is no rust/ folder; finding the program crashed on reading Cargo.toml."""
+    folder, name = _copy(tmp_path), findbin.PROGRAMS[1]
+    import shutil
+    shutil.rmtree(tmp_path / "rust")
+    assert findbin.packaged(folder, tmp_path, name) == (folder / name, "")
+    (folder / name).write_bytes(b"something else")                              # the hash still guards it
+    assert findbin.packaged(folder, tmp_path, name)[0] is None

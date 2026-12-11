@@ -1,0 +1,17 @@
+# the installers end with the command to type; (E10 fault 3):
+#   fieldkit mutate --plan tests/install_ending_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_install_ending.py
+- file: install.ps1
+  swap:
+  - "    Write-Host 'Fieldkit is ready.'"
+  - "    Write-Host 'Done.'"
+  why: the last lines say Fieldkit is ready, in one plain sentence
+- file: install.sh
+  swap:
+  - '  say "Fieldkit is ready."'
+  - '  say "Done."'
+  why: the Linux installer ends the same way
+- file: install.ps1
+  swap:
+  - "It takes about 5 minutes."
+  - "It takes a while."
+  why: the opening says how long the install takes

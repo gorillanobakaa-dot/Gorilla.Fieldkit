@@ -125,6 +125,8 @@ curl -fLO https://raw.githubusercontent.com/gorillanobakaa-dot/Gorilla.Fieldkit/
 sh install.sh
 ```
 
+What you get: fieldkit is a menu that finds the right tool for what you want to do, plus safety rules for AI coding agents. It takes about 5 minutes, and nothing outside its folder changes unless you say yes. At the end it prints the one command that opens the menu.
+
 It asks before each download or install, puts everything in one folder (`Fieldkit`), and at the end
 writes `Fieldkit/INSTALLED.txt`: what it downloaded and installed, and how to remove it (delete the
 folder). No `curl`? Download the zip from GitHub in your browser, unzip it, and run `sh install.sh`
