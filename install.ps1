@@ -400,6 +400,15 @@ for name in sys.argv[1:]:
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: View with Fieldkit on the Recycle Bin right-click menu (this user only). Remove: $vpy -m fieldkit recyclebin uninstall-explorer (from $Target)"
         }
     }
+    # Console windows open in Windows Terminal (tabs, Ctrl+click links, readable text). Only while Windows still
+    # decides: a choice the user made is kept. Undo: fieldkit default-terminal undo
+    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\default_terminal.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1') {
+        Push-Location -LiteralPath $Target
+        try { $said = & $vpy -m fieldkit.method.default_terminal set wt --if-unset; $wt = $LASTEXITCODE -eq 0 } finally { Pop-Location }
+        if ($wt -and "$said" -like 'set to wt*') {
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: console windows open in Windows Terminal (this user only). Undo: $vpy -m fieldkit default-terminal undo (from $Target)"
+        }
+    }
     Write-Host $open
     exit 0
 } finally {

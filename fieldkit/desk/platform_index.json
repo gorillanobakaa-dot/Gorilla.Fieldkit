@@ -1796,6 +1796,16 @@
    "fieldkit-cv"
   ]
  },
+ "default-terminal": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "default-terminal"
+  ]
+ },
  "diagnose": {
   "platforms": [
    "darwin",

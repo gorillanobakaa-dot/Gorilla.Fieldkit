@@ -12,6 +12,8 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  use-terminal: {run: "default-terminal set wt", does: "open every command window in Windows Terminal (undo: fk old-terminal)"}
+  old-terminal: {run: "default-terminal undo", does: "put back the command window you had before use-terminal"}
   # publish batch 1 (G11.36): the kits
   json-check: {run: "kit validate-json", does: "check that every JSON file in a folder parses"}
   pwsh-check: {run: "kit validate-pwsh", does: "syntax-check every PowerShell script in a folder"}
