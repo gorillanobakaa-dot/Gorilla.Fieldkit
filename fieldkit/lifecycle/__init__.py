@@ -100,7 +100,8 @@ def cmd_task(argv):
     ap.add_argument("--on", help="start: a device of the household (the job runs there, over the cable)")
     ap.add_argument("--cwd", help="start here: the folder the job works in (default: this one)")
     ap.add_argument("--wall", type=int, default=120, help="start here: wall-clock budget in minutes")
-    ap.add_argument("--title")
+    ap.add_argument("--title", help="start: the job in plain words (default: the brief's first heading)")
+    ap.add_argument("--all", action="store_true", help="status: every ended job, not only the newest")
     ap.add_argument("--plan", help="start, lint: the plan item (a row id of docs/HARNESS-PLAN.md) the brief serves")
     ap.add_argument("--agent", help="start: the coding agent to run (antigravity, agy, gemini, codex, gorilla-opencode, claude)")
     ap.add_argument("--model", help="start: the worker's specific model (e.g. hydrogen, argon, carbon, o4-mini, sonnet)")
@@ -235,7 +236,7 @@ def cmd_task(argv):
     if a.json:
         print(json.dumps(list(led.values()), indent=1, ensure_ascii=False))
     else:
-        print("\n".join(tasks.lines(led)))
+        print("\n".join(tasks.lines(led, everything=a.all)))
         for tid in resumed:
             print(f"{tid}: resumed - the claude login works again (it waited as waiting-auth)")
         if new:
