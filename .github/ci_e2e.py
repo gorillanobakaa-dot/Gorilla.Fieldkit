@@ -21,7 +21,7 @@ TRIGGERS = {
         "fieldkit/lifecycle/onestart.py", "fieldkit/lifecycle/permanence.py", "fieldkit/parity.py",
         "fieldkit/rules.py", "fieldkit/rules_song.py", "fieldkit/rules_lint.py", "fieldkit/method/batch.py",
         "fieldkit/method/train.py", "fieldkit/desk/tools.yaml", "rust/fieldkit-find/**", "rust/gorilla-audit/**", "fieldkit/desk/find*",
-        "fieldkit/desk/goals.yaml", "fieldkit/academic/shortcut.py",
+        "fieldkit/desk/goals.yaml", "fieldkit/academic/shortcut.py", "fieldkit/cookbook/**", "projects/**",
     ),
 }
 SHARED = (".github/e2e/**", ".github/workflows/e2e*.yml", ".github/workflows/tests.yml",
@@ -55,6 +55,11 @@ SCOPES = (
      both("ship-preflight", "ship-watch", "lessons")),
     ("e2e_l15", {"fieldkit/method/dispatch.py", "fieldkit/method/dispatch.yaml", "fieldkit/method/duration.py",
                  ".github/e2e/dispatch.py"}, both("dispatch")),
+    ("e2e_l15", {"fieldkit/cookbook/schema.py", "fieldkit/cookbook/steps.py", "fieldkit/cookbook/registry.py",
+                 "fieldkit/cookbook/cli.py", "fieldkit/cookbook/skeleton.py", "projects/recipes.yaml",
+                 "projects/fieldkit/cookbook.yaml", "projects/firefox/cookbook.yaml", "projects/gorilla-opencode/cookbook.yaml",
+                 "projects/debian-kernel/cookbook.yaml", "projects/gorilla-web/cookbook.yaml",
+                 "projects/gorilla-tpfancontrol/cookbook.yaml"}, both("cookbook-install")),
 )
 
 
