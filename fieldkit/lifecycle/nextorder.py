@@ -444,8 +444,8 @@ def src_plan_row(ctx):
                 return {"kind": "plan_row", "key": f"row:{ident}",
                         "text": (f"the oldest free plan row is {ident} ({rel}, status {status[:60]}): {text[:900]}. "
                                  f"You hold its lease; nobody else gets it. Work it to a merged PR (`fieldkit ship push "
-                                 f"--auto`) and mark it DONE in the plan, or give it back with the reason: `fieldkit "
-                                 f"next-order release row:{ident} --why WHY`.")}
+                                 f"--auto`) and mark it DONE in the plan, or give it back with the reason: `python -m "
+                                 f"fieldkit.lifecycle.nextorder release row:{ident} --why WHY`.")}
             tried.add(ident)
     return None
 
@@ -591,7 +591,7 @@ def main(argv=None, prog="fieldkit next-order"):
                   f"{str(r.get('what'))[:90]}")
         if not rows and not a.json:
             print("no leases")
-        print("NEXT: fieldkit next-order release KEY --why WHY gives one back", file=sys.stderr)
+        print("NEXT: python -m fieldkit.lifecycle.nextorder release KEY --why WHY gives one back", file=sys.stderr)
         return 0
     if a.action == "release":
         if not a.arg:
