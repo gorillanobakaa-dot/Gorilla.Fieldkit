@@ -82,7 +82,14 @@ def test_launcher_values_are_kept():
     assert (six["tweak"], six["op"], six["params"]) == ("update-deferral", "apply", {"months": "6"})
     light = ids[TB + "modules-06-services-5-apply-profile-light"]
     assert light["calls"] == [["Apply-ServiceProfile.ps1", "-Profile", "light"]]
-    assert Counter(len(v) for v in data.tweaks()["services"]["services"].values()) == Counter([56, 53, 50])
+    assert Counter(len(v) for v in data.tweaks()["services"]["services"].values()) == Counter([54, 53, 50])   # light: WerSvc and wercplsupport removed (2026-12-11)
+
+
+def test_crash_reporting_is_never_switched_off():
+    """2026-12-11: with WerSvc off, Explorer crashed 13 times and Windows kept no crash record to diagnose it."""
+    for profile, names in data.tweaks()["services"]["services"].items():
+        low = {n.lower() for n in names}
+        assert not low & {"wersvc", "wercplsupport"}, profile
 
 
 @pytest.mark.parametrize("tweak_id,params", [("recommendations", {"include_observed": True}), ("copilot", {}),

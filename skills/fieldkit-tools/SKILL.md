@@ -196,6 +196,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 ## Brevity codes (G11.34)
 
 `fieldkit brevity sitrep|endex SESSION|all` (card brevity, `fk sitrep-of`, `fk endex`): a session's status and safe end read from disk, nobody woken. `fk hold` / `fk resume`: freeze and unfreeze push, merge and re-run.
+`fieldkit override GATE --why "one sentence"` (card override, `fk override`, `fk overrides`): a workflow gate that is wrong here (a bug, an owner-approved step) is passed once instead of stopping or looping; the use is logged and opens one repair of that gate. Hard lines are never passed (`fieldkit override gates`).
 `fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
 
 ## Stand-alone kits

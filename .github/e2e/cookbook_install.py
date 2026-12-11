@@ -17,6 +17,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+LESSONS_2026_12 = """
+from fieldkit.build import triage
+from fieldkit.core import contain
+from fieldkit.github import engine
+from fieldkit.method import dispatch, shipdoctor
+from fieldkit.wintweak import data
+assert shipdoctor.policy()["repos"] == ["@me/*"], "ship doctor must cover the new user's own repositories"
+assert shipdoctor.policy()["defaults"]["checks_up_to_date"] is False, "strict up-to-date held every PR"
+assert engine.catalogue()["profiles"]["long-horizon"]["settings"]["checks_up_to_date"] is False
+assert dispatch.policy()["live_repos"] == [], "the home-made dispatcher is off"
+names = {n.lower() for n in contain.protected_names()}
+assert {"explorer", "tpfancontrol", "svchost"} <= names, names
+for names in data.tweaks()["services"]["services"].values():
+    assert not {n.lower() for n in names} & {"wersvc", "wercplsupport"}, "crash reporting stays on"
+r = triage.triage_text("Model loading was stopped due to insufficient system resources\\n", "long-run")
+assert r["verdict"] == "known", r
+print("lessons 2026-12: ok")
+"""
+
 
 def run(cmd, cwd=None, env=None, timeout=900):
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -64,4 +83,8 @@ with tempfile.TemporaryDirectory() as d:
             assert v["step"] in text, f"{pid} {proc}: the text for people does not show step {v['step']}"
             seen += 1
     assert seen >= len(projects), seen
+
+    # The 2026-12-08..11 lessons reach a clean install (docs/LESSONS-2026-12.md, the install-side rows).
+    run([vpy, "-c", LESSONS_2026_12], cwd=work, env=env)
+    assert "LONG HORIZON" in (clone / "rules" / "CORE.md").read_text(encoding="utf-8"), "rules lack LONG HORIZON"
 print(f"e2e cookbook install: ok ({len(projects)} projects)")

@@ -65,3 +65,11 @@ def test_a_model_cannot_write_the_exceptions_file():
                  {"tool_name": "Bash", "tool_input": {"command": "echo {} > ~/.fieldkit/model-exceptions/exceptions.json"}}):
         assert toolrouter._exception_tamper(call), call
     assert toolrouter._exception_tamper({"tool_name": "Bash", "tool_input": {"command": "fieldkit models allowed"}}) is None
+
+
+def test_help_prints_usage_and_never_reads_help_as_a_model(capsys):
+    """2026-12-10: `models allow --help` printed REFUSED: '--help' is not a premium model."""
+    from fieldkit.lifecycle import modelexception as mx
+    assert mx.main(["allow", "--help"]) == 0
+    out = capsys.readouterr().out
+    assert "fieldkit models allow" in out and "REFUSED" not in out

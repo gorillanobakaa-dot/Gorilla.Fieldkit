@@ -214,3 +214,59 @@ def test_gather_reports_merged_prs_and_visible_sessions():
     assert chk["ok"], chk["problems"]
     assert "Merged pull request 1014" in text and "Job A" in text and "Gone" not in text
     assert [s["id"] for s in gather.sessions(T0, 24, sess)] == ["local_1"]
+
+
+# ------------------------------------------------------------------ ENDEX archive workflow (owner order 2026-12-11)
+
+def plan(tmp_path, unread=None, now=T0 + 3600, wt=None, **kw):
+    return brevity.endex("all", rows=[row(tmp_path, wt or worktree(tmp_path), **kw)], jobs=[], now=now, recs={}, board={},
+                         parked=lambda b: False, unread=unread or (lambda r: ("claude:bbbbbbbb@H", [], [])))[0]
+
+
+def test_archive_line_unpins_then_archives(tmp_path):
+    r = plan(tmp_path)
+    assert r["do"] == ('set_pinned session_id="local_bbbbbbbb-2222" pinned=false -> '
+                       'archive_session session_id="local_bbbbbbbb-2222"')
+
+
+def test_stale_notes_are_acked_between_unpin_and_archive(tmp_path):
+    r = plan(tmp_path, unread=lambda r: ("claude:bbbbbbbb@H", [{"id": "M-1"}, {"id": "#7"}], []))
+    steps = r["do"].split(" -> ")
+    assert steps[1] == "fieldkit peers unread ack M-1 #7 --as claude:bbbbbbbb@H" and steps[2].startswith("archive_session")
+
+
+def test_a_direct_note_after_its_last_turn_is_listed_not_acked(tmp_path):
+    r = plan(tmp_path, unread=lambda r: ("s", [], [{"id": "M-9", "from": "zero"}]))
+    assert r["decision"] == "KEEP" and "M-9 from zero" in r["do"] and "archive_session" not in r["do"]
+
+
+def test_an_unreadable_ledger_blocks(tmp_path, monkeypatch):
+    from fieldkit.peers import unread_ledger as ul
+    monkeypatch.setattr(ul, "sync_if_due", lambda now=None: 1 / 0)
+    r = brevity.endex("all", rows=[row(tmp_path, worktree(tmp_path))], jobs=[], now=T0 + 3600, recs={}, board={},
+                      parked=lambda b: False)[0]
+    assert r["decision"] == "KEEP"
+
+
+def test_a_session_active_in_the_last_ten_minutes_waits_with_a_time(tmp_path):
+    wt = worktree(tmp_path)
+    r = plan(tmp_path, now=T0 + 300, wt=wt)
+    assert r["decision"] == "WAIT" and " until " in r["do"] and "archive_session" not in r["do"]
+    assert plan(tmp_path, now=T0 + 601, wt=wt)["decision"] == "ARCHIVE"
+
+
+@pytest.mark.parametrize("name", ["local_bbbbbbbb-2222", "local_bbbbbbbb", "bbbbbbbb", "bbbbbbbb-2222", "job b",
+                                  "local_bbbbbbbb-2222-0000-4000-000000000000"])
+def test_every_form_of_a_session_name_matches(name):
+    rows = [{"id": "local_bbbbbbbb-2222", "cli": OTHER, "title": "Job B"}, {"id": "local_cccccccc", "title": "C"}]
+    assert brevity.rows_for(name, rows=rows, jobs=[])[0]["id"] == "local_bbbbbbbb-2222"
+
+
+def test_full_local_uuid_matches_a_short_row_id():
+    rows = [{"id": "local_bbbbbbbb", "title": "B"}, {"id": "local_cccccccc", "title": "C"}]
+    assert brevity.rows_for("local_bbbbbbbb-2222-3333-4444-555555555555", rows=rows, jobs=[])[0]["id"] == "local_bbbbbbbb"
+
+
+def test_a_record_filed_under_the_local_id_also_allows_the_archive(tmp_path, monkeypatch):
+    brevity.write_record("local_x", True, [], [], now=T0 + 60)
+    assert refusal(tmp_path, monkeypatch) is None

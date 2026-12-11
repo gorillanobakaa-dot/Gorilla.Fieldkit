@@ -80,12 +80,15 @@ def test_hint_is_only_given_for_a_fresh_board_and_the_same_head():
     assert cw.pr_hint({"fresh": True, "prs": {"5": {"head": "h", "state": "green"}}}, 5, "h") == ""
 
 
-def test_a_red_main_refuses_every_branch_but_the_fix_of_main_and_tells_zero_once():
-    told = []
+def test_a_red_main_warns_and_never_refuses_and_tells_zero_once():
+    """Owner, inbox 433 (2026-12-11): a red main warns with the red run and the fix of main; the push goes on."""
+    told, said = [], []
     red = lambda: {"main": {"state": "red", "sha": "abcdef1234567", "failed": ["tests"]}}
-    said = cw.main_red_gate(".", board_fn=red, branch_fn=lambda r: "g/feature", tell=lambda *a: told.append(a))
-    assert said and "main is RED at abcdef123456" in said and told
-    assert cw.main_red_gate(".", board_fn=red, branch_fn=lambda r: "fix/main-onestart", tell=told.append) is None
+    assert cw.main_red_gate(".", board_fn=red, branch_fn=lambda r: "g/feature", tell=lambda *a: told.append(a),
+                            say=said.append) is None                         # never a refusal
+    assert said and "main is RED at abcdef123456" in said[0] and "fix/main-" in said[0] and told
+    assert cw.main_red_warning(".", board_fn=red, branch_fn=lambda r: "g/feature", tell=lambda *a: None)
+    assert cw.main_red_warning(".", board_fn=red, branch_fn=lambda r: "fix/main-onestart", tell=told.append) is None
     green = lambda: {"main": {"state": "green"}}
     assert cw.main_red_gate(".", board_fn=green, branch_fn=lambda r: "g/x", tell=told.append) is None
     unknown = lambda: {}
@@ -98,11 +101,11 @@ def test_a_red_only_in_a_main_only_job_never_stops_the_line():
     told = []
     red = lambda jobs: (lambda: {"main": {"state": "red", "sha": "abc", "failed": ["tests"], "failed_jobs": jobs}})
     adv = lambda: {"durations"}
-    assert cw.main_red_gate(".", board_fn=red(["durations"]), branch_fn=lambda r: "g/x", tell=told.append,
-                            advisory=adv) is None and not told
-    assert cw.main_red_gate(".", board_fn=red(["durations", "shard (ubuntu-latest, 3)"]), branch_fn=lambda r: "g/x",
-                            tell=lambda *a: told.append(a), advisory=adv)
-    assert cw.main_red_gate(".", board_fn=red([]), branch_fn=lambda r: "g/x", tell=lambda *a: None, advisory=adv)
+    assert cw.main_red_warning(".", board_fn=red(["durations"]), branch_fn=lambda r: "g/x", tell=told.append,
+                               advisory=adv) is None and not told
+    assert cw.main_red_warning(".", board_fn=red(["durations", "shard (ubuntu-latest, 3)"]), branch_fn=lambda r: "g/x",
+                               tell=lambda *a: told.append(a), advisory=adv)
+    assert cw.main_red_warning(".", board_fn=red([]), branch_fn=lambda r: "g/x", tell=lambda *a: None, advisory=adv)
     assert "durations" in cw.main_only_jobs()             # the data names it
 
 

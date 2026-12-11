@@ -1,4 +1,4 @@
-# Version: 1.1.0 - updated 26-12-10-05-00
+# Version: 1.2.0 - updated 26-12-11-15-50
 <#
 .SYNOPSIS
 Install Fieldkit on a Windows computer that has no git: the GitHub zip, a private Python
@@ -33,8 +33,8 @@ The AI agent rules are required: a no at step 5b is then exit 3. Without it a no
 Do not ask about the AI agent rules and do not install them.
 .PARAMETER Wheel
 Install Fieldkit itself as a wheel (a copy in the environment), not editable, so an agent in a sandbox
-(the Antigravity Windows sandbox) can import it without WinError 5; the sandbox is not widened. Asked at step 4b
-when an Antigravity agent (agy) is found. After an update: fieldkit doctor --wheel.
+(the Antigravity Windows sandbox) can import it without WinError 5; the sandbox is not widened. Taken without a
+question when an Antigravity agent (agy) is found. After an update: fieldkit doctor --wheel.
 #>
 [CmdletBinding()]
 param(
@@ -311,21 +311,16 @@ try {
         $env:PIP_NO_INPUT = '1'
         & $vpy -m pip install --no-cache-dir @($lean.Packages)
         if ($LASTEXITCODE -ne 0) { Stop-Install "pip install $($lean.Packages -join ' ') failed (exit $LASTEXITCODE)" }
-        # G10.2: an agent in a sandbox may not read this folder through an editable install (WinError 5)
-        $agy = (Get-Command agy -ErrorAction SilentlyContinue) -or (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.local\bin\agy.exe'))
-        if (-not $Wheel -and $agy) {
-            $Wheel = Read-Answer '   An Antigravity agent (agy) is here: install Fieldkit as a wheel so its sandbox can import it (WinError 5 otherwise; the sandbox is not widened)?'
-        }
-        if ($Wheel) {
-            Push-Location -LiteralPath $Target
-            & $vpy -m fieldkit doctor --wheel
-            $code = $LASTEXITCODE
-            Pop-Location
-            if ($code -ne 0) { Stop-Install "fieldkit doctor --wheel failed (exit $code)" }
-        } else {
-            & $vpy -m pip install --no-cache-dir --no-deps -e $Target
-            if ($LASTEXITCODE -ne 0) { Stop-Install "pip install --no-deps -e $Target failed (exit $LASTEXITCODE)" }
-        }
+        # an agent in a sandbox may not read this folder through an editable install (WinError 5): where
+        # Antigravity is, Fieldkit goes in as a wheel
+        $flags = @(); if ($Wheel) { $flags += '--wheel' }
+        Push-Location -LiteralPath $Target
+        $out = & $vpy -m fieldkit.core.editable $Target @flags
+        $code = $LASTEXITCODE
+        Pop-Location
+        $out | ForEach-Object { Write-Host "   $_" }
+        if ($code -ne 0) { Stop-Install "installing Fieldkit itself failed (exit $code)" }
+        $Wheel = @($out) -contains 'mode: wheel'
         Add-Record "Lean list from: $($lean.From)"
         $names = @($lean.Packages | ForEach-Object { ($_ -split '[<>=!~ ;\[]')[0] })
         $sizes = & $vpy -c @'
@@ -403,6 +398,15 @@ for name in sys.argv[1:]:
         try { & $vpy -m fieldkit recyclebin install-explorer | Out-Null; $menu = $LASTEXITCODE -eq 0 } finally { Pop-Location }
         if ($menu) {
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: View with Fieldkit on the Recycle Bin right-click menu (this user only). Remove: $vpy -m fieldkit recyclebin uninstall-explorer (from $Target)"
+        }
+    }
+    # Console windows open in Windows Terminal (tabs, Ctrl+click links, readable text). Only while Windows still
+    # decides: a choice the user made is kept. Undo: fieldkit default-terminal undo
+    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\default_terminal.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1') {
+        Push-Location -LiteralPath $Target
+        try { $said = & $vpy -m fieldkit.method.default_terminal set wt --if-unset; $wt = $LASTEXITCODE -eq 0 } finally { Pop-Location }
+        if ($wt -and "$said" -like 'set to wt*') {
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: console windows open in Windows Terminal (this user only). Undo: $vpy -m fieldkit default-terminal undo (from $Target)"
         }
     }
     Write-Host $open

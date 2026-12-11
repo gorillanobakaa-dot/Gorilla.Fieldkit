@@ -68,7 +68,7 @@ signatures:
   gate: main-red
   source: "2026-12-10 onestart INBOX_CALLERS: main red, every PR red with it"
   cause: Main's own CI is red, so every branch built on it is red too.
-  fix: "fix main first on a branch named fix/main-*; ship push refuses other branches until main is green"
+  fix: "fix main first on a branch named fix/main-*; ship push warns on other branches until main is green (inbox 433)"
 
 - id: ci-compile-error
   pattern: "SyntaxError: |undefined: \\w+|error\\[E\\d{4}\\]"

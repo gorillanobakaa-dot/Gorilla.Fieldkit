@@ -1,4 +1,4 @@
-# Unread ledger and the always-on ear: each mutation must make tests/test_unread_ledger.py or tests/test_ear_keep.py fail
+# Unread ledger, the always-on ear and the hook server CPU: each mutation must make tests/test_unread_ledger.py, tests/test_ear_keep.py or tests/test_hookd_cpu.py fail
 - file: fieldkit/peers/unread_ledger.py
   swap: ["if state not in STATES:", "if False:"]
 - file: fieldkit/peers/unread_ledger.py
@@ -23,3 +23,21 @@
   swap: ["    return {s, bare, f\"#{bare}\"} if bare.isdigit() else {s}", "    return {s}"]
 - file: fieldkit/peers/unread_ledger.py
   swap: ["        return 3 if unknown else (0 if n else 1)", "        return 0 if n else 1"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["        old = last_turn is not None and r[\"ts\"] <= last_turn", "        old = False"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["(stale if r.get(\"broadcast\") or old else block)", "(stale if old else block)"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["broadcast=e.get(\"to\") == \"*\")", "broadcast=False)"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["            rows = blocking(rows, seen)[0]", "            pass"]
+- file: fieldkit/core/filecache.py
+  swap: ["    if hit and hit[0] == stamp:", "    if False:"]
+- file: fieldkit/core/filecache.py
+  swap: ["        return hit[1] if shared else copy.deepcopy(hit[1])", "        return hit[1]"]
+- file: fieldkit/hookd/server.py
+  swap: ['"fieldkit.core.filecache", ', ""]
+- file: fieldkit/hookd/server.py
+  swap: ["if not force and t - self.wrote < STATS_EVERY_S:", "if False:"]
+- file: fieldkit/hookd/switch.py
+  swap: ['verdict = "GO" if per_h <= HOT_CPU_S_PER_H else "WAIT"', 'verdict = "GO"']
