@@ -205,7 +205,7 @@ CAPTCHA or a refusal. Cookies stay on this computer, are off by default and can 
 | D5 | Cookies and forms | DONE: Gorilla.Web PR 11 (merged & installed) |
 | D6 | Pictures | DONE: Gorilla.Web PR 12 (merged & installed) |
 | D7 | HTTP/3 | DONE: Gorilla.Web PR 13 (merged & installed, `quinn`+`h3`+`ring`, `main` `8c76496`) |
-| D8 | What the stage table still calls partial: dependency and license checks in CI, benchmarks, freshness and conflict labels, real tokenizers, signed checksums. Build each one or write why not | TODO |
+| D8 | What the stage table still calls partial: dependency and license checks in CI, benchmarks, freshness and conflict labels, real tokenizers, signed checksums. Build each one or write why not | PARKED, NOT verified: built in local commit `10436ec` (branch `feat/d8-partials`), compiled, tests not run. Gorilla.Web is in no mandate, so it waits for the owner (inbox 423). Built: license and advisory checks, speed numbers, freshness and conflict labels, `SHA256SUMS`. Why not, in its README: tokenizers, signature |
 
 ## Stage E: remainders and the real test (row P57)
 
