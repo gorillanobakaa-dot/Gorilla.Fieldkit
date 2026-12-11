@@ -1531,6 +1531,9 @@ command:recyclebin restore|Restore only the chosen Recycle Bin items.|Restaureaz
 command:recyclebin gui|Open the Recycle Bin viewer window.|Deschide fereastra de vizualizare a Coșului.
 command:recyclebin install-explorer|Add View with Fieldkit to the Recycle Bin right-click menu.|Adaugă View with Fieldkit în meniul clic dreapta al Coșului.
 command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle Bin right-click menu.|Scoate View with Fieldkit din meniul clic dreapta al Coșului.
+command:sitrep types|Lists the five kinds of report and what each one is for.|Arată cele cinci feluri de raport și la ce folosește fiecare.
+command:sitrep rhythm|Shows which AI sessions sent their status report late or not at all.|Arată ce sesiuni AI și-au trimis raportul târziu sau deloc.
+command:sitrep roundup|Lists every open AI session and its last status, read from disk.|Arată fiecare sesiune AI deschisă și ultima ei stare, citită de pe disc.
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.

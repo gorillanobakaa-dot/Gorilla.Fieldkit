@@ -6472,17 +6472,25 @@
     "example",
     "gather",
     "render",
-    "template"
+    "rhythm",
+    "roundup",
+    "state",
+    "template",
+    "types"
    ],
    "f": {
+    "--all": 0,
     "--help": 0,
     "--hours": 1,
+    "--interval-min": 1,
     "--json": 0,
     "--lang": 1,
     "--md": 0,
     "--order": 1,
+    "--out": 1,
     "--render": 0,
     "--session": 1,
+    "--type": 1,
     "--words": 0,
     "-h": 0
    },

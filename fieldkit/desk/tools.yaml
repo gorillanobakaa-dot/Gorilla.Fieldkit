@@ -4141,13 +4141,16 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_teach.py", "${FIELDKIT}/tests/test_teach_propose.py"]
 
 - id: sitrep
-  title: "A situation report a reader can take in a few seconds at a time: template, check, render (six languages), doctor; gather = every fact collected with no model (P34)"
+  title: "Comms and reports, one entry point: sitrep, coordination brief, job order, state of the job, after-action review; a template and a checker that fails on a missing part for each; job folder state files; the battle rhythm; gather = every fact collected with no model (P34)"
   harness: sitrep
   entry: [python, -m, fieldkit, sitrep]
   path: ${FIELDKIT}/fieldkit/sitrep/__init__.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "template | check | render | example | doctor | gather"}
-    - {name: file, flag: null, type: str, required: false, help: "the filled-in report, for check and render"}
+    - {name: action, flag: null, type: str, required: true, help: "template | check | render | example | doctor | gather | types | state | rhythm | roundup"}
+    - {name: file, flag: null, type: str, required: false, help: "the filled-in report, for check and render; state: write | refresh | check | import | list"}
+    - {name: target, flag: null, type: str, required: false, help: "state: the job folder (absolute path)"}
+    - {name: type, flag: --type, type: str, required: false, help: "report type: sitrep brief order state aar (fieldkit/reports/schema.yaml)"}
+    - {name: interval_min, flag: --interval-min, type: float, required: false, help: "rhythm: the roll call interval in minutes"}
     - {name: lang, flag: --lang, type: str, required: false, help: "heading language: en es pt it de ro"}
     - {name: order, flag: --order, type: str, required: false, help: "ask-first (default) or classic"}
     - {name: md, flag: --md, type: bool, required: false, help: "render as markdown"}
@@ -4157,7 +4160,22 @@ tools:
   effects: [reads-files]
   safety: read-only
   platforms: [linux, darwin, windows, freebsd]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_sitrep.py", "${FIELDKIT}/tests/test_sitrep_gather.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_sitrep.py", "${FIELDKIT}/tests/test_sitrep_gather.py", "${FIELDKIT}/tests/test_reports.py", "${FIELDKIT}/tests/test_jobstate.py"]
+  skill: skills/fieldkit-sitrep/SKILL.md
+
+- id: sitrep-state
+  title: "The state of the job: write, refresh and check README.state.of.the.job.md in a job folder; an item is done only with proof (merged PR, commit, file), with absolute paths to check by hand; a stale file blocks the DONE report, archive and stop"
+  harness: sitrep
+  entry: [python, -m, fieldkit, sitrep, state]
+  path: ${FIELDKIT}/fieldkit/reports/jobstate.py
+  inputs:
+    - {name: verb, flag: null, type: str, required: true, help: "write | refresh | check | import | list"}
+    - {name: dir, flag: null, type: str, required: false, help: "the job folder, absolute path (not for list)"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  platforms: [linux, darwin, windows, freebsd]
+  e2e: {linux: e2e-sitrep-state-linux, windows: e2e-sitrep-state-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_jobstate.py", "${FIELDKIT}/tests/test_reports.py"]
   skill: skills/fieldkit-sitrep/SKILL.md
 
 - id: explain

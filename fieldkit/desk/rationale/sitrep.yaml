@@ -1,8 +1,14 @@
-problem: Long status reports are hard to follow, especially for readers who lose focus easily.
-without_it: The one thing the owner must do is buried in paragraph six and never done.
-analogy: A field report with fixed headings that can be grasped at a glance.
-it_term: structured status reporting with automated lint
-protects_against: Missed actions, vague claims and unreadable reports.
-how_it_works: It provides a template, checks the report against written readability rules and renders it in several languages.
-  It can also collect the facts itself without a model.
-limits: A report can pass the checks and still be mistaken if its facts are wrong.
+problem: AI helpers report the way they were trained, in shapes the owner cannot see or check, so finished and
+  unfinished work look the same.
+without_it: A job ends with a cheerful summary, nobody can tell which parts were really done, and older work is
+  lost because it was never reported back.
+analogy: Military staffs report in fixed formats (the situation report, the five-paragraph order, the after-action
+  review) so every reader finds the same facts in the same place. We use a lighter civilian version.
+it_term: structured status reporting with schema validation (report linting)
+protects_against: Missing or vague reports, work marked done without proof, and sessions that finish while their
+  job folder still says something out of date.
+how_it_works: Each report type has a published shape in one schema file, and a checker fails on any missing part.
+  A job folder gets a state file whose items are marked done only when a merged pull request, a commit or a file
+  proves it. It can also render a report in several languages and collect the facts itself without a model. The sources and how we simplified them are in docs/COMMS-AND-REPORTS-SOURCES.md.
+limits: It checks the shape and the evidence it is given; it cannot tell whether a correct-looking report leaves
+  out work nobody listed.

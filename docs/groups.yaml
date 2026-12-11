@@ -74,7 +74,7 @@ groups:
     sources: [teach/*.py]
   - name: sitrep
     title: A situation report a reader can take in a few seconds at a time (ADHD, dyslexia, autism)
-    sources: [sitrep/*.py]
+    sources: [sitrep/*.py, reports/*.py]
   - name: watchdog
     title: The online watchdog (rejoin the wifi by itself, or say so out loud)
     sources: [watchdog/*.py]
