@@ -165,8 +165,11 @@ def ctx_lines(window, cfg=None):
     cfg = cfg or DEFAULTS
     if not window:
         return cfg["ctx_warn"], cfg["ctx_rotate"]
-    return (int(window * cfg.get("ctx_warn_frac", DEFAULTS["ctx_warn_frac"])),
-            int(window * cfg.get("ctx_rotate_frac", DEFAULTS["ctx_rotate_frac"])))
+    w = int(window * cfg.get("ctx_warn_frac", DEFAULTS["ctx_warn_frac"]))
+    r = int(window * cfg.get("ctx_rotate_frac", DEFAULTS["ctx_rotate_frac"]))
+    # a line set on purpose (a source such as Antigravity, or the owner's local file) still caps the share
+    return (min(w, cfg["ctx_warn"]) if cfg["ctx_warn"] != DEFAULTS["ctx_warn"] else w,
+            min(r, cfg["ctx_rotate"]) if cfg["ctx_rotate"] != DEFAULTS["ctx_rotate"] else r)
 
 
 _SURFACES = []

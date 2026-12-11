@@ -13,5 +13,5 @@
   swap: ["            m[\"compactions\"] += 1", "            pass"]
   why: "compactions are counted from the transcript"
 - file: fieldkit/tokens/rotate.py
-  swap: ["    return (int(window * cfg.get(\"ctx_warn_frac\", DEFAULTS[\"ctx_warn_frac\"])),", "    return (min(cfg[\"ctx_warn\"], int(window * cfg.get(\"ctx_warn_frac\", DEFAULTS[\"ctx_warn_frac\"]))),"]
+  swap: ["    return (min(w, cfg[\"ctx_warn\"]) if cfg[\"ctx_warn\"] != DEFAULTS[\"ctx_warn\"] else w,", "    return (min(w, cfg[\"ctx_warn\"]),"]
   why: "the context lines follow the real window, never a fixed cut (unhobbling item 3)"
