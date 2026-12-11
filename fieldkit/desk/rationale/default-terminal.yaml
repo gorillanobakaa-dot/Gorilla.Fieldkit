@@ -1,0 +1,13 @@
+card: default-terminal
+problem: >
+  On Windows every command window opened in the old console: no tabs, no clickable links, text that runs together.
+  Long reports were a wall of text, hard to read for anyone and worst for a reader with ADHD.
+analogy: >
+  Like choosing which app opens your photos. Windows lets you pick which program hosts a command window (the IT
+  term is the default terminal application, or console host delegation); this picks Windows Terminal.
+protects_against: >
+  Unreadable output in the old console, and a setting changed behind the user's back: the old value is saved first,
+  undo puts it back, and install only changes it while Windows still decides.
+limits: >
+  Windows 11 (and Windows 10 22H2 with Windows Terminal) only; on Linux and macOS there is nothing to switch.
+  Windows already open keep their host until they are closed. Needs Windows Terminal installed.

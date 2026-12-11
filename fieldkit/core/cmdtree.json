@@ -1501,6 +1501,21 @@
    "open": false,
    "v": {}
   },
+  "default-terminal": {
+   "c": [
+    "set",
+    "status",
+    "undo"
+   ],
+   "f": {
+    "--help": 0,
+    "--if-unset": 0,
+    "--json": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "diag": {
    "c": [],
    "f": {
