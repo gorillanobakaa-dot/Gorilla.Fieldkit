@@ -32,6 +32,7 @@ discarded: "refused" means kept in the queue. Exit: 0 fine, 2 bad usage or not b
 import argparse
 import collections
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -71,12 +72,22 @@ def cmd_hook(a):
         from . import switch
         if not switch.is_on():                             # off or expired: record nothing (owner, 2026-11-08)
             return 0
-        from . import hook
-        with lesson.lock():
-            state = switch.read()
-            if switch.is_on(state):
-                hook.handle(a.agent, text, scope=state.get("scope"), observed=observed)
-                switch.ensure_schedule()                   # heal the timer while this switch still owns it
+        from . import hook, hookguard
+
+        def work():
+            with lesson.lock():
+                state = switch.read()
+                if switch.is_on(state):
+                    hook.handle(a.agent, text, scope=state.get("scope"), observed=observed)
+                    hookguard.drain(lambda ag, tx, ob: hook.handle(ag, tx, scope=state.get("scope"), observed=ob),
+                                    limit=hookguard.DRAIN_MAX)
+                    switch.ensure_schedule()               # heal the timer while this switch still owns it
+        if not hookguard.run_limited(work, a.agent, text, observed):
+            sys.stdout.flush()
+            if a.agent == "agy":
+                print("{}")
+                sys.stdout.flush()
+            os._exit(0)                                    # the worker still holds the lock: leave now, never retry
     except Exception as exc:                               # noqa: BLE001 - the agent never sees a failure
         print(f"capture hook: {exc}", file=sys.stderr)
     finally:
@@ -99,6 +110,9 @@ def cmd_scan(a):
         if not scope and not a.legacy:
             print("capture scan: no active scoped lesson; use --legacy for explicit Claude history backfill", file=sys.stderr)
             return 3
+        if scope:
+            from . import hook, hookguard
+            hookguard.drain(lambda ag, tx, ob: hook.handle(ag, tx, scope=scope, observed=ob))   # events parked by a slow hook
         try:
             r = scan.scan(st.Store(), limit=a.limit, scope=scope)
         except (OSError, ValueError) as exc:
