@@ -256,3 +256,9 @@ def test_long_horizon_profile_never_requires_up_to_date_branches():
     prof = engine.catalogue()["profiles"]["long-horizon"]["settings"]
     assert prof.get("checks_up_to_date") is False
     assert sd.policy()["defaults"]["checks_up_to_date"] is False
+
+
+def test_no_gh_login_is_not_checked_rather_than_not_managed(monkeypatch):
+    monkeypatch.setattr(sd, "me", lambda: "")
+    r = sd.doctor("someone/repo", pol={"repos": ["@me/*"], "defaults": {}})
+    assert r["state"] == "not-checked" and "not signed in" in r["error"]

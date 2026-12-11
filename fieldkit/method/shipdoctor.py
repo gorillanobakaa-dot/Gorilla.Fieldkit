@@ -191,6 +191,8 @@ def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero,
     pol = pol or policy()
     rep = {"slug": slug, "ok": True, "state": "matches", "changes": [], "applied": [], "failed": []}
     if not managed(slug, pol):
+        if any(str(p).lower().startswith("@me/") for p in pol.get("repos") or []) and not me():
+            return dict(rep, state="not-checked", error="gh is not signed in, so @me (your own repositories) is unknown")
         return dict(rep, state="not-managed")
     try:
         st = engine.read_state(slug)
