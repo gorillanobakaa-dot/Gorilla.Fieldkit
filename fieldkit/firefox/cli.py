@@ -84,7 +84,11 @@ def name_check(files=(), tags=(), titles=(), scan=None):
 
 
 def main(argv=None, prog="fieldkit firefox"):
-    ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0],
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["oneshot"]:                       # G9.3: the one-shot source patches as one tool
+        from . import oneshot
+        return oneshot.main(argv[1:], prog=f"{prog} oneshot")
+    ap =argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0],
                                  epilog="every subcommand takes --json (as JSON)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("status", "next"):
@@ -112,6 +116,8 @@ def main(argv=None, prog="fieldkit firefox"):
     p.add_argument("--json", action="store_true")
     p = sub.add_parser("knowledge")
     p.add_argument("--json", action="store_true")
+    sub.add_parser("oneshot", help="the one-shot source patches as one tool: list, show, capture, "
+                                   "ID --preview/--apply/--undo/--verify (old card ids as aliases)")
     a = ap.parse_args(argv)
     out = lambda d: print(json.dumps(d, indent=1, default=str))  # noqa: E731
 
