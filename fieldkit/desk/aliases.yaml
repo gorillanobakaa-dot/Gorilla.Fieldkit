@@ -15,6 +15,11 @@ aliases:
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
+  hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
+  stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}
+  peer-jobs:    {run: "task status --on {peer}", does: "list the jobs running on the other computer"}
+  agent-adapters: {run: "task adapters", does: "which coding agents this computer can start and stop"}
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
   endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}
   hold:         {run: "brevity hold", does: "stop every push, merge and re-run until resume"}
@@ -46,7 +51,11 @@ aliases:
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   dispatch:     {run: "dispatch {action=status}", does: "the merge dispatcher: queue, batches in flight, budget; tick does one step"}
   enqueue:      {run: "enqueue {pr}", does: "queue your PR for the merge dispatcher and keep working; only it merges"}
+  next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
+  fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}
+  setup:        {run: "fit setup {pattern}", does: "the steps that set this machine up for one kind of work (fk fit names it)"}
+  distill:      {run: "cards distill", does: "sort your own tools: publish, keep private, or merge into an existing one"}
 
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
@@ -125,6 +134,8 @@ aliases:
   ready:        {run: "doctor --lean", does: "is the small, core install complete?"}
   needs:        {run: "doctor", does: "what every tool still needs here"}
   next:         {run: "next", does: "the one next thing to do"}
+  step:         {run: "cookbook next {project} {procedure}", does: "the one step of a project's procedure (its cookbook) to do now"}
+  step-done:    {run: "cookbook done {project} {procedure}", does: "run that step's check; a pass moves to the next step, a fail stops"}
   tools:        {run: "tools list", does: "every tool Fieldkit knows"}
   sync:         {run: "sync", does: "is this computer in step with GitHub?"}
   update:       {run: "sync --apply", does: "update Fieldkit on this computer to what CI proved"}

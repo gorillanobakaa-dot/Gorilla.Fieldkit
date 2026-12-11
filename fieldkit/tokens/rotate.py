@@ -1346,8 +1346,10 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
         if not call.get("stop_hook_active") and tp:     # the auto-report to Zero (an order holder only; Zero exempt)
             from ..zero import autoreport
             autoreport.report(call)
-        if call.get("stop_hook_active") or not tp or rotate_stop.permanent_zero(Path(tp).stem):
+        if not tp or rotate_stop.permanent_zero(Path(tp).stem):
             return 0                                      # the permanent Zero is exempt (owner 2026-11-09)
+        if call.get("stop_hook_active"):                  # a turn the hook continued: only the next order (own brakes)
+            return _next_order(call)
         from ..method import ci_wake
         get = state_fn or pr_state
         unknown = []
@@ -1367,9 +1369,24 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
             fails += ci_wake.check(measure(a, p)["pushed_prs"], known, session=p.stem, alive=alive or ci_wake.pid_alive)
         if fails:
             print(json.dumps({"decision": "block", "reason": "ENDCHECK: " + " | ".join(fails)}))
-        elif unknown:
+            return 0
+        if unknown:                                       # not proven open: a note, never a block
             print("endcheck: PR state unknown (gh could not say), not blocking: " + ", ".join(unknown), file=sys.stderr)
+        return _next_order(call)
     except Exception:  # noqa: BLE001 - a Stop hook must never break the session
+        pass
+    return 0
+
+
+def _next_order(call):
+    """G11.42: a worker that tries to stop gets its next order (held PR, Zero's unread order, an orphaned order, the
+    oldest free plan row: fieldkit/lifecycle/nextorder.py); Zero and the owner's chats are exempt. Never raises. -> 0."""
+    try:
+        from ..lifecycle import nextorder
+        out = nextorder.stop_hook(call, "claude")
+        if out:
+            print(json.dumps(out))
+    except Exception:  # noqa: BLE001
         pass
     return 0
 

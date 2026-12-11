@@ -216,6 +216,17 @@
      "open": false,
      "v": {}
     },
+    "savings": {
+     "c": [],
+     "f": {
+      "--days": 1,
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "template": {
      "c": [],
      "f": {
@@ -1148,6 +1159,7 @@
    "c": [
     "adopt",
     "check",
+    "distill",
     "draft",
     "export",
     "list",
@@ -1311,6 +1323,20 @@
      "open": false,
      "v": {}
     },
+    "done": {
+     "c": [],
+     "f": {
+      "--cwd": 1,
+      "--help": 0,
+      "--json": 0,
+      "--set": 1,
+      "--step": 1,
+      "--timeout": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "hook": {
      "c": [],
      "f": {
@@ -1341,7 +1367,36 @@
      "open": false,
      "v": {}
     },
+    "next": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "--set": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "reset": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "show": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "text": {
      "c": [],
      "f": {
       "--help": 0,
@@ -1468,6 +1523,7 @@
     "--json": 0,
     "--lean": 0,
     "--probe": 0,
+    "--wheel": 0,
     "-h": 0
    },
    "open": false,
@@ -1974,6 +2030,15 @@
     }
    }
   },
+  "fit": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "flaky": {
    "c": [
     "log",
@@ -2377,6 +2442,33 @@
    "f": {
     "--help": 0,
     "--json": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "hub": {
+   "c": [
+    "answer",
+    "check",
+    "hook",
+    "join",
+    "read",
+    "say",
+    "start",
+    "status",
+    "who"
+   ],
+   "f": {
+    "--all": 0,
+    "--as": 1,
+    "--cable": 1,
+    "--help": 0,
+    "--json": 0,
+    "--max": 1,
+    "--no-window": 0,
+    "--to": 1,
+    "--wait": 1,
     "-h": 0
    },
    "open": false,
@@ -5014,6 +5106,27 @@
    "open": false,
    "v": {}
   },
+  "next-order": {
+   "c": [
+    "free",
+    "leases",
+    "release",
+    "show",
+    "worker"
+   ],
+   "f": {
+    "--cwd": 1,
+    "--help": 0,
+    "--json": 0,
+    "--session": 1,
+    "--take": 0,
+    "--transcript": 1,
+    "--why": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "observe": {
    "c": [],
    "f": {
@@ -6623,6 +6736,7 @@
   },
   "task": {
    "c": [
+    "adapters",
     "lint",
     "report",
     "start",
@@ -6648,6 +6762,7 @@
     "--note": 1,
     "--on": 1,
     "--once": 0,
+    "--owner-order": 0,
     "--pin": 0,
     "--plan": 1,
     "--pr": 1,
@@ -8581,20 +8696,27 @@
     "checkin",
     "close",
     "comms",
+    "depose",
     "doctor",
+    "drill",
     "establish",
+    "failover",
     "handover",
+    "health",
     "hooks",
     "log",
     "open",
     "orders",
+    "readmit",
     "release",
     "retire",
+    "revoke",
     "rollcall",
     "schedule",
     "send",
     "sitrep",
     "status",
+    "succession",
     "task",
     "time"
    ],
@@ -8641,6 +8763,7 @@
     "--verify": 0,
     "--wait": 1,
     "--waiting": 1,
+    "--why": 1,
     "-h": 0
    },
    "open": false,

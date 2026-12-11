@@ -18,7 +18,7 @@ def test_another_folder_with_other_code_is_stale_and_names_the_repair(tmp_path):
     main, old = _repo(tmp_path / "main", "new"), _repo(tmp_path / "old", "old")
     row = editable.stale(root=main, found=old)
     assert row["ok"] is False and row["install"].endswith(f'-m pip install --no-deps -e "{main}"')
-    r = cli._with_command_check({"rows": [], "ok": True, "next": "n"}, check=lambda: row)
+    r = cli._with_command_check({"rows": [], "ok": True, "next": "n"}, check=lambda: row, sandbox=lambda: None)
     assert r["ok"] is False and r["next"] == row["install"]
 
 
@@ -48,3 +48,113 @@ def test_repair_reinstalls_the_main_checkout_or_gives_the_command(tmp_path, caps
     assert seen[0][1:] == ["-m", "pip", "install", "--no-deps", "-q", "-e", str(tmp_path)]
     assert editable.repair({"install": "CMD"}, main=tmp_path, run=done(1)) == 1
     assert "CMD" in capsys.readouterr().out
+
+
+# -- G10.2: a sandboxed agent (Antigravity on Windows) and the editable install -------------------------------
+DENIED_5 = "[WinError 5] Access is denied: 'D:\\tools\\Fieldkit'"
+
+
+def _ran(code, out="", err="", seen=None):
+    def run(argv, **kw):
+        if seen is not None:
+            seen.append(argv)
+        return subprocess.CompletedProcess(argv, code, out, err)
+    return run
+
+
+def test_install_mode_tells_editable_from_wheel_by_pep_610(tmp_path):
+    url = tmp_path.as_uri()
+    kind, src = editable.install_mode(read=lambda: '{"url": "%s", "dir_info": {"editable": true}}' % url)
+    assert kind == "editable" and src.samefile(tmp_path)
+    assert editable.install_mode(read=lambda: '{"url": "%s", "dir_info": {}}' % url)[0] == "wheel"
+    assert editable.install_mode(read=lambda: None) == ("wheel", None)            # from an index: no direct_url.json
+    assert editable.install_mode(dist="no-such-dist-g10-2") == (None, None)
+
+
+def test_doctor_names_the_sandbox_as_the_cause_and_offers_the_wheel(tmp_path):
+    row = editable.sandboxed(mode=("editable", tmp_path), probe=lambda s: DENIED_5, imp=lambda: None)
+    assert row["ok"] is False and row["name"] == "fk-sandbox" and row["mode"] == "wheel"
+    assert "sandbox" in row["detail"] and "WinError 5" in row["detail"] and "no permission is widened" in row["detail"]
+    assert "--force-reinstall" in row["install"] and " -e " not in row["install"]
+    assert row["install"].endswith(f'"{tmp_path}"')
+    # the fresh-Python import is the second witness (the agent's own view)
+    assert editable.sandboxed(mode=("editable", tmp_path), probe=lambda s: None, imp=lambda: DENIED_5)["ok"] is False
+
+
+def test_the_doctor_check_can_fail_and_stays_quiet_when_fine(tmp_path):
+    assert editable.sandboxed(mode=("editable", tmp_path), probe=lambda s: None, imp=lambda: None) is None
+    assert editable.sandboxed(mode=("wheel", tmp_path), probe=lambda s: DENIED_5, imp=lambda: DENIED_5) is None
+    assert editable.sandboxed(mode=(None, None), probe=lambda s: DENIED_5, imp=lambda: DENIED_5) is None
+    r = cli._with_command_check({"rows": [], "ok": True, "next": "n"}, check=lambda: None,
+                                sandbox=lambda: editable.sandboxed(mode=("editable", tmp_path),
+                                                                   probe=lambda s: DENIED_5, imp=lambda: None))
+    assert r["ok"] is False and r["rows"][0]["name"] == "fk-sandbox" and r["next"] == r["rows"][0]["install"]
+    fine = cli._with_command_check({"rows": [], "ok": True, "next": "n"}, check=lambda: None, sandbox=lambda: None)
+    assert fine["ok"] is True and fine["rows"] == []
+
+
+def test_denied_reads_the_folder_and_reports_only_a_permission_error(tmp_path, monkeypatch):
+    (tmp_path / "fieldkit").mkdir()
+    (tmp_path / "fieldkit" / "__init__.py").write_text("", encoding="utf-8")
+    assert editable.denied(tmp_path) is None
+    assert editable.denied(tmp_path / "missing") is None                            # missing: another check's business
+
+    def no(path):
+        raise PermissionError(13, "Access is denied", str(path))
+    monkeypatch.setattr(editable.os, "scandir", no)
+    assert "Access is denied" in editable.denied(tmp_path)
+
+
+def test_import_denied_reads_the_fresh_pythons_error():
+    tb = "Traceback (most recent call last):\n  ...\nPermissionError: " + DENIED_5
+    assert editable.import_denied(run=_ran(1, err=tb)).startswith("PermissionError")
+    assert editable.import_denied(run=_ran(1, err="ModuleNotFoundError: No module named 'fieldkit'")) is None
+    assert editable.import_denied(run=_ran(0)) is None
+
+
+def test_a_wheel_is_level_by_its_stamped_commit(tmp_path):
+    main = _repo(tmp_path / "main", "new")
+    head = subprocess.run(["git", "-C", str(main), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    assert editable.stale(root=main, mode=("wheel", None), stamp={"commit": head}) is None
+    row = editable.stale(root=main, mode=("wheel", None), stamp={"commit": "0" * 40})
+    assert row["ok"] is False and row["mode"] == "wheel" and " -e " not in row["install"]
+    assert "unknown commit" in editable.stale(root=main, mode=("wheel", None), stamp={})["detail"]
+
+
+def test_wheel_installs_without_e_and_stamps_the_commit(tmp_path, capsys):
+    main = _repo(tmp_path / "main", "new")
+    stamp, seen = tmp_path / "stamp.json", []
+    assert editable.wheel(main, run=_ran(0, out="abc123\n", seen=seen), stamp=stamp) == 0
+    pip = seen[0]
+    assert pip[1:4] == ["-m", "pip", "install"] and "-e" not in pip and pip[-1] == str(main)
+    assert editable.read_stamp(stamp)["commit"] == "abc123"
+    assert editable.wheel(main, run=_ran(1), stamp=tmp_path / "s2.json") == 1
+    assert "install FAILED" in capsys.readouterr().out and not (tmp_path / "s2.json").exists()
+
+
+def test_repair_keeps_a_wheel_a_wheel(tmp_path, monkeypatch):
+    called = []
+    monkeypatch.setattr(editable, "wheel", lambda main, run=None: called.append(main) or 0)
+    assert editable.repair({"install": "CMD", "mode": "wheel"}, main=tmp_path, run=_ran(0)) == 0
+    assert called == [tmp_path]
+
+
+def test_both_installers_offer_the_wheel():
+    root = editable.ROOT
+    ps1 = (root / "install.ps1").read_text(encoding="utf-8")
+    sh = (root / "install.sh").read_text(encoding="utf-8")
+    assert "[switch]$Wheel" in ps1 and "-m fieldkit doctor --wheel" in ps1 and "agy" in ps1
+    assert "--wheel) WHEEL=1" in sh and "-m fieldkit doctor --wheel" in sh and "agy" in sh
+
+
+def test_doctor_starts_one_fresh_python_for_both_checks(tmp_path, monkeypatch):
+    seen = []
+    fake = _ran(0, out=str(tmp_path / "fieldkit" / "__init__.py") + "\n", seen=seen)
+    monkeypatch.setattr(editable.fkproc, "run", fake)
+    monkeypatch.setattr(editable, "_FRESH", {})
+    monkeypatch.setattr(editable.fresh_import, "__defaults__", (fake,))
+    monkeypatch.setattr(editable.imported_from, "__defaults__", (fake,))
+    monkeypatch.setattr(editable.import_denied, "__defaults__", (fake,))
+    assert editable.imported_from() == tmp_path
+    assert editable.import_denied() is None
+    assert len(seen) == 1                                                    # one Python, read twice

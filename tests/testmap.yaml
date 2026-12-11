@@ -48,3 +48,11 @@
   tests: [tests/test_analytics.py]
 - glob: fieldkit/desk/rationale/analytics.yaml
   tests: [tests/test_analytics.py]
+- glob: fieldkit/experience/**
+  tests: [tests/test_experience.py]
+- glob: fieldkit/desk/rationale/fit.yaml
+  tests: [tests/test_experience.py]
+- glob: fieldkit/desk/distill.*
+  tests: [tests/test_distill.py]
+- glob: fieldkit/desk/rationale/cards-distill.yaml
+  tests: [tests/test_distill.py]

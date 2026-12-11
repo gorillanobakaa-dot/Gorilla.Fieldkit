@@ -1,0 +1,69 @@
+# G11.17 (owner order 2026-12-10, scope M-e06da794): how a job of EVERY coding agent is found, stopped and listed.
+# This file is the one registry `fieldkit task start|stop|status` (here and --on PEER) and `peers link stop` read; no
+# agent name is typed in code. A new agent is a new entry here, never a branch in Python.
+#
+#   title        what the person sees
+#   detect       programs whose presence on PATH (or agentfind, when `finder` names it) says "installed"
+#   finder       the fieldkit/peers/agentfind.py name, when it knows this agent's install folders
+#   pids         tree: the job's recorded PID, every descendant, its process group (Linux/macOS) and every process
+#                whose working folder is inside the job's own worktree. Never a process found by name alone.
+#   stop         terminate: a polite stop first (SIGTERM; on Windows `taskkill /PID` without /F), then after
+#                grace_s a forced kill of what is still alive, each PID re-checked by its start time (a reused PID is
+#                never killed) | none: no safe stop exists; `unsupported` says why
+#   grace_s      seconds between the polite stop and the forced kill
+#   keep         program names never stopped even inside the tree (a local model server the job only talks to)
+#   unsupported  the reason given when stop is none
+#
+# The branch and the worktree of a stopped job are always kept: its work is not thrown away (`task status` shows it).
+
+defaults:
+  pids: tree
+  stop: terminate
+  grace_s: 10
+  keep: [lms, lm-studio, "LM Studio", ollama, ollama-server]   # LM Studio / Ollama serve every job; never ours to stop
+
+agents:
+  claude:
+    title: Claude Code
+    finder: claude
+    detect: [claude]
+  codex:
+    title: OpenAI Codex CLI (also `codex --oss` on LM Studio or Ollama)
+    finder: codex
+    detect: [codex]
+  gemini:
+    title: Gemini CLI
+    finder: gemini
+    detect: [gemini]
+  opencode:
+    title: OpenCode
+    finder: opencode
+    detect: [opencode]
+  gorilla-opencode:
+    title: Gorilla OpenCode (any provider, including LM Studio and Ollama)
+    finder: gorilla-opencode
+    detect: [gorilla-opencode, gorilla]
+  agy:
+    title: Antigravity CLI (agy)
+    finder: agy
+    detect: [agy]
+  antigravity:
+    title: Antigravity (IDE)
+    finder: antigravity
+    detect: [antigravity, Antigravity]
+    stop: none
+    unsupported: "a job in the Antigravity IDE runs inside the owner's own IDE window, which holds other work too;
+      Fieldkit never closes it. Stop it in the IDE, or start the job with agy, which can be stopped"
+  kiro:
+    title: Kiro CLI
+    finder: kiro
+    detect: [kiro-cli, kiro]
+  bob:
+    title: IBM Bob
+    detect: [bob, bob-shell]
+  aggie:
+    title: Aggie
+    detect: [aggie]
+  generic:
+    title: Any agent on the generic contract (started by `fieldkit autopilot`, one process tree, one worktree)
+    detect: []                      # nothing to find: the contract is the job record itself
