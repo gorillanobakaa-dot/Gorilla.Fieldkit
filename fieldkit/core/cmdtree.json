@@ -1312,6 +1312,20 @@
      "open": false,
      "v": {}
     },
+    "done": {
+     "c": [],
+     "f": {
+      "--cwd": 1,
+      "--help": 0,
+      "--json": 0,
+      "--set": 1,
+      "--step": 1,
+      "--timeout": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "hook": {
      "c": [],
      "f": {
@@ -1342,7 +1356,36 @@
      "open": false,
      "v": {}
     },
+    "next": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "--set": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "reset": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "show": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "text": {
      "c": [],
      "f": {
       "--help": 0,
