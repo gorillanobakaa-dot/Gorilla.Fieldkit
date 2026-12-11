@@ -102,7 +102,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-43 records: 1 Windows-only, 0 Linux-only, 17 on both but different, 25 native-only.
+43 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 26 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -119,7 +119,6 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/leakgate/sensors.py` | windows | linux | PARTIAL | ADAPT | the Linux leak-gate sensors (owned by the leakgate-linux-parity job, state/briefs/leakgat… | L | 8 | fieldkit/leakgate/sensors.py:675 |
 | `hook:wait-for-hook.sh` | linux | windows | PARTIAL | DOCUMENT | git hooks run under Git Bash on Windows; this .sh helper needs no PowerShell twin | M |  | hooks/wait-for-hook.sh:1 |
 | `module:fieldkit/capture/session_history.py` | windows | linux | PARTIAL | DOCUMENT | Session archival runs on both systems. POSIX additionally verifies the archive directory… | M |  | fieldkit/capture/session_history.py:379 |
-| `module:fieldkit/who/answers.py` | windows | linux | MISSING | CREATE |  | M |  | fieldkit/who/answers.py:38 |
 | `module:fieldkit/zero/hooks.py` | linux | windows | PARTIAL | DOCUMENT | Hook commands quote executable paths on both systems. Windows additionally rejects unsafe… | M |  | fieldkit/zero/hooks.py:61 |
 | `stage:firefox-linux` | linux | windows | INCOMPATIBLE | DOCUMENT | the firefox-windows pipeline is the Windows counterpart (same stages, Windows tools) | M |  | fieldkit/build/pipelines/firefox-linux.yaml:25 |
 | `stage:firefox-windows` | windows | linux | INCOMPATIBLE | DOCUMENT | the firefox-linux pipeline is the Linux counterpart (same stages, Linux tools) | M |  | fieldkit/build/pipelines/firefox-windows.yaml:16 |
@@ -136,6 +135,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/peers/link.py` | windows | linux | NATIVE-ONLY | CREATE | _win_known_folder reads Windows Known Folders (SHGetKnownFolderPath/winreg) only on Windo… | M |  | fieldkit/peers/link.py:900 |
 | `module:fieldkit/thermal/pdh.py` | windows | linux | NATIVE-ONLY | CREATE | reads Windows performance counters through pdh.dll in-process (no PowerShell, no console… | M |  | fieldkit/thermal/pdh.py:28 |
 | `module:fieldkit/thermal/sensors.py` | windows | linux | NATIVE-ONLY | CREATE | reads the window of TPFanControl, a ThinkPad fan program for Windows; Linux reads hwmon d… | M |  | fieldkit/thermal/sensors.py:48 |
+| `module:fieldkit/who/answers.py` | windows | linux | NATIVE-ONLY | CREATE | only the license check reads the Windows registry (Sysinternals records an accepted EULA… | M |  | fieldkit/who/answers.py:38 |
 | `module:fieldkit/winkb/fixes.py` | windows | linux | NATIVE-ONLY | CREATE | the fix recipes change Windows registry values and Windows service start types, which Lin… | M |  | fieldkit/winkb/fixes.py:131 |
 | `skill:fieldkit-linux-leftovers` | linux | windows | NATIVE-ONLY | CREATE | XDG autostart, desktop menu entries, systemd user units and dpkg leftovers exist only on… | M |  | skills/fieldkit-linux-leftovers/SKILL.md:3 |
 | `skill:fieldkit-win11` | windows | linux | NATIVE-ONLY | CREATE | the Windows 11 tweaks framework (registry, services, AppX) has no Linux twin | M |  | skills/fieldkit-win11/SKILL.md:3 |
