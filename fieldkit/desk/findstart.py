@@ -30,6 +30,7 @@ SAY = {"file": "Which file? Write where it is, or drag it into this window. Ente
        "wnet": "The internet answers.",
        "wnonet": "The internet does not answer. Switch the router off, wait a minute, switch it on.",
        "wsafe": "Nothing was changed. No password was read.", "english": ""}
+AUTO_S = 60     # seconds a tool shown from its page may run: one that never ends is stopped, not waited on
 WEAK = 55       # per cent of signal: below this, calls and videos start to stop
 HOT = 85        # degrees: above this a laptop slows itself down soon
 LINES = 60
@@ -150,8 +151,12 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
     name = record_id.removeprefix("tool:")
     how = starts().get(name)
     if how is None:
-        tell("That cannot be started from here.")
-        return 3
+        card = agent._find_card(name) if name else None
+        if card and card.get("safety") == "read-only" and not any(i.get("required") for i in card.get("inputs") or [])                 and set(card.get("effects") or []) <= {"reads-files"}:
+            how = {"limit": AUTO_S}                           # it only reads and asks for nothing: show it, for a while
+        else:
+            tell("That cannot be started from here.")
+            return 3
     say = {**SAY, **((findlist.languages().get(code) or {}).get("say") or {})}
     try:
         if how.get(system()) == "wifi":
@@ -198,7 +203,7 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
                 show(done["output"], say)
             tell(say["done"] if done["ok"] else say["failed"])
             return 0 if done["ok"] else 1
-        said = agent.run(name, inputs, cards=[card])
+        said = agent.run(name, inputs, cards=[card], timeout=how.get("limit", 600))
         show(said["output"], say)                            # what it found is in its text, whatever the exit code
         if not said["output"].strip():
             tell(say["done"] if said["ok"] else say["failed"])

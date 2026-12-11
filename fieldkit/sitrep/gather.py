@@ -18,6 +18,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -28,11 +29,43 @@ ENDED = ("done", "failed", "blocked", "died", "not-started")
 TAG = re.compile(r"^(\[[A-Z0-9\-]+\]\s*)+#?\s*(\[[A-Z0-9\-]+\]\s*)?#?\s*")
 
 
-def _try(fn, *a, **k):
+#: seconds one source may take (E10 finding 8: the menu sat on "One moment..." for minutes on a busy machine); a source
+#: past it is named in its slot and the rest of the report comes back
+SOURCE_S = 25.0
+#: a person at the keyboard sees one line per source on stderr as it is read ("reading jobs...")
+SAY_STEPS = False
+NAMES = {"tasks": "jobs", "prs": "GitHub pull requests", "merged": "GitHub merges", "sessions": "sessions",
+         "builds": "builds", "inbox": "inbox", "ideas": "ideas", "defects": "defects", "watchers": "watchers",
+         "net": "the Zero net", "tidy": "repositories", "progress": "the plan"}
+
+
+def source_seconds():
     try:
-        return fn(*a, **k)
-    except Exception as e:  # noqa: BLE001 - one source failing never costs the others
-        return {"error": f"{type(e).__name__}: {str(e)[:160]}"}
+        return float(os.environ.get("FIELDKIT_SOURCE_S") or SOURCE_S)
+    except ValueError:
+        return SOURCE_S
+
+
+def _try(fn, *a, **k):
+    """One source, on its own: its value, or {"error": ...} when it failed or took longer than `source_seconds()`."""
+    name = NAMES.get(fn.__name__, fn.__name__)
+    if SAY_STEPS:
+        print(f"reading {name}...", file=sys.stderr, flush=True)
+    box = {}
+
+    def work():
+        try:
+            box["v"] = fn(*a, **k)
+        except Exception as e:  # noqa: BLE001 - one source failing never costs the others
+            box["v"] = {"error": f"{type(e).__name__}: {str(e)[:160]}"}
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+    t.join(source_seconds())
+    if t.is_alive():
+        if SAY_STEPS:
+            print(f"  {name}: no answer after {source_seconds():g} s, left out", file=sys.stderr, flush=True)
+        return {"error": f"timed out after {source_seconds():g} s ({name})"}
+    return box["v"]
 
 
 def short(title, n=70):
@@ -306,6 +339,8 @@ def render(f, lang="en", order="ask-first", md=False):
 
 def main(a):
     """cmd_sitrep's gather action: a is the argparse namespace."""
+    global SAY_STEPS
+    SAY_STEPS = bool(sys.stderr.isatty() or os.environ.get("FIELDKIT_STEPS")) and not getattr(a, "json", False)
     f = collect(hours=getattr(a, "hours", 24))
     if getattr(a, "words", False):
         text = build_text(f, a.lang, a.order)

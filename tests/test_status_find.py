@@ -72,3 +72,55 @@ def test_a_page_never_prints_a_label_a_person_would_type_back():
                         "inputs": [{"name": "task", "help": "the build-harness task"},
                                    {"name": "deep", "flag": "--deep", "help": "look deeper"}]})
     assert "TASK" not in said and "--deep: look deeper" in said and "the build-harness task" in said
+
+
+# ---- findings 5-8 (the menu runs things, plain how-to pages, typed commands, a source that never answers) -----------
+
+def test_a_tool_that_only_reads_is_shown_from_its_page_and_one_that_changes_is_not():
+    rows = findlist.export()
+    assert rows["tool:sitrep"][6]["start"] == ["show"]                       # finding 5 and 8: "Show it now", gather
+    shown = [k for k, v in rows.items() if k.startswith("tool:") and len(v) > 6 and v[6].get("start") == ["show"]]
+    assert len(shown) > 20
+    changing = {t["id"] for t in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]
+                if t.get("safety") != "read-only"}
+    explicit = set(findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")["start"])   # `looks` says why
+    assert not [k for k in shown if k.removeprefix("tool:") in changing - explicit]
+    assert rows["tool:thermal-monitor"][6]["start"] == ["1"]                  # it changes things: preview, then a yes
+
+
+def test_the_menu_runs_the_sitrep_as_gather_render_not_check():
+    how = findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")["start"]["sitrep"]
+    assert how["inputs"] == {"action": "gather", "render": True} and how["looks"] is True
+
+
+def test_the_sitrep_goal_says_shows_not_checks():
+    assert findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")["does"]["sitrep"].startswith("Shows")
+
+
+def test_how_to_use_a_command_is_plain_text_not_argparse(capsys):
+    assert finder.read("command:plan progress", "en") == 0
+    said = capsys.readouterr().out
+    assert "Type:  fieldkit plan progress" in said and "More detail, for someone technical" in said
+    assert "usage:" not in said and "--json" not in said and "options:" not in said
+
+
+def test_a_source_that_never_answers_is_named_and_the_rest_comes_back(monkeypatch):
+    import time as clock
+    monkeypatch.setenv("FIELDKIT_SOURCE_S", "0.2")
+
+    def inbox():
+        clock.sleep(5)
+    began = clock.monotonic()
+    slow = gather._try(inbox)
+    assert clock.monotonic() - began < 2 and "timed out" in slow["error"] and "inbox" in slow["error"]
+    assert gather._try(lambda: 7) == 7
+    assert "error" in gather._try(lambda: 1 / 0)
+
+
+def test_each_source_says_what_it_reads(monkeypatch, capsys):
+    monkeypatch.setattr(gather, "SAY_STEPS", True)
+
+    def tasks():
+        return []
+    gather._try(tasks)
+    assert "reading jobs..." in capsys.readouterr().err

@@ -318,6 +318,9 @@ def read(record_id: str, code: str = "") -> int:
     if words[:1] != ["fieldkit"] or not (words[-1] == "--help" or words[1:3] in (["recipes", "show"], ["skills", "load"])):
         findstart.tell(no_steps(row, code) if row and kind != "topic" else "That is not in the list.")
         return 0 if row else 3
+    if kind == "command" and words[-1] == "--help":
+        findstart.tell(command_page(row, code, words))              # plain text first; the developer help is one line away
+        return 0
     if os.environ.get("FIELDKIT_WIDTH"):
         os.environ["COLUMNS"] = os.environ["FIELDKIT_WIDTH"]          # the width of a command's own help
     if words[1:3] in (["recipes", "show"], ["skills", "load"]):
@@ -328,6 +331,15 @@ def read(record_id: str, code: str = "") -> int:
             sys.stderr.write(r.stderr)
         return r.returncode
     return fkproc.call([sys.executable, "-m", *words])
+
+def command_page(row: list, code: str, words: list[str]) -> str:
+    """What a command does in plain words, the line to type, and where the developer help is (E10 test 2, finding 6:
+    the page used to be raw argparse: usage lines, flags, --json)."""
+    labels = row[6] if len(row) > 6 else {}
+    does = (labels.get(f"does.{code}") or labels.get("does.en") or [row[3] or row[2]])[0]
+    typed = " ".join(words[:-1])
+    return "\n".join([does, "", f"Type:  {typed}", "", f"More detail, for someone technical: {' '.join(words)}"])
+
 
 #: sub-words a command's own main() routes by hand, so no argparse tree lists them: `fieldkit peers link serve` is an
 #: exact, valid command and must run, never open the Find menu (owner, 2026-12-09)

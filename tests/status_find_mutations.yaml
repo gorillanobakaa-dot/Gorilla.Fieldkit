@@ -15,3 +15,17 @@
   swap: ["    return bool(words) and re.fullmatch(r\"[A-Z][A-Z0-9_]*:\", words[0]) is not None", "    return False"]
 - file: fieldkit/desk/finder.py
   swap: ["f\"  after the command, {i.get('help') or say['value']} (a {i['name'].lower()})\"", "f\"  {i['name'].upper()}: {i.get('help') or say['value']}\""]
+- file: fieldkit/desk/findlist.py
+  swap: ["        row[6][\"start\"] = [\"show\" if reads_only(cards.get(name), how) else \"1\"]", "        row[6][\"start\"] = [\"1\"]"]
+- file: fieldkit/desk/findlist.py
+  swap: ["        if any(i.get(\"required\") for i in card.get(\"inputs\") or []) or not set(card.get(\"effects\") or []) <= {\"reads-files\"}:", "        if False:"]
+- file: fieldkit/desk/goals.yaml
+  swap: ["sitrep: {inputs: {action: gather, render: true}, looks: true}", "sitrep: {inputs: {action: check}}"]
+- file: fieldkit/desk/goals.yaml
+  swap: ["\"Shows where we are:", "\"Checks where we are:"]
+- file: fieldkit/desk/finder.py
+  swap: ["    if kind == \"command\" and words[-1] == \"--help\":", "    if False:"]
+- file: fieldkit/sitrep/gather.py
+  swap: ["    t.join(source_seconds())", "    t.join()"]
+- file: fieldkit/sitrep/gather.py
+  swap: ["        print(f\"reading {name}...\", file=sys.stderr, flush=True)", "        pass"]

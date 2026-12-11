@@ -101,6 +101,18 @@ fn plain(ch: char) -> char {
     }
 }
 
+/// "fk plan progress" and "fieldkit plan progress" ask for what "plan progress" asks for: a command typed into the
+/// menu is no new kind of search (E10 test 2, owner 2026-12-11: it found a different tool).
+fn typed_command(query: &str) -> &str {
+    let trimmed = query.trim_start();
+    match trimmed.split_once(char::is_whitespace) {
+        Some((first, rest)) if matches!(first.to_lowercase().as_str(), "fk" | "fieldkit") && !rest.trim().is_empty() => {
+            rest.trim_start()
+        }
+        _ => query,
+    }
+}
+
 fn key(value: &str) -> String {
     tokens(value).collect::<Vec<_>>().join(" ")
 }
@@ -214,6 +226,7 @@ const ENGLISH: &[(&str, &str)] = &[
     ("nothing", "I found nothing close to “{typed}”. Try other words, or press Enter to look around."),
     ("wrong", "That number is not on the screen."),
     ("start", "Do it now"),
+    ("show", "Show it now"),
     ("read", "Read how to use it"),
     ("closed", "The explanation did not open here. Type:"),
     ("language", "Language"),
@@ -525,6 +538,7 @@ impl Index {
     /// The words may be in any language of the list, whatever the language of the screens. The language that knows most
     /// of them answers; between equals, the one of the screens, then English.
     pub fn search(&self, query: &str, kind: Option<&str>) -> Search<'_> {
+        let query = typed_command(query);
         if query.len() > MAX_QUERY {
             return Search::of(Vec::new(), None);
         }
@@ -988,6 +1002,15 @@ tool:thermal-monitor\ttool\tthermal-monitor\tTemperatures\tmy computer gets too 
         let index = Index::open(LIST).unwrap();
         let found = index.search(query, None);
         found.hits.first().map_or(String::new(), |r| r.id.clone())
+    }
+
+    #[test]
+    fn a_command_typed_with_fk_in_front_is_the_same_search() {
+        assert_eq!(typed_command("fk plan progress"), "plan progress");
+        assert_eq!(typed_command("  FieldKit   my computer gets too hot"), "my computer gets too hot");
+        assert_eq!(typed_command("fk"), "fk");
+        assert_eq!(typed_command("fkx plan"), "fkx plan");
+        assert_eq!(first("fk my computer gets too hot"), "tool:thermal-monitor");
     }
 
     #[test]

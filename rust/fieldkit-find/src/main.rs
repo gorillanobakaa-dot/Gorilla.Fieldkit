@@ -216,7 +216,9 @@ fn guided(
                     writeln!(output)?;
                 }
                 if startable(record, host) {
-                    rows.push(index.say("start").into());
+                    // A tool that only reads is shown right there; one that changes things is done after a preview.
+                    let shown = record.labels.get("start").is_some_and(|how| how == "show");
+                    rows.push(index.say(if shown { "show" } else { "start" }).into());
                 }
                 rows.push(index.say("read").into());
             }
