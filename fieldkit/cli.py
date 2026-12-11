@@ -3572,6 +3572,20 @@ LESSON_TOOLS = {
 
 @pager.limited                                      # one page of output, never --json
 def main(argv=None):
+    """The entry point. A file of the package itself that is missing means a broken install: say so in one plain line
+    and the next step, never a traceback (E10 test 1, 2026-12-11)."""
+    try:
+        return _main(argv)
+    except (FileNotFoundError, ModuleNotFoundError) as e:
+        pkg = str(Path(__file__).resolve().parent).lower()
+        if os.environ.get("FIELDKIT_DEBUG") or pkg not in str(getattr(e, "filename", "") or e).lower().replace("/", os.sep):
+            raise
+        print(f"Fieldkit is missing one of its own files ({Path(str(e.filename or e)).name}): the install is damaged.\n"
+              "NEXT: install it again with the installer, or run: python -m pip install --force-reinstall fieldkit", file=sys.stderr)
+        return 1
+
+
+def _main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless
     for stream in (sys.stdout, sys.stderr):          # Windows consoles default to cp1252

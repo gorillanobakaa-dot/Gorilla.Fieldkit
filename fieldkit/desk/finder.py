@@ -336,7 +336,7 @@ def not_a_subcommand(words: list[str]) -> bool:
     """"wifi merge prost" starts with a command's name, but what follows is nothing that command takes."""
     if len(words) < 2:
         return False
-    tree = json.loads((findlist.ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))
+    tree = json.loads((Path(__file__).resolve().parents[1] / "core" / "cmdtree.json").read_text(encoding="utf-8"))
     node = (tree.get("v") or {}).get(words[0]) or {}
     known = {*(node.get("c") or ()), *(node.get("v") or ()), *HAND_ROUTED.get(words[0], ())}
     return bool(known) and not node.get("open") and words[1] not in known | {"help"}
