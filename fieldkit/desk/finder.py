@@ -408,6 +408,9 @@ def run_command(typed: str, ask=input, run=None) -> int:
         return NOT_A_COMMAND
     if not_a_subcommand(words) or (not short and cmdtree.check_argv(words, tree) is not None):
         return NOT_A_COMMAND
+    prefixed = bool(re.match(r"^\s*(?:(?:cd|set-location|sl)\s+[^;&]+[;&]+\s*(?:&\s*)?)?(?:fk|fieldkit)(?:\.exe)?\s", typed, re.I))
+    if not prefixed and not (len(words) >= 2 and words[1] in {*(node := (tree.get("v") or {}).get(words[0]) or {}).get("v", {}), *node.get("c", ())}):
+        return NOT_A_COMMAND                       # "sync my computers" is a wish, not `sync`: only a typed fk or a command path runs
     shown = ("fk " if short else "fieldkit ") + " ".join(words)
     try:
         said = ask(f"Run this?  {shown}  [Y/n] ").strip().lower()
