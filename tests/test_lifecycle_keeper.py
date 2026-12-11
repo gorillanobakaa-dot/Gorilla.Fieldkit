@@ -589,3 +589,54 @@ def test_the_keepers_own_timer_is_in_its_log_but_is_no_news_for_a_session(benv):
     assert len(benv.rooms) == 1 and "behind_update" in benv.rooms[0]
     keeper.journal(benv, [keeper._act("timer", "on", "cannot start", ok=False)], NOW)
     assert "cannot start" in benv.rooms[-1]
+
+
+class Approved(Fake):
+    """Fake plus the approved_stale ports."""
+
+    def __init__(self, tmp):
+        super().__init__(tmp)
+        self.items, self.jobs, self.closed, self.send_ok = [], [], [], True
+
+    def approved_inbox(self): return self.items
+    def zero_job_done(self, n): self.closed.append(n)
+
+    def zero_job(self, n, brief, line):
+        self.jobs.append((n, Path(brief), line))
+        return (True, "") if self.send_ok else (False, "no Zero on the net")
+
+
+def approved_item(n=414, at=1_000_000.0):
+    return {"n": n, "title": "Use Windows Terminal", "why": "emoji", "command": "", "state": "open", "approved": True,
+            "approved_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(at))}
+
+
+APPROVED_CFG = {"every_min": 5, "hours": 24, "rules": {
+    "approved_stale": {"enabled": True, "after_h": 1},
+    "wake": {"enabled": True, "headless_after_min": 0, "max_per_day": 3}}}
+
+
+def test_approved_item_not_done_after_an_hour_becomes_a_zero_job_once(env, tmp_path):
+    p = Approved(tmp_path)
+    p.items = [approved_item()]
+    r = keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 3000)
+    assert not p.jobs and r["open"] and "off" not in p.timer_calls      # younger than 1 h: wait, keep the clock
+    keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 3700)
+    keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 7400)
+    assert [j[0] for j in p.jobs] == [414]
+    brief = p.jobs[0][1].read_text(encoding="utf-8")
+    assert "fieldkit inbox done 414" in brief and "PLAN ITEM: P59" in brief
+    assert not p.started                                                # never a headless model
+    p.items = []
+    keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 8000)
+    assert p.closed == [414]
+
+
+def test_approved_note_that_could_not_be_sent_is_tried_again(env, tmp_path):
+    p = Approved(tmp_path)
+    p.items, p.send_ok = [approved_item()], False
+    keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 3700)
+    p.send_ok = True
+    keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 4000)
+    keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 4300)
+    assert len(p.jobs) == 2
