@@ -1499,6 +1499,8 @@ def runbook_main(action, file, fix=True):
         r = window.launch(["runbook", "run", str(Path(file).resolve())])
         print(f"started in its own window (PID {r.get('pid')}); log {r.get('log')}")
         return 0
+    from .lifecycle import jobcard
+    jobcard.hold_title(file)                           # the agent CLI renames the console to "claude"
     from .core import prepare                          # prepare first, execute second (P9): the runbook's own words
     if not prepare.gate(file):
         return 3

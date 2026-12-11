@@ -126,7 +126,7 @@ def brief(repo, a):
     path = repo / "state/tidy/briefs" / f"{name}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     base = call(repo, ["git", "merge-base", a["tip"], a["release"]]).strip()
-    texts = [f"# Port {a['name']}", a["state"], a["proof"], "## Affected paths", *a["files"]]
+    texts = [f"# Port {a['name']} into the main branch", a["state"], a["proof"], "## Affected paths", *a["files"]]
     for title, tip in (("Branch changes", a["tip"]), ("Published changes", a["release"])):
         texts.extend([f"## {title}", call(repo, ["git", "--literal-pathspecs", "diff", "--no-ext-diff",
                                                 "--no-textconv", base, tip, "--", *a["files"]])])

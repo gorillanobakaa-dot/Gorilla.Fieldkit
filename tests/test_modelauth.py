@@ -105,7 +105,7 @@ def test_waiting_task_resumes_once_auth_works(iso, monkeypatch):
 
 def test_start_with_lost_login_records_waiting_and_does_not_launch(iso, monkeypatch):
     brief = iso / "b.md"
-    brief.write_text("# fix a thing\nPLAN ITEM: P9\n")
+    brief.write_text("# fix a broken thing\nPLAN ITEM: P9\n")
     monkeypatch.setattr(modelauth, "check", lambda: {"ok": False, "why": "the claude CLI is not logged in",
                                                      "fix": "claude auth login"})
     monkeypatch.setattr(modelauth, "file_inbox", lambda *a, **k: None)
