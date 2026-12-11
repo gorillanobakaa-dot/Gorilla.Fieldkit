@@ -408,8 +408,6 @@ def main(argv=None, prog="fieldkit ship doctor"):
     slug = a.slug
     if not slug and not a.all:
         slug = engine.parse_remote(engine._exec(["git", "-C", a.repo, "remote", "get-url", "origin"])[1]) or ""
-        if not slug and a.install:
-            return 0                       # the installer's call on a folder with no GitHub origin: nothing to say
         if not slug:
             print("no GitHub origin here: nothing to check")
             print("NEXT: fieldkit ship doctor --slug OWNER/NAME")

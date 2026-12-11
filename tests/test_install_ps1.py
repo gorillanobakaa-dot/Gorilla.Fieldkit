@@ -187,8 +187,10 @@ def test_full_run_writes_installed_txt(tmp_path):
     zip_path = make_zip(tmp_path / "fk.zip")
     code, out = run_script(target, ["y", "y", "y"], zip_path)
     assert code == 0, out
-    assert "fieldkit installer preflight" in out
-    assert out.index("fieldkit installer preflight") < out.index("4a. Create a private Python environment")
+    assert "This computer is ready for the install." in out       # one line on screen; the report is in INSTALLED.txt
+    assert out.index("ready for the install") < out.index("4a. Create a private Python environment")
+    assert "fieldkit installer preflight" in (target / "INSTALLED.txt").read_text(encoding="utf-8-sig")
+    assert "Fieldkit is a menu that finds the right tool" in out.splitlines()[0]
     assert (target / "fieldkit" / "__main__.py").is_file()
     assert (target / ".venv" / "Scripts" / "python.exe").is_file()
     (prepared,) = (target / "toolbox" / "pfind" / "__pycache__").glob("pfind.*.pyc")

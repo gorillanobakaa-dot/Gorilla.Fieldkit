@@ -1,4 +1,4 @@
-# the installers end with the command to type; the installer's ship doctor call is silent without an origin (E10 fault 3):
+# the installers end with the command to type; (E10 fault 3):
 #   fieldkit mutate --plan tests/install_ending_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_install_ending.py
 - file: install.ps1
   swap:
@@ -10,11 +10,6 @@
   - '  say "Fieldkit is ready."'
   - '  say "Done."'
   why: the Linux installer ends the same way
-- file: fieldkit/method/shipdoctor.py
-  swap:
-  - '        if not slug and a.install:'
-  - '        if False and a.install:'
-  why: the installer never prints a developer NEXT line for a folder with no GitHub origin
 - file: install.ps1
   swap:
   - "It takes about 5 minutes."
