@@ -5,6 +5,8 @@ en:
   thermal-monitor: ["my computer is hot", "the laptop overheats"]
   gorilla-size-find: ["find a file", "where is my file"]
   hog: ["my computer is slow", "what slows down my computer"]
+  models-preset: ["lmstudio profile", "lmstudio preset"]   # I-62, owner 2026-12-11
+  models-bench: ["lmstudio benchmark"]
 ro:
   thermal-monitor: ["calculatorul e fierbinte", "laptopul se încălzește"]
   gorilla-size-find: ["găsește un fișier", "unde e fișierul meu"]
