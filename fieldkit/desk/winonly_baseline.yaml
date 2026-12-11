@@ -25,7 +25,7 @@ sites:
   fieldkit/buildh/releasepublish.py::send::powershell: 'PORT: sends via Windows PowerShell Send-MailMessage path; Linux = smtplib or gh'
   fieldkit/buildh/stops.py::power_events::powershell: 'PORT: Windows event log power events; Linux = journalctl -b systemd-logind/sleep'
   fieldkit/cli.py::build_parser::cmd: 'N-A: cmd is an argparse dest name here, not the Windows shell'
-  fieldkit/cli.py::main::cmd: 'N-A: cmd is an argparse dest name here, not the Windows shell'
+  fieldkit/cli.py::_main::cmd: 'N-A: cmd is an argparse dest name here, not the Windows shell'
   fieldkit/core/host.py::<module>::pwsh: 'PORT: pwsh path probe at module level; Linux = shutil.which pwsh optional, not needed'
   fieldkit/core/snapshot.py::_ps_json::powershell: 'PORT: Windows process/service snapshot via CIM; Linux = psutil plus systemctl list-units'
   fieldkit/core/telemetry.py::_ps::powershell: 'PORT: Windows firewall task and CIM facts; Linux = nftables/ufw status and psutil'
