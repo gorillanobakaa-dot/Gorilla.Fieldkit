@@ -953,8 +953,6 @@ aliases:
   task-lint: {does: run lint in task, run: task lint}
   task-report: {does: write the task report, run: task report}
   task-start: {does: start task, run: task start}
-  task-status: {does: show the current state of task, run: task status}
-  task-stop: {does: stop task, run: task stop}
   task-watch: {does: watch task and print changes, run: task watch}
   teach: {does: a teaching log from a session transcript, run: teach}
   telemetry: {does: telemetry off and cut out, run: telemetry}
