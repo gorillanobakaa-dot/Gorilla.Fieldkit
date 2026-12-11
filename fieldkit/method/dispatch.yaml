@@ -17,7 +17,7 @@ dispatch:
   wait_above_min: 10               # a green batch waits this long for a batch above it to turn green (one merge
                                    # lands both); after that it merges and the batches above are rebuilt once
   pending_own_ci_min: 20           # a PR whose own CI is still running joins anyway after this long (red never joins)
-  tick_wall_s: 480                 # a tick's wall clock; past it the tick is stopped and its lock taken over
+  tick_wall_s: 120                 # a tick's wall clock (was 480; heat emergency 2026-12-11); past it the tick is stopped and its lock taken over
   bisect_max_rounds_extra: 1       # a CI bisect may use ceil(log2(n)) + this many runs
   slots:                           # GitHub-hosted runners this account may use at once
     windows: 20
