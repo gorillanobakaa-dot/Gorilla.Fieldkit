@@ -114,9 +114,11 @@ def test_status_lists_live_jobs_first_then_newest_with_part_of(tmp_path):
     led = {f"T-{i}": {"id": f"T-{i}", "status": "done", "at": f"2026-11-{i:02d} 00:00:00", "title": f"[X] # Old {i}"}
            for i in range(1, 21)}
     led["T-live"] = {"id": "T-live", "status": "started", "at": "2026-10-01 00:00:00", "title": "Running now",
-                     "plan": "G11.36"}
-    out = tasks.lines(led, everything=False, roots=[tmp_path])
+                     "plan": "G11.36", "on": "here", "pid": 7}
+    led["T-lost"] = {"id": "T-lost", "status": "started", "at": "2026-10-02 00:00:00", "title": "Lost long ago"}
+    out = tasks.lines(led, everything=False, roots=[tmp_path], now=NOW, alive=lambda pid: True)
     assert out[0].startswith("T-live") and "PART OF: G11.36: turn the local tools" in out[0]
-    assert out[1].startswith("T-20 ") and "Old 20" in out[1] and "[X]" not in out[1]
-    assert len(out) == 1 + tasks.ENDED_SHOWN + 1 and "5 older" in out[-1] and "--all" in out[-1]
-    assert len(tasks.lines(led, roots=[tmp_path])) == 21
+    assert out[1].startswith("T-20 ") and "Old 20" in out[1] and "[X]" not in out[1] and "# Old" not in out[1]
+    assert len(out) == 1 + tasks.ENDED_SHOWN + 1 and "6 older" in out[-1] and "--all" in out[-1]
+    full = tasks.lines(led, roots=[tmp_path], now=NOW, alive=lambda pid: True)
+    assert len(full) == 22 and full[-1].startswith("T-lost  no report")

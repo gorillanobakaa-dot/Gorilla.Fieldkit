@@ -37,7 +37,7 @@ def clean(text):
     """One line, without markdown, machine tag or the trailing "(owner, date)"."""
     s = CONTROL.sub(" ", str(text or "")).replace("`", "").replace("**", "")
     s = TAG.sub("", s.strip().lstrip("#").strip())
-    return ASIDE.sub("", TAG.sub("", s)).strip()
+    return ASIDE.sub("", TAG.sub("", s).lstrip("#")).strip()
 
 
 def is_plain(title):

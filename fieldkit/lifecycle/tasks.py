@@ -640,19 +640,36 @@ def resume_waiting(tasks, check=None, launch=None):
     return [t["id"]]
 
 
-def lines(tasks, everything=True, roots=None):
+def is_live(t, now, alive):
+    """May this job still run? A start with no report whose process is gone, or past its budget, is not live."""
+    if t.get("status") != "started":
+        return t.get("status") in LIVE
+    if t.get("on") == "here" and t.get("pid"):
+        return bool(alive(int(t["pid"])))
+    try:
+        age = (now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60
+    except (KeyError, ValueError):
+        return False
+    return age <= int(t.get("wall") or 120) + SLACK_MINUTES
+
+
+def lines(tasks, everything=True, roots=None, now=None, alive=None):
     """One entry per job: live ones on top, each group newest first, with the plain title and the PART OF line.
     `everything=False` keeps only the newest ENDED_SHOWN ended jobs and says how many are not shown."""
     roots = roots or [jobcard.REPO]
     newest = sorted(tasks.values(), key=lambda t: (t.get("at") or "", t["id"]), reverse=True)
-    live = [t for t in newest if t.get("status") in LIVE]
-    ended = [t for t in newest if t.get("status") not in LIVE]
+    if alive is None:
+        from ..peers.peers import pid_alive as alive
+    now = time.time() if now is None else now
+    live = [t for t in newest if is_live(t, now, alive)]
+    ended = [t for t in newest if t not in live]
     hidden = 0 if everything else max(0, len(ended) - ENDED_SHOWN)
     L = []
     for t in live + ended[:len(ended) - hidden]:
         title = jobcard.clean(t.get("title"))[:jobcard.TITLE_MAX] or "(no title)"
         part = t.get("part_of") or jobcard.part_of(title, t.get("plan"), "", roots)
-        L.append(f"{t['id']}  {t.get('status', '?'):<11} {t.get('on', '?'):<10} {title}"
+        status = "no report" if t.get("status") == "started" and t not in live else t.get("status", "?")
+        L.append(f"{t['id']}  {status:<11} {t.get('on', '?'):<10} {title}"
                  + (f"  branch {t['branch']}" if t.get("branch") else "") + (f"  PR {t['pr']}" if t.get("pr") else "")
                  + (f"  ({t['answer'][:120]})" if t.get("status") in ("not-started", "died", "waiting-auth") else "")
                  + (f"  {owner_cell(t)[2:]}" if "owner_actions" in t else "")

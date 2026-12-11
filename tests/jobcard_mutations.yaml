@@ -15,3 +15,5 @@
   swap: ["    for t in live + ended[:len(ended) - hidden]:", "    for t in newest:"]
 - file: fieldkit/lifecycle/tasks.py
   swap: ["                 + f\"\\n    PART OF: {part}\")", "                 )"]
+- file: fieldkit/lifecycle/tasks.py
+  swap: ["    return age <= int(t.get(\"wall\") or 120) + SLACK_MINUTES\n\n\ndef lines", "    return True\n\n\ndef lines"]
