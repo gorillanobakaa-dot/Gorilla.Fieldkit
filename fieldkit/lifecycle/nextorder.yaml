@@ -16,6 +16,12 @@ nextorder:
     env: [FIELDKIT_JOB_DIR, FIELDKIT_TASK_ID]               # a headless job of `fieldkit task start`
     station_order: true                                     # the session's station ever held an order from Zero
     first_message: ['^\s*Background \(from the session that started this one\)', '<cross-session-message', '^\s*#\s*Job\b', 'PLAN ITEM:', 'side-session-notes', '\bbrief\b.*\.md\b']
+  # plan rows go ONLY to the pool (2026-12-11: one-job and test sessions were leased row after row). A session is in
+  # the pool when its brief matches, an env mark is set, or `fieldkit next-order pool SESSION` marked it.
+  pool:
+    env: []
+    first_message: ['^\s*PLAN ROWS:\s*pool\b', '^\s*#\s*Stage [A-Z]\b[^\n]*\brows\b']
+    never: ['^[\s*-]*no plan rows\b']
   # how each agent's Stop hook speaks (every agent through this table, never one vendor only)
   adapters:
     claude:      {session: session_id, transcript: transcript_path, cwd: cwd, again: stop_hook_active, block: block}
@@ -23,9 +29,9 @@ nextorder:
     # agents with no Stop hook (codex, gemini, opencode) call `fieldkit next-order --session ID` from their loop runner:
     # exit 3 = an order (printed), exit 0 = nothing left
 prwake:
-  kinds: [culprit, sent-back, held, merged]   # dispatcher events delivered to the PR's owner
+  kinds: [culprit, sent-back, held, merged, conflict]   # dispatcher events delivered to the PR's owner
   warm_min: 5               # the owner session wrote its transcript this recently: waking it is cheap (warm cache)
-  fix_job_kinds: [culprit, sent-back, held]   # with no warm owner these become one fresh fix job each
+  fix_job_kinds: [culprit, sent-back, held, conflict]   # with no warm owner these become one fresh fix job each
   fix_model: sonnet
   plan: G11.42
   event_wakes_per_15min: 6  # the fan-out guard lets Zero relay at most this many system event wakes per 15 min

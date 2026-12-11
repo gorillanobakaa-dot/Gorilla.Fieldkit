@@ -1,0 +1,18 @@
+id: gorilla-web
+name: Gorilla.Web
+purpose: "The owner's own browser and search programs (Rust, no WebView): gorilla-web and gorilla-web-window."
+repos:
+  - {name: source, github: gorillanobakaa-dot/Gorilla.Web, local: "${DOCUMENTS}/Scripts/Gorilla.Web"}
+  - {name: fieldkit, github: gorillanobakaa-dot/Gorilla.Fieldkit, local: "${FIELDKIT}"}
+recipes: [gorilla-web]
+cookbook:
+  - {repo: fieldkit, path: projects/gorilla-web/cookbook.yaml, what: "every procedure: change, release (fieldkit cookbook next gorilla-web PROCEDURE)"}
+  - {repo: fieldkit, path: fieldkit/emerge/recipes/gorilla-web.yaml, what: "the build as stages"}
+entry:
+  - {cmd: "fieldkit emerge plan gorilla-web", what: "what a build would do"}
+  - {cmd: "fieldkit emerge status gorilla-web", what: "the last run, stage by stage"}
+tests:
+  - {cmd: "fieldkit emerge run gorilla-web --mode release", paths: ["crates/"]}
+platforms: [linux, windows]
+plan_words: [Gorilla.Web]
+cwd_markers: ["Gorilla.Web"]

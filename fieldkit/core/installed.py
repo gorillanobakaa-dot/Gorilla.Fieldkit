@@ -324,10 +324,17 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     _, changed, _ = _git(tree, "diff", "--name-only", old, new, "--", "pyproject.toml")
     pip = ""
     if changed:
-        r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(tree)], capture_output=True,
-                text=True, timeout=600)
-        pip = "; pip install -e re-run (pyproject changed)" + ("" if r.returncode == 0 else f" FAILED: {(r.stderr or '').strip()[-120:]}")
-        if r.returncode:
+        from . import editable
+        if editable.install_mode()[0] == "wheel":      # a wheel stays a wheel: the sandboxed agent needs it
+            failed = editable.wheel(tree, run=run)
+            pip = "; wheel rebuilt (pyproject changed)" + (" FAILED" if failed else "")
+        else:
+            r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(tree)], capture_output=True,
+                    text=True, timeout=600)
+            failed = r.returncode
+            pip = "; pip install -e re-run (pyproject changed)" + (
+                f" FAILED: {(r.stderr or '').strip()[-120:]}" if failed else "")
+        if failed:
             return _fail(row, f"moved {old[:10]} -> {new[:10]}{pip}")
     _, head, _ = _git(tree, "rev-parse", "HEAD")
     pyc = _precompile(tree)

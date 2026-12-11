@@ -48,7 +48,7 @@ def _inbox():
 
 
 def needs_words(it):
-    return bool(it.get("choice")) or it.get("kind") in CHOICE_KINDS
+    return bool(it.get("choice") or it.get("options")) or it.get("kind") in CHOICE_KINDS
 
 
 GOAL = ("THE MAIN GOAL (it never changes): one command builds a whole product, like Gentoo's Portage builds a whole "
@@ -524,30 +524,31 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
         if e["type"] != "inbox":
             continue
         n = e["raw"]["n"]
+        typed = ib.option_answer(e["raw"], words)   # "2" on a decision = option 2's words (owner, 2026-12-11)
         ran = None
         if action == "d":
-            ib.done(n, "done by the owner" + (f": {words}" if words else ""))
+            ib.done(n, "done by the owner" + (f": {typed}" if typed else ""))
             say(f"{e['ref']} done")
             res.append({"id": e["ref"], "status": "done", "brief": None, "plan_id": None, "ran": None, "rc": None})
             continue
         if action == "a":
-            if e["words"] and not words:
+            if e["words"] and not typed:
                 say(f"{e['ref']} needs a choice: answer again with words after ':' (left open)")
                 continue
             why = left_to_owner(e["raw"])
             if why:
-                ib.keep_approved(n, answer=words)
+                ib.keep_approved(n, answer=typed)
                 say(f"{e['ref']} APPROVED, still open: {why}.")
                 if str(e["raw"].get("command") or "").strip():
                     say(f"COPY THIS (not run):\n{e['raw']['command']}")
                 say(f"When it is done:\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
-            ib.done(n, "approved by the owner at a terminal" + (f": {words}" if words else ""), approved=True, answer=words)
-            say(f"{e['ref']} approved")
+            ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
+            say(f"{e['ref']} approved" + (f": you chose {typed}" if e["raw"].get("options") else ""))
             ran = run_approved(e["raw"], say=say, run=run)
         else:
-            ib.done(n, "dismissed by the owner" + (f": {words}" if words else ""), approved=False, answer=words)
+            ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)
             say(f"{e['ref']} dismissed")
         res.append({"id": e["ref"], "status": "approved" if action == "a" else "dismissed", "brief": None, "plan_id": None,
                     "ran": (ran or {}).get("status") if action == "a" else None, "rc": (ran or {}).get("rc")})

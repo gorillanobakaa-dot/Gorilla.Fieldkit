@@ -1,0 +1,7 @@
+problem: Some models run searches when the user only said hello.
+without_it: Data and money are spent on work nobody asked for.
+analogy: Testing whether a waiter brings food before you order.
+it_term: tool-call restraint benchmark
+protects_against: Choosing a model that acts without being asked.
+how_it_works: It sends greetings and real requests to a model. It counts tool calls in both groups.
+limits: It needs an API key, and the model provider sees the prompts. Results vary between runs.

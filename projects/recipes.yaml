@@ -1,0 +1,21 @@
+# Every emerge recipe belongs to a project with a cookbook (projects/<id>/cookbook.yaml), or it is listed here with the
+# reason it has none (plan P53 Stage C, rows C7 and C8). `fieldkit cookbook check` refuses a recipe that is in neither
+# place, so a new recipe without a cookbook fails CI. tests/test_cookbook_steps.py keeps this list from growing: a new
+# recipe gets a project (`fieldkit cookbook new ID`), not a line here.
+without_project:
+  apple-superdrive-enabler: "one small script with no build: its recipe (telemetry scan, release privacy scan) is the whole procedure"
+  black-gorilla-theme: "a GTK theme: its recipe parses the scripts and builds the .deb; nothing else is ever done to it"
+  code-review-toolkit: "a script folder with no build: its recipe (telemetry scan, release privacy scan) is the whole procedure"
+  dual-track-doc-generator: "one script: its recipe compiles it, runs --help and scans it; that is the whole procedure"
+  gorilla-hdmi-harness: "a module folder whose only procedure is its recipe (compile every module, telemetry scan)"
+  gorilla-portable-network-hub: "its own repository carries its build; the recipe (cargo test, binary, .deb) is the whole procedure"
+  gorilla-size: "a vendored tool built offline by its recipe (tests, binary, sums); it has no other procedure"
+  gorillanobakaa-dot: "the owner's GitHub profile page: text only, its recipe scans it before publishing"
+  gui-probe: "a test probe kept in a playground folder, never released; its recipe builds it"
+  model-eval: "evaluation scripts with no release: the recipe compiles them and runs the grader"
+  pfind: "one script: its recipe compiles it, runs --help and its tests; that is the whole procedure"
+  respect-your-llms: "a document folder with no build: its recipe scans it before publishing"
+  searchfox-tools: "a script folder: its recipe compiles every script and runs --help"
+  sensors-gorilla: "two scripts: the recipe compiles them and runs them once"
+  speaker-loudness-fix: "one script: its recipe compiles it and runs --help"
+  windows-11-tweaks: "a module folder whose recipe runs every module's read-only check; changes are made by its own modules"

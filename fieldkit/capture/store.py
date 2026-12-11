@@ -127,6 +127,28 @@ def _empty():
             "errors": 0, "last_ts": None}
 
 
+SAVE_EVERY = 8 * 1024 * 1024          # journal bytes a reader may fold before the cache is rewritten
+TAIL_CHUNK = 64 * 1024
+TAIL_MAX = 256 * 1024 * 1024          # one journal line is never longer than this
+
+
+def _last_line_hash(path, end):
+    """The hash of the last whole journal line before `end`. Reads backwards from `end` only as far as that line is long:
+    a fixed 4 KiB window missed any line longer than that, the cache then looked untrusted and every hook replayed the
+    whole journal (20 s of CPU per call on a 460 MB journal)."""
+    with open(path, "rb") as f:
+        pos, buf = end, b""
+        while pos > 0 and end - pos < TAIL_MAX:
+            step = min(TAIL_CHUNK, pos)
+            pos -= step
+            f.seek(pos)
+            buf = f.read(step) + buf
+            body = buf.rstrip(b"\n")
+            if b"\n" in body or pos == 0:
+                return json.loads(body.rsplit(b"\n", 1)[-1].decode("utf-8")).get("hash")
+    raise ValueError("journal line too long")
+
+
 def fold(st, e):
     """Apply one journal entry to the derived state (the only place meaning is given to entries)."""
     t, d = e["type"], e["data"]
@@ -237,11 +259,9 @@ class Store:
             size = self.journal.stat().st_size if self.journal.is_file() else 0
             ok = c["offset"] <= size
             if ok and c["offset"]:
-                with open(self.journal, "rb") as f:
-                    f.seek(max(0, c["offset"] - 4096))
-                    tail = f.read(min(4096, c["offset"])).rstrip(b"\n").rsplit(b"\n", 1)[-1]
-                ok = json.loads(tail.decode("utf-8")).get("hash") == c["last_hash"]
+                ok = _last_line_hash(self.journal, c["offset"]) == c["last_hash"]
             if ok:
+                self._cache_offset = c["offset"]
                 for e, raw, end in self._lines(c["offset"]):
                     if e is None:
                         raise ValueError("bad line")
@@ -250,9 +270,15 @@ class Store:
                 return c
         except (OSError, ValueError, KeyError):
             pass
+        self._cache_offset = None
         return self.replay()[0]
 
     def _save_cache(self, st):
+        """The cache is hundreds of MB on a long run: rewriting it per hook cost seconds of CPU per tool call (2026-12-11
+        heat emergency). The next reader extends it from its offset, so a write only pays once SAVE_EVERY new bytes exist."""
+        base = getattr(self, "_cache_offset", None)
+        if base is not None and 0 <= st.get("offset", 0) - base < SAVE_EVERY and self.cache.is_file():
+            return
         tmp = self.cache.with_suffix(".tmp")
         try:
             tmp.write_text(json.dumps(st), encoding="utf-8")
@@ -266,12 +292,24 @@ class Store:
         if not self.journal.is_file():
             return
         with open(self.journal, "rb") as f:
-            data = f.read()
-        if not data or data.endswith(b"\n"):
-            return
-        cut = data.rfind(b"\n") + 1
+            f.seek(0, 2)
+            size = f.tell()
+            if not size:
+                return
+            f.seek(size - 1)
+            if f.read(1) == b"\n":                         # the common case costs one byte, not the whole journal
+                return
+            pos, buf = size, b""
+            while pos > 0 and b"\n" not in buf:
+                step = min(TAIL_CHUNK, pos)
+                pos -= step
+                f.seek(pos)
+                buf = f.read(step) + buf
+            cut = pos + buf.rfind(b"\n") + 1
+            f.seek(cut)
+            tail = f.read()
         with open(self.torn, "ab") as t:
-            t.write(f"\n--- cut {now()} ---\n".encode() + data[cut:])
+            t.write(f"\n--- cut {now()} ---\n".encode() + tail)
             t.flush()
             os.fsync(t.fileno())
         with open(self.journal, "r+b") as f:

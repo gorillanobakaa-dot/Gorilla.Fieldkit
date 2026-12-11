@@ -35,6 +35,7 @@ build-recipe:searchfox-tools|Checks the tools that search browser source code.|V
 build-recipe:sensors-gorilla|Checks the program that reads temperatures on Linux.|Verifică programul care citește temperaturile pe Linux.
 build-recipe:speaker-loudness-fix|Checks the fix for quiet laptop speakers.|Verifică reparația pentru difuzoare prea încete.
 build-recipe:windows-11-tweaks|Checks the Windows 11 improvement scripts.|Verifică scripturile de îmbunătățire pentru Windows 11.
+command:kit|Runs one of the small ready-made tools.|Rulează una dintre uneltele mici gata făcute.
 command:programs cards|Writes a card for each program installed on this computer, in this computer's private list.|Scrie o fișă pentru fiecare program instalat pe acest calculator, în lista privată a calculatorului.
 command:programs find|Lists the programs installed on this computer, by what they are for.|Arată programele instalate pe acest calculator, după ce folosesc.
 pipeline:debian-kernel|Builds your own Linux core, step by step.|Construiește pas cu pas propriul nucleu Linux.
@@ -234,6 +235,8 @@ tool:bh-weigh|Measures how much memory and processor a page uses.|Măsoară memo
 tool:bh-whole-files|Checks that added files are all present.|Verifică dacă toate fișierele adăugate există.
 tool:bh-window|Runs a job in its own window that keeps going.|Rulează o lucrare în fereastra ei, care continuă singură.
 tool:bh-withdraw|Takes back a proposal, with a reason.|Retrage o propunere, cu motiv.
+tool:black-gorilla-theme|Makes the Linux desktop black and easy to read.|Face ecranul Linux negru și ușor de citit.
+tool:blast-radius|Replaces a file only if little would be lost.|Înlocuiește un fișier doar dacă se pierde puțin.
 tool:board|Notes each finished session on the project board.|Notează fiecare sesiune terminată pe tablă.
 tool:brace-parity-check|Finds missing brackets before a long build.|Găsește paranteze lipsă înaintea unei construiri lungi.
 tool:canary|Proves that a check can really fail.|Dovedește că o verificare poate chiar pica.
@@ -243,6 +246,7 @@ tool:capture-slate|Shows where AI helpers leave scripts, and clears them.|Arată
 tool:catchup|Prepares what another computer needs to catch up.|Pregătește ce îi trebuie altui calculator ca să ajungă la zi.
 tool:ci|Records how long each test takes.|Notează cât durează fiecare test.
 tool:ciaudit|Measures where the automatic checks lose time.|Măsoară unde pierd timp verificările automate.
+tool:citation-fixer|Turns local file paths into real web addresses.|Transformă căi locale în adrese web reale.
 tool:clean-slate-audit|Looks at throwaway folders without changing anything.|Se uită în dosarele temporare fără să schimbe nimic.
 tool:cmd|Checks a command before you are given it.|Verifică o comandă înainte să ți-o dea.
 tool:code-review|Looks for mistakes in program code.|Caută greșeli în codul unui program.
@@ -262,8 +266,11 @@ tool:dual-track-release-prep|Prepares release notes from a list of changes.|Preg
 tool:dual-track-release-render|Turns filled forms into release notes.|Face note de versiune din formulare completate.
 tool:dual-track-session-prep|Prepares documents about the work just done.|Pregătește documente despre munca abia făcută.
 tool:dual-track-session-render|Turns filled forms into work reports.|Face rapoarte de lucru din formulare completate.
+tool:duplicate-report|Finds files that are exact copies.|Găsește fișiere care sunt copii identice.
 tool:economy|Keeps AI helpers within cheap limits.|Ține ajutoarele AI în limite ieftine.
+tool:elevate|Runs an admin script after one Yes.|Rulează un script de administrator după un singur Da.
 tool:emerge|Builds a program with one command.|Construiește un program cu o singură comandă.
+tool:env-bootstrap|Shows which helper programs are missing.|Arată ce programe ajutătoare lipsesc.
 tool:escalate|Tries a job cheaply first, then stronger if needed.|Încearcă întâi ieftin, apoi mai puternic dacă trebuie.
 tool:eta|Says how long a job will take.|Spune cât va dura o lucrare.
 tool:evidence-check|Checks every claim in a research.|Verifică fiecare afirmație dintr-o cercetare.
@@ -296,6 +303,7 @@ tool:flaky|Explains a test that fails only sometimes.|Explică un test care pic�
 tool:friction|Finds what makes work wait for a person.|Găsește ce face munca să aștepte un om.
 tool:github|Sets up GitHub for a beginner, step by step.|Configurează GitHub pentru începători, pas cu pas.
 tool:goal|Splits a big goal into small jobs and does them.|Împarte un scop mare în lucrări mici și le face.
+tool:gohang|Finds the test that never finishes.|Găsește testul care nu se mai termină.
 tool:gorilla-audit|Audits a folder, file or link.|Verifică amănunțit un dosar, fișier sau link.
 tool:gorilla-opencode-release-build|Makes all the download files of Gorilla OpenCode.|Face toate fișierele de descărcat Gorilla OpenCode.
 tool:gorilla-size-age|Lists files from newest or oldest.|Listează fișierele de la cele mai noi sau vechi.
@@ -322,6 +330,7 @@ tool:harvest-find|Finds your own script that does a job.|Găsește scriptul tău
 tool:hdmi-diag|Checks why the laptop and TV do not connect.|Verifică de ce laptopul și televizorul nu se leagă.
 tool:hdmi-doctor|Checks if the TV tools can run here.|Verifică dacă uneltele pentru TV merg aici.
 tool:hdmi-fix|Connects the TV now.|Conectează televizorul acum.
+tool:hdmi-harness|Helps connect the computer to a TV.|Ajută la conectarea calculatorului la televizor.
 tool:hdmi-profile-list|Shows the best picture modes for the TV.|Arată cele mai bune moduri de imagine pentru TV.
 tool:hdmi-status|Says if the TV is connected right now.|Spune dacă televizorul e conectat acum.
 tool:hdmi-test-quick|Does a quick test of the TV connection.|Face un test rapid al legăturii cu televizorul.
@@ -369,6 +378,7 @@ tool:mandate-install-hooks|Installs the push guard in each project.|Instalează 
 tool:mandate-prereqs|Lists what this computer must have allowed first.|Arată ce trebuie permis pe acest calculator.
 tool:mandate-receive|Installs an approval sent from your other computer.|Instalează aprobarea trimisă de la celălalt calculator.
 tool:mandate-renew|Renews an approval for a new period.|Reînnoiește o aprobare pentru o perioadă nouă.
+tool:markdir-ignore|Makes search tools skip a folder.|Face ca uneltele de căutare să sară un dosar.
 tool:mcp-eval|Grades a tool server by asking a model questions.|Notează un server de unelte punând întrebări unui model.
 tool:mcp-probe|Checks what a tool server offers.|Verifică ce oferă un server de unelte.
 tool:mcp-remote|Looks at a tool server on the internet.|Se uită la un server de unelte de pe internet.
@@ -381,9 +391,11 @@ tool:model-eval-grade|Scores saved AI test runs, offline.|Punctează testele AI 
 tool:modelcatalog|Checks the AI model names a program uses.|Verifică numele modelelor AI folosite de un program.
 tool:models-gguf|Reads a local AI model file before loading it.|Citește un fișier de model AI înainte de încărcare.
 tool:models-remember|Remembers which AI model you chose.|Ține minte ce model AI ai ales.
+tool:msdocs|Downloads Microsoft help pages for offline use.|Descarcă pagini de ajutor Microsoft pentru folosire fără net.
 tool:mutate|Breaks something on purpose to prove a test notices.|Strică intenționat ca să dovedească că testul observă.
 tool:net-antenna|Shows which antenna your mobile signal needs.|Arată de ce antenă are nevoie semnalul mobil.
 tool:net-route|Shows which connection the internet really uses.|Arată pe ce legătură merge de fapt internetul.
+tool:nettriage|Finds why the internet is not working.|Află de ce nu merge internetul.
 tool:network|Helps with Wi-Fi, router and home network.|Ajută cu Wi-Fi, router și rețeaua de acasă.
 tool:network-connect|Turns Wi-Fi on and connects to a known network.|Pornește Wi-Fi și se conectează la o rețea știută.
 tool:network-diagnose|Finds why the Wi-Fi or network does not work.|Găsește de ce nu merge Wi-Fi sau rețeaua.
@@ -448,9 +460,12 @@ tool:pptx-schema-verdict|Says whether a PowerPoint error is serious.|Spune dacă
 tool:pref-conflicts|Finds browser settings defined twice differently.|Găsește setări ale navigatorului definite diferit de două ori.
 tool:prefix-diff|Shows what changed between two AI requests.|Arată ce s-a schimbat între două cereri AI.
 tool:preflight|Guards the computer during heavy work.|Păzește calculatorul în timpul lucrărilor grele.
+tool:preflight-backup|Says if a file has a fresh backup.|Spune dacă un fișier are o copie recentă.
 tool:prepare|Finds everything a job needs before it starts.|Găsește tot ce trebuie înainte să înceapă o lucrare.
 tool:procs|Shows the processes Fieldkit started and stuck ones.|Arată procesele pornite de Fieldkit și pe cele blocate.
 tool:profilefix|Repairs a renamed Windows user folder or removes a program.|Repară un dosar de utilizator redenumit sau șterge un program.
+tool:prompt-audit|Measures how heavy and confused instructions are.|Măsoară cât de lungi și confuze sunt instrucțiunile.
+tool:prompt-tokens|Counts how many tokens a text uses.|Numără câți tokeni folosește un text.
 tool:ps-compat-check|Fixes PowerShell scripts that fail on older Windows.|Repară scripturi PowerShell care pică pe Windows mai vechi.
 tool:publish|Publishes only after privacy checks and your yes.|Publică doar după verificarea datelor personale și acordul tău.
 tool:pwsh-parent-chains|Shows who opened all those console windows.|Arată cine a deschis toate ferestrele de consolă.
@@ -515,6 +530,7 @@ tool:speaker-loudness-status|Says if the louder sound fix is on.|Spune dacă amp
 tool:stranger|Tries your project the way a stranger would.|Încearcă proiectul ca un om străin.
 tool:strikes|Parks work that failed the checks twice.|Pune deoparte munca picată de două ori.
 tool:survey|Gives the facts about a code project.|Dă informațiile despre un proiect de cod.
+tool:sweep-encoding|Finds text files with garbled characters.|Găsește fișiere text cu caractere stricate.
 tool:take-drive-ownership|Takes ownership of a whole Windows drive.|Preia proprietatea unui disc întreg pe Windows.
 tool:take-ownership|Takes ownership of a Windows file or folder.|Preia proprietatea unui fișier sau dosar Windows.
 tool:task|Starts a job that runs without you.|Pornește o lucrare care merge fără tine.
@@ -532,12 +548,15 @@ tool:tidy-run|Cleans up projects, with a way back.|Face ordine în proiecte, cu 
 tool:tidy-status|Looks for old and forgotten work, read-only.|Caută muncă veche și uitată, fără modificări.
 tool:tidy-verify|Checks local copies match GitHub.|Verifică dacă copiile locale sunt ca pe GitHub.
 tool:token-audit|Shows where AI usage went.|Arată unde s-a dus consumul AI.
+tool:tool-discipline-benchmark|Tests if a model runs tools only when asked.|Testează dacă un model rulează unelte doar la cerere.
 tool:toolrouter|Steers AI to use the ready tools.|Îndrumă AI să folosească uneltele gata făcute.
 tool:tools-external|Reads another tool list without running it.|Citește altă listă de unelte fără să o ruleze.
 tool:tpfan-config-verify|Changes the fan control mode safely.|Schimbă în siguranță modul ventilatorului.
 tool:trashmenu|Adds an empty-the-bin choice to the right-click menu.|Adaugă golirea coșului în meniul de clic dreapta.
 tool:many|Runs many commands at once in one window, without overloading the computer.|Rulează mai multe comenzi deodată, într-o singură fereastră, fără să încarce prea tare calculatorul.
 tool:trim|Shortens long command output for an AI.|Scurtează textul lung al comenzilor pentru AI.
+tool:validate-json|Checks that settings files are not broken.|Verifică dacă fișierele de setări nu sunt stricate.
+tool:validate-pwsh|Checks PowerShell scripts for typing mistakes.|Caută greșeli de scriere în scripturi PowerShell.
 tool:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
 tool:voice|Gives Linux a pleasant speaking voice.|Dă lui Linux o voce plăcută.
 tool:voice-clean|Removes unused voice files.|Șterge fișierele de voce nefolosite.
@@ -557,6 +576,7 @@ tool:wifi-card|Shows what your Wi-Fi card can really do.|Arată ce poate de fapt
 tool:wifi-channels|Finds the least crowded Wi-Fi channel.|Găsește cel mai liber canal Wi-Fi.
 tool:wifi-scan|Lists the Wi-Fi networks around you.|Listează rețelele Wi-Fi din jur.
 tool:wifi-upgrade|Says if the Wi-Fi card can be replaced.|Spune dacă placa Wi-Fi se poate înlocui.
+tool:wifiradios|Shows which wifi adapters you really have.|Arată ce plăci wifi ai cu adevărat.
 tool:win11-app-debloat|Removes apps that came with Windows.|Șterge aplicațiile venite cu Windows.
 tool:win11-app-debloat-check|Shows which preinstalled apps are still there.|Arată ce aplicații preinstalate au rămas.
 tool:win11-copilot|Turns Copilot off.|Oprește Copilot.
@@ -586,6 +606,8 @@ tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă
 tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
 tool:zero-anchor|Keeps the coordinator's orders when memory fills.|Păstrează ordinele coordonatorului în memorie.
 tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
+command:agent-sessions table|Shows your open AI conversations as one table with id, time and title.|Arată conversațiile AI deschise într-un tabel cu ID, oră și titlu.
+command:agent-sessions current|Shows the id of the AI conversation you are in, for any AI coding program.|Arată ID-ul conversației AI în care ești, pentru orice program AI de cod.
 command:agent-sessions agents|Shows where each AI coding program keeps its conversations.|Arată unde ține fiecare program AI de cod conversațiile.
 command:agent-sessions export|Saves one past conversation of any AI coding program as a text file.|Salvează o conversație veche a oricărui program AI de cod într-un fișier text.
 command:agent-sessions export-all|Saves every past conversation as text files with a list.|Salvează toate conversațiile vechi ca fișiere text, cu o listă.
@@ -1283,6 +1305,7 @@ command:appcapture status|Says whether app traffic is being recorded.|Spune dac�
 command:appcapture stop|Stops the traffic recorder and that app.|Oprește înregistratorul și aplicația respectivă.
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
 command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
+command:cookbook new|Writes the start of a new project's record and cookbook.|Scrie începutul fișei și rețetarului unui proiect nou.
 command:cookbook next|Shows the one step of a project's procedure to do now.|Arată singurul pas dintr-o procedură a proiectului de făcut acum.
 command:cookbook reset|Starts a project's procedure again from its first step.|Ia de la capăt procedura unui proiect, de la primul pas.
 command:cookbook text|Shows a project's cookbook in words for people.|Arată rețetarul unui proiect în cuvinte pentru oameni.
@@ -1482,7 +1505,7 @@ command:release-page check|Checks the page of a new version.|Verifică pagina un
 command:release-page compose|Writes the page of a new version, plain words first.|Scrie pagina unei versiuni noi, întâi pe înțeles.
 command:repair|Small tools that find and fix common file mistakes.|Unelte mici care găsesc și repară greșeli obișnuite în fișiere.
 command:repro|Checks whether two builds are identical.|Verifică dacă două construiri sunt identice.
-command:brevity endex|Ends a finished AI session safely, without waking it.|Închide în siguranță o sesiune AI terminată, fără s-o trezească.
+command:brevity endex|Ends a finished AI session safely, without waking it: archive a pinned or idle session in one plan.|Închide în siguranță o sesiune AI terminată, fără s-o trezească.
 command:brevity hold|Stops every send to GitHub until resumed.|Oprește orice trimitere la GitHub până la reluare.
 command:brevity resume|Lifts the stop on sending to GitHub.|Ridică oprirea trimiterilor la GitHub.
 command:brevity sitrep|Shows what each AI session is doing, free of charge.|Arată ce face fiecare sesiune AI, fără niciun cost.
@@ -1583,6 +1606,7 @@ command:next-order leases|Shows which session holds which task, so no task is do
 command:next-order release|Gives a task back so another session can take it.|Dă înapoi o sarcină, ca altă sesiune să o poată lua.
 command:next-order free|Lists the helper sessions that have nothing left to do.|Arată sesiunile ajutătoare care nu mai au nimic de făcut.
 command:next-order worker|Marks a session as a helper, so it gets the next task when it finishes.|Marchează o sesiune ca ajutor, ca să primească următoarea sarcină când termină.
+command:next-order pool|Lets one session take plan tasks when it finishes. Other sessions stay on their own job.|Lasă o sesiune să ia sarcini din plan când termină. Celelalte rămân la propria lucrare.
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
@@ -1628,3 +1652,8 @@ command:toolrouter|Sends a risky command to the safe tool.|Trimite o comandă ri
 command:videokit|Works with your videos.|Lucrează cu filmele tale.
 command:wintrace|Records what Windows is doing, to find a fault.|Înregistrează ce face Windows, ca să găsească o defecțiune.
 command:integration fix|Writes the pieces a new tool still lacks.|Scrie ce mai lipsește unei unelte noi.
+command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
+tool:default-terminal|Opens every command window in Windows Terminal instead of the old console, or puts the old one back.|Deschide fiecare fereastră de comenzi în Windows Terminal în loc de consola veche, sau o pune pe cea veche înapoi.
+command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi
+command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
+command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte

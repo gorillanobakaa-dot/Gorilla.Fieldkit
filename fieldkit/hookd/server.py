@@ -7,13 +7,15 @@ import importlib
 import io
 import marshal
 import os
+import json
 import socket
 import sys
+import time
 
 from fieldkit.hookd import client as C
 
 IDLE_S = 7200
-KEEP = ("fieldkit", "fieldkit.proc", "fieldkit.core", "fieldkit.core.nowindow", "fieldkit.hookd", "fieldkit.hookd.client")
+KEEP = ("fieldkit", "fieldkit.proc", "fieldkit.core", "fieldkit.core.nowindow", "fieldkit.core.filecache", "fieldkit.hookd", "fieldkit.hookd.client")
 SETTLED = ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA")     # and FIELDKIT_*: read when a module is imported
 
 
@@ -82,6 +84,9 @@ def run(module, data, cwd, env, pid, ppid):
         os.chdir(before_cwd)                      # never hold a folder: a worktree must stay removable
 
 
+LAST = {}
+
+
 def serve_one(conn, secret, warmed):
     """One call. -> the settings the modules are now imported under."""
     conn.settimeout(2.0)
@@ -95,12 +100,52 @@ def serve_one(conn, secret, warmed):
     if proof != C.mac(secret, b"client" + theirs + mine + body):
         return warmed                             # only an authenticated body is ever unmarshalled
     module, data, cwd, env, pid, ppid = marshal.loads(body)
+    LAST["module"] = module
     if settled(env) != warmed:
         drop()                                    # imported under other settings: import again under these
         warmed = settled(env)
     reply = marshal.dumps(run(module, data, cwd, env, pid, ppid))
     conn.sendall(len(reply).to_bytes(4, "big") + C.mac(secret, b"reply" + theirs + mine + reply) + reply)
     return warmed
+
+
+STATS_EVERY_S = 30
+
+
+def stats_path():
+    return os.path.join(C.home(), "stats.json")
+
+
+class Stats:
+    """CPU the server itself spends (hookd.status shows it, so a regression is visible: 2,743 s in 11 h was found by hand)."""
+
+    def __init__(self, now=time.time):
+        self.started, self.calls, self.cpu, self.by, self.wrote, self.now = now(), 0, 0.0, {}, 0.0, now
+
+    def add(self, module, cpu_s):
+        self.calls += 1
+        self.cpu += cpu_s
+        row = self.by.setdefault(module or "?", [0, 0.0])
+        row[0] += 1
+        row[1] += cpu_s
+
+    def write(self, force=False, path=None):
+        t = self.now()
+        if not force and t - self.wrote < STATS_EVERY_S:
+            return False
+        self.wrote = t
+        data = {"pid": os.getpid(), "started": self.started, "updated": t, "calls": self.calls,
+                "cpu_s": round(self.cpu, 3), "process_cpu_s": round(time.process_time(), 3),
+                "by_module": {m: {"calls": c, "cpu_s": round(s, 3)} for m, (c, s) in self.by.items()}}
+        path = path or stats_path()
+        try:
+            tmp = path + f".{os.getpid()}.tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            os.replace(tmp, path)
+        except OSError:
+            return False
+        return True
 
 
 def main():
@@ -120,11 +165,13 @@ def main():
     secret, home = key(), os.getcwd()
     warmed = settled(os.environ)
     preload(C.HOOKS)
+    stats = Stats()
     while True:
         try:
             conn, _ = sock.accept()
         except socket.timeout:
             return 0
+        cpu0 = time.process_time()
         with conn:
             try:
                 warmed = serve_one(conn, secret, warmed)
@@ -133,6 +180,8 @@ def main():
         names = drop()
         os.chdir(home)
         preload(names or C.HOOKS)
+        stats.add(LAST.get("module"), time.process_time() - cpu0)
+        stats.write()
 
 
 if __name__ == "__main__":

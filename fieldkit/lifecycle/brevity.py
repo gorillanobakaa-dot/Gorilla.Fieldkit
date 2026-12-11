@@ -203,7 +203,12 @@ def rows_for(target="all", rows=None, jobs=None):
     def ids(r):
         return [x.lower() for x in (r["id"], r.get("cli") or "", r["id"].split(":", 1)[-1],
                                     r["id"].removeprefix("local_")) if x]
-    hit = [r for r in rows if t in ids(r)] or [r for r in rows if len(t) >= 8 and any(i.startswith(t) for i in ids(r))]
+    t = t.strip()
+    bare = t.removeprefix("local_")
+    hit = [r for r in rows if t in ids(r) or bare in ids(r)]
+    # a short id typed as `local_<8 hex>` or a full `local_<uuid>` against a row known by either form
+    hit = hit or [r for r in rows if len(bare) >= 8 and any(i.startswith(bare) or bare.startswith(i)
+                                                            for i in ids(r) if len(i) >= 8)]
     hit = hit or [r for r in rows if t in (r.get("title") or "").lower()]
     if len(hit) != 1:
         raise ValueError(f"{len(hit)} sessions match {target!r}: " +
@@ -334,9 +339,42 @@ def record_verdict(sid, transcript, now=None):
     return None
 
 
+ACTIVE_S = 600          # the app refuses to archive a session active in the last 10 minutes
+
+def notes_plan(r, unread=None):
+    """-> (station, stale, blocking): the unread notes of session `r` split by the archive gate's rule
+    (peers/unread_ledger.blocking: broadcasts and notes older than its last turn are acked for it; a note sent to it
+    directly after its last turn is only listed). Never raises: an unreadable ledger blocks, it never passes."""
+    try:
+        if unread is not None:
+            return unread(r)
+        from ..peers import unread_ledger as ul
+        cli = r.get("cli") or ""
+        if not cli:
+            return "", [], []
+        ul.sync_if_due()
+        me = ul.station_of_session(cli)
+        seen = last_turn(r["transcript"]) if r.get("transcript") and Path(r["transcript"]).is_file() else None
+        block, stale = ul.blocking(ul.open_rows(me, (cli, cli[:8])), seen)
+        return me, stale, block
+    except Exception as e:  # noqa: BLE001
+        return "", [], [{"id": "?", "from": f"unreadable ledger ({type(e).__name__})"}]
+
+def archive_plan(r, now, stale, station, pin=True):
+    """The calls that archive an idle session, in order: unpin (the app refuses pinned sessions; unpinning an
+    unpinned one does nothing, and the owner's order to archive is the consent), ack stale notes, archive."""
+    steps = []
+    if pin:
+        steps.append(f'set_pinned session_id="{r["id"]}" pinned=false')
+    if stale:
+        steps.append(f"fieldkit peers unread ack {' '.join(str(x['id']) for x in stale)} --as {station}")
+    steps.append(f'archive_session session_id="{r["id"]}"')
+    return " -> ".join(steps)
+
 def endex(target, rows=None, jobs=None, now=None, gh=None, alive=None, parked=None, recs=None, board=None,
-          stopper=None):
+          stopper=None, unread=None):
     out = []
+    now_t = time.time() if now is None else now
     for r in rows_for(target, rows, jobs):
         r = dict(r)
         roots, found = proof(r, gh, alive, parked)
@@ -345,7 +383,10 @@ def endex(target, rows=None, jobs=None, now=None, gh=None, alive=None, parked=No
         keep = [] if task else keep_reasons(r, recs, now)
         what = decide(r, found, b, keep)
         sid = r.get("cli") or r["id"]
-        write_record(sid, not any(f["kind"] in LOSS for f in found), roots, found, now)
+        clean = not any(f["kind"] in LOSS for f in found)
+        write_record(sid, clean, roots, found, now)
+        if sid != r["id"]:                      # the gate may know the session by either id
+            write_record(r["id"], clean, roots, found, now)
         row = {"id": r["id"], "title": r.get("title"), "decision": what, "keep": keep,
                "findings": [permanence.line(f) for f in found if f["kind"] in LOSS]}
         if task and what == "ARCHIVE":
@@ -356,7 +397,18 @@ def endex(target, rows=None, jobs=None, now=None, gh=None, alive=None, parked=No
             row["decision"] = "STOPPED" if running else "ENDED"
             row["do"] = f"headless job {r['id']}: " + (f"stopped by PID {task.get('pid')}" if running else "already ended")
         elif what == "ARCHIVE":
-            row["do"] = f'archive_session session_id="{r["id"]}"'
+            station, stale, block = notes_plan(r, unread)
+            wake = float(r.get("last") or 0) + ACTIVE_S + 60
+            if now_t - float(r.get("last") or 0) <= ACTIVE_S:
+                row["decision"] = "WAIT"
+                row["do"] = (f"WAIT {r['id']} until {time.strftime('%H:%M', time.localtime(wake))} "
+                             "(the app refuses a session active in the last 10 minutes; never poll, the keeper retries)")
+            elif block:
+                row["decision"] = "KEEP"
+                row["do"] = ("read " + "; ".join(f"{x['id']} from {x['from']}" for x in block[:5]) +
+                             ", answer, then fk endex " + r["id"])
+            else:
+                row["do"] = archive_plan(r, now_t, stale, station, r.get("provider") == "claude-code")
         elif what == "WAKE":
             row["do"] = (f"fieldkit task status (a headless job takes no message; its files stay in {r.get('cwd')})"
                          if task else f'SendMessage to="{r["id"]}" message="{WAKE_LINE}"')

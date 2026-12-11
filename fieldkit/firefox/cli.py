@@ -56,7 +56,8 @@ def where(version):
             done = (root / f"{version}-{s['system']}" / "SHA256SUMS").is_file()
         else:
             done = None
-        rows.append(dict(s, run=s["run"].format_map(values), does=s["does"].format_map(values), done=done))
+        rows.append(dict(s, run=s["run"].format_map(values), does=s["does"].format_map(values),
+                         gate=s["gate"].format_map(values), done=done))
     systems = {k: dict(v, product=concepts.product_name(version)) for k, v in cb["systems"].items()}
     systems["linux"]["stage"] = stage or "no migration task on this machine"
     return {"version": version, "task": tid, "systems": systems, "steps": rows}

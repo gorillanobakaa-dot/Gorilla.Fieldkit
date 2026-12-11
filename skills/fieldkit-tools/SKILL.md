@@ -186,6 +186,7 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 ## Brevity codes (G11.34)
 
 `fieldkit brevity sitrep|endex SESSION|all` (card brevity, `fk sitrep-of`, `fk endex`): a session's status and safe end read from disk, nobody woken. `fk hold` / `fk resume`: freeze and unfreeze push, merge and re-run.
+`fieldkit override GATE --why "one sentence"` (card override, `fk override`, `fk overrides`): a workflow gate that is wrong here (a bug, an owner-approved step) is passed once instead of stopping or looping; the use is logged and opens one repair of that gate. Hard lines are never passed (`fieldkit override gates`).
 `fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
 
 ## Tools by command (written by `fk integrate`)
@@ -204,3 +205,26 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 `fieldkit speaker-loudness-fix` `fieldkit speaker-loudness-status` `fieldkit teach` `fieldkit terminal`
 `fieldkit thermal-profile-daemon` `fieldkit toolrouter` `fieldkit update` `fieldkit version-sync` `fieldkit videokit`
 `fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`
+## Stand-alone kits
+
+`fieldkit kit` lists them; `fieldkit kit NAME --help` shows one kit's options.
+
+- `fk json-check` = `fieldkit kit validate-json`: check that every JSON file in a folder parses
+- `fk pwsh-check` = `fieldkit kit validate-pwsh`: syntax-check every PowerShell script in a folder
+- `fk mojibake` = `fieldkit kit sweep-encoding`: find text files with broken characters
+- `fk backup-fresh` = `fieldkit kit preflight-backup`: is there a fresh backup of this file or folder?
+- `fk safe-replace` = `fieldkit kit blast-radius`: replace a file only if the change is small
+- `fk same-files` = `fieldkit kit duplicate-report`: find files with identical content
+- `fk fix-citations` = `fieldkit kit citation-fixer`: turn local Microsoft Learn paths into real web addresses
+- `fk ms-docs` = `fieldkit kit msdocs`: keep an offline copy of Microsoft Learn pages up to date
+- `fk prompt-cost` = `fieldkit kit prompt-audit`: what written instructions cost and where they contradict
+- `fk token-count` = `fieldkit kit prompt-tokens`: count the tokens in a text or file
+- `fk tool-manners` = `fieldkit kit tool-discipline-benchmark`: does a model use tools only when asked?
+- `fk no-index` = `fieldkit kit markdir-ignore`: tell search tools to skip one folder, and prove it
+- `fk tools-missing` = `fieldkit kit env-bootstrap`: list and install missing command-line tools
+- `fk net-triage` = `fieldkit kit nettriage`: why is the internet not working? (Windows)
+- `fk wifi-radios` = `fieldkit kit wifiradios`: which wifi radios are here and what each really is
+- `fk admin-run` = `fieldkit kit elevate`: run an admin script with one Yes from the person (Windows)
+- `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
+- `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
+- `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)

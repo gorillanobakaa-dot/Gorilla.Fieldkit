@@ -1,0 +1,31 @@
+# The Gorilla.Web cookbook (plan P53 Stage C, row C7), in the one form (fieldkit/cookbook/schema.py). Run each command
+# in the Gorilla.Web checkout. Owner decision: Rust, no WebView, a Firefox user agent, it searches directly.
+schema: 1
+project: gorilla-web
+params:
+  name: "a short branch name for the change"
+  v: "the version being released (no leading v)"
+  candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
+programs:
+  git: "Git; every clone already has it"
+  cargo: "the Rust toolchain (rustup.rs); the recipe's toolchain stage checks it"
+procedures:
+  - id: change
+    title: "Change Gorilla.Web and get it merged"
+    steps:
+      - {id: C1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows], next: C2}
+      - {id: C2, does: "Write the change and build it with the locked crates.", run: "cargo build --release --offline --locked",
+         check: "cargo test --offline --locked", systems: [linux, windows], next: C3}
+      - {id: C3, does: "Build it the way a release does: the binaries, the checksums and the telemetry scan.",
+         run: "fieldkit emerge run gorilla-web", check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: C4}
+      - {id: C4, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
+         check: "fieldkit ship status", systems: [linux, windows], next: null}
+
+  - id: release
+    title: "Release Gorilla.Web"
+    steps:
+      - {id: R1, does: "Run the release stages, the tests included.", run: "fieldkit emerge run gorilla-web --mode release",
+         check: "fieldkit emerge status gorilla-web", systems: [linux, windows], next: R2}
+      - {id: R2, does: "Publish the release through the one release door.", run: "fieldkit ship gh-release v{v} -- --candidate {candidate}",
+         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: null}

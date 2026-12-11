@@ -199,3 +199,15 @@
 
     '
   why: the fan-out guard passes a registered event wake
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["        if name in (\"orphan_order\", \"plan_row\") and given_back(session_id):", "        if False:"]
+  why: "after one release a session gets no further offer"
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["        if name == \"plan_row\" and not in_pool(session_id, facts, pol, env):", "        if False:"]
+  why: "a scoped session is never offered a plan row"
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["    return any(re.search(p, first, re.I | re.M) for p in pool.get(\"first_message\") or [])", "    return False"]
+  why: "a stage brief puts a worker in the pool"
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["    if (home() / \"pool\" / _safe(session[:8])).is_file():\n        return True\n", ""]
+  why: "the pool mark works"

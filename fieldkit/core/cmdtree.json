@@ -262,6 +262,22 @@
      "open": false,
      "v": {}
     },
+    "current": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--chatgpt": 1,
+      "--cwd": 1,
+      "--database": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "export": {
      "c": [],
      "f": {
@@ -343,6 +359,26 @@
       "--home": 1,
       "--json": 0,
       "--max-chars": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "table": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--all": 0,
+      "--chatgpt": 1,
+      "--database": 1,
+      "--days": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--json": 0,
+      "--limit": 1,
+      "--project": 1,
+      "--wide": 0,
       "-h": 0
      },
      "open": false,
@@ -1345,6 +1381,7 @@
      "c": [],
      "f": {
       "--help": 0,
+      "--json": 0,
       "-h": 0
      },
      "open": false,
@@ -1368,6 +1405,7 @@
      "c": [],
      "f": {
       "--help": 0,
+      "--json": 0,
       "-h": 0
      },
      "open": false,
@@ -1377,6 +1415,7 @@
      "c": [],
      "f": {
       "--help": 0,
+      "--json": 0,
       "-h": 0
      },
      "open": false,
@@ -1388,7 +1427,24 @@
       "--budget": 1,
       "--cwd": 1,
       "--help": 0,
+      "--json": 0,
       "--no-state": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "new": {
+     "c": [],
+     "f": {
+      "--github": 1,
+      "--help": 0,
+      "--json": 0,
+      "--name": 1,
+      "--platforms": 1,
+      "--platforms-why": 1,
+      "--purpose": 1,
+      "--recipe": 1,
       "-h": 0
      },
      "open": false,
@@ -1409,6 +1465,7 @@
      "c": [],
      "f": {
       "--help": 0,
+      "--json": 0,
       "-h": 0
      },
      "open": false,
@@ -1418,6 +1475,7 @@
      "c": [],
      "f": {
       "--help": 0,
+      "--json": 0,
       "-h": 0
      },
      "open": false,
@@ -1427,6 +1485,7 @@
      "c": [],
      "f": {
       "--help": 0,
+      "--json": 0,
       "-h": 0
      },
      "open": false,
@@ -1485,6 +1544,21 @@
     "-h": 0
    },
    "open": true,
+   "v": {}
+  },
+  "default-terminal": {
+   "c": [
+    "set",
+    "status",
+    "undo"
+   ],
+   "f": {
+    "--help": 0,
+    "--if-unset": 0,
+    "--json": 0,
+    "-h": 0
+   },
+   "open": false,
    "v": {}
   },
   "diag": {
@@ -2966,7 +3040,9 @@
     "--if-leave": 1,
     "--json": 0,
     "--kind": 1,
+    "--option": 1,
     "--plan": 1,
+    "--recommended": 1,
     "--what": 1,
     "-h": 0
    },
@@ -3284,6 +3360,15 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "kit": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "laptop": {
@@ -5330,6 +5415,7 @@
    "c": [
     "free",
     "leases",
+    "pool",
     "release",
     "show",
     "worker"
@@ -5540,6 +5626,19 @@
     "--state": 1,
     "--until": 1,
     "--work-id": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "override": {
+   "c": [],
+   "f": {
+    "--commit": 1,
+    "--help": 0,
+    "--json": 0,
+    "--uses": 1,
+    "--why": 1,
     "-h": 0
    },
    "open": false,
@@ -6783,9 +6882,11 @@
     "ci-record",
     "ci-wait",
     "commit",
+    "doctor",
     "freeze",
     "gh-release",
     "merge",
+    "numbers",
     "overlap",
     "plan",
     "preflight",

@@ -3,6 +3,7 @@
     fk next [--session ID] [--cwd DIR] [--json]   what this session's next order is (exit 3 = an order, 0 = nothing)
     fieldkit next-order leases [--json]           who holds which plan row or orphaned order, and until when
     fieldkit next-order release KEY [--why W]     give a row back (PARKED, wrong row, done elsewhere)
+    fieldkit next-order pool SESSION              let this session take plan rows (a brief line `PLAN ROWS: pool` too)
     fieldkit next-order free [--json]             worker sessions that stopped with nothing left: free to archive
     fieldkit next-order --stop-hook [--agent A]   the Stop hook (Claude Code: run from `fieldkit rotate --stop-hook`)
 
@@ -17,9 +18,13 @@ the order of nextorder.yaml `sources`:
   2. zero_order    an order from Zero addressed to it and not acknowledged;
   3. orphan_order  an open order of a session that was archived before it finished (orders live on disk, not in a
                    session's memory): taken with a lease;
-  4. plan_row      the oldest open plan row (P53, then HARNESS-PLAN) nobody holds and no open PR names: taken with a
-                   lease, so no two sessions do one row (state/briefs/no-double-jobs-brief.md);
+  4. plan_row      POOL sessions only (nextorder.yaml `pool`): the oldest open plan row (P53, then HARNESS-PLAN)
+                   nobody holds and no open PR names, taken with a lease, so no two sessions do one row;
   5. nothing left  the stop happens, and the session is listed as free to archive.
+
+A session is SCOPED to its own job unless it is in the pool: a one-job or test session is never offered a plan row
+(2026-12-11: such sessions were leased row after row, one wasted turn each). After ONE release a session is offered
+neither a row nor an orphaned order for the rest of its life.
 
 Brakes: Zero and the owner's own chats are exempt (only a WORKER, nextorder.yaml `worker`, is held back); at most
 `max_per_hour` orders per session per hour; no new order past `usd_line`. Every agent through the `adapters` table.
@@ -134,13 +139,25 @@ def leases():
     return out
 
 
+def _override(why, session):
+    """A stuck lease is a workflow gate: `fieldkit override next-order --why ...` takes it over once (logged, one
+    repair; fieldkit/autopilot/override.py). Never raises."""
+    try:
+        from ..autopilot import override
+        return bool(override.allows("next-order", why, session=session or ""))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def take(key, session, now, pol, what="", gone=frozenset()):
     """-> (ok, why). The same holder renews; another live holder refuses; a stale lease is taken over (logged)."""
     with _locked():
         f = _lease_file(key)
         cur = _read(f, None)
         if cur and cur.get("session") != session and lease_live(cur, now, pol, gone):
-            return False, f"{key} is held by {str(cur.get('session'))[:8]} since {cur.get('since_h', '?')}"
+            why = f"{key} is held by {str(cur.get('session'))[:8]} since {cur.get('since_h', '?')}"
+            if not _override(why, session):
+                return False, why
         if cur and cur.get("session") != session:
             log("takeover", key=key, session=session, from_session=cur.get("session"), beat=cur.get("beat"))
         rec = {"key": key, "session": session, "what": what[:300], "host": socket.gethostname(),
@@ -162,7 +179,31 @@ def release(key, session=None, why=""):
         with contextlib.suppress(OSError):
             f.unlink()
         log("release", key=key, session=cur.get("session"), why=why[:200])
+        gave = _read(home() / "given_back.json", {})        # never offered back to the session that gave it back
+        mine = [k for k in gave.get(cur.get("session"), []) if k != key][-199:]
+        gave[cur.get("session")] = mine + [key]
+        _write(home() / "given_back.json", gave)
         return True
+
+
+def given_back(session):
+    """-> the keys this session gave back: the Stop hook never offers them to it again (unhobbling item 9)."""
+    return set(_read(home() / "given_back.json", {}).get(session, []))
+
+
+def in_pool(session, facts, pol, env=None):
+    """True only for a session meant to take plan rows: its brief says so (nextorder.yaml `pool`), or it was marked by
+    `fieldkit next-order pool SESSION`. A `never` line in the brief wins. Everything else is scoped to its own job."""
+    pool = pol.get("pool") or {}
+    first = facts.get("task") or ""
+    if any(re.search(p, first, re.I | re.M) for p in pool.get("never") or []):
+        return False
+    if (home() / "pool" / _safe(session[:8])).is_file():
+        return True
+    env = os.environ if env is None else env
+    if any(env.get(k) for k in pool.get("env") or []):
+        return True
+    return any(re.search(p, first, re.I | re.M) for p in pool.get("first_message") or [])
 
 
 def held_by(session, now, pol, gone=frozenset()):
@@ -315,6 +356,8 @@ def role(session_id, transcript, facts, ports, pol, env=None):
         return "worker"
     if (home() / "workers" / _safe(session_id[:8])).is_file():
         return "worker"                                    # marked by `fieldkit next-order worker SESSION`
+    if in_pool(session_id, facts, pol, env):
+        return "worker"
     return "owner"
 
 
@@ -444,8 +487,8 @@ def src_plan_row(ctx):
                 return {"kind": "plan_row", "key": f"row:{ident}",
                         "text": (f"the oldest free plan row is {ident} ({rel}, status {status[:60]}): {text[:900]}. "
                                  f"You hold its lease; nobody else gets it. Work it to a merged PR (`fieldkit ship push "
-                                 f"--auto`) and mark it DONE in the plan, or give it back with the reason: `fieldkit "
-                                 f"next-order release row:{ident} --why WHY`.")}
+                                 f"--auto`) and mark it DONE in the plan, or give it back with the reason: `python -m "
+                                 f"fieldkit.lifecycle.nextorder release row:{ident} --why WHY`.")}
             tried.add(ident)
     return None
 
@@ -509,6 +552,10 @@ def decide(session_id, transcript="", cwd=None, now=None, ports=None, pol=None, 
         fn = SOURCES.get(name)
         if not fn or (not give and name in ("orphan_order", "plan_row")):
             continue
+        if name == "plan_row" and not in_pool(session_id, facts, pol, env):
+            continue                                       # scoped to its own job: never offered a row
+        if name in ("orphan_order", "plan_row") and given_back(session_id):
+            continue                                       # it gave one back: no further offers, ever
         try:
             o = fn(ctx)
         except Exception as e:  # noqa: BLE001 - one broken source never stops the others
@@ -572,7 +619,7 @@ def main(argv=None, prog="fieldkit next-order"):
             sys.stdout.write(json.dumps(out))
         return 0
     ap = argparse.ArgumentParser(prog=prog, description="The next order of a worker session at the end of its turn.")
-    ap.add_argument("action", nargs="?", default="show", choices=["show", "leases", "release", "free", "worker"])
+    ap.add_argument("action", nargs="?", default="show", choices=["show", "leases", "release", "free", "worker", "pool"])
     ap.add_argument("arg", nargs="?", default="")
     ap.add_argument("--session", default=os.environ.get("CLAUDE_CODE_SESSION_ID", ""))
     ap.add_argument("--transcript", default="")
@@ -591,7 +638,7 @@ def main(argv=None, prog="fieldkit next-order"):
                   f"{str(r.get('what'))[:90]}")
         if not rows and not a.json:
             print("no leases")
-        print("NEXT: fieldkit next-order release KEY --why WHY gives one back", file=sys.stderr)
+        print("NEXT: python -m fieldkit.lifecycle.nextorder release KEY --why WHY gives one back", file=sys.stderr)
         return 0
     if a.action == "release":
         if not a.arg:
@@ -608,14 +655,15 @@ def main(argv=None, prog="fieldkit next-order"):
                 print(f"FREE {sid[:8]} {r.get('station', '')} since {time.strftime('%m-%d %H:%M', time.localtime(r['at']))}")
             print(f"{len(d)} worker session(s) stopped with nothing left: free to archive")
         return 0
-    if a.action == "worker":
+    if a.action in ("worker", "pool"):
         sid = a.arg or a.session
         if not sid:
-            ap.error("worker needs a SESSION id")
-        p = home() / "workers" / _safe(sid[:8])
+            ap.error(f"{a.action} needs a SESSION id")
+        p = home() / (a.action + ("s" if a.action == "worker" else "")) / _safe(sid[:8])
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(str(time.time()), encoding="utf-8")
-        print(f"WORKER {sid[:8]}: its stops now get the next order")
+        print(f"{a.action.upper()} {sid[:8]}: its stops now get the next order" +
+              (", plan rows included" if a.action == "pool" else ""))
         return 0
     if not a.session:
         ap.error("no session: pass --session ID (Claude Code sets CLAUDE_CODE_SESSION_ID)")

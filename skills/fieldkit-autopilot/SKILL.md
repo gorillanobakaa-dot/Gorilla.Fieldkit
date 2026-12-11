@@ -101,6 +101,10 @@ goes to files, never pipes. On the deadline the whole tree stops, orphans includ
 ## While running
 - Never ask for approval. What only the owner may do goes to `fieldkit inbox add TITLE WHY [COMMAND]`; carry on
   with whatever does not depend on it.
+- A choice for the owner is a decision: `fieldkit inbox add "QUESTION?" WHY --kind hardline --option "CHOICE|WHAT THEN
+  HAPPENS" --option "..." --recommended 1`. The owner presses a number, or Enter for the recommended one; read the
+  answer from the item (`fieldkit inbox show N --json`, field `answer`). Write the question, the choices and the results
+  in short everyday words (at most 20 words a sentence, no main, push, CI, PR, mandate, plan codes): add refuses them.
 - A hard-line DENY is final: report it in the inbox; never look for another route (2026-10-18: a blocked
   `git push` was followed by `gh release create` - that is exactly what the hard lines and the missing credential
   now stop).

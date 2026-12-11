@@ -7,6 +7,11 @@
 # A port deletes its row in the same commit that widens the card's `platforms`. A NEW single-system card with no row
 # fails CI (fieldkit/desk/platformcheck.py).
 rows:
+  # publish batch 1 (G11.36)
+  nettriage: {status: EQUIVALENT, counterpart: fieldkit network}
+  elevate: {status: NATIVE-ONLY, reason: "drives the Windows UAC prompt; on Linux pkexec and sudo already ask the person once"}
+  hdmi-harness: {status: NATIVE-ONLY, reason: "it drives Windows display configuration, driver restarts and netsh; Linux has none of these interfaces"}
+  black-gorilla-theme: {status: NATIVE-ONLY, reason: "writes GTK stylesheets; Windows has no GTK desktop to style"}
   # ---- Windows-only cards: what Linux gets -----------------------------------------------------------------------
   install-ps1: {status: EQUIVALENT, counterpart: install-sh}
   trashmenu: {status: NATIVE-ONLY, reason: "the Windows 11 first right-click menu (sparse MSIX + IExplorerCommand) exists only on Windows; Linux file managers take a plain .desktop action"}
@@ -91,6 +96,15 @@ rows:
 # status MISSING|PARTIAL|INCOMPATIBLE need action (CREATE|PORT|ADAPT|WRAP|DOCUMENT), target, mechanism, effort S|M|L,
 # proof, order (DOCUMENT needs only target); NATIVE-ONLY needs a reason.
 items:
+  module:fieldkit/kits/hdmi_harness/win/system.py:
+    reason: PCIe power management and device restarts are Windows power plan and driver settings
+    status: NATIVE-ONLY
+  module:fieldkit/kits/hdmi_harness/win/wifi.py:
+    reason: it reads the Windows netsh wlan reports of the display adapter; the harness drives Windows only
+    status: NATIVE-ONLY
+  module:fieldkit/kits/nettriage.py:
+    reason: it reads Windows network adapters through PowerShell; Linux triage is fieldkit network
+    status: NATIVE-ONLY
   hook:wait-for-hook.sh:
     action: DOCUMENT
     status: PARTIAL

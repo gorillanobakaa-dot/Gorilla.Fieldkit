@@ -56,3 +56,5 @@
   tests: [tests/test_cards_distill.py]
 - glob: fieldkit/desk/rationale/cards-distill.yaml
   tests: [tests/test_cards_distill.py]
+- {glob: "fieldkit/kits/**", tests: [tests/test_kits_batch1.py]}
+- {glob: ".github/e2e/kits_batch1.py", tests: [tests/test_kits_batch1.py]}

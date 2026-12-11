@@ -24,6 +24,9 @@ def test_long_output_keeps_errors_and_saves_the_whole(logs):
     out = trim.trim(raw)
     assert "FATAL disk full" in out and "elided" in out and "line 1999" in out
     assert len(out) < len(raw) / 5
+    # it says exactly what it cut, and the one command that shows everything (unhobbling item 4)
+    assert ("[trim: elided 1900 of 2000 lines from the middle (1899 output, 0 blank, 1 error); "
+            "all of it: fieldkit trim show 000]") in out
     assert (logs / "000.log").read_text(encoding="utf-8") == raw
 
 

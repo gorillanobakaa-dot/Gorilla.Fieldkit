@@ -199,3 +199,27 @@ def test_finish_reason_is_one_sentence_or_none():
     ul.register("net", "M-1", ME, ZERO, "x", now=NOW)
     r = ul.finish_reason(sid)
     assert r.startswith("unread: 1 note(s)") and "M-1" in r
+
+
+def test_broadcasts_and_old_notes_never_block_an_archive_but_a_new_direct_note_does():
+    ul.register("net", "M-1", ME, ZERO, "all", now=NOW)
+    d = ul.load()
+    d["notes"][next(iter(d["notes"]))]["broadcast"] = True
+    ul.save(d)
+    ul.register("net", "M-2", ME, ZERO, "old", ts=NOW - 100, now=NOW)
+    ul.register("net", "M-3", ME, ZERO, "new", ts=NOW + 50, now=NOW)
+    rows = ul.open_rows(ME, zero=ZERO)
+    block, stale = ul.blocking(rows, NOW)
+    assert [r["id"] for r in block] == ["M-3"] and sorted(r["id"] for r in stale) == ["M-1", "M-2"]
+    assert [r["id"] for r in ul.blocking(rows, None)[0]] == ["M-2", "M-3"]
+
+
+def test_net_broadcast_is_marked_when_synced(monkeypatch):
+    from fieldkit.zero import net
+    ent = {"kind": "msg", "want_ack": True, "id": "M-b", "from": ZERO, "to": "*", "ts": NOW, "text": "hi",
+           "data": {"expect": [ME]}}
+    monkeypatch.setattr(net, "log_size", lambda: 10)
+    monkeypatch.setattr(net, "entries", lambda off: [(10, ent)])
+    d = {"notes": {}, "meta": {}}
+    ul._sync_net(d, NOW)
+    assert next(iter(d["notes"].values())).get("broadcast") is True

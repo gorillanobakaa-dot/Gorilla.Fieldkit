@@ -114,6 +114,53 @@ def same(pid, ct):
     return now is not None and ct is not None and abs(now - float(ct)) <= CT_TOL
 
 
+# 2026-12-11: a reused parent PID made the walk adopt system trees (svchost, csrss, the fan control) and liveness
+# killed what it could every minute; Explorer crashed 13 times. These names are never stopped, whatever a record says.
+_FALLBACK_PROTECTED = ("explorer", "sihost", "dwm", "csrss", "winlogon", "wininit", "services", "svchost", "lsass",
+                       "smss", "tpfancontrol", "systemd", "init", "launchd")
+_PROTECTED = None
+
+
+def _norm(name):
+    n = str(name or "").strip().lower()
+    return n[:-4] if n.endswith(".exe") else n
+
+
+def protected_names():
+    """-> the set of process names never stopped: core/protected_processes.yaml + fieldkit.local.json
+    protected_processes. Fails closed: an unreadable data file still protects the fallback list."""
+    global _PROTECTED
+    if _PROTECTED is None:
+        names = set(_FALLBACK_PROTECTED)
+        try:
+            import yaml
+            data = yaml.safe_load((Path(__file__).with_name("protected_processes.yaml")).read_text(encoding="utf-8"))
+            names |= {_norm(n) for n in (data or {}).get("protected") or []}
+        except Exception:  # noqa: BLE001 - fail closed on the fallback list
+            pass
+        try:
+            import json
+            from fieldkit.handoff import find_local_json
+            f = find_local_json()
+            if f:
+                names |= {_norm(n) for n in json.loads(f.read_text(encoding="utf-8")).get("protected_processes") or []}
+        except Exception:  # noqa: BLE001
+            pass
+        _PROTECTED = frozenset(n for n in names if n)
+    return _PROTECTED
+
+
+def is_protected(name):
+    return _norm(name) in protected_names()
+
+
+def _proc_name(pid):
+    try:
+        return psutil.Process(int(pid)).name()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 # ---- Windows: the job object ------------------------------------------------------------------------------------
 class _Job:
     KILL_ON_JOB_CLOSE = 0x2000
@@ -453,8 +500,10 @@ class Container:
         def below(pid):
             stack = [pid]
             while stack:
-                for ch in kids.get(stack.pop(), ()):
-                    if ch not in out:
+                par = stack.pop()
+                for ch in kids.get(par, ()):
+                    # PPID reuse guard: a "child" created before its parent belonged to an earlier owner of that PID
+                    if ch not in out and table[ch] >= table.get(par, float("inf")) - CT_TOL:
                         out[ch] = table[ch]
                         stack.append(ch)
         if alive(self.root, self.root_ct):
@@ -504,7 +553,7 @@ class Container:
             except OSError:
                 pass
         for pid, c in live.items():
-            if same(pid, c):
+            if same(pid, c) and not is_protected(_proc_name(pid)):
                 try:
                     if psutil is not None:
                         psutil.Process(pid).kill()
