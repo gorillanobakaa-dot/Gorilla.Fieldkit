@@ -126,7 +126,7 @@ def test_tasks_start_blocks_unspecified_or_claude_and_starts_chosen_agent(
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path))
     monkeypatch.setenv("FIELDKIT_ROOT", str(tmp_path))
     brief = tmp_path / "brief.md"
-    brief.write_text("# Brief\nTest task.\n", encoding="utf-8")
+    brief.write_text("# Alpha bravo charlie\nTest task.\n", encoding="utf-8")
 
     # 1. No agent/model/thinking and no person: the owner's recorded choice, else an inbox item (no hidden fallback)
     from fieldkit.lifecycle import choice

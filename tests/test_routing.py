@@ -103,6 +103,8 @@ def test_yesterdays_choice_still_admits_multi_today():
 
 def brief(tmp_path, text):
     p = tmp_path / "b.md"
+    if text.strip():                    # G11.38: a job brief opens with a plain title
+        text = f"# Alpha bravo {text.strip().splitlines()[0]}\n\n{text}"
     p.write_text(text + "\nPLAN ITEM: R1\n", encoding="utf-8")
     return str(p)
 

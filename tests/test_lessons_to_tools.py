@@ -46,6 +46,8 @@ def _repo(tmp_path):
 
 def brief(tmp_path, text="Do the job.\nMore. Plan O3.", name="brief.md"):
     p = tmp_path / name
+    if text.strip():                    # G11.38: a job brief opens with a plain title
+        text = f"# Alpha bravo {text.strip().splitlines()[0]}\n\n{text}"
     p.write_text(text, encoding="utf-8")
     return p
 
