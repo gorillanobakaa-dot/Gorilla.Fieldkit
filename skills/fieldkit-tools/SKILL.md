@@ -212,3 +212,4 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 - `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
+- `fk undo` = `fieldkit undo`: the last 10 things you did in plain words; type a number to take one back (`fk undo last`, `--json` for a model)

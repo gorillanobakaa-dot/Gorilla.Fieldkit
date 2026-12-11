@@ -1,0 +1,18 @@
+# The verbs `fk undo` knows (fieldkit/method/undo.py). A command that changes something journals one of these first.
+#   reversible: false  = cannot be undone; a prompt says "This cannot be undone." BEFORE the yes (undo.final_warning)
+#   owner_only: true   = an owner decision; only the owner, at a real terminal, may undo it (never a model)
+#   words: the plain line the list shows; {placeholders} are filled by the caller.
+verbs:
+  idea-add:      {reversible: true,  owner_only: false, words: "you parked idea {id}: {title}"}
+  idea-decide:   {reversible: true,  owner_only: true,  words: "you {status} idea {ids}"}
+  idea-defect:   {reversible: true,  owner_only: false, words: "idea {id} was moved to the defect queue"}
+  inbox-approve: {reversible: true,  owner_only: true,  words: "you approved inbox {n}"}
+  inbox-keep:    {reversible: true,  owner_only: true,  words: "you approved inbox {n} and kept it open"}
+  inbox-deny:    {reversible: true,  owner_only: true,  words: "you dismissed inbox {n}"}
+  inbox-done:    {reversible: true,  owner_only: true,  words: "you marked inbox {n} done"}
+  recycle:       {reversible: true,  owner_only: false, words: "you recycled {what}"}
+  setting:       {reversible: true,  owner_only: false, words: "you changed the setting {what}"}
+  menu-change:   {reversible: true,  owner_only: false, words: "you chose {what} in the menu"}
+  push:          {reversible: false, owner_only: false, words: "you pushed {what}"}
+  publish:       {reversible: false, owner_only: false, words: "you published {what}"}
+  send:          {reversible: false, owner_only: false, words: "you sent {what}"}

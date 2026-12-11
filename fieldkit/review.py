@@ -509,6 +509,12 @@ def idea_said(r):
     return [f"Already in the plan as {r['plan_id']}: {r['id']} is closed, no new row."]
 
 
+def _journal(verb, n):
+    """One line in the action journal (fk undo) around a change to inbox item n: the owner's own act, so owner-only."""
+    from .autopilot import inbox as ib
+    from .method import undo
+    return undo.record(verb, sorted(ib.INBOX.glob(f"{int(n):04d}-*.json")), journal=ib.INBOX.parent / "undo", n=n)
+
 def apply(chosen, action, words, root=None, now=None, say=print, run=None):
     """Record one action ('a', 'f', or 'd' = done, inbox only) on the chosen entries. -> [result dicts]."""
     res = []
@@ -527,7 +533,8 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
         typed = ib.option_answer(e["raw"], words)   # "2" on a decision = option 2's words (owner, 2026-12-11)
         ran = None
         if action == "d":
-            ib.done(n, "done by the owner" + (f": {typed}" if typed else ""))
+            with _journal("inbox-done", n):
+                ib.done(n, "done by the owner" + (f": {typed}" if typed else ""))
             say(f"{e['ref']} done")
             res.append({"id": e["ref"], "status": "done", "brief": None, "plan_id": None, "ran": None, "rc": None})
             continue
@@ -537,18 +544,21 @@ def apply(chosen, action, words, root=None, now=None, say=print, run=None):
                 continue
             why = left_to_owner(e["raw"])
             if why:
-                ib.keep_approved(n, answer=typed)
+                with _journal("inbox-keep", n):
+                    ib.keep_approved(n, answer=typed)
                 say(f"{e['ref']} APPROVED, still open: {why}.")
                 if str(e["raw"].get("command") or "").strip():
                     say(f"COPY THIS (not run):\n{e['raw']['command']}")
                 say(f"When it is done:\n  fk inbox done {n}")
                 res.append({"id": e["ref"], "status": "approved-open", "brief": None, "plan_id": None, "ran": None, "rc": None})
                 continue
-            ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
+            with _journal("inbox-approve", n):
+                ib.done(n, "approved by the owner at a terminal" + (f": {typed}" if typed else ""), approved=True, answer=typed)
             say(f"{e['ref']} approved" + (f": you chose {typed}" if e["raw"].get("options") else ""))
             ran = run_approved(e["raw"], say=say, run=run)
         else:
-            ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)
+            with _journal("inbox-deny", n):
+                ib.done(n, "dismissed by the owner" + (f": {typed}" if typed else ""), approved=False, answer=typed)
             say(f"{e['ref']} dismissed")
         res.append({"id": e["ref"], "status": "approved" if action == "a" else "dismissed", "brief": None, "plan_id": None,
                     "ran": (ran or {}).get("status") if action == "a" else None, "rc": (ran or {}).get("rc")})

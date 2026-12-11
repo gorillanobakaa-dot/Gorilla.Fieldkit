@@ -1,0 +1,22 @@
+# undo: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/undo_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_undo.py
+- file: fieldkit/method/undo.py
+  swap:
+  - '        _append(d, {"id": rid, "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "verb": verb, "roots": roots,'
+  - '        (lambda *a: None)(d, {"id": rid, "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "verb": verb, "roots": roots,'
+  why: the journal line is written (removing the write loses the action)
+- file: fieldkit/method/undo.py
+  swap:
+  - '    if now != e["after"]:'
+  - '    if False:'
+  why: a thing that changed since is refused
+- file: fieldkit/method/undo.py
+  swap:
+  - '    if not e.get("owner_only"):'
+  - '    if True:'
+  why: only a person undoes an owner decision
+- file: fieldkit/method/undo.py
+  swap:
+  - '            shutil.copyfile(d / "blobs" / b["blob"], p)'
+  - '            pass'
+  why: undo puts the exact prior file back

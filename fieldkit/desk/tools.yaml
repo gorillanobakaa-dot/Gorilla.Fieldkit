@@ -6653,6 +6653,24 @@ tools:
   e2e: {linux: e2e-default-terminal-linux, windows: e2e-default-terminal-windows}
   skill: skills/fieldkit-win11/SKILL.md
   notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset. On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
+- id: undo
+  title: One list of the last things you did, in plain words, and one command that reverses them (review, inbox, ideas, and the tools' own undos)
+  harness: method
+  entry: [python, -m, fieldkit, undo]
+  path: ${FIELDKIT}/fieldkit/method/undo.py
+  inputs:
+    - {name: what, flag: null, type: str, required: false, help: "last | a number from the list"}
+    - {name: json, flag: --json, type: bool, required: false, help: "the list for a model: id, time, words, reversible, why not"}
+    - {name: yes, flag: --yes, type: bool, required: false, help: "skip the one question"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "refused with a plain reason (changed since, owner only, cannot be undone)", 2: "bad usage"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_undo.py"]
+  e2e: {linux: e2e-undo-linux, windows: e2e-undo-windows}
+  skill: skills/fieldkit-tools/SKILL.md
+  notes: "Journal state/undo/journal-YYYY-MM.jsonl, copies by content in state/undo/blobs. Verbs are data: fieldkit/desk/undo_verbs.yaml. Owner order 2026-12-11: people act impulsively, then see the mistake."
 - id: xzcheck
   title: An xz archive is as small as xz can make it and unpacks within a memory cap (.xz, .tar.xz, a .deb's members)
   harness: method
