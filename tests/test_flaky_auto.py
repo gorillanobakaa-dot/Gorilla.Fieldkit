@@ -179,6 +179,7 @@ def test_a_stall_rings_once_and_again_only_after_main_moved():
 
 
 def test_status_says_when_main_last_moved():
+    assert dispatch.status(SLUG) == {}                                  # the e2e's contract for an empty board
     assert "last merge not seen yet" in "\n".join(dispatch.lines(dispatch.status(SLUG)))
     dispatch.journal(SLUG, "merged", pr=1, members=[1])
     assert "last merge 0 min ago" in "\n".join(dispatch.lines(dispatch.status(SLUG)))

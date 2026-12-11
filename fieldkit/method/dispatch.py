@@ -916,7 +916,8 @@ def write_board(slug, st, rep, gh=None, pol=None):
 def status(slug, pr=None):
     b = _read(home(slug) / "board.json", {})
     if pr is None:
-        return dict(b, last_merge_min=throughput.merge_age_min(slug))
+        age = throughput.merge_age_min(slug)
+        return b if age is None else dict(b, last_merge_min=age)   # nothing known: an empty board stays {}
     pr = int(pr)
     where = "not queued"
     if pr in b.get("queue", []):
@@ -933,9 +934,8 @@ def lines(d):
     if "where" in d:
         return [f"PR #{d['pr']}: {d['where']} (board {d.get('at') or 'never written'})"]
     out = [f"board {d.get('at', 'never written')}: queue {d.get('queue', [])}"]
-    if "last_merge_min" in d:
-        age = d["last_merge_min"]
-        out.append("  last merge " + ("not seen yet" if age is None else f"{age} min ago"))
+    age = d.get("last_merge_min")
+    out.append("  last merge " + ("not seen yet" if age is None else f"{age} min ago"))
     for x in d.get("stack", []):
         out.append(f"  batch #{x['pr']} {x['ci']}: {x['members']} on {x['base']}, predicted {x.get('pred_s', 0) / 60:.1f} min")
     for k, v in (d.get("held") or {}).items():
