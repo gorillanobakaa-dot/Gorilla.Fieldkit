@@ -885,7 +885,7 @@ aliases:
   session-review-find: {does: find session review entries by words, run: session-review find}
   session-review-guide: {does: run guide in session review, run: session-review guide}
   session-review-select: {does: run select in session review, run: session-review select}
-  sessions: {does: finished / idle agent sessions with their RAM and CPU for archiving, run: sessions}
+  sessions-cmd: {does: finished / idle agent sessions with their RAM and CPU for archiving, run: sessions}
   sessions-doctor: {does: 'run doctor in sessions: rule files, the desktop session store, the link, the ledger', run: sessions doctor}
   sessions-nested: {does: archive never takes a live side session with it, run: sessions-nested}
   sessions-nested-check: {does: check sessions nested and report problems, run: sessions-nested check}

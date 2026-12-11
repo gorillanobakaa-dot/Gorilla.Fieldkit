@@ -254,8 +254,122 @@ def test_registered_everywhere():
     from fieldkit.desk import cards
     assert cards.domain({"id": "agent-sessions"}) == "fieldkit"
     aliases = (ROOT / "fieldkit" / "desk" / "aliases.yaml").read_text(encoding="utf-8")
-    assert "agent-sessions find" in aliases and "agent-sessions read" in aliases
+    assert "agent-sessions find" in aliases and "agent-sessions read" in aliases and "agent-sessions current" in aliases
     plain = (ROOT / "fieldkit" / "desk" / "find_plain.txt").read_text(encoding="utf-8")
     assert "command:agent-sessions read|" in plain
     tree = json.loads((ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))
-    assert {"agents", "list", "find", "read", "export", "export-all"} <= set(tree["v"]["agent-sessions"]["v"])
+    assert {"agents", "list", "find", "read", "export", "export-all", "current", "table"} <= set(tree["v"]["agent-sessions"]["v"])
+
+
+def test_current_reads_the_agents_own_variables(tmp_path, capsys):
+    """`fk id`: the running session's ids come from the variables in current.yaml, for whichever agent set them."""
+    env = {"CLAUDE_CODE_SESSION_ID": "syn-claude-1", "CLAUDE_CODE_HOST_SESSION_ID": "local_syn-app"}
+    rows, how = cli.current_ids(Ctx(home=tmp_path, platform=sys.platform, env=env), cwd=str(tmp_path))
+    assert how == "environment"
+    assert {(r["agent"], r["kind"], r["id"]) for r in rows} == {("claude", "session", "syn-claude-1"),
+                                                                ("claude", "app", "local_syn-app")}
+    rows, how = cli.current_ids(Ctx(home=tmp_path, platform=sys.platform, env={"CODEX_THREAD_ID": "syn-codex"}))
+    assert how == "environment" and rows[0]["agent"] == "codex" and rows[0]["id"] == "syn-codex"
+
+
+def test_current_every_agent_is_in_the_table():
+    import yaml
+    table = yaml.safe_load(cli.CURRENT_YAML.read_text(encoding="utf-8"))["agents"]
+    assert set(table) == REQUIRED
+    for entries in table.values():
+        for entry in entries:
+            assert entry["env"].isupper() and entry["kind"] in ("session", "app") and entry["note"]
+
+
+def test_current_falls_back_to_the_newest_session_in_the_folder_as_a_guess(world, capsys):
+    home, fixtures = world
+    ctx = ctx_for(home)
+    claude = next(s for s in cli.sessions_of(ctx, ["claude"])[0] if s.sid == fixtures["claude"].sid)
+    rows, how = cli.current_ids(ctx, ["claude"], claude.project.replace("/", "\\") + "/")
+    assert how == "guess" and [r["id"] for r in rows] == [claude.sid]
+    assert cli.current_ids(ctx, ["claude"], str(home / "elsewhere")) == ([], "guess")
+    assert cli.main(["current", "--agent", "claude", "--home", str(home), "--cwd", str(home / "elsewhere")]) == 3
+    assert "No session found" in capsys.readouterr().out
+
+
+def test_same_folder_ignores_separators_and_trailing_slash():
+    assert cli._same_folder("C:/Work/Proj/", r"C:\Work\Proj")
+    assert not cli._same_folder("", "")
+    assert not cli._same_folder("/a/b", "/a/bc")
+
+
+def test_claude_app_records_give_title_parent_and_archive(tmp_path):
+    """The desktop app's own record wins for the title; a child sits under its parent; detached means top level."""
+    import datetime as dt
+    home = tmp_path
+    projects = home / ".claude" / "projects" / "p"
+    projects.mkdir(parents=True)
+    for sid in ("cli-parent", "cli-child", "cli-detached", "cli-gone"):
+        (projects / f"{sid}.jsonl").write_text(json.dumps({"type": "user", "cwd": "/syn", "message": {
+            "role": "user", "content": f"first words of {sid}"}}) + chr(10), encoding="utf-8")
+    apps = home / "AppData" / "Local" / "Claude-Data" / "x" / "claude-code-sessions" / "a" / "o"
+    apps.mkdir(parents=True)
+    records = [("local_p", "cli-parent", "Parent title", False, {}, False),
+               ("local_c", "cli-child", "Child title", False, {"sessionId": "local_p"}, False),
+               ("local_d", "cli-detached", "Detached", False, {"sessionId": "local_p"}, True),
+               ("local_g", "cli-gone", "Archived one", True, {}, False)]
+    for app_id, cli_id, title, archived, spawned, detached in records:
+        (apps / f"{app_id}.json").write_text(json.dumps({
+            "sessionId": app_id, "cliSessionId": cli_id, "title": title, "isArchived": archived,
+            "spawnedFrom": spawned, "lineageDetached": detached, "lastActivityAt": 1796977627043}), encoding="utf-8")
+    ctx = Ctx(home=home, platform="win32", env={"LOCALAPPDATA": str(home / "AppData" / "Local")})
+    found, _ = cli.sessions_of(ctx, ["claude"])
+    by = {s.sid: s for s in found}
+    assert by["cli-parent"].title == "Parent title" and by["cli-parent"].app_id == "local_p"
+    assert by["cli-child"].parent == "local_p" and by["cli-detached"].parent == ""
+    rows = [(d, s.app_id) for d, s in cli.table_rows(found)]
+    assert ("local_g" not in [a for _, a in rows]) and (1, "local_c") in rows and (0, "local_d") in rows
+    assert rows.index((1, "local_c")) == rows.index((0, "local_p")) + 1
+    assert "local_g" in [s.app_id for _, s in cli.table_rows(found, show_all=True)]
+
+
+def test_table_without_app_records_uses_recent_activity():
+    from fieldkit.agentsessions.core import Session
+    now = __import__("datetime").datetime(2026, 12, 11, tzinfo=__import__("datetime").timezone.utc)
+    fresh = Session("kiro", "k1", "new", updated="2026-12-10T12:00:00+00:00")
+    old = Session("kiro", "k2", "old", updated="2026-11-01T12:00:00+00:00")
+    assert [s.sid for _, s in cli.table_rows([fresh, old], now=now)] == ["k1"]
+    assert [s.sid for _, s in cli.table_rows([fresh, old], show_all=True, now=now)] == ["k1", "k2"]
+
+
+def test_provider_comes_from_the_agent_record_else_from_the_model_name():
+    from fieldkit.agentsessions.core import Session
+    assert cli.provider_of(Session("codex", "c", "", provider="openai")) == "OpenAI"
+    assert cli.provider_of(Session("claude", "a", "", model="claude-opus-5-5")) == "Anthropic"
+    assert cli.provider_of(Session("agy", "g", "", model="gemini-3-pro")) == "Google"
+    assert cli.provider_of(Session("gorilla-opencode", "o", "", model="qwen3-coder-30b")) == "Local model"
+    assert cli.provider_of(Session("kiro", "k", "")) == "unknown provider"
+
+
+def test_codex_provider_and_opencode_parent_and_model_are_read(tmp_path):
+    rollout = tmp_path / ".codex" / "sessions" / "2026" / "12" / "11" / "rollout-2026-12-11T01-02-03-0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6.jsonl"
+    rollout.parent.mkdir(parents=True)
+    rollout.write_text(chr(10).join(json.dumps(row) for row in (
+        {"type": "session_meta", "payload": {"id": "0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6", "cwd": "/syn", "model_provider": "openai"}},
+        {"type": "turn_context", "payload": {"model": "gpt-6-codex"}})) + chr(10), encoding="utf-8")
+    db = tmp_path / "opencode-data" / "gorilla-opencode.db"
+    db.parent.mkdir(parents=True)
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE sessions(id TEXT, title TEXT, started_in TEXT, updated_at INTEGER, parent_session_id TEXT)")
+    con.execute("CREATE TABLE messages(session_id TEXT, role TEXT, created_at INTEGER, parts TEXT, model TEXT)")
+    con.execute("INSERT INTO sessions VALUES('p','parent','/syn',1,NULL)")
+    con.execute("INSERT INTO sessions VALUES('c','child','/syn',2,'p')")
+    con.execute("INSERT INTO messages VALUES('c','assistant',1,'[]','old-model')")
+    con.execute("INSERT INTO messages VALUES('c','assistant',2,'[]','qwen3-coder')")
+    con.commit()
+    con.close()
+    ctx = Ctx(home=tmp_path, platform=sys.platform, env={}, database=db)
+    sessions, problems = cli.sessions_of(ctx, ["codex", "gorilla-opencode"])
+    assert problems == []
+    found = {s.sid: s for s in sessions}
+    assert (found["0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6"].provider, found["0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6"].model) == ("openai", "gpt-6-codex")
+    assert cli.provider_of(found["0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6"]) == "OpenAI"
+    assert (found["c"].parent, found["c"].model) == ("p", "qwen3-coder")
+    assert cli.provider_of(found["c"]) == "Local model"
+    rows = cli.table_rows([found["p"], found["c"]], show_all=True)
+    assert [(depth, s.sid) for depth, s in rows] == [(0, "p"), (1, "c")]
