@@ -551,6 +551,17 @@ pages:
       next: carry on with local work; Zero runs fk resume
     see:
     - fk resume
+  heat:
+    examples:
+    - args:
+      - heat
+      - --show
+      out: 'heat = GO or WAIT: is the computer cool enough to start a job? (full command: fieldkit thermal budget)'
+    errors:
+    - when: it says WAIT
+      next: carry on; a queued job starts by itself when the computer cools
+    see:
+    - fk hold
   override:
     examples:
     - args:
