@@ -260,6 +260,10 @@ class Ports(HookPorts):
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
 
+    def retire_idle(self):
+        from . import costguard
+        return costguard.sweep()
+
     # strikes
     def parked(self, branch):
         from ..method import strikes
@@ -507,6 +511,16 @@ def rule_dispatch(p, cfg, st, ctx):
                 for n in r["released"]]
     return [_act("dispatch", f"dispatch:{int(ctx['now']) // 60}", "fieldkit dispatch tick started" +
                  (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
+
+
+def rule_retire_idle(p, cfg, st, ctx):
+    """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
+    sweep = getattr(p, "retire_idle", None)
+    done = sweep() if sweep else []
+    if not done:
+        return []
+    return [_act("retire_idle", f"retire:{int(ctx['now']) // 60}", f"retired {len(done)} idle session(s): "
+                 + ", ".join(done[:6]))]
 
 
 def rule_behind_update(p, cfg, st, ctx):
@@ -932,7 +946,7 @@ def rule_zero_heartbeat(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"dispatch": rule_dispatch, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"dispatch": rule_dispatch, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}

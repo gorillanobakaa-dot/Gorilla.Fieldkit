@@ -29,6 +29,7 @@ gates:
   - {id: archive-unread, class: workflow, says: "archive or stop while notes are unread"}
   - {id: zero-retire, class: workflow, says: "Zero archives itself before handing the seat over"}
   - {id: stop-jobstate, class: workflow, says: "stop while a job state file is stale"}
+  - {id: cold-wake, class: workflow, says: "waking a cold or oversized session instead of giving the work to a fresh small job"}
   - {id: fanout, class: workflow, says: "a message to a third session in 15 minutes"}
   - {id: rotate-stop, class: workflow, says: "past the session rotation line"}
   - {id: breaker, class: workflow, says: "the same call repeated too many times"}

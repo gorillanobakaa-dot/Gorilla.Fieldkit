@@ -33,7 +33,8 @@ say:
   wrong: Esi númberu nun ta na pantalla.
   start: Facelo agora
   file: '¿Qué ficheru? Escribi ónde ta o arrástralu a esta ventana. Intro: atrás.'
-  folder: '¿Qué carpeta? Escribi ónde ta o arrástrala a esta ventana. Intro: la to carpeta.'
+  folder: '¿Qué carpeta? Escribi ónde ta o arrástrala a esta ventana. Intro: atrás.'
+  where: "¿Ónde miro?\n  1. Descargues\n  2. Documentos\n  3. Imaxes\n  4. Una carpeta que escribo\n  5. Tol discu (llargu, y calienta l'ordenador)\nEscribi un númberu. Intro: atrás."
   words: '¿Qué palabres? Intro: atrás.'
   address: '¿Qué direición web? Intro: atrás.'
   gone: Nun lo atopo. Mira otra vuelta'l nome.

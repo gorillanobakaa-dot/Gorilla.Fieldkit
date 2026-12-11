@@ -269,6 +269,9 @@ aliases:
   cost-daily: {does: run daily in cost, run: cost daily}
   cost-firstcall: {does: 'run firstcall in cost: a session''s first call here, in tokens, by part', run: cost firstcall}
   cost-report: {does: write the cost report, run: cost report}
+  costguard: {does: never pay for a cold wake, run: costguard}
+  costguard-guard: {does: refuse a costly wake and start a fresh small job instead, run: costguard guard}
+  costguard-sweep: {does: 'run sweep in costguard: retire every session idle longer than the prompt cache lives', run: costguard sweep}
   cv: {does: check a CV against fixed rules, run: cv}
   cv-check: {does: check cv and report problems, run: cv check}
   cv-import: {does: import cv from a file, run: cv import}
@@ -350,6 +353,7 @@ aliases:
   firefox-lessons: {does: 'run lessons in firefox: every port lesson and its rule', run: firefox lessons}
   firefox-names: {does: 'run names in firefox: the one product name and scheme', run: firefox names}
   firefox-next: {does: show the next firefox step, run: firefox next}
+  firefox-oneshot: {does: run oneshot in firefox, run: firefox oneshot}
   firefox-release: {does: 'run release in firefox: the whole chain, step by step, with each command and gate', run: firefox release}
   firefox-status: {does: show the current state of firefox, run: firefox status}
   firmware: {does: does every device plugged in have the firmware its driver needs, run: firmware}
@@ -504,6 +508,7 @@ aliases:
   kernel-migrate-check: {does: run migrate check in kernel, run: kernel migrate-check}
   kernel-migrate-verify: {does: run migrate verify in kernel, run: kernel migrate-verify}
   kernel-preflight: {does: a kernel build script and patch registry checked before the build, run: kernel-preflight}
+  kerneltweak: {does: the kernel scripts that set values as one tool, run: kerneltweak}
   kit: {does: small stand-alone tools, run: kit}
   laptop: {does: a laptop's everyday repairs, run: laptop}
   laptop-alerts: {does: 'run alerts in laptop: hear the three sentences', run: laptop alerts}

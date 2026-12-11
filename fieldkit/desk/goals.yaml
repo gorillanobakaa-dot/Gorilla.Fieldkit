@@ -151,9 +151,9 @@ start:
   thermal-monitor: {answer: heat}
   hog: {answer: busy}
   gorilla-size-free: {}
-  gorilla-size: {ask: {paths: folder}}
-  gorilla-size-find: {ask: {name: words}, inputs: {paths: home}}
-  gorilla-size-dupes: {ask: {paths: folder}}
+  gorilla-size: {ask: {paths: where}}
+  gorilla-size-find: {ask: {name: words, paths: where}}
+  gorilla-size-dupes: {ask: {paths: where}}
   gorilla-size-recycle: {ask: {paths: file}, would: bin}
   office-read: {ask: {file: file}}
   office-deliver: {ask: {file: file}}
@@ -169,7 +169,7 @@ start:
   lmstudio-log: {}
   models-menu: {looks: true}
   triage: {ask: {log: file}}
-  privacy-scan: {ask: {paths: folder}}
+  privacy-scan: {ask: {paths: where}}
   gorilla-audit: {ask: {command: folder}, entry: [-m, fieldkit, audit, audit], looks: true}
   peers-list: {}
   orchestrate-load: {}

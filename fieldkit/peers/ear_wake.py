@@ -162,6 +162,7 @@ def run(now=None, send=None):
     if not zero or not items:
         return []
     send = send or (lambda text: net.append("msg", "ear-supervisor@" + net.machine(), to=zero, text=text))
+    from ..lifecycle import costguard
     done, rate, sent = load_woken(), load_rate(), []
     for target, ws in group(items):
         done.update(w["id"] for w in ws)
@@ -171,6 +172,8 @@ def run(now=None, send=None):
                 r["suppressed"] = int(r.get("suppressed") or 0) + len(ws)
             continue
         w = ws[0] if len(ws) == 1 else dict(ws[0], more=len(ws) - 1)
+        if not costguard.guard(target, f"Read net note {w['id']} to {target} and do what it asks.")["allow"]:
+            continue                                  # G11.40: a cold or oversized session is not woken
         send(wake_text(w))
         sent.append(w)
     save_woken(done)

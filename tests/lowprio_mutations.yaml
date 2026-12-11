@@ -1,0 +1,59 @@
+# Heat emergency items 6-10: each rule broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/lowprio_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_lowprio_heat.py
+- file: fieldkit/core/lowprio.py
+  swap: ["            return bool(k.SetPriorityClass(h, BELOW_NORMAL))", "            return True"]
+  why: "9. background work really runs at below-normal priority (Windows)"
+- file: fieldkit/core/lowprio.py
+  swap: ["            os.nice(10 - current)", "            pass"]
+  why: "9. background work really runs at nice 10 (Linux)"
+- file: fieldkit/core/lowprio.py
+  swap: ["    if first in verbs():", "    if False:"]
+  why: "9. the verbs in lowprio.yaml are the ones lowered"
+- file: fieldkit/core/lowprio.py
+  swap: ["            info.Basic.LimitFlags = KILL_ON_JOB_CLOSE | BREAKAWAY_OK", "            info.Basic.LimitFlags = BREAKAWAY_OK"]
+  why: "6. closing the window kills the children (Windows job object)"
+- file: fieldkit/core/lowprio.py
+  swap: ["                        c.terminate()", "                        pass"]
+  why: "6. SIGTERM/SIGHUP end the children first (Linux)"
+- file: fieldkit/proc.py
+  swap: ["            kw = {**kw, \"creationflags\": flags | lowprio.CREATE_BREAKAWAY_FROM_JOB}", "            pass"]
+  why: "6. a daemon leaves the kill-on-close job and outlives the window"
+- file: fieldkit/core/privacy.py
+  swap: ["        if stamp is not None and clean.get(key) == stamp:", "        if False:"]
+  why: "7. an unchanged clean file is not read again"
+- file: fieldkit/core/privacy.py
+  swap: ["        elif stamp is not None and len(report) == before:", "        elif stamp is not None:"]
+  why: "7. a file with a finding is never remembered as clean"
+- file: fieldkit/core/privacy.py
+  swap: ["    h.update(\"\0\".join(sorted(terms)).encode(\"utf-8\", \"replace\"))", "    pass"]
+  why: "7. new private terms forget every clean verdict"
+- file: fieldkit/core/privacy.py
+  swap: ["        lowprio.cool_point(\"privacy scan\")", "        pass"]
+  why: "10. the privacy scan pauses while the computer is hot"
+- file: fieldkit/core/lowprio.py
+  swap: ["        sleep(15)\n        _state[\"at\"] = clock()", "        break"]
+  why: "10. a hot computer makes the scan wait, not go on"
+- file: fieldkit/core/lowprio.py
+  swap: ["                each(\"suspend\")", "                pass"]
+  why: "10. a program we cannot edit is suspended while hot"
+- file: fieldkit/core/lowprio.py
+  swap: ["        if paused:\n            each(\"resume\")", "        if False:\n            pass"]
+  why: "10. stopping the watch never leaves a scan frozen"
+- file: fieldkit/desk/size.py
+  swap: ["    if argv[:1] and argv[0] in SCAN_SUBS:", "    if False:"]
+  why: "10. the size scans run under the heat watch"
+- file: fieldkit/desk/size.py
+  swap: ["        fkproc.kill_tree(p.pid)\n        return 130", "        return 130"]
+  why: "10. Ctrl+C ends the scan program too"
+- file: fieldkit/desk/findstart.py
+  swap: ["        elif typed == \"5\":\n            return home.anchor or \"/\"", "        elif typed == \"5\":\n            return str(home)"]
+  why: "10. the whole drive is the whole drive, chosen only on purpose"
+- file: fieldkit/desk/findstart.py
+  swap: ["            return None                                   # never a default that touches everything", "            return str(Path.home())"]
+  why: "10. an empty answer never means a default that touches everything"
+- file: fieldkit/desk/goals.yaml
+  swap: ["  gorilla-size-dupes: {ask: {paths: where}}", "  gorilla-size-dupes: {ask: {paths: folder}}"]
+  why: "10. the duplicate-file card asks WHERE first"
+- file: fieldkit/core/lowprio.py
+  swap: ["        return gate(label)\n    except Exception:\n        return None", "        return gate(label)\n    except Exception:\n        raise"]
+  why: "10. a broken sensor never stops a scan"

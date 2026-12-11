@@ -69,9 +69,11 @@ def _prepare(kw: dict, args=()) -> dict:
     if sys.platform != "win32":
         return kw
     flags = kw.get("creationflags", 0) or 0
-    if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS):  # the caller asked for it: a daemon, a person's window
-        return kw
-    if flags & BACKGROUND == BACKGROUND:  # it brings its own hidden console: ours is not needed
+    if flags & (CREATE_NEW_CONSOLE | DETACHED_PROCESS) or flags & BACKGROUND == BACKGROUND:
+        # a daemon or a person's window: it must outlive us, so it leaves our kill-on-close job (core/lowprio.py)
+        from fieldkit.core import lowprio
+        if lowprio.active():
+            kw = {**kw, "creationflags": flags | lowprio.CREATE_BREAKAWAY_FROM_JOB}
         return kw
     shared = _shared_console()
     out, err = kw.get("stdout"), kw.get("stderr")

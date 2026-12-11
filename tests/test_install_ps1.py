@@ -249,3 +249,34 @@ def test_the_rules_are_asked_for_and_a_no_is_still_ready(tmp_path):
         assert (home / ".rules-ran").exists() is ran, out
         rec = (tmp_path / name / "INSTALLED.txt").read_text(encoding="utf-8-sig")
         assert ("fieldkit rules uninstall" in rec) is ran and ("nothing outside it was changed" in rec) is not ran
+
+
+def _summary(out):
+    """The lines from ALREADY ON THIS COMPUTER to the one question (E10 fault 7)."""
+    lines = out.splitlines()
+    start = next(i for i, l in enumerate(lines) if l.startswith("ALREADY ON THIS COMPUTER"))
+    end = next(i for i, l in enumerate(lines) if l.startswith("Install everything?"))
+    return lines[start:end + 1]
+
+
+def test_one_summary_one_yes_installs_without_the_step_questions(tmp_path):
+    target = tmp_path / "fk"
+    code, out = run_script(target, ["y", "n", "n", "n"], make_zip(tmp_path / "fk.zip"), {"FIELDKIT_SUMMARY": "1"})
+    assert code == 0, out
+    shown = _summary(out)
+    assert len(shown) <= 15 and any("WILL DOWNLOAD" in l for l in shown) and any("Python" in l for l in shown), shown
+    for step in ("Unpack it?", "Create it?", "Copy it?"):
+        assert step not in out, step                                  # the one yes covered the steps
+    assert (target / "INSTALLED.txt").is_file()
+
+
+def test_one_summary_no_changes_nothing(tmp_path):
+    target = tmp_path / "fk"
+    code, out = run_script(target, ["n"], make_zip(tmp_path / "fk.zip"), {"FIELDKIT_SUMMARY": "1"})
+    assert code == 3 and "Nothing was changed." in out and not target.exists(), out
+
+
+def test_one_summary_d_asks_step_by_step(tmp_path):
+    target = tmp_path / "fk"
+    code, out = run_script(target, ["d", "y", "y", "y", "n", "n", "n"], make_zip(tmp_path / "fk.zip"), {"FIELDKIT_SUMMARY": "1"})
+    assert code == 0 and "Unpack it?" in out and "Create it?" in out, out
