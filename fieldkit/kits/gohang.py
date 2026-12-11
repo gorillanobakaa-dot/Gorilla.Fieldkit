@@ -11,11 +11,13 @@ import subprocess
 import sys
 import time
 
+from fieldkit import proc as fkproc
+
 
 def stop_tree(p):
     """Stop the process this tool started, with its children."""
     if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+        fkproc.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
     else:
         os.killpg(p.pid, signal.SIGKILL)          # its own session: see start_new_session
     p.wait()
@@ -29,14 +31,14 @@ def main():
     ap.add_argument("--only", nargs="*")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    pkgs = a.only or subprocess.run(["go", "list", "./..."], cwd=a.repo, capture_output=True, text=True,
+    pkgs = a.only or fkproc.run(["go", "list", "./..."], cwd=a.repo, capture_output=True, text=True,
                                     check=True).stdout.split()
     summary = open(os.path.join(a.out, "summary.tsv"), "a", encoding="utf-8")
     for i, pkg in enumerate(pkgs):
         log = os.path.join(a.out, "%02d.log" % i)
         t0 = time.time()
         with open(log, "wb") as f:
-            p = subprocess.Popen(["go", "test", "-count=1", "-v", "-timeout", "%ds" % (a.deadline - 30), pkg],
+            p = fkproc.Popen(["go", "test", "-count=1", "-v", "-timeout", "%ds" % (a.deadline - 30), pkg],
                                  cwd=a.repo, stdout=f, stderr=subprocess.STDOUT, start_new_session=os.name != "nt")
             try:
                 rc = p.wait(timeout=a.deadline)

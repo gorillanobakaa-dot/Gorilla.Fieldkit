@@ -58,7 +58,7 @@ def test_blast_radius_keeps_the_file_when_most_of_it_would_go(tmp_path):
 
 def test_env_bootstrap_lists_and_installs_nothing_without_apply(monkeypatch, capsys):
     monkeypatch.setattr(env_bootstrap, "missing", lambda: [("jq", "winget", "jqlang.jq")])
-    monkeypatch.setattr(env_bootstrap.subprocess, "run", lambda *a, **k: pytest.fail("installed without --apply"))
+    monkeypatch.setattr(env_bootstrap.fkproc, "run", lambda *a, **k: pytest.fail("installed without --apply"))
     assert env_bootstrap.main([]) == 3
     assert "missing jq" in capsys.readouterr().out
 

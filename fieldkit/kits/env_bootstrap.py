@@ -8,8 +8,9 @@ Exit codes: 0 nothing missing (or all installed), 1 an install failed, 3 somethi
 """
 import argparse
 import shutil
-import subprocess
 import sys
+
+from fieldkit import proc as fkproc
 
 # command -> winget id
 WINGET_TOOLS = {
@@ -54,7 +55,7 @@ def main(argv=None):
     failed = []
     for cmd, manager, package in todo:
         try:
-            if subprocess.run(command(manager, package)).returncode:
+            if fkproc.run(command(manager, package)).returncode:
                 failed.append(cmd)
         except OSError:
             failed.append(cmd)
