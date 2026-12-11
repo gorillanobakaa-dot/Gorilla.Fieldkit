@@ -9817,3 +9817,23 @@ tools:
   platforms_why: it styles GTK desktops, which Windows does not have
   e2e: {linux: e2e-kits-batch1-linux}
   test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: override
+  title: Override a broken WORKFLOW gate once, with a reason - a pass for this session's next refused call at that gate (15 minutes); every use is a ledger row (who, gate, exact refusal, why, time) and opens ONE repair per gate in ZERO-OPEN-PROBLEMS.md; an abuse brake files one item for Zero and never blocks; hard lines (gates.yaml class hardline) are never passed by a model
+  harness: core
+  entry: [python, -m, fieldkit, override]
+  path: ${FIELDKIT}/fieldkit/autopilot/override.py
+  inputs:
+    - {name: gate, flag: null, type: str, required: true, help: "the gate or group (fieldkit override gates), or: report | gates | close"}
+    - {name: why, flag: --why, type: str, required: false, help: "one sentence: what blocked you and why the gate is wrong here"}
+    - {name: uses, flag: --uses, type: int, required: false, help: "refused calls this pass covers (default 1, max 10)"}
+    - {name: commit, flag: --commit, type: str, required: false, help: "close: the repair's merge commit"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON output"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 1: "refused: a hard line", 2: "bad arguments"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_override.py"]
+  e2e: {linux: e2e-override-linux, windows: e2e-override-windows}
+  notes: "Owner order 2026-12-11 (the archive gate refused 12 approved archives). Gates and classes are data: fieldkit/autopilot/gates.yaml; a gate not listed is workflow. Wired in toolrouter.verdict (Claude Code, Codex, Gemini, Gorilla OpenCode via fieldkit/zero/hooks.py), shell_hook (OpenCode, Kiro), the Antigravity guard, and next-order leases. Rationale: fieldkit/desk/rationale/override.yaml."

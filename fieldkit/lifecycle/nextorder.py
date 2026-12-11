@@ -134,13 +134,25 @@ def leases():
     return out
 
 
+def _override(why, session):
+    """A stuck lease is a workflow gate: `fieldkit override next-order --why ...` takes it over once (logged, one
+    repair; fieldkit/autopilot/override.py). Never raises."""
+    try:
+        from ..autopilot import override
+        return bool(override.allows("next-order", why, session=session or ""))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def take(key, session, now, pol, what="", gone=frozenset()):
     """-> (ok, why). The same holder renews; another live holder refuses; a stale lease is taken over (logged)."""
     with _locked():
         f = _lease_file(key)
         cur = _read(f, None)
         if cur and cur.get("session") != session and lease_live(cur, now, pol, gone):
-            return False, f"{key} is held by {str(cur.get('session'))[:8]} since {cur.get('since_h', '?')}"
+            why = f"{key} is held by {str(cur.get('session'))[:8]} since {cur.get('since_h', '?')}"
+            if not _override(why, session):
+                return False, why
         if cur and cur.get("session") != session:
             log("takeover", key=key, session=session, from_session=cur.get("session"), beat=cur.get("beat"))
         rec = {"key": key, "session": session, "what": what[:300], "host": socket.gethostname(),

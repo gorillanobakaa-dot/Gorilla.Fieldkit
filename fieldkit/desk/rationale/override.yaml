@@ -1,0 +1,21 @@
+problem: A Fieldkit gate with a bug refused, again and again, archives the owner had approved. Other gates looped or
+  blocked real work. A run of months with nobody at the keyboard stopped dead behind one badly written check.
+without_it: One wrong gate holds the whole run hostage. The model loops, stops, or waits for the owner, and nobody fixes
+  the gate because nobody wrote down that it was wrong.
+analogy: The emergency exit with an alarm. Anyone may use it; the alarm records who went through and why, and someone
+  then fixes whatever blocked the main door. The vault door has no emergency exit.
+it_term: a break-glass override with an audit ledger, scoped one-shot passes, a rate alarm, and an automatic defect ticket
+  per gate (a feedback loop from every block into a fix)
+protects_against: Long runs stuck behind a broken workflow gate, the same gate failing for weeks unseen, and a model
+  leaning on the override (more than 5 uses of one gate a day, or more than 3 sessions, raise one item for Zero).
+how_it_works: '`fk override GATE --why "one sentence"` gives this session one pass for its next refused call at that gate,
+  for 15 minutes. The hook uses the pass, writes a ledger row (who, the gate, the exact refusal, the reason, the time)
+  and opens ONE repair for that gate in the open-problems list; more uses are added to it as evidence. `fk overrides`
+  shows open overrides per gate; `fieldkit override close GATE --commit SHA` closes them when the fix merges.
+  Which gates may be passed is data: fieldkit/autopilot/gates.yaml.'
+limits: Hard lines are never passed by a model (secrets, main and pushes outside ship, tags, permanent deletes, money,
+  telemetry, weakening a guard, other people's data); they stay owner-only and signed. A gate not listed in gates.yaml
+  counts as passable, so a new hard line must be listed there. The brake warns and never blocks.
+owner_words:
+- a --force/--override like on Linux, so long autonomous runs are never held hostage by a bad hook; every use logged
+  with its reason and triggering a repair, so Fieldkit improves itself from every block (owner, 2026-12-11)

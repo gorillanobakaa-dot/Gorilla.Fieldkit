@@ -21,7 +21,7 @@ import sys
 import time
 from pathlib import Path
 
-GUARD_VERSION = "2.3.0"
+GUARD_VERSION = "2.4.0"
 MARKER = f"# fieldkit-antigravity-guard v{GUARD_VERSION}"
 CFG_PARTS = (".gemini", "config")
 HANDOVER_SAFE_RE = re.compile(
@@ -667,6 +667,8 @@ def toolroute(payload):
         from fieldkit.autopilot import toolrouter
 
         r = toolrouter.route(cmd)
+        if r and toolrouter.route_passed(cmd, toolrouter.message(r, cmd), conv):   # `fieldkit override tool-router`
+            return None
     except Exception:  # noqa: BLE001
         return None
     return ("deny", toolrouter.message(r, cmd)) if r else None

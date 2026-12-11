@@ -1,0 +1,58 @@
+# The gates of the Fieldkit hooks and their class (owner order 2026-12-11, fieldkit/autopilot/override.py).
+#
+# workflow: a model may pass it once with `fieldkit override GATE --why "one sentence"` (fk override). Every pass is a
+#           ledger row and opens one repair for that gate, so the harness learns from every block.
+# hardline: never passed by a model. Only the owner, signed (GORILLA_OWNER_APPROVED, owner key). These exist for the
+#           moment a model is wrong and sure it is right.
+#
+# A gate missing from this list is WORKFLOW: a new gate can never take a long run hostage. A hard line is listed here
+# explicitly or it is not one (tests/test_override.py checks every rules/CORE.md HARD LINES bullet is covered below).
+defaults:
+  ttl_minutes: 15          # a pass not used within this time expires
+  max_uses: 10             # --uses N is capped here
+  brake_per_day: 5         # the same gate passed more than this many times a day: ONE item for Zero (never a block)
+  brake_sessions: 3        # ... or passed by more than this many sessions a day
+
+# A group name passes every gate in it for the same call (one archive can trip several archive gates).
+groups:
+  archive-gate: [archive-nested, archive-permanence, archive-sitrep, archive-unread]
+
+gates:
+  # ---- workflow --------------------------------------------------------------------------------------------------
+  - {id: claims, class: workflow, says: "a write on ground another station holds"}
+  - {id: primary-checkout, class: workflow, says: "only Zero changes the primary checkout"}
+  - {id: no-card, class: workflow, says: "an own_initiative session card waits for a click"}
+  - {id: archive-nested, class: workflow, says: "archive while a side session is nested under this one"}
+  - {id: archive-permanence, class: workflow, says: "archive while work is uncommitted or unpushed"}
+  - {id: archive-sitrep, class: workflow, says: "archive before a checked sitrep was shown"}
+  - {id: archive-unread, class: workflow, says: "archive or stop while notes are unread"}
+  - {id: zero-retire, class: workflow, says: "Zero archives itself before handing the seat over"}
+  - {id: stop-jobstate, class: workflow, says: "stop while a job state file is stale"}
+  - {id: fanout, class: workflow, says: "a message to a third session in 15 minutes"}
+  - {id: rotate-stop, class: workflow, says: "past the session rotation line"}
+  - {id: breaker, class: workflow, says: "the same call repeated too many times"}
+  - {id: session-choice, class: workflow, says: "a command that needs the session choice first"}
+  - {id: missing-path, class: workflow, says: "a read of a path that does not exist"}
+  - {id: search-route, class: workflow, says: "a broad Grep or Glob outside a project"}
+  - {id: mode-spawn, class: workflow, says: "a sub-agent over the session mode's cap"}
+  - {id: tool-router, class: workflow, says: "a hand-made command a Fieldkit tool already does"}
+  - {id: next-order, class: workflow, says: "a plan row leased by another live session"}
+  # ---- hard lines (owner only) -----------------------------------------------------------------------------------
+  - {id: hardlines, class: hardline, says: "push or merge of main outside ship, tags, permanent deletes, secrets, telemetry (fieldkit/autopilot/hardlines.py)"}
+  - {id: secrets-read, class: hardline, says: "opening a credential file"}
+  - {id: owner-files, class: hardline, says: "writing the owner's model exceptions or signed policy"}
+  - {id: proof-tamper, class: hardline, says: "hand-writing the archive proof or deleting the HOLD flag"}
+  - {id: hold, class: hardline, says: "push or merge while HOLD is set"}
+  - {id: model-guard, class: hardline, says: "a premium model start (money)"}
+  - {id: audit-only, class: hardline, says: "audit mode runs only the audit tool"}
+  - {id: owner-approved, class: hardline, says: "GORILLA_OWNER_APPROVED, the owner's signed key"}
+  - {id: money, class: hardline, says: "payments, trades, moving money"}
+  - {id: others-data, class: hardline, says: "other people's personal data"}
+
+# Every bullet of rules/CORE.md HARD LINES names one of these words; each maps to hard-line gates above.
+core_hard_lines:
+  - {words: "push", gates: [hardlines, hold, owner-approved]}
+  - {words: "local deletes", gates: [hardlines]}
+  - {words: "weaken a guard", gates: [owner-files, proof-tamper, hardlines]}
+  - {words: "secrets", gates: [secrets-read, hardlines]}
+  - {words: "telemetry", gates: [hardlines]}
