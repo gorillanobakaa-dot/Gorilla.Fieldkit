@@ -6,6 +6,7 @@
     then         cmdtree.json and aliases_generated.yaml are written again (the alias)
 
 Nothing else is guessed: every gap left is printed. The check itself is not touched."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -44,6 +45,12 @@ def add_skill_lines(root, rows):
     text = text.rstrip("\n") + "\n" + "".join(f"- `fieldkit {c}`: {_plain(t)}\n" for c, t in sorted(rows.items()))
     _write(root, SKILL, text)
     return sorted(rows)
+
+
+def real_commands(root):
+    """-> the top-level command words of the repository's command tree, or None when it has none."""
+    text = _read(root, "fieldkit/core/cmdtree.json")
+    return None if text is None else set(json.loads(text).get("v") or {})
 
 
 def add_help_entries(root, rows):
@@ -99,6 +106,9 @@ def fix(root, base=None, whys=None, regen=regenerate):
             helps[command] = title
         elif g["surface"] == "5-platforms" and (whys or {}).get(g["capability"]):
             plats[g["capability"]] = whys[g["capability"]]
+    known = real_commands(root)
+    if known is not None:                 # a skill never names a command that does not exist: the gap stays listed
+        skill = {c: t for c, t in skill.items() if c in known or c in helps}
     wrote = {"2-skill": add_skill_lines(root, skill), "3-help": add_help_entries(root, helps),
              "5-platforms": add_platforms_why(root, plats)}
     error = regen(root) if any(wrote.values()) else ""

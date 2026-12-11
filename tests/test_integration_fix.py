@@ -70,3 +70,13 @@ def test_preflight_refuses_a_branch_with_a_gap(monkeypatch, capsys):
             exec(code, {})
         assert e.value.code == status
     assert "GAP tool:x" in capsys.readouterr().out
+
+
+def test_a_skill_line_is_never_written_for_a_command_that_does_not_exist(tmp_path):
+    root = _repo(tmp_path)
+    (root / "fieldkit/cli.py").write_text('"demo-thing"\n', encoding="utf-8")     # no help gap, so no command is added
+    (root / "fieldkit/core").mkdir(parents=True)
+    (root / "fieldkit/core/cmdtree.json").write_text('{"v": {}}', encoding="utf-8")
+    fix.fix(root, regen=lambda r: "")
+    assert "demo-thing" not in (root / "skills/fieldkit-tools/SKILL.md").read_text(encoding="utf-8")
+    assert "2-skill" in _surfaces(root)

@@ -225,8 +225,6 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 - `fieldkit model-eval-grade`: Score the saved model-eval runs offline: no model, no network, the same runs always get the same score
 - `fieldkit photokit`: Photos: contact sheets, near-duplicate candidates + side-by-side compare, mapping check, sort into per-item folders, fetch report photos, doctor
 - `fieldkit platform-check`: Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason
-- `fieldkit preflight`: The ONE run guard before and during heavy work (builds, test suites, mutate, pipelines, autopilot jobs, the leak gate) - reclaim idle models and orphans, refuse under the free-RAM floor, sample RAM and CPU temperature, one end line
-- `fieldkit profilefix`: Windows profile repair + program purge: registry still pointing at a renamed profile folder (installers writing into C:\Users\<OLD>), and the Windows apt-get purge
 - `fieldkit refcheck`: Which files named in a list (manifest), link or import do not exist
 - `fieldkit release-cycle`: One release, the whole cycle, each stage DONE only by its artefact - audit, build, checksums, screenshots, notes, on-base, publish, verify-page, leftovers - driven by a project's release file
 - `fieldkit repro`: Two builds of the same source compared byte for byte, and what differs named (inside archives) with its cause
