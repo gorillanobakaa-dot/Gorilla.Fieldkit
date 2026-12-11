@@ -5193,6 +5193,7 @@
    "c": [
     "free",
     "leases",
+    "pool",
     "release",
     "show",
     "worker"

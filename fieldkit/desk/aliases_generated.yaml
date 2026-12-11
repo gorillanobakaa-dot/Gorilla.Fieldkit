@@ -700,6 +700,7 @@ aliases:
   next-order: {does: a worker's next order at the end of its turn, run: next-order}
   next-order-free: {does: 'run free in next order: worker sessions that stopped with nothing left', run: next-order free}
   next-order-leases: {does: 'run leases in next order: who holds which plan row or orphaned order, and until when', run: next-order leases}
+  next-order-pool: {does: let one session take plan rows at the end of its turns, run: next-order pool}
   next-order-release: {does: 'run release in next order: give a row back', run: next-order release}
   next-order-show: {does: show one next order entry or the current state, run: next-order show}
   next-order-worker: {does: run worker in next order, run: next-order worker}
