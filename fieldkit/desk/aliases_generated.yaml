@@ -1041,6 +1041,9 @@ aliases:
   web-search: {does: search the web entries, run: web search}
   webtest: {does: 'start local servers, wait for their ports, run a', run: webtest}
   where: {does: print the Fieldkit folder, run: where}
+  who-record: {does: 'run record in who: the start recorder', run: who record}
+  who-started: {does: 'run started in who: parent chain up to the agent session, the model server''s API call', run: who started}
+  who-tools: {does: 'run tools in who: which admin programs are here, and whether their license is accepted', run: who tools}
   wifi: {does: 'why the wifi is slow, answered from the hardware', run: wifi}
   wifi-calibrate: {does: run calibrate in wifi, run: wifi calibrate}
   wifi-card: {does: 'run card in wifi: what this machine''s radio can actually do', run: wifi card}

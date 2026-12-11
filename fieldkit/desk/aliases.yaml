@@ -27,6 +27,11 @@ aliases:
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}
   find:         {run: "size find", does: "find files, or lines in a file"}
+  who:          {run: "who", does: "who started this program, when and why (a name or a pid)"}
+  crashed:      {run: "who crashed", does: "why a program crashed: crash records and local dumps"}
+  locks:        {run: "who locks {path}", does: "which programs hold this file or folder open"}
+  memory:       {run: "who memory", does: "where the memory went: RAM, the biggest programs, local models loaded"}
+  talkers:      {run: "who talks", does: "which programs talk on the network, and who listens on which port"}
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}
   model-test:   {run: "models bench", does: "measure a local model's settings on this computer"}
   model-preset: {run: "models preset", does: "LM Studio presets: list, blank, check, make"}

@@ -1,0 +1,77 @@
+# Data for `fieldkit who` (I-63, owner 2026-12-11). Change this file before the code.
+
+# Coding agents: a process of one of these names (lower case) is an agent session. `env` lists the variables that
+# name the session, in order of preference; the first one set wins. Every agent, never one vendor only.
+agents:
+  - {agent: claude-code, names: [claude.exe, claude], title: [CLAUDE_CODE_SESSION_NAME],
+     id: [CLAUDE_CODE_HOST_SESSION_ID, CLAUDE_CODE_SESSION_ID]}
+  - {agent: codex, names: [codex.exe, codex], title: [], id: [CODEX_SESSION_ID, CODEX_THREAD_ID]}
+  - {agent: gemini, names: [gemini.exe, gemini], title: [], id: [GEMINI_SESSION_ID]}
+  - {agent: opencode, names: [opencode.exe, opencode], title: [], id: [OPENCODE_SESSION_ID, OPENCODE_SESSION]}
+  - {agent: antigravity, names: [antigravity.exe, antigravity], title: [], id: [ANTIGRAVITY_SESSION_ID]}
+
+# Model servers start children for others: the parent of their child is the server, the real cause is the API call.
+# `children` are the programs the server starts; `log` is a glob under the home folder; `request` finds the API call
+# line, `model` the model it asked for, `load` the line that says the server loads a model. `port` is where clients
+# connect: a live client is found by its connection.
+servers:
+  - name: LM Studio
+    names: [lm studio.exe, lm-studio, lmstudio, lm studio]
+    match_cmd: ''
+    children: [llama-server.exe, llama-server]
+    port: 1234
+    log: .cache/lm-studio/server-logs/*/*.log
+    request: 'Received request: (?P<method>[A-Z]+) to (?P<path>\S+)'
+    model: '^\s*"model":\s*"(?P<model>[^"]+)"'
+    load: "load_model: loading model '(?P<file>[^']+)'"
+  - name: Ollama
+    names: [ollama.exe, ollama, ollama app.exe]
+    children: [ollama_llama_server.exe, ollama_llama_server, llama-server.exe, llama-server, ollama.exe]
+    port: 11434
+    log: AppData/Local/Ollama/server*.log
+    request: '\[GIN\] .*\| (?P<client>[\d.:]+) *\| (?P<method>[A-Z]+) +"(?P<path>[^"]+)"'
+    model: 'model=(?P<model>\S+)'
+    load: 'starting llama server|loading model'
+  - name: llama.cpp server
+    names: [llama-server.exe, llama-server]
+    children: []
+    port: 8080
+    log: ''
+    request: ''
+    model: ''
+    load: ''
+
+# The recorder (`fieldkit who record`) keeps a start only for these names (lower case, substring match). Shells and
+# hooks are left out on purpose: a busy harness starts hundreds a minute (2026-12-11: 23 of 49 starts in 40 s).
+watch: [llama, lm studio, lms.exe, ollama, vllm, koboldcpp, procdump, sysmon]
+# ... and any start whose command line matches this (the programs that ask a server to load a model)
+watch_cmd: 'fieldkit\s+(exam|models\s+bench)|lms(\.exe)?\s+(load|server)|ollama\s+(run|serve)'
+journal_max_bytes: 5000000          # rotated to .1 when larger: months of starts stay a few MB
+
+# Where crash records live. Windows: Application and System log events from these providers (WerSvc stays off:
+# telemetry is cut, so Windows Error Reporting (1001) records are expected to be missing).
+crash_events:
+  - {log: Application, provider: Application Error, id: 1000}
+  - {log: Application, provider: Application Hang, id: 1002}
+  - {log: Application, provider: .NET Runtime, id: 1026}
+  - {log: System, provider: Service Control Manager, id: 7031}
+  - {log: System, provider: Service Control Manager, id: 7034}
+dumps_dir: state/dumps
+
+# Admin programs used when present. `eula` is the registry key where a Sysinternals tool records that the USER
+# accepted its license; a tool whose license is not accepted is never run (it would show the license or need
+# -accepteula, which only a person may give). Fieldkit never accepts a license.
+tools:
+  handle:    {exe: [handle64.exe, handle.exe], eula: 'Software\Sysinternals\Handle', answers: locks}
+  procdump:  {exe: [procdump64.exe, procdump.exe], eula: 'Software\Sysinternals\ProcDump', answers: crashed}
+  autoruns:  {exe: [autorunsc64.exe, autorunsc.exe], eula: 'Software\Sysinternals\Autoruns', answers: started}
+  sysmon:    {exe: [Sysmon64.exe, Sysmon.exe], eula: 'Software\Sysinternals\System Monitor', answers: started}
+  tcpvcon:   {exe: [tcpvcon64.exe, tcpvcon.exe], eula: 'Software\Sysinternals\TCPView', answers: talks}
+  appcrashview: {exe: [AppCrashView.exe], eula: '', answers: crashed}
+  lms:       {exe: [lms.exe, lms], eula: '', answers: memory}
+  powertoys: {exe: [PowerToys.exe], eula: '', answers: locks}
+  procdump-linux: {exe: [procdump], eula: '', answers: crashed}
+  sysmon-linux:   {exe: [sysmon], eula: '', answers: started}
+winget:
+  sysinternals: Microsoft.Sysinternals.Suite
+  powertoys: Microsoft.PowerToys

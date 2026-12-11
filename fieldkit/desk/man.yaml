@@ -180,6 +180,23 @@ pages:
     see:
     - fk dispatch
     - fieldkit next-order leases
+  who:
+    folder: any folder; it reads this computer and writes nothing (record writes state/who/ only)
+    examples:
+    - args: [who, --show]
+      out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit who)'
+    errors:
+    - when: 'NAME: not running now'
+      next: the history below it; fieldkit who record so the next start is on record
+    - when: license not accepted
+      next: fieldkit who tools; a person opens that Sysinternals tool once and accepts its license
+    - when: 'NEEDS-ADMIN: Linux gives start events only to root'
+      next: sudo fieldkit who record
+    see:
+    - fk crashed
+    - fk locks
+    - fk memory
+    - fk talkers
   fit:
     folder: any folder; it reads this computer and writes nothing
     examples:
