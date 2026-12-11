@@ -2392,6 +2392,33 @@
    "open": false,
    "v": {}
   },
+  "hub": {
+   "c": [
+    "answer",
+    "check",
+    "hook",
+    "join",
+    "read",
+    "say",
+    "start",
+    "status",
+    "who"
+   ],
+   "f": {
+    "--all": 0,
+    "--as": 1,
+    "--cable": 1,
+    "--help": 0,
+    "--json": 0,
+    "--max": 1,
+    "--no-window": 0,
+    "--to": 1,
+    "--wait": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "i18n": {
    "c": [
     "check"

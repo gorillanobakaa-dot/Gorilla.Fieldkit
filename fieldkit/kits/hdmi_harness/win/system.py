@@ -1,5 +1,6 @@
 """Elevation, PowerShell helper, power settings, scheduled-task audit, GPU inventory."""
 
+from fieldkit import proc as fkproc
 import ctypes
 import json
 import os
@@ -32,7 +33,7 @@ def relaunch_elevated(argv, gui=False, cwd=None):
 
 
 def ps(cmd, timeout=30):
-    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd],
+    r = fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd],
                        capture_output=True, text=True, timeout=timeout, creationflags=NO_WINDOW)
     return r
 
@@ -83,7 +84,7 @@ def gpus():
 
 
 def restart_gpu(instance_id):
-    r = subprocess.run(["pnputil", "/restart-device", instance_id], capture_output=True,
+    r = fkproc.run(["pnputil", "/restart-device", instance_id], capture_output=True,
                        text=True, creationflags=NO_WINDOW)
     return r.returncode == 0, (r.stdout + r.stderr).strip()
 
@@ -97,7 +98,7 @@ def nvidia_smi():
     for p in (r"C:\Windows\System32\nvidia-smi.exe",
               r"C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe"):
         if os.path.isfile(p):
-            r = subprocess.run([p, "--query-gpu=name,driver_version,pstate,display_mode,display_active,"
+            r = fkproc.run([p, "--query-gpu=name,driver_version,pstate,display_mode,display_active,"
                                    "temperature.gpu,power.draw", "--format=csv,noheader"],
                                capture_output=True, text=True, creationflags=NO_WINDOW)
             if r.returncode == 0 and r.stdout.strip():
@@ -126,7 +127,7 @@ ASPM = "ee12f906-d277-404b-b6da-e5fa1a576df5"
 
 def pcie_aspm():
     """PCI Express Link State Power Management (0 off, 1 moderate, 2 max) for AC/DC."""
-    r = subprocess.run(["powercfg", "/query", "SCHEME_CURRENT", PCIE_SUB, ASPM],
+    r = fkproc.run(["powercfg", "/query", "SCHEME_CURRENT", PCIE_SUB, ASPM],
                        capture_output=True, text=True, creationflags=NO_WINDOW)
     ac = dc = None
     for line in r.stdout.splitlines():
@@ -140,9 +141,9 @@ def pcie_aspm():
 
 def set_pcie_aspm_off():
     for sw in ("/setacvalueindex", "/setdcvalueindex"):
-        subprocess.run(["powercfg", sw, "SCHEME_CURRENT", PCIE_SUB, ASPM, "0"],
+        fkproc.run(["powercfg", sw, "SCHEME_CURRENT", PCIE_SUB, ASPM, "0"],
                        capture_output=True, creationflags=NO_WINDOW)
-    subprocess.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True,
+    fkproc.run(["powercfg", "/setactive", "SCHEME_CURRENT"], capture_output=True,
                    creationflags=NO_WINDOW)
 
 

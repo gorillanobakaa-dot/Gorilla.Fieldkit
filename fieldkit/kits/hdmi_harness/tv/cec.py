@@ -6,6 +6,7 @@ is installed, this module lets the harness power the TV on and switch it to
 the laptop's input over the cable itself - no network needed.
 """
 
+from fieldkit import proc as fkproc
 import os
 import shutil
 import subprocess
@@ -26,7 +27,7 @@ def _run(cmd, timeout=15):
     exe = client()
     if not exe:
         return False, "libCEC / USB-CEC adapter not installed"
-    r = subprocess.run([exe, "-s", "-d", "1"], input=cmd + "\n", capture_output=True,
+    r = fkproc.run([exe, "-s", "-d", "1"], input=cmd + "\n", capture_output=True,
                        text=True, timeout=timeout)
     return r.returncode == 0, r.stdout.strip()
 

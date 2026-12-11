@@ -6,6 +6,7 @@ Levels
   interactive + tests that need a human: hot-plug latency, picture confirmation per mode
 """
 
+from fieldkit import proc as fkproc
 import time
 from dataclasses import dataclass, field
 
@@ -217,7 +218,7 @@ def _(ctx):
     import subprocess
     exe = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "DisplaySwitch.exe")
     t0 = time.time()
-    subprocess.run([exe, f"/{other}"], timeout=15, check=False)
+    fkproc.run([exe, f"/{other}"], timeout=15, check=False)
     left = system.wait_until(lambda: ccd.topology() != want, 8, 0.1)   # the switch really happened
     if not left:
         return False, f"could not leave '{want}' to start the test"

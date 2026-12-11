@@ -7687,6 +7687,29 @@ tools:
   skill: skills/fieldkit-sitrep/SKILL.md
   notes: "Owner 2026-12-06: a coordinator messaged nine sessions for sitreps; each re-read its full context and the 5-hour limit lost 20% (idle sessions cost nothing, waking them does). Reads desktop.sessions() records and the transcripts under ~/.claude/projects; sends nothing and writes only under state/roundup/. Archiving stays with archive_session behind the sitrep, permanence and nested gates."
 
+- id: hub
+  title: "The agents' live net on the Gorilla Portable Network Hub: start it with no radio (this computer and the cable only, ZERO operating, the window shows #main), join as a signed member, say one short line, read the lines after your cursor (long-poll), who is on, comms check and answer; zero send is bridged to it and wakes nobody, hooks show new lines in a few bytes (I-54/I-55)"
+  harness: core
+  entry: [python, -m, fieldkit, hub]
+  path: ${FIELDKIT}/fieldkit/hub/cli.py
+  inputs:
+    - {name: verb, flag: null, type: str, required: true, choices: [start, join, say, read, who, check, answer, hook, status], help: "what to do on the net"}
+    - {name: text, flag: null, type: str, required: false, help: "say: the line"}
+    - {name: as, flag: --as, type: str, required: false, help: "speak as this member (agents with no session id)"}
+    - {name: to, flag: --to, type: str, required: false, help: "say: #main or @NAME"}
+    - {name: wait, flag: --wait, type: int, required: false, help: "read: hold up to S seconds for news"}
+    - {name: cable, flag: --cable, type: str, required: false, help: "start: also listen on this cable address"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON on stdout"}
+  e2e: {linux: e2e-hub-linux, windows: e2e-hub-windows}
+  effects: [network, writes-files, processes]
+  safety: reversible
+  output: own
+  exits: {1: "the net is not reachable or the Hub refused", 3: "status: the net is down"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hub.py"]
+  skill: skills/fieldkit-net/SKILL.md
+  notes: "Owner 2026-12-10 (fk review, I-54/I-55): coordination through the room log and session wakes burned millions of tokens. The Hub (repo Gorilla.Portable.Network.Hub, `hub agents`) is the live line; the zero log stays the signed record and the unread ledger still counts each message. HMAC-SHA256 members.key, loopback and cable only, no cloud, no telemetry."
+
 - id: brevity
   title: "0-token brevity codes for Zero: sitrep reads one session or all from disk (never a message), endex proves no work is lost and says archive, wait, keep or one wake line, hold and resume stop and restart push, merge and CI re-run (G11.34)"
   harness: core

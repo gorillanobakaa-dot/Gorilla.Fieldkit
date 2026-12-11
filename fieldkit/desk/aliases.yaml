@@ -35,6 +35,8 @@ aliases:
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
+  hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
   endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}
   hold:         {run: "brevity hold", does: "stop every push, merge and re-run until resume"}

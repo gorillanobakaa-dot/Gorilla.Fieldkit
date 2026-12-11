@@ -1,6 +1,7 @@
 """Laptop Mobile Hotspot: a TV-friendly network (visible, WPA2, 2.4 GHz) the
 laptop controls, so TV and laptop end up on the same network automatically."""
 
+from fieldkit import proc as fkproc
 import json
 import os
 import secrets
@@ -22,7 +23,7 @@ def _run(action, **kw):
     for k, v in kw.items():
         if v:
             args += [f"-{k}", str(v)]
-    r = subprocess.run(args, capture_output=True, text=True, timeout=120, creationflags=NO_WINDOW)
+    r = fkproc.run(args, capture_output=True, text=True, timeout=120, creationflags=NO_WINDOW)
     line = next((x for x in reversed(r.stdout.splitlines()) if x.strip().startswith("{")), "")
     try:
         return json.loads(line)
@@ -96,7 +97,7 @@ def disable_power_saving():
 def client_ip(mac):
     """IP of a hotspot client by MAC (ARP/neighbor table)."""
     want = mac.lower().replace(":", "-")
-    r = subprocess.run(["powershell", "-NoProfile", "-Command",
+    r = fkproc.run(["powershell", "-NoProfile", "-Command",
                         "Get-NetNeighbor -AddressFamily IPv4 | Where-Object { $_.State -ne 'Unreachable' } | "
                         "ForEach-Object { $_.IPAddress + ' ' + $_.LinkLayerAddress }"],
                        capture_output=True, text=True, creationflags=NO_WINDOW)

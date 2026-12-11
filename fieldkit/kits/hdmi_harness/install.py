@@ -1,5 +1,6 @@
 """Install / check / uninstall the agent (elevated logon task) and the ONE Desktop shortcut."""
 
+from fieldkit import proc as fkproc
 import os
 import subprocess
 import sys
@@ -81,7 +82,7 @@ if (Get-ScheduledTask -TaskName '{TASK_NAME}' -ErrorAction SilentlyContinue) {{ 
         log(msg)
         return msg
     _stop_agents()
-    subprocess.run(["schtasks", "/Run", "/TN", TASK_NAME], capture_output=True)
+    fkproc.run(["schtasks", "/Run", "/TN", TASK_NAME], capture_output=True)
     desktop_shortcut(log)
     msg = f"agent installed + started ('{TASK_NAME}'); old watchdog removed"
     log(msg)
@@ -129,7 +130,7 @@ def shortcut_args(lnk):
 
 
 def start(log=print):
-    subprocess.run(["schtasks", "/Run", "/TN", TASK_NAME], capture_output=True)
+    fkproc.run(["schtasks", "/Run", "/TN", TASK_NAME], capture_output=True)
     return "agent started"
 
 

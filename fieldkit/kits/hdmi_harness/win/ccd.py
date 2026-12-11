@@ -5,6 +5,7 @@ which are active, extend/clone, and adding the TV to the desktop with the
 configuration saved to Windows' display database (so Windows doesn't revert it).
 """
 
+from fieldkit import proc as fkproc
 import ctypes
 import ctypes.wintypes as wintypes
 import subprocess
@@ -336,7 +337,7 @@ def set_topology(kind, log=print):
     flag = {"extend": "/extend", "clone": "/clone", "internal": "/internal",
             "external": "/external"}[kind]
     exe = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "DisplaySwitch.exe")
-    subprocess.run([exe, flag], timeout=15, check=False)
+    fkproc.run([exe, flag], timeout=15, check=False)
     for _ in range(8):
         time.sleep(0.75)
         if topology() == kind:

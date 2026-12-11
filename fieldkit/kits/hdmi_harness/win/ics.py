@@ -5,6 +5,7 @@ no password on the TV. ICS follows the laptop's *current* upstream, so the
 agent re-applies it when the laptop switches Wi-Fi networks.
 """
 
+from fieldkit import proc as fkproc
 import json
 import os
 import subprocess
@@ -19,7 +20,7 @@ def _run(action, **kw):
     for k, v in kw.items():
         if v:
             args += [f"-{k}", v]
-    r = subprocess.run(args, capture_output=True, text=True, timeout=90, creationflags=NO_WINDOW)
+    r = fkproc.run(args, capture_output=True, text=True, timeout=90, creationflags=NO_WINDOW)
     line = next((x for x in reversed(r.stdout.splitlines()) if x.strip().startswith("{")), "")
     try:
         return json.loads(line)
@@ -28,7 +29,7 @@ def _run(action, **kw):
 
 
 def _ps_lines(cmd):
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True,
+    r = fkproc.run(["powershell", "-NoProfile", "-Command", cmd], capture_output=True, text=True,
                        creationflags=NO_WINDOW)
     return [x.strip() for x in r.stdout.splitlines() if x.strip()]
 

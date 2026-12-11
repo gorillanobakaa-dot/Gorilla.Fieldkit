@@ -2103,6 +2103,8 @@ def build_parser():
                        ("machine", "this machine's tag ([VAIO-LNX]) from the household registry; every device "
                                    "with tag, OS, address, last seen; `machine reach`: each device of household.yaml by its "
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
+                       ("hub", "the Hub as the agents' live net: start, join, say, read after N, who, comms check, "
+                               "answer, hook; signed members, no radio, no cloud (fieldkit/hub, I-54/I-55)"),
                        ("board", "every finished session has its Board row in PLAN.md: check (with / all today), "
                                  "add from the transcript, no model (fieldkit/lifecycle/board.py)"),
                        ("brevity", "0-token brevity codes: sitrep / endex a session from disk without waking it, hold and "
@@ -3569,6 +3571,9 @@ def main(argv=None):
         from .zero import anchor                      # every Zero action rewrites the anchor
         anchor.after_action()
         return code
+    if args[:1] == ["hub"]:                           # I-54/I-55: the Hub as the agents' live net (fieldkit/hub)
+        from .hub import cli as hub_cli
+        return hub_cli.main(args[1:])
     if args[:1] == ["peers"]:                         # messages between sessions on this computer (fieldkit/peers)
         from .peers import peers as peers_cli
         return peers_cli.main(args[1:])
