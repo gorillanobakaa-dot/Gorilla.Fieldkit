@@ -157,31 +157,56 @@ def speed(ctx=None, src: str = "") -> dict:
     return {"ok": r.returncode == 0, "detail": (r.stdout or r.stderr).strip()[-600:]}
 
 
-def golden(exe: Path | None = None) -> dict:
-    """{language: [(query, wanted, first result or "")]} for every golden query that does not put the wanted tool first
-    (find_golden.yaml). Each query is asked in its own language, all of them through fieldkit.many (one console)."""
+def compact(exe: Path, asked: list[tuple[str, str]]) -> list[dict]:
+    """The `--compact` answer to each (language, query), all of them through fieldkit.many (one console)."""
     from fieldkit import many
-    exe = exe or find_binary()
-    if exe is None:
-        return {"": [("", "", "the search program is not on this computer")]}
     listed = str(snapshot())
-    asked = [(code, query, tool)
-             for code, wanted in findlist.read_yaml(Path(__file__).with_name("find_golden.yaml")).items()
-             for tool, queries in wanted.items() for query in queries]
-    report = many.run([[str(exe), "--snapshot", listed, "--lang", code, "--compact", query] for code, query, _ in asked],
+    report = many.run([[str(exe), "--snapshot", listed, "--lang", code, "--compact", query] for code, query in asked],
                       timeout=120)
     rows = sorted((json.loads(line) for line in Path(report["results"]).read_text(encoding="utf-8").splitlines()),
                   key=lambda row: row["n"])
-    wrong = {}
-    for (code, query, tool), row in zip(asked, rows):
+    answers = []
+    for row in rows:
         try:
-            answer = json.loads(Path(row["output"]).read_text(encoding="utf-8").strip() or "{}")
+            answers.append(json.loads(Path(row["output"]).read_text(encoding="utf-8").strip() or "{}"))
         except (OSError, ValueError):
-            answer = {}
+            answers.append({})
+    return answers
+
+
+def golden(exe: Path | None = None) -> dict:
+    """{language: [(query, wanted, first result or "")]} for every golden query that does not put the wanted tool first
+    (find_golden.yaml). Each query is asked in its own language."""
+    exe = exe or find_binary()
+    if exe is None:
+        return {"": [("", "", "the search program is not on this computer")]}
+    asked = [(code, query, tool)
+             for code, wanted in findlist.read_yaml(Path(__file__).with_name("find_golden.yaml")).items()
+             for tool, queries in wanted.items() for query in queries]
+    wrong = {}
+    for (code, query, tool), answer in zip(asked, compact(exe, [(code, query) for code, query, _ in asked])):
         first = ((answer.get("results") or [{}])[0].get("id") or "").removeprefix("tool:")
         if first != tool:
             wrong.setdefault(code, []).append((query, tool, first))
     return wrong
+
+
+#: What each group of find_golden_words.yaml requires of the answer's status (G3.3, G8.4).
+WORDS_STATUS = {"asks-how": lambda status: status == "how", "never-corrected": lambda status: status != "suggestion"}
+
+
+def golden_words(exe: Path | None = None) -> list[tuple[str, str, str, str]]:
+    """(group, language, query, status) for every query of find_golden_words.yaml whose answer breaks its group's rule:
+    a "how does it work" not sent to browse, or a sentence of real words answered with "did you mean"."""
+    exe = exe or find_binary()
+    if exe is None:
+        return [("", "", "", "the search program is not on this computer")]
+    asked = [(group, code, query)
+             for group, spoken in findlist.read_yaml(Path(__file__).with_name("find_golden_words.yaml")).items()
+             for code, queries in spoken.items() for query in queries]
+    answers = compact(exe, [(code, query) for _, code, query in asked])
+    return [(group, code, query, answer.get("status", "")) for (group, code, query), answer in zip(asked, answers)
+            if not WORDS_STATUS[group](answer.get("status", ""))]
 
 
 def carried(records: dict, catalogue: dict) -> dict:

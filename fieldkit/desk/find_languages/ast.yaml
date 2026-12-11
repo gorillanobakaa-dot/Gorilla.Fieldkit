@@ -28,6 +28,7 @@ say:
   prompt: 'Escribi lo que quies o escueyi un númberu:'
   heading: 'Pa «{typed}»:'
   corrected: 'Pa «{typed}» busqué «{found}»:'
+  closest: "Lo más averao: «{found}» (asemeyanza {score} de 1)."
   nothing: Nun atopé nada asemeyao a «{typed}». Prueba con otres palabres o calca Intro pa ver lo que hai.
   wrong: Esi númberu nun ta na pantalla.
   start: Facelo agora
