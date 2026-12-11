@@ -23,6 +23,8 @@ WAKE_EVERY_S = 10
 DEAF_WARN = 1          # deaf stations with a waiting note before `zero check` / `hog check` say WARN
 KEEP_IDS = 2000
 MAX_AGE_S = 86400   # older notes are history, not a wake (no flood on the first run)
+WAKE_WINDOW_S = 600     # I-58 (2026-12-10 17:51: 100+ identical WAKE notes in one burst): one wake per session per window
+MAX_WAKES_PER_RUN = 5   # and never more than this many sessions woken in one pass
 
 
 def woken_path():
@@ -73,7 +75,13 @@ def waiting(stations, ears, entries, zero, now, woken=frozenset(), age=WAKE_AGE_
 
 
 def wake_text(w):
-    return f"WAKE {w['host_session'] or w['station']} {w['id']}"
+    more = int(w.get("more") or 0)
+    return f"WAKE {w['host_session'] or w['station']} {w['id']}" + (f" (+{more} more notes)" if more else "")
+
+
+def is_wake(e):
+    """A WAKE line of the ear supervisor: shown to the station it is addressed to (Zero) and to nobody else (I-58)."""
+    return str(e.get("from") or "").startswith("ear-supervisor@") and str(e.get("text") or "").startswith("WAKE ")
 
 
 def deaf_waiting(items):
@@ -98,24 +106,79 @@ def scan(now=None):
         return None, []
 
 
+def rate_path():
+    return woken_path().parent / "wake-rate.json"
+
+
+def load_rate():
+    try:
+        d = json.loads(rate_path().read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_rate(d):
+    p = rate_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def allow(target, now=None, notes=1, rate=None, window=WAKE_WINDOW_S):
+    """The rate limit with its counter (I-58): -> True when `target` may be woken now; counts every wake sent and every
+    note folded into an earlier wake ("suppressed"). `rate` (the loaded file) is updated in place when given; else the
+    file is read and written here."""
+    now = time.time() if now is None else now
+    own = rate is None
+    rate = load_rate() if own else rate
+    r = rate.setdefault(target, {"last": 0, "sent": 0, "suppressed": 0})
+    ok = now - float(r.get("last") or 0) >= window
+    if ok:
+        r.update(last=now, sent=int(r.get("sent") or 0) + 1)
+    else:
+        r["suppressed"] = int(r.get("suppressed") or 0) + int(notes)
+    if own:
+        save_rate(rate)
+    return ok
+
+
+def group(items):
+    """-> [(target, [items])] in first-seen order: every waiting note of one session is one wake."""
+    out = {}
+    for w in items:
+        out.setdefault(w["host_session"] or w["station"], []).append(w)
+    return list(out.items())
+
+
 def run(now=None, send=None):
-    """Find the waiting notes and write one WAKE note to Zero per note. -> list of the items woken."""
+    """Find the waiting notes and write ONE WAKE note to Zero per session per WAKE_WINDOW_S, at most MAX_WAKES_PER_RUN
+    per pass (I-58). Every note found is marked woken, sent or folded. -> the wakes sent (the first note of each
+    session, with "more" = the other notes it covers)."""
     from ..zero import net
+    now = time.time() if now is None else now
     zero, items = scan(now)
     if not zero or not items:
         return []
     send = send or (lambda text: net.append("msg", "ear-supervisor@" + net.machine(), to=zero, text=text))
-    done = load_woken()
     from ..lifecycle import costguard
-    woken = []
-    for w in items:
-        g = costguard.guard(w["station"], f"Read net note {w['id']} to {w['station']} and do what it asks.")
-        if g["allow"]:
-            send(wake_text(w))
-            woken.append(w)
-        done.add(w["id"])
+    done, rate, sent = load_woken(), load_rate(), []
+    for target, ws in group(items):
+        done.update(w["id"] for w in ws)
+        if len(sent) >= MAX_WAKES_PER_RUN or not allow(target, now, len(ws), rate):
+            if len(sent) >= MAX_WAKES_PER_RUN:
+                r = rate.setdefault(target, {"last": 0, "sent": 0, "suppressed": 0})
+                r["suppressed"] = int(r.get("suppressed") or 0) + len(ws)
+            continue
+        w = ws[0] if len(ws) == 1 else dict(ws[0], more=len(ws) - 1)
+        if not costguard.guard(target, f"Read net note {w['id']} to {target} and do what it asks.")["allow"]:
+            continue                                  # G11.40: a cold or oversized session is not woken
+        send(wake_text(w))
+        sent.append(w)
     save_woken(done)
-    return woken
+    save_rate(rate)
+    return sent
 
 
 def main(as_json=False):

@@ -740,6 +740,15 @@ def _checkout(call):
         return None
 
 
+def _joblease(call):
+    """One writer per worktree (fieldkit/lifecycle/joblease.py, I-59): a write in a worktree a live job holds, by a
+    session that is not that job's worker, is refused. Fails open."""
+    try:
+        from ..lifecycle import joblease
+        return joblease.pretool(call)
+    except Exception:  # noqa: BLE001
+        return None
+
 def _rotate_stop(call):
     """Past the ROTATE line a session may only hand over (fieldkit/tokens/rotate_stop.py). Fails open."""
     try:
@@ -1096,7 +1105,7 @@ def verdict(call):
     """-> the deny JSON for a tool call, or None: ground claims, the primary checkout, the gates (GATES), then (Bash and
     PowerShell) the route table. A workflow gate's refusal is let through once by a pass (fieldkit override GATE)."""
     spent = _Spent()
-    for gate, fn in (("claims", _claims), ("primary-checkout", _checkout)):
+    for gate, fn in (("claims", _claims), ("primary-checkout", _checkout), ("job-lease", _joblease)):
         deny = fn(call)
         if deny:
             why = (deny.get("hookSpecificOutput") or {}).get("permissionDecisionReason", "")

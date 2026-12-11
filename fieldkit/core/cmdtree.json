@@ -6910,6 +6910,7 @@
   "task": {
    "c": [
     "adapters",
+    "lease",
     "lint",
     "report",
     "start",
@@ -6920,7 +6921,7 @@
    "f": {
     "--accept": 1,
     "--act": 0,
-    "--again": 0,
+    "--again": 1,
     "--agent": 1,
     "--all": 0,
     "--allow-expensive": 0,

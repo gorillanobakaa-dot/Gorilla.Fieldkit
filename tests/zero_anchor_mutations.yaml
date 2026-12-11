@@ -1,5 +1,5 @@
 # Zero permanence: the exemption broken in each direction, and the anchor's checks broken once; all CAUGHT.
-#   python -m fieldkit mutate --plan tests/zero_anchor_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_anchor.py
+#   python -m fieldkit mutate --plan tests/zero_anchor_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_anchor.py tests/test_zero_anchor_lock.py
 - file: fieldkit/tokens/rotate.py
   swap: ["    if level != \"OK\" and rotate_stop.permanent_zero(", "    if level != \"OK\" and bool("]
   why: "only the seat holder is exempt: every other session keeps its rotation rules"
@@ -24,3 +24,11 @@
 - file: fieldkit/zero/anchor.py
   swap: ["    except FileNotFoundError:\n        data = {}", "    except (OSError, ValueError):\n        data = {}"]
   why: "a damaged ledger never becomes an empty anchor"
+- file: fieldkit/zero/anchor.py
+  swap: ['        return born is None or (h.get("born") is not None and abs(born - h["born"]) > 2)', '        return False']
+- file: fieldkit/zero/anchor.py
+  swap: ['                if time.monotonic() >= end:', '                if False:']
+- file: fieldkit/zero/anchor.py
+  swap: ['        os._exit(0 if hook else 1)', '        pass']
+- file: fieldkit/zero/anchor.py
+  swap: ['        with Lock():', '        if True:']

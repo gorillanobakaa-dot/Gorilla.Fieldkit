@@ -143,6 +143,33 @@ def running_twin(h, title, now=None, tasks=None):
     return None
 
 
+ROW_ID = re.compile(r"^[A-Z]+\d+\.\d+[a-z]?$")       # a plan ROW (G11.36, C8.2), not a whole plan (P56)
+AGAIN_MIN = 8                                          # --again WHY: the reason is words, not a flag
+
+
+class AlreadyDone(AlreadyStarted):
+    """The same brief (or plan row) already has a finished job; --again WHY runs it once more, logged."""
+
+
+def finished_twin(h, brief, plan="", tasks=None):
+    """-> the finished (done) task with this brief hash, this brief file or this plan row, or None (I-59)."""
+    tasks = ledger() if tasks is None else tasks
+    want = os.path.normcase(str(Path(brief).resolve())) if brief else ""
+    for t in tasks.values():
+        if t.get("status") != "done":
+            continue
+        same_file = bool(want and t.get("brief")) and os.path.normcase(str(t["brief"])) == want
+        same_row = bool(plan and ROW_ID.match(plan)) and t.get("plan") == plan
+        if t.get("hash") == h or same_file or same_row:
+            return t
+    return None
+
+
+def again_why(again):
+    """-> the reason given with --again WHY ('' for a bare --again or none)."""
+    return again.strip() if isinstance(again, str) else ""
+
+
 class DefectOpen(ValueError):
     """P23: the brief's earlier run was refused a read-only command; it is not run again until that defect is closed."""
 
@@ -199,7 +226,19 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
     if twin:
         raise AlreadyStarted(f"already started: {twin['id']} on {twin.get('on')} at {twin.get('at')} "
                              f"({twin.get('title', '')[:60]}); `fieldkit task status` says how it stands; "
-                             "--again starts it anyway")
+                             "--again WHY starts it anyway")
+    why_again = again_why(again)
+    row = plan or (re.search(r"PLAN ITEM:\s*(\S+)", text) or [None, ""])[1]
+    done = None if len(why_again) >= AGAIN_MIN else finished_twin(h, p, row)
+    if done:                                           # I-59: a finished job is never run twice by accident
+        raise AlreadyDone(f"already done: {done['id']} at {done.get('at')} ({done.get('title', '')[:60]})"
+                          + (f", branch {done['branch']}" if done.get("branch") else "")
+                          + (f", PR {done['pr']}" if done.get("pr") else "")
+                          + f"; read it with `fieldkit task status`. Running it again redoes its steps: only with "
+                          f"--again WHY (at least {AGAIN_MIN} characters, logged)")
+    from . import joblease
+    if not on and not again:
+        joblease.check(brief_hash=h, now=now)          # I-59: a live runner of this brief holds it (raises Held)
     from . import routing
     from . import modelexception as _mx                  # G10.5: the owner's standing worker choice (models allow)
     st = _mx.standing(now)
@@ -277,6 +316,8 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
     roots = [Path(cwd or os.getcwd()).resolve(), jobcard.REPO]
     rec["part_of"] = jobcard.part_of(plain, rec["plan"], text, roots)
     rec["by"] = jobcard.started_by(by)
+    if why_again:
+        rec["again"] = why_again[:300]
     warns = [m for sev, m in findings if sev == "warn"]
     if warns:
         rec["warnings"] = warns
@@ -304,6 +345,8 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
             _room(f"task:{tid}", f"task not-started {rec['on']}: {rec['title']} ({rec['answer']})")
             return rec
         rec.update(worktree=str(wt) if wt else "", worktree_why=wwhy)
+        if wt:
+            joblease.check(worktree=wt, now=now)       # I-59: one runner per worktree; a resume waits for the last one
         rb.write_text(runbook_text(tid, brief, wt or Path(cwd or os.getcwd()).resolve(), wall, model,
                                    agent=chosen_agent, thinking=thinking, title=plain),
                       encoding="utf-8")
@@ -326,6 +369,13 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
             r = launch(["runbook", "run", str(rb)])
             rec.update(how="autopilot runbook", runbook=str(rb), pid=r.get("pid"), log=r.get("log"))
             worktrees.own(wt, r.get("pid"), tid)
+            if r.get("pid"):
+                try:
+                    lease = joblease.take(tid, r.get("pid"), wt or "", h, r.get("log") or "", wall=wall, now=now)
+                    if lease.get("took_over"):
+                        rec["took_over"] = lease["took_over"]
+                except joblease.Held as e:              # a runner won the race between check and launch: said
+                    rec["lease"] = str(e)[:300]
             if not launch_given and rec.get("pid"):     # P9: a real job runs, so the keeper timer is there to move work on
                 try:
                     from . import keeper
@@ -636,12 +686,24 @@ def resume_waiting(tasks, check=None, launch=None):
         from ..buildh import window
         launch = window.launch
     t = waiting[0]
+    from . import joblease
+    try:
+        joblease.check(job=t["id"], worktree=t.get("worktree") or None)
+    except joblease.Held as e:                   # I-59: its earlier runner still holds it; never a second one
+        t["answer"] = str(e)[:300]
+        return []
     try:
         r = launch(["runbook", "run", str(t["runbook"])])
     except Exception as e:  # noqa: BLE001 - it stays waiting; the next pass tries again
         t["answer"] = f"relaunch after the login came back failed: {e}"[:300]
         return []
     t.update(status="started", pid=r.get("pid"), log=r.get("log"), resumed="auth")
+    if r.get("pid"):
+        try:
+            joblease.take(t["id"], r.get("pid"), t.get("worktree") or "", t.get("hash") or "", r.get("log") or "",
+                          wall=int(t.get("wall") or 120))
+        except joblease.Held:
+            pass
     _append({"id": t["id"], "status": "started", "pid": r.get("pid"), "log": r.get("log"), "resumed": "auth",
              "at": time.strftime("%Y-%m-%d %H:%M:%S")})
     _room(f"task:{t['id']}", f"task resumed after the claude login came back: {t.get('title', '')}")
