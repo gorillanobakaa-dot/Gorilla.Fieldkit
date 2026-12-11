@@ -22,7 +22,7 @@ def test_walk_ignores_tree_under_a_reused_parent_pid(monkeypatch):
     monkeypatch.setattr(contain.psutil, "process_iter", lambda attrs: table)
     c = contain.Container.__new__(contain.Container)
     c.job, c.root, c.root_ct, c.tracked, c._lock = None, 10, 200.0, {10: 200.0}, threading.Lock()
-    assert set(c._walk()) == {11}
+    assert set(c._walk()) == {10, 11}     # the root (tracked) and its real child; never 12 or 13
 
 
 class _Fake:
