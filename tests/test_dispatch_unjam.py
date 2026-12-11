@@ -1,0 +1,209 @@
+"""2026-12-11: the merge dispatcher merged nothing for two hours. Hung ticks piled up behind each other, one PR with
+integration gaps refused every batch, and plan rows and generated files serialized almost every PR."""
+import json
+import os
+import subprocess
+import sys
+import time
+
+import pytest
+
+from fieldkit import proc
+from fieldkit.method import batch, dispatch as d, mergedriver as md
+
+
+@pytest.fixture(autouse=True)
+def _home(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_DISPATCH_DIR", str(tmp_path / "state"))
+    for k in ("GIT_TERMINAL_PROMPT", "GCM_INTERACTIVE", "GH_PROMPT_DISABLED"):
+        monkeypatch.setenv(k, "0")
+    yield
+    proc.set_deadline(None)
+
+
+# -- A. a tick never hangs ----------------------------------------------------------------------------------------------
+def _sleeper():
+    return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+
+
+def _lock_of(pid, at, born):
+    p = d.home("o/r") / "tick.lock"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"pid": pid, "at": at, "born": born}), encoding="utf-8")
+
+
+def test_a_live_tick_inside_its_wall_clock_keeps_the_lock_and_no_second_one_starts():
+    child = _sleeper()
+    try:
+        now = time.time()
+        _lock_of(child.pid, now - 60, d._born(child.pid))
+        assert d._lock("o/r", now, 480, kill=lambda pid: pytest.fail("killed a live tick")) is None
+        r = d.start_detached(".", spawn=lambda argv: pytest.fail("started a second tick"), slug="o/r", now=now)
+        assert r["skipped"] and r["pid"] == child.pid
+    finally:
+        child.kill()
+        child.wait()
+
+
+def test_a_tick_past_its_wall_clock_is_killed_and_its_lock_taken_over():
+    child = _sleeper()
+    killed = []
+    try:
+        now = time.time()
+        _lock_of(child.pid, now - 500, d._born(child.pid))
+        assert d._lock("o/r", now, 480, kill=killed.append) is not None
+        assert killed == [child.pid]
+        assert "lock-taken-over" in (d.home("o/r") / "journal.jsonl").read_text(encoding="utf-8")
+    finally:
+        child.kill()
+        child.wait()
+
+
+def test_a_dead_holder_is_taken_over_at_once_and_a_reused_pid_is_never_killed():
+    now = time.time()
+    child = _sleeper()
+    born = d._born(child.pid)
+    child.kill()
+    child.wait()
+    _lock_of(child.pid, now, born)
+    assert d._lock("o/r", now, 480, kill=lambda pid: pytest.fail("killed a dead pid")) is not None
+    other = _sleeper()
+    try:
+        _lock_of(other.pid, now, d._born(other.pid) - 999)          # the pid now belongs to somebody else
+        assert d._lock("o/r", now, 480, kill=lambda pid: pytest.fail("killed a stranger")) is not None
+    finally:
+        other.kill()
+        other.wait()
+
+
+def test_the_watchdog_ends_a_hung_tick_and_frees_the_lock():
+    died = []
+    assert d._lock("o/r", time.time()) is not None
+    child = _sleeper()
+    d.arm_watchdog("o/r", 0.2, die=died.append)
+    child.wait(timeout=30)                                          # the watchdog killed the child
+    for _ in range(300):
+        if died:
+            break
+        time.sleep(0.1)
+    assert died == [3] and not (d.home("o/r") / "tick.lock").exists()
+    assert os.environ["GIT_TERMINAL_PROMPT"] == "0"
+
+
+def test_every_child_of_a_tick_gets_the_time_left_as_its_timeout():
+    proc.set_deadline(time.monotonic() + 1)
+    with pytest.raises(subprocess.TimeoutExpired):
+        proc.run([sys.executable, "-c", "import time; time.sleep(60)"], capture_output=True)
+    with pytest.raises(subprocess.TimeoutExpired):
+        proc.check_output([sys.executable, "-c", "import time; time.sleep(60)"], timeout=600)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows consoles")
+def test_the_console_holder_is_no_interactive_shell():
+    src = (d.POLICY.parents[1] / "proc.py").read_text(encoding="utf-8")
+    assert '"/k"' not in src and '"/c", "pause"' in src
+
+
+# -- B and E. one PR with gaps never blocks the others ------------------------------------------------------------------
+def _git(repo, *a):
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                          check=True, capture_output=True, text=True).stdout
+
+
+def test_the_member_that_brings_a_gap_is_left_out_with_its_gap_list(tmp_path):
+    up = tmp_path / "up"
+    up.mkdir()
+    _git(up, "init", "-q", "-b", "main")
+    (up / "a.txt").write_text("a\n", encoding="utf-8")
+    _git(up, "add", "-A")
+    _git(up, "commit", "-qm", "base")
+    for name in ("good", "bad", "also"):
+        _git(up, "checkout", "-q", "-b", name, "main")
+        (up / f"{name}.txt").write_text(name, encoding="utf-8")
+        _git(up, "add", "-A")
+        _git(up, "commit", "-qm", name)
+    _git(up, "checkout", "-q", "main")
+    work = tmp_path / "work"
+    subprocess.run(["git", "clone", "-q", str(up), str(work)], check=True)
+    members = [{"pr": i, "branch": n} for i, n in enumerate(("good", "bad", "also"), 1)]
+    r = batch.build(work, members, pol={"generated": [], "after_merge": []}, name="night/x", work=work, publish=False,
+                    gaps=lambda w, base: ["GAP tool:x [2-skill]"] if (work / "bad.txt").exists() else [])
+    assert [m["pr"] for m in r["members"]] == [1, 3]
+    assert r["left"][0]["pr"] == 2 and r["left"][0]["gaps"] == ["GAP tool:x [2-skill]"]
+    assert not (work / "bad.txt").exists()
+
+
+class GH:
+    slug, budget = "o/r", None
+
+    def __init__(self):
+        self.comments, self.labels = [], []
+
+    def comment(self, n, body):
+        self.comments.append((n, body))
+
+    def queue_label(self, n, add, name=None):
+        self.labels.append((n, name))
+
+    def create_pr(self, branch, title, body):
+        return 99, ""
+
+
+def test_the_dispatcher_sends_the_culprit_back_with_the_gaps_and_builds_the_rest():
+    gh, told = GH(), []
+    d.enqueue("o/r", [1, 2], None, now=1)
+    prs = [{"number": n, "head": {"ref": f"b{n}", "sha": f"s{n}"}, "labels": []} for n in (1, 2)]
+    st, rep = {"stack": [], "held": {}, "files": {}, "heads": {"2": "s2"}}, {"notes": [], "held": []}
+    pred = lambda fs: {"wall_s": 100, "slots": {"windows": 1, "linux": 1}}
+
+    class NoFiles(GH):
+        def files(self, n):
+            return [f"{n}.py"]
+    gh = NoFiles()
+    d._build(".", gh, d.policy(), 10**9, st, rep, prs, "fk-queue",
+             lambda *a, **k: {"ok": True, "branch": "night/x", "head": "h", "members": [{"pr": 1}],
+                              "left": [{"pr": 2, "why": "gaps", "gaps": ["GAP tool:x [2-skill]"], "alone": False}]},
+             pred, lambda ms: {}, False, told.append)
+    assert st["held"]["2"]["head"] == "s2" and st["stack"][0]["members"] == [1]
+    assert "GAP tool:x" in gh.comments[0][1] and (2, d.CULPRIT_LABEL) in gh.labels and told
+
+
+# -- C. plan rows and entry files never serialize -----------------------------------------------------------------------
+def _merge(tmp_path, path, base, ours, theirs):
+    files = [tmp_path / n for n in "oab"]
+    for f, t in zip(files, (base, ours, theirs)):
+        f.write_bytes(t.encode("utf-8"))
+    return md.merge(*files, path), files[1].read_bytes().decode("utf-8")
+
+
+PLAN = "# Plan\n\n| ID | What |\n|---|---|\n| G1.1 | one |\n| G1.2 | two |\n\ntext\n"
+
+
+def test_two_prs_editing_neighbouring_plan_rows_merge_by_row_id(tmp_path):
+    ours = PLAN.replace("| one |", "| one DONE |").replace("| G1.2 | two |\n", "| G1.2 | two |\n| G1.3 | ours |\n")
+    theirs = PLAN.replace("| two |", "| two DONE |").replace("| G1.2 | two DONE |\n", "| G1.2 | two DONE |\n| G1.4 | t |\n")
+    rc, out = _merge(tmp_path, "docs/P53-ACTION-PLAN.md", PLAN, ours, theirs)
+    assert rc == 0 and "<<<<" not in out
+    for row in ("| G1.1 | one DONE |", "| G1.2 | two DONE |", "| G1.3 | ours |", "| G1.4 | t |"):
+        assert out.count(row) == 1
+    assert out.startswith("# Plan\n") and out.endswith("\ntext\n")
+
+
+def test_one_row_edited_two_ways_is_still_a_conflict(tmp_path):
+    rc, out = _merge(tmp_path, "docs/P53-ACTION-PLAN.md", PLAN, PLAN.replace("| one |", "| ours |"),
+                     PLAN.replace("| one |", "| theirs |"))
+    assert rc == 1 and "<<<<" in out
+
+
+def test_two_new_short_names_in_the_same_place_both_stay(tmp_path):
+    base = "# names\naliases:\n  push: {run: ship push}\n  rm: {run: size recycle}\n"
+    ours = base.replace("  rm:", "  one: {run: one}\n  rm:")
+    theirs = base.replace("  rm:", "  two: {run: two}\n  rm:")
+    rc, out = _merge(tmp_path, "fieldkit/desk/aliases.yaml", base, ours, theirs)
+    assert rc == 0 and "  one:" in out and "  two:" in out and "<<<<" not in out
+
+
+def test_the_predictor_treats_the_plan_and_generated_files_as_mergeable():
+    gen = {g["path"] for g in batch.policy()["generated"]}
+    assert {"docs/P53-ACTION-PLAN.md", "fieldkit/desk/aliases.yaml", "fieldkit/desk/aliases_generated.yaml",
+            "fieldkit/core/cmdtree.json", "fieldkit/desk/man.yaml"} <= gen
