@@ -1,0 +1,12 @@
+# Golden queries for how `fieldkit find` reads words (P53 G3.3, G8.4); the tools that must come first are in
+# find_golden.yaml. tests/test_desk_find_golden.py asks each one in its language through `--compact`.
+#
+# asks-how: the person asks how Find itself is used; the answer is to browse what it can do (status "how").
+#   The owner's two sentences come first (qwen.4 trial, 2026-12-09: one found nothing, one found a wrong tool).
+# never-corrected: every word is a real one; the answer must not be "did you mean" (status "suggestion").
+asks-how:
+  ro: ["vreau sa vad cum functioneaza", "cum se foloseste"]
+  en: ["how does it work", "how do i use it"]
+never-corrected:
+  en: ["archive gate sitrep shown in chat", "shown in chat", "the gate is shown"]
+  ro: ["arata raportul in chat", "vreau sa vad cum merge"]

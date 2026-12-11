@@ -8,6 +8,7 @@ use std::fmt::Write;
 mod files;
 mod image;
 mod store;
+mod words;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 
@@ -48,6 +49,14 @@ pub struct Record {
 pub struct Search<'a> {
     pub hits: Vec<&'a Record>,
     pub correction: Option<String>,
+    /// When nothing was found: the word of the list nearest to one typed, and how alike they are (0 to 1).
+    pub closest: Option<(String, f32)>,
+}
+
+impl<'a> Search<'a> {
+    fn of(hits: Vec<&'a Record>, correction: Option<String>) -> Self {
+        Search { hits, correction, closest: None }
+    }
 }
 
 /// A shelf of the browse menu: a plain label and the IDs on it.
@@ -96,96 +105,10 @@ fn key(value: &str) -> String {
     tokens(value).collect::<Vec<_>>().join(" ")
 }
 
-/// Words that say nothing about the job, in English and Romanian.
-const LITTLE_WORDS: &[&str] = &[
-    "a",
-    "ai",
-    "al",
-    "ale",
-    "am",
-    "an",
-    "and",
-    "as",
-    "at",
-    "be",
-    "can",
-    "care",
-    "ce",
-    "cu",
-    "cum",
-    "da",
-    "de",
-    "din",
-    "do",
-    "dude",
-    "e",
-    "este",
-    "eu",
-    "fac",
-    "fi",
-    "for",
-    "from",
-    "get",
-    "give",
-    "help",
-    "how",
-    "i",
-    "imi",
-    "in",
-    "is",
-    "it",
-    "just",
-    "kind",
-    "la",
-    "le",
-    "like",
-    "ma",
-    "me",
-    "mea",
-    "meu",
-    "mi",
-    "my",
-    "need",
-    "niste",
-    "o",
-    "of",
-    "on",
-    "or",
-    "pe",
-    "pentru",
-    "please",
-    "sa",
-    "se",
-    "si",
-    "some",
-    "something",
-    "sunt",
-    "that",
-    "the",
-    "thing",
-    "things",
-    "this",
-    "to",
-    "tool",
-    "tools",
-    "un",
-    "una",
-    "unde",
-    "va",
-    "vrea",
-    "vreau",
-    "wanna",
-    "want",
-    "what",
-    "why",
-    "with",
-    "you",
-    "your",
-];
-
-/// The same for English alone: in another language they may say something ("so" is "sound" in Catalan).
-const ENGLISH_LITTLE_WORDS: &str =
-    "are been did does had has have its now really so there today too very was were when where";
+/// Whether a word says nothing about the job (words.yaml `little`, English and Romanian).
+fn little(word: &str) -> bool {
+    words::data().little.contains(word)
+}
 
 fn deletes(word: &[char]) -> impl Iterator<Item = String> + '_ {
     (0..word.len()).map(|drop_at| word[..drop_at].iter().chain(&word[drop_at + 1..]).collect())
@@ -296,6 +219,7 @@ const ENGLISH: &[(&str, &str)] = &[
     ("language", "Language"),
     ("maybe", "For “{typed}”, did you mean “{found}”?"),
     ("none", "I couldn't find a close match. Try other words, or run: fieldkit find"),
+    ("closest", "Closest: “{found}” (similarity {score} of 1)."),
     // Not a screen: phrases that ask how Find is used (`asks_how`), separated by ";".
     ("how", "how does it work;how does this work;how it works;how do i use it;how do i use this;how to use it;how to use this;how to use;what can you do;what can i do;help"),
 ];
@@ -412,7 +336,7 @@ impl Index {
             records: Records::Built { records: Vec::new(), ids: HashMap::new() },
             topics: Vec::new(),
             languages: Vec::new(),
-            layers: vec![Layer { little: tokens(ENGLISH_LITTLE_WORDS).collect(), ..Layer::default() }],
+            layers: vec![Layer { little: tokens(&words::data().little_english).collect(), ..Layer::default() }],
             language: 0,
         }
     }
@@ -513,7 +437,7 @@ impl Index {
     pub fn asks_how(&self, query: &str) -> bool {
         let words: Vec<_> = tokens(query).collect();
         let little = |word: &String| {
-            LITTLE_WORDS.contains(&word.as_str())
+            little(word)
                 || self.layers[0].little.contains(word)
                 || self.layers[self.language].little.contains(word)
         };
@@ -602,13 +526,13 @@ impl Index {
     /// of them answers; between equals, the one of the screens, then English.
     pub fn search(&self, query: &str, kind: Option<&str>) -> Search<'_> {
         if query.len() > MAX_QUERY {
-            return Search { hits: Vec::new(), correction: None };
+            return Search::of(Vec::new(), None);
         }
         if let Some(record) = self
             .get(query.trim())
             .filter(|r| kind.is_none_or(|k| k == r.kind))
         {
-            return Search { hits: vec![record], correction: None };
+            return Search::of(vec![record], None);
         }
         let best = self.best(query, kind);
         if best.1.hits.is_empty() || (best.1.correction.is_some() && !best.0 .0) {
@@ -620,7 +544,34 @@ impl Index {
                 }
             }
         }
-        best.1
+        let mut found = best.1;
+        if found.hits.is_empty() {
+            found.closest = self.closest(query);
+        }
+        found
+    }
+
+    /// For a search that found nothing: the word of the list nearest to a word typed that the list does not know, in
+    /// the language of the screens or in English, with how alike they are (1 is the same word).
+    pub fn closest(&self, query: &str) -> Option<(String, f32)> {
+        if query.len() > MAX_QUERY {
+            return None;
+        }
+        let mut views = vec![self.view(self.language)];
+        if self.language != 0 {
+            views.push(self.view(0));
+        }
+        let typed: Vec<String> = tokens(query).take(24).collect();
+        views
+            .iter()
+            .flat_map(|view| {
+                typed
+                    .iter()
+                    .filter(|word| view.meaningful(word) && !view.known(word))
+                    .filter_map(|word| view.closest(word))
+                    .collect::<Vec<_>>()
+            })
+            .max_by(|(x, a), (y, b)| a.total_cmp(b).then_with(|| y.cmp(x)))
     }
 
     fn best(&self, query: &str, kind: Option<&str>) -> (Fit, Search<'_>) {
@@ -687,7 +638,7 @@ impl<'a> View<'a> {
     }
 
     fn meaningful(&self, word: &str) -> bool {
-        !LITTLE_WORDS.contains(&word) && (self.every_word || !self.own.little.contains(word))
+        !little(word) && (self.every_word || !self.own.little.contains(word))
     }
 
     fn known(&self, word: &str) -> bool {
@@ -717,13 +668,25 @@ impl<'a> View<'a> {
             .count()
     }
 
+    /// The word the list knows for a word people say for a job ("laggy": slow), when the list does not know it itself.
+    fn meant(&self, word: String) -> String {
+        match words::data().intent.get(&word) {
+            Some(other) if !self.known(&word) && self.known(other) => other.clone(),
+            _ => word,
+        }
+    }
+
     fn search(&self, query: &str, kind: Option<&str>) -> (Fit, Search<'a>) {
-        let words: BTreeSet<_> = tokens(query).filter(|word| self.meaningful(word)).collect();
+        let typed: Vec<String> = tokens(query).map(|word| self.meant(word)).collect();
+        let words: BTreeSet<_> = typed.iter().filter(|word| self.meaningful(word)).cloned().collect();
         let (fit, hits) = self.rank(query, &words, kind);
-        let repairs: Vec<(String, Option<String>, bool)> = tokens(query)
+        let repairs: Vec<(String, Option<String>, bool)> = typed
+            .into_iter()
             .enumerate()
             .map(|(position, word)| {
-                let wrong = position < 24 && words.contains(&word) && !self.known(&word);
+                let unknown = position < 24 && words.contains(&word) && !self.known(&word);
+                // A real word is never corrected into another one: "shown in chat" is not "shown in what" (G8.4).
+                let wrong = unknown && !words::data().known.contains(&word);
                 let repair = wrong
                     .then(|| {
                         self.spelling(&word, kind)
@@ -731,12 +694,12 @@ impl<'a> View<'a> {
                             .or_else(|| self.undoubled(&word, kind))
                     })
                     .flatten();
-                (word, repair, wrong)
+                (word, repair, unknown)
             })
             .collect();
         // Beside a word nothing is known about, a very short word is not changed either: "coc o prajitura" (bake a
         // cake) is no request about a "doc".
-        let lost = repairs.iter().any(|(_, repair, wrong)| *wrong && repair.is_none());
+        let lost = repairs.iter().any(|(_, repair, unknown)| *unknown && repair.is_none());
         let corrected: Vec<_> = repairs
             .into_iter()
             .map(|(word, repair, _)| match repair {
@@ -745,7 +708,9 @@ impl<'a> View<'a> {
             })
             .collect();
         let repaired_query = corrected.join(" ");
-        let correction = (repaired_query != key(query)).then_some(repaired_query);
+        // A word put for what was meant (`meant`) is no correction to show.
+        let as_meant = tokens(query).map(|word| self.meant(word)).collect::<Vec<_>>().join(" ");
+        let correction = (repaired_query != as_meant).then_some(repaired_query);
         if let Some(phrase) = &correction {
             let corrected_words = corrected
                 .into_iter()
@@ -753,10 +718,10 @@ impl<'a> View<'a> {
                 .collect();
             let (fit, alternatives) = self.rank(phrase, &corrected_words, kind);
             if !alternatives.is_empty() {
-                return ((fit.0, fit.1, false), Search { hits: alternatives, correction });
+                return ((fit.0, fit.1, false), Search::of(alternatives, correction));
             }
         }
-        (fit, Search { hits, correction: None })
+        (fit, Search::of(hits, None))
     }
 
     fn rank(&self, query: &str, words: &BTreeSet<String>, kind: Option<&str>) -> (Fit, Vec<&'a Record>) {
@@ -880,14 +845,51 @@ impl<'a> View<'a> {
                 candidates.insert(signature);
             }
         }
-        // Two words one edit away ("windos": window, windows): the one more things are called by.
+        // Two words one edit away ("windos": window, windows): the one more things are called by. Never a little
+        // word ("chat" is no "what"), and never one less alike than the floor ("doc" is no "dog").
+        let data = words::data();
         candidates
             .into_iter()
-            .filter(|candidate| one_edit(&input, &candidate.chars().collect::<Vec<_>>()))
+            .filter(|candidate| self.meaningful(candidate))
+            .filter(|candidate| {
+                let other: Vec<_> = candidate.chars().collect();
+                one_edit(&input, &other) && words::similarity(&input, &other, data.transposition) >= data.floor
+            })
             .map(|candidate| (self.named(&candidate, kind), candidate))
             .filter(|(named, _)| *named > 0)
             .max_by(|(a, x), (b, y)| a.cmp(b).then_with(|| y.cmp(x)))
             .map(|(_, candidate)| candidate)
+    }
+
+    /// The word of the list nearest to `word`, up to two edits away, and how alike they are: said when nothing was
+    /// found, so the person sees what was close and how close (G3.3).
+    fn closest(&self, word: &str) -> Option<(String, f32)> {
+        let input: Vec<_> = word.chars().collect();
+        if !(3..=32).contains(&input.len()) {
+            return None;
+        }
+        let mut signatures: BTreeSet<String> = deletes(&input).collect();
+        let once: Vec<String> = signatures.iter().cloned().collect();
+        for part in &once {
+            signatures.extend(deletes(&part.chars().collect::<Vec<_>>()));
+        }
+        signatures.insert(word.to_owned());
+        let mut candidates = BTreeSet::new();
+        for signature in &signatures {
+            for layer in self.layers() {
+                candidates.extend(layer.words.spelled(signature, 32).into_iter().map(str::to_owned));
+            }
+            if self.known(signature) {
+                candidates.insert(signature.clone());
+            }
+        }
+        let transposition = words::data().transposition;
+        candidates
+            .into_iter()
+            .filter(|candidate| candidate != word && self.meaningful(candidate) && self.named(candidate, None) > 0)
+            .map(|candidate| (words::similarity(&input, &candidate.chars().collect::<Vec<_>>(), transposition), candidate))
+            .max_by(|(a, x), (b, y)| a.total_cmp(b).then_with(|| y.cmp(x)))
+            .map(|(score, candidate)| (candidate, score))
     }
 }
 
@@ -947,7 +949,22 @@ impl Search<'_> {
         } else {
             "inspect"
         };
-        format!("{{\"v\":1,\"status\":\"{status}\",\"next\":\"{next}\",\"results\":[{results}]}}")
+        let mut closest = String::new();
+        if let (true, Some((word, score))) = (self.hits.is_empty(), &self.closest) {
+            let mut end = word.len().min(64);
+            while !word.is_char_boundary(end) {
+                end -= 1;
+            }
+            closest.push_str(",\"closest\":{\"word\":");
+            json_string(&mut closest, &word[..end]);
+            let _ = write!(closest, ",\"score\":{score:.2}}}");
+        }
+        format!("{{\"v\":1,\"status\":\"{status}\",\"next\":\"{next}\",\"results\":[{results}]{closest}}}")
+    }
+
+    /// The answer to a message that asks how Find itself is used ("how does it work"): browse what it can do.
+    pub fn how_json() -> &'static str {
+        "{\"v\":1,\"status\":\"how\",\"next\":\"browse\",\"results\":[]}"
     }
 }
 
@@ -1240,5 +1257,51 @@ tool:wifi\ttool\twifi\tx\tthe wifi is slow\tx\tca=no hi ha so",
             assert!(Index::open(bad).is_err(), "{bad:?}");
         }
         assert!(Index::open(&format!("{LIST}tool:fan-test\ttool\tx\tx\tx\tx\n")).is_err());
+    }
+
+    /// G8.4 (2026-12-09): "archive gate sitrep shown in chat" became "did you mean ... shown in what".
+    const REAL_WORDS: &str = "tool:archive-gate\ttool\tarchive-gate\tx\tarchive gate\tx
+skill:sitrep\tskill\tsitrep\tReport\tsitrep\tx
+tool:hog\ttool\thog\tSlow\twhat slows my computer\tx
+tool:show\ttool\tshow\tShow it\tshow\tx
+";
+
+    #[test]
+    fn a_real_word_is_never_corrected_into_another_one() {
+        let index = Index::open(&format!("{LIST}{REAL_WORDS}")).unwrap();
+        let found = index.search("archive gate sitrep shown in chat", None);
+        assert_eq!(found.correction, None, "a known word was changed");
+        // "shown" is one letter from "show", which the list knows: still not changed.
+        assert_eq!(index.search("shown", None).correction, None);
+        // Never into a little word: "whet" is no "what", which the list has only in a sentence.
+        assert_eq!(index.search("whet sitrep", None).correction, None);
+    }
+
+    #[test]
+    fn under_the_similarity_floor_nothing_is_corrected_and_the_closest_is_said_with_its_score() {
+        let index = Index::open(LIST).unwrap();
+        let found = index.search("fen", None);
+        assert!(found.hits.is_empty() && found.correction.is_none(), "a 3-letter change was made: {:?}", found.correction);
+        let (word, score) = found.closest.clone().expect("the closest word");
+        assert_eq!(word, "fan");
+        assert!((score - 2.0 / 3.0).abs() < 1e-4, "{score}");
+        assert!(found.compact_json().contains(",\"closest\":{\"word\":\"fan\",\"score\":0.67}"), "{}", found.compact_json());
+        // A swap is above the floor and still corrected.
+        assert_eq!(index.search("fna", None).correction.as_deref(), Some("fan"));
+        // Something found has no closest.
+        assert!(index.search("fan", None).closest.is_none());
+    }
+
+    #[test]
+    fn a_word_people_say_for_a_job_finds_it_and_is_not_shown_as_a_correction() {
+        let index = Index::open(LIST).unwrap();
+        let found = index.search("overheating", None);
+        assert_eq!(found.hits.first().map(|r| r.id.as_str()), Some("tool:thermal-monitor"));
+        assert_eq!(found.correction, None);
+    }
+
+    #[test]
+    fn asking_how_it_is_used_tells_a_model_to_browse() {
+        assert!(Search::how_json().contains("\"status\":\"how\",\"next\":\"browse\""));
     }
 }

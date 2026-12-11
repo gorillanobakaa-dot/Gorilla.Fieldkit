@@ -28,6 +28,7 @@ say:
   prompt: "Scrie ce vrei sau alege un număr:"
   heading: "Pentru „{typed}”:"
   corrected: "Pentru „{typed}” am căutat „{found}”:"
+  closest: "Cel mai aproape: „{found}” (asemănare {score} din 1)."
   nothing: "Nu am găsit nimic apropiat de „{typed}”. Încearcă alte cuvinte sau apasă Enter ca să vezi ce există."
   wrong: "Numărul acesta nu este pe ecran."
   start: "Fă asta acum"
