@@ -84,7 +84,7 @@ say "WILL DOWNLOAD"
 say "  Fieldkit, about 4 MB, from GitHub (GitHub sees this computer's address)"
 say "  A few small Python packages from PyPI (PyPI sees the address and the package names)"
 say "  They go into a private environment in the folder, so they never clash with your own Python packages."
-if [ "$YES" = 1 ] || [ "${FIELDKIT_SUMMARY:-0}" = 1 ] || { : </dev/tty; } 2>/dev/null; then
+if [ "$YES" = 1 ] || [ "${FIELDKIT_SUMMARY:-0}" = 1 ] || ( : </dev/tty ) 2>/dev/null; then
   if [ "$YES" = 1 ]; then A=y; echo "Install everything? [Y = yes / n = no / d = ask me step by step] y (--yes)"
   else
     printf 'Install everything? [Y = yes / n = no / d = ask me step by step] '
