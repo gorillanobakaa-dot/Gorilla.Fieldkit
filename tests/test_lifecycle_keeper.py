@@ -483,7 +483,7 @@ def test_a_long_run_is_said_once_per_head_and_never_cancelled(benv):
     r1 = keeper.tick(benv, BCFG, NOW)
     r2 = keeper.tick(benv, BCFG, NOW + 300)
     assert benv.reran == []
-    said = [f for f in r1["findings"] + r2["findings"] if "left running" in f]
+    said = [a["what"] for a in r1["actions"] + r2["actions"] if "left running" in a["what"]]
     assert len(said) == 1 and "840" in said[0]
 
 
