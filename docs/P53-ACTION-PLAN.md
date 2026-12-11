@@ -205,7 +205,7 @@ CAPTCHA or a refusal. Cookies stay on this computer, are off by default and can 
 | D5 | Cookies and forms | DONE: Gorilla.Web PR 11 (merged & installed) |
 | D6 | Pictures | DONE: Gorilla.Web PR 12 (merged & installed) |
 | D7 | HTTP/3 | DONE: Gorilla.Web PR 13 (merged & installed, `quinn`+`h3`+`ring`, `main` `8c76496`) |
-| D8 | What the stage table still calls partial: dependency and license checks in CI, benchmarks, freshness and conflict labels, real tokenizers, signed checksums. Build each one or write why not | OWNER, NOT verified: built in Gorilla.Web commit `10436ec` (branch `feat/d8-partials`, Gorilla.Web PR 14, open). PR 14 stays red on 3 new advisories until commit `d0ea2e0` is sent. Gorilla.Web is in no mandate, so only the owner sends it (inbox 423, 429). Built: license and advisory checks, speed numbers, freshness and conflict labels, `SHA256SUMS`. Why not, in its README: tokenizers, signature |
+| D8 | What the stage table still calls partial: dependency and license checks in CI, benchmarks, freshness and conflict labels, real tokenizers, signed checksums. Build each one or write why not | DONE: Gorilla.Web PR 14, merge 73f92b3b (2026-12-11, sent on owner order), CI green. Built: license and advisory checks in CI, speed numbers, freshness and conflict labels, `SHA256SUMS`, advisories patched (rusqlite 0.44, serde_json 1.0.157). Why not, in its README: tokenizers, signature |
 
 ## Stage E: remainders and the real test (row P57)
 
