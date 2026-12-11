@@ -28,6 +28,8 @@ of each one:
                     activity, no live ci-wait), or whose auto-report (fieldkit/zero/autoreport.py, the Stop hook) says
                     `rotating` -> wake Zero: "STATION silent since HH:MM, last words: ..." / the successor brief path,
                     to start VISIBLE (budget.py WHY_VISIBLE); never a headless model, never a card.
+    approved_stale  an inbox item the owner APPROVED, not done after after_h (1) -> a job in Zero's anchor ledger with a
+                    brief, and one net note to Zero; closed there when the item is done
     progress        the plan's burndown line (`fieldkit plan progress`), in the room when it changes (hourly at most)
     wake            only a model can decide (a blocked task without a handoff, a red nobody can attribute, a stalled
                     job): said in the room and in Zero's hook file now; a headless Sonnet job with the situation as its
@@ -260,6 +262,34 @@ class Ports(HookPorts):
     def count_red(self, branch):
         from ..method import strikes
         return strikes.check(branch, inbox=lambda *a, **k: None)
+
+    # approved inbox items (rule approved_stale)
+    def approved_inbox(self):
+        from ..autopilot import inbox
+        return [it for it in inbox.items("open") if it.get("approved")]
+
+    def zero_job(self, n, brief, line):
+        """Record the job in Zero's anchor ledger and send Zero the note. -> (sent, why not)."""
+        from ..zero import anchor, net
+        data = anchor.load()
+        data["job"][f"inbox-{n}"] = {"brief": brief, "state": "ordered (approved, not done)"}
+        anchor.save(data)
+        seat = net.zero_of(net.load_net())
+        if not seat:
+            return False, "no Zero on the net"
+        try:
+            net.send(f"keeper@{net.machine()}", f"{line}. Your job now: brief {brief}", to=seat)
+        except Exception as e:  # noqa: BLE001 - the next pass tries again
+            return False, f"{type(e).__name__}: {e}"
+        return True, ""
+
+    def zero_job_done(self, n):
+        from ..zero import anchor
+        data = anchor.load()
+        job = data["job"].get(f"inbox-{n}")
+        if job:
+            job["state"] = "done"
+            anchor.save(data)
 
     # the queue
     def queue(self, rel):
@@ -694,7 +724,7 @@ def rule_wake(p, cfg, st, ctx):
     spent = sum(1 for v in st["woken"].values() if ctx["now"] - (watch._t(v) or 0) < 86400)
     for f in found:
         age = ctx["now"] - st["wake"][f["key"]]
-        if f["key"].startswith(("rotating:", "silent:", "stale:")):
+        if f["key"].startswith(("rotating:", "silent:", "stale:", "approved:")):
             continue                                      # Zero decides these: a visible successor, never a headless model (WHY_VISIBLE)
         if age < after or f["key"] in st["woken"]:
             continue
@@ -714,6 +744,41 @@ def rule_wake(p, cfg, st, ctx):
         st["woken"][f["key"]] = ctx["stamp"]
         out.append(_start(p, "wake", f["key"], bp, f"woke a headless {cfg.get('model', 'sonnet')} job for {f['key']}", ctx,
                           model=cfg.get("model", "sonnet")))
+    return out
+
+
+def rule_approved_stale(p, cfg, st, ctx):
+    """An inbox item the owner APPROVED and nobody marked done after after_h hours becomes a Zero job (anchor ledger,
+    with a brief) and one net note to Zero. 2026-12-10: items 414 and 415 were approved, had no command, so `a` ran
+    nothing and no one owned them. A note that cannot be sent is tried again at the next pass; never a headless model."""
+    read = getattr(p, "approved_inbox", None)
+    if not read:
+        return []
+    out, items = [], read()
+    waiting = {f"approved:{it['n']}" for it in items}
+    for key in [k for k in st["done"] if k.startswith("approved:") and k not in waiting]:
+        p.zero_job_done(int(key.split(":", 1)[1]))        # the item was closed: so is Zero's job
+        st["done"].pop(key)
+    after = float(cfg.get("after_h", 1)) * 3600
+    for it in items:
+        since = watch._t(it.get("approved_at")) or watch._t(it.get("added"))
+        if not since or ctx["now"] - since < after:
+            continue
+        n, key = it["n"], f"approved:{it['n']}"
+        bp = _brief_dir() / f"approved-{n}.md"
+        line = f"inbox {n} APPROVED and not done for {int((ctx['now'] - since) / 3600)} h: {it.get('title', '')[:100]}"
+        ctx["wake"].append({"key": key, "state": "APPROVED", "line": line,
+                            "next": f"give {bp} to a session, then `fieldkit inbox done {n}`"})
+        if key in st["done"]:
+            continue
+        bp.write_text(f"# Do inbox item {n}, which the owner approved: {it.get('title', '')}\n\n{it.get('why', '')}\n\n"
+                      + (f"Command: `{it['command']}`\n" if it.get("command") else "The item has no command: do what it describes.\n")
+                      + f"When it is done and checked, run `fieldkit inbox done {n}`.\nPLAN ITEM: {cfg.get('plan', 'P59')}\n",
+                      encoding="utf-8")
+        ok, msg = p.zero_job(n, str(bp), line)
+        if ok:
+            st["done"][key] = ctx["stamp"]
+        out.append(_act("approved_stale", key, line + (": Zero job recorded, note sent" if ok else f": note NOT sent ({msg[:80]})"), ok))
     return out
 
 
@@ -796,7 +861,8 @@ def rule_progress(p, cfg, st, ctx):
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"dispatch": rule_dispatch, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
-         "queue_start": rule_queue_start, "silent_child": rule_silent_child, "permanence": rule_permanence,
+         "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
+         "permanence": rule_permanence,
          "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 
@@ -811,6 +877,10 @@ def is_open(p, cfg, led, prs, st):
             if any(r.get("order") and not r["order"].get("closed") and (r.get("report") or {}).get("status") != "done"
                    for r in p.stations().values()):
                 return True                                # a worker holds an order from Zero: keep watching it
+    if (cfg["rules"].get("approved_stale") or {}).get("enabled"):
+        with contextlib.suppress(Exception):
+            if p.approved_inbox():
+                return True                                # approved, not done: the clock is running
     q = cfg["rules"].get("queue_start") or {}
     if q.get("enabled"):
         items = p.queue(q.get("file", "state/coordination/queue.yaml"))

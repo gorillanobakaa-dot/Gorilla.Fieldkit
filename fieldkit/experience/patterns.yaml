@@ -1,0 +1,106 @@
+# The experience layer (G11.36, owner idea 2026-12-10): what kind of developer machine this is, and which Fieldkit
+# cards apply to it. Data, not code: a new pattern is a new entry here, never a new Python branch.
+#
+# Every developer who works with Firefox, the kernel, a local model or GitHub has a similar setup. A pattern names
+# the signs of that setup; `fieldkit fit` (fk fit) reads them on this computer, offline, and prints the cards that
+# apply and the one command that sets them up (`fieldkit fit setup NAME`, fk setup NAME).
+#
+# Each pattern:
+#   title     plain words: "this machine looks like ..."
+#   need      the score at which the pattern matches (sum of the weights of the signs found)
+#   signs     a list; each sign has one kind and a weight (default 1):
+#     os: windows|linux                 the operating system
+#     which: [prog, ...]                one of these programs is on PATH
+#     exists: [path, ...]               one of these paths exists (~, %VAR% and $VAR are expanded)
+#     marker: [file, ...]               a folder under the search roots holds all of these (depth 3, see roots)
+#     hardware: {vendor: RE, model: RE} the computer's maker / model (DMI on Linux, the BIOS key on Windows)
+#     registry: {key: K, value: V, equals: X}   a Windows registry value (Windows only; elsewhere: not found)
+#   cards     the public card ids that apply (a test checks each exists in fieldkit/desk/tools.yaml)
+#   setup     the steps `fit setup` prints, in order; read-only steps first. `run: true` marks a read-only step
+#             `fit setup NAME --run` may run by itself; every other step is printed, never run.
+#
+# Search roots for `marker`: fieldkit.local.json "experience_roots" if set, else the home folder, Documents,
+# src, code, projects, repos and git under it. Nothing is read outside them and nothing is sent anywhere.
+
+roots: ["~", "~/Documents", "~/src", "~/code", "~/projects", "~/repos", "~/git", "~/Documents/Scripts"]
+
+patterns:
+  firefox-source:
+    title: a Firefox source checkout (patches, builds, Searchfox)
+    need: 2
+    signs:
+      - {marker: [mach, moz.configure], weight: 2}
+      - {exists: ["~/.mozbuild"], weight: 1}
+      - {which: [hg, mach], weight: 1}
+    cards: [fieldkit-firefox, harness-firefox, triage, ff-ftl-repair, ff-manifest-verify, ff-lesson-preflight,
+            searchfox, searchfox-symbol, searchfox-includers, searchfox-blast-radius, bh-binary-patches]
+    setup:
+      - {say: "the lessons a Firefox patch set needs before a build", cmd: "fieldkit tools find firefox", run: true}
+      - {say: "read the Firefox build harness card", cmd: "fieldkit cards show harness-firefox", run: true}
+
+  kernel-tree:
+    title: a Linux kernel source tree (config, patches, Debian packages)
+    need: 2
+    signs:
+      - {marker: [Kbuild, Kconfig, MAINTAINERS], weight: 2}
+      - {os: linux, weight: 1}
+      - {which: [make-kpkg, dpkg-buildpackage, bc, flex], weight: 1}
+    cards: [debian-kernel-project, harness-kernel, kernel-preflight]
+    setup:
+      - {say: "the kernel build checks before a long compile", cmd: "fieldkit cards show kernel-preflight", run: true}
+      - {say: "the build plan, through emerge (never a bare make)", cmd: "fieldkit emerge list", run: true}
+
+  local-models:
+    title: a local-model coding setup (an OpenCode-style agent with LM Studio or Ollama models)
+    need: 2
+    signs:
+      - {exists: ["~/.lmstudio", "~/.cache/lm-studio", "%USERPROFILE%/.lmstudio"], weight: 1}
+      - {exists: ["~/.ollama", "%USERPROFILE%/.ollama"], weight: 1}
+      - {which: [lms, ollama], weight: 1}
+      - {which: [gorilla-opencode, opencode], weight: 1}
+      - {exists: ["~/.config/opencode", "%APPDATA%/opencode", "%USERPROFILE%/.config/opencode"], weight: 1}
+    cards: [models-menu, models-gguf, models-bench, models-tune, models-preset, lmstudio-log, agent-models,
+            harness-opencode, mcp-probe, model-eval]
+    setup:
+      - {say: "which agent, provider and model can run here", cmd: "fieldkit models menu", run: true}
+      - {say: "measure the local models before choosing one", cmd: "fieldkit cards show models-bench", run: true}
+
+  github-ci:
+    title: GitHub repositories with CI (pull requests, checks, releases)
+    need: 2
+    signs:
+      - {marker: [.github/workflows], weight: 2}
+      - {which: [gh], weight: 1}
+      - {exists: ["~/.config/gh", "%APPDATA%/GitHub CLI"], weight: 1}
+    cards: [ship, ship-preflight, ship-watch, ship-push-tag, ship-gh-release, ci, ciaudit, analytics, github,
+            release-check, privacy-scan]
+    setup:
+      - {say: "is anything private about to be published", cmd: "fieldkit privacy scan . --git", run: true}
+      - {say: "the one GitHub entry point", cmd: "fieldkit cards show ship", run: true}
+
+  thinkpad-thermal:
+    title: a ThinkPad or other laptop whose fan and heat need watching
+    need: 2
+    signs:
+      - {hardware: {vendor: "lenovo", model: "thinkpad"}, weight: 2}
+      - {exists: ["/proc/acpi/ibm/fan", "/sys/class/hwmon"], weight: 1}
+      - {exists: ["%PROGRAMFILES(X86)%/NoteBook FanControl", "%PROGRAMFILES%/TPFanCtrl2"], weight: 1}
+    cards: [thermal-monitor, thermal-profile, thermal-ensure, power-audit, power-incidents, power-investigate,
+            power-drift, sensors-gorilla, laptop-cpu, tpfan-config-verify]
+    setup:
+      - {say: "how hot it runs and why it shut down", cmd: "fieldkit cards show thermal-monitor", run: true}
+      - {say: "power and shutdown history", cmd: "fieldkit cards show power-audit", run: true}
+
+  windows-dev:
+    title: a Windows developer machine (long paths, PowerShell scripts, Windows 11 settings)
+    need: 2
+    signs:
+      - {os: windows, weight: 1}
+      - {which: [git, pwsh, winget, scoop], weight: 1}
+      - {registry: {key: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock', value: AllowDevelopmentWithoutDevLicense, equals: 1}, weight: 1}
+      - {registry: {key: 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', value: LongPathsEnabled, equals: 1}, weight: 1}
+    cards: [win11-fit, win11-modules, wintweak, longpath, ps-compat-check, win-kb-find, win-kb-fix, wintrace,
+            fieldkit-icons-cache, win11-services-check, win11-visual-effects-check]
+    setup:
+      - {say: "which Windows 11 modules fit this machine (read-only)", cmd: "fieldkit cards show win11-fit", run: true}
+      - {say: "long paths on, so deep source trees build", cmd: "fieldkit cards show longpath", run: true}
