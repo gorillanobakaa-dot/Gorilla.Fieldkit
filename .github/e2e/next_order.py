@@ -34,7 +34,7 @@ def transcript(root, sid, first):
 with tempfile.TemporaryDirectory() as d:
     env = {"FIELDKIT_NEXTORDER_HOME": str(Path(d) / "no"), "GH_TOKEN": "", "GITHUB_TOKEN": ""}
     sid = "e2ework-0000-1111"
-    t = transcript(d, sid, "Background (from the session that started this one):\nwork the plan")
+    t = transcript(d, sid, "Background (from the session that started this one):\nwork the plan\nPLAN ROWS: pool")
     rc, out = run(["-m", "fieldkit.tokens.rotate", "--stop-hook"],
                   json.dumps({"transcript_path": str(t), "session_id": sid, "cwd": os.getcwd(),
                               "stop_hook_active": False}), env)
@@ -48,6 +48,12 @@ with tempfile.TemporaryDirectory() as d:
     rc, out = run(["-m", "fieldkit", "next-order", "--stop-hook", "--agent", "antigravity"],
                   json.dumps({"conversationId": "agye2e-1", "transcriptPath": str(t), "cwd": os.getcwd()}), env)
     assert json.loads(out)["decision"] == "continue", out
+    for who, brief in ((sid, None), ("e2escoped-3333", "Background (from the session that started this one):\nfix one bug")):
+        path = t if brief is None else transcript(d, who, brief)         # gave a row back / scoped: never another row
+        rc, out = run(["-m", "fieldkit.tokens.rotate", "--stop-hook"],
+                      json.dumps({"transcript_path": str(path), "session_id": who, "cwd": os.getcwd(),
+                                  "stop_hook_active": False}), env)
+        assert "plan row" not in out, out
     owner = transcript(d, "ownerchat-2222", "hello, what does this repository do?")
     rc, out = run(["-m", "fieldkit.tokens.rotate", "--stop-hook"],
                   json.dumps({"transcript_path": str(owner), "session_id": "ownerchat-2222", "cwd": os.getcwd(),
