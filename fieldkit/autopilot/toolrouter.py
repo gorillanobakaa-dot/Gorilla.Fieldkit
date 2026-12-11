@@ -990,6 +990,37 @@ def _exception_tamper(call):
     return None
 
 
+# -- G1.4 (plan 1.6, X1): the model can never kill its own host. A name kill is refused above (kill-by-name); this
+#    catches a kill by PID when that PID is a running agent host (gorilla-opencode, opencode, claude, gemini, codex,
+#    agy). By image, not by parent chain: the verdict must be the same from the resident server (hookd, whose parents
+#    are not the agent's) as from the direct hook, which the Rust parity proof checks.
+HOST_IMAGES = {"gorilla-opencode", "opencode", "claude", "gemini", "codex", "agy", "antigravity"}
+KILL_PIDS = re.compile(r"\bStop-Process\b(?:\s+-Id)?((?:[\s,]+\d+)+)|\btaskkill(?:\.exe)?\b[^|;\n]*?((?:\s/PID\s+\d+)+)|"
+                       r"(?:^|[;&|]\s*)kill(?:\s+-(?:\d+|[A-Z]+|s\s+\w+))*((?:\s+\d+)+)", re.I | re.M)
+
+
+def _image(pid):
+    try:
+        import psutil
+        return os.path.splitext(psutil.Process(pid).name())[0].lower()
+    except Exception:  # noqa: BLE001 - gone or unreadable: not a host we can prove
+        return ""
+
+
+def host_kill_refusal(command, image=_image):
+    """-> the reason when a kill names the PID of a running agent host, else None."""
+    pids = {int(n) for m in KILL_PIDS.finditer(command or "") for g in m.groups() if g
+            for n in re.findall(r"\d+", g)}
+    if not pids:
+        return None
+    for pid in sorted(pids):
+        name = image(pid)
+        if name in HOST_IMAGES:
+            return (f"TOOL ROUTER: PID {pid} ({name}) is the program running the model; killing it "
+                    "ends the session and loses its work (plan G1.4). Stop only the processes you started, by their PID.")
+    return None
+
+
 def _deny(reason):
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                    "permissionDecisionReason": reason}}
@@ -1057,6 +1088,8 @@ def verdict(call):
     if sc_why:
         return _deny(sc_why)
     command = ti.get("command", "")
+    if why := host_kill_refusal(command):
+        return _deny(why)
     from . import say
     if why := say.missing_read(command, call.get("cwd") or ""):      # F6: a read of a missing file gets close paths
         return _deny(why)
