@@ -112,6 +112,9 @@ items:
   module:fieldkit/who/answers.py:
     reason: only the license check reads the Windows registry (Sysinternals records an accepted EULA there); Linux admin tools have no such key, so the check returns "no license" there and every question has a Linux reader (journald, coredumpctl, /proc, psutil)
     status: NATIVE-ONLY
+  module:fieldkit/who/setup.py:
+    reason: it sizes the Windows Security event log (where process-start event 4688 lives) with wevtutil; Linux keeps process starts in journald already, so there it says not-this-platform
+    status: NATIVE-ONLY
   module:fieldkit/winkb/fixes.py:
     reason: the fix recipes change Windows registry values and Windows service start types, which Linux does not have; search, get, fix list and fix preview run on both, apply, undo and verify say not-this-platform
     status: NATIVE-ONLY
