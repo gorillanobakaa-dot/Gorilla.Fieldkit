@@ -1,0 +1,21 @@
+# G11.17 one registry for every agent's jobs: each mutation must make tests/test_jobadapters.py fail
+- file: fieldkit/lifecycle/agent_jobs.yaml
+  swap: ["  kiro:\n    title: Kiro CLI\n    finder: kiro\n    detect: [kiro-cli, kiro]\n", ""]
+- file: fieldkit/lifecycle/jobadapters.py
+  swap: ["    if ad is None:\n        return dict(ev, ok=False, state=\"no-adapter\",", "    if ad is None:\n        ad = dict(load()[\"defaults\"], name=agent)\n    if False:\n        return dict(ev, ok=False, state=\"no-adapter\","]
+- file: fieldkit/lifecycle/jobadapters.py
+  swap: ["    if ad.get(\"stop\") == \"none\":\n        return dict(ev, ok=False, state=\"unsupported\"", "    if False:\n        return dict(ev, ok=False, state=\"unsupported\""]
+- file: fieldkit/lifecycle/jobadapters.py
+  swap: ["        if name in keep or name.rsplit(\".\", 1)[0] in keep:", "        if False:"]
+- file: fieldkit/lifecycle/jobadapters.py
+  swap: ["        if start is None or abs(float(by[pid][\"start\"] or 0) - float(start)) <= SAME_START_S:", "        if True:"]
+- file: fieldkit/lifecycle/jobadapters.py
+  swap: ["        if not same(p):                                     # ended, or its PID now belongs to another process\n            continue\n", ""]
+- file: fieldkit/peers/link_jobs.py
+  swap: ["and not req.get(\"owner_order\"):", "and False:"]
+- file: fieldkit/peers/link.py
+  swap: ["        if why:  # an agent cannot order a stop of another station's job", "        if False:"]
+- file: fieldkit/peers/link.py
+  swap: ["             \"antigravity-send\", \"task-stop\")", "             \"antigravity-send\")"]
+- file: fieldkit/peers/link.py
+  swap: ["            if Path(rest[0].strip().strip('\"')).expanduser().is_file():", "            if False:"]
