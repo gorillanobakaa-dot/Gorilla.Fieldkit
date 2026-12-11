@@ -333,7 +333,14 @@ class GH:
         return [f["filename"] for f in self._get(f"repos/{self.slug}/pulls/{n}/files", {"per_page": 100}) or []]
 
     def check_runs(self, sha):
-        return (self._get(f"repos/{self.slug}/commits/{sha}/check-runs", {"per_page": 100}) or {}).get("check_runs") or []
+        runs = []
+        for page in range(1, 11):                         # a full CI run has over 100: one page hides red shards
+            got = (self._get(f"repos/{self.slug}/commits/{sha}/check-runs",
+                             {"per_page": 100, "page": page}) or {}).get("check_runs") or []
+            runs += got
+            if len(got) < 100:
+                break
+        return runs
 
     def log(self, job_id):
         return self.client().log_lines(f"repos/{self.slug}/actions/jobs/{job_id}/logs") or []
@@ -693,7 +700,8 @@ def _find_culprit(repo, gh, b):
     """Failing test names -> the member whose tests they are (batch.find_culprit), else unexplained."""
     from . import batch
     runs = gh.check_runs(b["head"])
-    failed = [c for c in runs if (c.get("conclusion") or "").lower() in RED]
+    failed = sorted((c for c in runs if (c.get("conclusion") or "").lower() in RED),
+                    key=lambda c: not str(c.get("name", "")).startswith("shard"))   # shard logs name the tests
     log = []
     for c in failed[:3]:                                  # at most 3 logs: the budget, and 3 name the failing tests
         log += gh.log(c.get("id"))
