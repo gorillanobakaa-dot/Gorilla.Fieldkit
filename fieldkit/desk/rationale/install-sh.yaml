@@ -5,4 +5,6 @@ it_term: userland installer without git or root
 protects_against: Requiring admin rights or package managers to get started.
 how_it_works: It downloads GitHub's zip and installs for your user only. No git, Homebrew or administrator rights are
   needed.
-limits: It needs a suitable Python or the means the script can use to get one.
+limits: Where a coding agent's sandbox cannot read the source folder, the program is installed as a copy (a wheel)
+  instead of a live link, so no permission is widened; after an update run fieldkit doctor --wheel. Only the
+  Antigravity agent is detected for this today. It needs a suitable Python or the means the script can use to get one.

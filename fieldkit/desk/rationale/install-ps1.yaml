@@ -5,4 +5,6 @@ it_term: no-git Windows installer with private environment
 protects_against: The risk of failed installation for non-developers.
 how_it_works: It downloads the code as a zip, builds a private Python environment and installs the small set. A health
   check follows.
-limits: It still needs internet access and downloads from GitHub.
+limits: Where a coding agent's sandbox cannot read the source folder, the program is installed as a copy (a wheel)
+  instead of a live link, so no permission is widened; after an update run fieldkit doctor --wheel. Only the
+  Antigravity agent is detected for this today. It still needs internet access and downloads from GitHub.

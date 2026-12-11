@@ -1,0 +1,7 @@
+problem: On Windows every command window opened in the old console, and long reports became a wall of text.
+without_it: A reader with ADHD cannot take in what a tool printed, and links cannot be clicked.
+analogy: Choosing which app opens your photos, but for command windows.
+it_term: default terminal application (console host delegation)
+protects_against: Unreadable output, and a setting changed behind the user's back.
+how_it_works: It writes two values under HKCU Console %%Startup that name Windows Terminal. The old values are saved first and undo puts them back.
+limits: Windows only, for new windows. It needs Windows Terminal installed. Install changes it only while Windows still decides.

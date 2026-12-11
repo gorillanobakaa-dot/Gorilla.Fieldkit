@@ -1037,17 +1037,73 @@ def _allow(command, rule, tool_input):
 AUDIT_TOOLS = {"mcp__fieldkit__clean_slate_audit", "mcp_fieldkit_clean_slate_audit", "fieldkit_clean_slate_audit"}
 
 
+#: the gates in the order they are asked; each id is its row in fieldkit/autopilot/gates.yaml (workflow or hardline)
+GATES = (("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
+         ("proof-tamper", _proof_tamper), ("hold", _hold), ("archive-nested", _nested),
+         ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
+         ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
+         ("rotate-stop", _rotate_stop), ("breaker", _breaker))
+#: teaching refusals: overridable, but the refusal does not advertise the override (a route is almost always right)
+QUIET_GATES = {"tool-router", "search-route", "missing-path"}
+HINT = "\nIf this gate is wrong here "          # hook() keeps this line when say.guard_line rewords the refusal
+
+
+class _Spent(dict):
+    """The pass this call already used at an earlier gate of its group (override.allows `used`)."""
+
+
+def _passed(gate, why, call, spent):
+    """-> True when a workflow-gate pass lets this refused call through (fieldkit/autopilot/override.py: logged, one
+    repair per gate). Only on the refusal path, so an allowed call imports nothing. Never raises."""
+    try:
+        from . import override
+        p = override.allows(gate, why, call, used=spent.get("pass"))
+    except Exception:  # noqa: BLE001 - the refusal stands
+        return False
+    if p:
+        spent["pass"] = p
+    return bool(p)
+
+
+def _hint(gate, why):
+    """A workflow refusal names its way out; a hard line never does."""
+    if gate in QUIET_GATES:
+        return why
+    try:
+        from . import override
+        if override.gate_class(gate) == "hardline":
+            return why
+    except Exception:  # noqa: BLE001
+        return why
+    return (f"{why}{HINT}(a bug, or the owner approved it): fieldkit override {gate} --why "
+            f"\"one sentence\", then retry. The pass is logged and opens a repair of the gate.")
+
+
 def verdict(call):
-    """-> the deny JSON for a tool call, or None: ground claims, the primary checkout, the rotation stop, the circuit breaker, then (Bash and
-    PowerShell) the route table."""
-    deny = _claims(call) or _checkout(call)
-    if deny:
-        return deny
-    stop = (_no_card(call) or _model_degrade(call) or _exception_tamper(call) or _proof_tamper(call)
-            or _hold(call) or _nested(call) or _permanence(call) or _retire(call)
-            or _fanout(call) or _sitrep(call) or _jobstate_stop(call) or _unread(call) or _rotate_stop(call) or _breaker(call))
-    if stop:
-        return _deny(stop)
+    """-> the deny JSON for a tool call, or None: ground claims, the primary checkout, the gates (GATES), then (Bash and
+    PowerShell) the route table. A workflow gate's refusal is let through once by a pass (fieldkit override GATE)."""
+    spent = _Spent()
+    for gate, fn in (("claims", _claims), ("primary-checkout", _checkout)):
+        deny = fn(call)
+        if deny:
+            why = (deny.get("hookSpecificOutput") or {}).get("permissionDecisionReason", "")
+            if not _passed(gate, why, call, spent):
+                return _deny(_hint(gate, why))
+    for gate, fn in GATES:
+        stop = fn(call)
+        if stop and not _passed(gate, stop, call, spent):
+            return _deny(_hint(gate, stop))
+    return _rest(call, spent)
+
+
+def _gate_deny(gate, why, call, spent):
+    """-> the deny JSON, or None when a pass lets it through."""
+    if _passed(gate, why, call, spent):
+        return None
+    return _deny(_hint(gate, why))
+
+
+def _rest(call, spent):
     tool = (call.get("tool_name") or "").lower()
     if os.getenv("FIELDKIT_AUDIT_ONLY") == "1" and tool not in AUDIT_TOOLS:
         return _deny("Audit mode permits only the fixed clean_slate_audit tool.")
@@ -1065,18 +1121,21 @@ def verdict(call):
         from . import say
         route_ = PFIND_ROUTE if tool in texts else SIZE_FIND_ROUTE
         built = say.tool_search(tool, ti)                              # F3: its own pattern and folder
-        return _deny(message(dict(route_, command=built) if built else route_))
+        return _gate_deny("search-route", message(dict(route_, command=built) if built else route_), call, spent)
     if tool in {"read", "read_file", "view_file"}:
         from . import say
         ti = call.get("tool_input") or {}
         asked = str(ti.get("file_path") or ti.get("path") or "")
         if why := say.missing(asked, call.get("cwd") or ""):          # F6: the wrong path is the problem, say so
-            return _deny(why)
+            return _gate_deny("missing-path", why, call, spent)
         if not (say._secret(asked) or (asked and say._secret(os.path.realpath(asked)))):
             return None                           # item 2: any read but a credential file (the Read tool pages itself)
         return _deny("TOOL ROUTER: a credential file is never opened (hard line: secrets). Ask Zero for what you need.")
     if tool in ("agent", "task", "invoke_subagent", "run_workflow", "swarm"):
-        return _mode_spawn(call)
+        deny = _mode_spawn(call)
+        if deny:
+            return _gate_deny("mode-spawn", deny["hookSpecificOutput"]["permissionDecisionReason"], call, spent)
+        return None
     if tool not in ("bash", "powershell", "exec_command", "run_shell_command", "run_command"):
         return None
     ti = call.get("tool_input") or {}
@@ -1085,14 +1144,16 @@ def verdict(call):
         sc_why = session_choice.call_refusal(call)
     except Exception:  # noqa: BLE001
         sc_why = None
-    if sc_why:
-        return _deny(sc_why)
+    if sc_why and (deny := _gate_deny("session-choice", sc_why, call, spent)):
+        return deny
     command = ti.get("command", "")
     if why := host_kill_refusal(command):
         return _deny(why)
     from . import say
     if why := say.missing_read(command, call.get("cwd") or ""):      # F6: a read of a missing file gets close paths
-        return _deny(why)
+        if deny := _gate_deny("missing-path", why, call, spent):
+            return deny
+        return None
     r = route(command, call.get("cwd") or "", tool)
     if not r:
         return None
@@ -1101,7 +1162,18 @@ def verdict(call):
     fix = rewrite(command, call.get("cwd") or "") if tool == "bash" else None
     if fix:
         return _allow(fix[0], fix[1], ti)
-    return _deny(message(r, command))
+    return _gate_deny("tool-router", message(r, command), call, spent)
+
+
+def route_passed(command, text, session=None):
+    """For the other agents' shell doors (shell_hook, Antigravity guard): -> True when a pass lets a route refusal
+    through. Never raises."""
+    try:
+        from . import override
+        return bool(override.allows("tool-router", text, {"tool_name": "shell", "tool_input": {"command": command}},
+                                    session=session))
+    except Exception:  # noqa: BLE001
+        return False
 
 
 CABLE_SSH = re.compile(r"(?:^|[;&|]\s*)(?:ssh|scp)(?:\.exe)?\s[^;&|\n]*\b10\.77\.0\.\d{1,3}\b", re.I | re.M)
@@ -1147,7 +1219,8 @@ def hook(stdin=None):
         from . import say                            # wording only (P18): the decision is already made
         out = deny.get("hookSpecificOutput") or {}
         if out.get("permissionDecisionReason"):
-            out["permissionDecisionReason"] = say.guard_line(out["permissionDecisionReason"], call)
+            head, sep, tail = out["permissionDecisionReason"].partition(HINT)    # the way out survives the rewording
+            out["permissionDecisionReason"] = say.guard_line(head, call) + sep + tail
         print(json.dumps(deny))
         return 0
     ctx = "\n".join(x for x in (cable_ssh_warning(call), _room(call)) if x)

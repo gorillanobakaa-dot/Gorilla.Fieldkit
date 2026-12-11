@@ -24,3 +24,9 @@
 - file: fieldkit/method/dispatch.yaml
   swap: ["  live_repos: []", "  live_repos: [\"*/gorilla.fieldkit\"]"]
   why: "the dispatcher is off by default"
+- file: fieldkit/github/profiles.yaml
+  swap: ["required_checks: ran-on-main, checks_up_to_date: false, auto_merge: true", "required_checks: ran-on-main, checks_up_to_date: true, auto_merge: true"]
+  why: "the Long Horizon profile a new user picks never requires up-to-date branches (2026-12-11)"
+- file: fieldkit/method/shipdoctor.py
+  swap: ["            p = who + p[3:]", "            p = \"nobody\" + p[3:]"]
+  why: "@me is the signed-in account, so every new user's own repositories are managed"

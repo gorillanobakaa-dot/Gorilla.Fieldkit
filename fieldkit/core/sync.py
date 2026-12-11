@@ -249,6 +249,11 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
     tree = installed_from if installed_from is not None else installed.locate()
     if not tree or Path(tree).resolve() != Path(repo).resolve():
         return True, ""
+    from . import editable
+    if editable.install_mode()[0] == "wheel":          # a wheel stays a wheel: the sandboxed agent needs it
+        if editable.wheel(repo, run=run):
+            return False, "wheel rebuild FAILED"
+        return True, "wheel rebuilt (packaging changed)"
     r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(repo)], capture_output=True,
             text=True, timeout=600)
     if r.returncode:

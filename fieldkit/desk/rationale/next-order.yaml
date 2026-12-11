@@ -14,11 +14,13 @@ it_term: event-driven dispatch with work-stealing (a pull-based worker loop, lea
 protects_against: idle workers while work is left, a held or red PR nobody fixes, unread orders, two sessions doing the
   same plan row, an order lost because its session was archived, and a merge stall nobody notices.
 how_it_works: When a worker tries to end its turn, its Stop hook looks on disk in a fixed order, its own held PR first,
-  then an order from Zero it has not acknowledged, then an orphaned order, then the oldest open plan row nobody holds.
+  then an order from Zero it has not acknowledged, then an orphaned order, then (pool sessions only - a stage brief, a
+  PLAN ROWS pool line or the next-order pool command) the oldest open plan row nobody holds.
   A row or an orphaned order is taken with a lease, and with nothing left the stop happens and the session is listed
   free to archive. The keeper sends every dispatcher hold, red and merge to its PR's owner once (or starts one fix job
   when no owner is warm) and tells Zero when merges stall for 45 minutes or jobs finish.
-limits: Only worker sessions are held back (a headless job, a session started by another, one that holds an order from
+limits: A session scoped to one job is never offered a plan row, and after one release a session is offered no row or
+  orphaned order again, so a pool brief that lacks the mark gets no rows. Only worker sessions are held back (a headless job, a session started by another, one that holds an order from
   Zero); the owner's own chats and Zero never are, and a worker the marks miss can be marked with `fieldkit next-order
   worker SESSION`. A runaway brake allows six orders per session per hour and none past a list-price spend line. An
   open PR names a row only by its id or a simple range in its title or text. Waking a sleeping session still goes

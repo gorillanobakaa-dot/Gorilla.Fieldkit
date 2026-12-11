@@ -173,8 +173,8 @@ tweaks:
     - wuqisvc
     - dmwappushservice
     - diagnosticshub.standardcollector.service
-    - WerSvc
-    - wercplsupport
+    # WerSvc and wercplsupport stay ON (2026-12-11): with them off, Explorer crashed 13 times and Windows kept no
+    # crash record to diagnose it. tests/test_wintweak.py refuses them in any list.
     - TroubleshootingSvc
     - PcaSvc
     - WaaSMedicSvc
