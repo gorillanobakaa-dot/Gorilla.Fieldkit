@@ -151,7 +151,7 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
     name = record_id.removeprefix("tool:")
     how = starts().get(name)
     if how is None:
-        card = agent._find_card(name) if name else None
+        card = agent._find_card(name) if name and record_id.startswith("tool:") else None
         if card and card.get("safety") == "read-only" and not any(i.get("required") for i in card.get("inputs") or [])                 and set(card.get("effects") or []) <= {"reads-files"}:
             how = {"limit": AUTO_S}                           # it only reads and asks for nothing: show it, for a while
         else:
