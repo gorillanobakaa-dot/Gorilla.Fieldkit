@@ -647,6 +647,16 @@ def _root(st, t):
     return st["roots"].get(t["id"]) or t.get("hash") or t["id"]
 
 
+OWNER_WAIT = re.compile(r"\binbox \[?\d+|\bPARKED\b|\bwaits? (?:on|for) (?:the )?owner|\bowner['’]s (?:command|word|choice)",
+                        re.I)
+
+
+def waits_on_owner(t):
+    """A blocked job whose report says it waits on the owner (an inbox line, PARKED) has nothing a second run can do:
+    a restart only redoes its steps (I-59, 2026-12-11: Stage D blocked on inbox 423 was resumed and ran again)."""
+    return t.get("status") == "blocked" and bool(OWNER_WAIT.search(t.get("note") or ""))
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     for t in ctx["led"].values():
@@ -659,6 +669,11 @@ def rule_died_restart(p, cfg, st, ctx):
             continue                                     # a wake job gets one try
         key = f"restart:{t['id']}"
         if key in st["done"]:
+            continue
+        if waits_on_owner(t):                            # I-59: its next step is the owner's, not a second runner
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
+                            False))
             continue
         why = p.work_left(t)
         if not why:
@@ -685,7 +700,7 @@ def rule_died_restart(p, cfg, st, ctx):
         wt = Path(t["worktree"])
         st["done"][key] = ctx["stamp"]
         title = jobcard.plain_title(text, t.get("title"))[0] or f"Resume the job {t['id']} that stopped early"
-        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=True, title=title,
+        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=f"keeper resume of {t['id']} ({t['status']})", title=title,
                    worktree=lambda repo, tid, _w=wt: (_w, f"resumed worktree of {t['id']}"))
         if a["ok"]:
             st["restarts"][root] = st["restarts"].get(root, 0) + 1

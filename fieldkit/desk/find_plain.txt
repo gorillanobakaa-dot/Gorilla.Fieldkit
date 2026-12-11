@@ -1281,6 +1281,7 @@ command:sitrep example|Shows a sample status report.|Arată un exemplu de raport
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
 command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
+command:task lease|Shows which side job holds which folder, so no job runs twice.|Arată ce lucrare secundară ține fiecare folder, ca nicio lucrare să nu ruleze de două ori.
 tool:task-adapters|Shows which coding helpers this computer can start and stop.|Arată ce ajutoare de cod poate porni și opri acest calculator.
 command:task lint|Checks the written instructions of a side job.|Verifică instrucțiunile scrise ale unei lucrări secundare.
 command:task report|A side job says how it ended.|O lucrare secundară spune cum s-a terminat.
