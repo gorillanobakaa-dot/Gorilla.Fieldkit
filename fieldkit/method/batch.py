@@ -239,7 +239,9 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
         else:
             identity = {"pr": m["pr"]} if "pr" in m else {"source": m["branch"]}
             extra = {"gaps": got["gaps"]} if got.get("gaps") else {}
-            left.append(dict(identity, why=got["why"], files=got["files"], alone=not joined, **extra))
+            if got["files"] and not joined:              # nothing joined yet: it conflicts with the base itself
+                extra["alone"] = True
+            left.append(dict(identity, why=got["why"], files=got["files"], **extra))
             journal(repo, "left-out", pr=m.get("pr"), source=m["branch"], branch=branch,
                     why=got["why"], files=got["files"])
     rep = {"branch": branch, "members": joined, "left": left, "work": str(work)}
