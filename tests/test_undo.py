@@ -190,7 +190,7 @@ def test_a_read_only_or_unreversible_run_is_not_journaled(root, monkeypatch):
 
 def test_the_menu_says_how_to_undo_after_a_change():
     from fieldkit.desk import findstart
-    assert findstart.SAY["undo"] == "Changed your mind? Type U to undo."
+    assert findstart.SAY["undo"] == "Changed your mind? Type 9 to undo."
 
 
 def test_default_terminal_set_is_journaled_with_its_own_undo(root, monkeypatch, capsys):
@@ -227,3 +227,11 @@ def test_a_plan_or_another_subcommand_is_not_journaled(root, monkeypatch):
     assert size.note_undo(["recycle", "x", "--plan"], "NEXT: fieldkit size undo J\n") is None
     assert size.note_undo(["find", "x"], "NEXT: fieldkit size undo J\n") is None
     assert size.note_undo(["recycle", "x"], "no journal named\n") is None
+
+
+def test_a_change_typed_in_a_terminal_ends_with_the_way_back(root, capsys):
+    ideas.add("A", "a", root=root, now=NOW)
+    undo.say_done("you parked idea I-01: A", quiet=False)
+    assert "Done: you parked idea I-01: A. Type: fk undo 1 to put it back." in capsys.readouterr().err
+    undo.say_done("x", quiet=True)
+    assert capsys.readouterr().err == ""

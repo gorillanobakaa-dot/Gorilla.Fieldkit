@@ -132,8 +132,19 @@ def record(verb, roots, root=None, journal=None, **fmt):
             try:
                 after = _files(roots)
                 _append(d, {"id": rid, "noop": True} if after == before else {"id": rid, "end": True, "after": after})
+                if after != before and not why_not:
+                    say_done(spec["words"].format(**fmt))
             except Exception:  # noqa: BLE001
                 pass
+
+
+def say_done(words, quiet=None):
+    """Every command that changes something ends with the way back (owner 2026-12-11): the number is always 1, the
+    newest action. Said on the error stream of a person's terminal only, so a pipe or --json output stays clean."""
+    if quiet is None:
+        quiet = bool(os.environ.get("FIELDKIT_QUIET")) or not sys.stderr.isatty()
+    if not quiet:
+        print(f"Done: {words}. Type: fk undo 1 to put it back.", file=sys.stderr)
 
 
 def record_command(verb, words, inverse, root=None, journal=None, owner_only=False):
@@ -142,6 +153,7 @@ def record_command(verb, words, inverse, root=None, journal=None, owner_only=Fal
     rid = _new_id()
     _append(d, {"id": rid, "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "verb": verb, "words": words,
                 "owner_only": owner_only, "reversible": True, "why_not": "", "kind": "command", "inverse": list(inverse)})
+    say_done(words)
     return rid
 
 

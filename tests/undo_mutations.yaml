@@ -40,3 +40,13 @@
   - '        return undo.record_command(verb, words,'
   - '        return (lambda *a: None)(verb, words,'
   why: a direct recycle reaches the journal
+- file: fieldkit/method/undo.py
+  swap:
+  - '        print(f"Done: {words}. Type: fk undo 1 to put it back.", file=sys.stderr)'
+  - '        pass'
+  why: every change ends with the way back
+- file: fieldkit/desk/undo_marks.yaml
+  swap:
+  - '  ship: "a push or a release leaves your computer and others may have it"'
+  - '  ship: ""'
+  why: a cannot-be-undone mark states its reason

@@ -20,7 +20,7 @@ SAY = {"file": "Which file? Write where it is, or drag it into this window. Ente
        "gone": "I cannot find that. Look at the name again.", "wait": "One moment...",
        "would": "This is what would happen. Nothing has changed yet.", "yesword": "yes",
        "sure": "To do it, write: {typed}. Press Enter to change nothing.", "kept": "Nothing was changed.",
-       "done": "Done.", "undo": "Changed your mind? Type U to undo.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
+       "done": "Done.", "undo": "Changed your mind? Type 9 to undo.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
        "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
        "busy": "These programs use the most now. The last number is memory:",
        "bin": "This would go to the recycle bin. You can bring it back from there:",

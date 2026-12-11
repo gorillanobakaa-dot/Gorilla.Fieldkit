@@ -96,7 +96,7 @@ struct Host<'a> {
     start: Option<&'a dyn Fn(&Record, &str)>,
     read: &'a dyn Fn(&Record, &str) -> bool,
     keep: &'a dyn Fn(&str),
-    /// `fieldkit undo`: the person typed U. None: opened without Fieldkit.
+    /// `fieldkit undo`: the person typed 9. None: opened without Fieldkit.
     undo: Option<&'a dyn Fn()>,
 }
 
@@ -235,8 +235,8 @@ fn guided(
         for (i, row) in rows.iter().enumerate() {
             writeln!(output, "{}. {row}", i + 1)?;
         }
-        if host.undo.is_some() {
-            writeln!(output, "U. {}", index.say("undo"))?;
+        if host.undo.is_some() && rows.len() < 9 {
+            writeln!(output, "9. {}", index.say("undo"))?;
         }
         writeln!(output, "0. {}", index.say("leave"))?;
         write!(output, "\n{} ", index.say("prompt"))?;
@@ -245,8 +245,9 @@ fn guided(
         if typed == "0" {
             break;
         }
-        // U takes back the last thing done: Fieldkit's own undo has the screen and the keyboard until it is done.
-        if typed.eq_ignore_ascii_case("u") {
+        // 9 takes back the last thing done, on every screen (a number, never a key chord): Fieldkit's own undo has the
+        // screen and the keyboard until it is done.
+        if typed == "9" && rows.len() < 9 {
             if let Some(undo) = host.undo {
                 output.flush()?;
                 undo();
@@ -575,13 +576,13 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
     }
 
     #[test]
-    fn u_takes_back_the_last_thing_on_every_screen_and_the_menu_offers_it() {
-        let (said, opened) = session("u
+    fn nine_takes_back_the_last_thing_on_every_screen_and_the_menu_offers_it() {
+        let (said, opened) = session("9
 1
-U
+9
 0
 ");
-        assert!(said.contains("U. Undo something I just did"), "{said}");
+        assert!(said.contains("9. Undo something I just did"), "{said}");
         assert_eq!(opened.iter().filter(|x| *x == "undo").count(), 2, "{opened:?}");
     }
 
