@@ -45,6 +45,7 @@ aliases:
   agent-models-check: {does: check agent models and report problems, run: agent-models check}
   agent-models-doctor: {does: 'run doctor in agent models: kit state on this machine', run: agent-models doctor}
   agent-models-enforce: {does: run enforce in agent models, run: agent-models enforce}
+  agent-models-savings: {does: 'run savings in agent models: did Explore save money? estimate from local transcripts', run: agent-models savings}
   agent-models-template: {does: print the templates, run: agent-models template}
   agent-run: {does: run agent now, run: agent run}
   agent-sessions: {does: 'list, find, read and export the sessions of every coding agent', run: agent-sessions}
@@ -260,7 +261,9 @@ aliases:
   cookbook-hook: {does: run hook in cookbook, run: cookbook hook}
   cookbook-list: {does: list the cookbook entries, run: cookbook list}
   cookbook-load: {does: run load in cookbook, run: cookbook load}
+  cookbook-reset: {does: run reset in cookbook, run: cookbook reset}
   cookbook-show: {does: show one cookbook entry or the current state, run: cookbook show}
+  cookbook-text: {does: run text in cookbook, run: cookbook text}
   cost: {does: one daily cost line, run: cost}
   cost-daily: {does: run daily in cost, run: cost daily}
   cost-firstcall: {does: 'run firstcall in cost: a session''s first call here, in tokens, by part', run: cost firstcall}
@@ -689,6 +692,12 @@ aliases:
   network-watchdog: {does: 'run watchdog in network: offline auto-reconnect and spoken alarm daemon', run: network watchdog}
   network-why: {does: run why in network, run: network why}
   network-window: {does: run window in network, run: network window}
+  next-order: {does: a worker's next order at the end of its turn, run: next-order}
+  next-order-free: {does: 'run free in next order: worker sessions that stopped with nothing left', run: next-order free}
+  next-order-leases: {does: 'run leases in next order: who holds which plan row or orphaned order, and until when', run: next-order leases}
+  next-order-release: {does: 'run release in next order: give a row back', run: next-order release}
+  next-order-show: {does: show one next order entry or the current state, run: next-order show}
+  next-order-worker: {does: run worker in next order, run: next-order worker}
   observe: {does: 'see inside the machine, the same on Linux, Windows and macOS', run: observe}
   observe-conns: {does: 'run conns in observe: every TCP/UDP connection of PID', run: observe conns}
   observe-dns: {does: 'run dns in observe: DNS servers PID talks to', run: observe dns}
@@ -923,7 +932,11 @@ aliases:
   sitrep-example: {does: 'run example in sitrep: a report that passes, to copy from', run: sitrep example}
   sitrep-gather: {does: run gather in sitrep, run: sitrep gather}
   sitrep-render: {does: run render in sitrep, run: sitrep render}
+  sitrep-rhythm: {does: 'run rhythm in sitrep: every station''s last sitrep against the battle rhythm', run: sitrep rhythm}
+  sitrep-roundup: {does: run roundup in sitrep, run: sitrep roundup}
+  sitrep-state: {does: 'run state in sitrep: the README.state.of.the.job.md of a job folder', run: sitrep state}
   sitrep-template: {does: 'run template in sitrep: a status report a reader can take in pieces', run: sitrep template}
+  sitrep-types: {does: 'run types in sitrep: the report types, their plain names and their military and IT terms', run: sitrep types}
   size: {does: 'how big folders are, where the space went, what can go', run: size}
   size-dupfuncs: {does: Python functions defined under the same name in more than one file, run: size-dupfuncs}
   skills: {does: Agent Skills, run: skills}

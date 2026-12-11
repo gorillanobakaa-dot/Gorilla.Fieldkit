@@ -43,7 +43,7 @@
   swap: ["(quiet_min > o.get(\"idle_min\", IDLE_MIN) and state not in RESTING)", "(quiet_min > o.get(\"idle_min\", IDLE_MIN))"]
   why: "WAITING / BLOCKED / DONE are not idle"
 - file: fieldkit/zero/command.py
-  swap: ["        if zstate == \"UP\":", "        if True:"]
+  swap: ["        if zstate in (\"UP\", \"IDLE\"):", "        if True:"]
   why: "a silent Zero is not messaged; the inbox names the 2IC"
 - file: fieldkit/zero/command.py
   swap: ["                and N.state_of(orec, now) not in (\"MISSING\", \"OFF\"):", "                and False:"]

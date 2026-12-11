@@ -1276,6 +1276,7 @@ command:agent-models audit|Shows which AI models the helpers really used.|Arată
 command:agent-models check|Checks that AI helpers are set to the cheap model.|Verifică dacă ajutoarele AI sunt puse pe modelul ieftin.
 command:agent-models doctor|Shows or installs the cheap model setting on this computer.|Arată sau pune setarea de model ieftin pe acest calculator.
 command:agent-models enforce|Puts the cheap model setting back.|Pune la loc setarea de model ieftin.
+command:agent-models savings|Shows whether the cheap search helper saved money.|Arată dacă ajutorul ieftin de căutare a economisit bani.
 command:agent-models template|Shows the setting files for the cheap model.|Arată fișierele de setare pentru modelul ieftin.
 command:appcapture recycle|Moves the recorded app traffic to the Recycle Bin.|Mută la Coșul de reciclare traficul înregistrat al aplicației.
 command:appcapture show|Shows what a desktop app really sends.|Arată ce trimite de fapt o aplicație de pe calculator.
@@ -1283,6 +1284,10 @@ command:appcapture start|Starts an app with a recorder in front of its traffic.|
 command:appcapture status|Says whether app traffic is being recorded.|Spune dacă se înregistrează traficul unei aplicații.
 command:appcapture stop|Stops the traffic recorder and that app.|Oprește înregistratorul și aplicația respectivă.
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
+command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
+command:cookbook next|Shows the one step of a project's procedure to do now.|Arată singurul pas dintr-o procedură a proiectului de făcut acum.
+command:cookbook reset|Starts a project's procedure again from its first step.|Ia de la capăt procedura unui proiect, de la primul pas.
+command:cookbook text|Shows a project's cookbook in words for people.|Arată rețetarul unui proiect în cuvinte pentru oameni.
 command:cookbook hook|Gives an assistant the project summary when a session starts.|Dă asistentului rezumatul proiectului la începutul sesiunii.
 command:cookbook list|Lists the known projects.|Arată proiectele cunoscute.
 command:cookbook load|Gives a short summary of a project.|Dă un rezumat scurt al unui proiect.
@@ -1541,6 +1546,9 @@ command:recyclebin restore|Restore only the chosen Recycle Bin items.|Restaureaz
 command:recyclebin gui|Open the Recycle Bin viewer window.|Deschide fereastra de vizualizare a Coșului.
 command:recyclebin install-explorer|Add View with Fieldkit to the Recycle Bin right-click menu.|Adaugă View with Fieldkit în meniul clic dreapta al Coșului.
 command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle Bin right-click menu.|Scoate View with Fieldkit din meniul clic dreapta al Coșului.
+command:sitrep types|Lists the five kinds of report and what each one is for.|Arată cele cinci feluri de raport și la ce folosește fiecare.
+command:sitrep rhythm|Shows which AI sessions sent their status report late or not at all.|Arată ce sesiuni AI și-au trimis raportul târziu sau deloc.
+command:sitrep roundup|Lists every open AI session and its last status, read from disk.|Arată fiecare sesiune AI deschisă și ultima ei stare, citită de pe disc.
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
@@ -1572,6 +1580,11 @@ command:dispatch plan|Shows the next batch it would build, without sending anyth
 command:dispatch status|Says where your change is: queued, in a batch, or held.|Spune unde e modificarea ta: în coadă, într-un lot sau oprită.
 command:dispatch enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 command:dispatch dequeue|Takes your change out of the merge queue.|Scoate modificarea ta din coada de îmbinare.
+command:next-order show|Says what this session should do next: its held change, an order, or the oldest free task.|Spune ce are de făcut sesiunea mai departe: modificarea ei oprită, un ordin sau cea mai veche sarcină liberă.
+command:next-order leases|Shows which session holds which task, so no task is done twice.|Arată ce sesiune ține ce sarcină, ca nicio sarcină să nu fie făcută de două ori.
+command:next-order release|Gives a task back so another session can take it.|Dă înapoi o sarcină, ca altă sesiune să o poată lua.
+command:next-order free|Lists the helper sessions that have nothing left to do.|Arată sesiunile ajutătoare care nu mai au nimic de făcut.
+command:next-order worker|Marks a session as a helper, so it gets the next task when it finishes.|Marchează o sesiune ca ajutor, ca să primească următoarea sarcină când termină.
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.

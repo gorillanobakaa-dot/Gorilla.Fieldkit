@@ -7,6 +7,9 @@ VISION (check every decision and feature against it): (1) long-horizon runs on a
 no approvals from a person: every question goes up the chain to Zero; (2) easy for people with ADHD
 and for people without an IT background, from the terminal too; (3) as easy for small and large models as
 for people; (4) every agent and provider, never one vendor only; (5) every command has a short alias a person can remember (`fk review`); long paths are for models only.
+LONG HORIZON. Before any hook, loop, timer or automatic action, ask what it does to a run of months with
+1,000 PRs. Idle is not dead: a session between CI runs and merges is idle, not gone. Never replace, kill or take over a session for
+silence alone, only on proof (its process is gone); wake it instead.
 
 WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
 yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only step:
@@ -36,6 +39,9 @@ WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-
 ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
 
 UNREAD. No note is sent and forgotten: ack or answer yours (`fieldkit peers unread`); keep `fieldkit peers ear` up.
+
+REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
+job folder's state file fresh: `fieldkit sitrep state write DIR`.
 
 MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); spend guard gates premium/Opus/Fable.
 Workers on Sonnet, helpers on Haiku. A job climbs to Opus 5.5/Fable only by the owner's signed ladder (`fieldkit

@@ -140,7 +140,7 @@ def send(gid, goal, jid, spec, brief, row, root, start=None, repo="."):
         start = tasks.start
     try:
         wall = int(((spec.get("budget") or {}).get("wall_minutes")) or 240)
-        rec = start(str(f), on=row["name"], wall=wall, title=f"goal {gid} job {jid}", again=True, plan=None)
+        rec = start(str(f), on=row["name"], wall=wall, title=f"Run job {jid} of goal {gid} on the peer", again=True, plan=None)
     except Exception as e:  # noqa: BLE001 - a refusal is the answer: the job stays queued
         return False, f"{type(e).__name__}: {e}"[:300]
     if rec.get("status") != "started":

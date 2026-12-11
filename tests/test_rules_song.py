@@ -122,15 +122,32 @@ def test_private_store_keeps_untracked_files_and_restores_them(tmp_path, pol):
 def test_hook_bytes_recorded_summarised_and_capped(tmp_path, pol):
     log = tmp_path / "h.jsonl"
     for n in (100, 100, 100, 900):
-        S.record("UserPromptSubmit", n, "s", path=log)
+        S.record("UserPromptSubmit", n, "s", path=log, now=1000)
+    S.record("UserPromptSubmit", 50, "s", path=log, now=1000 + 7200)
     st = S.hook_stats(log, pol)["UserPromptSubmit"]
-    assert st["calls"] == 4 and st["total"] == 1200 and st["max"] == 900 and st["over"] == 1
+    assert st["calls"] == 5 and st["total"] == 1250 and st["max"] == 900 and st["over"] == 1
+    assert S.hook_stats(log, pol, since=1, now=1000 + 7200)["UserPromptSubmit"]["calls"] == 1     # --since N hours
     cap = pol["hooks"]["cap_bytes"]["UserPromptSubmit"]
-    text = "NET: keep this one whatever its size\nEAR NOT RUNNING: keep\n" + "\n".join(f"hog: note {chr(97 + i % 26)}{chr(97 + i // 26)} " + "x" * 80 for i in range(30))
-    out = S.apply_cap(text, "UserPromptSubmit", pol)
-    assert "NET: keep" in out and "EAR NOT RUNNING: keep" in out and "B of hook notes cut" in out
-    assert len(out.encode()) < cap + 300
+    held = tmp_path / "held.txt"
+    text = "NET: keep this one whatever its size\nEAR NOT RUNNING: first in line\n" + "\n".join(
+        f"hog: note {chr(97 + i % 26)}{chr(97 + i // 26)} " + "x" * 80 for i in range(30))
+    out = S.apply_cap(text, "UserPromptSubmit", pol, held=held)
+    assert "NET: keep" in out and "EAR NOT RUNNING: first" in out and "lines held" in out
+    assert len(out.encode()) <= cap                                         # the cap holds for the whole text
+    assert "hog: note db" in held.read_text(encoding="utf-8")              # nothing is lost: --held shows it
     assert S.apply_cap("small note", "UserPromptSubmit", pol) == "small note"
+
+
+def test_the_whole_injection_stays_under_every_cap_and_the_probe_can_fail(pol, capsys, monkeypatch):
+    """Unhobbling item 1 (owner approved 2026-12-11): the caps held for 'note' lines only, so 75% of tool calls and
+    54% of prompts went over. The probe is the CI check; with the cap switched off it must report OVER (exit 3)."""
+    got = S.probe(pol)
+    assert got and all(n <= pol["hooks"]["cap_bytes"][ev] for ev, n in got.items()), got
+    monkeypatch.setattr(S, "policy", lambda root=None: pol)
+    assert S.main(["hooks", "--probe"]) == 0
+    capsys.readouterr()
+    monkeypatch.setattr(S, "apply_cap", lambda text, *a, **k: text)          # the old behaviour: nothing capped
+    assert S.main(["hooks", "--probe"]) == 3 and "OVER" in capsys.readouterr().out
 
 
 def test_cli_lint_exit_codes_and_inventory(tmp_path, pol, capsys, monkeypatch):

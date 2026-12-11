@@ -92,6 +92,7 @@
     fieldkit lmstudio-log [--day D]              a local model's speed per request (LM Studio log); Vulkan device lost
     fieldkit testcost plan|run --fast|report     the cheapest test set that is enough; a passed tree is never re-tested
     fieldkit dispatch tick|status|plan / enqueue PR   the one merge dispatcher: queue, stacked batches, bisect
+    fieldkit next-order [leases|release|free]    a worker's next order at the end of its turn: held PR, Zero, oldest row
     fieldkit analytics run|status|handoff        GitHub failures of every repo mined into clusters, new ones to a model
     fieldkit fit [setup NAME|list]               what kind of developer machine this is; the cards that apply (fk fit)
     fieldkit rules check|install                 the one core in every agent's rules file; size limit; no repeats
@@ -200,6 +201,9 @@ def cmd_doctor(a):
         r = doctor.probe()
         _emit(r, a.json, lambda d: print("\n".join(doctor.probe_lines(d))))
         return 0 if r["ready_to_install"] else 3
+    if getattr(a, "wheel", False):
+        from .core import editable
+        return editable.wheel()
     if getattr(a, "install", False):
         from . import completion
         from .core import editable
@@ -214,13 +218,14 @@ def cmd_doctor(a):
     return 0 if r["ok"] else 3
 
 
-def _with_command_check(r, check=None):
-    """doctor's row when the installed `fk` runs other code than this checkout (core/editable.py); none when fine."""
+def _with_command_check(r, check=None, sandbox=None):
+    """doctor's row when the installed `fk` runs other code than this checkout, or when an editable install is read
+    from a sandbox that may not read the checkout (G10.2) (core/editable.py); none when fine."""
     from .core import editable
-    row = (check or editable.stale)()
-    if row is None:
-        return r
-    return dict(r, rows=r["rows"] + [row], ok=False, next=row["install"])
+    for row in ((sandbox or editable.sandboxed)(), (check or editable.stale)()):
+        if row is not None:
+            r = dict(r, rows=r["rows"] + [row], ok=False, next=r["next"] if not r["ok"] else row["install"])
+    return r
 
 
 def _with_session_tags(r, check=None):
@@ -1495,6 +1500,8 @@ def runbook_main(action, file, fix=True):
         r = window.launch(["runbook", "run", str(Path(file).resolve())])
         print(f"started in its own window (PID {r.get('pid')}); log {r.get('log')}")
         return 0
+    from .lifecycle import jobcard
+    jobcard.hold_title(file)                           # the agent CLI renames the console to "claude"
     from .core import prepare                          # prepare first, execute second (P9): the runbook's own words
     if not prepare.gate(file):
         return 3
@@ -1836,6 +1843,9 @@ def build_parser():
     dr.add_argument("--probe", action="store_true", help="the machine itself and the way in (git or zip, lean or full)")
     dr.add_argument("--for", dest="pipeline", help="also the programs this pipeline needs (e.g. debian-kernel)")
     dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell")
+    dr.add_argument("--wheel", action="store_true",
+                    help="install Fieldkit as a wheel, not editable, so an agent in a sandbox (Antigravity) can import "
+                         "it without WinError 5; the sandbox is not widened")
     dr.set_defaults(fn=cmd_doctor)
 
     bk = sub.add_parser("backup", parents=[common],
@@ -2131,6 +2141,10 @@ def build_parser():
                         help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "
                              "other, the highest green merges, red is bisected (fieldkit dispatch tick|status|enqueue)")
     dp.add_argument("args", nargs=argparse.REMAINDER)
+    nx = sub.add_parser("next-order", add_help=False,
+                        help="a worker's next order at the end of its turn: its held PR, Zero's unread order, an orphaned "
+                             "order, the oldest free plan row with a lease (fieldkit next-order [leases|release|free])")
+    nx.add_argument("args", nargs=argparse.REMAINDER)
     eq = sub.add_parser("enqueue", add_help=False,
                         help="queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)")
     eq.add_argument("args", nargs=argparse.REMAINDER)
@@ -2720,8 +2734,17 @@ def build_parser():
     st = sub.add_parser("sitrep", parents=[common],
                         help="a situation report a reader can take in a few seconds at a time: template, check, "
                              "render, example, doctor (fieldkit/sitrep)")
-    st.add_argument("action", choices=["template", "check", "render", "example", "doctor", "gather"])
-    st.add_argument("file", nargs="?", help="the filled-in report (check, render)")
+    st.add_argument("action", choices=["template", "check", "render", "example", "doctor", "gather", "types",
+                                       "state", "rhythm", "roundup"])
+    st.add_argument("file", nargs="?", help="the filled-in report (check, render); state: write|refresh|check|"
+                                            "import|list")
+    st.add_argument("target", nargs="?", help="state: the job folder")
+    st.add_argument("--type", dest="rtype", default=None,
+                    help="template/check: report type sitrep|brief|order|state|aar (fieldkit/reports/schema.yaml)")
+    st.add_argument("--interval-min", type=float, default=None, help="rhythm: the roll call interval")
+    st.add_argument("--out", default=None, help="template/example: write the skeleton to this file (an agent's "
+                                                "`> file` is paged; --out never is)")
+    st.add_argument("--all", dest="all_sessions", action="store_true", help="roundup: include archived sessions")
     st.add_argument("--session", help="check: also back every claim with this session's tool output "
                                       "(fieldkit honesty; rule HONESTY)")
     st.add_argument("--lang", default="en", help="heading language: en es pt it de ro")
@@ -3123,10 +3146,50 @@ def cmd_teach(a):
     return 0 if d["ok"] else 3
 
 
+def _sitrep_state(a):
+    """fieldkit sitrep state write|refresh|check|import|list [DIR] (fieldkit/reports/jobstate.py)."""
+    from .reports import jobstate
+    verb = a.file or "list"
+    if verb == "list":
+        rows = [{"dir": d, "session": r.get("session"), "stale": jobstate.staleness(d)}
+                for d, r in sorted(jobstate.registry().items())]
+        _emit({"jobs": rows}, a.json, lambda x: print("\n".join(
+            [f"  {'STALE' if r['stale'] else 'FRESH'}  {r['dir']}" + (f"  ({r['stale']})" if r["stale"] else "")
+             for r in x["jobs"]] or ["  no job folder registered"])))
+        return 3 if any(r["stale"] for r in rows) else 0
+    if not a.target:
+        raise SystemExit(f"fieldkit sitrep state {verb} DIR")
+    try:
+        if verb in ("write", "refresh"):
+            sid = getattr(a, "session", None) or os.environ.get("CLAUDE_CODE_SESSION_ID")
+            d = jobstate.write(a.target, session=sid)
+        elif verb == "check":
+            d = jobstate.check(a.target)
+        elif verb == "import":
+            d = jobstate.import_readme(a.target)
+        else:
+            raise SystemExit(f"fieldkit sitrep state write|refresh|check|import|list, not '{verb}'")
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"REFUSED: {e}")
+    def show(x):
+        out = [f"  file: {x.get('file')}"]
+        if x.get("counts"):
+            out.append("  " + ", ".join(f"{v} {k}" for k, v in x["counts"].items()))
+        out += [f"  {p}" for p in x.get("problems", [])]
+        out.append("  OK" if x.get("ok") else f"  NEXT: {x.get('next') or 'fix the FAIL lines above'}")
+        print("\n".join(out))
+    _emit(d, a.json, show)
+    return 0 if d.get("ok") else 3
+
+
 def cmd_sitrep(a):
     from . import sitrep
     if a.action == "doctor":
+        from . import reports as _r
         d = sitrep.doctor()
+        rd = _r.doctor()
+        d["problems"] = list(d["problems"]) + rd["problems"]
+        d["ok"] = d["ok"] and rd["ok"]
         _emit(d, a.json, lambda x: print("\n".join(
             [f"  languages: {', '.join(x['languages'])}"] + [f"  {p}" for p in x["problems"]] +
             ["  OK: sitrep can run here" if x["ok"] else "  NEXT: fix the lines above"])))
@@ -3134,12 +3197,43 @@ def cmd_sitrep(a):
     if a.action == "gather":
         from .sitrep import gather
         return gather.main(a)
+    from . import reports
+    def _give(text):                                  # --out writes the whole file; stdout may be paged for an agent
+        if getattr(a, "out", None):
+            with open(a.out, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            print(f"  wrote {a.out}\nNEXT: fill it in, then python -m fieldkit sitrep check {a.out}")
+        else:
+            print(text, end="")
+        return 0
+    if a.action == "types":
+        rows = reports.type_rows()
+        _emit({"types": rows}, a.json, lambda x: print("\n".join(
+            f"  {r['type']:<7} {r['title']}: {r['plain']}\n          military: {r['military']}; IT: {r['it_term']}"
+            for r in x["types"])))
+        return 0
+    if a.action == "rhythm":
+        from .reports import rhythm
+        d = rhythm.run(a.interval_min)
+        _emit(d, a.json, lambda x: print("\n".join(rhythm.lines(x))))
+        return 0 if d["ok"] else 3
+    if a.action == "roundup":                         # the session roundup, read from disk (fieldkit/lifecycle/roundup.py)
+        from .lifecycle import roundup
+        return roundup.main(["sitreps"] + (["--all"] if a.all_sessions else []) + (["--json"] if a.json else []))
+    if a.action == "state":
+        return _sitrep_state(a)
     if a.action == "template":
-        print(sitrep.template(a.lang, a.order), end="")
-        return 0
+        if a.rtype and a.rtype != "sitrep":
+            try:
+                return _give(reports.template(a.rtype))
+            except ValueError as e:
+                raise SystemExit(f"REFUSED: {e}")
+        return _give(sitrep.template(a.lang, a.order))
     if a.action == "example":
-        print(sitrep.example(), end="")
-        return 0
+        try:
+            return _give(reports.example(a.rtype or "sitrep"))
+        except ValueError as e:
+            raise SystemExit(f"REFUSED: {e}")
     if not a.file:
         raise SystemExit(f"fieldkit sitrep {a.action} FILE")
     try:
@@ -3147,8 +3241,18 @@ def cmd_sitrep(a):
             text = fh.read()
     except OSError as e:
         raise SystemExit(f"REFUSED: cannot read {a.file}: {e.strerror}")
+    rtype = a.rtype or reports.detect(text) or "sitrep"
+    if a.action == "check" and rtype != "sitrep":
+        d = reports.check(text, rtype)
+        _emit(d, a.json, lambda x: print("\n".join(reports.lines(x))))
+        return 0 if d["ok"] else 3
     if a.action == "check":
         d = sitrep.check(text)
+        from .lifecycle import finishgate             # DONE protocol: the finish reasons fail the report
+        why = finishgate.reasons(os.environ.get("CLAUDE_CODE_SESSION_ID") or getattr(a, "session", None))
+        if why:
+            d["problems"] = list(d.get("problems") or []) + [f"FAIL {w}" for w in why]
+            d["ok"] = False
         if getattr(a, "session", None):               # rule HONESTY: every claim backed by recorded tool output
             from .method import honesty
             ev, _kind = honesty.session_evidence(a.session)
@@ -3704,6 +3808,9 @@ def main(argv=None):
     if args[:1] == ["dispatch"]:                      # G11.31 the one merge dispatcher (only it merges PRs)
         from .method import dispatch
         return dispatch.main(args[1:])
+    if args[:1] == ["next-order"]:                    # G11.42 no worker sits idle with work left
+        from .lifecycle import nextorder
+        return nextorder.main(args[1:])
     if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
         from .method import dispatch
         return dispatch.enqueue_main(args[1:])
