@@ -6,6 +6,24 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  undo:
+    examples:
+    - args:
+      - undo
+      - --show
+      out: 'undo = undo something I just did: the last 10 actions, type a number (full command: fieldkit undo)'
+    errors:
+    - when: 'Not undone: something changed since'
+      next: fk undo
+  anuleaza:
+    examples:
+    - args:
+      - anuleaza
+      - --show
+      out: 'anuleaza = undo, under its Romanian name: take back what I just did (full command: fieldkit undo)'
+    errors:
+    - when: 'Not undone: this was the owner''s decision'
+      next: fk undo
   use-terminal:
     examples:
     - args:
