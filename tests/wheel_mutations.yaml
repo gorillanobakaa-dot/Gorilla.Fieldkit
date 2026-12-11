@@ -15,3 +15,8 @@
   - '    if (Path(root) / CRATE / "Cargo.toml").is_file() and known.get("source") != fingerprint(root):'
   - '    if known.get("source") != fingerprint(root):'
   why: a wheel has no Rust sources; comparing them must not crash the search
+- file: fieldkit/desk/findlist.py
+  swap:
+  - '    return src if (src / "skills").is_dir() else here'
+  - '    return here'
+  why: in a wheel the menu's list comes from the folder the stamp names, or the menu crashes

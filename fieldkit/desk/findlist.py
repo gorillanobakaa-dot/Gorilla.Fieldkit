@@ -6,13 +6,29 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
 from pathlib import Path
 
 import yaml
 
 HEADER = "FIELDKIT-FIND\t2"
-ROOT = Path(__file__).resolve().parents[2]
+
+
+def source_root(here=None, prefix=None):
+    """The folder the list is made from. A checkout is its own; a wheel has no skills/ beside its package, so the folder
+    it was installed from (named in the stamp `fieldkit-wheel.json`) stands in (E10 test 1, 2026-12-11)."""
+    here = Path(here or Path(__file__).resolve().parents[2])
+    if (here / "skills").is_dir():
+        return here
+    try:
+        src = Path(json.loads((Path(prefix or sys.prefix) / "fieldkit-wheel.json").read_text(encoding="utf-8"))["source"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return here
+    return src if (src / "skills").is_dir() else here
+
+
+ROOT = source_root()
 
 
 def clean(value):
