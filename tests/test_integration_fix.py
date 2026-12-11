@@ -1,5 +1,5 @@
 """`fk integrate` writes what the integration check names, and the check (unchanged) then agrees (2026-12-11)."""
-from pathlib import Path
+import pytest
 
 from fieldkit.integration import core, fix
 from fieldkit.method import shippreflight
@@ -60,8 +60,13 @@ def test_a_card_command_is_in_help_and_runs_the_card(monkeypatch):
     assert cli.main(["zz-demo"]) == 0 and seen == [("run", ["zz-demo"])]
 
 
-def test_preflight_refuses_a_branch_with_a_gap(monkeypatch):
+def test_preflight_refuses_a_branch_with_a_gap(monkeypatch, capsys):
     from fieldkit.integration import gate
-    monkeypatch.setattr(gate, "guard", lambda root, base: {"ok": False, "lines": ["GAP tool:x [2-skill]"]})
-    assert "GAP tool:x" in shippreflight.integration_gate(Path("."))
-    assert any(g["id"] == "integration" for g in shippreflight.load())
+    (g,) = [g for g in shippreflight.load() if g["id"] == "integration"]
+    code = g["cmd"][2]
+    for ok, status in ((False, 3), (True, 0)):
+        monkeypatch.setattr(gate, "guard", lambda root, base: {"ok": ok, "lines": [] if ok else ["GAP tool:x [2-skill]"]})
+        with pytest.raises(SystemExit) as e:
+            exec(code, {})
+        assert e.value.code == status
+    assert "GAP tool:x" in capsys.readouterr().out

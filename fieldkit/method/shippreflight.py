@@ -180,12 +180,6 @@ def registry_gate(root):
     return "; ".join(found) or None
 
 
-def integration_gate(root):
-    from ..integration import gate
-    res = gate.guard(root, "main")
-    return None if res["ok"] else "; ".join(res["lines"][:8])
-
-
 def compile_gate(root, files=None):
     """Every changed Python file compiles (a syntax error fails here in milliseconds, not in 40 CI shards)."""
     files = changed_files(root) if files is None else files

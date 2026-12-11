@@ -31,7 +31,7 @@ gates:
 
 - id: integration
   what: every capability this branch adds or changes is built in (docs/INTEGRATION.md)
-  fn: fieldkit.method.shippreflight:integration_gate
+  cmd: ["{python}", "-c", "import sys; from fieldkit.integration import gate; r = gate.guard('.', 'main'); print('; '.join(r['lines'][:8])); sys.exit(0 if r['ok'] else 3)"]
   fix: "fk integrate (writes skill line, help entry, alias, platforms), commit, push"
   source: "2026-12-11: one PR with gaps refused every batch push and nothing merged"
   timeout: 120
