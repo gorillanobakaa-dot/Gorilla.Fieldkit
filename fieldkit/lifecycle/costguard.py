@@ -480,7 +480,7 @@ def ask_cap(tty=None, ask=input, say=print):
 
 
 def main(argv=None, prog="fieldkit costguard"):
-    ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("estimate", "guard", "retire"):
         p = sub.add_parser(name)
