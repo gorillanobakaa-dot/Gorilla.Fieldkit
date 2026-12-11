@@ -2734,8 +2734,17 @@ def build_parser():
     st = sub.add_parser("sitrep", parents=[common],
                         help="a situation report a reader can take in a few seconds at a time: template, check, "
                              "render, example, doctor (fieldkit/sitrep)")
-    st.add_argument("action", choices=["template", "check", "render", "example", "doctor", "gather"])
-    st.add_argument("file", nargs="?", help="the filled-in report (check, render)")
+    st.add_argument("action", choices=["template", "check", "render", "example", "doctor", "gather", "types",
+                                       "state", "rhythm", "roundup"])
+    st.add_argument("file", nargs="?", help="the filled-in report (check, render); state: write|refresh|check|"
+                                            "import|list")
+    st.add_argument("target", nargs="?", help="state: the job folder")
+    st.add_argument("--type", dest="rtype", default=None,
+                    help="template/check: report type sitrep|brief|order|state|aar (fieldkit/reports/schema.yaml)")
+    st.add_argument("--interval-min", type=float, default=None, help="rhythm: the roll call interval")
+    st.add_argument("--out", default=None, help="template/example: write the skeleton to this file (an agent's "
+                                                "`> file` is paged; --out never is)")
+    st.add_argument("--all", dest="all_sessions", action="store_true", help="roundup: include archived sessions")
     st.add_argument("--session", help="check: also back every claim with this session's tool output "
                                       "(fieldkit honesty; rule HONESTY)")
     st.add_argument("--lang", default="en", help="heading language: en es pt it de ro")
@@ -3137,10 +3146,50 @@ def cmd_teach(a):
     return 0 if d["ok"] else 3
 
 
+def _sitrep_state(a):
+    """fieldkit sitrep state write|refresh|check|import|list [DIR] (fieldkit/reports/jobstate.py)."""
+    from .reports import jobstate
+    verb = a.file or "list"
+    if verb == "list":
+        rows = [{"dir": d, "session": r.get("session"), "stale": jobstate.staleness(d)}
+                for d, r in sorted(jobstate.registry().items())]
+        _emit({"jobs": rows}, a.json, lambda x: print("\n".join(
+            [f"  {'STALE' if r['stale'] else 'FRESH'}  {r['dir']}" + (f"  ({r['stale']})" if r["stale"] else "")
+             for r in x["jobs"]] or ["  no job folder registered"])))
+        return 3 if any(r["stale"] for r in rows) else 0
+    if not a.target:
+        raise SystemExit(f"fieldkit sitrep state {verb} DIR")
+    try:
+        if verb in ("write", "refresh"):
+            sid = getattr(a, "session", None) or os.environ.get("CLAUDE_CODE_SESSION_ID")
+            d = jobstate.write(a.target, session=sid)
+        elif verb == "check":
+            d = jobstate.check(a.target)
+        elif verb == "import":
+            d = jobstate.import_readme(a.target)
+        else:
+            raise SystemExit(f"fieldkit sitrep state write|refresh|check|import|list, not '{verb}'")
+    except (OSError, ValueError) as e:
+        raise SystemExit(f"REFUSED: {e}")
+    def show(x):
+        out = [f"  file: {x.get('file')}"]
+        if x.get("counts"):
+            out.append("  " + ", ".join(f"{v} {k}" for k, v in x["counts"].items()))
+        out += [f"  {p}" for p in x.get("problems", [])]
+        out.append("  OK" if x.get("ok") else f"  NEXT: {x.get('next') or 'fix the FAIL lines above'}")
+        print("\n".join(out))
+    _emit(d, a.json, show)
+    return 0 if d.get("ok") else 3
+
+
 def cmd_sitrep(a):
     from . import sitrep
     if a.action == "doctor":
+        from . import reports as _r
         d = sitrep.doctor()
+        rd = _r.doctor()
+        d["problems"] = list(d["problems"]) + rd["problems"]
+        d["ok"] = d["ok"] and rd["ok"]
         _emit(d, a.json, lambda x: print("\n".join(
             [f"  languages: {', '.join(x['languages'])}"] + [f"  {p}" for p in x["problems"]] +
             ["  OK: sitrep can run here" if x["ok"] else "  NEXT: fix the lines above"])))
@@ -3148,12 +3197,43 @@ def cmd_sitrep(a):
     if a.action == "gather":
         from .sitrep import gather
         return gather.main(a)
+    from . import reports
+    def _give(text):                                  # --out writes the whole file; stdout may be paged for an agent
+        if getattr(a, "out", None):
+            with open(a.out, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            print(f"  wrote {a.out}\nNEXT: fill it in, then python -m fieldkit sitrep check {a.out}")
+        else:
+            print(text, end="")
+        return 0
+    if a.action == "types":
+        rows = reports.type_rows()
+        _emit({"types": rows}, a.json, lambda x: print("\n".join(
+            f"  {r['type']:<7} {r['title']}: {r['plain']}\n          military: {r['military']}; IT: {r['it_term']}"
+            for r in x["types"])))
+        return 0
+    if a.action == "rhythm":
+        from .reports import rhythm
+        d = rhythm.run(a.interval_min)
+        _emit(d, a.json, lambda x: print("\n".join(rhythm.lines(x))))
+        return 0 if d["ok"] else 3
+    if a.action == "roundup":                         # the session roundup, read from disk (fieldkit/lifecycle/roundup.py)
+        from .lifecycle import roundup
+        return roundup.main(["sitreps"] + (["--all"] if a.all_sessions else []) + (["--json"] if a.json else []))
+    if a.action == "state":
+        return _sitrep_state(a)
     if a.action == "template":
-        print(sitrep.template(a.lang, a.order), end="")
-        return 0
+        if a.rtype and a.rtype != "sitrep":
+            try:
+                return _give(reports.template(a.rtype))
+            except ValueError as e:
+                raise SystemExit(f"REFUSED: {e}")
+        return _give(sitrep.template(a.lang, a.order))
     if a.action == "example":
-        print(sitrep.example(), end="")
-        return 0
+        try:
+            return _give(reports.example(a.rtype or "sitrep"))
+        except ValueError as e:
+            raise SystemExit(f"REFUSED: {e}")
     if not a.file:
         raise SystemExit(f"fieldkit sitrep {a.action} FILE")
     try:
@@ -3161,8 +3241,18 @@ def cmd_sitrep(a):
             text = fh.read()
     except OSError as e:
         raise SystemExit(f"REFUSED: cannot read {a.file}: {e.strerror}")
+    rtype = a.rtype or reports.detect(text) or "sitrep"
+    if a.action == "check" and rtype != "sitrep":
+        d = reports.check(text, rtype)
+        _emit(d, a.json, lambda x: print("\n".join(reports.lines(x))))
+        return 0 if d["ok"] else 3
     if a.action == "check":
         d = sitrep.check(text)
+        from .lifecycle import finishgate             # DONE protocol: the finish reasons fail the report
+        why = finishgate.reasons(os.environ.get("CLAUDE_CODE_SESSION_ID") or getattr(a, "session", None))
+        if why:
+            d["problems"] = list(d.get("problems") or []) + [f"FAIL {w}" for w in why]
+            d["ok"] = False
         if getattr(a, "session", None):               # rule HONESTY: every claim backed by recorded tool output
             from .method import honesty
             ev, _kind = honesty.session_evidence(a.session)
