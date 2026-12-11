@@ -123,6 +123,7 @@ def brief(tmp_path, text="Do the job.\nPLAN ITEM: G11.99\n", name="brief.md"):
 def start(b, tmp_path, **kw):
     kw.setdefault("worktree", lambda r, t: (None, "test"))
     kw.setdefault("launch", lambda a: {"pid": 4242, "log": ""})
+    kw.setdefault("title", f"Publish the local tools in the {b.stem} cards")
     return tasks.start(b, cwd=tmp_path, plan="G11.99", **kw)
 
 
