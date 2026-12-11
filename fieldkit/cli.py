@@ -2009,6 +2009,11 @@ def build_parser():
                          help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
     wtw.add_argument("args", nargs=argparse.REMAINDER)
     wtw.set_defaults(fn=lambda a: __import__("fieldkit.wintweak.cli", fromlist=["main"]).main(a.args))
+    ktw = sub.add_parser("kerneltweak", add_help=False,
+                         help="the kernel scripts that set values as one tool: .config change-set and patched files; "
+                              "preview, apply, undo, verify; old card ids as aliases")
+    ktw.add_argument("args", nargs=argparse.REMAINDER)
+    ktw.set_defaults(fn=lambda a: __import__("fieldkit.kerneltweak.cli", fromlist=["main"]).main(a.args))
     asn = sub.add_parser("agent-sessions", add_help=False,
                          help="list, find, read and export the sessions of every coding agent: Claude Code, Codex, "
                               "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
@@ -3604,6 +3609,9 @@ def main(argv=None):
     if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
         from .wintweak import cli as wintweak_cli
         return wintweak_cli.main(args[1:])
+    if args[:1] == ["kerneltweak"]:                   # the kernel value scripts as data (fieldkit/kerneltweak, G9.3)
+        from .kerneltweak import cli as kerneltweak_cli
+        return kerneltweak_cli.main(args[1:])
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])
