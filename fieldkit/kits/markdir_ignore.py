@@ -32,6 +32,7 @@ WHY SO FEW FILES
 
 from __future__ import annotations
 
+from fieldkit import proc as fkproc
 import argparse
 import ctypes
 import os
@@ -122,7 +123,7 @@ def which(name):
 def run(cmd, cwd=None, timeout=20):
     """Run a command, never raise. Returns CompletedProcess or None."""
     try:
-        return subprocess.run(cmd, cwd=str(cwd) if cwd else None,
+        return fkproc.run(cmd, cwd=str(cwd) if cwd else None,
                               capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError):
         return None

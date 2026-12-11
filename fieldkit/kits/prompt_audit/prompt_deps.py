@@ -35,6 +35,7 @@ Usage:
     python3 scripts/prompt-audit/prompt_deps.py --install tiktoken
     python3 scripts/prompt-audit/prompt_deps.py --install all --yes
 """
+from fieldkit import proc as fkproc
 import argparse
 import importlib
 import subprocess
@@ -254,7 +255,7 @@ def ensure(key, assume_yes=False, stream=sys.stdout):
 
     print("  installing %s ..." % cap.pip, file=stream)
     try:
-        subprocess.run([sys.executable, "-m", "pip", "install", cap.pip],
+        fkproc.run([sys.executable, "-m", "pip", "install", cap.pip],
                        check=True, timeout=1800)
     except subprocess.CalledProcessError as exc:
         print("  pip failed (exit %d). Nothing was changed by this script."

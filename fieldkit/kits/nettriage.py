@@ -36,6 +36,7 @@ so before they do it.
 
 from __future__ import annotations
 
+from fieldkit import proc as fkproc
 import argparse
 import ctypes
 import json
@@ -167,7 +168,7 @@ EE_SIM_STATE = {0: "unknown SIM", 1: "connected", 2: "connected", 3: "SIM PIN re
 def ps(script: str, timeout: int = 40) -> str:
     """Run one PowerShell expression and return its stdout (empty on failure)."""
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+        r = fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
                            capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, creationflags=NO_WINDOW)
         return r.stdout
@@ -189,7 +190,7 @@ def ps_json(script: str, timeout: int = 40):
 
 def run(args: list[str], timeout: int = 20) -> str:
     try:
-        r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        r = fkproc.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace",
                            timeout=timeout, creationflags=NO_WINDOW)
         return r.stdout
     except (OSError, subprocess.TimeoutExpired):

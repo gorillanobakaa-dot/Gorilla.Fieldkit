@@ -171,12 +171,12 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `hdmi test-quick` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the HDMI Harness drives this Windows PC's display stack |
 | `hdmi tv-info` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the HDMI Harness reads the TV through Windows |
 | `hdmi tv-wifi-report` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the HDMI Harness reads the TV through Windows |
-| `kit black-gorilla-theme` | linux | REFUSED (exit 2) | NO ROW (test fails) | it styles GTK desktops, which Windows does not have |
-| `kit elevate` | windows | REFUSED (exit 2) | NO ROW (test fails) | it opens the Windows UAC prompt; Linux has pkexec and sudo for this |
-| `kit env-bootstrap` | windows | REFUSED (exit 2) | NO ROW (test fails) | it installs with winget, which is part of Windows |
-| `kit hdmi-harness` | windows | REFUSED (exit 2) | NO ROW (test fails) | it drives the Windows display and Wi-Fi settings; only its doctor step runs elsewhere |
-| `kit nettriage` | windows | REFUSED (exit 2) | NO ROW (test fails) | it reads Windows routes, adapters and the System event log with PowerShell |
-| `kit validate-pwsh` | windows | REFUSED (exit 2) | NO ROW (test fails) | it asks Windows PowerShell to parse each script |
+| `kit black-gorilla-theme` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | writes GTK stylesheets: there is no GTK desktop to style on Windows |
+| `kit elevate` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | drives the Windows UAC prompt; on Linux use pkexec or sudo with a script you reviewed |
+| `kit env-bootstrap` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | installs with winget; the apt list is not written yet |
+| `kit hdmi-harness` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | drives Windows display and Wi-Fi settings; the Linux readers are not written yet |
+| `kit nettriage` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | reads Windows routes and event log with PowerShell; fieldkit network covers Linux |
+| `kit validate-pwsh` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | calls Windows PowerShell; a pwsh call is not written yet |
 | `laptop sound` | windows | REFUSED (exit 2) | runs the equivalent here (linux: fieldkit audio) | the Linux sound chain is `fieldkit audio` |
 | `laptop video` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | the Windows display/video driver check; a Linux reader (DRM, mesa, VA-API) is not written yet |
 | `leftovers` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | XDG autostart, menu entries, systemd user units and dpkg exist only on a Linux desktop |
