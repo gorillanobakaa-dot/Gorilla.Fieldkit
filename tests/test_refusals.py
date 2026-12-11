@@ -170,9 +170,9 @@ def test_blocking_defect_stops_the_same_brief_only(tmp_path, me, monkeypatch):
 def test_task_start_refuses_a_brief_whose_run_hit_a_readonly_defect(tmp_path, monkeypatch):
     from fieldkit.lifecycle import tasks
     brief = tmp_path / "b.md"
-    brief.write_text("PLAN ITEM: P23\ndo the thing", encoding="utf-8")
-    monkeypatch.setattr(tasks, "ledger", lambda: {"T-1": {"hash": tasks.brief_hash("PLAN ITEM: P23\ndo the thing")}})
-    want = tasks.brief_hash("PLAN ITEM: P23\ndo the thing\nPLAN ITEM: P23")
+    brief.write_text("# Alpha bravo charlie\nPLAN ITEM: P23\ndo the thing", encoding="utf-8")
+    monkeypatch.setattr(tasks, "ledger", lambda: {"T-1": {"hash": tasks.brief_hash("# Alpha bravo charlie\nPLAN ITEM: P23\ndo the thing")}})
+    want = tasks.brief_hash("# Alpha bravo charlie\nPLAN ITEM: P23\ndo the thing\nPLAN ITEM: P23")
     monkeypatch.setattr(refusals, "blocking_defect", lambda h, t, root=None: {"key": "guard: x"} if h == want else None)
     with pytest.raises(tasks.DefectOpen):
         tasks.start(brief, plan="P23", call=lambda *a, **k: {}, launch=lambda *a: {}, worktree=lambda *a: (None, ""))
