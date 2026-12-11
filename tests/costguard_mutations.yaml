@@ -1,0 +1,71 @@
+# G11.40 cost guard: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/costguard_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_costguard.py
+- file: fieldkit/lifecycle/costguard.py
+  swap:
+  - 'if m["tokens"] > int(w["max_tokens"]):'
+  - 'if False:'
+  why: a wake over the token limit is refused
+- file: fieldkit/lifecycle/costguard.py
+  swap:
+  - if cold and any(
+  - if False and any(
+  why: a cold expensive session is never woken
+- file: fieldkit/lifecycle/costguard.py
+  swap:
+  - 'if d >= float(c["daily_usd"]):'
+  - 'if False:'
+  why: the daily cap trips
+- file: fieldkit/lifecycle/costguard.py
+  swap:
+  - '    if not tty:
+
+    '
+  - '    if False:
+
+    '
+  why: only a person changes the cap
+- file: fieldkit/autopilot/checkpoint.py
+  swap:
+  - (context is None or context < limit)
+  - (context is None or context < CONTEXT_LIMIT)
+  why: a resume with a big context goes fresh
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - return costguard.send_refusal(call)
+  - return None
+  why: SendMessage passes the guard
+- file: fieldkit/zero/net.py
+  swap:
+  - 'if not g["allow"]:'
+  - 'if False:'
+  why: zero send does not wake a refused session
+- file: fieldkit/peers/ear_wake.py
+  swap:
+  - 'if g["allow"]:'
+  - 'if True:'
+  why: the ear supervisor wakes only the allowed
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - done = sweep() if sweep else []
+  - done = []
+  why: the keeper retires idle sessions
+- file: fieldkit/lifecycle/sitrepgate.py
+  swap:
+  - 'if sid and costguard.safe_to_archive(sid):'
+  - 'if False:'
+  why: a retired safe session archives
+- file: fieldkit/lifecycle/tasks.py
+  swap:
+  - '        costguard.require_money(now)'
+  - '        pass'
+  why: a job start passes the money brake
+- file: fieldkit/method/dispatch.py
+  swap:
+  - 'if not b.get("rerun"):'
+  - 'if True:'
+  why: infrastructure red is re-run ONCE
+- file: fieldkit/cli.py
+  swap:
+  - return costguard.main(args[1:])
+  - return 0
+  why: the command reaches the guard

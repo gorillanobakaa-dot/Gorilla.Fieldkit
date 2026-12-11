@@ -181,6 +181,7 @@ fi
 
 # 5 the doctor, optional rules, and the list
 if [ "$FULL" = 1 ]; then "$VPY" -m fieldkit.core.doctor; RC=$?; else "$VPY" -m fieldkit.core.doctor --lean; RC=$?; fi
+"$VPY" -m fieldkit.lifecycle.costguard ask-cap || true   # the spending limit, in plain words, with a safe default
 if [ "$RC" = 0 ] && [ "$RULES" != 0 ] && [ -f "$SRC/fieldkit/rules.py" ]; then
   RHOME="${FIELDKIT_RULES_HOME:-$HOME}"
   say "The Fieldkit rules for AI coding agents (Claude Code, Codex, Gemini, Kiro, Gorilla OpenCode): one short block of text"

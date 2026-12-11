@@ -151,6 +151,13 @@ class Parked(ValueError):
     """The brief names a branch or PR that was parked by strikes (its own CI failures beat every allowed model); the message says which."""
 
 
+def money_gate(launch, now=None):
+    """G11.40: over the money cap no real job starts (an injected launch is a test or a dry run)."""
+    if launch is None:
+        from . import costguard
+        costguard.require_money(now)
+
+
 def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
           park=None, agent=None, thinking=None, require_choice=False, by=None):
@@ -259,6 +266,7 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
         model = roles.worker_model(model, allow_expensive=allow_expensive)
         from . import models
         model = models.require(model, "worker", "task start" + (f" --on {on}" if on else ""))   # a hard refusal, logged
+    money_gate(launch, now)
     brief = full_brief(text, tid, on, title)
     chosen_agent = agent or "claude"
     rec = {"id": tid, "title": title, "brief": str(p.resolve()), "on": on or "here", "tag": tag_for(on),

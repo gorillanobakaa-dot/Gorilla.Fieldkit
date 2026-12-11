@@ -794,7 +794,11 @@ def wake_claude_session(entry, net, stations=None, now=None):
     if not zero or to == zero:
         return {"ok": False, "detail": "recipient is Zero or no Zero established"}
     try:
+        from ..lifecycle import costguard
         from ..peers import ear_wake
+        g = costguard.guard(to, str(entry.get("text") or ""), now=now)
+        if not g["allow"]:
+            return {"ok": False, "detail": f"cost guard: not woken, {g['why']}", "guard": g}
         st = stations if stations is not None else load_stations().get("stations", {})
         rec = st.get(to) or {}
         host_session = rec.get("host_session") or rec.get("session") or ""
