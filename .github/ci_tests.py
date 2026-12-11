@@ -169,6 +169,22 @@ def receipt_rc(rc, skip_nodes):
     return rc
 
 
+def flaky_skips(tests, head_ref=None, path=None):
+    """-> pytest `--deselect` arguments for the listed flaky tests, in a batch run only; each is said out loud."""
+    from fieldkit.method import flaky
+
+    args = []
+    for node, rec in sorted(flaky.quarantined(tests, head_ref, path).items()):
+        line = f"quarantined {node}: flaky x{rec.get('count')}, last {rec.get('last')}, {rec.get('run')}"
+        print(f"::warning::{line}", flush=True)
+        summary_file = os.getenv("GITHUB_STEP_SUMMARY")
+        if summary_file:
+            with open(summary_file, "a", encoding="utf-8") as handle:
+                handle.write(line + chr(10))
+        args += ["--deselect", node]
+    return args
+
+
 def run_checked(cmd, tests, shard):
     """C6: a hung test (pytest-timeout) gets one automatic re-run of the shard; hanging twice is quarantine."""
     rc = run_tests(cmd, tests, shard)
@@ -382,6 +398,7 @@ def main(argv):
             cmd.append("-x")
         print(f"ci-tests: per-test timeout {limit}s (hang config {hang})", flush=True)
         cmd.extend(cihang.deselect_args(cihang.load_quarantine(), tests))
+        cmd.extend(flaky_skips(tests))
     cmd.extend(tests or [])
     if proof and tests:
         from ci_file_proof import context, write_receipt

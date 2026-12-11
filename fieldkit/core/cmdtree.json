@@ -1986,6 +1986,8 @@
   },
   "flaky": {
    "c": [
+    "drop",
+    "list",
     "log",
     "repeat",
     "scan"

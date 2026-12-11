@@ -1565,3 +1565,5 @@ command:dispatch dequeue|Takes your change out of the merge queue.|Scoate modifi
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
+command:flaky list|show the tests that sometimes fail and are skipped in batch checks|arata testele care pica uneori si sunt sarite in verificarile de grup
+command:flaky drop|a flaky test is fixed, take it off the skip list|un test nesigur a fost reparat, scoate-l de pe lista celor sarite

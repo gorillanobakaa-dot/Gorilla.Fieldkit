@@ -124,6 +124,18 @@ pages:
     see:
     - fk enqueue
     - fk ci-board
+  flaky:
+    folder: any clone of Fieldkit
+    examples:
+    - args:
+      - flaky
+      - --show
+      out: 'flaky = tests that failed once and passed again; batch checks skip them (full command: fieldkit flaky list)'
+    errors:
+    - when: 'FLAKY: not on the list'
+      next: run fk flaky and copy the test id exactly
+    see:
+    - fk dispatch
   enqueue:
     folder: any clone of the repository
     examples:

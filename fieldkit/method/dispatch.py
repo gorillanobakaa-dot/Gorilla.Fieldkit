@@ -39,6 +39,7 @@ import time
 from pathlib import Path
 
 from . import duration as dur
+from . import flaky, throughput
 
 POLICY = Path(__file__).with_name("dispatch.yaml")
 GREEN = {"success", "neutral", "skipped"}
@@ -553,7 +554,8 @@ def _tick(repo, gh, pol, now, st, rep, builder, predictor, conflicts, culprit_fi
     # 1. read every batch in flight
     for b in st["stack"]:
         if b["ci"] in ("pending", "green"):
-            v = verdict(gh.check_runs(b["head"]), required)
+            runs = gh.check_runs(b["head"])               # a first red is re-run once before it counts (flaky.judge)
+            v = flaky.judge(repo, gh, b, runs, verdict(runs, required), now, rep, dry_run)
             if v == "green" and b["ci"] != "green":
                 b["green_at"] = now
                 if b.get("bisect") and not b.get("stepped"):     # a green probe: its half is good, and it merges
@@ -914,7 +916,7 @@ def write_board(slug, st, rep, gh=None, pol=None):
 def status(slug, pr=None):
     b = _read(home(slug) / "board.json", {})
     if pr is None:
-        return b
+        return dict(b, last_merge_min=throughput.merge_age_min(slug))
     pr = int(pr)
     where = "not queued"
     if pr in b.get("queue", []):
@@ -931,6 +933,9 @@ def lines(d):
     if "where" in d:
         return [f"PR #{d['pr']}: {d['where']} (board {d.get('at') or 'never written'})"]
     out = [f"board {d.get('at', 'never written')}: queue {d.get('queue', [])}"]
+    if "last_merge_min" in d:
+        age = d["last_merge_min"]
+        out.append("  last merge " + ("not seen yet" if age is None else f"{age} min ago"))
     for x in d.get("stack", []):
         out.append(f"  batch #{x['pr']} {x['ci']}: {x['members']} on {x['base']}, predicted {x.get('pred_s', 0) / 60:.1f} min")
     for k, v in (d.get("held") or {}).items():

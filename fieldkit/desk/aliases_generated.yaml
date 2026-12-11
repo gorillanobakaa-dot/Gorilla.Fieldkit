@@ -348,7 +348,8 @@ aliases:
   firmware: {does: does every device plugged in have the firmware its driver needs, run: firmware}
   firmware-check: {does: check firmware and report problems, run: firmware check}
   firmware-doctor: {does: 'run doctor in firmware: the programs and files this tool reads', run: firmware doctor}
-  flaky: {does: a test that fails sometimes, run: flaky}
+  flaky-drop: {does: 'run drop in flaky: the cause is fixed', run: flaky drop}
+  flaky-list: {does: list the flaky entries, run: flaky list}
   flaky-log: {does: show the flaky log, run: flaky log}
   flaky-repeat: {does: 'run repeat in flaky: failure rate over n fresh runs -> REAL', run: flaky repeat}
   flaky-scan: {does: scan for flaky findings, run: flaky scan}
