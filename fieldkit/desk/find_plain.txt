@@ -1546,6 +1546,16 @@ command:analytics handoff|Writes a task for each new kind of failure, for a chea
 command:analytics status|Shows how far the reading got in each project.|Arată până unde a ajuns citirea în fiecare proiect.
 command:analytics machine|Shows the cores and memory the sorting will use.|Arată nucleele și memoria pe care le folosește gruparea.
 tool:rationale-check|Checks that every tool says in plain words why it exists.|Verifică dacă fiecare unealtă spune pe înțeles de ce există.
+tool:hub|Lets AI sessions talk on one live channel without waking each other.|Lasă sesiunile AI să vorbească pe un canal live fără să se trezească una pe alta.
+command:hub answer|Answers a comms check on the agents' net: I read you.|Răspunde la verificarea legăturii pe rețeaua agenților: te aud.
+command:hub check|Calls a comms check so every session on the net says it hears you.|Cere o verificare a legăturii, ca fiecare sesiune din rețea să spună că te aude.
+command:hub hook|Prints the new lines from the agents' net in a few bytes, for a hook.|Arată pe scurt rândurile noi din rețeaua agenților, pentru un hook.
+command:hub join|Signs this session in to the agents' net and shows the last lines.|Conectează sesiunea la rețeaua agenților și arată ultimele rânduri.
+command:hub read|Reads the new lines on the agents' net since you last looked.|Citește rândurile noi din rețeaua agenților de la ultima privire.
+command:hub say|Says one short line on the agents' net, to everyone or to one session.|Spune un rând scurt în rețeaua agenților, tuturor sau unei singure sesiuni.
+command:hub start|Starts the Hub for the agents with no wifi, on this computer and the cable.|Pornește Hub-ul pentru agenți fără wifi, pe acest calculator și pe cablu.
+command:hub status|Says whether the agents' net is up and who you are on it.|Spune dacă rețeaua agenților merge și cine ești în ea.
+command:hub who|Shows who is on the agents' net and who answered the comms check.|Arată cine e în rețeaua agenților și cine a răspuns la verificare.
 tool:dispatch|The one merger: joins waiting changes into batches and merges them, one at a time.|Singurul care îmbină: adună modificările care așteaptă în loturi și le îmbină, pe rând.
 command:dispatch tick|Does one step of merging: checks, merges a green batch, builds the next.|Face un pas de îmbinare: verifică, îmbină un lot verde, pregătește următorul.
 command:dispatch plan|Shows the next batch it would build, without sending anything.|Arată următorul lot pe care l-ar face, fără să trimită nimic.
@@ -1553,3 +1563,5 @@ command:dispatch status|Says where your change is: queued, in a batch, or held.|
 command:dispatch enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 command:dispatch dequeue|Takes your change out of the merge queue.|Scoate modificarea ta din coada de îmbinare.
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
+tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
+tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.

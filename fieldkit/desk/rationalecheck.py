@@ -26,6 +26,10 @@ Rules, fail closed:
 
     python -m fieldkit.desk.rationalecheck [--json]     problems and the backlog left
     python -m fieldkit.desk.rationalecheck --prune      delete backlog lines the rule above says must go
+    python -m fieldkit.desk.rationalecheck --private    the LOCAL check (G11.36): every tool `cards distill` kept
+                                                        local has local/rationale/<id>.yaml, same rules; the
+                                                        backlog is local/rationale_baseline.txt. Never run in
+                                                        public CI: there it refuses and names why.
 """
 import hashlib
 import json
@@ -179,6 +183,53 @@ def check(all_cards=None, frozen=None, cap=None, rat_dir=None):
     return {"problems": problems, "backlog": sorted(backlog), "done": done, "total": len(all_cards)}
 
 
+def private_root():
+    """The checkout whose local/ holds the owner's tools (this one, or the main one when this is a worktree)."""
+    from fieldkit.core.settings import ROOT, state_root
+    for r in dict.fromkeys((Path(ROOT), Path(state_root()))):
+        if (r / "local" / "tools.yaml").is_file():
+            return r
+    return None
+
+
+def in_public_ci():
+    import os
+    return bool(os.environ.get("GITHUB_ACTIONS") or os.environ.get("CI"))
+
+
+def private_cards(root):
+    """-> the tools `cards distill` keeps local: the ledger's `local` group, else every local card not published."""
+    ledger = root / "local" / "distill" / "ledger.json"
+    data = yaml.safe_load((root / "local" / "tools.yaml").read_text(encoding="utf-8")) or {}
+    tools = data.get("tools") if isinstance(data, dict) else data or []
+    pub = {c.get("id") for c in published()}
+    keep = None
+    if ledger.is_file():
+        keep = {r["id"] for r in json.loads(ledger.read_text(encoding="utf-8")).get("tools", []) if r["group"] == "local"}
+    return [t for t in tools if t.get("id") not in pub and (keep is None or t.get("id") in keep)]
+
+
+def check_private(root=None):
+    """The local check: same rules as the public one, on local files only. -> the check() dict, or None (no local)."""
+    root = root or private_root()
+    if root is None:
+        return None
+    base = root / "local" / "rationale_baseline.txt"
+    cards = private_cards(root)
+    frozen, cap = baseline(base)
+    if not base.is_file():                      # first run seeds the backlog once; from then on it only shrinks
+        seed = [f"# cap: {len(cards)}", "# LOCAL rationale backlog (G11.36): never published, only shrinks"]
+        seed += [f"{c.get('id')} {fingerprint(c)}" for c in cards]
+        base.write_text("\n".join(seed) + "\n", encoding="utf-8", newline="\n")
+        frozen, cap = baseline(base)
+    rat = root / "local" / "rationale"
+    rat.mkdir(parents=True, exist_ok=True)
+    r = check(cards, frozen, cap, rat)
+    r["problems"] = [p.replace("fieldkit/desk/rationale/", "local/rationale/").replace(
+        "rationale_baseline.txt", "local/rationale_baseline.txt") for p in r["problems"]]
+    return r
+
+
 def prune(path=None, all_cards=None, rat_dir=None):
     """Delete the backlog lines rule 3 says must go. Never adds a line. -> number removed."""
     p = Path(path or BASELINE)
@@ -237,6 +288,23 @@ def main(argv=None):
         print("usage: python -m fieldkit.desk.rationalecheck [--json] [--prune]\n"
               "Every card's rationale (why it exists, in plain words). Exit 1 names each problem.")
         return 0
+    if "--private" in argv:
+        if in_public_ci():
+            print("RATIONALE (local): refused - the local check reads private files and never runs in public CI")
+            return 0
+        r = check_private()
+        if r is None:
+            print("RATIONALE (local): no local/tools.yaml here; nothing private to check")
+            return 0
+        if "--json" in argv:
+            print(json.dumps(r, indent=1))
+        else:
+            print(f"RATIONALE (local): {r['done']} of {r['total']} local tool(s) explained, {len(r['backlog'])} in "
+                  f"the local backlog, {len(r['problems'])} problem(s)")
+            for p in r["problems"]:
+                print("  PROBLEM " + p)
+            print("NEXT: write local/rationale/<id>.yaml for the next backlog tool")
+        return 1 if r["problems"] else 0
     if "--prune" in argv:
         print(f"removed {prune()} backlog line(s)")
     r = check()
