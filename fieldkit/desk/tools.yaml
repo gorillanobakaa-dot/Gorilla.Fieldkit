@@ -6637,7 +6637,7 @@ tools:
 
 - id: default-terminal
   title: Which program opens command windows on Windows - Windows Terminal (tabs, clickable links, readable text) or the old console; saved first, undone exactly
-  harness: method
+  harness: fieldkit
   entry: [python, -m, fieldkit, default-terminal]
   path: ${FIELDKIT}/fieldkit/method/default_terminal.py
   inputs:
@@ -9839,7 +9839,7 @@ tools:
 
 - id: override
   title: Override a broken WORKFLOW gate once, with a reason - a pass for this session's next refused call at that gate (15 minutes); every use is a ledger row (who, gate, exact refusal, why, time) and opens ONE repair per gate in ZERO-OPEN-PROBLEMS.md; an abuse brake files one item for Zero and never blocks; hard lines (gates.yaml class hardline) are never passed by a model
-  harness: core
+  harness: fieldkit
   entry: [python, -m, fieldkit, override]
   path: ${FIELDKIT}/fieldkit/autopilot/override.py
   inputs:
