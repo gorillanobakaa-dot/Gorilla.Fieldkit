@@ -28,6 +28,7 @@ say:
   prompt: 'Escribe lo que quiers u tría un numero:'
   heading: 'Ta «{typed}»:'
   corrected: 'Ta «{typed}» he buscau «{found}»:'
+  closest: "O mas acerca: «{found}» (semellanza {score} de 1)."
   nothing: No he trobau cosa pareixida a «{typed}». Preba con atras parolas u preta Intro ta veyer lo que i hai.
   wrong: Ixe numero no ye en a pantalla.
   start: Fer-lo agora

@@ -6,6 +6,32 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  step:
+    examples:
+    - args:
+      - step
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step = the one step of a project''s procedure (its cookbook) to do now (full command: fieldkit cookbook next gorilla-opencode release)'
+    errors:
+    - when: 'REFUSED: no cookbook for ID'
+      next: fk step-done
+    see:
+    - fk step-done
+  step-done:
+    examples:
+    - args:
+      - step-done
+      - gorilla-opencode
+      - release
+      - --show
+      out: 'step-done = run that step''s check; a pass moves to the next step, a fail stops (full command: fieldkit cookbook done gorilla-opencode release)'
+    errors:
+    - when: the check FAILED, there is no next step
+      next: fk step
+    see:
+    - fk step
   hub:
     examples:
     - args:
@@ -114,8 +140,8 @@ pages:
     - args:
       - dispatch
       - --show
-      out: 'dispatch = the merge dispatcher: queue, batches in flight, budget; tick does one step (full command: fieldkit
-        dispatch status)'
+      out: 'dispatch = the old merge dispatcher (off: GitHub merges by itself); shows what is left in it (full command:
+        fieldkit dispatch status)'
     errors:
     - when: 'budget-hold (dispatcher budget: N of M REST calls used this hour)'
       next: nothing; the next keeper pass tries again after the hour resets
@@ -131,13 +157,29 @@ pages:
       - enqueue
       - '1021'
       - --show
-      out: 'enqueue = queue your PR for the merge dispatcher and keep working; only it merges (full command: fieldkit
-        enqueue 1021)'
+      out: 'enqueue = the old queue (off): switches GitHub auto-merge on for your PR (full command: fieldkit enqueue
+        1021)'
     errors:
     - when: 'held: culprit of batch #N'
       next: fix the failing tests on your branch and push; the dispatcher takes it back when the head changes
     see:
     - fk dispatch
+  next:
+    folder: any folder; it reads the plan of the clone you are in, else Fieldkit's own
+    examples:
+    - args: [next, --show]
+      out: 'next = what this session does next: its held PR, Zero''s order, the oldest free plan row (full command: fieldkit
+        next-order)'
+    errors:
+    - when: 'no session: pass --session ID'
+      next: fieldkit next-order --session ID (Claude Code sets CLAUDE_CODE_SESSION_ID)
+    - when: 'brake: N orders in the last hour'
+      next: nothing; the session may stop, a fresh one takes the next row
+    - when: 'row:ID is held by SESSION'
+      next: fieldkit next-order leases; the holder gives it back with fieldkit next-order release row:ID --why WHY
+    see:
+    - fk dispatch
+    - fieldkit next-order leases
   fit:
     folder: any folder; it reads this computer and writes nothing
     examples:
@@ -241,6 +283,34 @@ pages:
     see:
     - fk sessions-find
     - fk sessions-list
+  sessions:
+    folder: any folder; it reads the session stores and app records of this computer and writes nothing
+    examples:
+    - args:
+      - sessions
+      - --show
+      out: 'sessions = your open AI sessions as one table: id, last active, agent, title; sessions another started sit
+        under it (full command: fieldkit agent-sessions table)'
+    errors:
+    - when: No open session found
+      next: fk sessions --all
+    see:
+    - fk id
+    - fk sessions-read
+  id:
+    folder: any folder; inside a session it reads that agent's own variable, elsewhere the newest session of this folder
+    examples:
+    - args:
+      - id
+      - --show
+      out: 'id = the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...) (full command:
+        fieldkit agent-sessions current)'
+    errors:
+    - when: No session found
+      next: fk sessions-list
+    see:
+    - fk sessions-find
+    - fk sessions-read
   sessions-where:
     examples:
     - args:
@@ -379,6 +449,41 @@ pages:
       next: fieldkit ship push --help
     see:
     - fieldkit ship ci-wait PR
+  stop-job:
+    examples:
+    - args:
+      - stop-job
+      - T-1
+      - --show
+      out: 'stop-job = stop one job by its id (add --on PEER for the other computer) (full command: fieldkit task stop T-1)'
+    errors:
+    - when: it says no task with that id
+      next: fk peer-jobs DEVICE
+    see:
+    - fk agent-adapters
+  peer-jobs:
+    examples:
+    - args:
+      - peer-jobs
+      - vaio
+      - --show
+      out: 'peer-jobs = list the jobs running on the other computer (full command: fieldkit task status --on vaio)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk stop-job
+  agent-adapters:
+    examples:
+    - args:
+      - agent-adapters
+      - --show
+      out: 'agent-adapters = which coding agents this computer can start and stop (full command: fieldkit task adapters)'
+    errors:
+    - when: 'an agent shows FAIL: no adapter'
+      next: add it to fieldkit/lifecycle/agent_jobs.yaml
+    see:
+    - fk stop-job
   reports-on:
     examples:
     - args:
@@ -532,6 +637,32 @@ pages:
       next: do what its FIX line says, commit, then fk preflight again
     see:
     - fk push
+  gh-doctor:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - gh-doctor
+      - --show
+      out: 'gh-doctor = are the GitHub settings as written down? fixes what only adds safety (full command: fieldkit ship
+        doctor)'
+    errors:
+    - when: it says not checked
+      next: fieldkit github doctor
+    see:
+    - fk gh-numbers
+  gh-numbers:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - gh-numbers
+      - --show
+      out: 'gh-numbers = how fast changes merge: per day, wait after green, CI minutes, conflicts (full command: fieldkit
+        ship numbers)'
+    errors:
+    - when: GitHub refuses with a rate limit
+      next: wait an hour, then fk gh-numbers again
+    see:
+    - fk gh-doctor
   ci-board:
     examples:
     - args:
@@ -1491,3 +1622,231 @@ pages:
     see:
     - fk law
     - fk law-sources
+  json-check:
+    folder: any
+    examples:
+    - args:
+      - json-check
+      - --show
+      out: 'json-check = check that every JSON file in a folder parses (full command: fieldkit kit validate-json)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what json check
+  pwsh-check:
+    folder: any
+    examples:
+    - args:
+      - pwsh-check
+      - --show
+      out: 'pwsh-check = syntax-check every PowerShell script in a folder (full command: fieldkit kit validate-pwsh)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what pwsh check
+  mojibake:
+    folder: any
+    examples:
+    - args:
+      - mojibake
+      - --show
+      out: 'mojibake = find text files with broken characters (full command: fieldkit kit sweep-encoding)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what mojibake
+  backup-fresh:
+    folder: any
+    examples:
+    - args:
+      - backup-fresh
+      - --show
+      out: 'backup-fresh = is there a fresh backup of this file or folder? (full command: fieldkit kit preflight-backup)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what backup fresh
+  safe-replace:
+    folder: any
+    examples:
+    - args:
+      - safe-replace
+      - --show
+      out: 'safe-replace = replace a file only if the change is small (full command: fieldkit kit blast-radius)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what safe replace
+  same-files:
+    folder: any
+    examples:
+    - args:
+      - same-files
+      - --show
+      out: 'same-files = find files with identical content (full command: fieldkit kit duplicate-report)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what identical content
+  fix-citations:
+    folder: any
+    examples:
+    - args:
+      - fix-citations
+      - --show
+      out: 'fix-citations = turn local Microsoft Learn paths into real web addresses (full command: fieldkit kit citation-fixer)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what fix citations
+  ms-docs:
+    folder: any
+    examples:
+    - args:
+      - ms-docs
+      - --show
+      out: 'ms-docs = keep an offline copy of Microsoft Learn pages up to date (full command: fieldkit kit msdocs)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what ms docs
+  prompt-cost:
+    folder: any
+    examples:
+    - args:
+      - prompt-cost
+      - --show
+      out: 'prompt-cost = what written instructions cost and where they contradict (full command: fieldkit kit prompt-audit)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what prompt cost
+  token-count:
+    folder: any
+    examples:
+    - args:
+      - token-count
+      - --show
+      out: 'token-count = count the tokens in a text or file (full command: fieldkit kit prompt-tokens)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what token count
+  tool-manners:
+    folder: any
+    examples:
+    - args:
+      - tool-manners
+      - --show
+      out: 'tool-manners = does a model use tools only when asked? (full command: fieldkit kit tool-discipline-benchmark)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what tool manners
+  no-index:
+    folder: any
+    examples:
+    - args:
+      - no-index
+      - --show
+      out: 'no-index = tell search tools to skip one folder, and prove it (full command: fieldkit kit markdir-ignore)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what no index
+  tools-missing:
+    folder: any
+    examples:
+    - args:
+      - tools-missing
+      - --show
+      out: 'tools-missing = list and install missing command-line tools (full command: fieldkit kit env-bootstrap)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what tools missing
+  net-triage:
+    folder: any
+    examples:
+    - args:
+      - net-triage
+      - --show
+      out: 'net-triage = why is the internet not working? (Windows) (full command: fieldkit kit nettriage)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what net triage
+  wifi-radios:
+    folder: any
+    examples:
+    - args:
+      - wifi-radios
+      - --show
+      out: 'wifi-radios = which wifi radios are here and what each really is (full command: fieldkit kit wifiradios)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what wifi radios
+  admin-run:
+    folder: any
+    examples:
+    - args:
+      - admin-run
+      - --show
+      out: 'admin-run = run an admin script with one Yes from the person (Windows) (full command: fieldkit kit elevate)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what admin run
+  go-hang:
+    folder: any
+    examples:
+    - args:
+      - go-hang
+      - --show
+      out: 'go-hang = find the Go test package that hangs (full command: fieldkit kit gohang)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what go hang
+  tv:
+    folder: any
+    examples:
+    - args:
+      - tv
+      - --show
+      out: 'tv = diagnose and connect an HDMI TV (Windows) (full command: fieldkit kit hdmi-harness)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what tv
+  black-theme:
+    folder: any
+    examples:
+    - args:
+      - black-theme
+      - --show
+      out: 'black-theme = a pure black, high-contrast desktop theme (Linux) (full command: fieldkit kit black-gorilla-theme)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what black theme

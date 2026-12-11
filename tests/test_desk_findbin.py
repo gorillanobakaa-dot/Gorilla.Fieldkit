@@ -1,4 +1,7 @@
 """The ready-made search programs that come with Fieldkit (fieldkit/desk/findbin.py)."""
+import json
+from types import SimpleNamespace
+
 from fieldkit.desk import findbin
 
 
@@ -36,6 +39,11 @@ def test_a_changed_program_or_changed_sources_are_not_used(tmp_path):
     source.write_bytes(b"fn main() { }\n")
     assert findbin.packaged(folder, tmp_path, name)[0] is None
     source.write_bytes(b"fn main() {}\n")
+    assert findbin.packaged(folder, tmp_path, name)[0] == folder / name
+    words = tmp_path / findbin.CRATE / "words.yaml"
+    words.write_text("floor: 0.7\n")                                           # the data the program carries counts
+    assert findbin.packaged(folder, tmp_path, name)[0] is None
+    words.unlink()
     (folder / name).write_bytes(b"something else")
     path, why = findbin.packaged(folder, tmp_path, name)
     assert path is None and "damaged" in why
@@ -49,3 +57,20 @@ def test_one_program_for_each_kind_of_computer(tmp_path):
     assert findbin.here("linux", "armv7l") == ""
     assert findbin.store(tmp_path, tmp_path / "to", tmp_path)["ok"] is False
     assert findbin.manifest(tmp_path / "absent") == {}
+
+
+def test_a_run_that_is_still_going_is_waited_for_and_must_then_succeed(tmp_path, monkeypatch):
+    asked, states = [], [("in_progress", ""), ("completed", "failure")]
+
+    def run(command, **_):
+        asked.append(command[2])
+        if command[2] == "watch":
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        status, conclusion = states.pop(0)
+        about = {"status": status, "conclusion": conclusion, "workflowName": "find-binaries", "url": "u", "headSha": "a"}
+        return SimpleNamespace(returncode=0, stdout=json.dumps(about), stderr="")
+
+    monkeypatch.setattr(findbin.fkproc, "run", run)
+    got = findbin.fetch(run="1", src=str(tmp_path))
+    assert asked == ["view", "watch", "view"]
+    assert got["ok"] is False and "not a successful" in got["detail"]

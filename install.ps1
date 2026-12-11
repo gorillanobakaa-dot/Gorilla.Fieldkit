@@ -1,4 +1,4 @@
-# Version: 1.0.1 - updated 26-10-23-19-00
+# Version: 1.1.0 - updated 26-12-10-05-00
 <#
 .SYNOPSIS
 Install Fieldkit on a Windows computer that has no git: the GitHub zip, a private Python
@@ -31,6 +31,10 @@ Answer yes to every question (only for a run you have already read through).
 The AI agent rules are required: a no at step 5b is then exit 3. Without it a no just leaves them out.
 .PARAMETER NoRules
 Do not ask about the AI agent rules and do not install them.
+.PARAMETER Wheel
+Install Fieldkit itself as a wheel (a copy in the environment), not editable, so an agent in a sandbox
+(the Antigravity Windows sandbox) can import it without WinError 5; the sandbox is not widened. Asked at step 4b
+when an Antigravity agent (agy) is found. After an update: fieldkit doctor --wheel.
 #>
 [CmdletBinding()]
 param(
@@ -38,7 +42,8 @@ param(
     [string]$Branch = 'main',
     [switch]$Yes,
     [switch]$Rules,
-    [switch]$NoRules
+    [switch]$NoRules,
+    [switch]$Wheel
 )
 
 $MinPython = [version]'3.11'
@@ -306,8 +311,21 @@ try {
         $env:PIP_NO_INPUT = '1'
         & $vpy -m pip install --no-cache-dir @($lean.Packages)
         if ($LASTEXITCODE -ne 0) { Stop-Install "pip install $($lean.Packages -join ' ') failed (exit $LASTEXITCODE)" }
-        & $vpy -m pip install --no-cache-dir --no-deps -e $Target
-        if ($LASTEXITCODE -ne 0) { Stop-Install "pip install --no-deps -e $Target failed (exit $LASTEXITCODE)" }
+        # G10.2: an agent in a sandbox may not read this folder through an editable install (WinError 5)
+        $agy = (Get-Command agy -ErrorAction SilentlyContinue) -or (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.local\bin\agy.exe'))
+        if (-not $Wheel -and $agy) {
+            $Wheel = Read-Answer '   An Antigravity agent (agy) is here: install Fieldkit as a wheel so its sandbox can import it (WinError 5 otherwise; the sandbox is not widened)?'
+        }
+        if ($Wheel) {
+            Push-Location -LiteralPath $Target
+            & $vpy -m fieldkit doctor --wheel
+            $code = $LASTEXITCODE
+            Pop-Location
+            if ($code -ne 0) { Stop-Install "fieldkit doctor --wheel failed (exit $code)" }
+        } else {
+            & $vpy -m pip install --no-cache-dir --no-deps -e $Target
+            if ($LASTEXITCODE -ne 0) { Stop-Install "pip install --no-deps -e $Target failed (exit $LASTEXITCODE)" }
+        }
         Add-Record "Lean list from: $($lean.From)"
         $names = @($lean.Packages | ForEach-Object { ($_ -split '[<>=!~ ;\[]')[0] })
         $sizes = & $vpy -c @'
@@ -321,7 +339,8 @@ for name in sys.argv[1:]:
             $n, $v, $b = "$row".Split(' ')
             Add-Record "Downloaded and installed: $n $v from PyPI, $(Format-Bytes ([long]$b)) installed"
         }
-        Add-Record "Installed: Fieldkit itself, editable from $Target (setuptools downloaded into pip's throwaway build environment, not kept)"
+        $how = if ($Wheel) { 'as a wheel (a copy; after an update run fieldkit doctor --wheel)' } else { 'editable' }
+        Add-Record "Installed: Fieldkit itself, $how from $Target (setuptools downloaded into pip's throwaway build environment, not kept)"
         & $vpy -m fieldkit pycache warm --install-pth | Out-Null   # P9: compile once, keep .pyc writing on
     }
 
@@ -336,6 +355,11 @@ for name in sys.argv[1:]:
         $doctor = $LASTEXITCODE
     } finally { Pop-Location }
     Add-Record "python -m fieldkit.core.doctor --lean: exit $doctor"
+    # GitHub repository settings against fieldkit\desk\github-settings.yaml: read only, never stops the install
+    if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\shipdoctor.py')) {
+        Push-Location -LiteralPath $Target
+        try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Write-Host "   $_" } } finally { Pop-Location }
+    }
 
     # 6. optional agent rules and the record
     if ($doctor -ne 0) { Stop-Install "doctor --lean exit $doctor (each MISS row above has its install line)" }

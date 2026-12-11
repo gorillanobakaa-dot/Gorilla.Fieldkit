@@ -1,0 +1,35 @@
+# P53 Stage C (C1-C3): the cookbook tests must fail when the schema, the walk or the entry check is weakened.
+#   fieldkit mutate --plan tests/cookbook_steps_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_cookbook_steps.py
+- file: fieldkit/cookbook/schema.py
+  swap: ['    for k in STEP_KEYS:', '    for k in ():']
+  why: "C1: a step with no command or no check must be refused"
+- file: fieldkit/cookbook/schema.py
+  swap: ['if prog != "fieldkit" and prog not in programs:', 'if False:']
+  why: "C4/C5: a program nobody declared must be refused"
+- file: fieldkit/cookbook/schema.py
+  swap: ['                if f:', '                if False:']
+  why: "C4/C5: a fieldkit command that does not exist must be refused"
+- file: fieldkit/cookbook/schema.py
+  swap: ['            if sid not in chain:', '            if False:']
+  why: "C1: a step not reached from the first must be refused"
+- file: fieldkit/cookbook/steps.py
+  swap: ['    if rc != 0:', '    if False:']
+  why: "C2: a failing check must stop the procedure"
+- file: fieldkit/cookbook/steps.py
+  swap: ['elif r.get("event") == "done" and r.get("step") == cur:', 'elif r.get("event") in ("done", "failed") and r.get("step") == cur:']
+  why: "C2: only a passed check moves to the next step"
+- file: fieldkit/cookbook/registry.py
+  swap: ['        if c["repo"] not in public:', '        if False:']
+  why: "C3: an entry in a repository with no public address must be refused"
+- file: fieldkit/cookbook/registry.py
+  swap: ['        elif tracked(base, c["path"]) is False:', '        elif False:']
+  why: "C3: an entry that is not in git must be refused"
+- file: fieldkit/cookbook/registry.py
+  swap: ['        if not (Path(base) / c["path"]).exists():', '        if False:']
+  why: "C3: a missing entry must be refused"
+- file: fieldkit/cookbook/registry.py
+  swap: ['        if r not in owned and r not in why:', '        if False:']
+  why: "C7/C8: a recipe with no project and no reason must be refused"
+- file: fieldkit/cookbook/registry.py
+  swap: ['    if not book.is_file():', '    if False:']
+  why: "C8: a project record without a cookbook must be refused"

@@ -1,5 +1,10 @@
 # The merge dispatcher (`fk dispatch`, `fk enqueue`)
 
+**Off since 2026-12-11 (plan G11.45).** GitHub merges by itself: `fk push` switches its auto-merge on. The cause the
+dispatcher worked around ("branches must be up to date") is off, and `fk gh-doctor` keeps it off. The code stays until
+the new path is proven for a week, then it is recycled. A repository listed in `dispatch.yaml live_repos` uses it again.
+PRs left in its queue get auto-merge by themselves (keeper rule `dispatch`). What follows describes the old path.
+
 ## In plain words
 
 Many AI sessions finish work at the same time. Before the dispatcher, each one merged its own change. Every merge

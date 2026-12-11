@@ -1,0 +1,7 @@
+problem: One missing comma makes a settings file unreadable.
+without_it: A program fails to start and nobody knows which file did it.
+analogy: Spell-checking every form before posting the pile.
+it_term: syntax validation
+protects_against: Shipping a settings file no program can read.
+how_it_works: It opens each JSON file and tries to read it. It names the ones that fail.
+limits: A file can parse and still hold wrong values.

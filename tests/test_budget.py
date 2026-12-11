@@ -168,6 +168,7 @@ def _net_with(tmp_path, monkeypatch, zero_last, extra=()):
     monkeypatch.setattr(net, "machine", lambda: "H")
     monkeypatch.setattr(net, "_key", lambda: None)
     monkeypatch.setattr(net, "station_id", lambda *a, **k: ME)
+    monkeypatch.setattr(net.alive, "host_process", lambda *a, **k: {})
     net.open_net(ZERO, now=1000.0, env={"CLAUDE_CODE_SESSION_ID": "aaaaaaaa-1"})
     st = net.load_stations()
     n = net.load_net()
@@ -206,7 +207,11 @@ def test_a_dead_zero_sends_to_the_nearest_up_session(tmp_path, monkeypatch):
 def test_this_session_assumes_when_nobody_is_up_and_the_call_still_raises(tmp_path, monkeypatch):
     monkeypatch.setattr(net, "send", lambda *a, **k: pytest.fail("a note was sent"))
     late = 1000.0 + 10 * 3600
-    _, me = _net_with(tmp_path, monkeypatch, 1000.0, extra=[("claude:bbbbbbbb@H", late - 5)])
+    zero, me = _net_with(tmp_path, monkeypatch, 1000.0, extra=[("claude:bbbbbbbb@H", late - 5)])
+    net.save_net(dict(net.load_net(), **{"2ic": {"station": me}}))       # I-60: only the named 2IC assumes
+    st = net.load_stations()
+    st["stations"][zero].update(pid=2 ** 31 - 2, pid_start=1.0)          # and only from a proven dead Zero
+    net.save_stations(st)
     with pytest.raises(RuntimeError, match="assumed Zero"):
         budget._send_zero("x", now=late)
     assert net.zero_of(net.load_net()) == me

@@ -82,8 +82,14 @@ def trim(raw: str, max_lines: int = 120, max_bytes: int = 8000) -> str:
     if len(lines) <= head_n + tail_n:
         return text
     middle = lines[head_n:len(lines) - tail_n]
-    notable = [line for line in middle if IMPORTANT.search(line)][:30]
-    parts = lines[:head_n] + [f"[trim: {len(middle)} lines elided; full output: {save_full(raw)}]"]
+    errors = [line for line in middle if IMPORTANT.search(line)]
+    notable = errors[:30]
+    blank = sum(1 for line in middle if not line.strip())
+    slot = save_full(raw)
+    see = f"fieldkit trim show {Path(slot).stem}" if slot.endswith(".log") else slot
+    parts = lines[:head_n] + [f"[trim: elided {len(middle)} of {len(lines)} lines from the middle "
+                              f"({len(middle) - blank - len(errors)} output, {blank} blank, {len(errors)} error); "
+                              f"all of it: {see}]"]
     if notable:
         parts += [f"[trim: {len(notable)} notable line(s) from the elided part:]", *notable, "[trim: end of notable]"]
     return "\n".join(parts + lines[len(lines) - tail_n:])

@@ -2448,6 +2448,192 @@
    "kernel-preflight"
   ]
  },
+ "kit black-gorilla-theme": {
+  "platforms": [
+   "linux"
+  ],
+  "why": "it styles GTK desktops, which Windows does not have",
+  "ids": [
+   "black-gorilla-theme"
+  ]
+ },
+ "kit blast-radius": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "blast-radius"
+  ]
+ },
+ "kit citation-fixer": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "citation-fixer"
+  ]
+ },
+ "kit duplicate-report": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "duplicate-report"
+  ]
+ },
+ "kit elevate": {
+  "platforms": [
+   "windows"
+  ],
+  "why": "it opens the Windows UAC prompt; Linux has pkexec and sudo for this",
+  "ids": [
+   "elevate"
+  ]
+ },
+ "kit env-bootstrap": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "env-bootstrap"
+  ]
+ },
+ "kit gohang": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "gohang"
+  ]
+ },
+ "kit hdmi-harness": {
+  "platforms": [
+   "windows"
+  ],
+  "why": "it drives the Windows display and Wi-Fi settings; only its doctor step runs elsewhere",
+  "ids": [
+   "hdmi-harness"
+  ]
+ },
+ "kit markdir-ignore": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "markdir-ignore"
+  ]
+ },
+ "kit msdocs": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "msdocs"
+  ]
+ },
+ "kit nettriage": {
+  "platforms": [
+   "windows"
+  ],
+  "why": "it reads Windows routes, adapters and the System event log with PowerShell",
+  "ids": [
+   "nettriage"
+  ]
+ },
+ "kit preflight-backup": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "preflight-backup"
+  ]
+ },
+ "kit prompt-audit": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "prompt-audit"
+  ]
+ },
+ "kit prompt-tokens": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "prompt-tokens"
+  ]
+ },
+ "kit sweep-encoding": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "sweep-encoding"
+  ]
+ },
+ "kit tool-discipline-benchmark": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "tool-discipline-benchmark"
+  ]
+ },
+ "kit validate-json": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "validate-json"
+  ]
+ },
+ "kit validate-pwsh": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "validate-pwsh"
+  ]
+ },
+ "kit wifiradios": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "wifiradios"
+  ]
+ },
  "laptop alerts say": {
   "platforms": [
    "linux",
@@ -2912,6 +3098,16 @@
   "why": "",
   "ids": [
    "next-step"
+  ]
+ },
+ "next-order": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "next-order"
   ]
  },
  "observe": {
@@ -4073,6 +4269,16 @@
    "ship-batch-status"
   ]
  },
+ "ship doctor": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "ship-doctor"
+  ]
+ },
  "ship gh-release": {
   "platforms": [
    "darwin",
@@ -4189,6 +4395,18 @@
   "why": "",
   "ids": [
    "sitrep"
+  ]
+ },
+ "sitrep state": {
+  "platforms": [
+   "darwin",
+   "freebsd",
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "sitrep-state"
   ]
  },
  "size": {
@@ -4494,6 +4712,16 @@
   "why": "",
   "ids": [
    "task"
+  ]
+ },
+ "task adapters": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "task-adapters"
   ]
  },
  "teach": {

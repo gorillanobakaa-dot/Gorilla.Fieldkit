@@ -1,0 +1,123 @@
+# The Gorilla OpenCode cookbook (plan P53 Stage C, row C4): every procedure in the one form (fieldkit/cookbook/schema.py).
+# Run each command in the Gorilla.Opencode checkout. Walk it with `fieldkit cookbook next gorilla-opencode PROCEDURE`
+# and `fieldkit cookbook done gorilla-opencode PROCEDURE --cwd CHECKOUT`; the text for people is
+# `fieldkit cookbook text gorilla-opencode`. Every change carries a `// GORILLA OVERRIDE:` comment (what and why), and
+# a feature is not done until the screens of B1 show it: /help, /arsenal, /settings and docs/COMMANDS.md.
+schema: 1
+project: gorilla-opencode
+params:
+  name: "a short branch name for the change, e.g. find-lang"
+  ref: "the upstream tag or commit the code moves onto, e.g. v0.0.56"
+  v: "the version being released, e.g. 0.1.160 (no leading v)"
+  candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
+programs:
+  go: "the Go toolchain (go.dev); `fieldkit emerge run gorilla-opencode --only toolchain` checks it"
+  git: "Git; every clone already has it"
+  python: "Python 3, the one Fieldkit runs on"
+procedures:
+  - id: new-feature
+    title: "Add a feature a person can see"
+    steps:
+      - {id: F1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: F2}
+      - {id: F2, does: "Write the change with a GORILLA OVERRIDE comment that says what and why, and make it build.",
+         run: "go build ./...", check: "go vet ./...", systems: [linux, windows, macos], next: F3}
+      - {id: F3, does: "Put the feature on the screens of B1 (/help, /arsenal, /settings, docs/COMMANDS.md) so a person can find it.",
+         run: "go test ./internal/commands/ -count=1",
+         check: "go test ./internal/commands/ -run \"TestEveryKeyBindingHasHelpText|TestEveryAutomaticBehaviorHasHelpLineAndSetting\" -count=1",
+         systems: [linux, windows, macos], next: F4}
+      - {id: F4, does: "Run every test of the program.", run: "go test ./... -count=1", check: "go vet ./...",
+         systems: [linux, windows, macos], next: F5}
+      - {id: F5, does: "Check the feature is built in: carried, known to the AI, visible, on the release page, on every system and tested.",
+         run: "fieldkit integration check --repo . --changed origin/main",
+         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: F6}
+      - {id: F6, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+
+  - id: new-tool
+    title: "Add a tool the AI can call"
+    steps:
+      - {id: T1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: T2}
+      - {id: T2, does: "Write the tool in internal/llm/tools with its own test file next to it.",
+         run: "go test ./internal/llm/tools/ -count=1", check: "go vet ./internal/llm/tools/",
+         systems: [linux, windows, macos], next: T3}
+      - {id: T3, does: "Show the tool on /arsenal and /help and in docs/COMMANDS.md, so a person sees what the AI can do.",
+         run: "go test ./internal/commands/ -count=1", check: "go test ./internal/commands/ -count=1",
+         systems: [linux, windows, macos], next: T4}
+      - {id: T4, does: "Build and test it the way a release does, on every system it runs on.",
+         run: "fieldkit emerge run gorilla-opencode --only vet --only test", check: "fieldkit emerge status gorilla-opencode",
+         systems: [linux, windows, macos], next: T5}
+      - {id: T5, does: "Check the tool is built in: carried, known to the AI, visible, on every system and tested.",
+         run: "fieldkit integration check --repo . --changed origin/main",
+         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: T6}
+      - {id: T6, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+
+  - id: new-model
+    title: "Add a model or a provider"
+    steps:
+      - {id: M1, does: "Start a branch from the newest main.", run: "git switch -c feat/{name} origin/main",
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows, macos], next: M2}
+      - {id: M2, does: "Add the model to its provider file in internal/llm/models, with its price and limits stated.",
+         run: "go test ./internal/llm/models/ -count=1", check: "go vet ./internal/llm/models/",
+         systems: [linux, windows, macos], next: M3}
+      - {id: M3, does: "Make the model choosable and shown in /settings, with the default unchanged unless the owner chose it.",
+         run: "go test ./internal/config/ -count=1", check: "go test ./internal/commands/ -count=1",
+         systems: [linux, windows, macos], next: M4}
+      - {id: M4, does: "Check the model is built in and every test passes.", run: "go test ./... -count=1",
+         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows, macos], next: M5}
+      - {id: M5, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+
+  - id: upstream-version
+    title: "Take a new upstream version"
+    steps:
+      - {id: U1, does: "Fetch the upstream tags so the new version is here.", run: "git fetch upstream --tags",
+         check: "git rev-parse --verify --quiet {ref}^0", systems: [linux, windows, macos], next: U2}
+      - {id: U2, does: "Read what would move, changing nothing: which patches apply clean, three-way, with fuzz or are already upstream.",
+         run: "python internal/llm/tools/codereview/toolkit/patch_port.py --tree . --op inspect --onto {ref}",
+         check: "git diff --quiet", systems: [linux, windows, macos], next: U3}
+      - {id: U3, does: "Start a branch for the new version from the newest main.", run: "git switch -c feat/upstream-{name} origin/main",
+         check: "git rev-parse --verify --quiet refs/heads/feat/upstream-{name}", systems: [linux, windows, macos], next: U4}
+      - {id: U4, does: "Merge the upstream version and resolve every conflict, keeping each GORILLA OVERRIDE.",
+         run: "git merge --no-ff {ref}", check: "git diff --diff-filter=U --quiet", systems: [linux, windows, macos], next: U5}
+      - {id: U5, does: "Build and test the merged tree the way a release does.",
+         run: "fieldkit emerge run gorilla-opencode --only vet --only test", check: "go test ./... -count=1",
+         systems: [linux, windows, macos], next: U6}
+      - {id: U6, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+
+  - id: move-patches
+    title: "Move the Gorilla patches onto another base"
+    steps:
+      - {id: P1, does: "Inspect the tree and the patches against the new base, changing nothing.",
+         run: "python internal/llm/tools/codereview/toolkit/patch_port.py --tree . --op inspect --onto {ref}",
+         check: "git diff --quiet", systems: [linux, windows, macos], next: P2}
+      - {id: P2, does: "Carry the patches onto the new base, three-way, and build and test the result.",
+         run: "python internal/llm/tools/codereview/toolkit/patch_port.py --tree . --op forward-port --onto {ref} --build \"go build ./...\" --test \"go test ./... -count=1\"",
+         check: "go vet ./...", systems: [linux, windows, macos], next: P3}
+      - {id: P3, does: "Check that no hunk landed with fuzz and every GORILLA OVERRIDE comment is still there.",
+         run: "git grep -c \"GORILLA OVERRIDE\"", check: "go test ./... -count=1", systems: [linux, windows, macos], next: P4}
+      - {id: P4, does: "Push the branch; the pull request merges by itself on green CI.", run: "fieldkit ship push --auto",
+         check: "fieldkit ship status", systems: [linux, windows, macos], next: null}
+
+  - id: release
+    title: "Release a new version on every system"
+    steps:
+      - {id: R1, does: "See what the release build would do, and that the branch is ready.",
+         run: "fieldkit emerge plan gorilla-opencode --mode release", check: "fieldkit ship preflight",
+         systems: [linux, windows, macos], next: R2}
+      - {id: R2, does: "Build the binaries, the Mac build, the packages and the checksums.",
+         run: "fieldkit emerge run gorilla-opencode --mode release", check: "fieldkit emerge status gorilla-opencode",
+         systems: [linux, windows, macos], next: R3}
+      - {id: R3, does: "Write the What is built in table of the release page from the program's own files.",
+         run: "python scripts/release/build_release_page.py helpers --write ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
+         check: "python scripts/release/build_release_page.py helpers --check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
+         systems: [linux, windows, macos], next: R4}
+      - {id: R4, does: "Check the release page puts the plain-language part first, in full.",
+         run: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md",
+         check: "fieldkit release-page check ReleaseNotes/GITHUB-RELEASE-NOTES-v{v}.md", systems: [linux, windows, macos], next: R5}
+      - {id: R5, does: "Publish the release with its candidate files, through the one release door.",
+         run: "fieldkit ship gh-release v{v} -- --candidate {candidate}", check: "git ls-remote --exit-code --tags origin v{v}",
+         systems: [linux, windows, macos], next: null}

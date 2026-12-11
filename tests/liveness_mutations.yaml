@@ -1,5 +1,5 @@
 # fieldkit liveness + contain: every containment, deadline and safety line must be CAUGHT (2026-10-26):
-#   fieldkit mutate --plan tests/liveness_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_liveness.py tests/test_contain_reap.py
+#   fieldkit mutate --plan tests/liveness_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_liveness.py tests/test_contain_reap.py tests/test_contain_ppid_reuse.py
 - file: fieldkit/core/contain.py
   swap: ['        if not self.keep_leftovers:', '        if False:']
   why: FM-1 what a step leaves running is stopped when its container closes
@@ -81,3 +81,15 @@
 - file: fieldkit/core/liveness.py
   swap: ['    if zombies > ZOMBIE_LIMIT:', '    if False:']
   why: P37 a supervisor with a zombie pile is a HOG finding
+- file: fieldkit/core/contain.py
+  swap: ['                    if ch not in out and table[ch] >= table.get(par, float("inf")) - CT_TOL:', '                    if ch not in out:']
+  why: 2026-12-11 a child older than its parent came from a reused parent PID and is never a member
+- file: fieldkit/core/liveness.py
+  swap: ['        if _foreign(p):', '        if False:']
+  why: 2026-12-11 stop_pid never stops a protected or another user's process (TPFanControl, explorer)
+- file: fieldkit/core/liveness.py
+  swap: ['    if bad:     # 2026-12-11', '    if False:     # 2026-12-11']
+  why: 2026-12-11 a record listing a protected process is set aside, never acted on
+- file: fieldkit/hog/consoles.py
+  swap: ['"cmd.exe", "bash.exe"})', '"cmd.exe"})']
+  why: 2026-12-11 bash shells left by a dead agent session are reaped (creation time + parent chain)
