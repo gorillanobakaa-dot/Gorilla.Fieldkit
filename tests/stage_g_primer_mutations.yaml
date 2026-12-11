@@ -1,0 +1,11 @@
+# P53 G3.8:
+#   fieldkit mutate --plan tests/stage_g_primer_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_fk_front.py
+- file: fieldkit/front.py
+  swap: ['        if len(q & set(words(name + " " + does))) < 2:', '        if False:']
+  why: a command that shares one word or none is not suggested
+- file: fieldkit/front.py
+  swap: ['        if len(out) + len(line) + 1 > HIT_CHARS or out.count', '        if out.count']
+  why: the hits stay inside the character budget
+- file: fieldkit/autopilot/room.py
+  swap: ['            line = (front.primer(names, every=False) if event == "SessionStart"', '            line = (front.primer(names, every=False) if event']
+  why: the static primer is not part of a prompt
