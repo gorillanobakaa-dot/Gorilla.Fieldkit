@@ -189,6 +189,7 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 `fieldkit override GATE --why "one sentence"` (card override, `fk override`, `fk overrides`): a workflow gate that is wrong here (a bug, an owner-approved step) is passed once instead of stopping or looping; the use is logged and opens one repair of that gate. Hard lines are never passed (`fieldkit override gates`).
 `fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
 
+`fieldkit costguard` (card costguard, `fk wake-cost SESSION`, `fk retire-session SESSION`, `fk cap`): never wake a quiet session; a costly wake is refused and a fresh small job takes it; optional spend caps, off by default. Design: docs/COSTGUARD.md.
 ## Stand-alone kits
 
 `fieldkit kit` lists them; `fieldkit kit NAME --help` shows one kit's options.
