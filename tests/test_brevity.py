@@ -218,8 +218,8 @@ def test_gather_reports_merged_prs_and_visible_sessions():
 
 # ------------------------------------------------------------------ ENDEX archive workflow (owner order 2026-12-11)
 
-def plan(tmp_path, unread=None, now=T0 + 3600, **kw):
-    return brevity.endex("all", rows=[row(tmp_path, worktree(tmp_path), **kw)], jobs=[], now=now, recs={}, board={},
+def plan(tmp_path, unread=None, now=T0 + 3600, wt=None, **kw):
+    return brevity.endex("all", rows=[row(tmp_path, wt or worktree(tmp_path), **kw)], jobs=[], now=now, recs={}, board={},
                          parked=lambda b: False, unread=unread or (lambda r: ("claude:bbbbbbbb@H", [], [])))[0]
 
 
@@ -249,9 +249,10 @@ def test_an_unreadable_ledger_blocks(tmp_path, monkeypatch):
 
 
 def test_a_session_active_in_the_last_ten_minutes_waits_with_a_time(tmp_path):
-    r = plan(tmp_path, now=T0 + 300)
+    wt = worktree(tmp_path)
+    r = plan(tmp_path, now=T0 + 300, wt=wt)
     assert r["decision"] == "WAIT" and " until " in r["do"] and "archive_session" not in r["do"]
-    assert plan(tmp_path, now=T0 + 601)["decision"] == "ARCHIVE"
+    assert plan(tmp_path, now=T0 + 601, wt=wt)["decision"] == "ARCHIVE"
 
 
 @pytest.mark.parametrize("name", ["local_bbbbbbbb-2222", "local_bbbbbbbb", "bbbbbbbb", "bbbbbbbb-2222", "job b",
