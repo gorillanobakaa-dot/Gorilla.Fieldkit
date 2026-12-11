@@ -1065,23 +1065,30 @@ command:mandate trust-reviewer|The owner accepts the other computer's checking k
 command:mandate verdict|Runs the tests of one change by hand and prints the result.|Rulează de mână testele unei modificări și arată rezultatul.
 command:mandate verify|Checks that an approval is real, unchanged and still valid.|Verifică dacă o aprobare e adevărată, neschimbată și încă valabilă.
 command:zero ack|Confirms that you received a message.|Confirmă că ai primit un mesaj.
-command:zero check|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
-command:zero comms|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
 command:zero checkin|A session reports in with what it is doing.|O sesiune se anunță și spune la ce lucrează.
+command:zero check|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
 command:zero close|The coordinating session ends the group of AI sessions.|Sesiunea coordonatoare închide grupul de sesiuni AI.
+command:zero comms|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
+command:zero depose|Moves the coordinating role to another session on the owner's order, even when the old one is gone.|Mută rolul de coordonator la altă sesiune la ordinul proprietarului, chiar dacă vechea sesiune a dispărut.
 command:zero doctor|Checks that the system linking the AI sessions is healthy.|Verifică dacă sistemul care leagă sesiunile AI e sănătos.
+command:zero drill|Rehearses each way the coordinator can fail and says pass or fail for each.|Repetă fiecare fel în care coordonatorul poate cădea și spune pentru fiecare dacă a trecut.
 command:zero establish|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
-command:zero open|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
+command:zero failover|Checks whether the coordinator is gone and whether the next session should take over.|Verifică dacă coordonatorul a dispărut și dacă următoarea sesiune trebuie să preia.
 command:zero handover|Passes the coordinator role to another session.|Trece rolul de coordonator altei sesiuni.
+command:zero health|Says whether this computer's disk and clock are fit to coordinate.|Spune dacă discul și ceasul acestui calculator sunt bune pentru coordonare.
 command:zero log|Shows the messages and events between the AI sessions.|Arată mesajele și evenimentele dintre sesiunile AI.
+command:zero open|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
 command:zero orders|Lists the jobs the coordinator has given out.|Arată lucrările date de coordonator.
+command:zero readmit|The owner lets a computer that was distrusted back into the group.|Proprietarul primește înapoi în grup un calculator care nu mai era de încredere.
 command:zero release|The coordinator closes one job it gave out.|Coordonatorul închide o lucrare pe care a dat-o.
 command:zero retire|Says whether this session may be put away.|Spune dacă această sesiune poate fi arhivată.
+command:zero revoke|Stops trusting a computer that may be compromised.|Nu mai are încredere într-un calculator care poate fi compromis.
 command:zero rollcall|Asks every AI session to report where it is.|Cere fiecărei sesiuni AI să spună unde a ajuns.
-command:zero sitrep|Asks every AI session to report where it is.|Cere fiecărei sesiuni AI să spună unde a ajuns.
 command:zero schedule|Shows or sets the automatic check every 15 minutes.|Arată sau pune verificarea automată la fiecare 15 minute.
 command:zero send|Sends a message to another AI session.|Trimite un mesaj altei sesiuni AI.
+command:zero sitrep|Asks every AI session to report where it is.|Cere fiecărei sesiuni AI să spună unde a ajuns.
 command:zero status|Says who coordinates and which AI sessions are present.|Spune cine coordonează și ce sesiuni AI sunt prezente.
+command:zero succession|Shows or sets which session takes over when the coordinator is gone.|Arată sau stabilește ce sesiune preia când coordonatorul dispare.
 command:zero task|The coordinator gives one session its job and its files.|Coordonatorul dă unei sesiuni lucrarea și fișierele ei.
 command:zero time|Checks that the clocks of the computers agree.|Verifică dacă ceasurile calculatoarelor sunt la fel.
 command:ship audit|Checks whether finished work is merged and released.|Verifică dacă munca terminată a fost integrată și publicată.
@@ -1271,6 +1278,7 @@ command:sitrep example|Shows a sample status report.|Arată un exemplu de raport
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
 command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
+tool:task-adapters|Shows which coding helpers this computer can start and stop.|Arată ce ajutoare de cod poate porni și opri acest calculator.
 command:task lint|Checks the written instructions of a side job.|Verifică instrucțiunile scrise ale unei lucrări secundare.
 command:task report|A side job says how it ended.|O lucrare secundară spune cum s-a terminat.
 command:task start|Starts a side job that works on its own.|Pornește o lucrare secundară care merge singură.
@@ -1286,6 +1294,7 @@ command:agent-models audit|Shows which AI models the helpers really used.|Arată
 command:agent-models check|Checks that AI helpers are set to the cheap model.|Verifică dacă ajutoarele AI sunt puse pe modelul ieftin.
 command:agent-models doctor|Shows or installs the cheap model setting on this computer.|Arată sau pune setarea de model ieftin pe acest calculator.
 command:agent-models enforce|Puts the cheap model setting back.|Pune la loc setarea de model ieftin.
+command:agent-models savings|Shows whether the cheap search helper saved money.|Arată dacă ajutorul ieftin de căutare a economisit bani.
 command:agent-models template|Shows the setting files for the cheap model.|Arată fișierele de setare pentru modelul ieftin.
 command:appcapture recycle|Moves the recorded app traffic to the Recycle Bin.|Mută la Coșul de reciclare traficul înregistrat al aplicației.
 command:appcapture show|Shows what a desktop app really sends.|Arată ce trimite de fapt o aplicație de pe calculator.
@@ -1293,6 +1302,10 @@ command:appcapture start|Starts an app with a recorder in front of its traffic.|
 command:appcapture status|Says whether app traffic is being recorded.|Spune dacă se înregistrează traficul unei aplicații.
 command:appcapture stop|Stops the traffic recorder and that app.|Oprește înregistratorul și aplicația respectivă.
 command:cookbook check|Checks that every project record is valid.|Verifică dacă fiecare fișă de proiect e corectă.
+command:cookbook done|Checks the step you just did and shows the next one.|Verifică pasul pe care l-ai făcut și arată-l pe următorul.
+command:cookbook next|Shows the one step of a project's procedure to do now.|Arată singurul pas dintr-o procedură a proiectului de făcut acum.
+command:cookbook reset|Starts a project's procedure again from its first step.|Ia de la capăt procedura unui proiect, de la primul pas.
+command:cookbook text|Shows a project's cookbook in words for people.|Arată rețetarul unui proiect în cuvinte pentru oameni.
 command:cookbook hook|Gives an assistant the project summary when a session starts.|Dă asistentului rezumatul proiectului la începutul sesiunii.
 command:cookbook list|Lists the known projects.|Arată proiectele cunoscute.
 command:cookbook load|Gives a short summary of a project.|Dă un rezumat scurt al unui proiect.
@@ -1551,6 +1564,9 @@ command:recyclebin restore|Restore only the chosen Recycle Bin items.|Restaureaz
 command:recyclebin gui|Open the Recycle Bin viewer window.|Deschide fereastra de vizualizare a Coșului.
 command:recyclebin install-explorer|Add View with Fieldkit to the Recycle Bin right-click menu.|Adaugă View with Fieldkit în meniul clic dreapta al Coșului.
 command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle Bin right-click menu.|Scoate View with Fieldkit din meniul clic dreapta al Coșului.
+command:sitrep types|Lists the five kinds of report and what each one is for.|Arată cele cinci feluri de raport și la ce folosește fiecare.
+command:sitrep rhythm|Shows which AI sessions sent their status report late or not at all.|Arată ce sesiuni AI și-au trimis raportul târziu sau deloc.
+command:sitrep roundup|Lists every open AI session and its last status, read from disk.|Arată fiecare sesiune AI deschisă și ultima ei stare, citită de pe disc.
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
@@ -1582,6 +1598,11 @@ command:dispatch plan|Shows the next batch it would build, without sending anyth
 command:dispatch status|Says where your change is: queued, in a batch, or held.|Spune unde e modificarea ta: în coadă, într-un lot sau oprită.
 command:dispatch enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 command:dispatch dequeue|Takes your change out of the merge queue.|Scoate modificarea ta din coada de îmbinare.
+command:next-order show|Says what this session should do next: its held change, an order, or the oldest free task.|Spune ce are de făcut sesiunea mai departe: modificarea ei oprită, un ordin sau cea mai veche sarcină liberă.
+command:next-order leases|Shows which session holds which task, so no task is done twice.|Arată ce sesiune ține ce sarcină, ca nicio sarcină să nu fie făcută de două ori.
+command:next-order release|Gives a task back so another session can take it.|Dă înapoi o sarcină, ca altă sesiune să o poată lua.
+command:next-order free|Lists the helper sessions that have nothing left to do.|Arată sesiunile ajutătoare care nu mai au nimic de făcut.
+command:next-order worker|Marks a session as a helper, so it gets the next task when it finishes.|Marchează o sesiune ca ajutor, ca să primească următoarea sarcină când termină.
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
