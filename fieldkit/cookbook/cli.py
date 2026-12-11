@@ -5,7 +5,8 @@
                                                            cwd prints "no project", exit 0, loads nothing.
     cookbook list                                          every registered project
     cookbook show ID                                       the project record
-    cookbook check                                         validate every projects/*/project.yaml (CI); exit 3 on a problem
+    cookbook check                                         validate every projects/*/project.yaml (CI): also that each published repo
+                                                           has PHILOSOPHY.md at its root; exit 3 on a problem
 
 Registry only: no file search, no filesystem walk (projects/<id>/project.yaml, see projects/README.md)."""
 import argparse

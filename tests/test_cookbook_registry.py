@@ -82,3 +82,27 @@ def test_hook_prints_brief_for_a_project_cwd_and_nothing_otherwise(capsys):
     assert out["hookEventName"] == "SessionStart" and "PROJECT gorilla-opencode" in out["additionalContext"]
     assert cli.hook(json.dumps({"cwd": "/tmp/nothing"})) == 0 and capsys.readouterr().out == ""
     assert cli.hook("not json") == 0 and capsys.readouterr().out == ""
+
+
+def test_a_project_repo_without_philosophy_fails(tmp_path, monkeypatch):
+    proj = {"id": "x", "repos": [{"name": "a", "github": "o/r", "local": "${FIELDKIT}"}]}
+    monkeypatch.setattr(registry, "repo_path", lambda p, n: tmp_path)
+    probs = registry.check_philosophy(proj, gh=None)
+    assert probs and "PHILOSOPHY.md" in probs[0]
+    (tmp_path / "PHILOSOPHY.md").write_text("why", encoding="utf-8")
+    assert registry.check_philosophy(proj, gh=None) == []
+
+
+def test_philosophy_is_asked_of_github_without_a_clone(monkeypatch):
+    proj = {"id": "x", "repos": [{"name": "a", "github": "o/r", "local": ""}]}
+    monkeypatch.setattr(registry, "repo_path", lambda p, n: None)
+    assert registry.check_philosophy(proj, gh=lambda n, f: False)
+    assert registry.check_philosophy(proj, gh=lambda n, f: True) == []
+    assert registry.check_philosophy(proj, gh=lambda n, f: None) == []
+    assert registry.check_philosophy(proj, gh=None) == []
+
+
+def test_check_reports_a_missing_philosophy(monkeypatch):
+    monkeypatch.setattr(registry, "PHILOSOPHY", "NO-SUCH-PHILOSOPHY.md")
+    probs = registry.check(recipes=RECIPES, github=False)
+    assert any("NO-SUCH-PHILOSOPHY.md" in p for p in probs), probs
