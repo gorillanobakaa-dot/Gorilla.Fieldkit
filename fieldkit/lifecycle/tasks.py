@@ -235,7 +235,7 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
         r = routing.route(text, model, pin, plan)
         routing.log({"id": tid, "action": r["action"], "model": r["model"], "why": r["why"]})
         if r["action"] == "park":
-            (park or routing.park)(text.splitlines()[0][:100], f"{r['why']}; start it with --model {model or 'fable'} "
+            (park or routing.park)(plain, f"{r['why']}; start it with --model {model or 'fable'} "
                                    "--pin --allow-expensive if the owner agrees")
             raise routing.ModelParked(f"parked in the owner inbox: {r['why']}")
         if r["model"]:

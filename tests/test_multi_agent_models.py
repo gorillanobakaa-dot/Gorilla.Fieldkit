@@ -138,7 +138,7 @@ def test_tasks_start_blocks_unspecified_or_claude_and_starts_chosen_agent(
     with pytest.raises(ValueError) as exc_missing:
         tasks.start(
             brief,
-            title="no-choice",
+            title="Test with no choice made",
             plan="O3",
             require_choice=True,
             worktree=lambda r, i: (None, "test"),
@@ -151,7 +151,7 @@ def test_tasks_start_blocks_unspecified_or_claude_and_starts_chosen_agent(
     with pytest.raises(ValueError) as exc_claude:
         tasks.start(
             brief,
-            title="try-claude",
+            title="Test with a spent quota",
             plan="O3",
             agent="claude",
             model="sonnet",
@@ -165,7 +165,7 @@ def test_tasks_start_blocks_unspecified_or_claude_and_starts_chosen_agent(
     # 3. Calling tasks.start with valid agent/model/thinking succeeds and writes agent-specific runbook
     r3 = tasks.start(
         brief,
-        title="valid-agy",
+        title="Test with a valid agent",
         plan="O3",
         agent="agy",
         model="claude-sonnet-5-5-medium",

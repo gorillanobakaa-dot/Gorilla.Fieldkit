@@ -404,7 +404,7 @@ def test_task_start_here_writes_a_runbook_and_launches_it_headless(tmp_path):
     assert "```runbook" in text and "wall_minutes: 45" in text
     if steps:
         b = steps[0]["agent"]
-        assert b.startswith("Do the job.") and f"fieldkit task report {rec_['id']}" in b and "exit: the run ends" in b
+        assert b.startswith("# Alpha bravo Do the job.") and f"fieldkit task report {rec_['id']}" in b and "exit: the run ends" in b
         assert "VISIBLE desktop session" in b and "own_initiative` card" in b
     assert tasks.ledger()[rec_["id"]]["status"] == "started"
     assert f"task:{rec_['id']}" in (tmp_path / "room" / "ROOM.log").read_text(encoding="utf-8")
@@ -443,7 +443,7 @@ def test_report_writes_ledger_room_and_board(tmp_path):
     r = tasks.start(brief(tmp_path), launch=lambda a: {"pid": 1}, now=NOW)
     tasks.report(r["id"], "done", branch="feat/x", pr="https://g/pull/9", note="all | green")
     t = tasks.ledger()[r["id"]]
-    assert t["status"] == "done" and t["pr"] == "https://g/pull/9" and t["title"] == "[TEST-LNX] Do the job."
+    assert t["status"] == "done" and t["pr"] == "https://g/pull/9" and t["title"] == "[TEST-LNX] Alpha bravo Do the job."
     plan = (tmp_path / "coord" / "PLAN.md").read_text(encoding="utf-8")
     assert f"| Task (fieldkit task) {r['id']} | here | done |" in plan and "all / green" in plan
     with pytest.raises(ValueError):
