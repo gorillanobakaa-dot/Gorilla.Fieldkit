@@ -115,7 +115,7 @@ def test_push_to_another_branch_is_not_refused(monkeypatch):
 
 def _brief(tmp_path, text):
     p = tmp_path / "brief.md"
-    if text.strip():                    # G11.38: a job brief opens with a plain title
+    if text.strip():                    # G11.39: a job brief opens with a plain title
         text = f"# Alpha bravo {text.strip().splitlines()[0]}\n\n{text}"
     p.write_text(text, encoding="utf-8")
     return p

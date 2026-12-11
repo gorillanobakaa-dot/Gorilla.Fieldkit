@@ -1,4 +1,4 @@
-# G11.38 plain job windows: each mutation must make tests/test_jobcard.py fail
+# G11.39 plain job windows: each mutation must make tests/test_jobcard.py fail
 - file: fieldkit/lifecycle/tasks.py
   swap: ["    if not plain:\n        raise BriefRefused", "    if False:\n        raise BriefRefused"]
 - file: fieldkit/lifecycle/jobcard.py

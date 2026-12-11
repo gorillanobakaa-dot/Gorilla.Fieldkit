@@ -1,4 +1,4 @@
-"""What a job window says it is, in plain words (plan G11.38, owner 2026-12-11).
+"""What a job window says it is, in plain words (plan G11.39, owner 2026-12-11).
 
 The owner saw a console titled "claude" whose first line was `[1/1] work: task T-20261210-230449-e60a94`: nobody can
 tell from that what the job is, who started it or what it belongs to. So every job started by `fieldkit task start`

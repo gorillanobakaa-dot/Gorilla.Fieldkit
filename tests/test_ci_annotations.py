@@ -1,4 +1,4 @@
-"""A red shard names its failed tests as annotations, readable without a sign-in (G11.38 follow-up)."""
+"""A red shard names its failed tests as annotations, readable without a sign-in (G11.39 follow-up)."""
 import sys
 from pathlib import Path
 

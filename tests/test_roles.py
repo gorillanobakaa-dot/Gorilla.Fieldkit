@@ -31,7 +31,7 @@ def iso(tmp_path, monkeypatch):
 
 def brief(tmp_path, text="Plan item I5.\nFix the thing.\nmore"):
     p = tmp_path / "brief.md"
-    if text.strip():                    # G11.38: a job brief opens with a plain title
+    if text.strip():                    # G11.39: a job brief opens with a plain title
         text = f"# Alpha bravo {text.strip().splitlines()[0]}\n\n{text}"
     p.write_text(text, encoding="utf-8")
     return p

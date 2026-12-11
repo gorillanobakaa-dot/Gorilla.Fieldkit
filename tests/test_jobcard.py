@@ -1,4 +1,4 @@
-"""G11.38: every job window says in plain words what it is (owner, 2026-12-11)."""
+"""G11.39: every job window says in plain words what it is (owner, 2026-12-11)."""
 import shutil
 import time
 
