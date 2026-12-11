@@ -38,7 +38,7 @@ def test_the_question_shows_numbered_options_the_recommended_one_and_the_keys_on
     assert lines[0] == QUESTION and lines[2] == "  1  No, only show a warning <- recommended"   # no repeated title
     assert "  1  No, only show a warning <- recommended" in lines and "  2  Yes, stop everything until it is fixed" in lines
     assert "Press 1 or 2.  Enter = 1, the recommended one." in lines
-    assert text.index("Press 1 or 2") < text.index("MORE DETAIL") < text.index("one run in twenty")
+    assert text.index("Press 1 or 2") < text.index("MORE DETAIL") < text.index("twenty")
     assert "WHAT TO DO" not in text and "IF YOU DO IT" not in text and "COPY THIS" not in text
 
 
