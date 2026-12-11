@@ -32,6 +32,7 @@ say:
   nothing: "Ich habe nichts Ähnliches wie „{typed}“ gefunden. Versuchen Sie andere Wörter oder drücken Sie die Eingabetaste, um sich umzusehen."
   wrong: "Diese Nummer ist nicht auf dem Bildschirm."
   start: "Jetzt machen"
+  show: "Jetzt anzeigen"
   file: "Welche Datei? Schreiben Sie, wo sie ist, oder ziehen Sie sie in dieses Fenster. Enter: zurück."
   folder: "Welcher Ordner? Schreiben Sie, wo er ist, oder ziehen Sie ihn in dieses Fenster. Enter: Ihr eigener Ordner."
   words: "Welche Wörter? Enter: zurück."

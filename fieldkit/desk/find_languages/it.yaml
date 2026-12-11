@@ -32,6 +32,7 @@ say:
   nothing: "Non ho trovato nulla di simile a «{typed}». Prova con altre parole o premi Invio per vedere che cosa c’è."
   wrong: "Quel numero non è sullo schermo."
   start: "Fallo adesso"
+  show: "Mostralo adesso"
   file: "Quale file? Scrivi dove si trova o trascinalo in questa finestra. Invio: indietro."
   folder: "Quale cartella? Scrivi dove si trova o trascinala in questa finestra. Invio: la tua cartella."
   words: "Quali parole? Invio: indietro."

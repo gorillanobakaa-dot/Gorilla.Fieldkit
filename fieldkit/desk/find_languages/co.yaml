@@ -32,6 +32,7 @@ say:
   nothing: Ùn aghju trovu nunda di simile à «{typed}». Pruvate altre parolle o appughjate nant'à Entrata per vede ciò ch'ellu ci hè.
   wrong: Stu numeru ùn hè micca nant'à u screnu.
   start: Fallu avà
+  show: "Mostralu avà"
   file: 'Chì schedariu? Scrivite induve ellu hè o trascinatelu in sta finestra. Entrata: ritornu.'
   folder: 'Chì cartulare? Scrivite induve ellu hè o trascinatelu in sta finestra. Entrata: u vostru cartulare.'
   words: 'Chì parolle? Entrata: ritornu.'

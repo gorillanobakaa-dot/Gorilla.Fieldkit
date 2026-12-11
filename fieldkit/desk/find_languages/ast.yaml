@@ -32,6 +32,7 @@ say:
   nothing: Nun atopé nada asemeyao a «{typed}». Prueba con otres palabres o calca Intro pa ver lo que hai.
   wrong: Esi númberu nun ta na pantalla.
   start: Facelo agora
+  show: "Amosalo agora"
   file: '¿Qué ficheru? Escribi ónde ta o arrástralu a esta ventana. Intro: atrás.'
   folder: '¿Qué carpeta? Escribi ónde ta o arrástrala a esta ventana. Intro: la to carpeta.'
   words: '¿Qué palabres? Intro: atrás.'

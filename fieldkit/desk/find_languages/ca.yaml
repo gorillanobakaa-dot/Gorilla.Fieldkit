@@ -32,6 +32,7 @@ say:
   nothing: "No he trobat res semblant a «{typed}». Prova amb altres paraules o prem Retorn per veure què hi ha."
   wrong: "Aquest número no és a la pantalla."
   start: "Fes-ho ara"
+  show: "Mostra-ho ara"
   file: "Quin fitxer? Escriu on és o arrossega’l a aquesta finestra. Retorn: enrere."
   folder: "Quina carpeta? Escriu on és o arrossega-la a aquesta finestra. Retorn: la teva carpeta."
   words: "Quines paraules? Retorn: enrere."

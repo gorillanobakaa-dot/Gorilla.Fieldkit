@@ -32,6 +32,7 @@ say:
   nothing: No he trobau cosa pareixida a «{typed}». Preba con atras parolas u preta Intro ta veyer lo que i hai.
   wrong: Ixe numero no ye en a pantalla.
   start: Fer-lo agora
+  show: "Amostrar-lo agora"
   file: 'Qué fichero? Escribe án ye u arrociega-lo ta ista finestra. Intro: dezaga.'
   folder: 'Qué carpeta? Escribe án ye u arrociega-la ta ista finestra. Intro: a tuya carpeta.'
   words: 'Qué parolas? Intro: dezaga.'

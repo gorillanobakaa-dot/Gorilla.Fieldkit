@@ -32,6 +32,7 @@ say:
   nothing: "Non atopei nada parecido a «{typed}». Proba con outras palabras ou preme Intro para ver o que hai."
   wrong: "Ese número non está na pantalla."
   start: "Facelo agora"
+  show: "Amosalo agora"
   file: "Que ficheiro? Escribe onde está ou arrástrao a esta xanela. Intro: volver."
   folder: "Que cartafol? Escribe onde está ou arrástrao a esta xanela. Intro: o teu cartafol."
   words: "Que palabras? Intro: volver."

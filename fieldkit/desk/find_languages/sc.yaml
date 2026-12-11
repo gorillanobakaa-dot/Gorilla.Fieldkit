@@ -32,6 +32,7 @@ say:
   nothing: No apo agatadu nudda chi assimìgiet a «{typed}». Proa cun àteras paràulas o incarca Intro pro bìdere ite b'at.
   wrong: Custu nùmeru no est in s'ischermu.
   start: Faghe·lu immoe
+  show: "Mustra·lu immoe"
   file: 'Cale documentu? Iscrie in ue est o tìra·lu in custa ventana. Intro: in segus.'
   folder: 'Cale cartella? Iscrie in ue est o tìra·la in custa ventana. Intro: sa cartella tua.'
   words: 'Cales paràulas? Intro: in segus.'

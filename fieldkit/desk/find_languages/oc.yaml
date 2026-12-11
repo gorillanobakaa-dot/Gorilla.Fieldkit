@@ -32,6 +32,7 @@ say:
   nothing: Ai pas res trobat de semblable a «{typed}». Ensajatz d'autres mots o quichatz Entrada per veire çò que i a.
   wrong: Aquel numèro es pas a l'ecran.
   start: Far aquò ara
+  show: "Mostrar aquò ara"
   file: 'Quin fichièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Entrada: tornar.'
   folder: 'Quin dorsièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Entrada: vòstre dorsièr.'
   words: 'Quins mots? Entrada: tornar.'

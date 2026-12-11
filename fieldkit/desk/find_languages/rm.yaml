@@ -32,6 +32,7 @@ say:
   nothing: Jau n'hai chattà nagut sumegliant a «{typed}». Empruvai auters pleds u smatgai Enter per guardar tge che datti.
   wrong: Quest numer n'è betg sin il visur.
   start: Far quai ussa
+  show: "Mussar quai ussa"
   file: 'Tge datoteca? Scrivai nua ch''ella è u tirai ella en questa fanestra. Enter: enavos.'
   folder: 'Tge ordinatur? Scrivai nua ch''el è u tirai el en questa fanestra. Enter: Voss ordinatur.'
   words: 'Tge pleds? Enter: enavos.'
