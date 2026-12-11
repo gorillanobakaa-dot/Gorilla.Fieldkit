@@ -175,7 +175,20 @@ def _unsafe_dir(path: Path) -> str:
 KEEP_NAMES = ("desktop.ini", "thumbs.db")  # folder display name/icon files: never recycled
 
 
-def recycle_dir(path, ask=input, run=None) -> int:
+def _batches(paths, limit=24000):
+    """Paths in groups whose command line stays under Windows' 32,767-character limit."""
+    batch, size = [], 0
+    for p in paths:
+        if batch and size + len(p) + 3 > limit:
+            yield batch
+            batch, size = [], 0
+        batch.append(p)
+        size += len(p) + 3
+    if batch:
+        yield batch
+
+
+def recycle_dir(path, ask=input, run=None, size=None) -> int:
     """List what is inside PATH, ask once, then move it to the Recycle Bin (a recycle, never a permanent delete)."""
     d = Path(path)
     why = _unsafe_dir(d) if d.is_dir() else "not a folder"
@@ -198,6 +211,16 @@ def recycle_dir(path, ask=input, run=None) -> int:
     if ask("Move all of it to the Recycle Bin? [y/N] ").strip().lower() != "y":
         print("cancelled; nothing moved")
         return 4
+    if run is None and size is None and (bindir() / "gorilla-size.exe").is_file():
+        size = lambda argv: fkproc.run([str(bindir() / "gorilla-size.exe"), *argv])  # noqa: E731
+    if size is not None:
+        # gorilla-size (Rust): every item in one call per batch, each checked in the bin's own records. The old way
+        # below started PowerShell and moved the items one at a time (owner, 2026-12-11: the menu was slow).
+        for batch in _batches([str(x) for x in items]):
+            size(["recycle", "--whole-folder", *batch])
+        left = len([x for x in d.iterdir() if x.name.lower() not in KEEP_NAMES])
+        print("done" if not left else f"{left} item(s) could not be moved")
+        return 0 if not left else 3
     run = run or (lambda script: _ps(script, check=False))
     run("Add-Type -AssemblyName Microsoft.VisualBasic; "
         f"Get-ChildItem -LiteralPath '{str(d).replace(chr(39), chr(39) * 2)}' -Force | Where-Object {{ @('desktop.ini','thumbs.db') -notcontains $_.Name.ToLower() }} | ForEach-Object {{ "
@@ -210,9 +233,10 @@ def recycle_dir(path, ask=input, run=None) -> int:
 
 def write_folder_launcher(target: Path) -> Path:
     """gorilla-trash-folder.cmd: the DLL runs it with the folder path; it starts recycle-dir in a console."""
-    root = Path(__file__).resolve().parents[2]
+    # No `cd` into a checkout: Fieldkit is an installed package, and a worktree path written here once went away
+    # with its worktree and broke the menu (2026-12-11).
     cmd = Path(target) / "gorilla-trash-folder.cmd"
-    cmd.write_text(f'@echo off\r\ncd /d "{root}"\r\n"{sys.executable}" -m fieldkit trashmenu recycle-dir --path %1\r\n'
+    cmd.write_text(f'@echo off\r\n"{sys.executable}" -m fieldkit trashmenu recycle-dir --path %1\r\n'
                    "pause\r\n", encoding="ascii")
     return cmd
 

@@ -932,7 +932,11 @@ aliases:
   sitrep-example: {does: 'run example in sitrep: a report that passes, to copy from', run: sitrep example}
   sitrep-gather: {does: run gather in sitrep, run: sitrep gather}
   sitrep-render: {does: run render in sitrep, run: sitrep render}
+  sitrep-rhythm: {does: 'run rhythm in sitrep: every station''s last sitrep against the battle rhythm', run: sitrep rhythm}
+  sitrep-roundup: {does: run roundup in sitrep, run: sitrep roundup}
+  sitrep-state: {does: 'run state in sitrep: the README.state.of.the.job.md of a job folder', run: sitrep state}
   sitrep-template: {does: 'run template in sitrep: a status report a reader can take in pieces', run: sitrep template}
+  sitrep-types: {does: 'run types in sitrep: the report types, their plain names and their military and IT terms', run: sitrep types}
   size: {does: 'how big folders are, where the space went, what can go', run: size}
   size-dupfuncs: {does: Python functions defined under the same name in more than one file, run: size-dupfuncs}
   skills: {does: Agent Skills, run: skills}

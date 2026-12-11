@@ -40,6 +40,9 @@ ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` r
 
 UNREAD. No note is sent and forgotten: ack or answer yours (`fieldkit peers unread`); keep `fieldkit peers ear` up.
 
+REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
+job folder's state file fresh: `fieldkit sitrep state write DIR`.
+
 MODELS. Ask the owner which agent/provider/model to start (`fieldkit models menu`); spend guard gates premium/Opus/Fable.
 Workers on Sonnet, helpers on Haiku. A job climbs to Opus 5.5/Fable only by the owner's signed ladder (`fieldkit
 models policy`: 2 red strikes or a security tag, in budget) or `fieldkit models allow`; a refusal degrades to Sonnet.
