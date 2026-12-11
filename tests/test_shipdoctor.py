@@ -236,3 +236,23 @@ def test_numbers_from_github_data_and_none_when_there_is_none():
     assert (n["merges_per_day"], n["green_to_merged_min"], n["ci_job_min_per_pr"], n["conflicting_share"]) == (0.5, 10, 30, 0.5)
     empty = sd.numbers(SLUG, get=lambda p: {} if "actions" in p else [], now=0)
     assert empty["green_to_merged_min"] is None and "not measured" in "\n".join(sd.number_lines(empty))
+
+
+def test_me_pattern_manages_the_signed_in_account_only():
+    pol = {"repos": ["@me/*"]}
+    assert sd.managed("someone/repo", pol, login="someone")
+    assert not sd.managed("other/repo", pol, login="someone")
+    assert not sd.managed("someone/repo", pol, login="")           # gh not signed in: nothing is managed
+
+
+def test_the_shipped_file_names_no_account_and_reaches_every_user():
+    assert sd.policy()["repos"] == ["@me/*"]
+    assert sd.managed("newuser/project", login="newuser")
+
+
+def test_long_horizon_profile_never_requires_up_to_date_branches():
+    """2026-12-11: "require branches to be up to date" with auto-merge held every PR BEHIND main. The profile a new
+    user picks at `fk github setup` and the settings `ship doctor` keeps must both say no."""
+    prof = engine.catalogue()["profiles"]["long-horizon"]["settings"]
+    assert prof.get("checks_up_to_date") is False
+    assert sd.policy()["defaults"]["checks_up_to_date"] is False
