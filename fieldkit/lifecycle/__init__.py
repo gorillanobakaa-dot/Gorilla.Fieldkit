@@ -92,10 +92,10 @@ def cmd_friction(argv):
 
 
 def cmd_task(argv):
-    from . import routing, tasks
+    from . import joblease, routing, tasks
     ap = argparse.ArgumentParser(prog="fieldkit task", description=tasks.__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop"])
+    ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop", "lease"])
     ap.add_argument("arg", nargs="?", help="start: the brief file; report: the task id")
     ap.add_argument("--on", help="start: a device of the household (the job runs there, over the cable)")
     ap.add_argument("--cwd", help="start here: the folder the job works in (default: this one)")
@@ -108,7 +108,9 @@ def cmd_task(argv):
     ap.add_argument("--pin", action="store_true", help="start: keep --model exactly; the router does not go down from it")
     ap.add_argument("--allow-expensive", action="store_true", help="start: let the worker be an expensive model")
     ap.add_argument("--accept", help="start: the acceptance command; done needs a passing reviewer verdict on it")
-    ap.add_argument("--again", action="store_true", help="start: even though the same brief is started and unfinished")
+    ap.add_argument("--again", nargs="?", const=True, default=False, metavar="WHY",
+                    help="start: even though the same brief is started and unfinished; with WHY (8+ characters, "
+                         "logged) also when it is already done (I-59: a step never runs twice by accident)")
     ap.add_argument("--unpark", metavar="ID", help="start: owner only; a parked branch or PR the brief names may be "
                                                    "tried again (logged in state/parked.json)")
     ap.add_argument("--status", choices=list(tasks.STATUSES[1:]))
@@ -151,6 +153,14 @@ def cmd_task(argv):
               f"TASK {rec['id']}  {rec['status']} on {rec['on']} ({rec['how']}): job {rec['job'] or '-'}: "
               f"{rec['answer']}\nNEXT: fieldkit task status (done or failed once the worker's signed result is here)")
         return 0 if rec["status"] == "started" else 3
+    if a.action == "lease":                            # I-59: who holds which job and worktree now
+        if a.json:
+            print(json.dumps([dict(r, live=joblease.live(r)[0]) for r in joblease.all_leases()
+                              if not r.get("released")], indent=1, ensure_ascii=False))
+        else:
+            print("\n".join(joblease.lines()) + "\nNEXT: a LIVE job is never started twice; a STALE one is taken over "
+                  "by the next start (logged in state/lifecycle/leases.jsonl)")
+        return 0
     if a.action == "lint":
         from . import brieflint
         try:
@@ -177,7 +187,7 @@ def cmd_task(argv):
         except (routing.ModeRefused, routing.ModelParked, tasks.DefectOpen) as e:   # the mode / router answered; not a defect
             print(f"NOT STARTED  {e}")
             return 3
-        except (tasks.AlreadyStarted, tasks.Parked) as e:
+        except (tasks.AlreadyStarted, tasks.Parked, joblease.Held) as e:
             print(f"NOT STARTED  {e}")
             from .. import refusals              # a refusal repeated becomes a defect row (plan R14)
             refusals.record("task", f"not started: {e}")

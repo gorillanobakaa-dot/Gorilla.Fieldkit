@@ -2,7 +2,12 @@ problem: Starting a background job normally needs someone to open an app and cli
 without_it: Overnight work cannot begin because nobody is there to press start.
 analogy: A written order handed to a runner who carries it out without further instructions.
 it_term: headless job launcher with quota guards
-protects_against: Manual starting, unclear model choice and running past a provider's quota.
+protects_against: Manual starting, unclear model choice, running past a provider's quota, and the same job or step
+  run twice (two runners, or two sessions in one folder).
 how_it_works: It reads a job description from a file and starts the chosen coding agent with no clicks, here or on another
-  computer. It checks each provider's quota first and asks which model if none is given.
-limits: The job is only as clear as the description file, and nobody watches it live.
+  computer. It checks each provider's quota first and asks which model if none is given. Every job holds a lease, like
+  a library book on loan: while its runner is alive and its heartbeat is fresh (IT term: a lease lock with liveness),
+  nobody else may start it, resume it or write in its folder. A finished job is only run again with a written reason.
+limits: The job is only as clear as the description file, and nobody watches it live. A runner on another computer
+  counts as alive only while its heartbeat is fresh (30 minutes), so a far job that falls silent for longer can be taken
+  over; a session that edits files with a tool the hook does not see is not stopped.

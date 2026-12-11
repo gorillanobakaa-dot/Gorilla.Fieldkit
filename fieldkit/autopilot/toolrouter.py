@@ -721,6 +721,15 @@ def _checkout(call):
         return None
 
 
+def _joblease(call):
+    """One writer per worktree (fieldkit/lifecycle/joblease.py, I-59): a write in a worktree a live job holds, by a
+    session that is not that job's worker, is refused. Fails open."""
+    try:
+        from ..lifecycle import joblease
+        return joblease.pretool(call)
+    except Exception:  # noqa: BLE001
+        return None
+
 def _rotate_stop(call):
     """Past the ROTATE line a session may only hand over (fieldkit/tokens/rotate_stop.py). Fails open."""
     try:
@@ -978,7 +987,7 @@ AUDIT_TOOLS = {"mcp__fieldkit__clean_slate_audit", "mcp_fieldkit_clean_slate_aud
 def verdict(call):
     """-> the deny JSON for a tool call, or None: ground claims, the primary checkout, the rotation stop, the circuit breaker, then (Bash and
     PowerShell) the route table."""
-    deny = _claims(call) or _checkout(call)
+    deny = _claims(call) or _checkout(call) or _joblease(call)
     if deny:
         return deny
     stop = (_no_card(call) or _model_degrade(call) or _exception_tamper(call) or _proof_tamper(call)

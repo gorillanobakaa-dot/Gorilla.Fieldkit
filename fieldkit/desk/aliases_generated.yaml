@@ -946,6 +946,7 @@ aliases:
   survey: {does: facts about a repository before reading it, run: survey}
   sweep: {does: see fk man sweep, run: sweep}
   task: {does: start a job from a brief with no click, run: task}
+  task-lease: {does: run lease in task, run: task lease}
   task-lint: {does: run lint in task, run: task lint}
   task-report: {does: write the task report, run: task report}
   task-start: {does: start task, run: task start}
