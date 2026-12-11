@@ -223,3 +223,4 @@ def test_help_exits_zero_and_names_every_action(capsys):
     out = capsys.readouterr().out
     assert out.startswith("usage: fieldkit mandate inbox") and all(a in out for a in ("sweep", "check N", "revoke"))
     assert A.main(["nonsense"]) == 2
+    assert A.main(["check", "x", "--help"]) == 0 and A.main(["revoke", "-h"]) == 0   # the alias check runs these

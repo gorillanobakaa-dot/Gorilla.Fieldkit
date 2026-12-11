@@ -331,7 +331,7 @@ def main(argv=None):
     as_json = "--json" in argv
     argv = [a for a in argv if a != "--json"]
     act = argv[0] if argv else "status"
-    if act in ("-h", "--help", "help"):
+    if act == "help" or {"-h", "--help"} & set(argv):          # also after an action: `check N --help`
         print(USAGE)
         print("  status   which signed mandate has an inbox door open, and how many owner items wait")
         print("  sweep    approve the open owner items a door covers (hard lines are always kept)")
