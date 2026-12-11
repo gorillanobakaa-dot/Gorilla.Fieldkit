@@ -2015,6 +2015,11 @@ def build_parser():
                          help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
     wtw.add_argument("args", nargs=argparse.REMAINDER)
     wtw.set_defaults(fn=lambda a: __import__("fieldkit.wintweak.cli", fromlist=["main"]).main(a.args))
+    ktw = sub.add_parser("kerneltweak", add_help=False,
+                         help="the kernel scripts that set values as one tool: .config change-set and patched files; "
+                              "preview, apply, undo, verify; old card ids as aliases")
+    ktw.add_argument("args", nargs=argparse.REMAINDER)
+    ktw.set_defaults(fn=lambda a: __import__("fieldkit.kerneltweak.cli", fromlist=["main"]).main(a.args))
     asn = sub.add_parser("agent-sessions", add_help=False,
                          help="list, find, read and export the sessions of every coding agent: Claude Code, Codex, "
                               "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
@@ -2153,6 +2158,9 @@ def build_parser():
     eq = sub.add_parser("enqueue", add_help=False,
                         help="queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)")
     eq.add_argument("args", nargs=argparse.REMAINDER)
+    cgp = sub.add_parser("costguard", add_help=False,
+                         help="never pay for a cold wake: wake cost, retire idle sessions, optional spend caps")
+    cgp.add_argument("args", nargs=argparse.REMAINDER)
     an = sub.add_parser("analytics", add_help=False,
                         help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "
                              "into clusters on all cores; only new clusters go to a model (fieldkit analytics run)")
@@ -3738,6 +3746,9 @@ def _main(argv=None):
     if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
         from .wintweak import cli as wintweak_cli
         return wintweak_cli.main(args[1:])
+    if args[:1] == ["kerneltweak"]:                   # the kernel value scripts as data (fieldkit/kerneltweak, G9.3)
+        from .kerneltweak import cli as kerneltweak_cli
+        return kerneltweak_cli.main(args[1:])
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])
@@ -3856,6 +3867,9 @@ def _main(argv=None):
     if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
         from .method import dispatch
         return dispatch.enqueue_main(args[1:])
+    if args[:1] == ["costguard"]:                     # G11.40 no cold wakes, retire idle sessions, money brake
+        from .lifecycle import costguard
+        return costguard.main(args[1:])
     if args[:1] == ["fit"]:                           # G11.36 the experience layer: patterns -> cards
         from .experience import cli as fit_cli
         return fit_cli.main(args[1:])
