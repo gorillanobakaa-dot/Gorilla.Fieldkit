@@ -3600,6 +3600,10 @@ def _main(argv=None):
     from .core import asuser
     asuser.adopt()                                   # under sudo: act for the invoking user (P27), files chowned back at exit
     args = sys.argv[1:] if argv is None else list(argv)
+    from .core import lowprio
+    lowprio.lower_for(args)                          # background and scanning verbs run at below-normal priority
+    if sys.stdin and sys.stdin.isatty():
+        lowprio.kill_on_close()                      # a person's window: closing it ends every program it started
     if args and args[0] in ("--version", "-version", "-V", "-v", "version", "-release", "--release") and all(x == "--json" for x in args[1:]):
         if "--json" in args[1:]:
             print(json.dumps({"program": "fieldkit", "version": __version__,

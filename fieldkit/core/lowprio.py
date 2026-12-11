@@ -1,0 +1,236 @@
+"""Background Fieldkit work is polite: below-normal priority, dies with its window, pauses while the computer is hot
+(heat emergency, owner 2026-12-11).
+
+    lower()            this process runs at below-normal priority (Windows) / nice 10 (Linux). Never raises, never raises
+                       a priority. FIELDKIT_LOWPRIO=0 turns it off for one command.
+    lower_for(args)    lower() when the command line starts with one of the verbs in lowprio.yaml (data, not code)
+    kill_on_close()    Windows: this process joins a Job Object with KILL_ON_JOB_CLOSE, so every child dies with it
+                       (closing the window, killing the parent). Programs that must outlive it are started with
+                       CREATE_BREAKAWAY_FROM_JOB (fieldkit.proc does that for daemons). Linux: SIGHUP and SIGTERM end
+                       the children first. Not set up when an outer job forbids breakaway: daemons would die with it.
+    cool_point(label)  call inside a long scan loop: while the heat budget says WAIT it says so once and waits
+                       (Ctrl+C stops it); one clock read when nothing is wrong.
+"""
+import os
+import sys
+import time
+from pathlib import Path
+
+CFG = Path(__file__).with_name("lowprio.yaml")
+BELOW_NORMAL = 0x00004000
+KILL_ON_JOB_CLOSE, BREAKAWAY_OK, SILENT_BREAKAWAY_OK = 0x2000, 0x800, 0x1000
+CREATE_BREAKAWAY_FROM_JOB = 0x01000000
+_job = None
+_active = False                    # our own job exists: daemons must break away from it
+
+
+def active():
+    return _active
+
+
+def lower():
+    """-> True when the priority was lowered."""
+    if os.environ.get("FIELDKIT_LOWPRIO") == "0":
+        return False
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            k = ctypes.windll.kernel32
+            k.GetCurrentProcess.restype = ctypes.c_void_p
+            k.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+            h = k.GetCurrentProcess()
+            k.GetPriorityClass.argtypes = [ctypes.c_void_p]
+            current = k.GetPriorityClass(h)
+            if current in (0x40, BELOW_NORMAL):               # idle or already below normal: leave it
+                return current == BELOW_NORMAL
+            return bool(k.SetPriorityClass(h, BELOW_NORMAL))
+        current = os.nice(0)
+        if current < 10:
+            os.nice(10 - current)
+        return True
+    except (OSError, AttributeError, ValueError):
+        return False
+
+
+def verbs():
+    import yaml
+    return tuple((yaml.safe_load(CFG.read_text(encoding="utf-8")) or {}).get("verbs") or ())
+
+
+def lower_for(args):
+    """Lower the priority for the commands that run in the background or scan a lot (lowprio.yaml)."""
+    if not args:
+        return False
+    first = next((a for a in args if not a.startswith("-")), "")
+    if first in verbs():
+        return lower()
+    return False
+
+
+def _limit_structs():
+    import ctypes
+    from ctypes import wintypes as w
+
+    class IO(ctypes.Structure):
+        _fields_ = [(n, ctypes.c_ulonglong) for n in ("a", "b", "c", "d", "e", "f")]
+
+    class Basic(ctypes.Structure):
+        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_longlong), ("PerJobUserTimeLimit", ctypes.c_longlong),
+                    ("LimitFlags", w.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", w.DWORD),
+                    ("Affinity", ctypes.c_size_t), ("PriorityClass", w.DWORD), ("SchedulingClass", w.DWORD)]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [("Basic", Basic), ("Io", IO), ("ProcessMemoryLimit", ctypes.c_size_t),
+                    ("JobMemoryLimit", ctypes.c_size_t), ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                    ("PeakJobMemoryUsed", ctypes.c_size_t)]
+    return Basic, Extended
+
+
+def _outer_allows_breakaway():
+    """True when this process is in no job, or in one that lets a child break away."""
+    import ctypes
+    from ctypes import wintypes as w
+    k = ctypes.windll.kernel32
+    k.GetCurrentProcess.restype = w.HANDLE
+    k.IsProcessInJob.argtypes = [w.HANDLE, w.HANDLE, ctypes.POINTER(w.BOOL)]
+    inside = w.BOOL(0)
+    if not k.IsProcessInJob(k.GetCurrentProcess(), None, ctypes.byref(inside)) or not inside.value:
+        return True
+    Basic, _ = _limit_structs()
+    info = Basic()
+    k.QueryInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD, ctypes.c_void_p]
+    if not k.QueryInformationJobObject(None, 2, ctypes.byref(info), ctypes.sizeof(info), None):
+        return False
+    return bool(info.LimitFlags & (BREAKAWAY_OK | SILENT_BREAKAWAY_OK))
+
+
+def kill_on_close():
+    """-> True when the children now die with this process."""
+    global _job, _active
+    if _job is not None or os.environ.get("FIELDKIT_KILL_ON_CLOSE") == "0":
+        return _job is not None or _active
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes as w
+            if not _outer_allows_breakaway():
+                return False
+            k = ctypes.windll.kernel32
+            k.CreateJobObjectW.restype = w.HANDLE
+            k.CreateJobObjectW.argtypes = [ctypes.c_void_p, w.LPCWSTR]
+            k.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD]
+            k.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
+            k.GetCurrentProcess.restype = w.HANDLE
+            _, Extended = _limit_structs()
+            job = k.CreateJobObjectW(None, None)
+            if not job:
+                return False
+            info = Extended()
+            info.Basic.LimitFlags = KILL_ON_JOB_CLOSE | BREAKAWAY_OK
+            if not k.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
+                return False
+            if not k.AssignProcessToJobObject(job, k.GetCurrentProcess()):
+                return False
+            _job, _active = job, True
+            return True
+        import signal
+
+        def end(signum, frame):
+            try:
+                import psutil
+                for c in psutil.Process().children(recursive=True):
+                    try:
+                        c.terminate()
+                    except psutil.Error:
+                        pass
+            finally:
+                signal.signal(signum, signal.SIG_DFL)
+                os.kill(os.getpid(), signum)
+        for s in (signal.SIGHUP, signal.SIGTERM):
+            signal.signal(s, end)
+        _active = True
+        return True
+    except (OSError, AttributeError, ValueError, ImportError):
+        return False
+
+
+def _budget_gate():
+    """The heat budget's gate (fieldkit/thermal/budget.py), or a gate that never says wait where it is not there."""
+    try:
+        from ..thermal import budget
+        return budget.gate
+    except ImportError:
+        return lambda label: None
+
+
+def _ask(gate, label):
+    """A broken sensor or budget never stops a scan: it counts as no reason to wait."""
+    try:
+        return gate(label)
+    except Exception:
+        return None
+
+
+def cool_point(label="scan", every_s=5.0, say=print, clock=time.monotonic, sleep=time.sleep, gate=None, _state={"at": 0.0}):
+    """Call from a scan loop. Cheap: looks at the heat budget every `every_s` seconds only."""
+    now = clock()
+    if now - _state["at"] < every_s:
+        return False
+    _state["at"] = now
+    if gate is None:
+        gate = _budget_gate()
+    said = False
+    while True:
+        line = _ask(gate, label)
+        if not line:
+            return said
+        if not said:
+            say(line.replace("It starts", "It goes on") + " (Ctrl+C stops it)")
+            said = True
+        sleep(15)
+        _state["at"] = clock()
+
+
+def watch_child(pid, label="scan", every_s=5.0, say=print, gate=None, tree=None, sleep=time.sleep):
+    """For a program we cannot edit (gorilla-size, written in Rust): a thread that suspends it and everything it
+    started while the heat budget says WAIT and resumes it when it says GO. -> (stop, thread); call stop.set()
+    and join when the child is done (it resumes whatever it paused)."""
+    import threading
+    if gate is None:
+        gate = _budget_gate()
+    stop = threading.Event()
+
+    def procs():
+        if tree is not None:
+            return tree(pid)
+        import psutil
+        try:
+            p = psutil.Process(pid)
+            return [p, *p.children(recursive=True)]
+        except psutil.Error:
+            return []
+
+    def each(action):
+        for p in procs():
+            try:
+                getattr(p, action)()
+            except Exception:                         # gone already, or not ours to pause
+                pass
+
+    def run():
+        paused = False
+        while not stop.wait(every_s if not paused else 15.0):
+            line = _ask(gate, label)
+            if line and not paused:
+                say(line.replace("It starts", "It goes on") + " (Ctrl+C stops it)")
+                each("suspend")
+                paused = True
+            elif not line and paused:
+                each("resume")
+                paused = False
+        if paused:
+            each("resume")
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    return stop, t
