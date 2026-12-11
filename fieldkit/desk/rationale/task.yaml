@@ -8,7 +8,7 @@ how_it_works: It reads a job description from a file and starts the chosen codin
   computer. It checks each provider's quota first and asks which model if none is given.
   The window it opens says in plain words what the job is, what it belongs to, who started it, why and how to stop it;
   a job with no plain title is not started. Every job holds a lease, like
-  a library book on loan: while its runner is alive and its heartbeat is fresh (IT term: a lease lock with liveness),
+  a library book on loan, while its runner is alive and its heartbeat is fresh (a lease lock with liveness, in IT terms),
   nobody else may start it, resume it or write in its folder. A finished job is only run again with a written reason.
 limits: The job is only as clear as the description file, and nobody watches it live. A runner on another computer
   counts as alive only while its heartbeat is fresh (30 minutes), so a far job that falls silent for longer can be taken
