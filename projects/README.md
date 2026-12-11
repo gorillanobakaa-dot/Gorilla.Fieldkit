@@ -10,6 +10,21 @@ Fields: id, name, purpose, repos[{name, github, local}], recipes[], cookbook[{re
 tests[{cmd, paths[]}], platforms[], decisions{repo, path}, plan_words[], cwd_markers[] (folder names, fnmatch).
 Check: `fieldkit cookbook check` (runs in CI).
 
+## The cookbook of a project
+
+Every project's procedures live in `projects/<id>/cookbook.yaml`, in one form for every project
+(`fieldkit/cookbook/schema.py`): procedures made of steps, and a step has an id, one sentence (`does`), one command
+(`run`), one check (`check`, exit 0 = done), the systems it runs on and the next step. `params` names every `{value}`
+a command takes, and `programs` names every program that is not Fieldkit.
+
+- `fieldkit cookbook next ID PROCEDURE [--set K=V]` (`fk step`) prints the one step to do now.
+- `fieldkit cookbook done ID PROCEDURE [--cwd DIR]` (`fk step-done`) runs its check. A pass records it and prints the
+  next step. A failing check stops the procedure: there is no next step until the check passes.
+- `fieldkit cookbook text ID` prints the cookbook in words for people, generated from the YAML.
+
+`fieldkit cookbook check` refuses a step with no command or no check, a fieldkit command that does not exist, and a
+cookbook entry that is missing, not in git, or in a repository with no public address (a new user could not read it).
+
 ## Installer releases
 
 Put `.github/fieldkit-release.yaml` in the repository and merge it through the default branch before tagging.

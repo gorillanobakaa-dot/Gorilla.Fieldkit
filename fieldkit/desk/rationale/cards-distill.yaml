@@ -1,0 +1,8 @@
+
+problem: One person builds hundreds of small tools over months, and nobody can tell which are general, which are private and which are copies or dead.
+without_it: A useful tool stays hidden on one laptop, or a private one with names and home folders gets published by mistake.
+analogy: Sorting a garage before a move into what to give away, what to keep in the family and what to throw out.
+it_term: rule-based triage with a privacy gate (fail closed)
+protects_against: Publishing personal data, publishing duplicates, and losing good tools in a private folder.
+how_it_works: Each private tool is tried against written rules, the owner's own rules first and then the public ones. A tool that copies a public card is merged, and a tool marked for publishing is kept private if the privacy scan finds anything in it. A tool no rule matches stays private.
+limits: It only sorts and writes a private list; making the public card, its test and its explanation is still a separate step.

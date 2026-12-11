@@ -1,0 +1,82 @@
+# The Debian kernel cookbook (plan P53 Stage C, row C5): every procedure in the one form (fieldkit/cookbook/schema.py).
+# The kernel is built and installed on Linux (the VAIO); from Windows, `fieldkit emerge run debian-kernel` offloads each
+# stage to the VAIO over the cable. Walk it with `fieldkit cookbook next debian-kernel PROCEDURE`; the text for people
+# is `fieldkit cookbook text debian-kernel`. Never pinned (owner 2026-11-11): any version, given with --set v=X.Y.Z.
+schema: 1
+project: debian-kernel
+params:
+  v: "the new kernel version, e.g. 7.1.2"
+  project: "the kernel project folder (patches/, the registry, the shipped files)"
+  old: "a pristine tree of the version the patches were made for"
+  new: "a pristine tree of the new version"
+  old_patches: "the patches/ folder as it was before the port (to prove the same lines moved)"
+  kver: "the release string of the new kernel, as `uname -r` will print it"
+  good: "the release string of the kernel that worked before, as `uname -r` printed it"
+  debs: "the .deb files the collect stage wrote (linux-image and linux-headers of {v})"
+programs:
+  sudo: "the Debian sudo package; an install changes /boot"
+  dpkg: "the Debian package tool, on every Debian system"
+  apt-get: "the Debian package tool, on every Debian system"
+  grub-reboot: "GRUB 2 (Debian grub2-common): boots one entry once, then the default again"
+  test: "the POSIX test command (coreutils)"
+  systemctl: "systemd, the Debian init system: restarts the machine"
+procedures:
+  - id: new-version
+    title: "Take a new kernel version"
+    steps:
+      - {id: N1, does: "Fetch the kernel.org tarball of the new version.",
+         run: "fieldkit emerge run debian-kernel --only fetch --var version={v}", check: "fieldkit emerge status debian-kernel",
+         systems: [linux], next: N2}
+      - {id: N2, does: "Pin the tarball by its sha256, once, on the machine that fetched it.",
+         run: "fieldkit emerge manifest debian-kernel --write --var version={v}",
+         check: "fieldkit emerge plan debian-kernel --var version={v}", systems: [linux], next: N3}
+      - {id: N3, does: "Unpack the new tree next to the old one.",
+         run: "fieldkit emerge run debian-kernel --only extract --var version={v}", check: "fieldkit emerge status debian-kernel",
+         systems: [linux], next: N4}
+      - {id: N4, does: "Read what carries over to the new version before porting anything; the move-patches procedure does the port.",
+         run: "fieldkit kernel migrate-check --project {project} --old {old} --new {new}",
+         check: "fieldkit kernel migrate-check --project {project} --old {old} --new {new} --json", systems: [linux], next: null}
+
+  - id: move-patches
+    title: "Move the patches onto the new version"
+    steps:
+      - {id: P1, does: "Check which patches carry over and which anchors moved.",
+         run: "fieldkit kernel migrate-check --project {project} --old {old} --new {new}",
+         check: "fieldkit kernel migrate-check --project {project} --old {old} --new {new} --json", systems: [linux], next: P2}
+      - {id: P2, does: "Write the ported files, only where every anchor is unambiguous.",
+         run: "fieldkit kernel migrate-apply --project {project} --new {new}",
+         check: "fieldkit kernel migrate-verify --project {project} --new {new} --old-patches {old_patches}", systems: [linux], next: P3}
+      - {id: P3, does: "Apply the patch set to the new tree the way the build does.",
+         run: "fieldkit emerge run debian-kernel --only patches-check --var version={v}",
+         check: "fieldkit emerge status debian-kernel", systems: [linux], next: null}
+
+  - id: build
+    title: "Build the kernel packages"
+    steps:
+      - {id: B1, does: "Run the four checks that stop a known failure before a long build.",
+         run: "fieldkit kernel-preflight --version {v}", check: "fieldkit kernel-preflight --version {v} --json",
+         systems: [linux], next: B2}
+      - {id: B2, does: "Build the .deb and .rpm packages, stage by stage, on the VAIO.",
+         run: "fieldkit emerge run debian-kernel --var version={v}", check: "fieldkit emerge status debian-kernel",
+         systems: [linux], next: null}
+
+  - id: install
+    title: "Install the new kernel"
+    steps:
+      - {id: I1, does: "Install the packages of the new kernel next to the one that works now.", run: "sudo dpkg -i {debs}",
+         check: "test -e /boot/vmlinuz-{kver}", systems: [linux], next: I2}
+      - {id: I2, does: "Restart into the new kernel and confirm it is the one running.", run: "sudo systemctl reboot",
+         check: "test \"$(uname -r)\" = {kver}", systems: [linux], next: null}
+
+  - id: roll-back
+    title: "Go back to the kernel that worked"
+    steps:
+      - {id: R1, does: "Confirm the kernel that worked is still installed.", run: "dpkg -s linux-image-{good}",
+         check: "test -e /boot/vmlinuz-{good}", systems: [linux], next: R2}
+      - {id: R2, does: "Boot the kernel that worked once, from the GRUB advanced menu entry.",
+         run: "sudo grub-reboot \"Advanced options for Debian GNU/Linux>Debian GNU/Linux, with Linux {good}\"",
+         check: "test -e /boot/grub/grubenv", systems: [linux], next: R3}
+      - {id: R3, does: "Restart and confirm the kernel that worked is running.", run: "sudo systemctl reboot",
+         check: "test \"$(uname -r)\" = {good}", systems: [linux], next: R4}
+      - {id: R4, does: "Remove the kernel that failed, so it is not booted again by default.",
+         run: "sudo apt-get remove --yes linux-image-{kver}", check: "test ! -e /boot/vmlinuz-{kver}", systems: [linux], next: null}

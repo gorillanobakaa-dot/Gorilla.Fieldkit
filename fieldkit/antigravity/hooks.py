@@ -420,7 +420,7 @@ def stop_hook(
         return {}
     _export_for_review(payload, home)
     if bool((payload or {}).get("continuationActive")):
-        return {}
+        return next_order(payload)                    # a continued turn: only the next order (its own brakes)
     tp = str((payload or {}).get("transcriptPath") or "").strip()
     w = context_status(payload, home=home, cfg=cfg)
     if w and w["level"] == "ROTATE":
@@ -459,7 +459,17 @@ def stop_hook(
                 return {"decision": "continue", "reason": "ENDCHECK: " + " | ".join(fails)}
         except Exception:  # noqa: BLE001
             pass
-    return {}
+    return next_order(payload)
+
+
+def next_order(payload: dict) -> dict:
+    """G11.42: the worker's next order at the end of its turn, through the adapters table of nextorder.yaml."""
+    try:
+        from ..lifecycle import nextorder
+
+        return nextorder.stop_hook(payload or {}, "antigravity") or {}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 GUARD_TEMPLATE = r'''"""Antigravity PreToolUse, PreInvocation, PostInvocation & Stop guard installed by Fieldkit (`fieldkit rules install`).

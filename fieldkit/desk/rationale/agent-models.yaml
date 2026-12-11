@@ -5,4 +5,5 @@ it_term: subagent model pinning with drift detection
 protects_against: Hidden cost increases from helper model changes.
 how_it_works: It compares the helper definition files with approved templates at session start and reports differences.
   A repair command restores them, and an audit shows which model each helper really used.
-limits: It applies to Claude Code helpers only.
+limits: It applies to Claude Code helpers only. The savings figure is an estimate from local transcripts; it does not judge
+  whether the helper's answer was as good as your own search.

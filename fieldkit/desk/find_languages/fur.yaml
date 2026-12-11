@@ -28,6 +28,7 @@ say:
   prompt: 'Scrîf ce che tu vuelis o sielç un numar:'
   heading: 'Par «{typed}»:'
   corrected: 'Par «{typed}» o ai cirût «{found}»:'
+  closest: "Il plui dongje: «{found}» (someance {score} di 1)."
   nothing: No ai cjatât nuie che al somei a «{typed}». Prove altris peraulis o frache Invie par viodi ce che al è.
   wrong: Chel numar nol è sul visôr.
   start: Fâlu cumò
