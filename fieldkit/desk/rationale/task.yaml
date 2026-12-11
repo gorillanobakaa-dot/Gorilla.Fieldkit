@@ -5,4 +5,6 @@ it_term: headless job launcher with quota guards
 protects_against: Manual starting, unclear model choice and running past a provider's quota.
 how_it_works: It reads a job description from a file and starts the chosen coding agent with no clicks, here or on another
   computer. It checks each provider's quota first and asks which model if none is given.
+  The window it opens says in plain words what the job is, what it belongs to, who started it, why and how to stop it;
+  a job with no plain title is not started.
 limits: The job is only as clear as the description file, and nobody watches it live.
