@@ -183,10 +183,10 @@ a `CLAUDE.md` that is not in Fieldkit, so a new user does not get it.
 | C3 | `fieldkit cookbook check`, in CI, refuses an entry that is missing, not in git, or in a repository with no public address. Text for people is generated from the YAML | a test for each case | DONE, NOT verified (registry.entry_problems; `cookbook text ID`) |
 | C4 | Gorilla OpenCode: new feature (with B1's screens), new tool, new model, new upstream version, moving patches, release | every named command exists | DONE, NOT verified (projects/gorilla-opencode/cookbook.yaml, 6 procedures) |
 | C5 | The kernel: new version, moving patches, build, install, roll back | same | DONE, NOT verified (projects/debian-kernel/cookbook.yaml, 5 procedures) |
-| C6 | Firefox moves to the shared schema; `fieldkit firefox status` and `next` keep working. Compare the steps with what is really done | its tests stay green | TODO |
-| C7 | The other projects: Fieldkit itself, Gorilla.Web, the fan control, and every project with an emerge recipe | `cookbook list` and `emerge list` name the same projects, or a reason is written | TODO |
-| C8 | Future projects: `fieldkit cookbook new ID` writes the skeleton. A new emerge recipe or project record without a cookbook fails CI | a recipe without a cookbook is refused | TODO |
-| C9 | A clean computer: install as a new user does (`install.sh` or the GitHub zip), with none of the owner's folders. Every public cookbook loads and prints its first step | a CI job on Windows and Linux | TODO |
+| C6 | Firefox moves to the shared schema; `fieldkit firefox status` and `next` keep working. Compare the steps with what is really done | its tests stay green | DONE, NOT verified (projects/firefox/cookbook.yaml; handover.cookbook() reads it; each gate is now a real check command) |
+| C7 | The other projects: Fieldkit itself, Gorilla.Web, the fan control, and every project with an emerge recipe | `cookbook list` and `emerge list` name the same projects, or a reason is written | DONE, NOT verified (Fieldkit, Gorilla.Web, fan control cookbooks; 21 recipes in 6 projects, 16 with a reason in projects/recipes.yaml) |
+| C8 | Future projects: `fieldkit cookbook new ID` writes the skeleton. A new emerge recipe or project record without a cookbook fails CI | a recipe without a cookbook is refused | DONE, NOT verified (`cookbook new ID`; `cookbook check` refuses a project or recipe without a cookbook) |
+| C9 | A clean computer: install as a new user does (`install.sh` or the GitHub zip), with none of the owner's folders. Every public cookbook loads and prints its first step | a CI job on Windows and Linux | DONE, NOT verified (e2e-cookbook-install-linux/-windows, .github/e2e/cookbook_install.py) |
 
 ## Stage D: Gorilla.Web (row P56)
 

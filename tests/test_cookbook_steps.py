@@ -11,7 +11,9 @@ import pytest
 
 from fieldkit.cookbook import cli, registry, schema, steps
 
-RECIPES = {"firefox-debian", "firefox-windows", "gorilla-opencode", "debian-kernel", "kernel-7.0.9-unleashed", "fieldkit"}
+from fieldkit.emerge import recipe as _recipe
+
+RECIPES = set(_recipe.available())
 
 
 def good():
@@ -202,3 +204,69 @@ def test_the_project_cookbooks_name_only_real_commands(pid, procs):
 def test_the_kernel_runs_on_linux_only():
     d = schema.load(registry.PROJECTS / "debian-kernel" / "cookbook.yaml")
     assert {x for p in d["procedures"] for s in p["steps"] for x in s["systems"]} == {"linux"}
+
+
+# ---- C6: Firefox in the shared form -------------------------------------------------------------------------------------
+def test_firefox_reads_its_steps_from_the_shared_cookbook():
+    from fieldkit.core import concepts
+    from fieldkit.firefox import handover
+    shared = schema.load(registry.PROJECTS / "firefox" / "cookbook.yaml")
+    assert schema.problems(shared, "firefox", commands=True) == []
+    steps_ = schema.procedure(shared, "release")["steps"]
+    cb = handover.cookbook()
+    assert [s["id"] for s in cb["steps"]] == [s["id"] for s in steps_]
+    assert [s["gate"] for s in cb["steps"]] == [s["check"] for s in steps_]
+    assert {s["system"] for s in cb["steps"]} >= set(concepts.PLATFORMS)
+    assert [s["id"] for s in cb["steps"] if s["id"].startswith("S")] == [f"S{i}" for i in range(10)]
+    assert "steps" not in __import__("yaml").safe_load(
+        (registry.ROOT / "fieldkit" / "firefox" / "cookbook.yaml").read_text(encoding="utf-8"))   # one place only
+
+
+# ---- C7 / C8: every project and every recipe ------------------------------------------------------------------------------
+WITHOUT_PROJECT = {"apple-superdrive-enabler", "black-gorilla-theme", "code-review-toolkit", "dual-track-doc-generator",
+                   "gorilla-hdmi-harness", "gorilla-portable-network-hub", "gorilla-size", "gorillanobakaa-dot", "gui-probe",
+                   "model-eval", "pfind", "respect-your-llms", "searchfox-tools", "sensors-gorilla", "speaker-loudness-fix",
+                   "windows-11-tweaks"}
+
+
+def test_every_recipe_has_a_project_with_a_cookbook_or_a_reason():
+    docs = registry.load_all()
+    assert {"fieldkit", "gorilla-web", "gorilla-tpfancontrol"} <= {d["id"] for d in docs}
+    assert registry.recipe_problems(docs, RECIPES, registry.PROJECTS) == []
+    for d in docs:
+        assert (registry.PROJECTS / d["id"] / "cookbook.yaml").is_file(), d["id"]
+
+
+def test_the_list_of_recipes_without_a_project_does_not_grow():
+    import yaml
+    why = yaml.safe_load((registry.PROJECTS / "recipes.yaml").read_text(encoding="utf-8"))["without_project"]
+    assert set(why) <= WITHOUT_PROJECT, "a new recipe gets a project (`fieldkit cookbook new ID`), not a reason"
+
+
+def test_a_new_recipe_without_a_cookbook_is_refused():
+    probs = registry.recipe_problems(registry.load_all(), RECIPES | {"brand-new-thing"}, registry.PROJECTS)
+    assert any("recipe brand-new-thing has no project" in p for p in probs), probs
+
+
+def test_a_project_without_a_cookbook_is_refused(tmp_path):
+    shutil.copytree(registry.PROJECTS, tmp_path / "p")
+    (tmp_path / "p" / "gorilla-web" / "cookbook.yaml").unlink()
+    probs = registry.check(root=tmp_path / "p", recipes=RECIPES, github=False)
+    assert any("gorilla-web: no cookbook.yaml" in p for p in probs), probs
+
+
+def test_cookbook_new_writes_a_skeleton_that_passes_the_check(tmp_path):
+    from fieldkit.cookbook import skeleton
+    shutil.copytree(registry.PROJECTS, tmp_path / "p")
+    folder = skeleton.new("brand-new", "Brand New", "a test project", "o/brand-new", "pfind", root=tmp_path / "p")
+    assert (folder / "project.yaml").is_file() and (folder / "cookbook.yaml").is_file()
+    assert schema.problems(schema.load(folder / "cookbook.yaml"), "brand-new", commands=True) == []
+    probs = registry.check(root=tmp_path / "p", recipes=RECIPES, github=False)
+    # its files are in the copy, not in this checkout's git, so only "does not exist" in the real repo may show
+    assert not [p for p in probs if p.startswith("brand-new") and "does not exist in repo fieldkit" not in p], probs
+    with pytest.raises(ValueError, match="already exists"):
+        skeleton.new("brand-new", "B", "p", "o/r", "pfind", root=tmp_path / "p")
+    with pytest.raises(ValueError, match="OWNER/REPOSITORY"):
+        skeleton.new("other", "B", "p", "no-slash", "pfind", root=tmp_path / "p")
+    with pytest.raises(ValueError, match="platforms-why"):
+        skeleton.new("other", "B", "p", "o/r", "pfind", platforms=["linux"], root=tmp_path / "p")
