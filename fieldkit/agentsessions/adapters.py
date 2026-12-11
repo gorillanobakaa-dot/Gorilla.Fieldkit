@@ -37,6 +37,36 @@ class Adapter:
         raise NotImplementedError
 
 
+def _dig(record, dotted):
+    for part in dotted.split("."):
+        record = record.get(part) if isinstance(record, dict) else None
+    return record
+
+
+def app_records(ctx, agent):
+    """{session id: {app_id, title, archived, parent, active}} from the agent's desktop app records (current.yaml
+    `apps`), read-only; {} when the app keeps none here. A record it cannot read is skipped."""
+    import glob
+    import yaml
+    spec = ((yaml.safe_load((Path(__file__).with_name("current.yaml")).read_text(encoding="utf-8")) or {})
+            .get("apps") or {}).get(agent) or {}
+    system = "win32" if ctx.platform.startswith("win") else "darwin" if ctx.platform == "darwin" else "linux"
+    fill = {"home": str(ctx.home), "appdata": str(ctx.app_data()),
+            "localappdata": ctx.env.get("LOCALAPPDATA") or str(ctx.home / "AppData" / "Local")}
+    fields, found = spec.get("fields") or {}, {}
+    for pattern in spec.get(system) or []:
+        for name in glob.glob(pattern.format(**fill)):
+            data = load_json(Path(name))
+            if not isinstance(data, dict) or not data.get(fields.get("session", "")):
+                continue
+            parent = "" if _dig(data, fields.get("detached", "")) else str(_dig(data, fields.get("parent", "")) or "")
+            found.setdefault(str(data[fields["session"]]), {
+                "app_id": str(_dig(data, fields.get("app_id", "")) or ""), "title": str(_dig(data, fields.get("title", "")) or ""),
+                "archived": bool(_dig(data, fields.get("archived", ""))), "parent": parent,
+                "active": iso(_dig(data, fields.get("active", "")))})
+    return found
+
+
 def _title_from(text):
     text = " ".join((text or "").split())
     return text[:80]
@@ -58,6 +88,7 @@ class ClaudeCode(Adapter):
         root = self.root(ctx)
         if not root.is_dir():
             return
+        apps = app_records(ctx, self.agent)
         for path in sorted(root.glob("*/*.jsonl")):
             title = summary = project = ""
             for row in jsonl(path, HEAD):
@@ -72,8 +103,10 @@ class ClaudeCode(Adapter):
                     title = _title_from(next((m.text for m in self._row(row) if m.kind == "text" and m.role == "user"), ""))
                 if project and (summary or title):
                     break
-            yield Session(self.agent, path.stem, summary or title, project or path.parent.name, mtime_iso(path),
-                          str(path), ref={"path": str(path)})
+            app = apps.get(path.stem, {})
+            yield Session(self.agent, path.stem, app.get("title") or summary or title, project or path.parent.name,
+                          app.get("active") or mtime_iso(path), str(path), ref={"path": str(path)},
+                          app_id=app.get("app_id", ""), parent=app.get("parent", ""), archived=app.get("archived"))
 
     def _row(self, row):
         message = row.get("message")

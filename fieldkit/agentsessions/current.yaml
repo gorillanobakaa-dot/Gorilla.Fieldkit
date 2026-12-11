@@ -17,3 +17,19 @@ agents:
   chatgpt: []
   gorilla-opencode: []
   kiro: []
+
+# Where an agent's desktop app keeps its own record of each session: the title shown in its sidebar, whether it is
+# archived and which session started it. `fieldkit agent-sessions table` (`fk sessions`) reads these, read-only.
+# Patterns per system; {home} {appdata} {localappdata} are filled in. An app that keeps no such record lists flat.
+apps:
+  claude:
+    fields: {app_id: sessionId, session: cliSessionId, title: title, archived: isArchived, parent: spawnedFrom.sessionId,
+             detached: lineageDetached, active: lastActivityAt}
+    win32:
+      - "{localappdata}/Claude-Data/*/claude-code-sessions/*/*/*.json"          # verified 2026-12-11 (app 18.35363)
+      - "{localappdata}/Packages/Claude_*/LocalCache/Roaming/Claude/claude-code-sessions/*/*/*.json"
+      - "{appdata}/Claude/claude-code-sessions/*/*/*.json"
+    darwin:
+      - "{home}/Library/Application Support/Claude/claude-code-sessions/*/*/*.json"   # not verified
+    linux:
+      - "{home}/.config/Claude/claude-code-sessions/*/*/*.json"                     # not verified

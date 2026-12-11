@@ -352,6 +352,26 @@
      },
      "open": false,
      "v": {}
+    },
+    "table": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--all": 0,
+      "--chatgpt": 1,
+      "--database": 1,
+      "--days": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--json": 0,
+      "--limit": 1,
+      "--project": 1,
+      "--wide": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
     }
    }
   },

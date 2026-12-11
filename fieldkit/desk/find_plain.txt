@@ -586,6 +586,7 @@ tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă
 tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
 tool:zero-anchor|Keeps the coordinator's orders when memory fills.|Păstrează ordinele coordonatorului în memorie.
 tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
+command:agent-sessions table|Shows your open AI conversations as one table with id, time and title.|Arată conversațiile AI deschise într-un tabel cu ID, oră și titlu.
 command:agent-sessions current|Shows the id of the AI conversation you are in, for any AI coding program.|Arată ID-ul conversației AI în care ești, pentru orice program AI de cod.
 command:agent-sessions agents|Shows where each AI coding program keeps its conversations.|Arată unde ține fiecare program AI de cod conversațiile.
 command:agent-sessions export|Saves one past conversation of any AI coding program as a text file.|Salvează o conversație veche a oricărui program AI de cod într-un fișier text.

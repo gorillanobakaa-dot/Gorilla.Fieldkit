@@ -258,7 +258,7 @@ def test_registered_everywhere():
     plain = (ROOT / "fieldkit" / "desk" / "find_plain.txt").read_text(encoding="utf-8")
     assert "command:agent-sessions read|" in plain
     tree = json.loads((ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))
-    assert {"agents", "list", "find", "read", "export", "export-all", "current"} <= set(tree["v"]["agent-sessions"]["v"])
+    assert {"agents", "list", "find", "read", "export", "export-all", "current", "table"} <= set(tree["v"]["agent-sessions"]["v"])
 
 
 def test_current_reads_the_agents_own_variables(tmp_path, capsys):
@@ -296,3 +296,42 @@ def test_same_folder_ignores_separators_and_trailing_slash():
     assert cli._same_folder("C:/Work/Proj/", r"C:\Work\Proj")
     assert not cli._same_folder("", "")
     assert not cli._same_folder("/a/b", "/a/bc")
+
+
+def test_claude_app_records_give_title_parent_and_archive(tmp_path):
+    """The desktop app's own record wins for the title; a child sits under its parent; detached means top level."""
+    import datetime as dt
+    home = tmp_path
+    projects = home / ".claude" / "projects" / "p"
+    projects.mkdir(parents=True)
+    for sid in ("cli-parent", "cli-child", "cli-detached", "cli-gone"):
+        (projects / f"{sid}.jsonl").write_text(json.dumps({"type": "user", "cwd": "/syn", "message": {
+            "role": "user", "content": f"first words of {sid}"}}) + chr(10), encoding="utf-8")
+    apps = home / "AppData" / "Local" / "Claude-Data" / "x" / "claude-code-sessions" / "a" / "o"
+    apps.mkdir(parents=True)
+    records = [("local_p", "cli-parent", "Parent title", False, {}, False),
+               ("local_c", "cli-child", "Child title", False, {"sessionId": "local_p"}, False),
+               ("local_d", "cli-detached", "Detached", False, {"sessionId": "local_p"}, True),
+               ("local_g", "cli-gone", "Archived one", True, {}, False)]
+    for app_id, cli_id, title, archived, spawned, detached in records:
+        (apps / f"{app_id}.json").write_text(json.dumps({
+            "sessionId": app_id, "cliSessionId": cli_id, "title": title, "isArchived": archived,
+            "spawnedFrom": spawned, "lineageDetached": detached, "lastActivityAt": 1796977627043}), encoding="utf-8")
+    ctx = Ctx(home=home, platform="win32", env={"LOCALAPPDATA": str(home / "AppData" / "Local")})
+    found, _ = cli.sessions_of(ctx, ["claude"])
+    by = {s.sid: s for s in found}
+    assert by["cli-parent"].title == "Parent title" and by["cli-parent"].app_id == "local_p"
+    assert by["cli-child"].parent == "local_p" and by["cli-detached"].parent == ""
+    rows = [(d, s.app_id) for d, s in cli.table_rows(found)]
+    assert ("local_g" not in [a for _, a in rows]) and (1, "local_c") in rows and (0, "local_d") in rows
+    assert rows.index((1, "local_c")) == rows.index((0, "local_p")) + 1
+    assert "local_g" in [s.app_id for _, s in cli.table_rows(found, show_all=True)]
+
+
+def test_table_without_app_records_uses_recent_activity():
+    from fieldkit.agentsessions.core import Session
+    now = __import__("datetime").datetime(2026, 12, 11, tzinfo=__import__("datetime").timezone.utc)
+    fresh = Session("kiro", "k1", "new", updated="2026-12-10T12:00:00+00:00")
+    old = Session("kiro", "k2", "old", updated="2026-11-01T12:00:00+00:00")
+    assert [s.sid for _, s in cli.table_rows([fresh, old], now=now)] == ["k1"]
+    assert [s.sid for _, s in cli.table_rows([fresh, old], show_all=True, now=now)] == ["k1", "k2"]

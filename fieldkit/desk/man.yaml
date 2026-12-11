@@ -241,6 +241,20 @@ pages:
     see:
     - fk sessions-find
     - fk sessions-list
+  sessions:
+    folder: any folder; it reads the session stores and app records of this computer and writes nothing
+    examples:
+    - args:
+      - sessions
+      - --show
+      out: 'sessions = your open AI sessions as one table: id, last active, agent, title; sessions another started sit
+        under it (full command: fieldkit agent-sessions table)'
+    errors:
+    - when: No open session found
+      next: fk sessions --all
+    see:
+    - fk id
+    - fk sessions-read
   id:
     folder: any folder; inside a session it reads that agent's own variable, elsewhere the newest session of this folder
     examples:

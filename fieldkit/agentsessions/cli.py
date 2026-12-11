@@ -9,6 +9,9 @@
     fieldkit agent-sessions current [--agent A] [--cwd DIR]     the id of the session running this command (`fk id`):
                                                            from the agent's own environment variable (current.yaml),
                                                            else the newest session in this folder, marked as a guess
+    fieldkit agent-sessions table [--all] [--days N] [--agent A] [--wide]   `fk sessions`: one table, like Antigravity's
+                                                           sidebar: id, last active, agent, title; a session another
+                                                           started sits under it; open sessions only unless --all
 
 Every verb takes --json. Read-only: a store is copied before it is read. A store that is absent here lists nothing."""
 from __future__ import annotations
@@ -76,6 +79,54 @@ def current_ids(ctx, agents=None, cwd=""):
     return rows, "guess"
 
 
+def table_rows(found, show_all=False, days=2, now=None):
+    """-> [(depth, session)] in the order a person reads them: newest first, a child right under its parent.
+    Open = not archived, where the agent's app records that; else active in the last `days` days."""
+    from datetime import datetime, timedelta, timezone
+    now = now or datetime.now(timezone.utc)
+    cutoff = (now - timedelta(days=days)).isoformat()
+
+    def shown(s):
+        if show_all:
+            return True
+        return (not s.archived) if s.archived is not None else s.updated >= cutoff
+
+    keep = [s for s in found if shown(s)]
+    by_key = {}
+    for s in keep:
+        by_key[s.app_id or s.sid] = s
+        by_key[s.sid] = s
+    children = {}
+    roots = []
+    for s in keep:                                   # `found` is newest first, so each list stays newest first
+        parent = by_key.get(s.parent) if s.parent else None
+        if parent is not None and parent is not s:
+            children.setdefault(id(parent), []).append(s)
+        else:
+            roots.append(s)
+    out, seen = [], set()
+
+    def walk(s, depth):
+        if id(s) in seen:
+            return
+        seen.add(id(s))
+        out.append((depth, s))
+        for child in children.get(id(s), []):
+            walk(child, depth + 1)
+
+    for s in roots:
+        walk(s, 0)
+    return out
+
+
+def local_time(value):
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(value).astimezone().strftime("%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        return "-"
+
+
 def messages_of(ctx, session):
     return list(ADAPTERS[session.agent].messages(ctx, session))
 
@@ -134,6 +185,12 @@ def build_parser():
     every.add_argument("--into", required=True, type=Path)
     every.add_argument("--depth", choices=("dialogue", "full"), default="dialogue")
     every.add_argument("--project", default="")
+    tab = subs.add_parser("table", parents=[common], help="open sessions as one table: id, last active, agent, title")
+    tab.add_argument("--all", action="store_true", help="also archived and old sessions")
+    tab.add_argument("--days", type=int, default=2, help="for agents with no archive state: active in the last N days")
+    tab.add_argument("--project", default="", help="workspace contains this text")
+    tab.add_argument("--limit", type=int, default=0, help="at most N top-level sessions (0: all)")
+    tab.add_argument("--wide", action="store_true", help="full titles (default: cut to fit one line)")
     cur = subs.add_parser("current", parents=[common], help="the id of the session running this command")
     cur.add_argument("--cwd", default="", help="the folder the session works in (default: this one)")
     # The top help lists every subcommand's options, so one --help shows the whole command (the card check reads it).
@@ -175,6 +232,32 @@ def run(args):
             say(args, rows, [f"{r['agent']:17} {r['what']}\n" + "".join(
                 f"    {'yes' if s['present'] else 'no ':3} {s['label']}: {s['path']}\n" for s in r["stores"]).rstrip()
                              for r in rows])
+            return 0
+        if args.action == "table":
+            found, problems = sessions_of(ctx, agents, args.project)
+            rows = table_rows(found, args.all, args.days)
+            if args.limit:
+                tops = [i for i, (depth, _) in enumerate(rows) if depth == 0]
+                rows = rows[:tops[args.limit]] if len(tops) > args.limit else rows
+            ids = [s.app_id or s.sid for _, s in rows]
+            width = max([len(i) for i in ids] + [2])
+            lines = [f"{'ID':{width}}  {'LAST ACTIVE':16}  {'AGENT':16}  TITLE"]
+            for (depth, s), sid in zip(rows, ids):
+                title = " ".join(redact_text(s.title or "").split()).lstrip("# ") or "(no title)"
+                title = ("  " * (depth - 1) + "└ " if depth else "") + title
+                if not args.wide and len(title) > 70:
+                    title = title[:69] + "…"
+                mark = "  (archived)" if s.archived else ""
+                lines.append(f"{sid:{width}}  {local_time(s.updated):16}  {s.agent:16}  {title}{mark}")
+            if not rows:
+                lines = ["No open session found." + ("" if args.all else " NEXT: fk sessions --all")]
+            else:
+                lines.append(f"{sum(1 for d, _ in rows if d == 0)} session(s), {sum(1 for d, _ in rows if d)} started by "
+                             f"another (indented under it). Open = not archived in the agent's app, else active in the "
+                             f"last {args.days} day(s); --all shows every session.")
+            say(args, {"sessions": [dict(s.row(), depth=d) for d, s in rows], "problems": problems}, lines)
+            for problem in problems:
+                print(f"agent-sessions: {problem}", file=sys.stderr)
             return 0
         if args.action == "current":
             rows, how = current_ids(ctx, agents, args.cwd or os.getcwd())

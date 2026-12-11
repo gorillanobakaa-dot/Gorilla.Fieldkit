@@ -9102,7 +9102,7 @@ tools:
   notes: "Owner 2026-12-06: an untitled Remote Control session was running and needs_input but not in the sidebar, and archive_session refused it (sitrep gate). Reads the app's session records, the claude CLI process list and the transcript tail only; never writes claude-code-sessions (hardlines.py)."
 
 - id: agent-sessions
-  title: "List, find, read and export the sessions of every coding agent with one interface, and show the id of the running session (`fk id`), read-only: Claude Code, Codex, Antigravity IDE, agy, Gorilla OpenCode, Kiro, IBM Bob and a downloaded ChatGPT export, from their JSONL, JSON and SQLite (state.vscdb) stores"
+  title: "List, find, read and export the sessions of every coding agent with one interface, show the id of the running session (`fk id`) and the open sessions as one table with titles and nesting (`fk sessions`), read-only: Claude Code, Codex, Antigravity IDE, agy, Gorilla OpenCode, Kiro, IBM Bob and a downloaded ChatGPT export, from their JSONL, JSON and SQLite (state.vscdb) stores"
   harness: lifecycle
   entry: [python, -m, fieldkit, agent-sessions]
   path: ${FIELDKIT}/fieldkit/agentsessions/cli.py

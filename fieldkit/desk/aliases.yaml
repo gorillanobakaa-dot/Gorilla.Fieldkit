@@ -62,6 +62,7 @@ aliases:
   sessions-find:  {run: "agent-sessions find {words}", does: "find a past session of any coding agent (Claude Code, Codex, Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT) by id, title or project"}
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "agent-sessions list", does: "every coding agent's sessions on this computer, newest first"}
+  sessions:       {run: "agent-sessions table", does: "your open AI sessions as one table: id, last active, agent, title; sessions another started sit under it"}
   id:             {run: "agent-sessions current", does: "the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...)"}
   sessions-where: {run: "agent-sessions agents", does: "where each coding agent keeps its sessions on this computer, and which of those exist"}
   msdocs:       {run: "win-kb find {words}", does: "search Microsoft's own Windows documentation offline: passages and the address to cite"}

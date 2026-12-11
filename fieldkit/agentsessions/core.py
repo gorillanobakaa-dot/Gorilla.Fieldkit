@@ -30,11 +30,14 @@ class Session:
     store: str = ""            # the file or database it was found in (shown, never written to)
     readable: bool = True      # False: only a native binary store exists (listed, cannot be read)
     ref: dict = field(default_factory=dict)   # what the adapter needs to read it again
+    app_id: str = ""           # the id the agent's app shows (Claude desktop local_...), "" when it is the same
+    parent: str = ""           # the app or session id of the session that started this one, "" when none
+    archived: bool | None = None   # None: the agent keeps no open/archived state
 
     def row(self):
         return {"agent": self.agent, "id": self.sid, "title": " ".join(redact_text(self.title or "").split()),
                 "project": self.project, "updated": self.updated, "store": self.store,
-                "readable": self.readable}
+                "readable": self.readable, "app_id": self.app_id, "parent": self.parent, "archived": self.archived}
 
 
 @dataclass
