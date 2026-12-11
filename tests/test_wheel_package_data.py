@@ -51,3 +51,17 @@ def test_damaged_install_prints_one_line_not_a_traceback(monkeypatch, capsys):
     assert cli.main([]) == 1
     err = capsys.readouterr().err
     assert "damaged" in err and "NEXT:" in err and "Traceback" not in err
+
+
+def test_a_wheel_finds_the_skills_through_its_install_stamp(tmp_path):
+    """A wheel has no skills/ beside its package; the menu's list is made from the folder named in the stamp."""
+    from fieldkit.desk import findlist
+    src, site, prefix = tmp_path / "src", tmp_path / "site", tmp_path / "venv"
+    (src / "skills").mkdir(parents=True)
+    site.mkdir()
+    prefix.mkdir()
+    assert findlist.source_root(site, prefix) == site                       # no stamp: nothing better to use
+    (prefix / "fieldkit-wheel.json").write_text('{"source": "%s"}' % src.as_posix(), encoding="utf-8")
+    assert findlist.source_root(site, prefix) == src
+    (site / "skills").mkdir()
+    assert findlist.source_root(site, prefix) == site                       # a checkout is its own source

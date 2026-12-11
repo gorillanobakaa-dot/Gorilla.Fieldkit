@@ -21,6 +21,7 @@ gates:
   # ---- workflow --------------------------------------------------------------------------------------------------
   - {id: claims, class: workflow, says: "a write on ground another station holds"}
   - {id: primary-checkout, class: workflow, says: "only Zero changes the primary checkout"}
+  - {id: job-lease, class: workflow, says: "a write in a folder another job holds, or a job that is already running"}
   - {id: no-card, class: workflow, says: "an own_initiative session card waits for a click"}
   - {id: archive-nested, class: workflow, says: "archive while a side session is nested under this one"}
   - {id: archive-permanence, class: workflow, says: "archive while work is uncommitted or unpushed"}

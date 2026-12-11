@@ -33,7 +33,8 @@ say:
   wrong: Custu nùmeru no est in s'ischermu.
   start: Faghe·lu immoe
   file: 'Cale documentu? Iscrie in ue est o tìra·lu in custa ventana. Intro: in segus.'
-  folder: 'Cale cartella? Iscrie in ue est o tìra·la in custa ventana. Intro: sa cartella tua.'
+  folder: 'Cale cartella? Iscrie in ue est o tìra·la in custa ventana. Intro: in segus.'
+  where: "Ue chircare?\n  1. Iscarrigamentos\n  2. Documentos\n  3. Immàgines\n  4. Una cartella chi iscrio\n  5. Totu su discu (longu, e iscaldat su computer)\nIscrie unu nùmeru. Intro: in segus."
   words: 'Cales paràulas? Intro: in segus.'
   address: 'Cale indiritzu web? Intro: in segus.'
   gone: No l'agato. Càstia torra su nùmene.

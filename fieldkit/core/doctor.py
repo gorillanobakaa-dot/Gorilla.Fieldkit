@@ -69,6 +69,16 @@ def _family(h=None):
     return "other"
 
 
+def _git_patch(git):
+    """GNU patch from the Git for Windows that was found: <git root>/usr/bin/patch.exe (git.exe is in cmd/ or bin/)."""
+    if not git:
+        return None
+    root = Path(git).resolve().parents[1]
+    for rel in ("usr/bin/patch.exe", "usr/bin/patch"):
+        if (root / rel).is_file():
+            return str(root / rel)
+    return None
+
 def check(pipeline=None, pyproject=None, requirements=None, have_dist=None, which=None, h=None, lean=False,
           way=None):
     """-> {"ok", "family", "rows": [{kind, name, ok, detail, install}], "next"}.
@@ -119,6 +129,12 @@ def check(pipeline=None, pyproject=None, requirements=None, have_dist=None, whic
         # (2026-10-23: three Linux-shaped tests failed when run on the Air, which has the stub)
         if path and name == "git" and fam == "mac" and git_state(path, system="darwin") == "stub":
             path = None                                    # Apple's stand-in that only asks for the developer tools
+        if not path and name == "patch":                   # Git for Windows ships GNU patch next to git, off PATH
+            path = _git_patch(which("git"))
+        if not path and lean and t.get("later_when") == "lean":
+            rows.append({"kind": "tool", "name": name, "ok": True,
+                         "detail": f"not needed for a first run; later, for builds ({t.get('why', '')})", "install": ""})
+            continue
         if not path and way and t.get("optional_when") == way:
             rows.append({"kind": "tool", "name": name, "ok": True,
                          "detail": f"not needed when Fieldkit came as a {way} ({t.get('why', '')})", "install": ""})

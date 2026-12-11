@@ -1280,6 +1280,7 @@ command:sitrep example|Shows a sample status report.|Arată un exemplu de raport
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
 command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
+command:task lease|Shows which side job holds which folder, so no job runs twice.|Arată ce lucrare secundară ține fiecare folder, ca nicio lucrare să nu ruleze de două ori.
 tool:task-adapters|Shows which coding helpers this computer can start and stop.|Arată ce ajutoare de cod poate porni și opri acest calculator.
 command:task lint|Checks the written instructions of a side job.|Verifică instrucțiunile scrise ale unei lucrări secundare.
 command:task report|A side job says how it ended.|O lucrare secundară spune cum s-a terminat.
@@ -1606,6 +1607,7 @@ command:next-order leases|Shows which session holds which task, so no task is do
 command:next-order release|Gives a task back so another session can take it.|Dă înapoi o sarcină, ca altă sesiune să o poată lua.
 command:next-order free|Lists the helper sessions that have nothing left to do.|Arată sesiunile ajutătoare care nu mai au nimic de făcut.
 command:next-order worker|Marks a session as a helper, so it gets the next task when it finishes.|Marchează o sesiune ca ajutor, ca să primească următoarea sarcină când termină.
+command:next-order pool|Lets one session take plan tasks when it finishes. Other sessions stay on their own job.|Lasă o sesiune să ia sarcini din plan când termină. Celelalte rămân la propria lucrare.
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.

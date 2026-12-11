@@ -74,6 +74,7 @@ aliases:
   review:       {run: "review", does: "answer all that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   sitrep:       {run: "sitrep", does: "the status report"}
+  status:       {run: "sitrep gather --render", does: "how far we are: where we started, % done, jobs, problems, what waits for you"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   dispatch:     {run: "dispatch {action=status}", does: "the old merge dispatcher (off: GitHub merges by itself); shows what is left in it"}

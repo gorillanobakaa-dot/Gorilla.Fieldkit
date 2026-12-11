@@ -76,6 +76,19 @@ pages:
       next: fk hub start
     see:
     - fk hub
+  status:
+    folder: any
+    examples:
+    - args:
+      - status
+      - --show
+      out: 'status = how far we are: where we started, % done, jobs, problems, what waits for you (full command: fieldkit sitrep gather --render)'
+    errors:
+    - when: 'PROGRESS: this clone is shallow'
+      next: git fetch --unshallow
+    see:
+    - fk progress
+    - fk sitrep
   progress:
     folder: any
     examples:

@@ -7784,7 +7784,7 @@ tools:
   entry: [python, -m, fieldkit, task]
   path: ${FIELDKIT}/fieldkit/lifecycle/tasks.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [start, status, report], help: "start BRIEF.md [--agent AGENT --model MODEL --thinking LEVEL] [--on DEVICE] | status | report ID --status done|failed|blocked"}
+    - {name: action, flag: null, type: str, required: true, choices: [start, status, report, lease], help: "start BRIEF.md [--agent AGENT --model MODEL --thinking LEVEL] [--on DEVICE] [--again WHY] | status | report ID --status done|failed|blocked | lease (who holds which job and worktree)"}
     - {name: arg, flag: null, type: str, required: false, help: "start: the brief file; report: the task id"}
     - {name: agent, flag: --agent, type: str, required: false, help: "start: coding agent (antigravity, agy, codex, gorilla-opencode, claude)"}
     - {name: model, flag: --model, type: str, required: false, help: "start: specific model (hydrogen, argon, carbon, codex-mini, o4-mini, o3, gpt-5-codex, qwen3-coder, haiku, sonnet, opus, fable)"}
@@ -7792,6 +7792,7 @@ tools:
     - {name: "on", flag: --on, type: str, required: false, help: "start: a household device; the job runs there"}
     - {name: cwd, flag: --cwd, type: str, required: false, help: "start here: the job's folder"}
     - {name: wall, flag: --wall, type: int, required: false, help: "start here: wall budget in minutes (120)"}
+    - {name: again, flag: --again, type: str, required: false, help: "start: WHY (8+ characters, logged) to run a brief or plan row that already has a finished job; bare: one that is started and unfinished"}
     - {name: status, flag: --status, type: str, required: false, help: "report: done, failed or blocked"}
     - {name: branch, flag: --branch, type: str, required: false, help: "report: the pushed branch"}
     - {name: pr, flag: --pr, type: str, required: false, help: "report: the PR URL"}
@@ -7801,9 +7802,9 @@ tools:
   output: own
   exits: {2: "no brief / bad arguments / agent+model+thinking choice required", 3: "not started (the answer says why)"}
   platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_friction.py", "${FIELDKIT}/tests/test_multi_agent_models.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_friction.py", "${FIELDKIT}/tests/test_multi_agent_models.py", "${FIELDKIT}/tests/test_no_double_jobs.py"]
   skill: skills/fieldkit-lifecycle/SKILL.md
-  notes: "Replaces desktop session cards for relief and side jobs (2026-10-26: a session-started turn cannot start a desktop session, so jobs became cards the owner had to click, on the VAIO and on Windows). Proven 2026-10-26 18:57: Windows started a claude job on the VAIO over the cable; it reported back in 40 s, no click. Ledger: state/lifecycle/tasks.jsonl; runbooks: state/lifecycle/tasks/<id>/. The peer side needs allow_start: [claude] + cwd in its approved link.yaml (fieldkit friction says so when missing)."
+  notes: "I-59 (owner 2026-12-11, 'we can't afford to run some steps twice'): every job holds a lease (state/lifecycle/leases/, fieldkit/lifecycle/joblease.py); a second runner of the job, its worktree or its brief is refused while it lives, a stale one is taken over and logged, a finished brief or plan row needs --again WHY, and the tool router refuses a second session writing in a held worktree. Replaces desktop session cards for relief and side jobs (2026-10-26: a session-started turn cannot start a desktop session, so jobs became cards the owner had to click, on the VAIO and on Windows). Proven 2026-10-26 18:57: Windows started a claude job on the VAIO over the cable; it reported back in 40 s, no click. Ledger: state/lifecycle/tasks.jsonl; runbooks: state/lifecycle/tasks/<id>/. The peer side needs allow_start: [claude] + cwd in its approved link.yaml (fieldkit friction says so when missing)."
 
 - id: sessions
   title: "Session lifecycle - finished and idle Claude desktop sessions with the RAM and CPU their process trees hold (finished: no open PR and idle; idle: waiting on an open PR; held: working now, the command post in NET.yaml, a parent of live sessions, exempt), for the command post to archive; the done protocol every brief ends with; the standing rule block for CLAUDE.md, GEMINI.md, AGENTS.md"
@@ -9528,8 +9529,8 @@ tools:
   entry: [python, -m, fieldkit, next-order]
   path: ${FIELDKIT}/fieldkit/lifecycle/nextorder.py
   inputs:
-    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker (default show)"}
-    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker: a SESSION id"}
+    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker | pool (default show)"}
+    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker, pool: a SESSION id"}
     - {name: session, flag: --session, type: str, required: false, help: "the session (Claude Code sets CLAUDE_CODE_SESSION_ID)"}
     - {name: take, flag: --take, type: bool, required: false, help: "show: take the lease and count the order (an agent loop with no Stop hook)"}
   effects: [reads-files, writes-files]

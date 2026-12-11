@@ -193,6 +193,11 @@ def tidy(repo=None):
     return {"verdict": tidy_cli.headline(data["open"]), "open": data["open"]}
 
 
+def progress(root=None):
+    """The plan's own numbers, read by plan_progress (no new data source): % done overall and per kind of row."""
+    from .. import plan_progress
+    return plan_progress.percent_lines(plan_progress.report(root))
+
 def collect(now=None, hours=24, **kw):
     now = now or time.time()
     return {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), "hours": hours,
@@ -201,7 +206,7 @@ def collect(now=None, hours=24, **kw):
             "merged": _try(merged, kw.get("run", fkproc.run), now, hours),
             "sessions": _try(sessions, now, hours, kw.get("session_rows")), "builds": _try(builds, kw.get("builds_root")),
             "inbox": _try(inbox), "ideas": _try(ideas), "defects": _try(defects),
-            "watchers": _try(watchers), "net": _try(net, now), "tidy": _try(tidy, kw.get("tidy_repo"))}
+            "progress": _try(progress, kw.get("progress_root")), "watchers": _try(watchers), "net": _try(net, now), "tidy": _try(tidy, kw.get("tidy_repo"))}
 
 
 # ---- render: the facts into the sitrep shape, no model --------------------------------------------------------------
@@ -246,6 +251,12 @@ def build_text(f, lang="en", order="ask-first"):
         sec["Where we started"].append(s("window_more", prs=len(merged_), sessions=len(sess), h=f["hours"]))
     happened = [s("t_" + k, title=x["title"], id=x["id"][-6:]) for k in ("done", "failed", "died", "blocked")
                 for x in t[k]][:7]
+    p = f.get("progress")
+    if isinstance(p, dict) and "all" in p:
+        sec["Where we started"].append(s("plan_start", rows=p["started_rows"], day=p["started"][:10]))
+        sec["Where we started"].append(s("plan_pct", pct=p["all"], done=p["done"], live=p["live"], left=p["left"]))
+        sec["Where we started"].append(s("plan_kinds", first=p["first"], added=p["added"]))
+        sec["Where we started"].append(s("plan_trend_" + ("up" if p["per_day"] > 0 else "down"), n=format(abs(p["per_day"]), "g")))
     sec["What happened"] = happened or [s("nothing")]
     sec["What was achieved"] = [s("pr_of", title=x["title"], pr=x["pr"].rsplit("/", 1)[-1]) for x in t["done"]
                                 if x.get("pr")][:5]

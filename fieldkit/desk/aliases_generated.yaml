@@ -700,6 +700,7 @@ aliases:
   next-order: {does: a worker's next order at the end of its turn, run: next-order}
   next-order-free: {does: 'run free in next order: worker sessions that stopped with nothing left', run: next-order free}
   next-order-leases: {does: 'run leases in next order: who holds which plan row or orphaned order, and until when', run: next-order leases}
+  next-order-pool: {does: 'run pool in next order: let this session take plan rows', run: next-order pool}
   next-order-release: {does: 'run release in next order: give a row back', run: next-order release}
   next-order-show: {does: show one next order entry or the current state, run: next-order show}
   next-order-worker: {does: run worker in next order, run: next-order worker}
@@ -935,7 +936,6 @@ aliases:
   sitrep-check: {does: check sitrep and report problems, run: sitrep check}
   sitrep-doctor: {does: 'run doctor in sitrep: what this machine can run', run: sitrep doctor}
   sitrep-example: {does: 'run example in sitrep: a report that passes, to copy from', run: sitrep example}
-  sitrep-gather: {does: run gather in sitrep, run: sitrep gather}
   sitrep-render: {does: run render in sitrep, run: sitrep render}
   sitrep-rhythm: {does: 'run rhythm in sitrep: every station''s last sitrep against the battle rhythm', run: sitrep rhythm}
   sitrep-roundup: {does: run roundup in sitrep, run: sitrep roundup}
@@ -964,6 +964,7 @@ aliases:
   survey: {does: facts about a repository before reading it, run: survey}
   sweep: {does: see fk man sweep, run: sweep}
   task: {does: start a job from a brief with no click, run: task}
+  task-lease: {does: run lease in task, run: task lease}
   task-lint: {does: run lint in task, run: task lint}
   task-report: {does: write the task report, run: task report}
   task-start: {does: start task, run: task start}

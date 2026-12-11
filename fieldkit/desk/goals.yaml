@@ -19,7 +19,9 @@ goals:
   image-ocr: [read the text in a picture, text from a screenshot, text din poza]
   privacy-scan: [check for passwords before publishing, is anything personal in here, scan a repository for secrets]
   gorilla-audit: [what is unfinished in this project, audit this folder, audit this project, what did I forget to finish, is my work saved and published, ce a ramas neterminat in proiect, verifica dosarul proiectului]
-  sitrep: [where are we and what is left, status report, where are we, what happened, unde am ramas]
+  sitrep: [where are we and what is left, status report, status, how far, how far are we, how are we doing, whats left, what is left, whats done, what is done, jobs running, where are we, what happened, unde am ramas, stare, cat mai e, unde suntem, ce s-a facut, ce a mai ramas]
+  "command:plan progress": [progress, how much is done, percent done, how far along, how far, what is left to do, progres, cat s-a facut, cat mai e]
+  "command:task status": [jobs running, which jobs are running, how far is each job, lucrari in curs, ce lucrari merg]
   ship: [work with github, put my work on github, lucrez cu github]
   "command:ship push": [send my branch to github, push my work, trimit pe github]
   "command:ship ci-wait": [wait for the checks, are the tests green]
@@ -149,9 +151,9 @@ start:
   thermal-monitor: {answer: heat}
   hog: {answer: busy}
   gorilla-size-free: {}
-  gorilla-size: {ask: {paths: folder}}
-  gorilla-size-find: {ask: {name: words}, inputs: {paths: home}}
-  gorilla-size-dupes: {ask: {paths: folder}}
+  gorilla-size: {ask: {paths: where}}
+  gorilla-size-find: {ask: {name: words, paths: where}}
+  gorilla-size-dupes: {ask: {paths: where}}
   gorilla-size-recycle: {ask: {paths: file}, would: bin}
   office-read: {ask: {file: file}}
   office-deliver: {ask: {file: file}}
@@ -167,7 +169,7 @@ start:
   lmstudio-log: {}
   models-menu: {looks: true}
   triage: {ask: {log: file}}
-  privacy-scan: {ask: {paths: folder}}
+  privacy-scan: {ask: {paths: where}}
   gorilla-audit: {ask: {command: folder}, entry: [-m, fieldkit, audit, audit], looks: true}
   peers-list: {}
   orchestrate-load: {}
