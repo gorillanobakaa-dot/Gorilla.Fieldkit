@@ -27,6 +27,7 @@ USAGE
   python -m fieldkit.kits.citation_fixer <dir> --all-files   also scan files git does not track
 
 """
+from fieldkit import proc as fkproc
 import argparse
 import os
 import re
@@ -64,7 +65,7 @@ def published_md(directory, all_files):
     .md file when the folder is not a git repository or --all-files is set."""
     if not all_files:
         try:
-            out = subprocess.run(["git", "-C", directory, "ls-files", "--cached", "-z", "--", "*.md"],
+            out = fkproc.run(["git", "-C", directory, "ls-files", "--cached", "-z", "--", "*.md"],
                                  capture_output=True, text=True, check=True).stdout
             return [os.path.join(directory, p) for p in out.split("\0") if p]
         except (subprocess.CalledProcessError, FileNotFoundError):

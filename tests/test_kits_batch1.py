@@ -66,7 +66,7 @@ def test_env_bootstrap_lists_and_installs_nothing_without_apply(monkeypatch, cap
 def test_black_theme_says_not_this_platform_off_linux(monkeypatch, capsys):
     from fieldkit.kits.black_gorilla_theme import __main__ as theme
     monkeypatch.setattr(theme.sys, "platform", "win32")
-    monkeypatch.setattr(theme.subprocess, "run", lambda *a, **k: pytest.fail("ran the shell script"))
+    monkeypatch.setattr(theme.fkproc, "run", lambda *a, **k: pytest.fail("ran the shell script"))
     assert theme.main([]) == 0 and "not-this-platform" in capsys.readouterr().out
     assert theme.main(["--nonsense"]) == 2
 

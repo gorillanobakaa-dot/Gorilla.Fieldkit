@@ -15,6 +15,7 @@ closed, own rollback); this tool only launches and waits.
 Windows only. On Linux use `pkexec` or `sudo` with a script you reviewed; the same wait works on any log.
 Exit codes: 0 ok, 1 failure, 2 usage, 3 timed out.
 """
+from fieldkit import proc as fkproc
 import argparse
 import base64
 import datetime as dt
@@ -28,7 +29,7 @@ IS_ADMIN = ("([Security.Principal.WindowsPrincipal][Security.Principal.WindowsId
 
 
 def ps(command):
-    return subprocess.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True)
+    return fkproc.run(["powershell", "-NoProfile", "-Command", command], capture_output=True, text=True)
 
 
 def launch_command(script, log, close=False):

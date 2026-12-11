@@ -5,6 +5,7 @@
   python -m fieldkit.kits.black_gorilla_theme --check    what is applied (changes nothing)
   python -m fieldkit.kits.black_gorilla_theme --revert   undo everything
 """
+from fieldkit import proc as fkproc
 import os
 import subprocess
 import sys
@@ -24,7 +25,7 @@ def main(argv=None):
     if not sys.platform.startswith("linux"):
         print("not-this-platform: the theme styles GTK desktops on Linux only")
         return 0
-    return subprocess.run(["bash", SCRIPT, *argv]).returncode
+    return fkproc.run(["bash", SCRIPT, *argv]).returncode
 
 
 if __name__ == "__main__":
