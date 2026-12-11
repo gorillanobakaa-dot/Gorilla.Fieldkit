@@ -1786,6 +1786,16 @@
    "cost-firstcall"
   ]
  },
+ "costguard": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "costguard"
+  ]
+ },
  "cv": {
   "platforms": [
    "linux",

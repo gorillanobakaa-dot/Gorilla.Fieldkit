@@ -260,6 +260,10 @@ class Ports(HookPorts):
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
 
+    def retire_idle(self):
+        from . import costguard
+        return costguard.sweep()
+
     # strikes
     def parked(self, branch):
         from ..method import strikes
@@ -509,6 +513,16 @@ def rule_dispatch(p, cfg, st, ctx):
                  (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
 
 
+def rule_retire_idle(p, cfg, st, ctx):
+    """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
+    sweep = getattr(p, "retire_idle", None)
+    done = sweep() if sweep else []
+    if not done:
+        return []
+    return [_act("retire_idle", f"retire:{int(ctx['now']) // 60}", f"retired {len(done)} idle session(s): "
+                 + ", ".join(done[:6]))]
+
+
 def rule_behind_update(p, cfg, st, ctx):
     out = []
     for pr in ctx["prs"]:
@@ -647,6 +661,16 @@ def _root(st, t):
     return st["roots"].get(t["id"]) or t.get("hash") or t["id"]
 
 
+OWNER_WAIT = re.compile(r"\binbox \[?\d+|\bPARKED\b|\bwaits? (?:on|for) (?:the )?owner|\bowner['’]s (?:command|word|choice)",
+                        re.I)
+
+
+def waits_on_owner(t):
+    """A blocked job whose report says it waits on the owner (an inbox line, PARKED) has nothing a second run can do:
+    a restart only redoes its steps (I-59, 2026-12-11: Stage D blocked on inbox 423 was resumed and ran again)."""
+    return t.get("status") == "blocked" and bool(OWNER_WAIT.search(t.get("note") or ""))
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     for t in ctx["led"].values():
@@ -659,6 +683,11 @@ def rule_died_restart(p, cfg, st, ctx):
             continue                                     # a wake job gets one try
         key = f"restart:{t['id']}"
         if key in st["done"]:
+            continue
+        if waits_on_owner(t):                            # I-59: its next step is the owner's, not a second runner
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
+                            False))
             continue
         why = p.work_left(t)
         if not why:
@@ -685,7 +714,7 @@ def rule_died_restart(p, cfg, st, ctx):
         wt = Path(t["worktree"])
         st["done"][key] = ctx["stamp"]
         title = jobcard.plain_title(text, t.get("title"))[0] or f"Resume the job {t['id']} that stopped early"
-        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=True, title=title,
+        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=f"keeper resume of {t['id']} ({t['status']})", title=title,
                    worktree=lambda repo, tid, _w=wt: (_w, f"resumed worktree of {t['id']}"))
         if a["ok"]:
             st["restarts"][root] = st["restarts"].get(root, 0) + 1
@@ -917,7 +946,7 @@ def rule_zero_heartbeat(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"dispatch": rule_dispatch, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"dispatch": rule_dispatch, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}

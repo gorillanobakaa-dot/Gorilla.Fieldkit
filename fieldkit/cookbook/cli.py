@@ -5,7 +5,8 @@
                                                            cwd prints "no project", exit 0, loads nothing.
     cookbook list                                          every registered project
     cookbook show ID                                       the project record
-    cookbook check                                         validate every projects/*/project.yaml and cookbook.yaml (CI);
+    cookbook check                                         validate every projects/*/project.yaml and cookbook.yaml (CI):
+                                                           also that each published repo has PHILOSOPHY.md at its root;
                                                            exit 3 on a problem
     cookbook next ID PROCEDURE [--set K=V ...] [--json]    the ONE step to do now: what it does, its command, its check
     cookbook done ID PROCEDURE [--step S] [--set K=V ...] [--cwd DIR] [--json]

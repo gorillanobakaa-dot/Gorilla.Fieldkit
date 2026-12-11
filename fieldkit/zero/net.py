@@ -727,6 +727,8 @@ def _addressed(e, me):
     if e.get("kind") not in TRAFFIC or e.get("from") == me:
         return False
     to = e.get("to")
+    if str(e.get("from") or "").startswith("ear-supervisor@") and str(e.get("text") or "").startswith("WAKE "):
+        return to == me                                   # I-58: a WAKE line is Zero's alone, never a broadcast
     if to in ("*", me):
         return True
     if "@" in me and to == me.rsplit("@", 1)[0]:
@@ -810,11 +812,17 @@ def wake_claude_session(entry, net, stations=None, now=None):
     if not zero or to == zero:
         return {"ok": False, "detail": "recipient is Zero or no Zero established"}
     try:
+        from ..lifecycle import costguard
         from ..peers import ear_wake
+        g = costguard.guard(to, str(entry.get("text") or ""), now=now)
+        if not g["allow"]:
+            return {"ok": False, "detail": f"cost guard: not woken, {g['why']}", "guard": g}
         st = stations if stations is not None else load_stations().get("stations", {})
         rec = st.get(to) or {}
         host_session = rec.get("host_session") or rec.get("session") or ""
         w = {"station": to, "host_session": host_session, "id": entry.get("id") or ""}
+        if not ear_wake.allow(host_session or to, now):   # I-58: one wake per session per window, counted
+            return {"ok": False, "detail": f"woken less than {ear_wake.WAKE_WINDOW_S // 60} min ago: folded"}
         text = ear_wake.wake_text(w)
         we = append("msg", "ear-supervisor@" + machine(), to=zero, text=text, want_ack=False, now=now)
         done = ear_wake.load_woken()
@@ -829,11 +837,54 @@ def wake_claude_session(entry, net, stations=None, now=None):
         return {"ok": False, "detail": str(exc)}
 
 
+ZERO_NAMES = ("zero", "0")
+SEAT_KINDS = ("open", "handover", "depose", "failover")
+SEAT_TAIL_B = 4 << 20
+
+
+def former_zeros(tail_b=SEAT_TAIL_B):
+    """-> the stations that held the Zero seat, from the log's seat changes (the newest SEAT_TAIL_B bytes)."""
+    out = set()
+    for _, e in entries(max(0, log_size() - tail_b)):
+        if e.get("kind") not in SEAT_KINDS:
+            continue
+        d = e.get("data") or {}
+        for s in (d.get("previous"), ((d.get("net") or {}).get("zero") or {}).get("station")):
+            if s:
+                out.add(s)
+    return out
+
+
+def resolve_to(me, to, net, now, stations=None):
+    """-> (station, forwarded_from or None, why). I-59 (2026-12-11): notes for Zero landed at superseded stations.
+    "zero" (any case, "0", "zero@HOST") is the current Zero, read now from NET.yaml, never a cached station; a note to
+    a station that held Zero and lost the seat, or to an ended station, goes to the current Zero instead, said."""
+    zero = zero_of(net)
+    if to == "*" or not zero:
+        return to, None, ""
+    base = to.split("@", 1)[0].lower()
+    if base in ZERO_NAMES and (("@" not in to) or to.split("@", 1)[1] in (machine(), "")
+                               or to.split("@", 1)[1].lower() == machine().lower()):
+        return zero, None, "the current Zero"
+    to = to if "@" in to else f"{to}@{machine()}"
+    if to == zero or me == zero:
+        return to, None, ""
+    if to in former_zeros():
+        return zero, to, f"{to} lost the Zero seat"
+    rec = (stations if stations is not None else load_stations()["stations"]).get(to)
+    if rec and (rec.get("off") or is_ended(rec, to, leads_of(net), now)):
+        return zero, to, f"{to} has ended"
+    return to, None, ""
+
+
 def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, wake=None):
     now = time.time() if now is None else now
     net = load_net()
     if not is_open(net):
         raise Refused("no net is established (fieldkit zero open)")
+    to, forwarded, fwhy = resolve_to(me, to, net, now)
+    if forwarded:                                          # logged: the entry says who it was for and why it moved
+        text = f"[for {forwarded}, forwarded to Zero: {fwhy}] {text}"
     recent = [e for _, e in entries(max(0, log_size() - 262144))
               if e.get("kind") == "msg" and e.get("from") == me and now - float(e.get("ts") or 0) < 60]
     if len(recent) >= int(cfg(net, "per_minute")) and not flash:
@@ -842,8 +893,10 @@ def send(me, text, to="*", flash=False, want_ack=True, channels=None, now=None, 
     to = to if to == "*" or "@" in to else f"{to}@{machine()}"
     st = load_stations()["stations"]
     expect = [to] if to != "*" else [s for s, r in st.items() if s != me and state_of(r, now) != "OFF"]
-    e = append("msg", me, to=to, text=text, want_ack=want_ack,
-               data={"expect": expect, "flash": flash} if want_ack else {"flash": flash}, now=now)
+    data = {"expect": expect, "flash": flash} if want_ack else {"flash": flash}
+    if forwarded:
+        data.update(forwarded_from=forwarded, forwarded_why=fwhy)
+    e = append("msg", me, to=to, text=text, want_ack=want_ack, data=data, now=now)
     _ledger(e, expect)                                     # unread_ledger: owner + age until acked or answered
     pushed = _push(e, net, channels or ch.default(), now, flash)
     wake_res = None
@@ -1752,7 +1805,8 @@ def main(argv=None, prog="fieldkit zero"):
     ap.add_argument("--answer", type=float, help="open/rollcall: minutes a station has to answer a roll call (10)")
     ap.add_argument("--quiet-hours", help="open: HH:MM-HH:MM, routine traffic held")
     ap.add_argument("--name", default="", help="open: a readable name for Zero, e.g. 'command post'")
-    ap.add_argument("--to", help="handover: the new Zero; send: one station (default every station)")
+    ap.add_argument("--to", help="handover: the new Zero; send: one station, 'zero' for the current Zero, '*' for "
+                                 "every station (default: Zero; Zero's own default: every station)")
     ap.add_argument("--take", action="store_true", help="handover: the relief of a rotated Zero takes over")
     ap.add_argument("--assume", action="store_true", help="handover: the 2IC assumes Zero (Zero MISSING)")
     ap.add_argument("--ref", help="checkin: the roll call answered")
@@ -1926,8 +1980,12 @@ def main(argv=None, prog="fieldkit zero"):
         if verb == "send":
             if not a.rest:
                 ap.error("send needs the text")
-            r = send(me, " ".join(a.rest), a.to or "*", a.flash, not a.no_ack)
-            _emit(a, r, [f"SENT {r['entry']['id']}" + (" (FLASH)" if a.flash else "") + (", wants an ack" if not a.no_ack else "")]
+            to = a.to or ("*" if me == zero_of(load_net()) else "zero")    # I-59: a station's note goes to Zero
+            r = send(me, " ".join(a.rest), to, a.flash, not a.no_ack)
+            fw = (r["entry"].get("data") or {}).get("forwarded_from")
+            _emit(a, r, [f"SENT {r['entry']['id']} to {r['entry'].get('to')}" + (" (FLASH)" if a.flash else "")
+                         + (", wants an ack" if not a.no_ack else "")
+                         + (f" (FORWARDED: {fw} is not Zero any more or has ended)" if fw else "")]
                   + pushed_lines(r["pushed"]))
             return OK
         if verb == "ack":

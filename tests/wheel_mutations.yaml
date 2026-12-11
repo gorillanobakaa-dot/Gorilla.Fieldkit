@@ -1,5 +1,5 @@
 # the wheel carries every data file, and a damaged install is one plain line (E10 test 1, 2026-12-11):
-#   fieldkit mutate --plan tests/wheel_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_wheel_package_data.py
+#   fieldkit mutate --plan tests/wheel_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_wheel_package_data.py tests/test_desk_findbin.py
 - file: pyproject.toml
   swap:
   - 'fieldkit = ["**/*"]'
@@ -10,3 +10,13 @@
   - '        if os.environ.get("FIELDKIT_DEBUG") or pkg not in'
   - '        if True or pkg not in'
   why: a missing package file must print one line, never a traceback
+- file: fieldkit/desk/findbin.py
+  swap:
+  - '    if (Path(root) / CRATE / "Cargo.toml").is_file() and known.get("source") != fingerprint(root):'
+  - '    if known.get("source") != fingerprint(root):'
+  why: a wheel has no Rust sources; comparing them must not crash the search
+- file: fieldkit/desk/findlist.py
+  swap:
+  - '    return src if (src / "skills").is_dir() else here'
+  - '    return here'
+  why: in a wheel the menu's list comes from the folder the stamp names, or the menu crashes
