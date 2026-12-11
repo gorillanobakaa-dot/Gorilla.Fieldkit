@@ -28,6 +28,7 @@ say:
   prompt: "Scrivi che cosa vuoi o scegli un numero:"
   heading: "Per «{typed}»:"
   corrected: "Per «{typed}» ho cercato «{found}»:"
+  closest: "Il più vicino: «{found}» (somiglianza {score} su 1)."
   nothing: "Non ho trovato nulla di simile a «{typed}». Prova con altre parole o premi Invio per vedere che cosa c’è."
   wrong: "Quel numero non è sullo schermo."
   start: "Fallo adesso"
