@@ -143,6 +143,9 @@ def archive_refusal(call, records=None):
             other = (recs.get(target) or {}).get("cliSessionId") or target
             if other != sid:
                 sid, tp, other_id = other, permanence.transcript_for(other), target
+        from . import costguard
+        if sid and costguard.safe_to_archive(sid):            # G11.40: retired, handover on disk, nothing unpushed
+            return None
         from . import finishgate                      # job state and the other finish reasons, one gate
         why = finishgate.refusal(sid, "archive")
         if why:

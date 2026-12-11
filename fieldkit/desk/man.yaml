@@ -246,6 +246,36 @@ pages:
       next: fix the failing tests on your branch and push; the dispatcher takes it back when the head changes
     see:
     - fk dispatch
+  wake-cost:
+    folder: any folder
+    examples:
+    - args: [wake-cost, 7fa765b3, --show]
+      out: 'wake-cost = what would waking that session cost? is it allowed? (full command: fieldkit costguard estimate 7fa765b3)'
+    errors:
+    - when: 'allow: False'
+      next: do not wake it; fieldkit costguard guard SESSION --task TEXT starts a fresh small job instead
+    see:
+    - fk cap
+  retire-session:
+    folder: the folder the session worked in
+    examples:
+    - args: [retire-session, 7fa765b3, --show]
+      out: 'retire-session = write a session''s handover and never wake it again (full command: fieldkit costguard retire 7fa765b3)'
+    errors:
+    - when: no session named
+      next: give the session id; fieldkit zero lists them
+    see:
+    - fk wake-cost
+  cap:
+    folder: any folder
+    examples:
+    - args: [cap, --show]
+      out: 'cap = money spent today and this month, and your limit if you set one (full command: fieldkit costguard cap)'
+    errors:
+    - when: 'REFUSED: only the owner sets the cap'
+      next: type it yourself at a terminal, for example fk cap 20 200
+    see:
+    - fk wake-cost
   next:
     folder: any folder; it reads the plan of the clone you are in, else Fieldkit's own
     examples:

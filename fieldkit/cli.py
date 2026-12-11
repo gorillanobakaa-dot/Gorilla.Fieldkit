@@ -2153,6 +2153,9 @@ def build_parser():
     eq = sub.add_parser("enqueue", add_help=False,
                         help="queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)")
     eq.add_argument("args", nargs=argparse.REMAINDER)
+    cgp = sub.add_parser("costguard", add_help=False,
+                         help="never pay for a cold wake: wake cost, retire idle sessions, optional spend caps")
+    cgp.add_argument("args", nargs=argparse.REMAINDER)
     an = sub.add_parser("analytics", add_help=False,
                         help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "
                              "into clusters on all cores; only new clusters go to a model (fieldkit analytics run)")
@@ -3589,6 +3592,15 @@ def main(argv=None):
         return 1
 
 
+def _polite(args):
+    """Background and scanning verbs run at below-normal priority; in a person's window, closing it ends every
+    program it started (core/lowprio.py, heat emergency 2026-12-11)."""
+    from .core import lowprio
+    lowprio.lower_for(args)
+    if sys.stdin and sys.stdin.isatty():
+        lowprio.kill_on_close()
+
+
 def _main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless
@@ -3603,6 +3615,7 @@ def _main(argv=None):
     if args[:2] != ["ci", "generated"]:
         from .core import generated
         generated.ensure()                           # cmdtree.json and friends are built, not committed (G4)
+    _polite(args)
     if args and args[0] in ("--version", "-version", "-V", "-v", "version", "-release", "--release") and all(x == "--json" for x in args[1:]):
         if "--json" in args[1:]:
             print(json.dumps({"program": "fieldkit", "version": __version__,
@@ -3846,6 +3859,9 @@ def _main(argv=None):
     if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
         from .method import dispatch
         return dispatch.enqueue_main(args[1:])
+    if args[:1] == ["costguard"]:                     # G11.40 no cold wakes, retire idle sessions, money brake
+        from .lifecycle import costguard
+        return costguard.main(args[1:])
     if args[:1] == ["fit"]:                           # G11.36 the experience layer: patterns -> cards
         from .experience import cli as fit_cli
         return fit_cli.main(args[1:])
