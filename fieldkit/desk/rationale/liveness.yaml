@@ -1,8 +1,16 @@
-problem: A long job can freeze or lose its parent while still looking like it is running.
-without_it: A stuck step holds everything for a night and nobody notices it stopped doing anything.
-analogy: A sentry checking that each sleeping bag still contains a breathing person.
-it_term: stall and orphan detection for long-running processes
-protects_against: Frozen and abandoned background work.
-how_it_works: It labels each harness job as fine, stalled or orphaned. When told to act, it stops only its own, identified
-  by number and start time.
-limits: It covers jobs the harness started, not other programs.
+problem: A long job can freeze or lose its parent while still looking like it is running. And on Windows a dead
+  process's number is reused, so a job could wrongly count system programs (the fan control, Explorer's helpers) as
+  its own and try to stop them.
+without_it: A stuck step holds everything for a night and nobody notices it stopped doing anything. With the number
+  mix-up, Explorer crashed 13 times in an hour and the laptop's fan control was a target.
+analogy: A sentry checking that each sleeping bag still contains a breathing person; and a bouncer who checks a
+  guest list with photos, so he never throws out the staff standing near the door because one guest left.
+it_term: stall and orphan detection for long-running processes, with a parent-PID-reuse guard (a child older than
+  its parent is not its child) and a protected-process list
+protects_against: Frozen and abandoned background work, and the harness stopping system or other users' programs.
+how_it_works: It labels each harness job as fine, stalled or orphaned. When told to act, it stops only its own,
+  identified by number and start time. It never stops a process on the protected list (core/protected_processes.yaml
+  plus protected_processes in fieldkit.local.json) or one run by another user, and a record that lists a protected
+  process is moved aside to state/liveness/quarantine instead of being acted on.
+limits: It covers jobs the harness started, not other programs. A protected name only protects that name; a program
+  of yours not on the list is protected by the start-time check alone.
