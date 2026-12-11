@@ -5408,6 +5408,19 @@
    "open": false,
    "v": {}
   },
+  "override": {
+   "c": [],
+   "f": {
+    "--commit": 1,
+    "--help": 0,
+    "--json": 0,
+    "--uses": 1,
+    "--why": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
   "ownership": {
    "c": [],
    "f": {

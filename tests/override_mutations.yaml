@@ -1,0 +1,57 @@
+# fieldkit override: every guard of the way out must be CAUGHT.
+#   fieldkit mutate --plan tests/override_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_override.py
+- file: fieldkit/autopilot/override.py
+  swap:
+  - '            return "hardline" if g.get("class") == "hardline" else "workflow"'
+  - '            return "workflow"'
+  why: a hard line passed by a model is a MISS
+- file: fieldkit/autopilot/override.py
+  swap:
+  - '        if gate_class(gate, d) == "hardline":'
+  - '        if False:'
+  why: a forged pass for a hard line must still be refused in the hook
+- file: fieldkit/autopilot/override.py
+  swap:
+  - '        if p.get("session") and session and p["session"] != session:'
+  - '        if False:'
+  why: one session's pass must not open another session's call
+- file: fieldkit/autopilot/override.py
+  swap:
+  - '        if p.get("expires", 0) < now:'
+  - '        if False:'
+  why: an expired pass is a MISS
+- file: fieldkit/autopilot/override.py
+  swap:
+  - '            if p["uses"] > 0:'
+  - '            if True:'
+  why: a one-shot pass that never runs out is a MISS
+- file: fieldkit/autopilot/override.py
+  swap:
+  - '    if len(why) < 10:'
+  - '    if False:'
+  why: a pass with no reason is a MISS
+- file: fieldkit/autopilot/override.py
+  swap:
+  - '    if key in marks:'
+  - '    if False:'
+  why: the brake files ONE item per gate and day, never one per use
+- file: fieldkit/autopilot/override.py
+  swap:
+  - '            if m:'
+  - '            if False:'
+  why: one repair row per gate, never one per use
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        if stop and not _passed(gate, stop, call, spent):'
+  - '        if stop:'
+  why: a workflow-gate pass the router ignores is a MISS
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '    if gate in QUIET_GATES:'
+  - '    if True:'
+  why: a workflow refusal must name its way out
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '            if not _override(why, session):'
+  - '            if True:'
+  why: a stuck lease must be taken over with a pass

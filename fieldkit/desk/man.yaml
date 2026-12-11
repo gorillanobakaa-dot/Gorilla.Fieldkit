@@ -551,6 +551,29 @@ pages:
       next: carry on with local work; Zero runs fk resume
     see:
     - fk resume
+  override:
+    examples:
+    - args:
+      - override
+      - archive-gate
+      - --show
+      out: 'override = get past a broken gate once, with a reason (logged, the gate gets fixed) (full command: fieldkit override archive-gate)'
+    errors:
+    - when: 'REFUSED: ... is a HARD LINE'
+      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline
+    - when: --why needs one real sentence
+      next: fk override GATE --why "what blocked you and why it is wrong"
+    see:
+    - fk overrides
+  overrides:
+    examples:
+    - args:
+      - overrides
+      - --show
+      out: 'overrides = which gates were overridden and whether they are fixed (full command: fieldkit override report)'
+    errors: []
+    see:
+    - fk override
   resume:
     examples:
     - args:

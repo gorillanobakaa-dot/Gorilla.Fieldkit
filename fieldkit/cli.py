@@ -2189,6 +2189,10 @@ def build_parser():
                          help="parked suggestions: written down while a job runs, never added to the running plan; "
                               "only the owner at a terminal accepts, keeps or forgets (fieldkit ideas list)")
     idp.add_argument("args", nargs=argparse.REMAINDER)
+    ovp = sub.add_parser("override", add_help=False,
+                         help="pass a broken WORKFLOW gate once with a reason; logged, opens one repair per gate; "
+                              "hard lines never (fieldkit override GATE --why TEXT)")
+    ovp.add_argument("args", nargs=argparse.REMAINDER)
     rfp = sub.add_parser("refusals", add_help=False,
                          help="refusals repeated by train, ship, guard, goal or task: each repeated reason opens one "
                               "defect row (fieldkit refusals list)")
@@ -3848,6 +3852,9 @@ def main(argv=None):
     if args[:2] == ["inbox", "review"]:
         from . import review
         return review.main(args[2:])
+    if args[:1] == ["override"]:                      # owner 2026-12-11: a way past a broken workflow gate, logged
+        from .autopilot import override
+        return override.main(args[1:])
     if args[:1] == ["refusals"]:                      # repeated refusals -> defect rows (plan R14)
         from . import refusals
         return refusals.main(args[1:])
