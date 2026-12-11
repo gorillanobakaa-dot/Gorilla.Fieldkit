@@ -145,3 +145,16 @@ def test_both_installers_offer_the_wheel():
     sh = (root / "install.sh").read_text(encoding="utf-8")
     assert "[switch]$Wheel" in ps1 and "-m fieldkit doctor --wheel" in ps1 and "agy" in ps1
     assert "--wheel) WHEEL=1" in sh and "-m fieldkit doctor --wheel" in sh and "agy" in sh
+
+
+def test_doctor_starts_one_fresh_python_for_both_checks(tmp_path, monkeypatch):
+    seen = []
+    fake = _ran(0, out=str(tmp_path / "fieldkit" / "__init__.py") + "\n", seen=seen)
+    monkeypatch.setattr(editable.fkproc, "run", fake)
+    monkeypatch.setattr(editable, "_FRESH", {})
+    monkeypatch.setattr(editable.fresh_import, "__defaults__", (fake,))
+    monkeypatch.setattr(editable.imported_from, "__defaults__", (fake,))
+    monkeypatch.setattr(editable.import_denied, "__defaults__", (fake,))
+    assert editable.imported_from() == tmp_path
+    assert editable.import_denied() is None
+    assert len(seen) == 1                                                    # one Python, read twice

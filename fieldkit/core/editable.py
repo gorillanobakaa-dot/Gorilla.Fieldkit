@@ -37,12 +37,26 @@ def main_checkout(root=ROOT):
     return gitdir.parents[2] if gitdir.parent.name == "worktrees" else None
 
 
-def imported_from(run=fkproc.run):
-    """-> the folder an installed command imports `fieldkit` from, or None when it is not installed."""
+_FRESH = {}
+
+
+def fresh_import(run=fkproc.run):
+    """-> the finished `import fieldkit` of a fresh Python in an empty folder (no PYTHONPATH). One per process for the
+    real runner: `stale` and `sandboxed` both read it, so `fieldkit doctor` starts one Python, not two (G10.2)."""
+    if run is fkproc.run and sys.executable in _FRESH:
+        return _FRESH[sys.executable]
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     with tempfile.TemporaryDirectory() as empty:
         r = run([sys.executable, "-P", "-c", "import fieldkit; print(fieldkit.__file__)"], cwd=empty, env=env,
                 capture_output=True, text=True, timeout=60)
+    if run is fkproc.run:
+        _FRESH[sys.executable] = r
+    return r
+
+
+def imported_from(run=fkproc.run):
+    """-> the folder an installed command imports `fieldkit` from, or None when it is not installed."""
+    r = fresh_import(run)
     out = (r.stdout or "").strip()
     return Path(out).parents[1] if r.returncode == 0 and out else None
 
@@ -142,11 +156,8 @@ def denied(src):
 def import_denied(run=fkproc.run):
     """-> the last error line when a fresh Python, away from any checkout, cannot import fieldkit for lack of
     permission (the sandboxed agent's own view), else None."""
-    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     try:
-        with tempfile.TemporaryDirectory() as empty:
-            r = run([sys.executable, "-P", "-c", "import fieldkit"], cwd=empty, env=env, capture_output=True,
-                    text=True, timeout=60)
+        r = fresh_import(run)
     except PermissionError as e:
         return str(e)
     err = (r.stderr or "").strip()
