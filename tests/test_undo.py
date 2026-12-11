@@ -140,3 +140,72 @@ def test_unknown_verb_is_a_bug_not_silence(root):
     with pytest.raises(KeyError):
         with undo.record("nope", [root], root=root):
             pass
+
+
+def test_a_setting_file_changed_by_the_menu_goes_back(root, tmp_path):
+    f = tmp_path / "language"
+    f.write_text("en", encoding="utf-8")
+    f.write_text("ro", encoding="utf-8")                       # the menu wrote it; then it tells the journal
+    undo.record_value(f, "en", "you changed the language to ro", root=root)
+    row = undo.listing(root=root)[0]
+    undo.undo(row, root=root)
+    assert f.read_text(encoding="utf-8") == "en"
+
+
+def test_a_setting_file_that_did_not_exist_is_moved_aside_on_undo(root, tmp_path):
+    f = tmp_path / "language"
+    f.write_text("ro", encoding="utf-8")
+    undo.record_value(f, None, "you changed the language to ro", root=root)
+    undo.undo(undo.listing(root=root)[0], root=root)
+    assert not f.exists()
+
+
+def test_the_menu_notes_a_setting_through_the_command_line(root, tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "u"))
+    f = tmp_path / "language"
+    f.write_text("de", encoding="utf-8")
+    assert undo.main(["--note-setting", str(f), "--was", "en", "--words", "you changed the language to de"]) == 0
+    undo.undo(undo.listing()[0])
+    assert f.read_text(encoding="utf-8") == "en"
+
+
+def test_a_tool_run_that_can_be_put_back_is_journaled_with_its_own_undo(root, monkeypatch):
+    from fieldkit import agent
+    monkeypatch.setattr(agent, "RUNS", root / "state" / "agent-runs")
+    rec = {"tool": "gorilla-size-recycle", "run_id": "20261211-200000-abcdef"}
+    card = {"title": "To the Recycle Bin / trash, verified in the bin's own records", "modes": {"undo": ["x"]}}
+    agent._note_undo(rec, card, [], ["a.txt"])
+    row = undo.listing(journal=root / "state" / "undo")[0]
+    assert rec["undoable"] and "you ran gorilla-size-recycle" in row["words"]
+    assert row["inverse"][-3:] == ["agent", "undo", "20261211-200000-abcdef"]
+
+
+def test_a_read_only_or_unreversible_run_is_not_journaled(root, monkeypatch):
+    from fieldkit import agent
+    monkeypatch.setattr(agent, "RUNS", root / "state" / "agent-runs")
+    rec = {"tool": "t", "run_id": "20261211-200000-abcdef"}
+    agent._note_undo(rec, {"title": "t", "modes": {}}, [], [])
+    assert "undoable" not in rec and undo.listing(journal=root / "state" / "undo") == []
+
+
+def test_the_menu_says_how_to_undo_after_a_change():
+    from fieldkit.desk import findstart
+    assert findstart.SAY["undo"] == "Changed your mind? Type U to undo."
+
+
+def test_default_terminal_set_is_journaled_with_its_own_undo(root, monkeypatch, capsys):
+    from fieldkit.method import default_terminal as dt
+
+    class Fake:
+        values = [None, None]
+
+        def read(self):
+            return list(self.values)
+
+        def write(self, v):
+            self.values = list(v)
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "u"))
+    monkeypatch.setenv("FIELDKIT_DEFAULT_TERMINAL_DIR", str(root / "dt"))
+    assert dt.main(["set", "conhost"], reg=Fake()) == 0
+    row = undo.listing()[0]
+    assert "default terminal to conhost" in row["words"] and row["inverse"][-2:] == ["default-terminal", "undo"]

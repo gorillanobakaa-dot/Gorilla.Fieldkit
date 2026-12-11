@@ -145,6 +145,23 @@ def record_command(verb, words, inverse, root=None, journal=None, owner_only=Fal
     return rid
 
 
+def record_value(path, was, words, root=None, journal=None):
+    """Journal a one-file setting that something else already changed (the menu's language file): `was` is the old text
+    or None when the file did not exist. Call it right AFTER the change."""
+    d = journal_dir(root, journal)
+    rid, p = _new_id(), str(path)
+    before = {}
+    if was is not None:
+        h = hashlib.sha256(was.encode("utf-8")).hexdigest()
+        (d / "blobs").mkdir(parents=True, exist_ok=True)
+        (d / "blobs" / h).write_bytes(was.encode("utf-8"))
+        before = {p: {"sha": h, "blob": h}}
+    _append(d, {"id": rid, "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "verb": "setting", "roots": [p], "words": words,
+                "owner_only": False, "reversible": True, "why_not": "", "kind": "files", "before": before})
+    _append(d, {"id": rid, "end": True, "after": _files([p])})
+    return rid
+
+
 def record_final(verb, words, root=None, journal=None):
     """Journal an action that cannot be undone (so the list says so, plainly)."""
     d = journal_dir(root, journal)
@@ -226,7 +243,8 @@ def undo(e, root=None, journal=None, run=None):
         from fieldkit import proc as fkproc
         r = (run or fkproc.run)(e["inverse"], capture_output=True, text=True)
         if r.returncode != 0:
-            raise Refused(f"the tool's own undo failed (exit {r.returncode})")
+            said = [x for x in ((r.stderr or "") + (r.stdout or "")).splitlines() if x.strip()]
+            raise Refused(f"the tool's own undo refused (exit {r.returncode})" + (f": {said[-1][:160]}" if said else ""))
     else:
         now = _files(e["roots"])
         trash = d / "trash" / e["id"]
@@ -251,7 +269,13 @@ def main(argv=None, prog="fieldkit undo"):
     ap.add_argument("what", nargs="?", default="", help="last | a number from the list")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--yes", action="store_true", help="skip the one question (a person's own script)")
+    ap.add_argument("--note-setting", metavar="PATH", help=argparse.SUPPRESS)      # the menu: a setting file was just changed
+    ap.add_argument("--was", default=None, help=argparse.SUPPRESS)
+    ap.add_argument("--words", default="", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
+    if a.note_setting:
+        record_value(a.note_setting, a.was, a.words or f"you changed the setting {Path(a.note_setting).name}")
+        return 0
     rows = listing()
     if a.json:
         print(json.dumps([{"n": i + 1, "id": e["id"], "at": e["at"], "words": e["words"], "reversible": e["reversible"],

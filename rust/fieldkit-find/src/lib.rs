@@ -208,6 +208,7 @@ const ENGLISH: &[(&str, &str)] = &[
     ("more", "More"),
     ("back", "Back"),
     ("leave", "Leave"),
+    ("undo", "Undo something I just did"),
     ("prompt", "Write what you want, or choose a number:"),
     ("heading", "For “{typed}”:"),
     ("corrected", "For “{typed}” I looked for “{found}”:"),

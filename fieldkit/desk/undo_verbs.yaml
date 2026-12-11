@@ -12,6 +12,8 @@ verbs:
   inbox-done:    {reversible: true,  owner_only: true,  words: "you marked inbox {n} done"}
   recycle:       {reversible: true,  owner_only: false, words: "you recycled {what}"}
   setting:       {reversible: true,  owner_only: false, words: "you changed the setting {what}"}
+  tool-run:      {reversible: true,  owner_only: false, words: "you ran {what}"}
+  language:      {reversible: true,  owner_only: false, words: "you changed the language to {what}"}
   menu-change:   {reversible: true,  owner_only: false, words: "you chose {what} in the menu"}
   push:          {reversible: false, owner_only: false, words: "you pushed {what}"}
   publish:       {reversible: false, owner_only: false, words: "you published {what}"}

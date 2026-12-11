@@ -20,3 +20,18 @@
   - '            shutil.copyfile(d / "blobs" / b["blob"], p)'
   - '            pass'
   why: undo puts the exact prior file back
+- file: fieldkit/agent.py
+  swap:
+  - '        journal.record_command("tool-run",'
+  - '        (lambda *a, **k: None)("tool-run",'
+  why: a tool run that can be put back reaches the journal
+- file: fieldkit/method/default_terminal.py
+  swap:
+  - '            journal.record_command("setting", "you changed the default terminal to " + a.choice,'
+  - '            (lambda *a, **k: None)("setting", "you changed the default terminal to " + a.choice,'
+  why: the default-terminal change reaches the journal
+- file: fieldkit/desk/findstart.py
+  swap:
+  - '"undo": "Changed your mind? Type U to undo.",'
+  - '"undo": "",'
+  why: every change in the menu ends with the way back

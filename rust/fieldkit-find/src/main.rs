@@ -96,6 +96,8 @@ struct Host<'a> {
     start: Option<&'a dyn Fn(&Record, &str)>,
     read: &'a dyn Fn(&Record, &str) -> bool,
     keep: &'a dyn Fn(&str),
+    /// `fieldkit undo`: the person typed U. None: opened without Fieldkit.
+    undo: Option<&'a dyn Fn()>,
 }
 
 /// Long lines break between words, never inside one: a narrow window (tester, 2026-12-07).
@@ -233,12 +235,23 @@ fn guided(
         for (i, row) in rows.iter().enumerate() {
             writeln!(output, "{}. {row}", i + 1)?;
         }
+        if host.undo.is_some() {
+            writeln!(output, "U. {}", index.say("undo"))?;
+        }
         writeln!(output, "0. {}", index.say("leave"))?;
         write!(output, "\n{} ", index.say("prompt"))?;
         output.flush()?;
         let Some(typed) = line(input)? else { break };
         if typed == "0" {
             break;
+        }
+        // U takes back the last thing done: Fieldkit's own undo has the screen and the keyboard until it is done.
+        if typed.eq_ignore_ascii_case("u") {
+            if let Some(undo) = host.undo {
+                output.flush()?;
+                undo();
+            }
+            continue;
         }
         if typed.is_empty() {
             if !matches!(screen, Screen::Topics) {
@@ -399,8 +412,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             };
             let keep = |code: &str| {
                 if let Some(path) = &remember {
+                    let was = std::fs::read_to_string(path).ok();
                     // Not kept is not an error: the choice holds until the person leaves.
                     let _ = std::fs::write(path, code);
+                    // The change goes into the action journal, so `U` can put the old language back.
+                    if let (Some(python), true) = (&python, was.as_deref() != Some(code)) {
+                        let mut note = command(python);
+                        note.args(["-m", "fieldkit", "undo", "--note-setting"]).arg(path);
+                        if let Some(old) = &was {
+                            note.arg("--was").arg(old);
+                        }
+                        let words = format!("you changed the language to {code}");
+                        let _ = note.arg("--words").arg(words).stdin(Stdio::null()).output();
+                    }
                 }
             };
             // The questions are Fieldkit's: it has the screen and the keyboard until it is done.
@@ -410,9 +434,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let _ = Command::new(python).args(tool).env("FIELDKIT_QUIET", "1").status();
             };
             let start: Option<&dyn Fn(&Record, &str)> = if python.is_some() { Some(&start) } else { None };
+            let undo = || {
+                let python = python.as_deref().unwrap_or_default();
+                let _ = Command::new(python).args(["-m", "fieldkit", "undo"]).env("FIELDKIT_QUIET", "1").status();
+            };
+            let undo: Option<&dyn Fn()> = if python.is_some() { Some(&undo) } else { None };
             let width = env::var("FIELDKIT_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(0);
             let mut screens = Wrapped { out: &mut output, width, held: Vec::new() };
-            guided(&mut index, &asked, &mut input, &mut screens, &Host { start, read: &read, keep: &keep })?;
+            guided(&mut index, &asked, &mut input, &mut screens, &Host { start, read: &read, keep: &keep, undo })?;
             screens.flush()?
         }
         Some("--words") => {
@@ -504,7 +533,8 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         };
         let keep = |code: &str| opened.borrow_mut().push(format!("keep {code}"));
         let start = |record: &Record, _: &str| opened.borrow_mut().push(format!("start {}", record.id));
-        let host = Host { start: Some(&start), read: &read, keep: &keep };
+        let undo = || opened.borrow_mut().push("undo".to_owned());
+        let host = Host { start: Some(&start), read: &read, keep: &keep, undo: Some(&undo) };
         guided(&mut index, "", &mut typed.as_bytes(), &mut output, &host).unwrap();
         (String::from_utf8(output).unwrap(), opened.into_inner())
     }
@@ -542,6 +572,17 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         let (said, opened) = session_on(&list, "second\n1\n1\n0\n");
         assert!(!said.contains("Do it now"), "{said}");
         assert_eq!(opened, ["tool:b"]);
+    }
+
+    #[test]
+    fn u_takes_back_the_last_thing_on_every_screen_and_the_menu_offers_it() {
+        let (said, opened) = session("u
+1
+U
+0
+");
+        assert!(said.contains("U. Undo something I just did"), "{said}");
+        assert_eq!(opened.iter().filter(|x| *x == "undo").count(), 2, "{opened:?}");
     }
 
     #[test]
