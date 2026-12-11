@@ -120,3 +120,18 @@ def test_firefox_windows_2026_11_09_failures_are_known():
     assert r["verdict"] == "known" and r["matches"][0]["id"] == "thermal-status-window-stale"
     r = triage.triage_text("In file included from x.cpp:1:\nfatal error: 'algorithm' file not found\n", "firefox-windows")
     assert r["verdict"] == "known" and r["matches"][0]["id"] == "msvc-config-status-stale"
+
+
+LONG_RUN_SAMPLES = {
+    "github-branch-behind-strict": 'gh pr view: {"number": 7, "mergeStateStatus": "BEHIND"}',
+    "lmstudio-model-too-big-for-ram": "Error: Model loading was stopped due to insufficient system resources",
+    "explorer-killed-by-cleanup": "Faulting application name: explorer.exe, version: 10.0.26100",
+}
+
+
+@pytest.mark.parametrize("sid", sorted(LONG_RUN_SAMPLES))
+def test_long_run_2026_12_faults_are_known(sid):
+    """2026-12-08..11 (docs/LESSONS-2026-12.md): each was diagnosed by hand once and is never diagnosed again."""
+    assert {s["id"] for s in triage.load_signatures("long-run")} == set(LONG_RUN_SAMPLES)
+    r = triage.triage_text(LONG_RUN_SAMPLES[sid] + "\n", "long-run")
+    assert r["verdict"] == "known" and sid in [m["id"] for m in r["matches"]]
