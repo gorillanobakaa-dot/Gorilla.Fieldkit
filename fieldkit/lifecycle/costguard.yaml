@@ -1,4 +1,4 @@
-# fieldkit costguard (plan G11.40, owner 2026-12-11): never pay for a cold wake, and never spend past the cap.
+# fieldkit costguard (plan G11.40, owner 2026-12-11): never pay for a cold wake; an optional spend cap.
 # Data, not code. A machine overrides any key in fieldkit.local.json under "costguard"; the caps are set with
 # `fk cap DAILY MONTHLY` at a real terminal.
 costguard:
@@ -18,8 +18,8 @@ costguard:
     plan: P59
   fallback_price_per_mtok: 20  # a model with no published price is estimated at this (dollars per million tokens)
   caps:
-    daily_usd: 10              # per provider; the safe default of a new install
-    monthly_usd: 100
+    daily_usd: 0               # per provider; 0 = no cap, the default (owner, 2026-12-11)
+    monthly_usd: 0
     velocity_factor: 3         # today above this many times the average day of the last week trips the breaker
     velocity_min_usd: 5        # ... but never for less than this
     velocity_min_days: 3       # ... and only with this many earlier days to compare with

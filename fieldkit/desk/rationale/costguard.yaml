@@ -8,7 +8,7 @@ analogy: Calling back a worker who went home days ago and paying them to re-read
 it_term: cold prompt cache, wake guard, spend cap with circuit breaker
 protects_against: Costly wake-ups, repeated re-runs by an expensive model, and spending that nobody notices until the bill.
 how_it_works: Before a wake it reads the session's own file on this computer, and a costly wake is refused while a
-  fresh small job gets a short handover instead. Idle sessions are retired, and a daily and a monthly limit stop new
-  jobs with one note to you. Only you, typing at a terminal, change the limit.
+  fresh small job gets a short handover instead. Idle sessions are retired, and a daily and a monthly limit, off unless
+  you set it, stops new jobs. Only you, typing at a terminal, set or change that limit.
 limits: The money figures are estimates at published list prices; on a flat subscription they are not your bill. It
   stops new jobs, not a session you are typing in. A session on another computer is judged by that computer.

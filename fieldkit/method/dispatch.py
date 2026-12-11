@@ -154,8 +154,6 @@ def enqueue(slug, prs, gh=None, who="", now=None):
         if gh is not None:
             gh.queue_label(n, True)
         journal(slug, "enqueued", pr=n, by=q["prs"][str(n)]["by"])
-        if gh is not None and hasattr(gh, "mute"):
-            gh.mute(n)
     if added and gh is not None:
         try:
             from ..lifecycle import costguard
@@ -373,17 +371,6 @@ class GH:
             self.writer._gh("label", "create", name, "-R", self.slug, "--color", "1D76DB", "--force")
             self.writer._gh("pr", "merge", str(n), "-R", self.slug, "--disable-auto")    # only the dispatcher merges
         return self.writer._gh("pr", "edit", str(n), "-R", self.slug, "--add-label" if add else "--remove-label", name)
-
-    def mute(self, n):
-        """No mail for this PR's thread: only batch runs should reach the owner. Never raises."""
-        try:
-            node = (self._get(f"repos/{self.slug}/pulls/{n}") or {}).get("node_id")
-            if node:
-                self._w()
-                self.writer._gh("api", "graphql", "-f", "query=mutation($id:ID!){updateSubscription(input:"
-                                "{subscribableId:$id,state:IGNORED}){clientMutationId}}", "-f", f"id={node}")
-        except Exception:  # noqa: BLE001 - mail is noise, not a reason to stop
-            pass
 
     def rerun_failed(self, run_id):
         self._w()

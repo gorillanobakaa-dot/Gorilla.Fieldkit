@@ -1,4 +1,4 @@
-"""G11.40: never pay for a cold wake, never spend past the cap. Every rule here has a case that must be refused."""
+"""G11.40: never pay for a cold wake; an optional spend cap. Every rule here has a case that must be refused."""
 import json
 import os
 import time
@@ -108,37 +108,48 @@ def days(today, *past):
     return {"anthropic": {cg._day(NOW): today, **{cg._day(NOW - (i + 1) * 86400): v for i, v in enumerate(past)}}}
 
 
+CAPPED = {"daily_usd": 10, "monthly_usd": 100}
+
+
+def capped_policy():
+    pol = cg.policy()
+    pol["caps"].update(CAPPED)
+    return pol
+
+
 def test_the_caps_and_the_velocity_breaker_trip():
-    assert cg.over(days(1), NOW) == []
-    assert "daily cap" in cg.over(days(11), NOW)[0]
-    assert any("monthly" in x for x in cg.over({"openai": {cg._day(NOW): 101}}, NOW))
-    assert "velocity" in cg.over(days(9, 1, 1, 1), NOW)[0]
-    assert cg.over(days(9, 8, 8, 8), NOW) == []
+    pol = capped_policy()
+    assert cg.over(days(1), NOW, pol) == []
+    assert "daily cap" in cg.over(days(11), NOW, pol)[0]
+    assert any("monthly" in x for x in cg.over({"openai": {cg._day(NOW): 101}}, NOW, pol))
+    assert "velocity" in cg.over(days(9, 1, 1, 1), NOW, pol)[0]
+    assert cg.over(days(9, 8, 8, 8), NOW, pol) == []
 
 
-def test_over_the_cap_files_one_inbox_item_and_refuses(monkeypatch):
+def test_no_cap_is_the_default_and_never_brakes():
+    assert cg.policy()["caps"]["daily_usd"] == cg.policy()["caps"]["monthly_usd"] == 0
+    assert cg.brake(NOW, spend=days(5000, 1, 1, 1)) == []
+    cg.require_money(NOW)
+
+
+def test_over_a_set_cap_refuses_and_files_nothing(monkeypatch):
+    from fieldkit.autopilot import inbox
     filed = []
-    for _ in range(3):
-        assert cg.brake(NOW, spend=days(50), park=filed.append)
-    assert len(filed) == 1
+    monkeypatch.setattr(inbox, "add", lambda *a, **k: filed.append(a))
+    assert cg.brake(NOW, capped_policy(), spend=days(50))
     monkeypatch.setattr(cg, "brake", lambda now=None: ["anthropic: too much"])
     with pytest.raises(ValueError, match="MONEY BRAKE"):
         cg.require_money(NOW)
+    assert filed == []
 
 
 def test_only_a_person_changes_the_cap():
     with pytest.raises(PermissionError):
         cg.set_caps(500, 5000, tty=False)
-    answers = iter(["20", "200"])
-    assert cg.ask_cap(tty=True, ask=lambda q: next(answers), say=lambda *a: None)
+    cg.set_caps(20, 200, tty=True)
     assert cg.policy()["caps"]["daily_usd"] == 20
-    assert cg.ask_cap(tty=True, ask=None) is False                        # asked once
-
-
-def test_a_new_install_without_a_person_keeps_the_safe_default():
-    said = []
-    assert cg.ask_cap(tty=False, ask=None, say=said.append) is False
-    assert cg.policy()["caps"]["daily_usd"] == 10 and any("$10" in x for x in said)
+    cg.set_caps(0, 0, tty=True)
+    assert not cg.capped(cg.policy())
 
 
 def test_a_resume_with_a_big_context_goes_fresh():

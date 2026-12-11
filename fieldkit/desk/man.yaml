@@ -162,7 +162,7 @@ pages:
     folder: any folder
     examples:
     - args: [cap, --show]
-      out: 'cap = money spent today and this month, and your spending limit (full command: fieldkit costguard cap)'
+      out: 'cap = money spent today and this month, and your limit if you set one (full command: fieldkit costguard cap)'
     errors:
     - when: 'REFUSED: only the owner sets the cap'
       next: type it yourself at a terminal, for example fk cap 20 200

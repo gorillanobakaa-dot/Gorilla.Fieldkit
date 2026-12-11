@@ -176,4 +176,4 @@ and which of those exist here; `find WORDS [--text]`, `list`, `read ID [--depth 
 running app is never locked. Secrets are redacted in what it prints. `session-review find/export` and `handoff` keep
 working. Transcripts are personal: never commit one; the test fixtures are synthetic (tests/agent_sessions_fixtures.py).
 
-COST GUARD: never wake a quiet session. `fk wake-cost SESSION` first; `fk retire-session SESSION` retires one; `fk cap` shows the spending limit (docs/COSTGUARD.md).
+COST GUARD: never wake a quiet session. `fk wake-cost SESSION` first; `fk retire-session SESSION` retires one; `fk cap` shows the spend (no limit unless the owner sets one) (docs/COSTGUARD.md).

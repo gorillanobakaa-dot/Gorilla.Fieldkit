@@ -1,4 +1,4 @@
-"""End to end: the real command refuses a cold Opus wake, retires it, and shows the safe default cap."""
+"""End to end: the real command refuses a cold Opus wake, retires it, and shows that no cap is set."""
 import json
 import os
 import subprocess
@@ -26,6 +26,6 @@ def run(*args, code):
 assert json.loads(run("estimate", "abcdef12", "--json", code=3))["tokens"] == 200000
 run("retire", "abcdef12", "--left", "nothing", code=0)
 assert "RETIRED" in run("estimate", "abcdef12", code=3)
-assert json.loads(run("cap", "--json", code=0))["caps"]["daily_usd"] == 10
+assert json.loads(run("cap", "--json", code=0))["caps"]["daily_usd"] == 0
 run("cap", "500", "5000", code=3)            # no terminal: an agent cannot raise its own cap
 print("OK costguard end to end")

@@ -2135,7 +2135,7 @@ def build_parser():
                         help="queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)")
     eq.add_argument("args", nargs=argparse.REMAINDER)
     cgp = sub.add_parser("costguard", add_help=False,
-                         help="never pay for a cold wake: wake cost, retire idle sessions, daily and monthly spend caps")
+                         help="never pay for a cold wake: wake cost, retire idle sessions, optional spend caps")
     cgp.add_argument("args", nargs=argparse.REMAINDER)
     an = sub.add_parser("analytics", add_help=False,
                         help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "

@@ -12,7 +12,7 @@
   why: a cold expensive session is never woken
 - file: fieldkit/lifecycle/costguard.py
   swap:
-  - 'if d >= float(c["daily_usd"]):'
+  - 'if d >= float(c["daily_usd"]) > 0:'
   - 'if False:'
   why: the daily cap trips
 - file: fieldkit/lifecycle/costguard.py

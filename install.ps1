@@ -333,9 +333,6 @@ for name in sys.argv[1:]:
         & $vpy -m fieldkit.compileonce build
         if ($LASTEXITCODE -ne 0) { Stop-Install 'compileonce failed' }
         & $vpy -m fieldkit.core.doctor --lean
-        $doctorExit = $LASTEXITCODE
-        & $vpy -m fieldkit.lifecycle.costguard ask-cap   # the spending limit, in plain words, with a safe default
-        $global:LASTEXITCODE = $doctorExit
         $doctor = $LASTEXITCODE
     } finally { Pop-Location }
     Add-Record "python -m fieldkit.core.doctor --lean: exit $doctor"

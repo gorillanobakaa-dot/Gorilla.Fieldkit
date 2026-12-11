@@ -1,8 +1,8 @@
-"""fieldkit costguard: never pay for a cold wake, never spend past the cap (plan G11.40, owner 2026-12-11).
+"""fieldkit costguard: never pay for a cold wake (plan G11.40, owner 2026-12-11).
 
     fk wake-cost SESSION              what waking it would cost, and whether the guard allows it
     fk retire-session SESSION [--branch B] [--pr N] [--left TEXT]    write its handover and mark it RETIRED (never woken)
-    fk cap [DAILY MONTHLY]            show today's and this month's spend per provider, or set the caps (a person)
+    fk cap [DAILY MONTHLY]            show the spend per provider; set an optional cap (a person; 0 0 = off)
     fieldkit costguard guard SESSION --task TEXT     refuse a costly wake and start a fresh small job instead
     fieldkit costguard sweep          retire every session idle longer than the prompt cache lives
 
@@ -395,9 +395,16 @@ def read_spend(now=None, adapters=None):
     return out
 
 
+def capped(pol):
+    """A cap is optional and off by default (owner, 2026-12-11): 0 = none."""
+    return any(float(pol["caps"][k]) > 0 for k in ("daily_usd", "monthly_usd"))
+
+
 def over(spend, now=None, pol=None):
-    """-> the reasons the brake trips, one line each; empty = under every cap."""
+    """-> the reasons the brake trips, one line each; empty = no cap set, or under every cap."""
     pol = pol or policy()
+    if not capped(pol):
+        return []
     c = pol["caps"]
     now = time.time() if now is None else now
     today = _day(now)
@@ -405,9 +412,9 @@ def over(spend, now=None, pol=None):
     out = []
     for prov, days in sorted(spend.items()):
         d, m = days.get(today, 0.0), sum(v for k, v in days.items() if k[:7] == today[:7])
-        if d >= float(c["daily_usd"]):
+        if d >= float(c["daily_usd"]) > 0:
             out.append(f"{prov}: ${d:.2f} today, the daily cap is ${float(c['daily_usd']):.2f}")
-        if m >= float(c["monthly_usd"]):
+        if float(c["monthly_usd"]) > 0 and m >= float(c["monthly_usd"]):
             out.append(f"{prov}: ${m:.2f} this month, the monthly cap is ${float(c['monthly_usd']):.2f}")
         past = [v for k, v in days.items() if k in week and v > 0]
         if len(past) >= int(c["velocity_min_days"]) and d >= float(c["velocity_min_usd"]):
@@ -417,16 +424,11 @@ def over(spend, now=None, pol=None):
     return out
 
 
-def _park_item(reasons):
-    from ..autopilot import inbox
-    inbox.add("Spending stopped: the money cap was reached",
-              "No new model job starts until the day or month turns, or you raise the cap. " + "; ".join(reasons),
-              "fk cap 20 200", kind="hardline")
-
-
-def brake(now=None, pol=None, spend=None, park=None):
-    """-> the reasons no new model job may start, [] when money allows. Files ONE inbox item per day."""
+def brake(now=None, pol=None, spend=None):
+    """-> the reasons no new model job may start, [] when no cap is set or money allows."""
     pol = pol or policy()
+    if not capped(pol):
+        return []
     now = time.time() if now is None else now
     if spend is None:
         cached = _read(home() / "spend.json", {})
@@ -435,48 +437,23 @@ def brake(now=None, pol=None, spend=None, park=None):
         else:
             spend = read_spend(now)
             _write(home() / "spend.json", {"at": now, "spend": spend})
-    reasons = over(spend, now, pol)
-    if reasons and not any(r["kind"] == "parked" and _day(r["ts"]) == _day(now) for r in ledger()):
-        (park or _park_item)(reasons)
-        log("parked", now, why=reasons)
-    return reasons
+    return over(spend, now, pol)
 
 
 def require_money(now=None):
     """The door of every model job: raises ValueError when the brake is on."""
     reasons = brake(now)
     if reasons:
-        raise ValueError("MONEY BRAKE: " + "; ".join(reasons) + ". Parked, one inbox item filed (fk cap shows it).")
+        raise ValueError("MONEY BRAKE: " + "; ".join(reasons) + ". You set this cap; fk cap shows it, fk cap 0 0 removes it.")
 
 
 def set_caps(daily, monthly, tty):
     """Only a person at a real terminal changes a cap: an agent that raises its own cap has no cap."""
     if not tty:
         raise PermissionError("only the owner sets the cap, at a real terminal: fk cap DAILY MONTHLY")
-    if daily <= 0 or monthly < daily:
-        raise ValueError("the daily cap is above 0 and the monthly cap is at least the daily one")
+    if (daily, monthly) != (0, 0) and (daily <= 0 or monthly < daily):
+        raise ValueError("the daily cap is above 0 and the monthly cap is at least the daily one; 0 0 = no cap")
     _write(home() / "caps.json", {"caps": {"daily_usd": daily, "monthly_usd": monthly}})
-
-
-def ask_cap(tty=None, ask=input, say=print):
-    """A new install: the cap, in plain words, with the safe default. Never blocks without a person."""
-    if _read(home() / "caps.json", {}):
-        return False
-    c = policy()["caps"]
-    d, m = float(c["daily_usd"]), float(c["monthly_usd"])
-    say(f"AI models cost money. Fieldkit stops starting new work after ${d:.0f} in one day or ${m:.0f} in one month.")
-    if not (sys.stdin.isatty() if tty is None else tty):
-        say("NEXT: that safe limit is on. To change it: fk cap DAILY MONTHLY")
-        return False
-    try:
-        d = float(ask(f"Most to spend in one day, in dollars (Enter = {d:.0f}): ").strip() or d)
-        m = float(ask(f"Most to spend in one month, in dollars (Enter = {m:.0f}): ").strip() or m)
-        set_caps(d, m, True)
-    except (ValueError, EOFError):
-        say("Not understood: the safe limit stays on. Change it later with: fk cap DAILY MONTHLY")
-        return False
-    say(f"Saved: ${d:.0f} a day, ${m:.0f} a month.")
-    return True
 
 
 def main(argv=None, prog="fieldkit costguard"):
@@ -495,7 +472,6 @@ def main(argv=None, prog="fieldkit costguard"):
     c = sub.add_parser("cap")
     c.add_argument("daily", nargs="?", type=float)
     c.add_argument("monthly", nargs="?", type=float)
-    sub.add_parser("ask-cap")
     for p in sub.choices.values():
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
@@ -514,15 +490,13 @@ def main(argv=None, prog="fieldkit costguard"):
         nxt = "nothing wakes it again"
     elif a.cmd == "sweep":
         out = {"retired": sweep()}
-    elif a.cmd == "ask-cap":
-        out = {"saved": ask_cap()}
     elif a.daily is not None:
         try:
             set_caps(a.daily, a.monthly if a.monthly is not None else a.daily * 10, sys.stdin.isatty())
         except (PermissionError, ValueError) as e:
             print(f"REFUSED: {e}")
             return 3
-        out, nxt = {"caps": policy()["caps"]}, "the new cap is on"
+        out, nxt = {"caps": policy()["caps"]}, "the new cap is on" if capped(policy()) else "no cap is set"
         (home() / "spend.json").unlink(missing_ok=True)
     else:
         spend = read_spend()
