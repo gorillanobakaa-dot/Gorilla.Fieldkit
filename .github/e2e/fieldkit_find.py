@@ -70,7 +70,8 @@ with tempfile.TemporaryDirectory() as home:
         said = find("--start", "tool:gorilla-size-recycle", typed=f"{note}\nyes\n")
         assert "Nothing was changed." in said and note.is_file(), said
     if sys.platform != "darwin":                          # privacy-scan does not run on a Mac, and is not asked about there
-        assert "Which folder?" in find("--start", "tool:privacy-scan", typed=f"{home}\n")
+        asked = find("--start", "tool:privacy-scan", typed=f"4\n{home}\n")       # heat emergency: it asks WHERE first
+        assert "Where should it look?" in asked and "Which folder?" in asked, asked
 # The same at a real terminal, with no command but the sentence: found, started, answered, left.
 sys.path.insert(0, str(Path(__file__).parent))
 import at_terminal  # noqa: E402
