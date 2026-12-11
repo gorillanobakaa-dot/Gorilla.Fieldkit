@@ -4,9 +4,9 @@ purpose: "Privacy-hardened OpenCode fork (Go): Linux, Windows and Mac 10.13 bina
 repos:
   - {name: source, github: gorillanobakaa-dot/Gorilla.Opencode, local: "${DOCUMENTS}/Gorilla.Opencode"}
   - {name: fieldkit, github: gorillanobakaa-dot/Gorilla.Fieldkit, local: "${FIELDKIT}"}
-recipes: [gorilla-opencode]
+recipes: [gorilla-opencode, opencode-pfind-linux]
 cookbook:
-  - {repo: source, path: CLAUDE.md, what: "the repo's own rules and layout (P41d will make a real cookbook index)"}
+  - {repo: fieldkit, path: projects/gorilla-opencode/cookbook.yaml, what: "every procedure: feature, tool, model, upstream version, moving patches, release (fieldkit cookbook next gorilla-opencode PROCEDURE)"}
   - {repo: fieldkit, path: fieldkit/emerge/recipes/gorilla-opencode.yaml, what: "the release build as stages"}
 entry:
   - {cmd: "fieldkit emerge plan gorilla-opencode", what: "what a release build would do"}

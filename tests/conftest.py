@@ -75,6 +75,8 @@ for _k in ("EMAIL", "GIT_EDITOR"):
 # spawn guard refused "opus" before the fake ran), never on CI. Tests run as on the GitHub runners: neither is set.
 for _k in ("FIELDKIT_JOB_DIR", "ANTHROPIC_MODEL"):
     _os.environ.pop(_k, None)
+# G11.42: the next-order Stop hook keeps its leases, orders and free list in a temporary folder, never the real one.
+_os.environ["FIELDKIT_NEXTORDER_HOME"] = _tempfile.mkdtemp(prefix="fieldkit-test-nextorder-")
 _os.environ["FIELDKIT_RECORDER"] = _os.path.join(_tempfile.mkdtemp(prefix="fieldkit-test-recorder-"), "mcp.jsonl")
 _os.environ["FIELDKIT_OFFICE_BACKUPS"] = _tempfile.mkdtemp(prefix="fieldkit-test-office-backups-")
 # C6 (2026-10-28): the tool router's hook also runs the room, the net lease and the hog registry, so a test that calls
@@ -92,6 +94,7 @@ _os.environ["FIELDKIT_COORDINATION_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-te
 # 2026-11-16: refusals.record() with no root wrote fixture rows into the real state/refusals.jsonl, which
 # refusals.push sends over the cable as LEDGER1 notes: Windows test runs flooded the VAIO Zero. Tests write elsewhere.
 _os.environ["FIELDKIT_REFUSALS_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-refusals-")
+_os.environ["FIELDKIT_OVERRIDES_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-overrides-")   # no test pass is real
 # The Zero anchor (fieldkit/zero/anchor.py) is rewritten by hooks and `fieldkit zero`: never the real one.
 _os.environ["FIELDKIT_ZERO_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-zero-")
 # Gorilla.Analytics: mined data and the shared GitHub cache/limit file are never the real ones in a test.

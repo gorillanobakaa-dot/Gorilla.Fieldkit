@@ -6,6 +6,12 @@
     fieldkit agent-sessions read ID [--agent A] [--depth dialogue|full] [--max-chars N]
     fieldkit agent-sessions export ID --out FILE.md        a new private Markdown file
     fieldkit agent-sessions export-all --into DIR [--agent A]   one Markdown file per session and a manifest.json
+    fieldkit agent-sessions current [--agent A] [--cwd DIR]     the id of the session running this command (`fk id`):
+                                                           from the agent's own environment variable (current.yaml),
+                                                           else the newest session in this folder, marked as a guess
+    fieldkit agent-sessions table [--all] [--days N] [--agent A] [--wide]   `fk sessions`: one table, like Antigravity's
+                                                           sidebar: id, last active, agent, title; a session another
+                                                           started sits under it; open sessions only unless --all
 
 Every verb takes --json. Read-only: a store is copied before it is read. A store that is absent here lists nothing."""
 from __future__ import annotations
@@ -35,6 +41,105 @@ def sessions_of(ctx, agents=None, project=""):
         found = [s for s in found if project.casefold() in s.project.casefold()]
     found.sort(key=lambda s: (s.updated, s.agent, s.sid), reverse=True)
     return found, problems
+
+
+CURRENT_YAML = Path(__file__).with_name("current.yaml")
+
+
+def _same_folder(a, b):
+    """Two folder paths name the same place: separators, a trailing slash and (on Windows) case do not count."""
+    def norm(p):
+        text = str(p or "").replace("\\", "/").rstrip("/")
+        return text.casefold() if os.name == "nt" or ":" in text[:3] else text
+    return bool(a) and norm(a) == norm(b)
+
+
+def current_ids(ctx, agents=None, cwd=""):
+    """-> (rows, how). The running session's ids from the variables each agent sets (how = "environment"); when no
+    agent set one, the newest session of each agent whose project is `cwd` (how = "guess"). Never raises on a store."""
+    import yaml
+    table = (yaml.safe_load(CURRENT_YAML.read_text(encoding="utf-8")) or {}).get("agents") or {}
+    rows = []
+    for name in agents or AGENTS:
+        for entry in table.get(name) or []:
+            value = (ctx.env.get(entry["env"]) or "").strip()
+            if value:
+                rows.append({"agent": name, "id": value, "kind": entry.get("kind", "session"),
+                             "from": entry["env"], "note": entry.get("note", "")})
+    if rows:
+        return rows, "environment"
+    found, _ = sessions_of(ctx, agents)
+    seen = set()
+    for session in found:                       # newest first
+        if session.agent not in seen and _same_folder(session.project, cwd):
+            seen.add(session.agent)
+            rows.append({"agent": session.agent, "id": session.sid, "kind": "session",
+                         "from": f"newest session in {cwd} ({session.updated[:19]})",
+                         "note": " ".join(redact_text(session.title or "").split())[:60]})
+    return rows, "guess"
+
+
+def table_rows(found, show_all=False, days=2, now=None):
+    """-> [(depth, session)] in the order a person reads them: newest first, a child right under its parent.
+    Open = not archived, where the agent's app records that; else active in the last `days` days."""
+    from datetime import datetime, timedelta, timezone
+    now = now or datetime.now(timezone.utc)
+    cutoff = (now - timedelta(days=days)).isoformat()
+
+    def shown(s):
+        if show_all:
+            return True
+        return (not s.archived) if s.archived is not None else s.updated >= cutoff
+
+    keep = [s for s in found if shown(s)]
+    by_key = {}
+    for s in keep:
+        by_key[s.app_id or s.sid] = s
+        by_key[s.sid] = s
+    children = {}
+    roots = []
+    for s in keep:                                   # `found` is newest first, so each list stays newest first
+        parent = by_key.get(s.parent) if s.parent else None
+        if parent is not None and parent is not s:
+            children.setdefault(id(parent), []).append(s)
+        else:
+            roots.append(s)
+    out, seen = [], set()
+
+    def walk(s, depth):
+        if id(s) in seen:
+            return
+        seen.add(id(s))
+        out.append((depth, s))
+        for child in children.get(id(s), []):
+            walk(child, depth + 1)
+
+    for s in roots:
+        walk(s, 0)
+    return out
+
+
+def provider_of(session, _rules=[]):
+    """The session's AI provider: as the agent recorded it, else from its model name (current.yaml `providers`)."""
+    import re
+    import yaml
+    if session.provider:
+        return {"openai": "OpenAI", "anthropic": "Anthropic", "google": "Google"}.get(session.provider.lower(),
+                                                                                       session.provider)
+    if not _rules:
+        _rules.extend((yaml.safe_load(CURRENT_YAML.read_text(encoding="utf-8")) or {}).get("providers") or [])
+    for rule in _rules:
+        if session.model and re.search(rule["match"], session.model, re.I):
+            return rule["provider"]
+    return "unknown provider"
+
+
+def local_time(value):
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(value).astimezone().strftime("%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        return "-"
 
 
 def messages_of(ctx, session):
@@ -95,6 +200,14 @@ def build_parser():
     every.add_argument("--into", required=True, type=Path)
     every.add_argument("--depth", choices=("dialogue", "full"), default="dialogue")
     every.add_argument("--project", default="")
+    tab = subs.add_parser("table", parents=[common], help="open sessions as one table: id, last active, agent, title")
+    tab.add_argument("--all", action="store_true", help="also archived and old sessions")
+    tab.add_argument("--days", type=int, default=2, help="for agents with no archive state: active in the last N days")
+    tab.add_argument("--project", default="", help="workspace contains this text")
+    tab.add_argument("--limit", type=int, default=0, help="at most N top-level sessions (0: all)")
+    tab.add_argument("--wide", action="store_true", help="full titles (default: cut to fit one line)")
+    cur = subs.add_parser("current", parents=[common], help="the id of the session running this command")
+    cur.add_argument("--cwd", default="", help="the folder the session works in (default: this one)")
     # The top help lists every subcommand's options, so one --help shows the whole command (the card check reads it).
     parser.epilog = "".join(sub.format_usage() for sub in subs.choices.values())
     return parser
@@ -135,6 +248,70 @@ def run(args):
                 f"    {'yes' if s['present'] else 'no ':3} {s['label']}: {s['path']}\n" for s in r["stores"]).rstrip()
                              for r in rows])
             return 0
+        if args.action == "table":
+            found, problems = sessions_of(ctx, agents, args.project)
+            rows = table_rows(found, args.all, args.days)
+            if args.limit:
+                tops = [i for i, (depth, _) in enumerate(rows) if depth == 0]
+                rows = rows[:tops[args.limit]] if len(tops) > args.limit else rows
+            ids = [s.app_id or s.sid for _, s in rows]
+            width = max([len(i) for i in ids] + [2])
+            # One section per agent, in the fixed alphabetical order of ADAPTERS (equal footing, not a preference);
+            # a child always sits in its parent's section, right under it.
+            by_agent, current = {}, None
+            for (depth, s), sid in zip(rows, ids):
+                if depth == 0:
+                    current = (s.agent, provider_of(s))
+                by_agent.setdefault(current[0], {}).setdefault(current[1], []).append((depth, s, sid))
+            mwidth = max([len(s.model or "-") for _, s in rows] + [5])
+            lines = []
+            for name in AGENTS:
+                providers = by_agent.get(name)
+                if not providers:
+                    continue
+                every = [row for group in providers.values() for row in group]
+                tops = sum(1 for d, _, _ in every if d == 0)
+                label = ADAPTERS[name].label.split(" (")[0]
+                head = f"== {label} ({name}): {tops} session(s), {len(every) - tops} started by another "
+                lines += ["", head + "=" * max(3, 100 - len(head))]
+                for provider in sorted(providers, key=lambda p: (p == "unknown provider", p.casefold())):
+                    group = providers[provider]
+                    lines += [f"  -- {provider}: {sum(1 for d, _, _ in group if d == 0)} session(s)",
+                              f"  {'ID':{width}}  {'LAST ACTIVE':16}  {'MODEL':{mwidth}}  TITLE"]
+                    for depth, s, sid in group:
+                        title = " ".join(redact_text(s.title or "").split()).lstrip("# ") or "(no title)"
+                        title = ("  " * (depth - 1) + "└ " if depth else "") + title
+                        if not args.wide and len(title) > 70:
+                            title = title[:69] + "…"
+                        mark = "  (archived)" if s.archived else ""
+                        lines.append(f"  {sid:{width}}  {local_time(s.updated):16}  {s.model or '-':{mwidth}}  {title}{mark}")
+            quiet = [n for n in (agents or AGENTS) if n not in by_agent]
+            if not rows:
+                lines = ["No open session found." + ("" if args.all else " NEXT: fk sessions --all")]
+            else:
+                lines.append("")
+                if quiet:
+                    lines.append(f"No open sessions: {', '.join(quiet)}.")
+                lines.append(f"{sum(1 for d, _ in rows if d == 0)} session(s) in {len(by_agent)} agent(s). Open = not "
+                             f"archived in the agent's app, else active in the last {args.days} day(s); --all shows "
+                             f"every session.")
+            say(args, {"sessions": [dict(s.row(), depth=d, provider=provider_of(s)) for d, s in rows],
+                       "problems": problems}, lines)
+            for problem in problems:
+                print(f"agent-sessions: {problem}", file=sys.stderr)
+            return 0
+        if args.action == "current":
+            rows, how = current_ids(ctx, agents, args.cwd or os.getcwd())
+            lines = [f"{r['agent']:17} {r['kind']:8} {r['id']}   ({r['from']}{'; ' + r['note'] if r['note'] else ''})"
+                     for r in rows]
+            if how == "guess" and rows:
+                lines.append("GUESS: no agent set its session variable here; these are the newest sessions in this "
+                             "folder. NEXT: run it from inside the session, or add the agent's variable to current.yaml")
+            if not rows:
+                lines = ["No session found: no agent variable is set and no session's project is this folder.",
+                         "NEXT: fieldkit agent-sessions list --project WORDS"]
+            say(args, {"how": how, "ids": rows}, lines)
+            return 0 if rows else 3
         if args.action in ("list", "find"):
             found, problems = sessions_of(ctx, agents, getattr(args, "project", ""))
             if args.action == "find":

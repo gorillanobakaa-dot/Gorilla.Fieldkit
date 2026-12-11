@@ -48,6 +48,27 @@ def apply(settings, on, client=CLIENT, rust=None):
     return changed
 
 
+def cpu_line(path=None, now=None):
+    """One plain line: what the resident server has cost in CPU, per call and per hour. GO or WAIT with the reason."""
+    import os
+    import time
+    from . import client
+    path = path or os.path.join(client.home(), "stats.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        hours = max(((now or time.time()) - float(d["started"])) / 3600, 1 / 60)
+        per_h, per_call = float(d["cpu_s"]) / hours, float(d["cpu_s"]) / max(int(d["calls"]), 1)
+    except (OSError, ValueError, KeyError, TypeError):
+        return "hookd CPU: no figures (the server has not run, or has not written them yet)"
+    verdict = "GO" if per_h <= HOT_CPU_S_PER_H else "WAIT"
+    return (f"hookd CPU: {verdict}: {d['cpu_s']} s in {hours:.1f} h ({per_h:.0f} s/h, {per_call:.2f} s per call, "
+            f"{d['calls']} calls)" + ("" if verdict == "GO" else f"; over {HOT_CPU_S_PER_H} s/h: something it re-reads is too big"))
+
+
+HOT_CPU_S_PER_H = 120
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     settings = Path.home() / ".claude" / "settings.json"
@@ -70,6 +91,7 @@ def main(argv=None):
         text = settings.read_text(encoding="utf-8")
         print(f"{text.count('client.py')} hook command(s) use the thin client, {text.count('gorilla-hook')} of them through "
               f"the Rust client, in {settings}")
+        print(cpu_line())
         return 0
     if argv in (["rust"], ["proof"]):
         from . import rustproof

@@ -3,8 +3,10 @@ name: Fieldkit
 purpose: "The deterministic harness: tools, emerge recipes, build harness, agent net (public repo)."
 repos:
   - {name: fieldkit, github: gorillanobakaa-dot/Gorilla.Fieldkit, local: "${FIELDKIT}"}
-recipes: [fieldkit]
+recipes: [fieldkit, agy-tools, fieldkit-find, fieldkit-find-opencode, fieldkit-find-packaged, gorilla-analytics, gorilla-audit,
+          gorilla-hook, gorilla-tidy, lex, win-kb]
 cookbook:
+  - {repo: fieldkit, path: projects/fieldkit/cookbook.yaml, what: "every procedure: change, new command, release (fieldkit cookbook next fieldkit PROCEDURE)"}
   - {repo: fieldkit, path: AGENTS.md, what: "Fieldkit's own rules"}
   - {repo: fieldkit, path: rules/CORE.md, what: "the rules for every project"}
   - {repo: fieldkit, path: skills/fieldkit-ship/SKILL.md, what: "the one GitHub cookbook: steps, evidence, recovery"}

@@ -1,0 +1,7 @@
+problem: Text saved with the wrong encoding shows strange symbols.
+without_it: Documents go out with garbled letters.
+analogy: Finding the pages where the printer ink smeared.
+it_term: character encoding repair
+protects_against: Publishing text a reader cannot read.
+how_it_works: It reads text files and looks for known garbled patterns. It lists the files.
+limits: It also flags some correct dashes and quotes.

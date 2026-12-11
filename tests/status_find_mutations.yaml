@@ -1,0 +1,17 @@
+# E10 test 2, status finds the status: each mutation must make tests/test_status_find.py fail
+- file: fieldkit/desk/goals.yaml
+  swap: ["  sitrep: [where are we and what is left, status report, status, how far,", "  sitrep: [where are we and what is left, status report, how far,"]
+- file: fieldkit/desk/goals.yaml
+  swap: ["\"command:plan progress\": [progress, how much is done,", "\"command:plan progress\": [progress,"]
+- file: fieldkit/desk/aliases.yaml
+  swap: ["run: \"sitrep gather --render\"", "run: \"sitrep\""]
+- file: fieldkit/plan_progress.py
+  swap: ["    return round(100 * done / whole) if whole else 0", "    return 0"]
+- file: fieldkit/sitrep/gather.py
+  swap: ["    if isinstance(p, dict) and \"all\" in p:", "    if False:"]
+- file: fieldkit/sitrep/gather_phrases.yaml
+  swap: ["  plan_pct: \"{pct}% of the plan is done", "  plan_pct: \"{pct} of the plan is done"]
+- file: fieldkit/desk/finder.py
+  swap: ["    return bool(words) and re.fullmatch(r\"[A-Z][A-Z0-9_]*:\", words[0]) is not None", "    return False"]
+- file: fieldkit/desk/finder.py
+  swap: ["f\"  after the command, {i.get('help') or say['value']} (a {i['name'].lower()})\"", "f\"  {i['name'].upper()}: {i.get('help') or say['value']}\""]

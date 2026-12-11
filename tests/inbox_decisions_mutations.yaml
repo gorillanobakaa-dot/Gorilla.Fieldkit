@@ -1,0 +1,32 @@
+# inbox decisions (owner, 2026-12-11): every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/inbox_decisions_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_decisions.py
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        if found:'
+  - '        if False:'
+  why: a decision in jargon or long sentences never reaches the owner
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        if len(sentence.split()) > PLAIN_WORDS:'
+  - '        if False:'
+  why: a sentence over the limit is found
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if not bad and opts and command:'
+  - '    if False:'
+  why: a decision carries no command, so picking an option never runs one
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if it.get("options"):'
+  - '    if False:'
+  why: a decision is shown as numbered options, not the long item page
+- file: fieldkit/inbox_index.py
+  swap:
+  - '            if k in options or (k == "enter" and chosen):        # a decision: one key answers it (owner, 2026-12-11)'
+  - '            if False:'
+  why: one key, or Enter for the recommended one, answers a decision
+- file: fieldkit/review.py
+  swap:
+  - '        typed = ib.option_answer(e["raw"], words)   # "2" on a decision = option 2''s words (owner, 2026-12-11)'
+  - '        typed = words'
+  why: the typed prompt maps a number to the option's words

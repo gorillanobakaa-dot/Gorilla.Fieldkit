@@ -1,0 +1,7 @@
+problem: Grey text on grey is hard to read.
+without_it: Eyes strain and small print is missed.
+analogy: Switching to a bold large-print edition.
+it_term: high-contrast theme
+protects_against: Unreadable secondary text and invisible menu edges.
+how_it_works: It writes two small style files in your own settings folder. --revert removes them.
+limits: It changes every GTK program, not just one.

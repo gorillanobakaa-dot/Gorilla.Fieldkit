@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -157,31 +158,56 @@ def speed(ctx=None, src: str = "") -> dict:
     return {"ok": r.returncode == 0, "detail": (r.stdout or r.stderr).strip()[-600:]}
 
 
-def golden(exe: Path | None = None) -> dict:
-    """{language: [(query, wanted, first result or "")]} for every golden query that does not put the wanted tool first
-    (find_golden.yaml). Each query is asked in its own language, all of them through fieldkit.many (one console)."""
+def compact(exe: Path, asked: list[tuple[str, str]]) -> list[dict]:
+    """The `--compact` answer to each (language, query), all of them through fieldkit.many (one console)."""
     from fieldkit import many
-    exe = exe or find_binary()
-    if exe is None:
-        return {"": [("", "", "the search program is not on this computer")]}
     listed = str(snapshot())
-    asked = [(code, query, tool)
-             for code, wanted in findlist.read_yaml(Path(__file__).with_name("find_golden.yaml")).items()
-             for tool, queries in wanted.items() for query in queries]
-    report = many.run([[str(exe), "--snapshot", listed, "--lang", code, "--compact", query] for code, query, _ in asked],
+    report = many.run([[str(exe), "--snapshot", listed, "--lang", code, "--compact", query] for code, query in asked],
                       timeout=120)
     rows = sorted((json.loads(line) for line in Path(report["results"]).read_text(encoding="utf-8").splitlines()),
                   key=lambda row: row["n"])
-    wrong = {}
-    for (code, query, tool), row in zip(asked, rows):
+    answers = []
+    for row in rows:
         try:
-            answer = json.loads(Path(row["output"]).read_text(encoding="utf-8").strip() or "{}")
+            answers.append(json.loads(Path(row["output"]).read_text(encoding="utf-8").strip() or "{}"))
         except (OSError, ValueError):
-            answer = {}
+            answers.append({})
+    return answers
+
+
+def golden(exe: Path | None = None) -> dict:
+    """{language: [(query, wanted, first result or "")]} for every golden query that does not put the wanted tool first
+    (find_golden.yaml). Each query is asked in its own language."""
+    exe = exe or find_binary()
+    if exe is None:
+        return {"": [("", "", "the search program is not on this computer")]}
+    asked = [(code, query, tool)
+             for code, wanted in findlist.read_yaml(Path(__file__).with_name("find_golden.yaml")).items()
+             for tool, queries in wanted.items() for query in queries]
+    wrong = {}
+    for (code, query, tool), answer in zip(asked, compact(exe, [(code, query) for code, query, _ in asked])):
         first = ((answer.get("results") or [{}])[0].get("id") or "").removeprefix("tool:")
         if first != tool:
             wrong.setdefault(code, []).append((query, tool, first))
     return wrong
+
+
+#: What each group of find_golden_words.yaml requires of the answer's status (G3.3, G8.4).
+WORDS_STATUS = {"asks-how": lambda status: status == "how", "never-corrected": lambda status: status != "suggestion"}
+
+
+def golden_words(exe: Path | None = None) -> list[tuple[str, str, str, str]]:
+    """(group, language, query, status) for every query of find_golden_words.yaml whose answer breaks its group's rule:
+    a "how does it work" not sent to browse, or a sentence of real words answered with "did you mean"."""
+    exe = exe or find_binary()
+    if exe is None:
+        return [("", "", "", "the search program is not on this computer")]
+    asked = [(group, code, query)
+             for group, spoken in findlist.read_yaml(Path(__file__).with_name("find_golden_words.yaml")).items()
+             for code, queries in spoken.items() for query in queries]
+    answers = compact(exe, [(code, query) for _, code, query in asked])
+    return [(group, code, query, answer.get("status", "")) for (group, code, query), answer in zip(asked, answers)
+            if not WORDS_STATUS[group](answer.get("status", ""))]
 
 
 def carried(records: dict, catalogue: dict) -> dict:
@@ -260,7 +286,8 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
         out += ["", say["needs"]] + [f"  {i['name'].upper()}: {i.get('help') or say['value']}" for i in need]
     more = [i for i in inputs if not i.get("required")]
     if more:
-        out += ["", say["add"]] + [f"  {i.get('flag') or i['name'].upper()}: {i.get('help') or say['value']}" for i in more[:6]]
+        out += ["", say["add"]] + [f"  {i['flag']}: {i.get('help') or say['value']}" if i.get("flag") else
+                                   f"  after the command, {i.get('help') or say['value']} (a {i['name'].lower()})" for i in more[:6]]
         if len(more) > 6:
             out.append(f"  and {len(more) - 6} more: fieldkit cards show {card['id']}")
     return "\n".join([*out, "", say["reads"] if card.get("safety") == "read-only" else say["changes"]])
@@ -311,17 +338,30 @@ def not_a_subcommand(words: list[str]) -> bool:
     """"wifi merge prost" starts with a command's name, but what follows is nothing that command takes."""
     if len(words) < 2:
         return False
-    tree = json.loads((findlist.ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))
+    tree = json.loads((Path(__file__).resolve().parents[1] / "core" / "cmdtree.json").read_text(encoding="utf-8"))
     node = (tree.get("v") or {}).get(words[0]) or {}
     known = {*(node.get("c") or ()), *(node.get("v") or ()), *HAND_ROUTED.get(words[0], ())}
     return bool(known) and not node.get("open") and words[1] not in known | {"help"}
 
+
+def is_placeholder(words: list[str]) -> bool:
+    """`TASK: the build-harness task` is a label a page printed, not something to type (E10 test 2, 2026-12-11): typed
+    back, it must not start a new search."""
+    return bool(words) and re.fullmatch(r"[A-Z][A-Z0-9_]*:", words[0]) is not None
+
+def placeholder_hint(words: list[str]) -> str:
+    name = words[0].rstrip(":")
+    return (f"{name} is only a label on the page, not a command. Put your own value where {name} stands, "
+            f"or ask by what you want: fk status")
 
 def spoken(words: list[str]) -> int | None:
     """Words typed straight after `fieldkit` or `fk` that are no command: at a person's terminal they are what the person
     wants, and the search answers. None: not a person, or an option was typed, and the caller says what is wrong."""
     if any(word.startswith("-") for word in words) or not findstart.person() or find_binary() is None:
         return None
+    if is_placeholder(words):
+        print(placeholder_hint(words))
+        return 2
     return main(["--", *words] if words else [])
 
 
@@ -347,6 +387,9 @@ def main(argv: list[str]) -> int:
         print(f"The search cannot start: {findbin.packaged()[1]}.\nNEXT: python -m fieldkit emerge run fieldkit-find"
               + (" --var exe=.exe" if sys.platform == "win32" else ""), file=sys.stderr)
         return 1
+    if argv and is_placeholder(argv[1:] if argv[0] == "--" else argv):
+        print(placeholder_hint(argv[1:] if argv[0] == "--" else argv))
+        return 2
     if argv:
         option = {"--json": "--compact", "--show": "--inspect", "--stdio": "--stdio"}.get(argv[0])
         # A person goes on from the results by number; a script gets the text it always got.

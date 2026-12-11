@@ -1,4 +1,4 @@
-# Version: 1.0.1 - updated 26-10-23-19-00
+# Version: 1.2.0 - updated 26-12-11-15-50
 <#
 .SYNOPSIS
 Install Fieldkit on a Windows computer that has no git: the GitHub zip, a private Python
@@ -31,6 +31,10 @@ Answer yes to every question (only for a run you have already read through).
 The AI agent rules are required: a no at step 5b is then exit 3. Without it a no just leaves them out.
 .PARAMETER NoRules
 Do not ask about the AI agent rules and do not install them.
+.PARAMETER Wheel
+Install Fieldkit itself as a wheel (a copy in the environment), not editable, so an agent in a sandbox
+(the Antigravity Windows sandbox) can import it without WinError 5; the sandbox is not widened. Taken without a
+question when an Antigravity agent (agy) is found. After an update: fieldkit doctor --wheel.
 #>
 [CmdletBinding()]
 param(
@@ -38,7 +42,8 @@ param(
     [string]$Branch = 'main',
     [switch]$Yes,
     [switch]$Rules,
-    [switch]$NoRules
+    [switch]$NoRules,
+    [switch]$Wheel
 )
 
 $MinPython = [version]'3.11'
@@ -306,8 +311,16 @@ try {
         $env:PIP_NO_INPUT = '1'
         & $vpy -m pip install --no-cache-dir @($lean.Packages)
         if ($LASTEXITCODE -ne 0) { Stop-Install "pip install $($lean.Packages -join ' ') failed (exit $LASTEXITCODE)" }
-        & $vpy -m pip install --no-cache-dir --no-deps -e $Target
-        if ($LASTEXITCODE -ne 0) { Stop-Install "pip install --no-deps -e $Target failed (exit $LASTEXITCODE)" }
+        # an agent in a sandbox may not read this folder through an editable install (WinError 5): where
+        # Antigravity is, Fieldkit goes in as a wheel
+        $flags = @(); if ($Wheel) { $flags += '--wheel' }
+        Push-Location -LiteralPath $Target
+        $out = & $vpy -m fieldkit.core.editable $Target @flags
+        $code = $LASTEXITCODE
+        Pop-Location
+        $out | ForEach-Object { Write-Host "   $_" }
+        if ($code -ne 0) { Stop-Install "installing Fieldkit itself failed (exit $code)" }
+        $Wheel = @($out) -contains 'mode: wheel'
         Add-Record "Lean list from: $($lean.From)"
         $names = @($lean.Packages | ForEach-Object { ($_ -split '[<>=!~ ;\[]')[0] })
         $sizes = & $vpy -c @'
@@ -321,7 +334,8 @@ for name in sys.argv[1:]:
             $n, $v, $b = "$row".Split(' ')
             Add-Record "Downloaded and installed: $n $v from PyPI, $(Format-Bytes ([long]$b)) installed"
         }
-        Add-Record "Installed: Fieldkit itself, editable from $Target (setuptools downloaded into pip's throwaway build environment, not kept)"
+        $how = if ($Wheel) { 'as a wheel (a copy; after an update run fieldkit doctor --wheel)' } else { 'editable' }
+        Add-Record "Installed: Fieldkit itself, $how from $Target (setuptools downloaded into pip's throwaway build environment, not kept)"
         & $vpy -m fieldkit pycache warm --install-pth | Out-Null   # P9: compile once, keep .pyc writing on
     }
 
@@ -336,6 +350,11 @@ for name in sys.argv[1:]:
         $doctor = $LASTEXITCODE
     } finally { Pop-Location }
     Add-Record "python -m fieldkit.core.doctor --lean: exit $doctor"
+    # GitHub repository settings against fieldkit\desk\github-settings.yaml: read only, never stops the install
+    if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\shipdoctor.py')) {
+        Push-Location -LiteralPath $Target
+        try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Write-Host "   $_" } } finally { Pop-Location }
+    }
 
     # 6. optional agent rules and the record
     if ($doctor -ne 0) { Stop-Install "doctor --lean exit $doctor (each MISS row above has its install line)" }
@@ -379,6 +398,15 @@ for name in sys.argv[1:]:
         try { & $vpy -m fieldkit recyclebin install-explorer | Out-Null; $menu = $LASTEXITCODE -eq 0 } finally { Pop-Location }
         if ($menu) {
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: View with Fieldkit on the Recycle Bin right-click menu (this user only). Remove: $vpy -m fieldkit recyclebin uninstall-explorer (from $Target)"
+        }
+    }
+    # Console windows open in Windows Terminal (tabs, Ctrl+click links, readable text). Only while Windows still
+    # decides: a choice the user made is kept. Undo: fieldkit default-terminal undo
+    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\default_terminal.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1') {
+        Push-Location -LiteralPath $Target
+        try { $said = & $vpy -m fieldkit.method.default_terminal set wt --if-unset; $wt = $LASTEXITCODE -eq 0 } finally { Pop-Location }
+        if ($wt -and "$said" -like 'set to wt*') {
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: console windows open in Windows Terminal (this user only). Undo: $vpy -m fieldkit default-terminal undo (from $Target)"
         }
     }
     Write-Host $open

@@ -1,0 +1,14 @@
+problem: Work handed to helpers was never reported back, so the owner could not tell which jobs in a folder were
+  finished.
+without_it: A folder of old work sits there for days, every helper says it is done, and nobody can check the claim
+  without redoing the whole job.
+analogy: A staff keeps a running estimate on the wall, a board that says what is done and what is not, updated as
+  things change. This is that board, as one file in the job folder.
+it_term: project status file generated from verified evidence (a status dashboard as a README)
+protects_against: Claims of done without proof, status files that silently go out of date, and sessions that
+  finish while their job folder still shows the old picture.
+how_it_works: The items and their evidence sit in a small data file in the folder. The tool checks each piece of
+  evidence and writes the readme with done, not done or not verified, and the paths to check. A stale file blocks
+  the end-of-job report, archive and stop.
+limits: It only knows the items someone listed and the evidence they named; a missing item stays missing. Sources
+  for the shape are in docs/COMMS-AND-REPORTS-SOURCES.md.

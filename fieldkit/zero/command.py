@@ -466,8 +466,8 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
     if wake and zero:
         text = (f"COMMAND ({len(wake)} new): " + "; ".join(f"{f['kind']} {f['text']}" for f in wake[:8])
                 + (f"; +{len(wake) - 8} more" if len(wake) > 8 else "") + " - fieldkit zero orders")
-        zstate = N.state_of(stations.get(zero) or {}, now) if zero in stations else "MISSING"
-        if zstate == "UP":
+        zstate = N.zero_state(zero, stations[zero], now) if zero in stations else "MISSING"
+        if zstate in ("UP", "IDLE"):
             r = _send(net, "net", zero, text, channels_for(zero), now)
             woke = zero if "refused" not in r else None
         else:

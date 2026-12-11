@@ -74,7 +74,7 @@ groups:
     sources: [teach/*.py]
   - name: sitrep
     title: A situation report a reader can take in a few seconds at a time (ADHD, dyslexia, autism)
-    sources: [sitrep/*.py]
+    sources: [sitrep/*.py, reports/*.py]
   - name: watchdog
     title: The online watchdog (rejoin the wifi by itself, or say so out loud)
     sources: [watchdog/*.py]
@@ -377,3 +377,6 @@ groups:
   - name: experience
     title: The experience layer - developer setups recognized on a machine, mapped to the cards that apply (G11.36)
     sources: ["experience/*.py"]
+  - name: kits
+    title: Small stand-alone tools run by `fieldkit kit NAME` - file checks, instruction cost, network, wifi and TV triage (G11.36)
+    sources: ["kits/*.py", "kits/*/*.py", "kits/*/*/*.py"]

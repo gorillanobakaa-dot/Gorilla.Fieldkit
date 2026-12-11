@@ -16,11 +16,23 @@ batch:
       driver: merge-driver             # fieldkit/method/mergedriver.py merges the cards entry by entry
     - path: docs/groups.yaml
       driver: merge-driver
+    - path: docs/P53-ACTION-PLAN.md
+      driver: merge-driver             # table rows merge by row id
+    - path: fieldkit/desk/find_plain.txt
+      driver: merge-driver             # lines merge by ID
+    - path: fieldkit/desk/aliases.yaml
+      driver: merge-driver             # entries merge by short name
+    - path: fieldkit/desk/man.yaml
+      driver: merge-driver             # pages merge by short name
+    - path: fieldkit/core/cmdtree.json          # before aliases_generated.yaml, which is written from it
+      regenerate: ["{python}", "-m", "fieldkit.core.cmdtree", "write"]
+    - path: fieldkit/desk/aliases_generated.yaml
+      regenerate: ["{python}", "-m", "fieldkit.aliases", "--generate"]
     - path: docs/PLATFORMS.md
       regenerate: ["{python}", "-m", "fieldkit", "parity", "os", "--write"]
       ok_exit: [0, 3]                  # 3 = the doc lists open gaps (findings); the file is still written
   # Run once after the last merge, whatever conflicted: a generated file the members left out of step is fixed here.
-  after_merge: [fieldkit/desk/platform_index.json, docs/PLATFORMS.md]
+  after_merge: [fieldkit/desk/platform_index.json, fieldkit/core/cmdtree.json, fieldkit/desk/aliases_generated.yaml, docs/PLATFORMS.md]
   # Red batch: the culprit is found from the failing test names, never by a model.
   culprit:
     max_rounds_extra: 1                # a bisect may use ceil(log2(n)) + this many CI runs

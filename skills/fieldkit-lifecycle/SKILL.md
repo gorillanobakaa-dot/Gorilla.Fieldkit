@@ -10,6 +10,24 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 Owner, 2026-10-26: "Long horizon tasks run unattended and will typically not have anyone waiting 5 days in front
 of the computer for those moments when an approval might be needed."
 
+## The next order at the end of every worker turn (G11.42)
+
+A worker never sits idle with work left. When it tries to end its turn, the Stop hook gives it, from disk: its own PR
+held by the dispatcher, Zero's unread order, an orphaned order of an archived session, then the oldest free plan row
+(leased: nobody else gets it). With nothing left it may stop and is listed free to archive. Zero and the owner's own
+chats are exempt.
+
+```text
+fk next                                  this session's next order (exit 3 = an order, 0 = nothing left)
+fieldkit next-order leases               who holds which row, since when
+fieldkit next-order release row:ID --why W   give a row back (parked, wrong row)
+fieldkit next-order free                 worker sessions with nothing left: archive them
+fieldkit next-order pool SESSION         let a session take plan rows (or a brief line `PLAN ROWS: pool`)
+```
+
+Agents with no Stop hook run `fieldkit next-order --session ID --take` in their loop. The keeper tells a PR's warm owner
+when the dispatcher holds, reds or merges it (else starts one Sonnet fix job), and wakes Zero on a 45-minute merge stall.
+
 ## Find and export a session for review
 
 For people, run `fieldkit session-review guide` in a terminal. For an agent, use

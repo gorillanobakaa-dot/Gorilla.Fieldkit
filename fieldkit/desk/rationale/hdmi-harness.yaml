@@ -1,0 +1,7 @@
+problem: A TV on a cable often shows nothing and gives no reason.
+without_it: Evenings are lost unplugging and guessing.
+analogy: A TV engineer who checks cable, settings and driver in order.
+it_term: display link diagnostics
+protects_against: Guesswork repairs to the screen setup.
+how_it_works: It reads what the TV and graphics driver report, then tests and repairs. setup adds a background helper.
+limits: setup installs Python packages and a logon task. The TV features were written for Samsung sets.

@@ -40,13 +40,14 @@ The night before, the cable net went quiet with BOTH listeners down and nobody n
 Military term -> what it is in IT (the docs and the skill use both, so "zero" never confuses a model):
     net                     the set of agent sessions (stations) on this computer and the cable peer; a cluster
     Zero                    net control station (NCS): the coordinator / leader / primary. ONE at a time
-    2IC (second in command) the standby / deputy for failover: assumes Zero when Zero is MISSING (`--assume`)
+    2IC (second in command) the standby / deputy for failover: assumes Zero when Zero is proven dead (`--assume`)
     outstation / station    a worker session (Claude Code, Gorilla OpenCode, Gemini, Antigravity, Codex, a shell)
     "Zero has been established"   leader elected and announced; NET.yaml holds it with an epoch
     epoch                   fencing token / term number: +1 on every change of Zero; a command carrying an older epoch
                             is refused, so two Zeros can never both act (split-brain refused)
     comms check / radio check   heartbeat / liveness probe; each check-in renews a lease (TTL = 2 x interval)
     SILENT / MISSING        lease expired once (flagged on the PLAN.md Board) / twice (an item in `fieldkit inbox`)
+    IDLE                    Zero's lease lapsed with no proof of death (alive.py): the seat is never taken
     roll call / sitrep      a broadcast status request with a fixed reply schema; answers due within --answer min
     net log                 append-only audit log, hash-chained (each line carries the sha256 of the line before),
                             signed with the cable pairing key when this computer has one
@@ -75,6 +76,7 @@ import time
 import uuid
 from pathlib import Path
 
+from . import alive
 from . import channels as ch
 from ..core.settings import state_root as _state_root
 
@@ -95,6 +97,7 @@ RENEW_EVERY_S = 60                                        # the hook renews a le
 CABLE_HOOK_TIMEOUT_S = 4                                  # a hook check-in to a far Zero waits at most this long
 PENDING_TTL_S = 24 * 3600                                 # a rotated Zero's relief has a day to take over
 HOOK_MAX_LINES = 6
+ZERO_WAKE_AGE_S = 15 * 60       # unread this long at an IDLE Zero: it is woken, once
 
 
 class Refused(Exception):
@@ -291,6 +294,20 @@ def state_of(rec, now):
     return "UP" if m == 0 else "SILENT" if m == 1 else "MISSING"
 
 
+def zero_state(station, rec, now):
+    """The state of the station that holds the seat (I-60): UP / OFF while its lease holds, then IDLE unless there is
+    proof of death (alive.py); SILENT / MISSING are for a proven dead Zero only. Only MISSING is assumable."""
+    state = state_of(rec or {}, now)
+    if state in ("UP", "OFF"):
+        return state
+    dead, _why = alive.proof(station, rec, machine())
+    return state if dead is True else "IDLE"
+
+
+def shown_state(station, rec, zero, now):
+    return zero_state(station, rec, now) if station == zero else state_of(rec, now)
+
+
 def leads_of(net):
     return {zero_of(net), (net.get("2ic") or {}).get("station")}
 
@@ -467,7 +484,7 @@ def _env_info(env=None):
     env = os.environ if env is None else env
     kind, session = _session_env(env)
     return {"session": session, "host_session": (session if kind == "codex" else env.get("CLAUDE_CODE_HOST_SESSION_ID")),
-            "folder": os.getcwd()}
+            "folder": os.getcwd(), **(alive.host_process(kind) if session else {})}
 
 
 # ---------------------------------------------------------------- the verbs
@@ -477,7 +494,7 @@ def open_net(me, second=None, interval=None, answer=None, quiet=None, name="", c
     net = load_net()
     if is_open(net) and zero_of(net) != me:
         raise Refused(f"split-brain refused: Zero is already {zero_of(net)} (epoch {net.get('epoch')}). Only Zero "
-                      f"hands over (fieldkit zero handover --to {me}); the 2IC assumes only when Zero is MISSING "
+                      f"hands over (fieldkit zero handover --to {me}); the 2IC assumes only when Zero is proven dead "
                       "(fieldkit zero handover --assume)")
     reopen = is_open(net)
     epoch = int(net.get("epoch") or 0) + (0 if reopen else 1)       # an epoch is never reused, even after close
@@ -537,23 +554,22 @@ def handover(me, to=None, take=False, assume=False, second=None, epoch=None, cha
             raise Refused(f"the pending handover was for epoch {p.get('epoch')}; the net is at {net.get('epoch')}")
         to, how = me, f"relief of rotated Zero {old}"
     elif assume:
+        # owner 2026-12-11 (I-60): only the named 2IC assumes; with none, the owner moves the seat (depose)
         sec = (net.get("2ic") or {}).get("station")
-        srec = st["stations"].get(sec) if sec else None
-        if sec != me and srec is not None and state_of(srec, now) == "UP":
-            raise Refused(f"only the 2IC ({sec}, UP) assumes Zero; you are {me}")
-        # owner 2026-10-30: a dead Zero with no live 2IC must never hold the net hostage; any UP station may assume
-        if sec != me and not state_of(st["stations"].get(me) or {}, now) == "UP":
-            raise Refused(f"{me} is not UP: only a live station assumes Zero")
-        zrec = st["stations"].get(old) or {}
-        if state_of(zrec, now) != "MISSING":
-            raise Refused(f"Zero {old} is {state_of(zrec, now) if zrec else 'unknown'}, not MISSING: the 2IC assumes "
-                          "only when Zero missed two check-ins")
+        if sec != me:
+            raise Refused(f"only the named 2IC ({sec or 'none named'}) assumes Zero; you are {me}. The owner moves "
+                          "the seat with: fieldkit zero depose --why ...")
         # 2026-11-10 defect: the ThinkPad's "Fieldkit ZeroKeeper" task took Zero (epoch 36 -> 42) from a live Zero on
         # the VAIO: leases of the other computer's stations are only as fresh as the cable's last ingest, so MISSING
         # there is not proof. Zero on another computer that answers over the cable is never taken by an assume.
         if machine_of(old) and machine_of(old) != machine_of(me) and (far_alive or _far_alive)():
             raise Refused(f"Zero {old} is on {machine_of(old)}, which answers over the cable: a station on another "
                           "computer never assumes Zero from it (ask it to hand over: fieldkit zero handover --to YOU)")
+        zrec = st["stations"].get(old) or {}
+        zs = zero_state(old, zrec, now) if zrec else "unknown"
+        if zs != "MISSING":
+            raise Refused(f"Zero {old} is {zs}, not MISSING: the seat moves only when Zero missed two check-ins AND "
+                          "there is proof it is dead (its process is gone, or its session is archived)")
         to, how = me, f"2IC assumed: Zero {old} MISSING"
     else:
         require_zero(net, me, epoch)
@@ -563,6 +579,8 @@ def handover(me, to=None, take=False, assume=False, second=None, epoch=None, cha
         if to == me:
             raise Refused("you are already Zero")
         how = f"handed over by {me}"
+    if machine_of(to) in (net.get("revoked") or {}):
+        raise Refused(f"{to} is on a revoked computer: never Zero (fieldkit zero readmit, owner only)")
     info = _env_info(env) if to == me else {"session": None, "host_session": None}
     net = dict(net)
     net["epoch"] = int(net.get("epoch") or 0) + 1
@@ -1047,7 +1065,12 @@ def ingest_cable(items=None, now=None):
         seen.add(e["id"])
         k = e.get("kind")
         net = load_net()
-        if k in ("open", "handover", "close"):
+        bad = [m for m in (e.get("from_host"), machine_of(str(e.get("from") or ""))) if m and m in (net.get("revoked") or {})]
+        if bad:                                       # failover.py: a revoked computer's notes and claims are refused
+            append("refused", "net", ref=e.get("id"), text=f"revoked computer {bad[0]}: {k} from {e.get('from')} refused",
+                   now=now)
+            continue
+        if k in ("open", "handover", "close", "depose", "failover"):
             far = (e.get("data") or {}).get("net") or {}
             far_epoch, here = int(far.get("epoch") or e.get("epoch") or 0), int(net.get("epoch") or 0)
             far_zero = (far.get("zero") or {}).get("station")
@@ -1161,8 +1184,14 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
     net = load_net()
     if not is_open(net):
         return {"established": False, "net": net, "level": NONET}
+    from . import failover                            # the watchdog: lease-expiry failover, quorum-gated, no model
+    watchdog = failover.tick_quiet(now)
+    if watchdog.get("action") == "failover":
+        net = load_net()
     st = load_stations()
     rows, events = [], []
+    if watchdog.get("action") not in ("none", None):
+        events.append(f"watchdog {watchdog['action']}: {watchdog.get('why') or watchdog.get('to')}")
     leads = {zero_of(net), (net.get("2ic") or {}).get("station")}
     for s, rec in sorted(st["stations"].items()):
         state, m = state_of(rec, now), misses(rec, now)
@@ -1172,11 +1201,13 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         ended = is_ended(rec, s, leads, now)
         if ended:
             state = "ENDED"
+        elif s == zero_of(net):
+            state = zero_state(s, rec, now)
         rows.append({"station": s, "state": state, "misses": m, "last": rec.get("last"), "kind": rec.get("kind"),
                      "ear": ear_label(rec, state),
                      "session": rec.get("session"), "host_session": rec.get("host_session"),
                      "has_order": bool(rec.get("order") and not rec["order"].get("closed"))})
-        if state == "OFF" or m == 0:
+        if state in ("OFF", "IDLE") or m == 0:
             continue
         if int(rec.get("logged_miss") or 0) < (min(m, 2) if ended else m):    # an ended station: logged once
             append("miss", "net", to=s, text=f"{s} {'SILENT' if m == 1 else state}: {m} missed check-in(s)",
@@ -1350,9 +1381,10 @@ def _ingest_due(st, now):
 
 
 def _auto_assume(me, net, event, now):
-    """Owner 2026-11-03: if no Zero is UP, one of the present sessions takes over. Run by the hook of a live session
-    when Zero is MISSING (two lapsed leases); handover re-checks inside the lock, so only one session wins and Zero
-    UP is never taken. -> the lines to show."""
+    """The hook of a live session, when Zero stopped checking in. The seat moves only when Zero is proven dead
+    (zero_state MISSING) and only to the named 2IC (owner 2026-12-11, I-60: a takeover starts a cold Zero that rereads
+    everything, and an idle Zero is not a dead one). An IDLE Zero with old unread traffic is woken instead.
+    -> the lines to show."""
     zero = zero_of(net)
     if event not in ("UserPromptSubmit", "SessionStart") or not zero or zero == me:
         return []
@@ -1360,15 +1392,75 @@ def _auto_assume(me, net, event, now):
         # 2026-11-10: headless job T-20261110-062546 (d9fb524b) assumed Zero at 07:25 and exited at 07:26, leaving
         # the seat MISSING for 9 hours with 40 cable notes unheard. A job that ends on its own never holds the seat.
         return []
-    zrec = load_stations()["stations"].get(zero)
-    if zrec is None or state_of(zrec, now) != "MISSING":
+    stations = load_stations()["stations"]
+    zrec = stations.get(zero)
+    if zrec is None:
         return []
+    state = zero_state(zero, zrec, now)
+    if state == "IDLE":
+        return _wake_idle_zero(me, net, zrec, now)
+    if state != "MISSING":
+        return []
+    sec = (net.get("2ic") or {}).get("station")
+    if sec == me:
+        try:
+            r = handover(me, assume=True, now=now)
+            return [f"NET: Zero {zero} was proven dead; you are the 2IC and assumed Zero (epoch {r['net']['epoch']}). "
+                    "Announce it: fieldkit zero rollcall"]
+        except Refused:                               # a far Zero answering the cable, or another station won
+            return []
+    if sec and state_of(stations.get(sec) or {}, now) == "UP":
+        return []                                     # the 2IC is there: its own hook assumes
+    return _report_dead_zero(me, net, zero, sec, now)
+
+
+def _once(key, value):
+    """True the first time `value` is stamped under `key` in the stations meta (one note per event, net wide)."""
+    with _Lock():
+        st = load_stations()
+        if st["meta"].get(key) == value:
+            return False
+        st["meta"][key] = value
+        save_stations(st)
+    return True
+
+
+def _report_dead_zero(me, net, zero, sec, now):
+    """Zero is proven dead and no 2IC can take over: one inbox item and one room line, never a takeover."""
+    if not _once("dead_zero_told", f"{zero}|{net.get('epoch')}"):
+        return []
+    text = (f"Zero {zero} is dead and " + (f"the 2IC {sec} is not UP" if sec else "no 2IC is named")
+            + f": the seat stays where it is until the owner moves it, e.g. to {me}")
     try:
-        r = handover(me, assume=True, now=now)
-        return [f"NET: Zero {zero} was MISSING; you assumed Zero (epoch {r['net']['epoch']}). Announce it: "
-                "fieldkit zero rollcall"]
-    except Refused:                                   # not the 2IC, not UP, or another station won
+        from ..autopilot import inbox, room
+        inbox.add(f"net: Zero {zero} is dead, nobody may take the seat", text,
+                  f'fieldkit zero depose --why "Zero is dead, move the seat" --to {me}', kind="net")
+        room.append(room.line_for(me.split(":", 1)[-1].split("@")[0], os.getcwd(), "net", "zero-dead", text, now=now))
+    except Exception:  # noqa: BLE001 - the line below still tells this session
+        pass
+    return [f"NET: {text} (filed once: fieldkit inbox ledger)"]
+
+
+def _wake_idle_zero(me, net, zrec, now):
+    """Instead of taking the seat: when traffic for an IDLE Zero has waited ZERO_WAKE_AGE_S, send it one wake. Once
+    per idle spell (until Zero reads again). A system note, so the Zero ear hears it."""
+    zero, seen = zero_of(net), zrec.get("seen_off")
+    if seen is None:
         return []
+    waiting = [e for _, e in entries(min(int(seen), log_size())) if e.get("to") == zero and e.get("kind") == "msg"
+               and not str(e.get("from")).startswith("net-wake@") and now - float(e.get("ts") or now) >= ZERO_WAKE_AGE_S]
+    waiting = [e for e in waiting if e["id"] not in _acked({e["id"] for e in waiting}, zero)]
+    if not waiting or not _once("zero_wake", f"{zero}|{seen}"):
+        return []
+    text = (f"WAKE: {len(waiting)} message(s) for you unread over {ZERO_WAKE_AGE_S // 60} min. Read them: "
+            "fieldkit zero checkin")
+    try:
+        send(f"net-wake@{machine()}", text, to=zero, flash=True, now=now)
+    except Refused:
+        return []
+    host = zrec.get("host_session")
+    return [f"NET: Zero {zero} is IDLE (alive, between turns) with unread messages; it was woken, the seat stays."
+            + (f" If you can message sessions, relay once to {host}: {text}" if host else "")]
 
 
 def _net_line(call, event, now=None):
@@ -1400,7 +1492,10 @@ def _net_line(call, event, now=None):
             if ingest is None:                        # C6: the ingest stamp rides the lease's write, not its own
                 ingest = _ingest_due(st, now)
             if new or rec.get("via") != "hook" or now - float(rec.get("last") or 0) >= RENEW_EVERY_S or rec.get("off"):
-                rec = renew(st, me, net, now, via="hook", folder=call.get("cwd"), session=sid, tag=tag_of(me), ear=_ear_of(me),
+                # I-60: the agent's process is recorded for proof of death; looked up only when it is not the one known
+                host = ({} if rec and rec.get("pid") and alive.running(rec["pid"], rec.get("pid_start"))
+                        else alive.host_process(call.get("_agent_kind") or "claude"))
+                rec = renew(st, me, net, now, via="hook", folder=call.get("cwd"), session=sid, tag=tag_of(me), ear=_ear_of(me), **host,
                             host_session=call.get("host_session") or os.environ.get("CLAUDE_CODE_HOST_SESSION_ID"))
             end = log_size()
             items = pending_for(me, rec, net, now)
@@ -1477,7 +1572,8 @@ def status(now=None):
     net = load_net()
     st = load_stations()["stations"]
     leads = leads_of(net)
-    rows = [{"station": s, "state": "ENDED" if is_ended(r, s, leads, now) else state_of(r, now), "kind": r.get("kind"), "last": r.get("last"),
+    rows = [{"station": s, "state": "ENDED" if is_ended(r, s, leads, now) else shown_state(s, r, zero_of(net), now),
+             "kind": r.get("kind"), "last": r.get("last"),
              "sitrep": r.get("sitrep"), "name": r.get("name"), "via": r.get("via"), "tag": tag_of(s) or r.get("tag") or ""}
             for s, r in sorted(st.items())]
     return {"established": is_open(net), "net": net, "rows": rows,
@@ -1541,7 +1637,9 @@ def status_lines(r, now=None):
            f"  check-in every {cfg(net, 'interval_min')} min (lease {int(ttl_s(net) // 60)} min), roll answers due in "
            f"{cfg(net, 'answer_min')} min" + (f", quiet hours {net['quiet']}" if net.get("quiet") else ""),
            f"  {len(r['rows'])} station(s): {n['UP']} UP, {n['SILENT']} SILENT, {n['MISSING']} MISSING, {n['OFF']} OFF"
-           + (f", {n['ENDED']} ENDED (sessions over, not listed)" if n["ENDED"] else ""),
+           + (f", {n['ENDED']} ENDED (sessions over, not listed)" if n["ENDED"] else "")
+           + (", Zero IDLE (alive or not proven dead: the seat stays)" if any(x["state"] == "IDLE" for x in r["rows"])
+              else ""),
            "  machines: " + machines_line(r["rows"])]
     for x in r["rows"]:
         if x["state"] == "ENDED" and x["station"] != z.get("station"):
@@ -1597,7 +1695,9 @@ def pushed_lines(pushed):
 VERBS = {"status": "status", "open": "open", "establish": "open", "rollcall": "rollcall", "sitrep": "rollcall",
          "checkin": "checkin", "check": "check", "comms": "check", "time": "time", "handover": "handover",
          "send": "send", "ack": "ack", "log": "log", "close": "close", "doctor": "doctor", "schedule": "schedule",
-         "task": "task", "release": "release", "orders": "orders", "retire": "retire", "hooks": "hooks"}
+         "task": "task", "release": "release", "orders": "orders", "retire": "retire", "hooks": "hooks",
+         "depose": "depose", "revoke": "revoke", "readmit": "readmit", "succession": "succession",
+         "failover": "failover", "health": "health", "drill": "drill"}
 
 
 def _emit(a, data, lines):
@@ -1605,6 +1705,42 @@ def _emit(a, data, lines):
         print(json.dumps(data, indent=1, default=str, ensure_ascii=False))
     else:
         print("\n".join(lines))
+
+
+def _failover_verb(verb, a, me, ap):
+    """depose / revoke / readmit / succession / failover / health / drill (failover.py)."""
+    from . import failover as fo
+    if verb == "depose":
+        r = fo.depose(me, a.why, a.to)
+        _emit(a, r, [f"ZERO DEPOSED: Zero is now {zero_of(r['net'])} (epoch {r['net']['epoch']}; was {r['previous']}). "
+                     f"Post-mortem: {r['postmortem']}. Announced:"] + pushed_lines(r["pushed"]))
+        return OK
+    if verb in ("revoke", "readmit"):
+        if len(a.rest) != 1:
+            ap.error(f"{verb} needs the MACHINE")
+        r = fo.revoke(me, a.rest[0], a.why) if verb == "revoke" else fo.readmit(me, a.rest[0])
+        _emit(a, r, [f"{verb.upper()}D {a.rest[0]} (log seq {r['entry']['seq']}); revoked now: "
+                     f"{', '.join(fo.revoked(r['net'])) or 'none'}"])
+        return OK
+    if verb == "succession":
+        if a.rest:
+            fo.set_succession(me, [x for v in a.rest for x in v.split(",")], a.epoch)
+        order = fo.succession()
+        _emit(a, order, ["SUCCESSION: " + (" > ".join(order) or "none (the 2IC first, then a written order)")])
+        return OK
+    if verb == "failover":
+        r = fo.tick(apply=a.apply)
+        _emit(a, r, [f"WATCHDOG {r['action'].upper()}: {r.get('why') or r.get('to')}"])
+        return OK
+    if verb == "health":
+        rows = fo.health()
+        _emit(a, rows, [f"  {s:<11} {d}" for s, d in rows])
+        return OK if rows[0][0] == "OK" else WARN
+    rows = fo.drill()
+    _emit(a, [{"case": n, "ok": o, "detail": d} for n, o, d in rows],
+          [f"DRILL {'PASS' if all(o for _, o, _ in rows) else 'FAIL'}"] + [f"  {'PASS' if o else 'FAIL':<5} {n}: {d}"
+                                                                           for n, o, d in rows])
+    return OK if all(o for _, o, _ in rows) else ALARM
 
 
 def main(argv=None, prog="fieldkit zero"):
@@ -1650,10 +1786,13 @@ def main(argv=None, prog="fieldkit zero"):
     ap.add_argument("--finished", action="store_true", help="release: the order is done; runs its --done-cmd, if any, "
                     "and refuses unless it exits 0 (else released)")
     ap.add_argument("--relieve", help="checkin: take over this rotated station's order and ground")
+    ap.add_argument("--why", help="depose: the owner's words; revoke: what was seen (failover.py)")
     a = ap.parse_args(argv)
     verb = VERBS[a.verb]
     me = station_id(a.as_name)
     try:
+        if verb in ("depose", "revoke", "readmit", "succession", "failover", "health", "drill"):
+            return _failover_verb(verb, a, me, ap)
         if verb == "hooks":
             from . import hooks
             if len(a.rest) != 1 or a.rest[0] not in hooks.EVENTS:

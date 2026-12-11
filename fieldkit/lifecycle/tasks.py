@@ -25,12 +25,14 @@ import socket
 import time
 from pathlib import Path
 
-from . import protocol
+from . import jobcard, protocol
 
 REPORT = re.compile(r"fieldkit-task (?P<id>T-[\w.-]+) (?P<status>done|failed|blocked)"
                     r"(?: branch=(?P<branch>\S+))?(?: pr=(?P<pr>\S+))?(?: (?P<note>.*))?")
 STATUSES = ("started", "done", "failed", "blocked")
 SLACK_MINUTES = 30                      # past wall + this, a started task cannot still run: the budget stopped it
+LIVE = ("started", "waiting-auth")
+ENDED_SHOWN = 15                        # `task status` lists this many ended jobs; --all lists every one
 
 
 class BriefRefused(ValueError):
@@ -103,9 +105,9 @@ def full_brief(text, tid, on=None, title=""):
     return text.rstrip() + "\n" + head + protocol.brief_tail(None if on else tid, headless=True) + back
 
 
-def runbook_text(tid, brief, cwd, wall, model=None, agent=None, thinking=None):
+def runbook_text(tid, brief, cwd, wall, model=None, agent=None, thinking=None, title=""):
     import yaml
-    step = {"id": "work", "title": f"task {tid}", "agent": brief, "cwd": str(cwd),
+    step = {"id": "work", "title": title or f"task {tid}", "agent": brief, "cwd": str(cwd),
             "budget": {"wall_minutes": int(wall)}}
     if model:
         step["model"] = model                  # the worker's model, from roles.yaml or --model (HARNESS-PLAN I5)
@@ -158,7 +160,7 @@ def money_gate(launch, now=None):
 
 def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
-          park=None, agent=None, thinking=None, require_choice=False):
+          park=None, agent=None, thinking=None, require_choice=False, by=None):
     """-> the ledger record. Raises ValueError when the brief is missing or empty or the worker model is an expensive
     one, Parked when it names a parked branch or PR (strikes), BriefRefused when it names no plan id
     (HARNESS-PLAN O3; `plan` gives one from outside), AlreadyStarted when the same brief is still started somewhere
@@ -179,11 +181,14 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
     findings = brieflint.lint(text, cwd or os.getcwd(), plan)
     if any(sev == "refuse" for sev, _ in findings):
         raise BriefRefused("; ".join(m for sev, m in findings if sev == "refuse"))
+    plain, found = jobcard.plain_title(text, title)
+    if not plain:
+        raise BriefRefused(jobcard.refusal(p, found))
     if plan:
         text += f"\nPLAN ITEM: {plan}"
     tid = task_id(text, now)
     from ..peers import machine
-    title = machine.prefix(title or text.splitlines()[0][:100], tag_for(on))
+    title = machine.prefix(plain, tag_for(on))
     h = brief_hash(text)
     from .. import refusals
     dfx = refusals.blocking_defect(h, ledger())
@@ -237,7 +242,7 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
         r = routing.route(text, model, pin, plan)
         routing.log({"id": tid, "action": r["action"], "model": r["model"], "why": r["why"]})
         if r["action"] == "park":
-            (park or routing.park)(text.splitlines()[0][:100], f"{r['why']}; start it with --model {model or 'fable'} "
+            (park or routing.park)(plain, f"{r['why']}; start it with --model {model or 'fable'} "
                                    "--pin --allow-expensive if the owner agrees")
             raise routing.ModelParked(f"parked in the owner inbox: {r['why']}")
         if r["model"]:
@@ -268,7 +273,10 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
            "from": socket.gethostname(), "at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)),
            "status": "started", "hash": h, "wall": int(wall), "agent": chosen_agent, "model": model,
            "thinking": thinking or "",
-           "plan": plan or (re.search(r"PLAN ITEM:\s*([A-Z]\d+)", text) or [None, ""])[1]}
+           "plan": plan or (re.search(r"PLAN ITEM:\s*([A-Z]\d+(?:\.\d+[a-z]?)?)", text) or [None, ""])[1]}
+    roots = [Path(cwd or os.getcwd()).resolve(), jobcard.REPO]
+    rec["part_of"] = jobcard.part_of(plain, rec["plan"], text, roots)
+    rec["by"] = jobcard.started_by(by)
     warns = [m for sev, m in findings if sev == "warn"]
     if warns:
         rec["warnings"] = warns
@@ -282,7 +290,7 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
                                 timeout=30, device=on)
         ok = bool(r.get("ok") and r.get("started"))
         rec.update(how="link ask", answer=r.get("why") or r.get("error") or "",
-                   status="started" if ok else "not-started")
+                   status="started" if ok else "not-started", peer_job=r.get("job") or "")
     else:
         d = state_dir() / "tasks" / tid
         d.mkdir(parents=True, exist_ok=True)
@@ -297,8 +305,9 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
             return rec
         rec.update(worktree=str(wt) if wt else "", worktree_why=wwhy)
         rb.write_text(runbook_text(tid, brief, wt or Path(cwd or os.getcwd()).resolve(), wall, model,
-                                   agent=chosen_agent, thinking=thinking),
+                                   agent=chosen_agent, thinking=thinking, title=plain),
                       encoding="utf-8")
+        jobcard.write(rb, jobcard.build(tid, plain, rec["part_of"], rec["by"], rec["at"], jobcard.why_line(text)))
         if chosen_agent == "claude":
             from . import modelauth
             auth = modelauth.check()
@@ -639,11 +648,40 @@ def resume_waiting(tasks, check=None, launch=None):
     return [t["id"]]
 
 
-def lines(tasks):
+def is_live(t, now, alive):
+    """May this job still run? A start with no report whose process is gone, or past its budget, is not live."""
+    if t.get("status") != "started":
+        return t.get("status") in LIVE
+    if t.get("on") == "here" and t.get("pid"):
+        return bool(alive(int(t["pid"])))
+    try:
+        age = (now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60
+    except (KeyError, ValueError):
+        return False
+    return age <= int(t.get("wall") or 120) + SLACK_MINUTES
+
+
+def lines(tasks, everything=True, roots=None, now=None, alive=None):
+    """One entry per job: live ones on top, each group newest first, with the plain title and the PART OF line.
+    `everything=False` keeps only the newest ENDED_SHOWN ended jobs and says how many are not shown."""
+    roots = roots or [jobcard.REPO]
+    newest = sorted(tasks.values(), key=lambda t: (t.get("at") or "", t["id"]), reverse=True)
+    if alive is None:
+        from ..peers.peers import pid_alive as alive
+    now = time.time() if now is None else now
+    live = [t for t in newest if is_live(t, now, alive)]
+    ended = [t for t in newest if t not in live]
+    hidden = 0 if everything else max(0, len(ended) - ENDED_SHOWN)
     L = []
-    for t in tasks.values():
-        L.append(f"{t['id']}  {t.get('status', '?'):<11} {t.get('on', '?'):<10} {t.get('title', '')[:60]}"
+    for t in live + ended[:len(ended) - hidden]:
+        title = jobcard.clean(t.get("title"))[:jobcard.TITLE_MAX] or "(no title)"
+        part = t.get("part_of") or jobcard.part_of(title, t.get("plan"), "", roots)
+        status = "no report" if t.get("status") == "started" and t not in live else t.get("status", "?")
+        L.append(f"{t['id']}  {status:<11} {t.get('on', '?'):<10} {title}"
                  + (f"  branch {t['branch']}" if t.get("branch") else "") + (f"  PR {t['pr']}" if t.get("pr") else "")
                  + (f"  ({t['answer'][:120]})" if t.get("status") in ("not-started", "died", "waiting-auth") else "")
-                 + (f"  {owner_cell(t)[2:]}" if "owner_actions" in t else ""))
+                 + (f"  {owner_cell(t)[2:]}" if "owner_actions" in t else "")
+                 + f"\n    PART OF: {part}")
+    if hidden:
+        L.append(f"{hidden} older ended job(s) not shown: fk task status --all")
     return L or ["no tasks"]
