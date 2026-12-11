@@ -313,6 +313,14 @@ def _adapter_plan(a):
 
 
 def main(argv=None):
+    if argv and argv[0] == "generated":               # G4: cmdtree.json and friends are built, not committed
+        from ..core import generated
+
+        return generated.main(argv[1:])
+    if argv and argv[0] == "mainred":                 # G3: is main green; which merge broke it
+        from . import mainred
+
+        return mainred.main(argv[1:])
     if argv and argv[0] == "quarantine":              # C6: .github/quarantine.yaml, see cihang.py
         from . import cihang
 

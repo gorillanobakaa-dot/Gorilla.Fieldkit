@@ -1,0 +1,37 @@
+# Proof the fast path tests can fail (plan G11.44):
+#   fieldkit mutate --plan tests/fastpath_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_fastpath.py
+- file: .github/ci_e2e.py
+  swap:
+  - 'if any(s in run for s in scripts)'
+  - 'if True'
+  why: a pull request runs every e2e job
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'if done[0]["conclusion"] == "success":'
+  - 'if done:'
+  why: a red main reads as green
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'now - seen[key] < again_h * 3600'
+  - 'True'
+  why: a red main never gets a second job
+- file: fieldkit/planrows.py
+  swap:
+  - 'return _git(root, "cat-file", "-e", f"{own.split()[0]}^:{MARK}", run=run)[0] == 0'
+  - 'return True'
+  why: an old pull request is turned red
+- file: fieldkit/planrows.py
+  swap:
+  - 'cells[-1] = found[m.group(1)]["state"].replace("|", "/")'
+  - 'cells[-1] = cells[-1]'
+  why: a row file no longer wins over the table
+- file: fieldkit/core/generated.py
+  swap:
+  - '_git(root, "rm", "--cached"'
+  - '_git(root, "status", "--short"'
+  why: heal leaves the file tracked
+- file: hooks/post-merge
+  swap:
+  - '"$c" -m fieldkit.core.generated build '
+  - '"$c" -m fieldkit.core.generated check '
+  why: a pull no longer rebuilds the generated files

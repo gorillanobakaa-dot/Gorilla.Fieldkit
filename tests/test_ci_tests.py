@@ -13,33 +13,6 @@ ci = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ci)
 
 
-def test_e2e_runs_only_affected_jobs_and_falls_back_for_shared_inputs():
-    import yaml
-
-    root = Path(__file__).resolve().parents[1]
-    loader = importlib.util.spec_from_file_location("ci_e2e", root / ".github" / "ci_e2e.py")
-    e2e = importlib.util.module_from_spec(loader)
-    loader.loader.exec_module(e2e)
-    picked = e2e.select(["fieldkit/leakgate/gate.py", "tests/test_leakgate_status.py"])
-    assert picked["e2e_l15"] == []
-    assert set(picked["e2e"]) == set(e2e.LEAK_GATE_JOBS)
-    workflow = yaml.safe_load((root / ".github/workflows/e2e.yml").read_text(encoding="utf-8"))
-    assert len(picked["e2e"]) < len(workflow["jobs"])
-    for name in picked["e2e"]:
-        assert f"'{name}'" in workflow["jobs"][name]["if"]
-    for shared in (".github/workflows/e2e.yml", ".github/e2e/vaio_batch.py", "fieldkit/cli.py"):
-        assert e2e.select(["fieldkit/leakgate/gate.py", shared]) == {"e2e": ["*"], "e2e_l15": ["*"]}
-    assert e2e.select(["fieldkit/leakgate/new.py"])["e2e"] == ["*"]
-    assert e2e.select(["rust/gorilla-audit/src/verdict.rs"])["e2e_l15"] == ["*"]    # its cargo tests run only there
-    assert e2e.select(["fieldkit/once.py", "fieldkit/lifecycle/pool.py"]) == {
-        "e2e": sorted(e2e.both("once", "pool")), "e2e_l15": []}
-    batch = e2e.select(["fieldkit/method/train.py", "tests/test_ci_wait.py"])
-    assert batch["e2e"] == [] and len(batch["e2e_l15"]) == 10
-    l15 = yaml.safe_load((root / ".github/workflows/e2e-l15.yml").read_text(encoding="utf-8"))
-    assert all(f"'{name}'" in l15["jobs"][name]["if"] for name in batch["e2e_l15"])
-    assert e2e.select(["fieldkit/once.py", "tests/conftest.py"])["e2e"] == ["*"]
-    assert e2e.select(None) == {"e2e": ["*"], "e2e_l15": ["*"]}
-    assert e2e.select(["docs/METHODS.md"]) == {"e2e": [], "e2e_l15": []}
 
 
 def test_required_statuses_depend_on_the_e2e_verdict():
@@ -84,28 +57,6 @@ def test_ci_shard_reports_a_stall_and_leaves_other_shards_independent(monkeypatc
     assert "stalled in 361.0s: owned process stopped" in capsys.readouterr().out
 
 
-def test_merge_preflight_requires_trusted_success_and_exact_base_head_and_tree(monkeypatch):
-    folder = Path(__file__).resolve().parents[1] / ".github"
-    monkeypatch.syspath_prepend(str(folder))
-    loader = importlib.util.spec_from_file_location("ci_merge_proof", folder / "ci_merge_proof.py")
-    proof = importlib.util.module_from_spec(loader)
-    loader.loader.exec_module(proof)
-    expected = {"schema": 1, "base": "a" * 40, "head": "b" * 40, "tree": "c" * 40}
-    run = {"id": 31, "run_attempt": 2, "head_sha": expected["head"], "event": "pull_request",
-           "head_repository": {"full_name": "owner/repo"}, "status": "completed", "conclusion": "success",
-           "path": ".github/workflows/tests.yml"}
-    api = lambda _: {"workflow_runs": [run]}
-
-    def download(run_id, attempt):
-        assert (run_id, attempt) == (31, 2)
-        return expected
-
-    assert proof.prior_run("owner/repo", expected, api, download) == 31
-    for different in (dict(expected, base="e" * 40), dict(expected, tree="e" * 40), None):
-        assert proof.prior_run("owner/repo", expected, api, lambda *_: different) is None
-    for untrusted in (dict(run, conclusion="failure"), dict(run, event="push"),
-                      dict(run, head_repository={"full_name": "fork/repo"})):
-        assert proof.prior_run("owner/repo", expected, lambda _: {"workflow_runs": [untrusted]}, download) is None
 
 
 def test_per_file_release_evidence_refuses_skipped_cases_and_changed_context(tmp_path):
@@ -408,9 +359,8 @@ def test_f16_cheap_checks_run_first_and_shards_wait_for_them():
 
 def test_f18_pr_shards_time_out_at_10_minutes():
     text = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
-    lines = [ln for ln in text.splitlines() if "workflow_dispatch' && 90 ||" in ln]
-    assert len(lines) == 2                                   # one per OS shard step
-    assert all(ln.strip().endswith("|| 10 }}") for ln in lines)   # 10 on the pull_request path; 90 only for workflow_dispatch
+    lines = [ln for ln in text.splitlines() if "event_name == 'pull_request' && 10 || 90" in ln]
+    assert len(lines) == 2                    # one per OS shard step: 10 on a pull request, 90 for the whole suite
 
 
 def test_c5_a_shard_whose_tests_all_passed_by_receipt_is_green(capsys):

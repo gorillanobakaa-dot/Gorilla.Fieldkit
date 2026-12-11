@@ -274,10 +274,8 @@ class Ports:
 
     def plan_text(self, rel):
         base = Path(self.cwd) if self.cwd and (Path(self.cwd) / rel).is_file() else ROOT
-        try:
-            return (base / rel).read_text(encoding="utf-8")
-        except OSError:
-            return ""
+        from .. import planrows
+        return planrows.plan_text(rel, base)
 
     def open_pr_text(self):
         """-> {pr: title + branch} of the open PRs, as the keeper's last pass saw them (save_open_prs). The Stop hook
@@ -444,7 +442,7 @@ def src_plan_row(ctx):
                 return {"kind": "plan_row", "key": f"row:{ident}",
                         "text": (f"the oldest free plan row is {ident} ({rel}, status {status[:60]}): {text[:900]}. "
                                  f"You hold its lease; nobody else gets it. Work it to a merged PR (`fieldkit ship push "
-                                 f"--auto`) and mark it DONE in the plan, or give it back with the reason: `fieldkit "
+                                 f"--auto`) and mark it DONE (`fieldkit plan row {ident} --state \"DONE (PR #N)\"`), or give it back with the reason: `fieldkit "
                                  f"next-order release row:{ident} --why WHY`.")}
             tried.add(ident)
     return None
