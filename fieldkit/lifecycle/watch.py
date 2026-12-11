@@ -13,8 +13,10 @@ One line per task that needs a decision, exit 3 when there is one:
                from its device, and, for a task here, its process is alive (a dead one is DIED)
     DIED       started here, its process is gone, no report came: the run ended without saying so
 
-Silence is the newest of: the start, the last report, the job log's mtime, the newest cable note that names the task
-or comes from its device. Liveness of a process here is `settle` (tasks.py), the same call `task status` makes; a
+Silence is the newest of: the start, the last report, the job log's mtime, the worker's own files, its room lines (the
+room log's lines from its worktree), the newest cable note that names the task or comes from its device. "Stalled"
+means stalled (I-59, 2026-12-11): a task here whose process is alive and whose newest room line started a command
+that still runs (a child process born after that line) is running a long command, not stalled. Liveness of a process here is `settle` (tasks.py), the same call `task status` makes; a
 task on a peer cannot be proven dead from here, only silent.
 
 --act: pings the peer of a silent peer task (a status request over the cable, one per STALLED task per 30 minutes),
@@ -96,10 +98,55 @@ def worker_activity(t, home=None):
     return max(seen)
 
 
-def silence(t, notes=()):
-    """-> the newest sign of life (epoch s): start, report, log, the worker's own activity, a cable note naming the task
-    or from its device."""
-    seen = [_t(t.get("at")), _t(t.get("reported")), _mtime(t.get("log")), worker_activity(t)]
+ROOM_TAIL_B = 1 << 20                   # the room log's last MiB: a day of lines on a busy machine
+
+
+def room_last(tail=None):
+    """-> {worktree folder name (lower case): epoch s of its newest room line}. One read per watch pass."""
+    if tail is None:
+        try:
+            from ..autopilot import room
+            log = room._log()
+            with open(log, "rb") as f:
+                f.seek(max(0, os.path.getsize(log) - ROOM_TAIL_B))
+                tail = f.read().decode("utf-8", "replace").splitlines()
+        except (OSError, ImportError):
+            return {}
+    out = {}
+    for ln in tail:
+        q = ln.split("\t")
+        if len(q) < 4 or "@" not in q[1]:
+            continue
+        at = _t(q[0])
+        folder = q[1].rsplit("@", 1)[1].lower()
+        if at > out.get(folder, 0):
+            out[folder] = at
+    return out
+
+
+def room_of(t, rooms):
+    wt = t.get("worktree")
+    return float(rooms.get(Path(wt).name.lower(), 0)) if wt and rooms else 0.0
+
+
+def command_running(pid, since, children=None):
+    """True when a process under `pid` was born at or after `since` (the room line that started the command) and still
+    runs: the worker waits on a long command, it is not stalled. Unknown (no psutil, no access): False."""
+    if not pid or not since:
+        return False
+    try:
+        if children is None:
+            import psutil
+            children = [c.create_time() for c in psutil.Process(int(pid)).children(recursive=True)]
+        return any(born >= since - 5 for born in children)
+    except Exception:  # noqa: BLE001 - not provable: the silence decides
+        return False
+
+
+def silence(t, notes=(), rooms=None):
+    """-> the newest sign of life (epoch s): start, report, log, the worker's own activity, its room lines, a cable note
+    naming the task or from its device."""
+    seen = [_t(t.get("at")), _t(t.get("reported")), _mtime(t.get("log")), worker_activity(t), room_of(t, rooms)]
     for n in notes:
         if t["id"] in (n.get("text") or "") or (t.get("on") not in (None, "here") and n.get("from_host") == t.get("on")):
             seen.append(_t(n.get("at")))
@@ -110,7 +157,8 @@ def closed(t):
     return bool(t.get("closed")) or bool(CLOSED.search(t.get("note") or ""))
 
 
-def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), alive=None, read_upto=None, ids=None):
+def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), alive=None, read_upto=None, ids=None,
+             rooms=None, running=None):
     """-> [{state, id, line, next}]. Pure apart from the files `silence` stats. Marks died tasks in `led` (settle).
     ids: only these tasks (and no note findings)."""
     now = time.time() if now is None else now
@@ -121,6 +169,8 @@ def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), aliv
         except Exception:  # noqa: BLE001 - the watch reports; a failed relaunch stays waiting
             pass
     out = []
+    rooms = room_last() if rooms is None else rooms
+    running = command_running if running is None else running
     for t in led.values():
         st, tid, title = t.get("status"), t["id"], (t.get("title") or "")[:50]
         if ids and tid not in ids:
@@ -141,7 +191,9 @@ def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), aliv
                             f" ({int((now - ended) / 60)} min ago, no follow-up started): {why}",
                             "next": restart_cmd(t)})
         elif st == "started":
-            quiet = (now - silence(t, notes)) / 60
+            quiet = (now - silence(t, notes, rooms)) / 60
+            if quiet > stalled_min and t.get("on") == "here" and t.get("pid") and running(t["pid"], room_of(t, rooms)):
+                continue                         # I-59: a long command in the job's own process is not a stall
             if quiet > stalled_min:
                 out.append({"state": "STALLED", "id": tid, "line": f"STALLED {tid} on {t.get('on')}: {title}: silent "
                             f"{int(quiet)} min (limit {stalled_min})",

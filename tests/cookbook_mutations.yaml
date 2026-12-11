@@ -12,3 +12,9 @@
 - file: fieldkit/cookbook/registry.py
   swap: ['if have is not None and have != str(want).lower():', 'if False:']
   why: "a github name that is not the repo's real name must be flagged"
+- file: fieldkit/cookbook/registry.py
+  swap: ['if have is False:', 'if False:']
+  why: "a project repo without PHILOSOPHY.md must be flagged"
+- file: fieldkit/cookbook/registry.py
+  swap: ['problems += check_philosophy(d, gh=gh_has_file if github else None)', 'pass']
+  why: "check must run the PHILOSOPHY.md gate"
