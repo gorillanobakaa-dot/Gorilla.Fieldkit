@@ -39,6 +39,22 @@ def test_every_core_hard_line_is_listed_as_hardline():
                 assert override.gate_class(g, d) == "hardline", g
 
 
+def test_fast_reader_agrees_with_the_yaml_parser():
+    """The hook reads gates.yaml without the YAML parser (hook speed bar); both readers must give the same gates."""
+    f, d = override.fast(), override.data()
+    assert f["defaults"] == d["defaults"] and f["groups"] == d["groups"]
+    assert [(g["id"], g["class"]) for g in f["gates"]] == [(g["id"], g.get("class")) for g in d["gates"]]
+
+
+def test_a_refused_call_loads_no_yaml_for_the_override_check():
+    import subprocess
+    import sys
+    code = ("import sys;from fieldkit.autopilot import override;override.gate_class('archive-sitrep');"
+            "override.allows('archive-sitrep','x',{'session_id':'s'});print('yaml' in sys.modules)")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120, cwd=str(ROOT))
+    assert r.stdout.strip().splitlines()[-1] == "False", r.stderr
+
+
 def test_router_gate_ids_are_in_the_yaml():
     ids = {g["id"] for g in override.data()["gates"]}
     for gate, _ in toolrouter.GATES:

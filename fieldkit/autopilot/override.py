@@ -58,9 +58,30 @@ def data(path=DATA):
     return d
 
 
+_FAST = {}
+_GATE = re.compile(r"^\s*-\s*\{id:\s*([\w-]+),\s*class:\s*(\w+)", re.M)
+_PAIR = re.compile(r"^  ([\w-]+):\s*(\[[^\]]*\]|\d+(?:\.\d+)?)", re.M)
+
+
+def fast(path=DATA):
+    """gates.yaml read with three regexes, for the hook process: a refused call must never load the YAML parser
+    (hook speed bar, tests/test_modelpolicy.py, tests/test_zero_command.py). Same answer as data() for defaults,
+    groups and gates (tests/test_override.py checks it)."""
+    key = str(path)
+    if key not in _FAST:
+        text = Path(path).read_text(encoding="utf-8")
+        sections = dict(re.findall(r"^(\w+):\s*\n((?:(?:[ \t].*|#.*)?\n)*)", text + "\n", re.M))
+        defaults = {k: float(v) if "." in v else int(v) for k, v in _PAIR.findall(sections.get("defaults", ""))}
+        groups = {k: [x.strip() for x in v.strip("[]").split(",") if x.strip()]
+                  for k, v in _PAIR.findall(sections.get("groups", "")) if v.startswith("[")}
+        gates = [{"id": i, "class": c} for i, c in _GATE.findall(sections.get("gates", ""))]
+        _FAST[key] = {"defaults": defaults, "groups": groups, "gates": gates}
+    return _FAST[key]
+
+
 def gate_class(gate, d=None):
     """-> 'hardline' only for a gate listed as one; anything else (unlisted included) is 'workflow'."""
-    d = d or data()
+    d = d or fast()
     for g in d["gates"]:
         if g.get("id") == gate:
             return "hardline" if g.get("class") == "hardline" else "workflow"
@@ -69,7 +90,7 @@ def gate_class(gate, d=None):
 
 def covers(name, d=None):
     """-> the gate ids a pass named `name` covers (a group, or the gate itself)."""
-    d = d or data()
+    d = d or fast()
     return list(d["groups"].get(name) or [name])
 
 
@@ -141,7 +162,7 @@ def _save(root, name, obj):
 # ---- the command side --------------------------------------------------------------------------------------------
 def grant(name, why, uses=1, session=None, agent=None, root=None, d=None, now=None):
     """-> (ok, message, pass). Writes a pass for `name` (a gate or a group) unless it covers a hard line."""
-    d = d or data()
+    d = d or fast()
     why = " ".join((why or "").split())
     if len(why) < 10:
         return False, "--why needs one real sentence (10 characters or more): what blocked you and why it is wrong.", None
@@ -210,7 +231,7 @@ def allows(gate, text, call=None, session=None, root=None, d=None, now=None, use
     (logged, repair opened), else None. `used`: a pass this same call already spent at an earlier gate of its group,
     logged again here without spending a second use. Never raises; a hard line, no pass or any error -> None."""
     try:
-        d = d or data()
+        d = d or fast()
         if gate_class(gate, d) == "hardline":
             return None
         root = root or home()
@@ -300,7 +321,7 @@ def _brake(gate, root, d, now, add=None):
 # ---- report and close --------------------------------------------------------------------------------------------
 def report(root=None, d=None):
     root = root or home()
-    d = d or data()
+    d = d or fast()
     rows = _rows(root)
     reps = _load(root, REPAIRS, {})
     brakes = _load(root, "brake.json", {})
