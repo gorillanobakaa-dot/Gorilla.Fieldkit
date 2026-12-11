@@ -53,6 +53,7 @@ def _iso(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_COORDINATION_DIR", str(tmp_path))
     monkeypatch.setattr(net, "machine", lambda: HOST)
     monkeypatch.setattr(net, "_key", lambda: None)
+    monkeypatch.setattr(net.alive, "host_process", lambda *a, **k: {})   # a run inside an agent records nothing
     monkeypatch.setattr(net, "ingest_cable", lambda *a, **k: 0)
     monkeypatch.setattr(ch, "default", lambda: [FakeChannel()])
     monkeypatch.setattr(ch, "Cable", lambda *a, **k: FakeCable())
@@ -132,26 +133,34 @@ def test_only_zero_hands_over_and_a_stale_epoch_is_refused(monkeypatch):
         net.rollcall(ZERO, now=T0 + 2)
 
 
+def die(station):
+    """Proof of death (I-60): the process recorded at its check-in is one no computer has."""
+    st = net.load_stations()
+    st["stations"][station].update(pid=2 ** 31 - 2, pid_start=1.0)
+    net.save_stations(st)
+
+
 def test_the_2ic_assumes_only_when_zero_is_missing():
     opened(second=TWO)
+    die(ZERO)
     with pytest.raises(net.Refused, match="not MISSING"):
         net.handover(TWO, assume=True, now=T0 + 60)
-    with pytest.raises(net.Refused, match="not UP"):                 # a station that is not live never assumes
+    with pytest.raises(net.Refused, match="only the named 2IC"):     # nobody else, however late
         net.handover(GEM, assume=True, now=T0 + 3 * 3600)
     r = net.handover(TWO, assume=True, channels=[FakeChannel()], now=T0 + 30 * 60 * 2 + 1)
     assert net.zero_of(r["net"]) == TWO and "2IC assumed" in r["entry"]["text"]
 
 
-def test_a_dead_zero_with_no_live_2ic_cannot_hold_the_net_hostage():
+def test_with_no_2ic_named_no_station_assumes_even_from_a_dead_zero():
     opened()                                                        # no 2IC named
+    die(ZERO)
     late = T0 + 3 * 3600
     st = net.load_stations()
     net.renew(st, GEM, net.load_net(), late - 10)
     net.save_stations(st)
-    with pytest.raises(net.Refused, match="not MISSING"):
-        net.handover(GEM, assume=True, now=T0 + 60)
-    r = net.handover(GEM, assume=True, channels=[FakeChannel()], now=late)
-    assert net.zero_of(r["net"]) == GEM and "MISSING" in r["entry"]["text"]
+    with pytest.raises(net.Refused, match="only the named 2IC"):
+        net.handover(GEM, assume=True, channels=[FakeChannel()], now=late)
+    assert net.zero_of(net.load_net()) == ZERO
 
 
 def test_a_rotated_zero_leaves_a_pending_handover_its_relief_takes():
@@ -367,7 +376,7 @@ def test_an_ended_hook_station_is_logged_once_and_never_reaches_the_inbox():
     for t in (T0 + 3601, T0 + 5401, T0 + 9000):
         r = net.check(heal=False, now=t, inbox_add=add, board=False)
     rows = {x["station"]: x["state"] for x in r["rows"]}
-    assert rows[TWO] == "ENDED" and rows[other] == "MISSING" and rows[GEM] == "MISSING" and rows[ZERO] == "MISSING"
+    assert rows[TWO] == "ENDED" and rows[other] == "MISSING" and rows[GEM] == "MISSING" and rows[ZERO] == "IDLE"
     assert net.load_stations()["stations"][ZERO]["via"] == "hook"
     assert not [b for b in box if TWO in b[0]]
     assert [b for b in box if other in b[0]] and [b for b in box if GEM in b[0]]
@@ -863,18 +872,20 @@ def _live(sid, now):
     net.save_stations(st)
 
 
-def test_the_hook_of_a_live_session_assumes_when_zero_is_missing():
-    opened()
+def test_the_hook_of_the_2ic_assumes_when_zero_is_proven_dead():
+    opened(second=TWO)
     late = T0 + 3 * 3600
     _live(ZERO, T0)
+    die(ZERO)
     out = net._net_line({"session_id": "bbbbbbbb-1"}, "UserPromptSubmit", now=late)
-    assert "you assumed Zero" in out and net.zero_of(net.load_net()) == TWO and net.load_net()["epoch"] == 2
+    assert "assumed Zero" in out and net.zero_of(net.load_net()) == TWO and net.load_net()["epoch"] == 2
 
 
 def test_a_headless_job_never_assumes_zero(monkeypatch, tmp_path):
-    opened()
+    opened(second=TWO)
     late = T0 + 3 * 3600
     _live(ZERO, T0)
+    die(ZERO)
     monkeypatch.setenv("FIELDKIT_JOB_DIR", str(tmp_path / "T-20261110-062546-40f9be"))
     out = net._net_line({"session_id": "bbbbbbbb-1"}, "UserPromptSubmit", now=late)
     assert "assumed" not in out and net.zero_of(net.load_net()) == ZERO and net.load_net()["epoch"] == 1
@@ -889,7 +900,8 @@ def test_the_hook_never_assumes_while_zero_is_up_or_silent():
 
 
 def test_only_one_session_wins_the_assume():
-    opened()
+    opened(second=TWO)
+    die(ZERO)
     late = T0 + 3 * 3600
     _live(TWO, late - 5)
     _live(GEM, late - 5)
@@ -900,7 +912,8 @@ def test_only_one_session_wins_the_assume():
 
 
 def test_the_epoch_moving_inside_the_lock_refuses_the_handover(monkeypatch):
-    opened()
+    opened(second=TWO)
+    die(ZERO)
     late = T0 + 3 * 3600
     _live(TWO, late - 5)
     real = net.load_net
@@ -916,10 +929,11 @@ def test_the_epoch_moving_inside_the_lock_refuses_the_handover(monkeypatch):
 
 
 
-def test_a_station_on_another_computer_never_assumes_from_a_zero_that_answers_the_cable():
+def test_a_station_on_another_computer_never_assumes_from_a_zero_that_answers_the_cable(monkeypatch):
     # 2026-11-10: the ThinkPad's ZeroKeeper took Zero from a live VAIO Zero (epoch 36 -> 42, two Zeros)
-    opened()                                                        # Zero on HOSTA, no 2IC
     far = "claude:cccccccc@HOSTB"
+    opened(second=far)                                              # Zero on HOSTA
+    die(ZERO)
     late = T0 + 3 * 3600
     st = net.load_stations()
     net.renew(st, far, net.load_net(), late - 10)
@@ -927,8 +941,10 @@ def test_a_station_on_another_computer_never_assumes_from_a_zero_that_answers_th
     with pytest.raises(net.Refused, match="answers over the cable"):
         net.handover(far, assume=True, channels=[FakeChannel()], now=late, far_alive=lambda: True)
     assert net.zero_of(net.load_net()) == ZERO
-    r = net.handover(far, assume=True, channels=[FakeChannel()], now=late, far_alive=lambda: False)
-    assert net.zero_of(r["net"]) == far
+    monkeypatch.setattr(net, "machine", lambda: "HOSTB")             # asked on the other computer
+    with pytest.raises(net.Refused, match="is IDLE, not MISSING"):   # a far process cannot be read: no proof
+        net.handover(far, assume=True, channels=[FakeChannel()], now=late, far_alive=lambda: False)
+    assert net.zero_of(net.load_net()) == ZERO
 
 
 # ---------------------------------------------------------------- P24: four-part sitrep, unanswered stations

@@ -190,8 +190,23 @@ def test_succession_refuses_a_revoked_computer():
         fo.set_succession(ZERO, [FARZ], now=T0 + 30)
 
 
+def die(station):
+    """Proof of death (I-60): the process recorded at its check-in is one no computer has."""
+    st = net.load_stations()
+    st["stations"][station].update(pid=2 ** 31 - 2, pid_start=1.0)
+    net.save_stations(st)
+
+
+def test_watchdog_never_moves_an_idle_zero_on_this_computer():
+    opened(second=TWO)
+    up(TWO, LATE)
+    r = fo.tick(LATE + 60, witness=lambda n, t: True, channels=[])
+    assert r["action"] == "none" and "IDLE" in r["why"] and net.zero_of(net.load_net()) == ZERO
+
+
 def test_watchdog_fails_over_a_dead_zero_on_this_computer():
     opened(second=TWO)
+    die(ZERO)
     up(TWO, LATE)
     r = fo.tick(LATE + 60, channels=[])
     assert r["action"] == "failover" and net.zero_of(net.load_net()) == TWO
@@ -200,6 +215,7 @@ def test_watchdog_fails_over_a_dead_zero_on_this_computer():
 
 def test_watchdog_waits_for_the_grace():
     opened(second=TWO)
+    die(ZERO)
     lease_end = net.load_stations()["stations"][ZERO]["lease_until"]
     up(TWO, lease_end + 60)
     r = fo.tick(lease_end + 60, channels=[])
@@ -222,6 +238,7 @@ def test_watchdog_with_a_witness_fails_over_a_far_zero():
 
 def test_watchdog_acts_only_on_the_successors_computer():
     opened(second=f"claude:dddddddd@{FAR}")
+    die(ZERO)
     net.renew(st := net.load_stations(), f"claude:dddddddd@{FAR}", net.load_net(), LATE)
     net.save_stations(st)
     r = fo.tick(LATE + 60, channels=[])
@@ -230,6 +247,7 @@ def test_watchdog_acts_only_on_the_successors_computer():
 
 def test_watchdog_refuses_a_lease_with_clock_skew():
     opened(second=TWO)
+    die(ZERO)
     up(TWO, LATE)
     r = fo.tick(LATE + 60, skew_s=600, channels=[])
     assert r["action"] == "none" and net.zero_of(net.load_net()) == ZERO
@@ -237,6 +255,7 @@ def test_watchdog_refuses_a_lease_with_clock_skew():
 
 def test_watchdog_pages_when_no_successor_is_up():
     opened(second=TWO)
+    die(ZERO)
     r = fo.tick(LATE, channels=[])
     assert r["action"] == "page"
 

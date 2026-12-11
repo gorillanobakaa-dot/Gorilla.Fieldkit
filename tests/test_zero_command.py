@@ -482,6 +482,9 @@ def test_quiet_net_sends_nothing_and_a_finding_wakes_zero_once(tmp_path):
 
 def test_zero_silent_puts_one_inbox_item_naming_the_2ic_and_tells_the_2ic(tmp_path):
     opened()
+    st = net.load_stations()
+    st["stations"][ZERO].update(pid=2 ** 31 - 2, pid_start=1.0)          # I-60: dead, not merely idle
+    net.save_stations(st)
     checked(TWO, "bbbbbbbb-1", now=T0 + 2 * 3600)
     checked(W1, "cccccccc-1", now=T0 + 2 * 3600, sit=SIT)
     tasked(tmp_path, W1, ("a",), now=T0 + 2 * 3600)

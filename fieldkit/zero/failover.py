@@ -33,6 +33,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from . import alive
 from . import net as N
 
 GRACE_S = 5 * 60                       # RTO target: lease + 5 min
@@ -287,10 +288,13 @@ def depose(me, why, to=None, owner=None, now=None, channels=None, env=None, inge
     if to == old:
         raise N.Refused(f"{to} is already Zero")
     zrec = N.load_stations()["stations"].get(old) or {}
-    in_lease = not lapsed(net, zrec, now, old) and not is_revoked(old, net)
+    # I-60: an idle Zero whose process runs is as live as one in lease
+    in_lease = (not is_revoked(old, net)
+                and (not lapsed(net, zrec, now, old) or alive.proof(old, zrec, N.machine())[0] is False))
     is_owner = owner if owner is not None else owner_present(env)
     if in_lease and not is_owner:
-        raise N.Refused(f"Zero {old} is in lease until {utc(zrec.get('lease_until'))}: only the owner deposes a live "
+        raise N.Refused(f"Zero {old} is live (lease until {utc(zrec.get('lease_until'))}, or its process runs): "
+                        "only the owner deposes a live "
                         "Zero, at a real terminal (fieldkit zero depose --why ...); else wait for the lease to lapse")
     how = f"deposed by order of the owner: {why}" + (" (owner at the terminal)" if is_owner else "")
     return _seat(me, to, "depose", how, {"why": why, "owner_tty": bool(is_owner), "in_lease": in_lease}, now,
@@ -308,6 +312,11 @@ def tick(now=None, witness=None, skew_s=None, channels=None, apply=True):
     zrec = st.get(z) or {}
     if not lapsed(net, zrec, now, z) and not is_revoked(z, net):
         return {"action": "none", "why": f"Zero {z} in lease (or heard within one lease)"}
+    # I-60: a Zero on this computer is gone only with proof of death. A far one needs the witness quorum below.
+    if N.machine_of(z) == N.machine() and not is_revoked(z, net):
+        dead, why = alive.proof(z, zrec, N.machine())
+        if dead is not True:
+            return {"action": "none", "why": f"Zero {z} is IDLE, not dead ({why}): the seat stays"}
     nxt = successor(net, st, now)
     if not nxt:
         return {"action": "page", "why": f"Zero {z} lapsed and no station of the succession order is UP"}
@@ -391,9 +400,16 @@ def drill(now=None):
             return expect_refused(lambda: depose(two, "drill: owner words here", owner=False, now=now + 120,
                                                  channels=[]), "an agent deposed a Zero in lease")
 
+        def kill(station):
+            """The drill's dead Zero: a recorded process number that no computer has."""
+            st = N.load_stations()
+            st["stations"][station].update(pid=2 ** 31 - 2, pid_start=1.0)
+            N.save_stations(st)
+
         def dead_zero_here():
             t = now + 2 * 3600
             fresh(zero_here, now)
+            kill(zero_here)
             N.checkin(two, now=t, env={}, ingest=False, cable=_NoCable())
             N.save_net(dict(N.load_net(), **{"2ic": {"station": two}}))
             r = tick(t + 60, channels=[])
