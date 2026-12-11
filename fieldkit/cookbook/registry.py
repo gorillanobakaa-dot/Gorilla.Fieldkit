@@ -148,16 +148,42 @@ def entry_problems(proj, f, names):
 
 
 def cookbook_problems(proj, f, root, commands=True):
-    """C1: projects/<id>/cookbook.yaml, when there is one, is in the one form and listed among the project's
-    cookbook entries."""
+    """C1/C8: every project has projects/<id>/cookbook.yaml, in the one form, listed among its cookbook entries."""
     from . import schema
     book = Path(root) / f / "cookbook.yaml"
     if not book.is_file():
-        return []
+        return [f"{f}: no cookbook.yaml: every project has one (`fieldkit cookbook new {f}` writes the skeleton)"]
     out = [f"{f}/cookbook.yaml: {p}" for p in schema.problems(schema.load(book), f, commands=commands)]
     rel = f"projects/{f}/cookbook.yaml"
     if not any(isinstance(c, dict) and c.get("path") == rel for c in proj.get("cookbook") or []):
         out.append(f"{f}: cookbook entries must list {rel} (repo fieldkit)")
+    return out
+
+
+REASONS = "recipes.yaml"
+
+
+def recipe_problems(docs, recipes, root):
+    """C7/C8: every emerge recipe belongs to a project (which has a cookbook), or projects/recipes.yaml says why not.
+    A new recipe in neither place is refused, so it cannot arrive without a cookbook."""
+    out = []
+    owned = {r for d in docs for r in d.get("recipes") or [] if isinstance(r, str)}
+    f = Path(root) / REASONS
+    try:
+        why = (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("without_project") or {}
+    except (OSError, yaml.YAMLError) as e:
+        return [f"{REASONS}: not readable ({e})"]
+    for r in sorted(recipes):
+        if r not in owned and r not in why:
+            out.append(f"recipe {r} has no project with a cookbook: `fieldkit cookbook new ID --recipe {r}` (or a reason "
+                       f"in projects/{REASONS})")
+    for r, reason in why.items():
+        if r in owned:
+            out.append(f"{REASONS}: {r} belongs to a project; remove its reason")
+        elif r not in recipes:
+            out.append(f"{REASONS}: {r} is not in `fieldkit emerge list`; remove it")
+        elif not isinstance(reason, str) or not reason.strip() or "\n" in reason.strip():
+            out.append(f"{REASONS}: {r} needs one line saying why it has no project")
     return out
 
 
@@ -210,4 +236,5 @@ def check(root=None, recipes=None, github=True, commands=True):
         for line_no, line in enumerate(d["_file"].read_text(encoding="utf-8").splitlines(), 1):
             if HOME_PATH.search(line.split("#", 1)[0]):
                 problems.append(f"{f}:{line_no}: a machine path (use ${{DOCUMENTS}} / ${{LOCAL:..}})")
+    problems += recipe_problems([d for d in docs if "_error" not in d], recipes, Path(root or PROJECTS))
     return problems

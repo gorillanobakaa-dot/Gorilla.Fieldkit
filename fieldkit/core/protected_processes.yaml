@@ -1,0 +1,33 @@
+# Processes the harness never stops, even when a liveness record lists them (2026-12-11: a reused parent PID put
+# system services and the fan control into a job's members, and liveness killed what it could every minute).
+# Names are matched without case and without ".exe". Add a machine's own under "protected_processes" in
+# fieldkit.local.json (a list of names).
+protected:
+  # Windows shell and session
+  - explorer
+  - sihost
+  - dwm
+  - csrss
+  - winlogon
+  - wininit
+  - services
+  - svchost
+  - lsass
+  - smss
+  - fontdrvhost
+  - ctfmon
+  - audiodg
+  - wudfhost
+  - dashost
+  # fan and thermal control: a laptop without it overheats
+  - tpfancontrol
+  # Linux and macOS
+  - systemd
+  - init
+  - launchd
+  - sshd
+  - dbus-daemon
+  - xorg
+  - gnome-shell
+  - kwin_x11
+  - kwin_wayland

@@ -1,4 +1,4 @@
-# Version: 1.1.0 · updated 26-12-10-05-00
+# Version: 1.2.0 · updated 26-12-11-15-50
 """Does the `fk` / `fieldkit` command import the code of this checkout? (`fieldkit doctor`, `doctor --install`).
 
 2026-12-01: after `git switch` in the main checkout, `fk.exe man push` said "no short name 'man'" while
@@ -14,9 +14,12 @@ editable install sends every `import fieldkit` to the checkout folder, which the
 the sandbox whole and widens no permission: Fieldkit installed as a wheel (a copy in site-packages, read with Python
 itself). `sandboxed` names that cause in `fieldkit doctor`; `fieldkit doctor --wheel` installs the wheel (install.ps1
 -Wheel, install.sh --wheel); a wheel is judged level by the commit stamped at install time. Windows and Linux alike.
+2026-12-11 (owner approved): both installers put Fieldkit in through `install` below, which takes the wheel without
+a question where Antigravity is.
 """
 import json
 import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -202,7 +205,8 @@ def read_stamp(path=None):
 def wheel(src=None, run=fkproc.run, stamp=None):
     """Install Fieldkit as a wheel (not editable) from `src` (the main checkout, else this folder) and stamp the
     commit it was built from. -> exit code; one line, and the command when it fails."""
-    src = Path(src or main_checkout() or ROOT)
+    # from a wheel, ROOT is site-packages: the stamp remembers the folder it was built from
+    src = Path(src or main_checkout() or read_stamp(stamp).get("source") or ROOT)
     r = run([sys.executable, "-m", "pip", "install", "--no-deps", "--no-cache-dir", "--force-reinstall", "-q",
              str(src)], capture_output=True, text=True, timeout=900)
     if r.returncode:
@@ -216,3 +220,36 @@ def wheel(src=None, run=fkproc.run, stamp=None):
     print(f"fk wheel: installed from {src} at {data['commit'] or 'no git commit'}; a sandboxed agent can import it. "
           "After an update run `fieldkit doctor --wheel` again")
     return 0
+
+
+def antigravity_here(which=shutil.which, home=None, env=None):
+    """-> True when an Antigravity agent (agy) is on this computer: on PATH or where its installers put it."""
+    if which("agy"):
+        return True
+    env = os.environ if env is None else env
+    home = Path(home or Path.home())
+    places = [home / ".local" / "bin" / "agy", home / ".local" / "bin" / "agy.exe"]
+    if env.get("LOCALAPPDATA"):
+        places.append(Path(env["LOCALAPPDATA"]) / "agy" / "bin" / "agy.exe")
+    return any(p.is_file() for p in places)
+
+
+def install(src, forced=False, agy=None, run=fkproc.run, stamp=None):
+    """How install.ps1 and install.sh put Fieldkit itself in: a wheel where Antigravity is (or when asked), else
+    editable. -> exit code; the last line printed is `mode: wheel` or `mode: editable`."""
+    if forced or (antigravity_here() if agy is None else agy):
+        mode, code = "wheel", wheel(src, run=run, stamp=stamp)
+    else:
+        mode = "editable"
+        r = run([sys.executable, "-m", "pip", "install", "--no-deps", "--no-cache-dir", "-q", "-e", str(src)],
+                capture_output=True, text=True, timeout=900)
+        code = 1 if r.returncode else 0
+        if code:
+            print((r.stderr or r.stdout or "").strip()[-600:])
+    if not code:
+        print(f"mode: {mode}")
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(install(sys.argv[1], forced="--wheel" in sys.argv[2:]))

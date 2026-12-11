@@ -112,9 +112,15 @@ def parse(text):
     sections = {}
     current = None
     unknown = []
-    for raw in text.splitlines():
+    lines = text.splitlines()
+    for i, raw in enumerate(lines):
         line = raw.rstrip()
+        if re.match(r"^\s{0,3}(-{3,}|={3,})$", line) and i and look.get(lines[i - 1].strip().lower()):
+            continue                                   # the underline of a heading `sitrep gather --render` printed
         m = re.match(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$", line)
+        if not m and i + 1 < len(lines) and re.match(r"^\s{0,3}(-{3,}|={3,})\s*$", lines[i + 1]) \
+                and look.get(line.strip().lower()):
+            m = re.match(r"^\s*(.*)$", line)          # a plain-text heading: the title over a line of - or =
         if m:
             key = look.get(m.group(1).strip().lower())
             if key is None:
@@ -127,6 +133,9 @@ def parse(text):
         if current is None or not line.strip():
             continue
         item = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line).strip()
+        if item and line[:2] == "  " and item == line.strip() and sections[current]:
+            sections[current][-1] += " " + item        # a wrapped item goes on
+            continue
         if item:
             sections[current].append(item)
     return {"sections": sections, "unknown_headings": unknown}

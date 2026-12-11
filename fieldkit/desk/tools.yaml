@@ -6635,6 +6635,24 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Reads the $I/$R pairs, copies with the real name (never overwrites), restores only the chosen items through the Shell undelete verb. Nothing is deleted or emptied. Whether the entry shows on a bin item inside Explorer is proven live, not by this card."
 
+- id: default-terminal
+  title: Which program opens command windows on Windows - Windows Terminal (tabs, clickable links, readable text) or the old console; saved first, undone exactly
+  harness: method
+  entry: [python, -m, fieldkit, default-terminal]
+  path: ${FIELDKIT}/fieldkit/method/default_terminal.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "status (default) | set | undo"}
+    - {name: choice, flag: null, type: str, required: false, help: "set: wt (default) | conhost | auto"}
+    - {name: if_unset, flag: --if-unset, type: bool, required: false, help: "set: only while Windows still decides (install)"}
+  effects: [registry, writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "the registry could not be written or did not read back", 2: "bad usage", 3: "Windows Terminal is not installed"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_default_terminal.py"]
+  e2e: {linux: e2e-default-terminal-linux, windows: e2e-default-terminal-windows}
+  skill: skills/fieldkit-win11/SKILL.md
+  notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset. On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
 - id: xzcheck
   title: An xz archive is as small as xz can make it and unpacks within a memory cap (.xz, .tar.xz, a .deb's members)
   harness: method
@@ -9516,8 +9534,8 @@ tools:
   entry: [python, -m, fieldkit, next-order]
   path: ${FIELDKIT}/fieldkit/lifecycle/nextorder.py
   inputs:
-    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker (default show)"}
-    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker: a SESSION id"}
+    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker | pool (default show)"}
+    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker, pool: a SESSION id"}
     - {name: session, flag: --session, type: str, required: false, help: "the session (Claude Code sets CLAUDE_CODE_SESSION_ID)"}
     - {name: take, flag: --take, type: bool, required: false, help: "show: take the lease and count the order (an agent loop with no Stop hook)"}
   effects: [reads-files, writes-files]
@@ -9836,3 +9854,23 @@ tools:
   platforms_why: it styles GTK desktops, which Windows does not have
   e2e: {linux: e2e-kits-batch1-linux}
   test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: override
+  title: Override a broken WORKFLOW gate once, with a reason - a pass for this session's next refused call at that gate (15 minutes); every use is a ledger row (who, gate, exact refusal, why, time) and opens ONE repair per gate in ZERO-OPEN-PROBLEMS.md; an abuse brake files one item for Zero and never blocks; hard lines (gates.yaml class hardline) are never passed by a model
+  harness: core
+  entry: [python, -m, fieldkit, override]
+  path: ${FIELDKIT}/fieldkit/autopilot/override.py
+  inputs:
+    - {name: gate, flag: null, type: str, required: true, help: "the gate or group (fieldkit override gates), or: report | gates | close"}
+    - {name: why, flag: --why, type: str, required: false, help: "one sentence: what blocked you and why the gate is wrong here"}
+    - {name: uses, flag: --uses, type: int, required: false, help: "refused calls this pass covers (default 1, max 10)"}
+    - {name: commit, flag: --commit, type: str, required: false, help: "close: the repair's merge commit"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON output"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 1: "refused: a hard line", 2: "bad arguments"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_override.py"]
+  e2e: {linux: e2e-override-linux, windows: e2e-override-windows}
+  notes: "Owner order 2026-12-11 (the archive gate refused 12 approved archives). Gates and classes are data: fieldkit/autopilot/gates.yaml; a gate not listed is workflow. Wired in toolrouter.verdict (Claude Code, Codex, Gemini, Gorilla OpenCode via fieldkit/zero/hooks.py), shell_hook (OpenCode, Kiro), the Antigravity guard, and next-order leases. Rationale: fieldkit/desk/rationale/override.yaml."
