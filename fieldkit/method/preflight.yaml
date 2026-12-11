@@ -29,6 +29,13 @@ gates:
   source: "2026-12-10 onestart INBOX_CALLERS bug: main red, every open PR turned red with it"
   timeout: 20
 
+- id: integration
+  what: every capability this branch adds or changes is built in (docs/INTEGRATION.md)
+  fn: fieldkit.method.shippreflight:integration_gate
+  fix: "fk integrate (writes skill line, help entry, alias, platforms), commit, push"
+  source: "2026-12-11: one PR with gaps refused every batch push and nothing merged"
+  timeout: 120
+
 - id: compile
   what: every changed Python file compiles
   fn: fieldkit.method.shippreflight:compile_gate

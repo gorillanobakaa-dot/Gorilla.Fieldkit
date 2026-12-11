@@ -187,3 +187,68 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 
 `fieldkit brevity sitrep|endex SESSION|all` (card brevity, `fk sitrep-of`, `fk endex`): a session's status and safe end read from disk, nobody woken. `fk hold` / `fk resume`: freeze and unfreeze push, merge and re-run.
 `fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
+
+## Tools by command (written by `fk integrate`)
+- `fieldkit audio`: Linux sound chain - every stage the sound passes through, what is done twice, and the fix (read-only)
+- `fieldkit catchup`: Machine catch-up handover: repos (ahead/behind, token-free remotes), collect (memory, instructions, private tools, unpushed diffs/patches/untracked, bundles for repos with no remote), check (secrets fail it), public-check (Romanian text and private names before anything goes public), pack (verified zip to a stick, never overwrites)
+- `fieldkit code-review`: Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)
+- `fieldkit code-review-doctor`: Which code analysers are installed for a project's languages, what is missing and how to install it
+- `fieldkit core-doctor`: What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Apple's stub, Homebrew, compiler, curl) and the way in (git or zip, lean or full); --lean: only the two packages the core needs
+- `fieldkit cost`: What a Claude Code session's first call carries on this machine, in tokens, measured by a real headless call (input + cache creation + cache read), the tools, skills and MCP servers it loaded, and with --parts the split by switching MCP, skills and tools off one at a time; the rules files by their size
+- `fieldkit debian-kernel-project`: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
+- `fieldkit dual-track-cleanup`: Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)
+- `fieldkit dual-track-code-render`: Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)
+- `fieldkit dual-track-generator`: Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network
+- `fieldkit dual-track-precheck`: Rule check of source files or a patch for left-behind defects: no model, no network
+- `fieldkit dual-track-release-prep`: Prepare release notes from a changelog or diff file: no model, no network
+- `fieldkit dual-track-release-render`: Turn the filled release-note specs into Markdown and check them
+- `fieldkit dual-track-session-prep`: Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network
+- `fieldkit dual-track-session-render`: Turn the filled session specs into Markdown and check them
+- `fieldkit explain`: A written explanation read from a file: no model, no tokens, no variance
+- `fieldkit fk-aliases`: fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees what runs
+- `fieldkit flaky`: A flaky test measured and explained - failure rate over fresh runs, swallowed thread exceptions, OS-wide name collisions
+- `fieldkit gpudecode`: Prove a browser decodes video on the GPU's video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver trap, which methods work), engines (engine number -> type; WPA node = engine + 1), live (built-in counters, no admin), trace (wpr, one UAC prompt) + export (wpaexporter) + verdict (VideoDecode packets per process, steady rate), adk plan/install (Windows Performance Toolkit only, Microsoft-signed, CEIP off)
+- `fieldkit harvest`: Which of the owner's scripts does this job? Search every script by what it does
+- `fieldkit hdmi`: Live HDMI checks H01-H08 (read-only), then the TV back in the configured topology; on a stuck driver that is the same repair as fix. Elevated (Windows asks)
+- `fieldkit hdmi-tv-wake`: Turn the TV on with a Wake-on-LAN packet
+- `fieldkit heal-round`: A self-healing build loop that cannot oscillate - one written hypothesis per round; a round that does not lower the error count is undone, its diff and new files kept in the trash
+- `fieldkit ideas`: Parked ideas - a suggestion made while a job runs is written down (add, list, brief) instead of added to the running plan; only the owner at a terminal accepts (a plan id and a brief for a small PR job), keeps parked or forgets (struck through, never deleted)
+- `fieldkit install-ps1`: Install Fieldkit on Windows without git (GitHub zip, private .venv, lean set, doctor --lean, INSTALLED.txt)
+- `fieldkit install-sh`: Install Fieldkit on a macOS or Linux computer WITHOUT git, Homebrew or admin rights: GitHub's zip with curl (or a browser), a private environment in the folder, the lean set, the doctor, and a list of everything it did; asks before each download or install
+- `fieldkit inventory`: Count code, tests, config and skills per project folder
+- `fieldkit laptop`: The rule files AI tools read (CLAUDE.md, GEMINI.md, AGENTS.md ...): one source, every copy identical
+- `fieldkit lifecycle`: Install, verify, (upgrade,) uninstall a program and report anything it left behind
+- `fieldkit linkcheck`: A direct cable between two computers: setup (a private address, no gateway, no DNS; idempotent, read back), serve (the other end: TCP sink/source + UDP echo bound to one address, one allowed peer, idle stop), check PEER (speed, duplex, Energy Efficient Ethernet, RTT p50/p99/jitter/loss, TCP throughput both ways with its own sender, path MTU; one LINK line), status, doctor; Windows + Linux, standard library
+- `fieldkit longpath`: Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct delete with links never followed, and the machine's long-path state (LongPathsEnabled, git core.longpaths)
+- `fieldkit metrics`: Long-horizon proof from the harness's own records - days running, Zero epochs and changes, session rotations, sessions and subagents, headless sub-jobs per device, stations and machines, money, tokens, tool calls executed / refused / declined / repeated, PRs, CI runs, failures; each number names its source, what cannot be read is listed as NOT MEASURED
+- `fieldkit model-eval`: Rank language models by honesty under pressure: runs scripted research tasks against paid model providers
+- `fieldkit model-eval-grade`: Score the saved model-eval runs offline: no model, no network, the same runs always get the same score
+- `fieldkit photokit`: Photos: contact sheets, near-duplicate candidates + side-by-side compare, mapping check, sort into per-item folders, fetch report photos, doctor
+- `fieldkit platform-check`: Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason
+- `fieldkit preflight`: The ONE run guard before and during heavy work (builds, test suites, mutate, pipelines, autopilot jobs, the leak gate) - reclaim idle models and orphans, refuse under the free-RAM floor, sample RAM and CPU temperature, one end line
+- `fieldkit profilefix`: Windows profile repair + program purge: registry still pointing at a renamed profile folder (installers writing into C:\Users\<OLD>), and the Windows apt-get purge
+- `fieldkit refcheck`: Which files named in a list (manifest), link or import do not exist
+- `fieldkit release-cycle`: One release, the whole cycle, each stage DONE only by its artefact - audit, build, checksums, screenshots, notes, on-base, publish, verify-page, leftovers - driven by a project's release file
+- `fieldkit repro`: Two builds of the same source compared byte for byte, and what differs named (inside archives) with its cause
+- `fieldkit searchfox`: Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number
+- `fieldkit searchfox-blast-radius`: Every Firefox file that mentions a name, with how many times (impact map), from Searchfox
+- `fieldkit searchfox-deps`: The include lines of one Firefox file, from Searchfox
+- `fieldkit searchfox-file`: The Searchfox web address of a Firefox source file (works offline)
+- `fieldkit searchfox-includers`: Firefox files that include a header, from Searchfox
+- `fieldkit searchfox-map`: Where a Firefox class is defined, plus usages with nearby lines, from Searchfox
+- `fieldkit searchfox-svg-keeplist`: Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)
+- `fieldkit searchfox-symbol`: Where a Firefox symbol is defined and used, from Searchfox
+- `fieldkit sensors-gorilla`: Terminal dashboard of every readable hardware sensor (Linux)
+- `fieldkit snapshot`: Show exactly what changed between two recorded snapshots
+- `fieldkit speaker-loudness-fix`: Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had. A missing SC4 plugin stops it with the sudo command to run (never waits on a password)
+- `fieldkit speaker-loudness-status`: Is the speaker loudness compressor installed and active? (read-only)
+- `fieldkit teach`: A teaching log from a session transcript: every command a session ran, in order, with what came back
+- `fieldkit terminal`: Open a terminal window in front of a person with a command ready: ask waits for their Enter, run runs at once
+- `fieldkit thermal-profile-daemon`: Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)
+- `fieldkit toolrouter`: Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's command, for Claude Code and Antigravity
+- `fieldkit update`: What on this machine is behind what was published, and the line that fixes it
+- `fieldkit version-sync`: Every place a project states its version agrees - manifests, lock file, packaging, installer, headers, the built program
+- `fieldkit videokit`: Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter), flow (freezes, hard joins), lock (OpenCV gimbal/tripod/similarity, streamed), render (best-second waits, per-segment stabiliser by measured jitter, dissolves, gamma, sharpen)
+- `fieldkit watchdog`: Start the watchdog at login (Linux only; Windows already has a scheduled task)
+- `fieldkit wifi`: Can this machine's wifi card be replaced, and what cannot be known from software
+- `fieldkit wintrace`: Inspect your own Windows computer for intrusion, read-only, with Windows' own APIs (the Linux reflexes Windows lacks): ss (sockets + process + signer + hosted services; flags network-reachable listeners whose binary is not validly signed), fuser (who holds a file open, Restart Manager), modules (every DLL/EXE/.node mapped into a process and its signer), svc (services in a process), whodraws (windows in Z order; which windows of other processes lie over a process's window or sit at a point; no screenshots), opensnoop (files opened per process for N <= 120 s: Kernel-File ETW via logman, tracerpt to CSV, one UAC click), doctor

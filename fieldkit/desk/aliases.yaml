@@ -13,6 +13,7 @@
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
   # everyday work (I-41)
+  integrate:    {run: "integration fix --repo {path=.}", does: "write the pieces a new tool still lacks: skill, help, alias, platforms"}
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
   hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
