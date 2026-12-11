@@ -6635,6 +6635,24 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Reads the $I/$R pairs, copies with the real name (never overwrites), restores only the chosen items through the Shell undelete verb. Nothing is deleted or emptied. Whether the entry shows on a bin item inside Explorer is proven live, not by this card."
 
+- id: default-terminal
+  title: Which program opens command windows on Windows - Windows Terminal (tabs, clickable links, readable text) or the old console; saved first, undone exactly
+  harness: method
+  entry: [python, -m, fieldkit, default-terminal]
+  path: ${FIELDKIT}/fieldkit/method/default_terminal.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "status (default) | set | undo"}
+    - {name: choice, flag: null, type: str, required: false, help: "set: wt (default) | conhost | auto"}
+    - {name: if_unset, flag: --if-unset, type: bool, required: false, help: "set: only while Windows still decides (install)"}
+  effects: [registry, writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "the registry could not be written or did not read back", 2: "bad usage", 3: "Windows Terminal is not installed"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_default_terminal.py"]
+  e2e: {linux: e2e-default-terminal-linux, windows: e2e-default-terminal-windows}
+  skill: skills/fieldkit-win11/SKILL.md
+  notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset. On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
 - id: xzcheck
   title: An xz archive is as small as xz can make it and unpacks within a memory cap (.xz, .tar.xz, a .deb's members)
   harness: method

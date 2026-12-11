@@ -186,7 +186,8 @@ def test_plan_blocks_automerge_when_no_check_has_run(gh):
     gh.ran = []
     ch = {c["id"]: c for c in engine.make_plan(engine.catalogue()["profiles"]["long-horizon"],
                                                engine.read_state(REPO))["changes"]}
-    assert ch["required_checks"]["blocked"] and ch["auto_merge"]["blocked"] and ch["checks_up_to_date"]["blocked"]
+    assert ch["required_checks"]["blocked"] and ch["auto_merge"]["blocked"]
+    assert ch.get("checks_up_to_date", {}).get("wanted") is not True     # strict held every PR (2026-12-11)
 
 
 def test_plan_refuses_a_check_name_that_never_ran(gh):
@@ -239,7 +240,7 @@ def test_apply_snapshots_first_asks_each_time_and_verifies(gh, tmp_path):
     assert sum("DONE and verified" in s for s in out) == len(writes)
     values = engine.values(engine.read_state(REPO))
     assert values["auto_merge"] and values["delete_branch_on_merge"] and values["secret_scanning"]
-    assert values["required_checks"] == sorted(CI) and values["checks_up_to_date"] and values["block_deletion"]
+    assert values["required_checks"] == sorted(CI) and not values.get("checks_up_to_date") and values["block_deletion"]
     assert not engine.check(engine.read_state(REPO), "long-horizon")["findings"]
     assert gh.rulesets and next(iter(gh.rulesets.values()))["name"] == "Fieldkit main"
 

@@ -274,6 +274,9 @@ aliases:
   cv-import: {does: import cv from a file, run: cv import}
   cv-init: {does: set up cv for the first time, run: cv init}
   cv-render: {does: 'run render in cv: profile.yaml -> CV_<variant>_<lang>_<date>.docx/.pdf', run: cv render}
+  default-terminal: {does: which program opens console windows on Windows, run: default-terminal}
+  default-terminal-set: {does: set a default terminal value, run: default-terminal set}
+  default-terminal-status: {does: show the current state of default terminal, run: default-terminal status}
   diag: {does: short human alias for `fieldkit diagnose`, run: diag}
   diagnose: {does: Fully offline Wi-Fi & network diagnostic, run: diagnose}
   dispatch-dequeue: {does: take a PR out of the queue, run: dispatch dequeue}
