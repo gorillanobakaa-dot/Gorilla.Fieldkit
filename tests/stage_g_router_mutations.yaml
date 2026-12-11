@@ -1,0 +1,20 @@
+# P53 stage G router rows:
+#   fieldkit mutate --plan tests/stage_g_router_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_stage_g_router.py
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['    return dict(call, tool_input=dict(ti, model="haiku", effort="low"))', '    return None']
+  why: an Explore spawn is moved to Haiku
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['    return _judge(fixed) or {', '    return {']
+  why: the rewritten spawn is still judged by the session mode
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['        return GO_BUILD', '        pass']
+  why: a hand-run go build is refused
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['    if hit is GO_TEST:', '    if False:']
+  why: a go test refusal names ci-wait
+- file: fieldkit/autopilot/say.py
+  swap: ['    parts = ["pfind --content"]', '    parts = [FK + " agent run pfind"]']
+  why: the refusal names the direct tool
+- file: fieldkit/method/train.py
+  swap: ['p.get("state") != "open", ', '']
+  why: the open pull request of the run wins

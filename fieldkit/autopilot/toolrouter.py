@@ -39,7 +39,7 @@ ROUTES = [
      re.compile(r"(Get-ChildItem|\bgci\b)[^|\n]*-Recurse[^|\n]*\|\s*(Select-String|sls)\b|"
                 r"\bfindstr\s+[^|;\n]*/s\b", re.I),
      "pfind for text and code references",
-     FK + " agent run pfind --input query=vctip --input content=true"),
+     "pfind --content -- vctip"),
     # -- 2026-10-19: every hand-rolled habit a Fieldkit tool replaces (worker session, job 2). Each row has a test that
     #    it fires and a test that its look-alike does not (tests/test_autopilot_toolrouter.py).
     # -- 2026-10-25: the hand steps of the Gorilla OpenCode v0.1.152 release from Windows, each now a tool
@@ -405,9 +405,10 @@ def _sampling(cmd):
 #    owner asked for. `# toolrouter-ok:` opens it only when no test runner is actually executed (F3.3, owner
 #    2026-11-22): a note that merely names pytest in its own text is data; a real runner stays refused.
 LOCAL_TESTS_ENV = "FIELDKIT_LOCAL_TESTS"
+GO_TEST = re.compile(_AT + r"go(?:\.exe)?[\"']?\s+test\b", re.I | re.M)
 TEST_RUNNERS = [
     re.compile(_AT + r"(?:pytest(?:\.exe)?[\"']?|" + _PY + r"(?:pytest|unittest))(?![\w-])", re.I | re.M),
-    re.compile(_AT + r"go(?:\.exe)?[\"']?\s+test\b", re.I | re.M),
+    GO_TEST,
     re.compile(_AT + r"cargo(?:\.exe)?[\"']?(?:\s+\+\S+)?\s+(?:test|nextest)\b", re.I | re.M),
     re.compile(_AT + r"(?:npm|pnpm|yarn|bun)(?:\.cmd)?\s+(?:run\s+)?test\b|(?:^|[;&|]\s*)(?:npx\s+)?(?:vitest|jest)\b", re.I | re.M),
 ]
@@ -421,6 +422,22 @@ LOCAL_TESTS = {"route": "tests-run-in-github-ci",
                "example": FK + " ship push --auto"}
 
 
+# -- G3.6 (P53, roadmap 1.3): a raw `go build` / `go install` skips the recipe that stamps the version and checks the
+#    binary, so it is refused on every system, under the guard too. rules/CORE.md BUILDS.
+GO_BUILD_CMD = re.compile(_AT + r"go(?:\.exe)?[\"']?(?:\s+-C\s+\S+)?\s+(?:build|install)\b", re.I | re.M)
+GO_BUILD = {"route": "go-build-by-hand",
+            "use": "fieldkit emerge (every build goes through a recipe): fieldkit emerge list, then "
+                   "fieldkit emerge run RECIPE",
+            "example": FK + " emerge list"}
+
+
+def _as_run(command):
+    """The command without its data: quoted text and search statements are dropped, a shell's -c script is kept."""
+    inner = [m.group(2) for m in re.finditer(r"\s-(?:c|Command)\s+([\"'])(.*?)\1", command, re.S)]
+    cmd = "\n".join([re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", '""', command)] + inner)
+    return "".join("" if SEARCH.match(x) else x for x in re.split(r"(;|&&|\|\||\||\n)", cmd))
+
+
 def local_tests_refusal(command, environ=None):
     """-> LOCAL_TESTS when the command runs a test runner (pytest, python -m unittest, go test, cargo test, npm/yarn/
     pnpm/bun test, vitest, jest) and the owner's switch is not set; else None. Quoted text and search statements are
@@ -429,11 +446,14 @@ def local_tests_refusal(command, environ=None):
     env = os.environ if environ is None else environ
     if not command or env.get(LOCAL_TESTS_ENV) == "1" or re.search(r"(?:^|[;&|(\s])" + LOCAL_TESTS_ENV + r"=1\b", command):
         return None
-    inner = [m.group(2) for m in re.finditer(r"\s-(?:c|Command)\s+([\"'])(.*?)\1", command, re.S)]
-    cmd = "\n".join([re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", '""', command)] + inner)
-    cmd = "".join("" if SEARCH.match(x) else x for x in re.split(r"(;|&&|\|\||\||\n)", cmd))
-    cmd = MUTATE_RUN.sub("", cmd)          # `fieldkit mutate -- pytest ...`: the rules' own proof that a check can fail
-    return LOCAL_TESTS if any(p.search(cmd) for p in TEST_RUNNERS) else None
+    cmd = MUTATE_RUN.sub("", _as_run(command))   # `fieldkit mutate -- pytest ...`: the rules' own proof a check can fail
+    hit = next((p for p in TEST_RUNNERS if p.search(cmd)), None)
+    if hit is None:
+        return None
+    if hit is GO_TEST:
+        return dict(LOCAL_TESTS, then="Then wait for CI in the background with fieldkit ship ci-wait and the PR number "
+                                      "the push printed.")
+    return LOCAL_TESTS
 
 
 # -- F3.3 (owner 2026-11-22: "A la amandoua este aprobat."): clean read-only find / cat / sed -n / wc inside a git
@@ -479,7 +499,7 @@ def readonly_clean(command, cwd=""):
 
 
 PFIND_ROUTE = {"route": "text-search-in-tree", "use": "pfind for text and code references",
-               "example": FK + " agent run pfind --input query=needle --input content=true"}
+               "example": "pfind --content -- needle"}
 SIZE_FIND_ROUTE = {"route": "recursive-file-search", "use": "fieldkit size find for filesystem inventory",
                    "example": FK + " size find --name '*.py' --paths ."}
 SIZE_ROUTE = {"route": "folder-size", "use": "fieldkit size for measurements", "example": FK + " size ."}
@@ -596,6 +616,8 @@ def route(command, cwd="", shell=""):
         return lt
     if OVERRIDE.search(cmd):
         return None
+    if GO_BUILD_CMD.search(_as_run(cmd)):             # before the heavy row: guarding a hand build does not make it one
+        return GO_BUILD
     if readonly_clean(cmd, cwd):                      # F3.3: nothing else in the line, so no other row applies
         return None
     for name, pat, use, example in ROUTES:
@@ -1006,7 +1028,30 @@ def _allow(command, rule, tool_input):
 AUDIT_TOOLS = {"mcp__fieldkit__clean_slate_audit", "mcp_fieldkit_clean_slate_audit", "fieldkit_clean_slate_audit"}
 
 
-def verdict(call):
+def explore_on_haiku(call):
+    """G3.5 (P53, roadmap 3.2): -> the Agent/Task call with an Explore sub-agent moved to Haiku at low effort, or None
+    when nothing has to change. The session mode, its count and its money limit are still judged on the result."""
+    if str(call.get("tool_name") or "").lower() not in ("agent", "task"):
+        return None
+    ti = call.get("tool_input") or {}
+    if str(ti.get("subagent_type") or "").strip().lower() != "explore" or "haiku" in str(ti.get("model") or "").lower():
+        return None
+    return dict(call, tool_input=dict(ti, model="haiku", effort="low"))
+
+
+def verdict(call, spawn_rewrite=True):
+    """-> the answer for a tool call: _judge's, and for a rewritten Explore spawn that passes, allow with the new input.
+    spawn_rewrite=False for an agent that cannot take new input for a spawn: it gets the refusal instead."""
+    fixed = explore_on_haiku(call) if spawn_rewrite else None
+    if not fixed:
+        return _judge(call)
+    return _judge(fixed) or {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "permissionDecision": "allow",
+        "permissionDecisionReason": "TOOL ROUTER put this Explore search on Haiku, low effort (rules: SUB-AGENTS)",
+        "updatedInput": fixed["tool_input"]}}
+
+
+def _judge(call):
     """-> the deny JSON for a tool call, or None: ground claims, the primary checkout, the rotation stop, the circuit breaker, then (Bash and
     PowerShell) the route table."""
     deny = _claims(call) or _checkout(call)
