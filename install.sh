@@ -204,7 +204,7 @@ fi
 say "The list of everything downloaded and installed: $SRC/INSTALLED.txt"
 if [ "$RC" = 0 ]; then
   [ "$RULES_DONE" = 0 ] && say "Optional AI agent rules: cd $SRC && $VPY -m fieldkit rules install"
-  say "READY. Start with: $VPY -m fieldkit next"
+  FKBIN="$(dirname "$VPY")/fk"
   OPEN="To search for what you want to do, copy this line, paste it and press Enter: cd '$SRC' && '$VPY' -m fieldkit find"
   # a computer with no desktop folder (a server) gets no shortcut
   if [ -f "$SRC/fieldkit/academic/shortcut.py" ] && [ "${FIELDKIT_SKIP_PIP:-0}" != 1 ] && [ -d "$HOME/Desktop" ]      && ask "Put \"Find with Fieldkit\" on your desktop?"; then
@@ -212,6 +212,15 @@ if [ "$RC" = 0 ]; then
       OPEN="To search for what you want to do, double-click \"Find with Fieldkit\" on your desktop."
       echo "added       the shortcut Find with Fieldkit (desktop, menu)        remove: cd $SRC && $VPY -m fieldkit find --shortcut --remove" >> "$SRC/INSTALLED.txt"
     fi
+  fi
+  say ""
+  say "Fieldkit is ready."
+  say "To open the menu, copy this line, paste it and press Enter:"
+  if [ -x "$FKBIN" ] && "$FKBIN" --version >/dev/null 2>&1; then
+    say "  '$FKBIN'"
+    say "To type just fk from any folder, add this line to your ~/.profile: export PATH=\"$(dirname "$FKBIN"):\$PATH\""
+  else
+    say "  cd '$SRC' && '$VPY' -m fieldkit"
   fi
   say "$OPEN"
 else
