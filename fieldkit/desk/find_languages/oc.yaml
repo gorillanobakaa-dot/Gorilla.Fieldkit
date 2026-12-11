@@ -28,6 +28,7 @@ say:
   prompt: 'Escrivètz çò que voletz o causissètz un numèro:'
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» ai cercat «{found}»:'
+  closest: "Lo mai pròche: «{found}» (semblança {score} de 1)."
   nothing: Ai pas res trobat de semblable a «{typed}». Ensajatz d'autres mots o quichatz Entrada per veire çò que i a.
   wrong: Aquel numèro es pas a l'ecran.
   start: Far aquò ara

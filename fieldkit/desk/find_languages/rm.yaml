@@ -28,6 +28,7 @@ say:
   prompt: 'Scrivai tge che Vus vulais u tschernì in numer:'
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» hai jau tschertgà «{found}»:'
+  closest: "Il pli datiers: «{found}» (sumeglientscha {score} da 1)."
   nothing: Jau n'hai chattà nagut sumegliant a «{typed}». Empruvai auters pleds u smatgai Enter per guardar tge che datti.
   wrong: Quest numer n'è betg sin il visur.
   start: Far quai ussa

@@ -2914,6 +2914,16 @@
    "next-step"
   ]
  },
+ "next-order": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "next-order"
+  ]
+ },
  "observe": {
   "platforms": [
    "darwin",
@@ -4494,6 +4504,16 @@
   "why": "",
   "ids": [
    "task"
+  ]
+ },
+ "task adapters": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "task-adapters"
   ]
  },
  "teach": {
