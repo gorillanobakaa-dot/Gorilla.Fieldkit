@@ -251,6 +251,22 @@
      "open": false,
      "v": {}
     },
+    "current": {
+     "c": [],
+     "f": {
+      "--agent": 1,
+      "--chatgpt": 1,
+      "--cwd": 1,
+      "--database": 1,
+      "--dir": 1,
+      "--help": 0,
+      "--home": 1,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "export": {
      "c": [],
      "f": {

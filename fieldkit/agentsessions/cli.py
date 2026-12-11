@@ -6,6 +6,9 @@
     fieldkit agent-sessions read ID [--agent A] [--depth dialogue|full] [--max-chars N]
     fieldkit agent-sessions export ID --out FILE.md        a new private Markdown file
     fieldkit agent-sessions export-all --into DIR [--agent A]   one Markdown file per session and a manifest.json
+    fieldkit agent-sessions current [--agent A] [--cwd DIR]     the id of the session running this command (`fk id`):
+                                                           from the agent's own environment variable (current.yaml),
+                                                           else the newest session in this folder, marked as a guess
 
 Every verb takes --json. Read-only: a store is copied before it is read. A store that is absent here lists nothing."""
 from __future__ import annotations
@@ -35,6 +38,42 @@ def sessions_of(ctx, agents=None, project=""):
         found = [s for s in found if project.casefold() in s.project.casefold()]
     found.sort(key=lambda s: (s.updated, s.agent, s.sid), reverse=True)
     return found, problems
+
+
+CURRENT_YAML = Path(__file__).with_name("current.yaml")
+
+
+def _same_folder(a, b):
+    """Two folder paths name the same place: separators, a trailing slash and (on Windows) case do not count."""
+    def norm(p):
+        text = str(p or "").replace("\\", "/").rstrip("/")
+        return text.casefold() if os.name == "nt" or ":" in text[:3] else text
+    return bool(a) and norm(a) == norm(b)
+
+
+def current_ids(ctx, agents=None, cwd=""):
+    """-> (rows, how). The running session's ids from the variables each agent sets (how = "environment"); when no
+    agent set one, the newest session of each agent whose project is `cwd` (how = "guess"). Never raises on a store."""
+    import yaml
+    table = (yaml.safe_load(CURRENT_YAML.read_text(encoding="utf-8")) or {}).get("agents") or {}
+    rows = []
+    for name in agents or AGENTS:
+        for entry in table.get(name) or []:
+            value = (ctx.env.get(entry["env"]) or "").strip()
+            if value:
+                rows.append({"agent": name, "id": value, "kind": entry.get("kind", "session"),
+                             "from": entry["env"], "note": entry.get("note", "")})
+    if rows:
+        return rows, "environment"
+    found, _ = sessions_of(ctx, agents)
+    seen = set()
+    for session in found:                       # newest first
+        if session.agent not in seen and _same_folder(session.project, cwd):
+            seen.add(session.agent)
+            rows.append({"agent": session.agent, "id": session.sid, "kind": "session",
+                         "from": f"newest session in {cwd} ({session.updated[:19]})",
+                         "note": " ".join(redact_text(session.title or "").split())[:60]})
+    return rows, "guess"
 
 
 def messages_of(ctx, session):
@@ -95,6 +134,8 @@ def build_parser():
     every.add_argument("--into", required=True, type=Path)
     every.add_argument("--depth", choices=("dialogue", "full"), default="dialogue")
     every.add_argument("--project", default="")
+    cur = subs.add_parser("current", parents=[common], help="the id of the session running this command")
+    cur.add_argument("--cwd", default="", help="the folder the session works in (default: this one)")
     # The top help lists every subcommand's options, so one --help shows the whole command (the card check reads it).
     parser.epilog = "".join(sub.format_usage() for sub in subs.choices.values())
     return parser
@@ -135,6 +176,18 @@ def run(args):
                 f"    {'yes' if s['present'] else 'no ':3} {s['label']}: {s['path']}\n" for s in r["stores"]).rstrip()
                              for r in rows])
             return 0
+        if args.action == "current":
+            rows, how = current_ids(ctx, agents, args.cwd or os.getcwd())
+            lines = [f"{r['agent']:17} {r['kind']:8} {r['id']}   ({r['from']}{'; ' + r['note'] if r['note'] else ''})"
+                     for r in rows]
+            if how == "guess" and rows:
+                lines.append("GUESS: no agent set its session variable here; these are the newest sessions in this "
+                             "folder. NEXT: run it from inside the session, or add the agent's variable to current.yaml")
+            if not rows:
+                lines = ["No session found: no agent variable is set and no session's project is this folder.",
+                         "NEXT: fieldkit agent-sessions list --project WORDS"]
+            say(args, {"how": how, "ids": rows}, lines)
+            return 0 if rows else 3
         if args.action in ("list", "find"):
             found, problems = sessions_of(ctx, agents, getattr(args, "project", ""))
             if args.action == "find":

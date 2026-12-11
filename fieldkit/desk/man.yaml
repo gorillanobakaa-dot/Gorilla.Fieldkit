@@ -241,6 +241,20 @@ pages:
     see:
     - fk sessions-find
     - fk sessions-list
+  id:
+    folder: any folder; inside a session it reads that agent's own variable, elsewhere the newest session of this folder
+    examples:
+    - args:
+      - id
+      - --show
+      out: 'id = the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...) (full command:
+        fieldkit agent-sessions current)'
+    errors:
+    - when: No session found
+      next: fk sessions-list
+    see:
+    - fk sessions-find
+    - fk sessions-read
   sessions-where:
     examples:
     - args:

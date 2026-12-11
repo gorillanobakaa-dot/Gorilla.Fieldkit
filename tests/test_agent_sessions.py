@@ -254,8 +254,45 @@ def test_registered_everywhere():
     from fieldkit.desk import cards
     assert cards.domain({"id": "agent-sessions"}) == "fieldkit"
     aliases = (ROOT / "fieldkit" / "desk" / "aliases.yaml").read_text(encoding="utf-8")
-    assert "agent-sessions find" in aliases and "agent-sessions read" in aliases
+    assert "agent-sessions find" in aliases and "agent-sessions read" in aliases and "agent-sessions current" in aliases
     plain = (ROOT / "fieldkit" / "desk" / "find_plain.txt").read_text(encoding="utf-8")
     assert "command:agent-sessions read|" in plain
     tree = json.loads((ROOT / "fieldkit" / "core" / "cmdtree.json").read_text(encoding="utf-8"))
-    assert {"agents", "list", "find", "read", "export", "export-all"} <= set(tree["v"]["agent-sessions"]["v"])
+    assert {"agents", "list", "find", "read", "export", "export-all", "current"} <= set(tree["v"]["agent-sessions"]["v"])
+
+
+def test_current_reads_the_agents_own_variables(tmp_path, capsys):
+    """`fk id`: the running session's ids come from the variables in current.yaml, for whichever agent set them."""
+    env = {"CLAUDE_CODE_SESSION_ID": "syn-claude-1", "CLAUDE_CODE_HOST_SESSION_ID": "local_syn-app"}
+    rows, how = cli.current_ids(Ctx(home=tmp_path, platform=sys.platform, env=env), cwd=str(tmp_path))
+    assert how == "environment"
+    assert {(r["agent"], r["kind"], r["id"]) for r in rows} == {("claude", "session", "syn-claude-1"),
+                                                                ("claude", "app", "local_syn-app")}
+    rows, how = cli.current_ids(Ctx(home=tmp_path, platform=sys.platform, env={"CODEX_THREAD_ID": "syn-codex"}))
+    assert how == "environment" and rows[0]["agent"] == "codex" and rows[0]["id"] == "syn-codex"
+
+
+def test_current_every_agent_is_in_the_table():
+    import yaml
+    table = yaml.safe_load(cli.CURRENT_YAML.read_text(encoding="utf-8"))["agents"]
+    assert set(table) == REQUIRED
+    for entries in table.values():
+        for entry in entries:
+            assert entry["env"].isupper() and entry["kind"] in ("session", "app") and entry["note"]
+
+
+def test_current_falls_back_to_the_newest_session_in_the_folder_as_a_guess(world, capsys):
+    home, fixtures = world
+    ctx = ctx_for(home)
+    claude = next(s for s in cli.sessions_of(ctx, ["claude"])[0] if s.sid == fixtures["claude"].sid)
+    rows, how = cli.current_ids(ctx, ["claude"], claude.project.replace("/", "\\") + "/")
+    assert how == "guess" and [r["id"] for r in rows] == [claude.sid]
+    assert cli.current_ids(ctx, ["claude"], str(home / "elsewhere")) == ([], "guess")
+    assert cli.main(["current", "--agent", "claude", "--home", str(home), "--cwd", str(home / "elsewhere")]) == 3
+    assert "No session found" in capsys.readouterr().out
+
+
+def test_same_folder_ignores_separators_and_trailing_slash():
+    assert cli._same_folder("C:/Work/Proj/", "C:\Work\Proj")
+    assert not cli._same_folder("", "")
+    assert not cli._same_folder("/a/b", "/a/bc")

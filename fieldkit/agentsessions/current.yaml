@@ -1,0 +1,19 @@
+# Where each coding agent tells a running session its own id: environment variables it sets for the shell and the
+# tools it starts. Read by `fieldkit agent-sessions current` (`fk id`). Data, not code: a new agent or a renamed
+# variable is one line here. An agent with no variable listed is found the other way: the newest session whose
+# project is the current folder (reported as a guess, never as a fact).
+#
+# Each entry: agent (as in --agent) -> list of {env: VARIABLE, kind: what the id is, note: where it is used}.
+# "verified" says whether the variable was seen in a real session of that agent (date) or is only documented.
+agents:
+  claude:
+    - {env: CLAUDE_CODE_SESSION_ID, kind: session, note: "the transcript file name under ~/.claude/projects", verified: "2026-12-11"}
+    - {env: CLAUDE_CODE_HOST_SESSION_ID, kind: app, note: "the Claude desktop app's id (local_...): links, messages, archive", verified: "2026-12-11"}
+  codex:
+    - {env: CODEX_THREAD_ID, kind: session, note: "the rollout id under ~/.codex/sessions", verified: "no"}
+  agy: []
+  antigravity: []
+  bob: []
+  chatgpt: []
+  gorilla-opencode: []
+  kiro: []
