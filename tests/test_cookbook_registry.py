@@ -9,7 +9,9 @@ from fieldkit.cookbook import cli, registry
 
 HOME = "/" + "home/"          # built in pieces: the privacy scan flags a literal home path
 WIN = "C:" + "\\Users\\"
-RECIPES = {"firefox-debian", "firefox-windows", "gorilla-opencode", "debian-kernel", "kernel-7.0.9-unleashed", "fieldkit"}
+from fieldkit.emerge import recipe as _recipe
+
+RECIPES = set(_recipe.available())       # every recipe: P53 C7 checks each one has a project or a written reason
 
 
 def bad_registry(tmp_path, edit):
@@ -25,7 +27,7 @@ def test_shipped_registry_is_valid():
 
 
 @pytest.mark.parametrize("edit,needle", [
-    (lambda t: t.replace("recipes: [fieldkit]", "recipes: [no-such-recipe]"), "no-such-recipe"),
+    (lambda t: t.replace("recipes: [fieldkit,", "recipes: [no-such-recipe,"), "no-such-recipe"),
     (lambda t: t.replace("path: AGENTS.md", "path: NOPE.md"), "NOPE.md"),
     (lambda t: t.replace("purpose:", "porpoise:"), "missing field purpose"),
     (lambda t: t.replace('local: "${FIELDKIT}"', 'local: "' + HOME + 'someone/Fieldkit"'), "machine path"),

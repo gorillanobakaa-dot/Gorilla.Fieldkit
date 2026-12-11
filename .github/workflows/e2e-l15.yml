@@ -678,6 +678,32 @@ jobs:
         with:
           python-version: "3.12"
       - run: python .github/e2e/lessons_install.py
+  e2e-cookbook-install-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-cookbook-install-linux')
+    name: e2e-cookbook-install-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python .github/e2e/cookbook_install.py
+  e2e-cookbook-install-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-cookbook-install-windows')
+    name: e2e-cookbook-install-windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python .github/e2e/cookbook_install.py
   e2e-ship-batch-status-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-ship-batch-status-linux')
     name: e2e-ship-batch-status-linux
