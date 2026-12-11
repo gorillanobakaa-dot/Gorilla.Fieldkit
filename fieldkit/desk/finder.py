@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -285,7 +286,8 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
         out += ["", say["needs"]] + [f"  {i['name'].upper()}: {i.get('help') or say['value']}" for i in need]
     more = [i for i in inputs if not i.get("required")]
     if more:
-        out += ["", say["add"]] + [f"  {i.get('flag') or i['name'].upper()}: {i.get('help') or say['value']}" for i in more[:6]]
+        out += ["", say["add"]] + [f"  {i['flag']}: {i.get('help') or say['value']}" if i.get("flag") else
+                                   f"  after the command, {i.get('help') or say['value']} (a {i['name'].lower()})" for i in more[:6]]
         if len(more) > 6:
             out.append(f"  and {len(more) - 6} more: fieldkit cards show {card['id']}")
     return "\n".join([*out, "", say["reads"] if card.get("safety") == "read-only" else say["changes"]])
@@ -342,11 +344,24 @@ def not_a_subcommand(words: list[str]) -> bool:
     return bool(known) and not node.get("open") and words[1] not in known | {"help"}
 
 
+def is_placeholder(words: list[str]) -> bool:
+    """`TASK: the build-harness task` is a label a page printed, not something to type (E10 test 2, 2026-12-11): typed
+    back, it must not start a new search."""
+    return bool(words) and re.fullmatch(r"[A-Z][A-Z0-9_]*:", words[0]) is not None
+
+def placeholder_hint(words: list[str]) -> str:
+    name = words[0].rstrip(":")
+    return (f"{name} is only a label on the page, not a command. Put your own value where {name} stands, "
+            f"or ask by what you want: fk status")
+
 def spoken(words: list[str]) -> int | None:
     """Words typed straight after `fieldkit` or `fk` that are no command: at a person's terminal they are what the person
     wants, and the search answers. None: not a person, or an option was typed, and the caller says what is wrong."""
     if any(word.startswith("-") for word in words) or not findstart.person() or find_binary() is None:
         return None
+    if is_placeholder(words):
+        print(placeholder_hint(words))
+        return 2
     return main(["--", *words] if words else [])
 
 
@@ -372,6 +387,9 @@ def main(argv: list[str]) -> int:
         print(f"The search cannot start: {findbin.packaged()[1]}.\nNEXT: python -m fieldkit emerge run fieldkit-find"
               + (" --var exe=.exe" if sys.platform == "win32" else ""), file=sys.stderr)
         return 1
+    if argv and is_placeholder(argv[1:] if argv[0] == "--" else argv):
+        print(placeholder_hint(argv[1:] if argv[0] == "--" else argv))
+        return 2
     if argv:
         option = {"--json": "--compact", "--show": "--inspect", "--stdio": "--stdio"}.get(argv[0])
         # A person goes on from the results by number; a script gets the text it always got.
