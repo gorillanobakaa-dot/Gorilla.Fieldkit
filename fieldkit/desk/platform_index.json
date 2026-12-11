@@ -4516,6 +4516,16 @@
    "task"
   ]
  },
+ "task adapters": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "task-adapters"
+  ]
+ },
  "teach": {
   "platforms": [
    "darwin",

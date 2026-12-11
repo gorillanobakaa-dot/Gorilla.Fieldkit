@@ -95,9 +95,11 @@ def cmd_task(argv):
     from . import routing, tasks
     ap = argparse.ArgumentParser(prog="fieldkit task", description=tasks.__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop"])
+    ap.add_argument("action", choices=["start", "status", "report", "watch", "lint", "stop", "adapters"])
     ap.add_argument("arg", nargs="?", help="start: the brief file; report: the task id")
-    ap.add_argument("--on", help="start: a device of the household (the job runs there, over the cable)")
+    ap.add_argument("--on", help="start, stop, status: a device of the household (the job runs there, over the cable)")
+    ap.add_argument("--owner-order", action="store_true", help="stop --on: the owner orders a job another station "
+                                                               "started stopped (a real terminal only; logged)")
     ap.add_argument("--cwd", help="start here: the folder the job works in (default: this one)")
     ap.add_argument("--wall", type=int, default=120, help="start here: wall-clock budget in minutes")
     ap.add_argument("--title", help="start: the job in plain words (default: the brief's first heading)")
@@ -210,18 +212,39 @@ def cmd_task(argv):
         if not a.arg:
             print("task stop ID: stops the task's runner and its worker (process group and worktree)")
             return 2
-        from . import taskstop
+        from . import jobadapters
         t = tasks.ledger().get(a.arg)
+        if a.on:                                       # G11.17: the far listener stops it and sends the evidence
+            from ..peers import link
+            code = link.stop_remote((t or {}).get("peer_job") or a.arg, a.on, a.owner_order, as_json=a.json)
+            if code == 0 and t and t.get("status") == "started":
+                tasks.report(a.arg, "failed", note=f"closed by task stop --on {a.on}")
+            return code
         if not t:
             print(f"task stop: no task {a.arg}")
             return 2
-        r = taskstop.stop(t)
-        if t.get("status") == "started":
+        ev = jobadapters.stop(dict(t, agent=t.get("agent") or "claude"))     # the one registry (agent_jobs.yaml)
+        if t.get("status") == "started" and ev.get("ok"):
             tasks.report(a.arg, "failed", note="closed by task stop")
-        print(f"STOPPED {a.arg}: signalled {len(r['signalled'])} process(es), force-killed {len(r['killed'])}, "
-              f"still alive {len(r['left'])}\nNEXT: " + ("a process survived SIGKILL: look at it by PID" if r["left"]
-                                                       else "fieldkit task status"))
-        return 3 if r["left"] else 0
+        print(json.dumps(ev, indent=1) if a.json else jobadapters.evidence_line(ev))
+        print("NEXT: " + ("a process survived the forced kill: look at it by PID" if ev.get("left") else
+                          "fieldkit task status"))
+        return 0 if ev.get("ok") else 3
+    if a.action == "adapters":                         # G11.17: every agent's jobs, one registry
+        from . import jobadapters
+        return jobadapters.main(["--json"] if a.json else [])
+    if a.action == "status" and a.on:                  # G11.17: the jobs the cable started on that computer
+        from ..peers import link
+        r = link.call({"verb": "task-list"}, timeout=30, device=a.on)
+        if a.json or not r.get("ok"):
+            print(json.dumps(r, indent=1, ensure_ascii=False))
+            return 0 if r.get("ok") else 3
+        print(f"JOBS on {r.get('host') or a.on}: {len(r.get('jobs') or [])}")
+        for j in r.get("jobs") or []:
+            print(f"  {j.get('id')}  {j.get('agent')}  PID {j.get('pid')}  {'alive' if j.get('alive') else 'ended'}  "
+                  f"{j.get('status')}  from {j.get('from_host') or '?'}  task {j.get('task') or '-'}  {j.get('worktree')}")
+        print(f"NEXT: fieldkit task stop JOB --on {a.on}")
+        return 0
     if a.action == "watch":
         from . import watch
         return watch.main(a)

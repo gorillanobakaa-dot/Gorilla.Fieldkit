@@ -9402,6 +9402,24 @@ tools:
   skill: skills/fieldkit-lawyer/SKILL.md
   notes: "Deterministic first pass by shared words and the tactic keyword registry (fieldkit/lex/evasion.py): no model, no network, nothing stored. A person checks each flag; it is not a legal conclusion. Give it your own correspondence as files; nothing is kept by the tool."
 
+- id: task-adapters
+  title: "One registry for the jobs of every coding agent (Claude Code, Codex, Gemini, OpenCode, Gorilla OpenCode incl. LM Studio/Ollama, Antigravity, agy, Kiro, IBM Bob, Aggie, generic contract): installed / not-installed / unsupported per agent; `task stop ID [--on PEER]` and `peers link stop JOB` stop a job by PID only (polite stop, grace, PID-guarded kill), keep its branch and worktree, refuse another station's job unless the owner orders it; `task status --on PEER` lists peer jobs"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, task, adapters]
+  path: ${FIELDKIT}/fieldkit/lifecycle/jobadapters.py
+  inputs:
+    - {name: json, flag: --json, type: bool, required: false, help: "the registry and its problems as JSON"}
+  effects: [reads-files, processes]
+  safety: safe
+  headline: "one line per agent: installed, not-installed or unsupported with the reason; FAIL lines for a startable agent with no adapter; exit 3 then."
+  exits: {2: bad-usage, 3: findings}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, "no:cacheprovider", "${FIELDKIT}/tests/test_jobadapters.py"]
+  e2e:
+    linux: e2e-task-adapters-linux
+    windows: e2e-task-adapters-windows
+  notes: "Owner order 2026-12-10, plan row G11.17, scope M-e06da794 (every agent, adapters as YAML data in fieldkit/lifecycle/agent_jobs.yaml). Peer side: fieldkit/peers/link_jobs.py answers task-list (read-only) and task-stop (cable only). `peers link send FILE` alone is refused (use put); `put --to-folder` says it takes a folder name, not a path."
+
 - id: peers-unread
   title: "No note sent and forgotten: every unread note (cable, room, zero send) with its owner and age; read only when acked or answered; past 15 min Zero is told, past 60 min the owner; sitrep check fails and archive/stop are refused while a station has unread notes (Windows and Linux)"
   harness: peers
