@@ -14,7 +14,7 @@ from fieldkit.hookd import client, switch
 
 ROOT = Path(__file__).resolve().parent.parent
 ROUTER = "fieldkit.autopilot.toolrouter"
-COMMANDS = ["grep -rn needle .", "python -m pytest -q tests", "git status", "echo ș"]     # the first is refused anywhere
+COMMANDS = ["grep -rn needle /", "python -m pytest -q tests", "git status", "echo ș"]     # the first is refused anywhere
 
 
 def free_port():

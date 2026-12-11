@@ -46,26 +46,8 @@ systems:
     harness: "fieldkit macair (gorilla-firefox/macos-legacy/recreate-mac.sh), install and verify over SSH"
     skill: fieldkit-macair-browser
 
-# The order. Linux ports first (the patch set is made there); Windows and Mac build from the published set.
-steps:
-  - {id: S0, system: linux, does: "preflight: inventory, previous release audit, machine ready", run: "fieldkit build-harness migrate seed {task}", gate: "S0"}
-  - {id: S1, system: linux, does: "upstream intake: every new pref, host, module, about: page has a disposition", run: "fieldkit build-harness migrate intake {task}", gate: "S1"}
-  - {id: S2, system: linux, does: "mechanical apply of the patch set in policy order", run: "fieldkit build-harness next {task}", gate: "S2"}
-  - {id: S3, system: linux, does: "intent port (rebase-set, port steps; every lesson matched in fieldkit/firefox/lesson_rules.yaml)", run: "fieldkit build-harness rebase-set {task}", gate: "S3"}
-  - {id: S4, system: linux, does: "tree verification (verify, truthbound, decisions)", run: "fieldkit build-harness verify {task}", gate: "S4"}
-  - {id: S5, system: linux, does: "build, build-verify, export-hand + register + replay; the set committed and pushed", run: "fieldkit emerge run firefox-debian", gate: "S5"}
-  - {id: S6, system: linux, does: "install and proof (post-install --drive)", run: "fieldkit build-harness install {task}", gate: "S6"}
-  - {id: S7, system: linux, does: "leak gate --release", run: "fieldkit build-harness leakgate {task} --release", gate: "S7"}
-  - {id: S8, system: linux, does: "claims and consistency", run: "fieldkit build-harness claims {task} --strict", gate: "S8"}
-  - {id: H-win, system: windows, does: "handover package to the L15 (patch-set commit, upstream tag, replay proof, lessons, steps)", run: "fieldkit firefox handover {v} --to windows --send", gate: "handover"}
-  - {id: B-win, system: windows, does: "build on the L15 from the published set (base: upstream = the release tag of {v})", run: "fieldkit emerge run firefox-windows", gate: "emerge"}
-  - {id: H-mac, system: mac, does: "handover package to the Mac side (scp over SSH)", run: "fieldkit firefox handover {v} --to mac --send", gate: "handover"}
-  - {id: P-mac, system: mac, does: "verify the patched Mac source against product decisions", run: "fieldkit macair preflight", gate: "macair preflight"}
-  - {id: B-mac, system: mac, does: "cross-build the macOS application", run: "fieldkit macair recreate", gate: "macair recreate"}
-  - {id: C-mac, system: mac, does: "check the staged ZIP against the Mac product decisions", run: "fieldkit macair app-check ZIP", gate: "macair app-check"}
-  - {id: I-mac, system: mac, does: "install the checked ZIP over SSH and verify the installed application", run: "fieldkit macair install ZIP", gate: "fieldkit macair verify"}
-  - {id: S9, system: linux, does: "publish: export-hand, replay = built tree, lessons ruled (S9.lessons), privacy, the owner's yes", run: "fieldkit build-harness export-hand {task}", gate: "S9"}
-  - {id: REL, system: all, does: "one release {batch_tag} '{batch_title}' carrying every system's files; the plain-language page first", run: "fieldkit firefox names --tag {batch_tag} --title '{batch_title}'", gate: "names (file, tag, title in the one scheme), then fieldkit release-page compose; the batch release is the Latest"}
+# The order (the steps) moved to projects/firefox/cookbook.yaml, the one cookbook form of every project (P53 Stage C,
+# row C6). handover.cookbook() reads them from there; walk them with `fieldkit cookbook next firefox release`.
 
 # Where the knowledge lives (P38 item 10). The cookbook is the one procedure; these are its sources, never a second truth.
 knowledge:

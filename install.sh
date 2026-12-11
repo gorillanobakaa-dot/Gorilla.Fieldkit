@@ -179,6 +179,9 @@ fi
 # Prepare bundled or previously gathered Python tools with the installed interpreter.
 "$VPY" -m fieldkit.compileonce build || exit 3
 
+# GitHub repository settings against fieldkit/desk/github-settings.yaml: read only, never stops the install
+if [ -f "$SRC/fieldkit/method/shipdoctor.py" ]; then "$VPY" -m fieldkit ship doctor --install || true; fi
+
 # 5 the doctor, optional rules, and the list
 if [ "$FULL" = 1 ]; then "$VPY" -m fieldkit.core.doctor; RC=$?; else "$VPY" -m fieldkit.core.doctor --lean; RC=$?; fi
 if [ "$RC" = 0 ] && [ "$RULES" != 0 ] && [ -f "$SRC/fieldkit/rules.py" ]; then

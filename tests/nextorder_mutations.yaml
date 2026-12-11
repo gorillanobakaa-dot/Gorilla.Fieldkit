@@ -199,3 +199,6 @@
 
     '
   why: the fan-out guard passes a registered event wake
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["    held |= {k[4:] for k in given_back(ctx[\"session\"]) if k.startswith(\"row:\")}", "    pass"]
+  why: "a released row is never offered back to the session that gave it back (unhobbling item 9)"

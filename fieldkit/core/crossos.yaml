@@ -16,6 +16,10 @@
 #   port: true on a `none` row = it COULD exist on the other system and has not been written yet (docs/PLATFORMS.md
 #             lists them); it is not an excuse, it is the to-do list.
 commands:
+  kit black-gorilla-theme: {route: none, why: "writes GTK stylesheets: there is no GTK desktop to style on Windows"}
+  kit elevate: {route: none, why: "drives the Windows UAC prompt; on Linux use pkexec or sudo with a script you reviewed"}
+  kit hdmi-harness: {route: none, why: "drives Windows display and Wi-Fi settings; the Linux readers are not written yet"}
+  kit nettriage: {route: none, port: true, why: "reads Windows routes and event log with PowerShell; fieldkit network covers Linux"}
   build-harness build-run:
     route: dispatch
     dispatch: {linux: [emerge, run, firefox-debian]}

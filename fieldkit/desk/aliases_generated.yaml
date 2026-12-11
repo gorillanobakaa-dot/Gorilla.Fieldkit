@@ -261,6 +261,7 @@ aliases:
   cookbook-hook: {does: run hook in cookbook, run: cookbook hook}
   cookbook-list: {does: list the cookbook entries, run: cookbook list}
   cookbook-load: {does: run load in cookbook, run: cookbook load}
+  cookbook-new: {does: make a new cookbook entry, run: cookbook new}
   cookbook-reset: {does: run reset in cookbook, run: cookbook reset}
   cookbook-show: {does: show one cookbook entry or the current state, run: cookbook show}
   cookbook-text: {does: run text in cookbook, run: cookbook text}
@@ -502,6 +503,7 @@ aliases:
   kernel-migrate-verify: {does: run migrate verify in kernel, run: kernel migrate-verify}
   kernel-preflight: {does: a kernel build script and patch registry checked before the build, run: kernel-preflight}
   kerneltweak: {does: the kernel scripts that set values as one tool, run: kerneltweak}
+  kit: {does: small stand-alone tools, run: kit}
   laptop: {does: a laptop's everyday repairs, run: laptop}
   laptop-alerts: {does: 'run alerts in laptop: hear the three sentences', run: laptop alerts}
   laptop-cpu: {does: 'run cpu in laptop: a laptop''s everyday repairs', run: laptop cpu}
@@ -887,7 +889,7 @@ aliases:
   session-review-find: {does: find session review entries by words, run: session-review find}
   session-review-guide: {does: run guide in session review, run: session-review guide}
   session-review-select: {does: run select in session review, run: session-review select}
-  sessions: {does: finished / idle agent sessions with their RAM and CPU for archiving, run: sessions}
+  sessions-cmd: {does: finished / idle agent sessions with their RAM and CPU for archiving, run: sessions}
   sessions-doctor: {does: 'run doctor in sessions: rule files, the desktop session store, the link, the ledger', run: sessions doctor}
   sessions-nested: {does: archive never takes a live side session with it, run: sessions-nested}
   sessions-nested-check: {does: check sessions nested and report problems, run: sessions-nested check}

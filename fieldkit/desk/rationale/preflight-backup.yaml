@@ -1,0 +1,7 @@
+problem: Changes are made to files that have no recent copy.
+without_it: A bad change cannot be undone.
+analogy: Checking the spare key exists before locking the door.
+it_term: pre-change backup gate
+protects_against: Losing work to a change with no way back.
+how_it_works: It looks for a recent copy next to the file. It fails when there is none.
+limits: It does not open the copy to prove it is complete.

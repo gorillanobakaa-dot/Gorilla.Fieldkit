@@ -26,7 +26,7 @@ command = json.loads(settings.read_text(encoding="utf-8"))["hooks"]["PreToolUse"
 assert "client.py" in command, command
 client = command.split('"')[3]
 data = json.dumps({"session_id": "e2e", "cwd": str(ROOT), "hook_event_name": "PreToolUse", "tool_name": "Bash",
-                   "tool_input": {"command": "grep -rn needle ."}}).encode()
+                   "tool_input": {"command": "git push origin main"}}).encode()  # a hard line: always refused
 
 
 def call():

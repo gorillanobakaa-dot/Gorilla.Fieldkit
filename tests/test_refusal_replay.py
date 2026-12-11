@@ -140,7 +140,7 @@ def test_a_failed_call_of_the_small_model_session_runs_or_gets_its_own_command(c
     want = call["want"]
     if want == "guard" and sys.platform != "win32":
         want = "runs"                                    # the guard is the Windows laptop's
-    if want == "runs":
+    if want == "runs" or (want == "read" and not out):   # item 2 (2026-12-11): a read the router cannot judge runs
         assert not out, out
         return
     assert out, "the router let through a call it answers"

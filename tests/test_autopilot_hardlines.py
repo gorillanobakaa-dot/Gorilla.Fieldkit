@@ -477,6 +477,7 @@ def test_every_ship_subcommand_is_classed_for_hard_line_1(nostop):
     reading = {"status", "plan", "sync", "commit", "audit", "tags", "release-ready", "ready", "train", "overlap", "freeze",
                "unfreeze", "ci-wait", "update", "proof", "ci-record", "ci-local",
                "preflight", "watch",            # read-only: the gates before a push, the shared CI board
+               "doctor", "numbers",             # settings: additive only under the mandate; looser ones need a terminal
                "batch"}                         # its one push goes through `ship push` and the mandate door, as train does
     assert set(ACTIONS) == publishing | reading, set(ACTIONS) ^ (publishing | reading)
     for a in sorted(ACTIONS):

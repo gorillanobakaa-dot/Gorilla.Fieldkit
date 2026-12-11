@@ -5,8 +5,8 @@
 goals:
   thermal-monitor: [my computer gets too hot, keep my laptop cool, cpu temperature, the fan is loud, calculatorul se incinge, laptopul e fierbinte, calculatorul e prea cald, laptopul e prea cald, my computer is too hot, my laptop is burning, overheating, my laptop gets hot, hot heats burning warm overheats computer laptop pc notebook]
   lmstudio-log: [why is my local model slow, lm studio log, modelul local merge greu]
-  models-bench: [test a local model, benchmark a model on my computer, best settings for a local model, testez un model local]
-  models-preset: [lm studio preset, lm studio profile, all lm studio settings, profil lm studio]
+  models-bench: [test a local model, benchmark a model on my computer, best settings for a local model, testez un model local, lmstudio benchmark, lm studio benchmark, bench a model]
+  models-preset: [lm studio preset, lm studio profile, all lm studio settings, profil lm studio, lmstudio profile, lmstudio preset, lmstudio settings]
   many: [run many commands at once, run one command on many files, run commands in parallel, rulează mai multe comenzi deodată, ruleaza mai multe comenzi deodata, rulez o comanda pe multe fisiere, many commands together one window parallel]
   models-menu: [choose an llm, which llm or ai model to use, ce model sa folosesc]
   gorilla-size: [what takes up space on my disk, disk is full, biggest folders, clean my disk, ce ocupa loc pe disc, curat discul, cat spatiu mai am pe disc, I have no space left, no room on my disk, my hard drive is full, full space room storage]

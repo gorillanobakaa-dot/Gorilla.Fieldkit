@@ -21,6 +21,18 @@ stops:
   - 'BUDGET EXHAUSTED\b'
   - 'CHECKPOINT REQUIRED\b'
 
+# fixtures: text that only a test fixture writes (unhobbling item 5, owner 2026-12-11). Old test runs leaked these
+# into the real ledger before tests were isolated; `refusals list` never shows them. Searched anywhere in the text.
+fixtures:
+  - 'tests/test_x\.py::test_y'
+  - 'tests/a\.py::t\d'
+  - '\bm{10}\b'
+  - 'ci red: \(b\)$'
+  - '\(feat/[px]\)$'
+  - '\bfeat/x is parked\b'
+  - 'fan check: test refusal'
+  - '\[test-lnx\]'
+
 # lost_minutes: a ESTIMATE per refusal by tool (what one refusal of that kind costs: the retry, the wait, the owner's
 # time). Not measured; `fieldkit overhead causes` says so. A row may carry its own lost_min, which wins.
 lost_minutes:

@@ -16,16 +16,18 @@ def test_single_folder_gci_rewrites_to_copyable_max_depth_command():
     assert "size find --paths . --max-depth 1 --files" in rewritten
 
     # Order 14b: single folder with -Force and quoted path
-    cmd2 = r"Get-ChildItem -Force 'C:\$Recycle.Bin'"
+    cmd2 = r"Get-ChildItem -Force 'C:\Users'"
     res2 = toolrouter.route(cmd2)
     assert res2 and res2["route"] == "recursive-file-search"
     rewritten2 = toolrouter.search_rewrite(cmd2, res2)
     assert rewritten2 is not None
-    assert r"size find --paths C:\$Recycle.Bin --max-depth 1" in rewritten2
+    assert r"size find --paths C:\Users --max-depth 1" in rewritten2
+    # unhobbling item 2 (2026-12-11): one project folder is a targeted read and runs
+    assert toolrouter.route(r"Get-ChildItem -Force 'C:\Work\demo'") is None
 
 
 def test_recursive_gci_stays_refused_without_shallow_rewrite():
-    cmd = r"Get-ChildItem C:\Work\demo -Recurse"
+    cmd = r"Get-ChildItem C:\Users -Recurse"
     res = toolrouter.route(cmd)
     assert res and res["route"] == "recursive-file-search"
     assert toolrouter.search_rewrite(cmd, res) is None
@@ -38,7 +40,7 @@ def test_size_find_max_depth_1_lists_only_immediate_folder(tmp_path, capsys):
     (sub / "deep.txt").write_text("hidden", encoding="utf-8")
 
     cmd = f'Get-ChildItem "{tmp_path}" -File'
-    res = toolrouter.route(cmd)
+    res = toolrouter.SIZE_FIND_ROUTE               # item 2: a project folder runs; the rewrite still lists one level
     rewritten = toolrouter.search_rewrite(cmd, res)
     assert rewritten is not None
     # Strip the leading `python -m fieldkit size ` to pass argv to size.main

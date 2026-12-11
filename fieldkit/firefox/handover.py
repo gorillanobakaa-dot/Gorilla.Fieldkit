@@ -30,8 +30,20 @@ HERE = Path(__file__).resolve().parent
 TARGETS = ("windows", "mac")
 
 
+SHARED = HERE.parents[1] / "projects" / "firefox" / "cookbook.yaml"
+_SYSTEM = {("linux",): "linux", ("windows",): "windows", ("macos",): "mac", ("linux", "macos", "windows"): "all"}
+
+
 def cookbook():
-    return yaml.safe_load((HERE / "cookbook.yaml").read_text(encoding="utf-8"))
+    """-> the Firefox cookbook: naming, systems, knowledge and repairs from fieldkit/firefox/cookbook.yaml, the steps
+    from projects/firefox/cookbook.yaml (the one form of every project, P53 C6) in the shape status/next/handover read:
+    system (linux, windows, mac or all) and gate (the step's check command)."""
+    cb = yaml.safe_load((HERE / "cookbook.yaml").read_text(encoding="utf-8"))
+    shared = yaml.safe_load(SHARED.read_text(encoding="utf-8"))
+    proc = next(p for p in shared["procedures"] if p["id"] == "release")
+    cb["steps"] = [{"id": s["id"], "system": _SYSTEM[tuple(sorted(s["systems"]))], "does": s["does"], "run": s["run"],
+                    "gate": s["check"]} for s in proc["steps"]]
+    return cb
 
 
 def default_patchset():
