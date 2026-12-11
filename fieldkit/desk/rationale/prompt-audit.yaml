@@ -1,0 +1,7 @@
+problem: Instruction files grow, repeat themselves and disagree.
+without_it: Every request pays for text that confuses the model.
+analogy: Weighing a backpack and finding two maps that disagree.
+it_term: prompt linting
+protects_against: Paying for rules that cancel each other.
+how_it_works: It splits the text into rules, counts tokens and flags likely clashes. It never edits the file.
+limits: Clashes are guesses from the words used.

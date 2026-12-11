@@ -500,6 +500,7 @@ aliases:
   kernel-migrate-check: {does: run migrate check in kernel, run: kernel migrate-check}
   kernel-migrate-verify: {does: run migrate verify in kernel, run: kernel migrate-verify}
   kernel-preflight: {does: a kernel build script and patch registry checked before the build, run: kernel-preflight}
+  kit: {does: small stand-alone tools, run: kit}
   laptop: {does: a laptop's everyday repairs, run: laptop}
   laptop-alerts: {does: 'run alerts in laptop: hear the three sentences', run: laptop alerts}
   laptop-cpu: {does: 'run cpu in laptop: a laptop''s everyday repairs', run: laptop cpu}
