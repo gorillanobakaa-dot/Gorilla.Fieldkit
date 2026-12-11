@@ -114,7 +114,7 @@ def test_died_with_work_restarts_once_in_its_own_worktree_then_parks(env, tmp_pa
     keeper.tick(env, CFG, NOW)
     assert len(env.started) == 1
     bp, kw = env.started[0]
-    assert kw["again"] is True and kw["worktree"](None, "x")[0] == wt, "the restart runs in the dead job's worktree"
+    assert kw["again"] == "keeper resume of T-a (died)" and kw["worktree"](None, "x")[0] == wt, "the restart runs in the dead job's worktree"
     assert "RESUME" in bp.read_text(encoding="utf-8") and str(wt) in bp.read_text(encoding="utf-8")
     env.led["T-new1"] = ledger_row("T-new1", "died", bp, wt, title="other", hash="h-new")
     env.work["T-new1"] = "uncommitted work in the worktree"
