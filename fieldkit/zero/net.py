@@ -563,6 +563,8 @@ def handover(me, to=None, take=False, assume=False, second=None, epoch=None, cha
         if to == me:
             raise Refused("you are already Zero")
         how = f"handed over by {me}"
+    if machine_of(to) in (net.get("revoked") or {}):
+        raise Refused(f"{to} is on a revoked computer: never Zero (fieldkit zero readmit, owner only)")
     info = _env_info(env) if to == me else {"session": None, "host_session": None}
     net = dict(net)
     net["epoch"] = int(net.get("epoch") or 0) + 1
@@ -1043,7 +1045,12 @@ def ingest_cable(items=None, now=None):
         seen.add(e["id"])
         k = e.get("kind")
         net = load_net()
-        if k in ("open", "handover", "close"):
+        bad = [m for m in (e.get("from_host"), machine_of(str(e.get("from") or ""))) if m and m in (net.get("revoked") or {})]
+        if bad:                                       # failover.py: a revoked computer's notes and claims are refused
+            append("refused", "net", ref=e.get("id"), text=f"revoked computer {bad[0]}: {k} from {e.get('from')} refused",
+                   now=now)
+            continue
+        if k in ("open", "handover", "close", "depose", "failover"):
             far = (e.get("data") or {}).get("net") or {}
             far_epoch, here = int(far.get("epoch") or e.get("epoch") or 0), int(net.get("epoch") or 0)
             far_zero = (far.get("zero") or {}).get("station")
@@ -1157,8 +1164,14 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
     net = load_net()
     if not is_open(net):
         return {"established": False, "net": net, "level": NONET}
+    from . import failover                            # the watchdog: lease-expiry failover, quorum-gated, no model
+    watchdog = failover.tick_quiet(now)
+    if watchdog.get("action") == "failover":
+        net = load_net()
     st = load_stations()
     rows, events = [], []
+    if watchdog.get("action") not in ("none", None):
+        events.append(f"watchdog {watchdog['action']}: {watchdog.get('why') or watchdog.get('to')}")
     leads = {zero_of(net), (net.get("2ic") or {}).get("station")}
     for s, rec in sorted(st["stations"].items()):
         state, m = state_of(rec, now), misses(rec, now)
@@ -1593,7 +1606,9 @@ def pushed_lines(pushed):
 VERBS = {"status": "status", "open": "open", "establish": "open", "rollcall": "rollcall", "sitrep": "rollcall",
          "checkin": "checkin", "check": "check", "comms": "check", "time": "time", "handover": "handover",
          "send": "send", "ack": "ack", "log": "log", "close": "close", "doctor": "doctor", "schedule": "schedule",
-         "task": "task", "release": "release", "orders": "orders", "retire": "retire", "hooks": "hooks"}
+         "task": "task", "release": "release", "orders": "orders", "retire": "retire", "hooks": "hooks",
+         "depose": "depose", "revoke": "revoke", "readmit": "readmit", "succession": "succession",
+         "failover": "failover", "health": "health", "drill": "drill"}
 
 
 def _emit(a, data, lines):
@@ -1601,6 +1616,42 @@ def _emit(a, data, lines):
         print(json.dumps(data, indent=1, default=str, ensure_ascii=False))
     else:
         print("\n".join(lines))
+
+
+def _failover_verb(verb, a, me, ap):
+    """depose / revoke / readmit / succession / failover / health / drill (failover.py)."""
+    from . import failover as fo
+    if verb == "depose":
+        r = fo.depose(me, a.why, a.to)
+        _emit(a, r, [f"ZERO DEPOSED: Zero is now {zero_of(r['net'])} (epoch {r['net']['epoch']}; was {r['previous']}). "
+                     f"Post-mortem: {r['postmortem']}. Announced:"] + pushed_lines(r["pushed"]))
+        return OK
+    if verb in ("revoke", "readmit"):
+        if len(a.rest) != 1:
+            ap.error(f"{verb} needs the MACHINE")
+        r = fo.revoke(me, a.rest[0], a.why) if verb == "revoke" else fo.readmit(me, a.rest[0])
+        _emit(a, r, [f"{verb.upper()}D {a.rest[0]} (log seq {r['entry']['seq']}); revoked now: "
+                     f"{', '.join(fo.revoked(r['net'])) or 'none'}"])
+        return OK
+    if verb == "succession":
+        if a.rest:
+            fo.set_succession(me, [x for v in a.rest for x in v.split(",")], a.epoch)
+        order = fo.succession()
+        _emit(a, order, ["SUCCESSION: " + (" > ".join(order) or "none (the 2IC first, then a written order)")])
+        return OK
+    if verb == "failover":
+        r = fo.tick(apply=a.apply)
+        _emit(a, r, [f"WATCHDOG {r['action'].upper()}: {r.get('why') or r.get('to')}"])
+        return OK
+    if verb == "health":
+        rows = fo.health()
+        _emit(a, rows, [f"  {s:<11} {d}" for s, d in rows])
+        return OK if rows[0][0] == "OK" else WARN
+    rows = fo.drill()
+    _emit(a, [{"case": n, "ok": o, "detail": d} for n, o, d in rows],
+          [f"DRILL {'PASS' if all(o for _, o, _ in rows) else 'FAIL'}"] + [f"  {'PASS' if o else 'FAIL':<5} {n}: {d}"
+                                                                           for n, o, d in rows])
+    return OK if all(o for _, o, _ in rows) else ALARM
 
 
 def main(argv=None, prog="fieldkit zero"):
@@ -1646,10 +1697,13 @@ def main(argv=None, prog="fieldkit zero"):
     ap.add_argument("--finished", action="store_true", help="release: the order is done; runs its --done-cmd, if any, "
                     "and refuses unless it exits 0 (else released)")
     ap.add_argument("--relieve", help="checkin: take over this rotated station's order and ground")
+    ap.add_argument("--why", help="depose: the owner's words; revoke: what was seen (failover.py)")
     a = ap.parse_args(argv)
     verb = VERBS[a.verb]
     me = station_id(a.as_name)
     try:
+        if verb in ("depose", "revoke", "readmit", "succession", "failover", "health", "drill"):
+            return _failover_verb(verb, a, me, ap)
         if verb == "hooks":
             from . import hooks
             if len(a.rest) != 1 or a.rest[0] not in hooks.EVENTS:
