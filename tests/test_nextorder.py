@@ -86,10 +86,11 @@ def test_zero_and_the_owners_own_chat_are_never_held_back():
 
 def test_a_station_with_a_zero_order_or_a_job_env_is_a_worker(monkeypatch):
     owner_chat = "hello"
-    p = FakePorts(task=owner_chat, stations={"claude:worker-a@pc": {"order": {"id": "O1", "objective": "x"}}})
+    zero = [{"id": "M-7", "text": "do Z"}]                                # a Zero order: no pool needed
+    p = FakePorts(task=owner_chat, unread=zero, stations={"claude:worker-a@pc": {"order": {"id": "O1", "objective": "x"}}})
     assert _decide(ports=p)["action"] == "order"
     monkeypatch.setenv("FIELDKIT_JOB_DIR", "x")
-    assert _decide(ports=FakePorts(task=owner_chat))["action"] == "order"
+    assert _decide("worker-bbbb", ports=FakePorts(task=owner_chat, unread=zero))["action"] == "order"
 
 
 # -- the order of the sources -------------------------------------------------------------------------------------------
