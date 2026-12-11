@@ -1979,6 +1979,15 @@
      "open": false,
      "v": {}
     },
+    "oneshot": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "release": {
      "c": [],
      "f": {
@@ -3097,6 +3106,21 @@
     "--script": 1,
     "--vault": 1,
     "--version": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "kerneltweak": {
+   "c": [],
+   "f": {
+    "--apply": 0,
+    "--help": 0,
+    "--json": 0,
+    "--preview": 0,
+    "--source": 1,
+    "--undo": 0,
+    "--verify": 0,
     "-h": 0
    },
    "open": false,
