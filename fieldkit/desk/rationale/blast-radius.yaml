@@ -1,0 +1,7 @@
+problem: A rewrite can silently delete most of a file.
+without_it: Working code disappears under a shorter version.
+analogy: A guard rail that stops a lorry taking out the whole wall.
+it_term: blast radius limit
+protects_against: A careless overwrite by a person or a model.
+how_it_works: It compares both versions. Large deletions need a typed YES.
+limits: It counts lines. It does not judge whether the new text is right.

@@ -318,6 +318,11 @@ def assess(rec, now=None, same=contain.same, load=owner_load):
     members = rec.get("members") or {}
     live = {int(p): m for p, m in members.items() if same(int(p), m.get("ctime"))}
     who = f"{rec.get('kind')} {rec.get('id')} (PID {rec.get('pid')})"
+    bad = sorted({m.get("name") for m in members.values() if contain.is_protected(m.get("name"))})
+    if bad:     # 2026-12-11: a reused parent PID put system processes in a record; such a record is never acted on
+        return [{"state": "INVALID", "run": rec.get("id"), "kill": [], "quarantine": rec.get("_path"),
+                 "line": f"INVALID {who}: its members include protected process(es) {', '.join(bad)}; "
+                         "set aside, nothing stopped"}]
     out = []
     if not owner:
         if live:
@@ -358,13 +363,30 @@ def assess(rec, now=None, same=contain.same, load=owner_load):
     return out
 
 
+def _foreign(p):
+    """True when p is protected by name or runs as another user (SYSTEM, a service): never the job's own."""
+    try:
+        if contain.is_protected(p.name()):
+            return True
+        import getpass
+        user = (p.username() or "").rsplit("\\", 1)[-1].lower()
+        return bool(user) and user != getpass.getuser().lower()
+    except contain.psutil.AccessDenied:
+        return True
+    except Exception:  # noqa: BLE001 - gone or unreadable: nothing to stop
+        return False
+
+
 def stop_pid(pid, ct, same=contain.same):
-    """Stop one recorded member, only while PID AND creation time match. -> (ok, result)."""
+    """Stop one recorded member, only while PID AND creation time match, never a protected or another user's
+    process (nor such a child). -> (ok, result)."""
     if not same(pid, ct):
         return True, "already gone or the PID was reused: left alone"
     try:
         p = contain.psutil.Process(int(pid))
-        kids = p.children(recursive=True)
+        if _foreign(p):
+            return True, "protected or another user's process: never stopped"
+        kids = [k for k in p.children(recursive=True) if not _foreign(k)]
         for x in kids + [p]:
             try:
                 x.kill()
@@ -408,6 +430,15 @@ def check(act=False, now=None, same=contain.same, stopper=None, inbox_add=None, 
                 Path(f["forget"]).unlink()
             except OSError:
                 pass
+        if f.get("quarantine") and act:
+            try:
+                q = Path(f["quarantine"])
+                (q.parent.parent / "quarantine").mkdir(parents=True, exist_ok=True)
+                q.replace(q.parent.parent / "quarantine" / q.name)   # moved aside once, so logged once
+                log_action({"kind": "quarantine", "run": f.get("run"), "why": f["line"]})
+                room_line("quarantine", f["line"])
+            except OSError:
+                pass
         if not act:
             continue
         for pid, ct in f.get("kill") or []:
@@ -416,7 +447,7 @@ def check(act=False, now=None, same=contain.same, stopper=None, inbox_add=None, 
                  "why": f["line"]}
             log_action(a)
             acted.append(a)
-    real = [f for f in found if f["state"] in ("STALLED", "ORPHAN", "HOG")]
+    real = [f for f in found if f["state"] in ("STALLED", "ORPHAN", "HOG", "INVALID")]
     if acted and inbox_add is not False:
         ok_n = sum(1 for a in acted if a["ok"])
         line = (f"liveness: stopped {ok_n} of {len(acted)} harness process(es) - "
@@ -434,7 +465,7 @@ def check(act=False, now=None, same=contain.same, stopper=None, inbox_add=None, 
 
 
 def summary(res):
-    real = [f for f in res["findings"] if f["state"] in ("STALLED", "ORPHAN", "HOG")]
+    real = [f for f in res["findings"] if f["state"] in ("STALLED", "ORPHAN", "HOG", "INVALID")]
     if not real:
         return f"liveness: OK ({res['runs']} run(s))"
     return "liveness: " + "; ".join(f["line"] for f in real)

@@ -1,5 +1,5 @@
 # fieldkit refusals (plan R14): every mutation must be CAUGHT:
-#   fieldkit mutate --plan tests/refusals_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_refusals.py
+#   fieldkit mutate --plan tests/refusals_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_refusals.py tests/test_refusals_test_isolation.py
 - file: fieldkit/refusals.py
   swap:
   - f.write(json.dumps(row)
@@ -80,3 +80,12 @@
   - ' and not r.get("stop") and not is_stop(r.get("text"))]'
   - ']'
   why: stop rows count toward a defect
+- file: fieldkit/refusals.py
+  swap: ["        if t is not None and prev is not None and 0 <= t - prev < BURST_S:", "        if False:"]
+  why: "a burst of one refusal is one row in the list (unhobbling item 5)"
+- file: fieldkit/refusals.py
+  swap: ["        if is_fixture(r.get(\"text\")):", "        if False:"]
+  why: "test fixture refusals never show in the list (unhobbling item 5)"
+- file: fieldkit/refusals.py
+  swap: ["        if os.environ.get(\"PYTEST_CURRENT_TEST\") and d == state_root(ROOT) / \"state\":", "        if False:"]
+  why: "a test never writes the real ledger (unhobbling item 5)"

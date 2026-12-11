@@ -1,24 +1,19 @@
 {
   "routes": {
     "recursive-file-search": ["Get-ChildItem C:/ -Recurse -Filter vctip.exe", "ls -R /usr", "find / -name vctip.exe"],
-    "folder-size": ["du -sh ~/Documents/*", "robocopy C:\\a C:\\b /L /E"],
+    "folder-size": ["du -sh ~", "robocopy C:\\ D:\\b /L /E"],
     "text-search-in-tree": ["findstr /s /i telemetry *.py"],
     "release-sums-by-hand": ["sha256sum dist/* > SHA256SUMS"],
     "packages-by-hand": ["nfpm package --packager deb", "dpkg-deb --build pkg"],
     "release-check-by-hand": ["gh release download v1.0 --repo a/b"],
-    "lmstudio-log-by-hand": ["tail -n 50 ~/.lm-studio/server-logs/2026-10/x.log"],
-    "hash-by-hand": ["Get-FileHash a.zip", "certutil -hashfile a.zip SHA256"],
     "permanent-delete": ["Remove-Item C:\\data\\old -Recurse -Force", "rm -rf /data/old"],
     "tree-copy-by-hand": ["robocopy C:\\a D:\\b /E", "xcopy a b /S"],
-    "office-by-hand": ["pdftotext a.pdf -", "python -c \"import docx\""],
-    "network-diagnosis-by-hand": ["ipconfig /all", "tracert example.org"],
     "icon-cache-by-hand": ["ie4uinit.exe -show"],
     "kill-by-name": ["taskkill /IM foo.exe /F", "pkill foo"],
     "download-by-hand": ["Invoke-WebRequest https://example.org/a.zip -OutFile a.zip", "wget https://example.org/a.zip"],
     "registry-edit-by-hand": ["reg add HKCU\\Software\\X /v a /d 1"],
     "ci-wait-by-hand": ["gh run watch 123", "gh pr checks 5 --watch"],
-    "sleep-to-wait": ["sleep 60", "Start-Sleep -Seconds 120"],
-    "tidy-audit-by-hand": ["git worktree list", "git branch --merged"]
+    "sleep-to-wait": ["sleep 60", "Start-Sleep -Seconds 120"]
   },
   "commands": [
     "git status", "git log --oneline -5", "ls", "ls -la", "pwd", "echo hello", "python -m fieldkit cmd check",

@@ -1,0 +1,7 @@
+problem: Models charge by tokens, not by words.
+without_it: The cost of a file is a guess.
+analogy: Weighing a parcel before paying postage.
+it_term: token counting
+protects_against: Surprise bills and overfull requests.
+how_it_works: It counts with a tokenizer when one is installed. Otherwise it estimates and says so.
+limits: An estimate can be off by a tenth or more.

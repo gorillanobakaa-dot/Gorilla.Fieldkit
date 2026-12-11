@@ -5,10 +5,15 @@ en:
   thermal-monitor: ["my computer is hot", "the laptop overheats"]
   gorilla-size-find: ["find a file", "where is my file"]
   hog: ["my computer is slow", "what slows down my computer"]
+  models-preset: ["lmstudio profile", "lmstudio preset"]   # I-62, owner 2026-12-11
+  models-bench: ["lmstudio benchmark"]
+  sitrep: ["status", "how far", "what is left", "where are we", "how are we doing", "jobs running"]            # E10 test 2, owner 2026-12-11: a status question finds the status
+  "command:plan progress": ["progress", "how much is done"]
 ro:
   thermal-monitor: ["calculatorul e fierbinte", "laptopul se încălzește"]
   gorilla-size-find: ["găsește un fișier", "unde e fișierul meu"]
   hog: ["calculatorul merge greu", "ce îmi încetinește calculatorul"]
+  sitrep: ["stare", "unde suntem", "ce s-a făcut"]
 de:
   thermal-monitor: ["mein Computer ist heiß", "der Laptop überhitzt"]
   gorilla-size-find: ["eine Datei finden", "wo ist meine Datei"]

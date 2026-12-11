@@ -75,7 +75,87 @@ def mark_mandate(n, info):
     return None
 
 
-def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="", **facts):
+#: words a person new to computers, or reading in a second language, cannot know (owner, 2026-12-11: "Recommended: let
+#: it warn instead of refuse" on item 433 made sense to nobody, not even translated). Checked on the words the owner
+#: reads first: the title (the question), `what`, and every option.
+PLAIN_BANNED = ((r"(?i)\b(?:on|to|into|from|off) main\b|\bmain branch\b", "main"),
+                (r"(?i)\bpush(?:es|ed|ing)?\b", "push"), (r"\bCI\b", "CI"), (r"(?i)\bflaky\b", "flaky"),
+                (r"(?i)\bmandate\b", "mandate"), (r"(?i)\bmerg(?:e|es|ed|ing)\b", "merge"),
+                (r"\bPRs?\b|(?i:\bpull request)", "PR"), (r"(?i)\bbranch(?:es)?\b", "branch"),
+                (r"(?i)\bcommit(?:s|ted)?\b", "commit"), (r"(?i)\brepos?\b", "repo"),
+                (r"(?i)\bhooks?\b", "hook"), (r"(?i)\bgates?\b", "gate"), (r"(?i)\blease\b", "lease"),
+                (r"(?i)\bledger\b", "ledger"), (r"(?i)\bworktree", "worktree"), (r"(?i)\brebase", "rebase"),
+                (r"(?i)\bcmdtree\b", "cmdtree"), (r"(?i)\brouter\b", "router"), (r"(?i)\be2e\b", "e2e"),
+                (r"(?i)\bregex", "regex"), (r"(?i)\bstderr|stdout\b", "stdout"),
+                (r"\b(?:fix|feat|chore)/[\w.-]+", "a branch name"), (r"\b[A-Z]{1,2}\d+[a-z]?(?:\.\d+)?\b", "a plan code"))
+#: the longest sentence the owner is shown in a decision (a person with ADHD, or reading in a second language)
+PLAIN_WORDS = 20
+
+
+def plain_problems(text):
+    """-> what makes `text` hard to read for a lay person: banned words, sentences over PLAIN_WORDS words. [] = plain."""
+    text = " ".join(str(text or "").split())
+    out = [f"'{name}' is a word a lay person cannot know" for pattern, name in PLAIN_BANNED if re.search(pattern, text)]
+    for sentence in re.split(r"(?<=[.;!?]) +", text):
+        if len(sentence.split()) > PLAIN_WORDS:
+            out.append(f"a sentence of {len(sentence.split())} words (at most {PLAIN_WORDS}): {sentence[:60]}...")
+    return out
+
+
+def parse_options(specs, recommended=""):
+    """'LABEL|RESULT' strings -> [{"key": "1", "label", "result", "recommended"}]. Keys are 1, 2, 3 ... in order.
+    `recommended`: the key of the option Enter picks (default: the first). -> (options, problem or "")."""
+    out = []
+    for k, spec in enumerate(specs or (), 1):
+        label, _, result = str(spec).partition("|")
+        if not label.strip() or not result.strip():
+            return [], f"option {k} needs 'WHAT YOU CHOOSE|WHAT THEN HAPPENS', got {spec!r}"
+        out.append({"key": str(k), "label": " ".join(label.split()), "result": " ".join(result.split()),
+                    "recommended": False})
+    if not out:
+        return [], ""
+    if len(out) < 2 or len(out) > 9:
+        return [], f"a decision has 2 to 9 options, got {len(out)}"
+    pick = str(recommended or "1")
+    if pick not in {o["key"] for o in out}:
+        return [], f"--recommended {pick} is not one of the options 1-{len(out)}"
+    for o in out:
+        o["recommended"] = o["key"] == pick
+    return out, ""
+
+
+def option_answer(it, words):
+    """The owner typed an option's key (or chose it on the screen) -> that option's words; anything else unchanged."""
+    for o in it.get("options") or ():
+        if str(words or "").strip() == o["key"]:
+            return f"{o['key']}: {o['label']}"
+    return words
+
+
+def recommended(it):
+    return next((o for o in it.get("options") or () if o.get("recommended")), None)
+
+
+def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
+        options=(), recommend="", plain=False, **facts):
+    """`options`: 'LABEL|RESULT' strings make it a decision the owner answers with one key (owner, 2026-12-11); its
+    title, `what` and options must pass plain_problems, and it carries no command (the agent reads the answer).
+    `plain`: check the title and `what` even without options (`fieldkit inbox add --kind hardline` does)."""
+    opts, bad = parse_options(options, recommend)
+    if not bad and opts and command:
+        bad = "a decision with options carries no COMMAND: the agent reads the owner's answer and acts"
+    if not bad and (opts or (plain and kind in OWNER_KINDS)):
+        found = [f"{where}: {p}" for where, text in (("title", title), ("what", what), *(
+                 (f"option {o['key']}", f"{o['label']}. {o['result']}") for o in opts)) for p in plain_problems(text)]
+        if found:
+            bad = ("not plain words for the owner (a lay person, maybe reading in a second language): " + "; ".join(found)
+                   + ". Say what changes for them, in short everyday words; technical detail goes in WHY.")
+    if bad:
+        return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
+    return _add(title, why, command, kind, files, plan, what, if_approve, if_leave, opts, **facts)
+
+
+def _add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="", options=(), **facts):
     """-> the item. Only kind "hardline" (rules/CORE.md HARD LINES) becomes an owner inbox item. Every other kind
     (approval, decision, report, paused, failed, net, ...) goes to the agent ledger (state/autopilot/agent-ledger.jsonl,
     `fieldkit inbox ledger`), read by Zero and the next agent, never by the owner: 2026-11-01/02 workers, ship push,
@@ -104,7 +184,7 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
             it.update(why=why, command=command or it.get("command", ""), repeats=int(it.get("repeats") or 1) + 1,
                       last=time.strftime("%Y-%m-%d %H:%M:%S"))
             it.update({k: v for k, v in (("plan", plan), ("what", what), ("if_approve", if_approve),
-                                         ("if_leave", if_leave)) if v})
+                                         ("if_leave", if_leave), ("options", list(options))) if v})
             it.update({k: str(v) for k, v in facts.items() if k in FACTS and v})
             p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
             _refresh()
@@ -112,7 +192,8 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
     n = 1 + max([int(p.stem.split("-")[0]) for p in INBOX.glob("*.json") if p.stem.split("-")[0].isdigit()] or [0])
     item = {"n": n, "kind": kind, "title": title, "why": why, "command": command, "files": list(files),
             "added": time.strftime("%Y-%m-%d %H:%M:%S"), "state": "open"}
-    item.update({k: v for k, v in (("plan", plan), ("what", what), ("if_approve", if_approve), ("if_leave", if_leave)) if v})
+    item.update({k: v for k, v in (("plan", plan), ("what", what), ("if_approve", if_approve), ("if_leave", if_leave),
+                                   ("options", list(options))) if v})
     item.update({k: str(v) for k, v in facts.items() if k in FACTS and v})
     item.update(words_for(item))                     # an owner item always carries plain words (2026-11-10)
     (INBOX / f"{n:04d}-{kind}.json").write_text(json.dumps(item, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -286,8 +367,37 @@ def lines(its):
     return out + [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
 
 
+def choice_keys(it, here=False):
+    """The one line that says how to answer a decision: the keys, and what Enter picks."""
+    keys = " or ".join(o["key"] for o in it["options"])
+    rec = recommended(it)
+    if here:
+        return f"Press {keys}." + (f"  Enter = {rec['key']}, the recommended one." if rec else "")
+    return f"Answer: run `fk inbox show {it['n']}`, type a: and the number ({keys})."
+
+
+def decision(it, here=False):
+    """A decision with options (owner, 2026-12-11): the question, then one numbered choice per option with what then
+    happens, the recommended one marked, and the keys once. The agent's technical WHY comes last, for the curious."""
+    out = [*_wrap(it["title"], ""), ""]
+    if it.get("what") and not str(it["what"]).startswith(str(it["title"])):   # words_for's default repeats the title
+        out += _wrap(it["what"], "") + [""]
+    for o in it["options"]:
+        out += _wrap(o["label"] + ("  <- recommended" if o.get("recommended") else ""), f"  {o['key']}  ", "     ")
+        out += _wrap(o["result"], "     ") + [""]
+    out += [choice_keys(it, here)]
+    if here:
+        out += ["q = later, nothing changes.  f = drop the question."]
+    out += ["", f"MORE DETAIL (item {it['n']}, you do not need it to choose)"]
+    for paragraph in _paragraphs(it["why"], 60):
+        out += _wrap(paragraph)
+    return out
+
+
 def detail(it, here=False):
     """One item, in parts with a blank line between them; the command is alone and unwrapped, so it pastes whole."""
+    if it.get("options"):
+        return decision(it, here)
     out = [f"ITEM {it['n']}" + ("  [at the laptop]" if at_laptop(it) else ""), *_wrap(it["title"]), "",
            f"WHY IT NEEDS YOU ({KINDS.get(it['kind'], it['kind'])})"]
     for paragraph in _paragraphs(it["why"], 60):

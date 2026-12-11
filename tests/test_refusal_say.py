@@ -10,7 +10,6 @@ from fieldkit.autopilot import say, toolrouter as tr
 @pytest.mark.parametrize("cmd,want", [
     ("du -sh logs", "python -m fieldkit size logs"),
     ("find . -name '*.py'", 'python -m fieldkit size find --name "*.py" --paths .'),
-    ("sha256sum out.bin", "python -m fieldkit size hash out.bin --json"),
     ("gh pr checks 12 --watch", "python -m fieldkit ship ci-wait 12"),
 ])
 def test_a_refusal_is_one_line_and_the_command_from_what_was_typed(cmd, want):
@@ -47,5 +46,8 @@ def test_the_read_tool_opens_a_bounded_plain_file_only(tmp_path, capsys):
     for path in (secret, big, tmp_path, tmp_path / "missing"):
         assert not say.read_is_safe({"file_path": str(path)}), path
     tr.hook(io.StringIO(json.dumps({"tool_name": "Read", "tool_input": {"file_path": str(big)}})))
+    out = capsys.readouterr().out                        # item 2 (2026-12-11): a big file is read, the tool pages it
+    assert '"deny"' not in out
+    tr.hook(io.StringIO(json.dumps({"tool_name": "Read", "tool_input": {"file_path": str(secret)}})))
     why = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["permissionDecisionReason"]
-    assert why.splitlines()[1].strip().startswith("python -m fieldkit size find --head 200 ")
+    assert "credential" in why

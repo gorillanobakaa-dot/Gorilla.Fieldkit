@@ -424,7 +424,7 @@ def holder(slug, now, wall_s):
             "ours": alive and d.get("born") is not None and not dead, "stale": dead or old}
 
 
-def _lock(slug, now, wall_s=480, kill=None):
+def _lock(slug, now, wall_s=120, kill=None):
     p = home(slug) / "tick.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
     for _ in range(2):
@@ -447,7 +447,7 @@ def _lock(slug, now, wall_s=480, kill=None):
 
 
 def wall_s(pol=None):
-    return float((pol or policy()).get("tick_wall_s", 480))
+    return float((pol or policy()).get("tick_wall_s", 120))
 
 
 def arm_watchdog(slug, seconds, die=None):
@@ -457,6 +457,8 @@ def arm_watchdog(slug, seconds, die=None):
     from fieldkit import proc as fkproc
     os.environ.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GH_PROMPT_DISABLED="1")
     fkproc.set_deadline(time.monotonic() + seconds)
+
+    state = {"done": False}
 
     def end():
         try:
@@ -469,11 +471,60 @@ def arm_watchdog(slug, seconds, die=None):
                     pass
             (home(slug) / "tick.lock").unlink(missing_ok=True)
         finally:
+            state["done"] = True
+            (die or os._exit)(3)
+
+    def hard():
+        """The clean stop above can itself block (a journal write, a child that will not die): 7.5 hours of a hung tick on
+        2026-12-11. Fifteen seconds later the process ends with nothing in between."""
+        if not state["done"]:
             (die or os._exit)(3)
     timer = threading.Timer(seconds, end)
-    timer.daemon = True
-    timer.start()
-    return timer
+    backstop = threading.Timer(seconds + HARD_AFTER_S, hard)
+    for t in (timer, backstop):
+        t.daemon = True
+        t.start()
+    return _Dog(timer, backstop)
+
+
+HARD_AFTER_S = 15
+
+
+class _Dog:
+    def __init__(self, *timers):
+        self.timers = timers
+
+    def cancel(self):
+        for t in self.timers:
+            t.cancel()
+
+
+def tick_processes():
+    """Every running `fieldkit dispatch tick` -> [(pid, create_time)] (identified by its command line, never by name alone)."""
+    import psutil
+    found = []
+    for p in psutil.process_iter(["pid", "cmdline", "create_time"]):
+        c = [str(x) for x in (p.info.get("cmdline") or [])]
+        if "fieldkit" in c and c[c.index("fieldkit"):][1:3] == ["dispatch", "tick"] and p.info["pid"] != os.getpid():
+            found.append((p.info["pid"], p.info["create_time"]))
+    return found
+
+
+def sweep_overdue(slug, now=None, wall=None, kill=None, procs=None):
+    """A tick older than twice its own wall clock has outlived its watchdog: the proof is its age and its command line.
+    Stopped by PID, journaled, and the lock it may still hold is freed. -> the PIDs stopped."""
+    from fieldkit import proc as fkproc
+    now = time.time() if now is None else now
+    limit = 2 * (wall if wall is not None else wall_s())
+    stopped = []
+    for pid, born in (procs if procs is not None else tick_processes()):
+        if now - born > limit:
+            (kill or fkproc.kill_tree)(pid)
+            journal(slug, "tick-orphan-stopped", pid=pid, age_s=round(now - born))
+            stopped.append(pid)
+    if stopped:
+        (home(slug) / "tick.lock").unlink(missing_ok=True)
+    return stopped
 
 
 def candidates(q, open_prs, st, label):
@@ -886,6 +937,48 @@ def route(repo, pr, gh=None):
                 "next": f"run `fk enqueue {pr}`"}
 
 
+def release_queue(repo, slug, labelled=(), run=None, gh=None, parked=None):
+    """G11.45: the dispatcher is off for this repository, so a PR left in its queue would wait forever. Each one gets
+    GitHub's auto-merge (only where both OS checks are required) and leaves the queue. -> {"ok", "released"} or None."""
+    prs = sorted({int(n) for n in load_queue(slug)["prs"]} | {int(n) for n in labelled})
+    if not prs:
+        return None                                      # nothing left: no API call
+    from fieldkit import proc as fkproc
+    from . import ship, strikes
+    run, parked = run or fkproc.run, parked or strikes.parked_for
+    held = _read(home(slug) / "state.json", {}).get("held") or {}
+    done, gone = [], []
+    for n in prs:
+        ok, out, _ = ship._gh(run, repo, "pr", "view", str(n), "--json",
+                              "state,isDraft,headRefOid,headRefName,baseRefName")
+        try:
+            p = json.loads(out) if ok else None
+        except ValueError:
+            p = None
+        if not p:
+            continue                                     # unreadable: the next pass tries again
+        if p.get("state") != "OPEN":
+            gone.append(n)
+            continue
+        if p.get("isDraft") or parked(p.get("headRefName") or ""):
+            continue
+        h = held.get(str(n))
+        if h and h.get("head") in ("", None, p.get("headRefOid")):
+            continue                                     # it broke a batch at this head: a new head releases it
+        missing, _ = ship.unrequired(run, repo, p.get("baseRefName") or "main")
+        if missing is None or missing:
+            continue                                     # auto-merge there would merge before CI: stays open
+        ok, _, _ = ship._gh(run, repo, "pr", "merge", str(n), "--auto", "--merge", "--match-head-commit", p["headRefOid"])
+        if ok:
+            done.append(n)
+    if done or gone:
+        try:
+            dequeue(slug, done + gone, gh or GH(repo))
+        except Exception as e:  # noqa: BLE001 - auto-merge is on; the label goes at a later pass
+            journal(slug, "release-label-failed", error=f"{type(e).__name__}: {str(e)[:120]}")
+    return {"ok": True, "released": done} if done else None
+
+
 def start_detached(repo, spawn=None, slug=None, now=None):
     """The keeper runs one tick in the background. None is started while a live one holds the lock; one past its wall
     clock is stopped by the new tick as it takes the lock over."""
@@ -893,6 +986,8 @@ def start_detached(repo, spawn=None, slug=None, now=None):
     from fieldkit import proc as fkproc
     argv = [sys.executable, "-m", "fieldkit", "dispatch", "tick", "--repo", str(repo)]
     try:
+        if spawn is None and slug and not live(slug):
+            return {"ok": True, "skipped": True, "off": True}   # the dispatcher is off: nothing starts a tick
         h = holder(slug, now or time.time(), wall_s()) if slug else None
         if h and not h["stale"]:
             return {"ok": True, "skipped": True, "pid": h["pid"]}
@@ -977,10 +1072,22 @@ def main(argv=None, prog="fieldkit dispatch"):
     if not slug:
         print("not a GitHub clone: run it inside the repository", file=sys.stderr)
         return 2
+    if a.action in ("enqueue", "tick", "plan"):
+        sweep_overdue(slug)                                     # a tick that outlived its watchdog is stopped, not left to burn CPU
+    if a.action in ("enqueue", "tick", "plan") and not live(slug) and not os.environ.get("FIELDKIT_DISPATCH_OFF"):
+        # G11.45: `fk dispatch` points to the new path; what is still queued is handed to GitHub's auto-merge
+        r = (None if a.action == "plan" else
+             release_queue(a.repo, slug, labelled=a.prs if a.action == "enqueue" else ())) or {"released": []}
+        print(json.dumps(dict(r, off=True), sort_keys=True) if a.json else
+              f"the dispatcher is off for {slug}: GitHub merges by itself when the checks are green"
+              + (f"; auto-merge now on for {r['released']}" if r["released"] else ""))
+        print("NEXT: fieldkit ship push --auto (fk push) on the branch; fk gh-doctor checks the repository settings")
+        return 0
     if a.action == "status":
         d = status(slug, a.prs[0] if a.prs else None)
         print(json.dumps(d, sort_keys=True) if a.json else "\n".join(lines(d)))
-        print("NEXT: fk enqueue PR to queue one; the keeper runs fk dispatch tick")
+        print("NEXT: fk enqueue PR to queue one; the keeper runs fk dispatch tick" if live(slug) else
+              "NEXT: the dispatcher is off (GitHub merges on green): fieldkit ship push --auto (fk push)")
         return 0
     if a.action in ("enqueue", "dequeue"):
         if not a.prs:

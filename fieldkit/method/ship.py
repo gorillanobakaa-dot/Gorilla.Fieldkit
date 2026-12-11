@@ -10,6 +10,9 @@
     fieldkit ship push --auto [--title T] [--body-file F]
                                            push the branch, open its PR if none, turn GitHub auto-merge on for the pushed
                                            commit, exit; GitHub merges on green CI. 3 OWN red commits on one model (strikes.whose_red; main's and unproven reds never count) climb to a stronger model; PARKED only past the strongest allowed, exit 3
+    fieldkit ship doctor [--all|--check]   repository settings against desk/github-settings.yaml: adds protection under the
+                                           mandate, anything that removes it goes to the owner's inbox (shipdoctor.py)
+    fieldkit ship numbers [--days N]       merges per day, green-to-merged minutes, CI minutes per PR, conflict share
     fieldkit ship push --tag vX.Y.Z        push ONE new tag (never moved) under a mandate's tags: pattern, and only when
                                            its commit can publish: version, notes, page, CI green (tagguard.py)
     fieldkit ship release-ready vX.Y.Z     the same checks as a dry run: what is missing, in order, and the fix for each
@@ -366,18 +369,13 @@ def unrequired(run, repo, base):
     return [c for c in wanted if c not in have], ""
 
 
-def _batch_start(repo):
-    from . import batchwatch
-    return batchwatch.start(repo)
-
-
 def _timer_start():
     from ..lifecycle import keeper
     return keeper.ensure_timer()
 
 
-def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=None, inbox=_inbox_add, batch_start=None,
-         counter=None, timer_start=None):
+def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=None, inbox=_inbox_add, counter=None,
+         timer_start=None):
     """push, then the branch's PR (found or created), then auto-merge on for the pushed commit. The push stands whatever
     gh says. Exit 3 for PARKED (2+ commits of the branch red on CI): no auto-merge, a note in the owner's inbox."""
     st = (pusher or push)(repo, base)
@@ -449,8 +447,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
     # Main moves only on green CI, so without a required check there is no auto-merge: the PR stays open.
     # 2026-11-25: a required_status_checks rule that names other contexts (or one OS only) lets GitHub merge before
     # both OS checks pass: both REQUIRED_CONTEXTS must be required.
-    # G11.31: where the dispatcher is live it is the only thing that merges: the PR is queued, never auto-merged here
-    # (each auto-merge made every other PR BEHIND: 178 one-by-one merges, the CI token at 0, 2026-12-10)
+    # G11.45: GitHub's native auto-merge is the path. The dispatcher is off (dispatch.yaml live_repos is empty); a
+    # repository listed there again is queued instead. `fk gh-doctor` keeps "up to date" off, so merges do not serialize.
     if run is fkproc.run:
         from ..core import sync as _sync
         from . import dispatch as _dispatch
@@ -475,6 +473,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
                     next="the PR stays open; it merges once the base branch requires CI (owner: repository settings)")
     ok, out, err = _gh(run, repo, "pr", "merge", str(pr["number"]), "--auto", "--merge", "--match-head-commit", sha)
     if not ok:
+        if "auto merge is not allowed" in err.lower().replace("-", " "):
+            err += " (the repository setting is off: `fieldkit ship doctor` switches it on)"
         return fail("gh pr merge --auto", err)
     nxt = f"GitHub merges {pr['url']} when both checks pass on {sha[:12]}; nothing more to do"
     timer = timer_start if timer_start is not None else (_timer_start if run is fkproc.run else None)
@@ -485,24 +485,6 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
                 nxt += f". Keeper timer NOT on ({said}): run `fieldkit keeper install`"
         except Exception as e:  # noqa: BLE001 - the push and the PR stand
             nxt += f". Keeper timer NOT on ({type(e).__name__}): run `fieldkit keeper install`"
-    rows = _waiting_rows(run, repo)
-    waiting = sum(1 for r in rows if r.get("autoMergeRequest") and not r.get("isDraft"))
-    if waiting >= 2:                                    # many PRs wait on a serial merge: one batch is the way, and it starts itself
-        nxt += (f". {waiting} PRs wait with auto-merge on; each merge makes the others BEHIND: "
-                f"`fieldkit ship batch run` joins them into one branch, one CI, one merge")
-        starter = batch_start if batch_start is not None else (_batch_start if run is fkproc.run else None)
-        if starter:                                     # the same decision as the keeper rule; the mandate door is ship push inside the batch
-            try:
-                from . import batchwatch, strikes
-                d = batchwatch.decide(rows, parked=strikes.parked_for, eager=True, green=green_heads(rows))
-                if d["action"] == "run":
-                    r = starter(repo)
-                    nxt += (f". STARTED by itself: `fieldkit ship batch run` (pid {r.get('pid')}); `fieldkit ship batch status` shows it"
-                            if r.get("ok") else f". Batch NOT started ({r.get('error')}): run `fieldkit ship batch run`")
-                else:
-                    nxt += f". Batch not started: {d['why']}"
-            except Exception:  # noqa: BLE001 - the hint above still stands
-                pass
     return dict(rep, ok=True, auto=True, said=f"{st.get('said', 'pushed')}; {pr['url']} auto-merge on", next=nxt)
 
 
@@ -932,10 +914,23 @@ def merge(repo=".", base="main", mandate=_mandate, run=fkproc.run, verdict_call=
 TRAIN = ("ready", "train", "overlap", "freeze", "unfreeze", "ci-wait")             # train.py
 BATCH = ("batch",)                                                                  # batch.py
 LOCAL = ("ci-local",)                                                               # cilocal.py
+DOCTOR = ("doctor", "numbers")                                                      # shipdoctor.py
 PROOF = {"update": "update", "proof": "prove", "ci-record": "ci-record"}  # mergeproof.py
 #: every subcommand; tests/test_autopilot_hardlines.py makes each one be classed publishing or not for hard line 1
 ACTIONS = ("status", "plan", "sync", "push", "merge", "commit", "audit", "release", "prune", "tags", "gh-release",
-           "release-ready", "preflight", "watch", *TRAIN, *BATCH, *PROOF, *LOCAL)
+           "release-ready", "preflight", "watch", "doctor", "numbers", *TRAIN, *BATCH, *PROOF, *LOCAL)
+
+
+def _doctor_later(repo):
+    """G11.45: `ship push` looks at the repository's settings in the background, at most once per every_h."""
+    try:
+        from ..core import sync
+        from . import shipdoctor
+        slug = sync._slug(repo)
+        if shipdoctor.managed(slug):
+            shipdoctor.start_if_stale(slug, ["--slug", slug])
+    except Exception:  # noqa: BLE001 - no origin, no data file: the push goes on
+        pass
 
 
 def main(argv=None, prog="fieldkit ship"):
@@ -958,6 +953,9 @@ def main(argv=None, prog="fieldkit ship"):
     if argv[:1] and argv[0] in PROOF:
         from . import mergeproof
         return mergeproof.main([PROOF[argv[0]], *argv[1:]], f"{prog} {argv[0]}")
+    if argv[:1] and argv[0] in DOCTOR:
+        from . import shipdoctor
+        return shipdoctor.main(argv, prog)
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=list(ACTIONS))
     ap.add_argument("--only-branch", help="prune only this remote branch, leaving local branches alone")
@@ -1035,6 +1033,8 @@ def main(argv=None, prog="fieldkit ship"):
              + ([f"error: {d['error']}"] if d.get("error") else [])
              + ([f"mandate: {d['mandate']}"] if d.get("mandate") else []))
         return 0 if r.get("ok") else 3
+    if a.action == "push" and not a.push_tag:
+        _doctor_later(a.repo)
     if a.action == "commit":
         from . import shipcommit
         if not a.message_file:
