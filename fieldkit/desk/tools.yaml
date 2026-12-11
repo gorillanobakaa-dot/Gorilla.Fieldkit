@@ -8395,6 +8395,26 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Lessons-loop G11.23 a (owner 2026-12-10): PRs 985 994 995 998 1009 went red 2-4 times each on checks that take seconds locally. Gates are data: fieldkit/method/preflight.yaml; another repository declares its own in .github/preflight.yaml. Not the test suite (tests run once, in CI). docs/LESSONS.md has the evidence."
 
+- id: ship-doctor
+  title: "GitHub repository settings as data: every repository compared with fieldkit/desk/github-settings.yaml; added protection and auto-merge applied under the mandate, anything that removes protection becomes one owner inbox item; also the merge numbers (merges a day, green to merged, CI minutes a PR, conflicts)"
+  harness: method
+  entry: [python, -m, fieldkit, ship, doctor]
+  path: ${FIELDKIT}/fieldkit/method/shipdoctor.py
+  inputs:
+    - {name: all, flag: --all, type: bool, required: false, help: "every repository of the account"}
+    - {name: check, flag: --check, type: bool, required: false, help: "read only"}
+    - {name: slug, flag: --slug, type: str, required: false, help: "OWNER/NAME instead of this clone"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}
+  effects: [reads-files, writes-files, network]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "differences remain"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_shipdoctor.py"]
+  e2e: {linux: e2e-ship-doctor-linux, windows: e2e-ship-doctor-windows}
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Plan G11.45 (2026-12-11): GitHub's native auto-merge replaces the dispatcher (dispatch.yaml live_repos empty). `fieldkit ship numbers` measures the effect. Undo applied settings: fieldkit github undo latest."
+
 - id: ship-watch
   title: "The shared CI board: main's CI and every open PR's checks from ONE poll per computer (2 GitHub calls per 45 s whatever the number of waiters); ship ci-wait reads it; a red main stops every push but fix/main-*"
   harness: method

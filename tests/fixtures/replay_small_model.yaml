@@ -103,7 +103,7 @@
 - tool: bash
   input: find C:\Users\me\Desktop\Review -maxdepth 3 2>&1 | head
   was: ERROR
-  want: search
+  want: runs
   gives: python -m fieldkit size find --exclude "*/*/*/*" --paths C:/Users/me/Desktop/Review
 - tool: bash
   input: cd /tmp/gorilla-web && cargo build --offline 2>&1
@@ -193,7 +193,7 @@
 - tool: bash
   input: find /tmp/gorilla-web -maxdepth 5 -type f 2>&1
   was: ERROR
-  want: search
+  want: runs
   gives: python -m fieldkit size find --type f --exclude "*/*/*/*/*/*" --paths /tmp/gorilla-web
 - tool: bash
   input: cd /tmp/gorilla-web && pwd

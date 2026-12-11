@@ -355,6 +355,11 @@ for name in sys.argv[1:]:
         $doctor = $LASTEXITCODE
     } finally { Pop-Location }
     Add-Record "python -m fieldkit.core.doctor --lean: exit $doctor"
+    # GitHub repository settings against fieldkit\desk\github-settings.yaml: read only, never stops the install
+    if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\shipdoctor.py')) {
+        Push-Location -LiteralPath $Target
+        try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Write-Host "   $_" } } finally { Pop-Location }
+    }
 
     # 6. optional agent rules and the record
     if ($doctor -ne 0) { Stop-Install "doctor --lean exit $doctor (each MISS row above has its install line)" }

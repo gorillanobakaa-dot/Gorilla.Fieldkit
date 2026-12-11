@@ -23,9 +23,9 @@ nextorder:
     # agents with no Stop hook (codex, gemini, opencode) call `fieldkit next-order --session ID` from their loop runner:
     # exit 3 = an order (printed), exit 0 = nothing left
 prwake:
-  kinds: [culprit, sent-back, held, merged]   # dispatcher events delivered to the PR's owner
+  kinds: [culprit, sent-back, held, merged, conflict]   # dispatcher events delivered to the PR's owner
   warm_min: 5               # the owner session wrote its transcript this recently: waking it is cheap (warm cache)
-  fix_job_kinds: [culprit, sent-back, held]   # with no warm owner these become one fresh fix job each
+  fix_job_kinds: [culprit, sent-back, held, conflict]   # with no warm owner these become one fresh fix job each
   fix_model: sonnet
   plan: G11.42
   event_wakes_per_15min: 6  # the fan-out guard lets Zero relay at most this many system event wakes per 15 min

@@ -1593,3 +1593,4 @@ command:ci generated|Rebuilds the files the program makes from its own code.|Ref
 command:ci generated build|Writes the files the program makes from its own code.|Scrie fișierele pe care programul le face din propriul cod.
 command:ci generated check|Checks that none of those made files is stored in git.|Verifică să nu fie salvat în git niciun fișier făcut automat.
 command:ci generated heal|Takes an old made file out of git and writes it again.|Scoate din git un fișier făcut automat rămas acolo și îl rescrie.
+command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub

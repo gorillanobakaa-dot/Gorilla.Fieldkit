@@ -1,0 +1,26 @@
+# Proof that tests/test_shipdoctor.py can fail (plan G11.45):
+#   python -m fieldkit mutate --plan tests/shipdoctor_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_shipdoctor.py
+- file: fieldkit/method/shipdoctor.py
+  swap: ["kind, why = \"loosens\", \"this removes a protection\"", "kind, why = \"adds\", \"\""]
+  why: "a setting that removes protection is never applied by a program"
+- file: fieldkit/method/shipdoctor.py
+  swap: ["            if never:\n", "            if False:\n"]
+  why: "a check that never ran on a pull request is not required"
+- file: fieldkit/method/shipdoctor.py
+  swap: ["and covered_fn(slug)", ""]
+  why: "nothing is applied without a mandate"
+- file: fieldkit/method/shipdoctor.py
+  swap: ["    if not owner():\n", "    if False:\n"]
+  why: "loosening needs the owner's terminal"
+- file: fieldkit/method/dispatch.py
+  swap: ["        if missing is None or missing:\n            continue", "        if False:\n            continue"]
+  why: "no auto-merge where both OS checks are not required"
+- file: fieldkit/method/dispatch.py
+  swap: ["        if h and h.get(\"head\") in", "        if False and h.get(\"head\") in"]
+  why: "a batch culprit is not auto-merged at the head that broke"
+- file: fieldkit/lifecycle/keeper.yaml
+  swap: ["    run: false", "    run: true"]
+  why: "no batches on the fast path"
+- file: fieldkit/method/dispatch.yaml
+  swap: ["  live_repos: []", "  live_repos: [\"*/gorilla.fieldkit\"]"]
+  why: "the dispatcher is off by default"

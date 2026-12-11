@@ -94,7 +94,28 @@ def events(st, root=None):
     return out
 
 
+def conflicts(prs, slug, now):
+    """G11.45: with the dispatcher off, a conflicting PR with auto-merge on waits forever unless its owner hears of it."""
+    return [{"key": f"{slug}:conflict:{p['number']}:{p['headRefOid']}", "slug": slug, "kind": "conflict",
+             "pr": int(p["number"]), "why": "it conflicts with main, so GitHub cannot merge it", "at": now}
+            for p in prs if p.get("mergeStateStatus") == "DIRTY" and p.get("autoMergeRequest") and not p.get("isDraft")]
+
+
+def _slug_off(repo):
+    """-> the repository's slug when the dispatcher does not run it, else ''."""
+    try:
+        from ..core import sync
+        from ..method import dispatch
+        slug = sync._slug(repo)
+        return "" if dispatch.live(slug) else slug
+    except Exception:  # noqa: BLE001 - no origin: nothing to say
+        return ""
+
+
 def text_of(ev):
+    if ev["kind"] == "conflict":
+        return (f"your PR #{ev['pr']} conflicts with main. Merge origin/main into its branch (`fieldkit ship update`), "
+                "then `fieldkit ship push --auto`: GitHub merges it when green.")
     if ev["kind"] == "merged":
         return f"your PR #{ev['pr']} MERGED ({ev['why']}). Mark its plan row DONE if it is not, then take the next order."
     return (f"your PR #{ev['pr']} is back with you from the dispatcher ({ev['kind']}: {str(ev['why'])[:300]}). Fix it "
@@ -220,7 +241,8 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
     st = load_state()
     kinds = set(pol.get("kinds") or [])
     out = []
-    for ev in events(st):
+    slug = _slug_off(p.repo) if getattr(p, "repo", None) else ""
+    for ev in events(st) + (conflicts(ctx.get("prs") or [], slug, ctx["now"]) if slug else []):
         if ev["kind"] not in kinds or ev["key"] in st["sent"]:
             continue
         st["sent"][ev["key"]] = ctx["now"]
@@ -239,7 +261,9 @@ def rule_pr_events(p, cfg, st_keeper, ctx, ports=None, pol=None):
             continue
         if ev["kind"] in set(pol.get("fix_job_kinds") or []):
             bp = keeper._brief_dir() / f"prwake-{no._safe(ev['key'])}.md"
-            bp.write_text(f"# Fix PR #{ev['pr']}, sent back by the dispatcher ({ev['kind']})\n\n{ev['why']}\n\n"
+            if ev["kind"] == "conflict":
+                ev = dict(ev, why=text_of(ev))
+            bp.write_text(f"# Fix PR #{ev['pr']}, sent back ({ev['kind']})\n\n{ev['why']}\n\n"
                           f"The PR's owner ({station or 'unknown'}) is not running. Check out the PR's branch, fix the "
                           "cause, push (`fieldkit ship push --auto`): the dispatcher takes it back when the head "
                           f"changes. Read why: `fk dispatch status {ev['pr']}`.\nPLAN ITEM: {pol.get('plan', 'G11.42')}\n",

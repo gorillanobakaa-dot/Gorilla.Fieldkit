@@ -1,0 +1,25 @@
+# The wanted GitHub settings of every Gorilla repository (plan G11.45, the fast path). Data, not code: change a value
+# here, never in fieldkit/method/shipdoctor.py. `fk gh-doctor` compares each repository with this file.
+#
+# The one rule: a change that only ADDS protection (or switches on auto-merge / branch cleanup) is applied under the
+# mandate. A change that REMOVES protection is never applied by a program: it becomes one owner inbox item.
+#
+# Setting ids are those of fieldkit/github/profiles.yaml, plus tag_protection.
+
+# Which repositories (fnmatch on OWNER/NAME, any case). Forks and archived repositories are never touched.
+repos: ["gorillanobakaa-dot/*"]
+
+defaults:
+  checks_up_to_date: false        # "require branches to be up to date" made one merge per CI run (2026-12-11)
+  required_checks: both-os        # the repository's Linux and Windows CI job names (fieldkit/core/ci_os_jobs.yaml)
+  auto_merge: true                # GitHub merges a PR the moment its required checks are green
+  delete_branch_on_merge: true
+  block_deletion: true
+  block_force_push: true
+  tag_protection: true            # a tag is never moved or deleted
+
+# Per repository differences: OWNER/NAME pattern -> the settings that differ. null = leave that setting alone.
+overrides: {}
+
+# How often `ship push` and the keeper look again at one repository.
+every_h: 24
