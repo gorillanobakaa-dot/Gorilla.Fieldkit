@@ -25,10 +25,10 @@ fk = [sys.executable, "-m", "fieldkit"]               # run from the clone: the 
 run([*fk, "--version"], clone)                        # the first command builds them
 assert all((clone / f).is_file() for f in files), "the first command did not build the generated files"
 run([*fk, "ci", "generated", "check"], clone)
-run([*fk, "plan", "row", "G99.1", "--text", "fresh install proof", "--state", "DONE (e2e)"], clone)
-assert "G99.1" in run([*fk, "plan", "rows"], clone)
-run(["git", "add", "docs/plan/rows/G99.1.md"], clone)
+run([*fk, "plan", "row", "QZ1.1", "--text", "fresh install proof", "--state", "DONE (e2e)"], clone)
+assert "QZ1.1" in run([*fk, "plan", "rows"], clone)
+run(["git", "add", "docs/plan/rows/QZ1.1.md"], clone)
 run(["git", "-c", "user.name=e2e", "-c", "user.email=e2e", "commit", "-q", "-m", "row"], clone)
 run(["git", "update-ref", "-d", "refs/remotes/origin/main"], clone, ok=(0, 1))   # progress reads HEAD then
-assert "G99" in run([*fk, "plan", "progress", "--by", "stage", "--repo", str(clone)], clone)
+assert "\nQZ " in run([*fk, "plan", "progress", "--by", "stage", "--repo", str(clone)], clone)
 print("E2E OK: a fresh clone builds the generated files and counts a plan-row file on", sys.platform)
