@@ -1,5 +1,7 @@
 # The vision
 
+Why any of this exists: [PHILOSOPHY.md](../PHILOSOPHY.md).
+
 Where Fieldkit is going, in one page. The measured gap and the work items that close it are in
 [HARNESS-PLAN.md](HARNESS-PLAN.md).
 
