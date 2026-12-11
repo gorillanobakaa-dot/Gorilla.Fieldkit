@@ -22,6 +22,7 @@ fk next                                  this session's next order (exit 3 = an 
 fieldkit next-order leases               who holds which row, since when
 fieldkit next-order release row:ID --why W   give a row back (parked, wrong row)
 fieldkit next-order free                 worker sessions with nothing left: archive them
+fieldkit next-order pool SESSION         let a session take plan rows (or a brief line `PLAN ROWS: pool`)
 ```
 
 Agents with no Stop hook run `fieldkit next-order --session ID --take` in their loop. The keeper tells a PR's warm owner

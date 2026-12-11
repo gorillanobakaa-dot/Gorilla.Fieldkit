@@ -21,7 +21,7 @@ import sys
 import time
 from pathlib import Path
 
-GUARD_VERSION = "2.3.0"
+GUARD_VERSION = "2.4.0"
 MARKER = f"# fieldkit-antigravity-guard v{GUARD_VERSION}"
 CFG_PARTS = (".gemini", "config")
 HANDOVER_SAFE_RE = re.compile(
@@ -669,7 +669,12 @@ def toolroute(payload):
         r = toolrouter.route(cmd)
     except Exception:  # noqa: BLE001
         return None
-    return ("deny", toolrouter.message(r, cmd)) if r else None
+    if not r:
+        return None
+    why = toolrouter.message(r, cmd)
+    if toolrouter.route_passed(cmd, why, conv):          # `fieldkit override tool-router`; never raises
+        return None
+    return ("deny", why)
 
 
 def _context_check(payload, ctx_state_path=None):
@@ -774,7 +779,7 @@ def selftest():
         ("swarm", {"action": "status"}, "ask"),
         ("run_command", {"CommandLine": "fieldkit peers link ask --agent claude --model sonnet --thinking medium --brief b.md"}, "deny"),
         ("run_command", {"CommandLine": "Get-ChildItem C:\\ -Recurse -Filter vctip.exe"}, "deny"),
-        ("run_command", {"CommandLine": "Get-Content somefile.txt"}, "deny"),
+        ("run_command", {"CommandLine": "Get-Content somefile.txt"}, "allow"),   # unhobbling 2: a plain read is the answer
         ("run_command", {"CommandLine": "cargo test"}, "deny"),
         ("run_command", {"CommandLine": "git push origin main"}, "deny"),
         ("run_command", {"CommandLine": "git commit --no-verify -m x"}, "deny"),

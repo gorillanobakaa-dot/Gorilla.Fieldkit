@@ -1,0 +1,47 @@
+# What the machine, GitHub and local models did to a long unattended run (2026-12-08 to 2026-12-11), as data.
+# Each was diagnosed by hand once; rule 5: never twice. docs/LESSONS-2026-12.md tells the story in plain words.
+# tests/test_triage.py proves each pattern names its sample.
+success: []
+
+signatures:
+- id: github-branch-behind-strict
+  pattern: 'out-of-date with the base branch|mergeStateStatus"?\s*[:=]\s*"?BEHIND|Required status checks? .*up to date'
+  check: null
+  whole_log: true
+  source: lesson
+  sample: '{"number": 1086, "mergeStateStatus": "BEHIND"}'
+  cause: >-
+    The repository requires branches to be up to date before a merge. With auto-merge and many open pull requests,
+    each merge makes every other one BEHIND, so only one merges per CI run (2026-12-11: every pull request held).
+  fix: >-
+    fieldkit ship doctor --check names it; switch off "Require branches to be up to date before merging" in the
+    ruleset (the owner's step: it removes a protection, so ship doctor files one inbox item). New repositories set up
+    with fk github setup (Long Horizon Tasks) no longer turn it on.
+
+- id: lmstudio-model-too-big-for-ram
+  pattern: '(?i)insufficient system resources|model loading was stopped|failed to load model.*(memory|resources|alloc)|JIT.*load.*(GB|memory)'
+  check: null
+  whole_log: true
+  source: lesson
+  sample: 'Model loading was stopped due to insufficient system resources'
+  cause: >-
+    A request named a model LM Studio had not loaded, and its just-in-time loading pulled the whole model into memory
+    (2026-12-10: a 36 GB model filled the RAM and the computer stalled).
+  fix: >-
+    In LM Studio: Developer > Server Settings > Just-in-Time model loading OFF (or "Auto unload unused JIT models"
+    with a short TTL), and Settings > Model loading guardrails = Strict. Free memory now: lms ps, then lms unload --all.
+    Agents never load a local model unless the owner asked for that model.
+
+- id: explorer-killed-by-cleanup
+  pattern: '(?i)Faulting application name: explorer\.exe|explorer\.exe.*(stopped|killed|terminated) by|liveness.*(explorer|tpfancontrol|svchost)'
+  check: null
+  whole_log: true
+  source: lesson
+  sample: 'liveness: stopped explorer.exe (pid 4412)'
+  cause: >-
+    A cleanup that stops leftover processes took a reused parent PID for its own and stopped system programs
+    (2026-12-11: Explorer crashed 13 times, the fan control was a target too). With WerSvc off there was no crash record.
+  fix: >-
+    Install the release with PR 1108 (protected list core/protected_processes.yaml, parent-PID reuse guard, bad records
+    quarantined). Keep WerSvc on (fieldkit wintweak no longer turns it off). Add a machine's own programs under
+    protected_processes in fieldkit.local.json.

@@ -1506,7 +1506,7 @@ command:release-page check|Checks the page of a new version.|Verifică pagina un
 command:release-page compose|Writes the page of a new version, plain words first.|Scrie pagina unei versiuni noi, întâi pe înțeles.
 command:repair|Small tools that find and fix common file mistakes.|Unelte mici care găsesc și repară greșeli obișnuite în fișiere.
 command:repro|Checks whether two builds are identical.|Verifică dacă două construiri sunt identice.
-command:brevity endex|Ends a finished AI session safely, without waking it.|Închide în siguranță o sesiune AI terminată, fără s-o trezească.
+command:brevity endex|Ends a finished AI session safely, without waking it: archive a pinned or idle session in one plan.|Închide în siguranță o sesiune AI terminată, fără s-o trezească.
 command:brevity hold|Stops every send to GitHub until resumed.|Oprește orice trimitere la GitHub până la reluare.
 command:brevity resume|Lifts the stop on sending to GitHub.|Ridică oprirea trimiterilor la GitHub.
 command:brevity sitrep|Shows what each AI session is doing, free of charge.|Arată ce face fiecare sesiune AI, fără niciun cost.
@@ -1607,7 +1607,12 @@ command:next-order leases|Shows which session holds which task, so no task is do
 command:next-order release|Gives a task back so another session can take it.|Dă înapoi o sarcină, ca altă sesiune să o poată lua.
 command:next-order free|Lists the helper sessions that have nothing left to do.|Arată sesiunile ajutătoare care nu mai au nimic de făcut.
 command:next-order worker|Marks a session as a helper, so it gets the next task when it finishes.|Marchează o sesiune ca ajutor, ca să primească următoarea sarcină când termină.
+command:next-order pool|Lets one session take plan tasks when it finishes. Other sessions stay on their own job.|Lasă o sesiune să ia sarcini din plan când termină. Celelalte rămân la propria lucrare.
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
+tool:default-terminal|Opens every command window in Windows Terminal instead of the old console, or puts the old one back.|Deschide fiecare fereastră de comenzi în Windows Terminal în loc de consola veche, sau o pune pe cea veche înapoi.
+command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi
+command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
+command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte

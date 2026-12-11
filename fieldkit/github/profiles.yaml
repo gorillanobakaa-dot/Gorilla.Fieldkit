@@ -155,7 +155,7 @@ settings:
     what: "A pull request must include the latest main before it merges, so the checks ran on what main will really be."
     why: "Two changes that pass alone can break each other; this catches it."
     impact: "When main moves, open pull requests must be updated (and re-checked) before they merge."
-    risk: "Low. Slower when many pull requests are open."
+    risk: "High for long unattended runs: with auto-merge and many open pull requests only one merges per CI run and the rest wait BEHIND main (2026-12-11 it held every pull request). Not in Long Horizon Tasks."
     read: "required_status_checks.parameters.strict_required_status_checks_policy"
     set: "set strict_required_status_checks_policy in the rule"
     verify: "read the ruleset back"
@@ -315,9 +315,9 @@ profiles:
   long-horizon:
     title: "Long Horizon Tasks"
     who: "Programs (AI agents, builds) work for days and you are asleep."
-    changes: "Every change goes through a pull request that needs no approval but must pass the CI checks on an up-to-date branch. Auto-merge is on, so green pull requests merge by themselves; branches are deleted after merge; main cannot be deleted or force-pushed; secret scanning and push protection are on."
+    changes: "Every change goes through a pull request that needs no approval but must pass the CI checks (branches need not be up to date: with many open pull requests that rule lets only one merge per CI run). Auto-merge is on, so green pull requests merge by themselves; branches are deleted after merge; main cannot be deleted or force-pushed; secret scanning and push protection are on."
     threat: "GitHub learns your code, history and CI logs; secret scanning means GitHub reads the content for keys. GitHub Actions runs your workflows on GitHub's computers; whoever can edit a workflow can act through it."
-    settings: {ruleset_targets_main: true, block_deletion: true, block_force_push: true, pr_required: true, approvals: 0, last_push_approval: false, required_checks: ran-on-main, checks_up_to_date: true, auto_merge: true, delete_branch_on_merge: true, secret_scanning: true, push_protection: true}
+    settings: {ruleset_targets_main: true, block_deletion: true, block_force_push: true, pr_required: true, approvals: 0, last_push_approval: false, required_checks: ran-on-main, checks_up_to_date: false, auto_merge: true, delete_branch_on_merge: true, secret_scanning: true, push_protection: true}
   ai-assisted-auditing:
     title: "AI Assisted Auditing"
     who: "An AI writes the changes and a person approves each one."

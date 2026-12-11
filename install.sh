@@ -1,5 +1,5 @@
 #!/bin/sh
-# Version: 1.2.0 · updated 26-12-10-05-00
+# Version: 1.3.0 · updated 26-12-11-15-50
 # Fieldkit on a computer WITHOUT git (macOS or Linux): no Homebrew, no Xcode, no admin password needed.
 #
 #   sh install.sh [--yes] [--full] [--wheel] [--rules|--no-rules] [--branch NAME] [FOLDER]
@@ -20,7 +20,8 @@
 #   5 runs the doctor, asks to add the rules for AI coding agents (a text block in each agent's own rules file;
 #     --no-rules: not asked; --rules: a no is exit 3) and writes INSTALLED.txt
 # --wheel: Fieldkit itself as a wheel (a copy), not editable, for an agent in a sandbox that may not read FOLDER;
-#     asked when an Antigravity agent (agy) is found; the sandbox is not widened; after an update: fieldkit doctor --wheel
+#     taken without a question when an Antigravity agent (agy) is found; the sandbox is not widened; after an update:
+#     fieldkit doctor --wheel
 # Exit 0 ready, 3 something to do (the last lines say what), 2 bad usage.
 set -u
 REPO_ZIP="https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/archive/refs/heads"
@@ -147,27 +148,21 @@ if ask "Make a private Python environment in $SRC/.venv and install $WHAT?"; the
   if [ "${FIELDKIT_SKIP_PIP:-0}" = 1 ]; then
     say "(FIELDKIT_SKIP_PIP=1: no packages installed; tests only)"
   else
-    # G10.2: an agent in a sandbox may not read this folder through an editable install
-    if [ "$WHEEL" = 0 ] && { command -v agy >/dev/null 2>&1 || [ -x "$HOME/.local/bin/agy" ]; }; then
-      ask "An Antigravity agent (agy) is here: install Fieldkit as a wheel so its sandbox can import it (the sandbox is not widened)?" && WHEEL=1
-    fi
-    if [ "$FULL" = 1 ] && [ "$WHEEL" = 0 ]; then
+    if [ "$FULL" = 1 ]; then
       "$VPY" -m pip install -e "$SRC[test]" || { say "Installing failed: see the lines above."; exit 3; }
-      note "installed   every dependency of pyproject.toml into $SRC/.venv"
-    elif [ "$FULL" = 1 ]; then
-      "$VPY" -m pip install "$SRC[test]" || { say "Installing failed: see the lines above."; exit 3; }
       note "installed   every dependency of pyproject.toml into $SRC/.venv"
     else
       "$VPY" -m pip install "pyyaml>=6" "psutil>=5.9" || { say "Installing failed: see the lines above."; exit 3; }
-      if [ "$WHEEL" = 0 ]; then
-        "$VPY" -m pip install --no-deps -e "$SRC" || { say "Installing failed: see the lines above."; exit 3; }
-        note "installed   pyyaml, psutil, fieldkit (editable) into $SRC/.venv"
-      fi
+      note "installed   pyyaml, psutil into $SRC/.venv"
     fi
-    if [ "$WHEEL" = 1 ]; then
-      (cd "$SRC" && "$VPY" -m fieldkit doctor --wheel) || { say "Installing the wheel failed: see the lines above."; exit 3; }
-      note "installed   fieldkit as a wheel (a copy; after an update: fieldkit doctor --wheel) into $SRC/.venv"
-    fi
+    # an agent in a sandbox may not read this folder through an editable install: where Antigravity is, a wheel
+    FLAG=""; [ "$WHEEL" = 1 ] && FLAG="--wheel"
+    OUT=$(cd "$SRC" && "$VPY" -m fieldkit.core.editable "$SRC" $FLAG) || { say "$OUT"; say "Installing Fieldkit failed: see the lines above."; exit 3; }
+    say "$OUT"
+    case "$OUT" in
+      *"mode: wheel"*) note "installed   fieldkit as a wheel (a copy; after an update: fieldkit doctor --wheel) into $SRC/.venv" ;;
+      *) note "installed   fieldkit (editable) into $SRC/.venv" ;;
+    esac
   fi
   # P9: compile once, and keep .pyc writing on when an agent sets PYTHONDONTWRITEBYTECODE=1 (fieldkit pycache)
   if [ "${FIELDKIT_SKIP_PIP:-0}" != 1 ]; then (cd "$SRC" && "$VPY" -m fieldkit pycache warm --install-pth >/dev/null 2>&1) || true; fi
