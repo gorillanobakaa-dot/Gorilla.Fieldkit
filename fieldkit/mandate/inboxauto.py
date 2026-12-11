@@ -323,11 +323,22 @@ def review_lines(limit=20):
 
 
 # ---- command line ---------------------------------------------------------------------------------------------------
+USAGE = "usage: fieldkit mandate inbox [status|sweep|check N|revoke [--why W]|finish] [--json]"
+
+
 def main(argv=None):
     argv = list(argv or [])
     as_json = "--json" in argv
     argv = [a for a in argv if a != "--json"]
     act = argv[0] if argv else "status"
+    if act in ("-h", "--help", "help"):
+        print(USAGE)
+        print("  status   which signed mandate has an inbox door open, and how many owner items wait")
+        print("  sweep    approve the open owner items a door covers (hard lines are always kept)")
+        print("  check N  say what the door would do with item N; changes nothing")
+        print("  revoke   close the door for every mandate here (guarded; deleting the file does not reopen it)")
+        print("  finish   the same close, said at the run's end")
+        return 0
     from ..autopilot import inbox
     if act == "status":
         doors = open_doors()
@@ -377,7 +388,7 @@ def main(argv=None):
         print(f"INBOX DOOR CLOSED ({why}): no mandate here approves an inbox item any more. guarded list: {msg}")
         print("NEXT: " + ("nothing" if ok else "the guarded line was not written; the file alone closes it here"))
         return 0
-    print("usage: fieldkit mandate inbox [status|sweep|check N|revoke [--why W]|finish] [--json]")
+    print(USAGE)
     return 2
 
 

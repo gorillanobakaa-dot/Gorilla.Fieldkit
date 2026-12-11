@@ -216,3 +216,10 @@ def test_inbox_add_flags_reach_the_item(env, capsys):
                    "--covers", "model-in-ladder", "--model", "sonnet"])
     out = capsys.readouterr().out
     assert rc == 0 and "APPROVED BY MANDATE" in out
+
+
+def test_help_exits_zero_and_names_every_action(capsys):
+    assert M.main(["inbox", "--help"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("usage: fieldkit mandate inbox") and all(a in out for a in ("sweep", "check N", "revoke"))
+    assert A.main(["nonsense"]) == 2
