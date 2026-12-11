@@ -90,3 +90,6 @@
 - file: fieldkit/core/liveness.py
   swap: ['    if bad:     # 2026-12-11', '    if False:     # 2026-12-11']
   why: 2026-12-11 a record listing a protected process is set aside, never acted on
+- file: fieldkit/hog/consoles.py
+  swap: ['"cmd.exe", "bash.exe"})', '"cmd.exe"})']
+  why: 2026-12-11 bash shells left by a dead agent session are reaped (creation time + parent chain)
