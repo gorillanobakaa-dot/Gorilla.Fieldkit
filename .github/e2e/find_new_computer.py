@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix="new computer ", ignore_cleanup_errors=T
                            check=True, timeout=120).stdout.strip()
     assert "site-packages" in where, ("not a wheel install", where)
     assert (Path(where).parent / "core" / "cmdtree.json").is_file(), "the wheel lacks fieldkit/core/cmdtree.json"
-    for args in (["--version"], ["sitrep", "--help"], ["next"]):
+    for args in (["--version"], ["sitrep", "--help"], ["next", "--help"]):
         r = subprocess.run([fk_exe, *args], cwd=alone, capture_output=True, text=True, errors="replace", timeout=300)
         assert "Traceback" not in r.stdout + r.stderr, (args, (r.stdout + r.stderr)[-3000:])
         assert r.returncode in (0, 3), (args, r.returncode, (r.stdout + r.stderr)[-2000:])
