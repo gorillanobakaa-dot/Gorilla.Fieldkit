@@ -1,0 +1,17 @@
+# G1.4: every host-kill rule must be CAUGHT.
+#   fieldkit mutate --plan tests/toolrouter_host_kill_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_toolrouter_host_kill.py
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        if pid in up or name in HOST_IMAGES:'
+  - '        if name in HOST_IMAGES:'
+  why: a kill of the hook's own parent chain is refused
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        if pid in up or name in HOST_IMAGES:'
+  - '        if pid in up:'
+  why: a kill of a running gorilla-opencode by PID is refused
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '    if why := host_kill_refusal(command):'
+  - '    if why := None:'
+  why: the hook itself refuses, not just the helper

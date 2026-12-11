@@ -324,7 +324,7 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 |---|---|---|---|---|
 | G0.1 | Font: `defaultWinSize` 18 -> **22** (owner decision 2026-12-09, supersedes idea I-53 and the 20-point test exe). Replace the uncommitted 20-point edits in the main checkout with a worktree PR; the override test uses 24 | F1 | G | DONE: Gorilla.Opencode PR 209 |
 | G0.1b | Proposed in session "Qwen4 35B tokens per second slowdown": leave any TrueType font alone. Dropped: conhost's own default (Consolas 16) would then always win and the owner's 22 would never apply. A user keeps their own font with `GORILLA_FONT`, `GORILLA_FONT_SIZE` or `GORILLA_NO_FONT_OVERRIDE` | - | G | DROPPED (reason in this row) |
-| G0.2 | `state/` untracked in Gorilla (`git rm --cached`, `.gitignore`), keep plan-named docs | O4 | G | TODO |
+| G0.2 | `state/` untracked in Gorilla (`git rm --cached`, `.gitignore`), keep plan-named docs | O4 | G | DONE: Gorilla.Opencode PR 220 (auto-merge on green): two tool logs untracked, `state/` ignored; no plan-named doc lived there |
 | G0.3 | Recycle the 2 stale `.claude/worktrees/` copies; add the folder to search ignores; `fieldkit tidy` flags it | O6 | G | TODO |
 | G0.4 | One version source stamped by `fieldkit emerge`; no release build from a dirty tree (`VERSION` 0.1.172 vs binary 0.1.173+dirty) | O5 | G | TODO |
 
@@ -335,7 +335,7 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | G1.1 | On-machine models: the 60 s `FirstByte` header timeout is scaled by prompt size and measured reading speed, or replaced by a stall timer | 1.1, X5 | G | DONE: Gorilla.Opencode PR 210 (local server or LAN: 30 min header wait, `GORILLA_OPENCODE_LOCAL_FIRST_BYTE_TIMEOUT`) |
 | G1.2 | `/compact` works on a local model: streaming or stall timer, chunked summary, `reasoning_content` fallback, real error shown | 1.1 | G | DONE: PR 212 (`/compact` streams, thinking fallback), PR 214 (mid-turn summary streams, blocking fallback). Chunked summary for a history larger than the window: G1.2b |
 | G1.3 | A timeout we caused is shown: "timed out after N s waiting for the model to read X tokens at Y tok/s" | 1.4 | G | DONE: Gorilla.Opencode PR 211 (local timeout says prompt reading, not shared-endpoint start-up) |
-| G1.4 | The model can never kill its own host (`Stop-Process` of the running gorilla-opencode PID or image); tool and hook refuse with the reason | 1.6, X1 | G+F | STARTED: Gorilla tool refuses it, PR 213 (merged). Fieldkit hook side TODO |
+| G1.4 | The model can never kill its own host (`Stop-Process` of the running gorilla-opencode PID or image); tool and hook refuse with the reason | 1.6, X1 | G+F | DONE, NOT verified live: Gorilla tool refuses it (Gorilla.Opencode PR 213); the Fieldkit hook refuses a kill by PID of an agent host or of the hook's parent chain (`host_kill_refusal`, tests/test_toolrouter_host_kill.py), a name kill by the kill-by-name row |
 | G1.5 | Steer now: a key and Enter-while-busy reach the model at the next stream chunk, not the next tool boundary; queue shows its age | 4.2, 1.7, class E | G | DONE: PR 215 (Enter while the model writes stops the answer, keeps it, sends the steer; a running tool finishes first) |
 | G1.2b | Chunked summary when the history is larger than the window (summarize old half, then the rest) | 1.1c | G | TODO |
 | G1.6 | Prefix stability: hash the request prefix per turn, log the first differing offset, move volatile text after the stable prefix (LM Studio `f_sim_best = 0.237`) | 1.2, X6 | G | TODO |
