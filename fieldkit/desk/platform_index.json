@@ -2914,6 +2914,16 @@
    "next-step"
   ]
  },
+ "next-order": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "next-order"
+  ]
+ },
  "observe": {
   "platforms": [
    "darwin",

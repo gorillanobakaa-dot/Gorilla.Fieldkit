@@ -9435,6 +9435,26 @@ tools:
   e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
   notes: "G11.36: the 829 local tools of the owner sorted into publish, local and merge. Public rules: fieldkit/desk/distill.yaml; the owner's own rules: local/distill.yaml, tried first and never published. A tool no rule matches stays local. A duplicate of a public card is merged whatever the rules say; a publish with any privacy finding is kept local. Nothing is moved or deleted; merges into `recycle` are listed for fieldkit size recycle."
 
+- id: next-order
+  title: "No worker sits idle with work left: at the end of every worker turn the Stop hook gives the next order from disk - its own PR held by the dispatcher, Zero's unread order, an orphaned order of an archived session, the oldest free plan row (taken with a lease, never twice) - or lets it stop and lists it free to archive; dispatcher holds, reds and merges reach the PR's owner once (a warm session told, else a Sonnet fix job) and Zero gets a heartbeat on a 45-minute merge stall and on finished jobs"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, next-order]
+  path: ${FIELDKIT}/fieldkit/lifecycle/nextorder.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker (default show)"}
+    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker: a SESSION id"}
+    - {name: session, flag: --session, type: str, required: false, help: "the session (Claude Code sets CLAUDE_CODE_SESSION_ID)"}
+    - {name: take, flag: --take, type: bool, required: false, help: "show: take the lease and count the order (an agent loop with no Stop hook)"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "an order: do it (show), or no such lease (release)"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_nextorder.py"]
+  e2e: {linux: e2e-next-order-linux, windows: e2e-next-order-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Plan G11.42 (owner 2026-12-11 06:25): 14 sessions ended their turn with a queued PR and never heard again once the single dispatcher replaced their ci-wait. Data: fieldkit/lifecycle/nextorder.yaml (sources, plans, skip_status, lease_min, rows_in_hand, max_per_hour, usd_line, worker marks, adapters per agent; prwake and heartbeat limits). Claude Code runs it from `fieldkit rotate --stop-hook`, Antigravity from its guard's Stop hook, other agents call `fk next --take` from their loop (exit 3 = an order). Keeper rules pr_events and zero_heartbeat (fieldkit/lifecycle/prwake.py) read the dispatcher's journal and state; the drain logic is untouched. The fan-out guard counts registered event wakes apart (roundup._event_wake). State: ~/.fieldkit/nextorder/."
+
 - id: dispatch
   title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"
   harness: method

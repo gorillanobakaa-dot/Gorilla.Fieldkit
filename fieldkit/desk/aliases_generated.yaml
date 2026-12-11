@@ -689,6 +689,12 @@ aliases:
   network-watchdog: {does: 'run watchdog in network: offline auto-reconnect and spoken alarm daemon', run: network watchdog}
   network-why: {does: run why in network, run: network why}
   network-window: {does: run window in network, run: network window}
+  next-order: {does: a worker's next order at the end of its turn, run: next-order}
+  next-order-free: {does: 'run free in next order: worker sessions that stopped with nothing left', run: next-order free}
+  next-order-leases: {does: 'run leases in next order: who holds which plan row or orphaned order, and until when', run: next-order leases}
+  next-order-release: {does: 'run release in next order: give a row back', run: next-order release}
+  next-order-show: {does: show one next order entry or the current state, run: next-order show}
+  next-order-worker: {does: run worker in next order, run: next-order worker}
   observe: {does: 'see inside the machine, the same on Linux, Windows and macOS', run: observe}
   observe-conns: {does: 'run conns in observe: every TCP/UDP connection of PID', run: observe conns}
   observe-dns: {does: 'run dns in observe: DNS servers PID talks to', run: observe dns}
