@@ -140,9 +140,9 @@ types its name.
 |---|---|---|---|
 | B1.1 | `/help` gets a "Keys" group, generated from the real key bindings (Ctrl+N new session, Ctrl+S switch session, and the rest) | a key without help text fails a test | DONE (Gorilla.Opencode PR #185, #193) |
 | B1.2 | `/help` gets "Happens by itself": automatic summary, old tool output left out, and others. Each line names its setting | an automatic behavior without a line fails a test | DONE (Gorilla.Opencode PR #185) |
-| B1.3 | Compare every screen with the code once: `/help`, `/arsenal`, `/context`, `/settings`, `/hooks`, `/helpers`, `docs/COMMANDS.md`. Fix each missing or old line | the list, with a result per line | TODO |
-| B1.4 | The checklist finds commands, keys, AI tools, built-in programs and settings by itself, and covers every screen in B1.3. Something left out on purpose needs a written reason | one failing test per kind | TODO |
-| B1.5 | CI runs the checklist on every pull request; the release recipe runs it before the build | a hidden feature cannot be merged | TODO |
+| B1.3 | Compare every screen with the code once: `/help`, `/arsenal`, `/context`, `/settings`, `/hooks`, `/helpers`, `docs/COMMANDS.md`. Fix each missing or old line | the list, with a result per line | DONE (Gorilla.Opencode PR 219, NOT verified until merged and released): `gorilla-opencode doctor features --list` prints 131 features, one result per line, all OK. Found and fixed: the AI's 25 tools were on no screen (new /help group "Tools the AI can use", each with when it asks first); docs/COMMANDS.md lacked the Keys, Happens by itself and tools groups. Not fixed here: 11 old model names in historical docs (the model checklist's job, not a screen) |
+| B1.4 | The checklist finds commands, keys, AI tools, built-in programs and settings by itself, and covers every screen in B1.3. Something left out on purpose needs a written reason | one failing test per kind | DONE (Gorilla.Opencode PR 219, NOT verified until merged): rules.yaml `inventory` finds commands, keys, AI tools, built-in programs, settings, hook events (/hooks) and helper roles (/helpers); left_out needs a written reason; `TestEachKindFailsWhenItsScreenLeavesAFeatureOut` (one subtest per kind), `TestTheRealTreeShowsEveryFeature`. /settings, /context and /arsenal draw from the registry itself |
+| B1.5 | CI runs the checklist on every pull request; the release recipe runs it before the build | a hidden feature cannot be merged | DONE (Gorilla.Opencode PR 219, NOT verified until merged): ci.yml step "feature checklist" on every PR whatever the diff touches; the release recipe's test stage runs the whole suite, which includes it; `TestCIRunsTheChecklistOnEveryPullRequest` fails if the step goes |
 
 ### B2. Long work continues in the same window
 
@@ -166,7 +166,7 @@ Owner, 2026-12-08: give Gorilla OpenCode the same clean structure, spacing and a
 | Step | What | Proof | State |
 |---|---|---|---|
 | B3.1 | Two-column layout, grouped steps, `/expand`, `/fullview`, `/help` entries, golden tests at 40/80/160 cols (color + no-color) | PR 183 (`cf175e20`, CI green), built via `fieldkit emerge`, installed with backup, before/after in `state/coordination/opencode-layout/` | DONE (PR 183) |
-| B3.2 | Visual check and fixes in a real terminal window (not `--plain`) against `wanted/10.png`–`14.png`: tables, check marks, colored bullets, quotes, user text color | screenshot in `state/coordination/opencode-layout/` | TODO |
+| B3.2 | Visual check and fixes in a real terminal window (not `--plain`) against `wanted/10.png`–`14.png`: tables, check marks, colored bullets, quotes, user text color | screenshot in `state/coordination/opencode-layout/` | PARKED (2026-12-11): the only way to photograph a real (not `--plain`) window is the release-screenshots-of-a-tui recipe, which takes the foreground from the person at the keyboard, needs an unlocked screen and a live model reply; not done unattended. Inbox item filed |
 
 ## Stage C: one kind of cookbook for every project (Fieldkit, row P55)
 
