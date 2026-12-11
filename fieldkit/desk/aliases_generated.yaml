@@ -260,7 +260,9 @@ aliases:
   cookbook-hook: {does: run hook in cookbook, run: cookbook hook}
   cookbook-list: {does: list the cookbook entries, run: cookbook list}
   cookbook-load: {does: run load in cookbook, run: cookbook load}
+  cookbook-reset: {does: run reset in cookbook, run: cookbook reset}
   cookbook-show: {does: show one cookbook entry or the current state, run: cookbook show}
+  cookbook-text: {does: run text in cookbook, run: cookbook text}
   cost: {does: one daily cost line, run: cost}
   cost-daily: {does: run daily in cost, run: cost daily}
   cost-firstcall: {does: 'run firstcall in cost: a session''s first call here, in tokens, by part', run: cost firstcall}
