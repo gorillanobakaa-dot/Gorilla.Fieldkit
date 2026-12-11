@@ -53,7 +53,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import tasks, watch
+from . import jobcard, tasks, watch
 
 # yaml is imported where it is used (load, queue), never at module level: every session hook imports this module
 # (rotate.hook_line -> hook_tick) and the YAML parser cost ~20 ms there, ~40 ms on a Windows CI runner, which put
@@ -159,7 +159,7 @@ class Ports(HookPorts):
         return led
 
     def start(self, brief, **kw):
-        return tasks.start(brief, cwd=self.repo, **kw)
+        return tasks.start(brief, cwd=self.repo, by="the keeper (automatic timer)", **kw)
 
     def work_left(self, t):
         """-> why a died/blocked task has work to resume ('' when there is nothing): a HANDOFF.md or a dirty worktree."""
@@ -245,7 +245,8 @@ class Ports(HookPorts):
         board = dispatch.status(slug)
         if not (dispatch.load_queue(slug)["prs"] or board.get("stack")):
             return None                                  # nothing queued, nothing in flight: no tick, no API call
-        return dispatch.start_detached(self.repo)
+        r = dispatch.start_detached(self.repo, slug=slug)
+        return None if r.get("skipped") else r
 
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
@@ -569,7 +570,7 @@ def rule_red_fix(p, cfg, st, ctx):
 
 MODEL_JOBS_PER_DAY = 4
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
-UNASKED = ("red_fix", "died_restart", "wake")              # model jobs nobody asked for; queue_start is work the owner queued
+UNASKED = ("red_fix", "died_restart", "wake", "pr_events")  # model jobs nobody asked for; queue_start is work the owner queued
 
 
 def own_job(st, t):
@@ -640,7 +641,8 @@ def rule_died_restart(p, cfg, st, ctx):
         bp.write_text(text + note + "\n", encoding="utf-8")
         wt = Path(t["worktree"])
         st["done"][key] = ctx["stamp"]
-        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=True,
+        title = jobcard.plain_title(text, t.get("title"))[0] or f"Resume the job {t['id']} that stopped early"
+        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=True, title=title,
                    worktree=lambda repo, tid, _w=wt: (_w, f"resumed worktree of {t['id']}"))
         if a["ok"]:
             st["restarts"][root] = st["restarts"].get(root, 0) + 1
@@ -859,10 +861,22 @@ def rule_progress(p, cfg, st, ctx):
     return [_act("progress", "progress", line)]
 
 
+def rule_pr_events(p, cfg, st, ctx):
+    """G11.42: each dispatcher hold, red and merge reaches its PR's owner once (prwake.py)."""
+    from . import prwake
+    return prwake.rule_pr_events(p, cfg, st, ctx)
+
+
+def rule_zero_heartbeat(p, cfg, st, ctx):
+    """G11.42: Zero is woken once for a merge stall or for finished jobs (prwake.py)."""
+    from . import prwake
+    return prwake.rule_zero_heartbeat(p, cfg, st, ctx)
+
+
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"dispatch": rule_dispatch, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
-         "permanence": rule_permanence,
+         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 

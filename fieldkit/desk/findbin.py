@@ -24,10 +24,12 @@ PROGRAMS = ("windows-x64/fieldkit-find.exe", "linux-x64/fieldkit-find", "macos-x
             "macos-arm64/fieldkit-find")
 
 def fingerprint(root: Path = ROOT) -> str:
-    """One SHA-256 over what the program is built from; line endings do not count."""
+    """One SHA-256 over what the program is built from; line endings do not count. The data it carries inside itself
+    (words.yaml, read with include_str!) is part of it: new words need new programs."""
     crate = Path(root) / CRATE
     out = hashlib.sha256()
-    for path in [crate / "Cargo.toml", crate / "Cargo.lock", *sorted((crate / "src").rglob("*.rs"))]:
+    for path in [crate / "Cargo.toml", crate / "Cargo.lock", *sorted(crate.glob("*.yaml")),
+                 *sorted((crate / "src").rglob("*.rs"))]:
         out.update(path.relative_to(crate).as_posix().encode() + b"\0")
         out.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return out.hexdigest()
@@ -89,12 +91,17 @@ def store(downloaded: Path, folder: Path = FOLDER, root: Path = ROOT, run: str =
     return {"ok": True, "detail": ", ".join(f"{n} {(Path(folder) / n).stat().st_size} bytes" for n in PROGRAMS)}
 
 def fetch(ctx=None, run: str = "", src: str = "") -> dict:
-    """Emerge stage: take the programs of one successful find-binaries run whose sources are this checkout's."""
+    """Emerge stage: take the programs of one successful find-binaries run whose sources are this checkout's.
+    A run that is still going is waited for first."""
     root = Path(src or ROOT)
     if not run.isdigit():
         return {"ok": False, "detail": "name the run: --var run=ID (gh run list --workflow find-binaries.yml)"}
-    seen = fkproc.run(["gh", "run", "view", run, "--json", "conclusion,headSha,workflowName,url"], cwd=root,
-                      capture_output=True, text=True, encoding="utf-8", timeout=120)
+    view = ["gh", "run", "view", run, "--json", "status,conclusion,headSha,workflowName,url"]
+    seen = fkproc.run(view, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120)
+    if seen.returncode == 0 and json.loads(seen.stdout)["status"] != "completed":
+        fkproc.run(["gh", "run", "watch", run], cwd=root, capture_output=True, text=True, encoding="utf-8",
+                   errors="replace", timeout=3600)
+        seen = fkproc.run(view, cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=120)
     if seen.returncode != 0:
         return {"ok": False, "detail": seen.stderr.strip()[-300:]}
     about = json.loads(seen.stdout)

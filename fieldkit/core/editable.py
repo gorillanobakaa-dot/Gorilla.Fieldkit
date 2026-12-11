@@ -1,4 +1,4 @@
-# Version: 1.0.0 · updated 26-12-01-00-00
+# Version: 1.1.0 · updated 26-12-10-05-00
 """Does the `fk` / `fieldkit` command import the code of this checkout? (`fieldkit doctor`, `doctor --install`).
 
 2026-12-01: after `git switch` in the main checkout, `fk.exe man push` said "no short name 'man'" while
@@ -8,7 +8,14 @@ editable finder in site-packages decides that. So a fresh Python is asked from a
 
 Stale = it imports from a folder other than the main checkout, whose commit is neither the main checkout's nor
 origin/main's (a separate installed copy that is level, `fieldkit installed`, is fine).
+
+2026-12-10 (inbox 415, G10.2): an agent in a sandbox (the Antigravity Windows sandbox) got WinError 5 because the
+editable install sends every `import fieldkit` to the checkout folder, which the sandbox may not read. The fix keeps
+the sandbox whole and widens no permission: Fieldkit installed as a wheel (a copy in site-packages, read with Python
+itself). `sandboxed` names that cause in `fieldkit doctor`; `fieldkit doctor --wheel` installs the wheel (install.ps1
+-Wheel, install.sh --wheel); a wheel is judged level by the commit stamped at install time. Windows and Linux alike.
 """
+import json
 import os
 import sys
 import tempfile
@@ -30,12 +37,26 @@ def main_checkout(root=ROOT):
     return gitdir.parents[2] if gitdir.parent.name == "worktrees" else None
 
 
-def imported_from(run=fkproc.run):
-    """-> the folder an installed command imports `fieldkit` from, or None when it is not installed."""
+_FRESH = {}
+
+
+def fresh_import(run=fkproc.run):
+    """-> the finished `import fieldkit` of a fresh Python in an empty folder (no PYTHONPATH). One per process for the
+    real runner: `stale` and `sandboxed` both read it, so `fieldkit doctor` starts one Python, not two (G10.2)."""
+    if run is fkproc.run and sys.executable in _FRESH:
+        return _FRESH[sys.executable]
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     with tempfile.TemporaryDirectory() as empty:
         r = run([sys.executable, "-P", "-c", "import fieldkit; print(fieldkit.__file__)"], cwd=empty, env=env,
                 capture_output=True, text=True, timeout=60)
+    if run is fkproc.run:
+        _FRESH[sys.executable] = r
+    return r
+
+
+def imported_from(run=fkproc.run):
+    """-> the folder an installed command imports `fieldkit` from, or None when it is not installed."""
+    r = fresh_import(run)
     out = (r.stdout or "").strip()
     return Path(out).parents[1] if r.returncode == 0 and out else None
 
@@ -48,11 +69,19 @@ def _commit(folder, ref, run):
     return (r.stdout or "").strip() or None
 
 
-def stale(root=ROOT, found=None, run=fkproc.run):
+def stale(root=ROOT, found=None, run=fkproc.run, mode=None, stamp=None):
     """-> a doctor row when the installed command runs other, different code; None when it is fine or unknowable."""
     main = main_checkout(root)
     if main is None:
         return None
+    kind = (mode or ((None, None) if found else install_mode()))[0]
+    if kind == "wheel":                       # a copy in site-packages: level when it was built from a level commit
+        built = (stamp if stamp is not None else read_stamp()).get("commit")
+        if built and built in (_commit(main, "HEAD", run), _commit(main, "refs/remotes/origin/main", run)):
+            return None
+        return {"kind": "install", "name": "fk-command", "ok": False,
+                "detail": f"fk and fieldkit run a wheel built from {built or 'an unknown commit'}, not {main}'s",
+                "install": wheel_command(main), "mode": "wheel"}
     used = found or imported_from(run)
     if used is None or os.path.samefile(used, main):
         return None
@@ -70,10 +99,120 @@ def repair(row=None, main=None, run=fkproc.run):
     if row is None:
         return 0
     main = main or main_checkout()
+    if row.get("mode") == "wheel":            # a wheel stays a wheel: a sandboxed agent still needs it (G10.2)
+        return wheel(main, run=run)
     r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(main)], capture_output=True,
             text=True, timeout=600)
     if r.returncode:
         print(f"fk command: repair FAILED. Copy this:\n  {row['install']}")
         return 1
     print(f"fk command: repaired, it now runs {main}")
+    return 0
+
+
+# -- sandboxed agents: a wheel instead of an editable install (G10.2) -------------------------------------------
+DENIED = ("WinError 5", "Access is denied", "PermissionError", "Permission denied", "[Errno 13]")
+
+
+def _url_path(url):
+    from urllib.parse import unquote, urlparse
+    from urllib.request import url2pathname
+    u = urlparse(url or "")
+    return Path(url2pathname(unquote(u.path))) if u.scheme == "file" and u.path else None
+
+
+def install_mode(dist="fieldkit", read=None):
+    """-> ("editable" | "wheel", source folder or None); (None, None) when this Python has no Fieldkit installed.
+    PEP 610: pip writes direct_url.json, with dir_info.editable for `pip install -e`."""
+    if read is None:
+        from importlib import metadata
+        try:
+            d = metadata.distribution(dist)
+        except metadata.PackageNotFoundError:
+            return None, None
+        read = lambda: d.read_text("direct_url.json")   # noqa: E731
+    try:
+        info = json.loads(read() or "{}")
+    except ValueError:
+        info = {}
+    editable = bool((info.get("dir_info") or {}).get("editable"))
+    return ("editable" if editable else "wheel"), _url_path(info.get("url"))
+
+
+def denied(src):
+    """-> the error text when THIS process may not read the editable source `src`, else None (missing is not ours)."""
+    try:
+        with os.scandir(src) as it:
+            next(it, None)
+        with open(Path(src) / "fieldkit" / "__init__.py", "rb") as f:
+            f.read(1)
+    except PermissionError as e:
+        return str(e)
+    except OSError:
+        return None
+    return None
+
+
+def import_denied(run=fkproc.run):
+    """-> the last error line when a fresh Python, away from any checkout, cannot import fieldkit for lack of
+    permission (the sandboxed agent's own view), else None."""
+    try:
+        r = fresh_import(run)
+    except PermissionError as e:
+        return str(e)
+    err = (r.stderr or "").strip()
+    if r.returncode and any(t in err for t in DENIED):
+        return err.splitlines()[-1]
+    return None
+
+
+def wheel_command(src):
+    return f'"{sys.executable}" -m pip install --no-deps --no-cache-dir --force-reinstall "{src}"'
+
+
+def sandboxed(mode=None, probe=None, imp=None):
+    """-> doctor's row when Fieldkit is installed editable and a sandbox stops this process reading its source
+    (WinError 5 on Windows, EACCES on Linux); None when fine or not editable. The fix offered is a wheel: the sandbox
+    is never widened."""
+    kind, src = mode or install_mode()
+    if kind != "editable" or src is None:
+        return None
+    why = (probe or denied)(src) or (imp or import_denied)()
+    if not why:
+        return None
+    return {"kind": "install", "name": "fk-sandbox", "ok": False, "mode": "wheel",
+            "detail": (f"editable install read from a sandbox: {src} is outside what this agent may read "
+                       f"({why[:160]}). Install Fieldkit as a wheel (fieldkit doctor --wheel); the sandbox stays "
+                       "whole, no permission is widened"),
+            "install": wheel_command(src)}
+
+
+def stamp_path():
+    """The wheel's stamp: in this Python's environment folder, written only by `wheel` (never inside site-packages)."""
+    return Path(sys.prefix) / "fieldkit-wheel.json"
+
+
+def read_stamp(path=None):
+    try:
+        return json.loads(Path(path or stamp_path()).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def wheel(src=None, run=fkproc.run, stamp=None):
+    """Install Fieldkit as a wheel (not editable) from `src` (the main checkout, else this folder) and stamp the
+    commit it was built from. -> exit code; one line, and the command when it fails."""
+    src = Path(src or main_checkout() or ROOT)
+    r = run([sys.executable, "-m", "pip", "install", "--no-deps", "--no-cache-dir", "--force-reinstall", "-q",
+             str(src)], capture_output=True, text=True, timeout=900)
+    if r.returncode:
+        print(f"fk wheel: install FAILED. Copy this:\n  {wheel_command(src)}")
+        return 1
+    data = {"source": str(src), "commit": _commit(src, "HEAD", run), "python": sys.executable}
+    try:
+        Path(stamp or stamp_path()).write_text(json.dumps(data, indent=1), encoding="utf-8")
+    except OSError as e:
+        print(f"fk wheel: installed, but the stamp was not written ({e}); doctor will call its commit unknown")
+    print(f"fk wheel: installed from {src} at {data['commit'] or 'no git commit'}; a sandboxed agent can import it. "
+          "After an update run `fieldkit doctor --wheel` again")
     return 0

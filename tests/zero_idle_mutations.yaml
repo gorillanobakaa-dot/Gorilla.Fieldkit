@@ -1,0 +1,29 @@
+# I-60: each guard that keeps the seat with a live idle Zero broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/zero_idle_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_idle.py
+- file: fieldkit/zero/net.py
+  swap: ["    return state if dead is True else \"IDLE\"", "    return state"]
+  why: "a lapsed lease without proof of death is IDLE, never MISSING"
+- file: fieldkit/zero/net.py
+  swap: ["        if sec != me:\n            raise Refused(f\"only the named 2IC", "        if False:\n            raise Refused(f\"only the named 2IC"]
+  why: "only the named 2IC assumes"
+- file: fieldkit/zero/net.py
+  swap: ["    return _report_dead_zero(me, net, zero, sec, now)", "    return []"]
+  why: "a dead Zero nobody may replace is reported"
+- file: fieldkit/zero/net.py
+  swap: ["        if st[\"meta\"].get(key) == value:", "        if False:"]
+  why: "one item and one wake, never one per prompt"
+- file: fieldkit/zero/net.py
+  swap: ["        return _wake_idle_zero(me, net, zrec, now)", "        return []"]
+  why: "an idle Zero with old unread traffic is woken"
+- file: fieldkit/zero/failover.py
+  swap: ["        if dead is not True:", "        if False:"]
+  why: "the watchdog never moves an idle Zero on this computer"
+- file: fieldkit/zero/failover.py
+  swap: ["                and (not lapsed(net, zrec, now, old) or alive.proof(old, zrec, N.machine())[0] is False))", "                and not lapsed(net, zrec, now, old))"]
+  why: "an agent never deposes a Zero whose process runs"
+- file: fieldkit/zero/alive.py
+  swap: ["    if station.rsplit(\"@\", 1)[-1] != here:", "    if False:"]
+  why: "a process on another computer is never read as gone"
+- file: fieldkit/zero/alive.py
+  swap: ["    return ct is not None and (not start or abs(ct - float(start)) <= contain.CT_TOL)", "    return ct is not None"]
+  why: "a reused process number is not the recorded process"

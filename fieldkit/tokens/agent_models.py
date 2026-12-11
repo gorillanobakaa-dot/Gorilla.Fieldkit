@@ -31,6 +31,7 @@ Usage:
   fieldkit agent-models enforce               repair (templates back, conflicts moved aside); exit 0, 3 read-back failed
   fieldkit agent-models audit [--days 7] [--json]   models subagents really ran on; exit 1 when an override was ignored
   fieldkit agent-models template              print the templates
+  fieldkit agent-models savings [--days 30] [--json]   did Explore save money? estimate from local transcripts
   fieldkit agent-models doctor [--install]    kit state on this machine; --install writes templates + settings env
 """
 import argparse
@@ -50,9 +51,12 @@ TEMPLATE = (
     "conventions when only the conclusion is needed. Locates code; does not review or audit it.\n"
     "model: haiku\n"
     "tools: Read, Grep, Glob, Bash\n"
+    # measured on this kit's archive (agent-models savings): median 9 turns, worst 68. 12 cuts the tail only.
+    "maxTurns: 12\n"
     "---\n"
     "Read-only search. Never edit or create files. Run independent searches in parallel, read excerpts (line ranges) "
-    "not whole files, and report findings concisely with file:line references.\n"
+    "not whole files. Stop as soon as the question is answered. Report at most 10 findings, each one line with "
+    "file:line.\n"
 )
 GP_TEMPLATE = (
     "---\n"
@@ -443,12 +447,20 @@ def main(argv=None):
     a.add_argument("--days", type=float, default=7.0)
     a.add_argument("--json", action="store_true")
     sub.add_parser("template")
+    s = sub.add_parser("savings")
+    s.add_argument("--days", type=float, default=30.0)
+    s.add_argument("--json", action="store_true")
     d = sub.add_parser("doctor")
     d.add_argument("--install", action="store_true", help="write the templates and merge settings.json env")
     args = p.parse_args(argv)
     if args.cmd == "template":
         for pin in PINS:
             sys.stdout.write(f"# ~/.claude/agents/{pin['file']}\n{pin['template']}\n")
+        return 0
+    if args.cmd == "savings":
+        from . import explore_savings
+        r = explore_savings.report(claude_home(), args.days)
+        print(json.dumps(r, indent=1) if args.json else "\n".join(explore_savings.lines(r)))
         return 0
     if args.cmd == "enforce":
         code, lines = enforce()

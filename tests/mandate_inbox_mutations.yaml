@@ -50,3 +50,9 @@
   - '        if it.get("mandate_approved"):                # approved by the signed mandate: Zero''s job, listed after the fact'
   - '        if False:'
   why: an item the mandate approved is not asked again in the review; it is listed after the fact
+- file: fieldkit/autopilot/inbox.py
+  swap: ["    return _by_mandate(item)\n", "    return item\n"]
+  why: filing an item asks the signed mandate's inbox door
+- file: fieldkit/autopilot/inbox.py
+  swap: ['FACTS = ("covers", "repo", "branch", "model")', 'FACTS = ()']
+  why: the facts a class is proven from reach the item
