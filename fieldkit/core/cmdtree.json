@@ -2826,11 +2826,15 @@
    ],
    "f": {
     "--all": 0,
+    "--branch": 1,
+    "--covers": 1,
     "--help": 0,
     "--if-approve": 1,
     "--if-leave": 1,
+    "--item-repo": 1,
     "--json": 0,
     "--kind": 1,
+    "--model": 1,
     "--plan": 1,
     "--what": 1,
     "-h": 0
@@ -3714,6 +3718,7 @@
     "boss",
     "doctor",
     "gate",
+    "inbox",
     "install",
     "install-hooks",
     "job",
