@@ -1,6 +1,6 @@
 """`fieldkit integration fix` (`fk integrate`): write the missing pieces the check names, the same way every time.
 
-    2-skill      one line `fieldkit NAME`: TITLE in skills/fieldkit-tools/SKILL.md
+    2-skill      the name `fieldkit NAME` in skills/fieldkit-tools/SKILL.md
     3-help       one CARD_COMMANDS entry in fieldkit/cli.py, so `fieldkit NAME` runs the card and --help lists it
     5-platforms  platforms_why on the card, from words a person or a model wrote (--why ID=TEXT)
     then         cmdtree.json and aliases_generated.yaml are written again (the alias)
@@ -36,14 +36,20 @@ def _write(root, rel, text):
 
 
 def add_skill_lines(root, rows):
-    """rows: {command: title} -> the commands written."""
+    """rows: {command: title} -> the commands written. Names only, many to a line: a skill has a size limit, and
+    `fieldkit cards show NAME` says what each does."""
     text = _read(root, SKILL)
     if text is None or not rows:
         return []
-    if HEAD not in text:
-        text = text.rstrip("\n") + f"\n\n{HEAD}\n\n"
-    text = text.rstrip("\n") + "\n" + "".join(f"- `fieldkit {c}`: {_plain(t)}\n" for c, t in sorted(rows.items()))
-    _write(root, SKILL, text)
+    head, _, old = text.partition(f"\n{HEAD}\n")
+    names = sorted(set(re.findall(r"`fieldkit ([\w.-]+)`", old)) | set(rows))
+    lines = [""]
+    for n in names:
+        word = f"`fieldkit {n}` "
+        if lines[-1] and len(lines[-1]) + len(word) > 118:
+            lines.append("")
+        lines[-1] += word
+    _write(root, SKILL, head.rstrip("\n") + f"\n\n{HEAD}\n\n" + "".join(x.rstrip() + "\n" for x in lines))
     return sorted(rows)
 
 
