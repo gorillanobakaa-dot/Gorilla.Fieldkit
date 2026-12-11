@@ -1,4 +1,4 @@
-# fieldkit costguard (plan G11.39, owner 2026-12-11): never pay for a cold wake, and never spend past the cap.
+# fieldkit costguard (plan G11.40, owner 2026-12-11): never pay for a cold wake, and never spend past the cap.
 # Data, not code. A machine overrides any key in fieldkit.local.json under "costguard"; the caps are set with
 # `fk cap DAILY MONTHLY` at a real terminal.
 costguard:

@@ -155,7 +155,7 @@ def resume_mode(cp, now=None, context=None):
     if not cp.get("attempts"):
         return "start", None
     sid, ended = cp.get("session_id"), cp.get("ended_at") or 0
-    from ..lifecycle import costguard                  # G11.39: a resume is a wake: never re-read a big context
+    from ..lifecycle import costguard                  # G11.40: a resume is a wake: never re-read a big context
     limit = min(CONTEXT_LIMIT, int(costguard.policy()["wake"]["max_tokens"]))
     if sid and now - ended < FRESH_SECONDS and (context is None or context < limit):
         return "session", sid

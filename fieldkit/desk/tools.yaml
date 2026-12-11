@@ -9452,7 +9452,7 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_costguard.py"]
   e2e: {linux: e2e-costguard-linux, windows: e2e-costguard-windows}
   skill: skills/fieldkit-lifecycle/SKILL.md
-  notes: "Plan G11.39 (owner 2026-12-11): 60 sessions x 200k tokens = 12M tokens per cold round. Rules in fieldkit/lifecycle/costguard.yaml; sends no data anywhere."
+  notes: "Plan G11.40 (owner 2026-12-11): 60 sessions x 200k tokens = 12M tokens per cold round. Rules in fieldkit/lifecycle/costguard.yaml; sends no data anywhere."
 
 - id: dispatch
   title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"

@@ -150,7 +150,7 @@ class Parked(ValueError):
 
 
 def money_gate(launch, now=None):
-    """G11.39: over the money cap no real job starts (an injected launch is a test or a dry run)."""
+    """G11.40: over the money cap no real job starts (an injected launch is a test or a dry run)."""
     if launch is None:
         from . import costguard
         costguard.require_money(now)

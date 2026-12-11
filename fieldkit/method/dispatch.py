@@ -565,7 +565,7 @@ def _red(repo, gh, pol, st, b, rep, culprit_finder, notify, dry_run, now):
     rep["culprit"] = found
     st["excerpt"] = found.get("excerpt", "")
     if found.get("state") == "infra":
-        if not b.get("rerun"):                            # G11.39: ONE automatic re-run, no model
+        if not b.get("rerun"):                            # G11.40: ONE automatic re-run, no model
             if not dry_run and found.get("run_id"):
                 gh.rerun_failed(found["run_id"])
             b["ci"], b["rerun"] = "pending", 1

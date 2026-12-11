@@ -3710,7 +3710,7 @@ def main(argv=None):
     if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
         from .method import dispatch
         return dispatch.enqueue_main(args[1:])
-    if args[:1] == ["costguard"]:                     # G11.39 no cold wakes, retire idle sessions, money brake
+    if args[:1] == ["costguard"]:                     # G11.40 no cold wakes, retire idle sessions, money brake
         from .lifecycle import costguard
         return costguard.main(args[1:])
     if args[:1] == ["fit"]:                           # G11.36 the experience layer: patterns -> cards

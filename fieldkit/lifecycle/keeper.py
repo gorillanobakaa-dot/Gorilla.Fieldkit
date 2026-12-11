@@ -470,7 +470,7 @@ def rule_dispatch(p, cfg, st, ctx):
 
 
 def rule_retire_idle(p, cfg, st, ctx):
-    """G11.39: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
+    """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
     sweep = getattr(p, "retire_idle", None)
     done = sweep() if sweep else []
     if not done:

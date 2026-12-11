@@ -20,6 +20,6 @@ email off.
 
 ## For developers
 
-Code: `fieldkit/lifecycle/costguard.py`; rules: `fieldkit/lifecycle/costguard.yaml`. Plan row G11.39.
+Code: `fieldkit/lifecycle/costguard.py`; rules: `fieldkit/lifecycle/costguard.yaml`. Plan row G11.40.
 Limits: dollar figures are list-price estimates; the brake guards `fieldkit task start` (every keeper, guard and
 escalation job), not a session a person types in; only transcripts on this computer are measured.

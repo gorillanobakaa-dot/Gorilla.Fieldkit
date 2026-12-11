@@ -1,4 +1,4 @@
-"""fieldkit costguard: never pay for a cold wake, never spend past the cap (plan G11.39, owner 2026-12-11).
+"""fieldkit costguard: never pay for a cold wake, never spend past the cap (plan G11.40, owner 2026-12-11).
 
     fk wake-cost SESSION              what waking it would cost, and whether the guard allows it
     fk retire-session SESSION [--branch B] [--pr N] [--left TEXT]    write its handover and mark it RETIRED (never woken)

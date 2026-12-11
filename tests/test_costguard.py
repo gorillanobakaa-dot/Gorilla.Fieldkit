@@ -1,4 +1,4 @@
-"""G11.39: never pay for a cold wake, never spend past the cap. Every rule here has a case that must be refused."""
+"""G11.40: never pay for a cold wake, never spend past the cap. Every rule here has a case that must be refused."""
 import json
 import os
 import time
