@@ -169,3 +169,29 @@ def test_the_rules_come_by_default_and_no_rules_leaves_them_out(tmp_path):
         assert (work / "rules-home" / ".rules-ran").exists() is ran
         rec = (work / "Fieldkit" / "INSTALLED.txt").read_text()
         assert ("fieldkit rules uninstall" in rec) is ran and ("Nothing was installed outside" in rec) is not ran
+
+
+def _ask_run(tmp_path, answer):
+    work = tmp_path / "w"
+    work.mkdir(exist_ok=True)
+    e = {**os.environ, "FIELDKIT_SKIP_PIP": "1", "FIELDKIT_RULES_HOME": str(work / "rules-home"), "FIELDKIT_SUMMARY": "1",
+         "FIELDKIT_ZIP_URL": _zip(tmp_path).as_uri()}
+    script = work / "install.sh"
+    shutil.copy(ROOT / "install.sh", script)
+    return subprocess.run(["sh", str(script)], cwd=work, env=e, capture_output=True, text=True, timeout=300, input=answer)
+
+
+def test_one_summary_one_yes_covers_the_steps(tmp_path):
+    r = _ask_run(tmp_path, "y\nn\nn\nn\n")
+    out = r.stdout
+    lines = out.splitlines()
+    start = next(i for i, l in enumerate(lines) if l.startswith("ALREADY ON THIS COMPUTER"))
+    end = next(i for i, l in enumerate(lines) if l.startswith("Install everything?"))
+    assert end - start + 1 <= 15 and "WILL DOWNLOAD" in out
+    assert "Download Fieldkit (about" not in out and "Make a private Python environment" not in out, out[-1500:]
+    assert (tmp_path / "w" / "Fieldkit" / "INSTALLED.txt").is_file(), out[-1500:]
+
+
+def test_one_summary_no_changes_nothing(tmp_path):
+    r = _ask_run(tmp_path, "n\n")
+    assert r.returncode == 3 and "Nothing was changed." in r.stdout and not (tmp_path / "w" / "Fieldkit").exists()

@@ -8,9 +8,12 @@ no approvals from a person: every question goes up the chain to Zero; (2) easy f
 and for people without an IT background, from the terminal too; (3) as easy for small and large models as
 for people; (4) every agent and provider, never one vendor only; (5) every command has a short alias a person can remember (`fk review`); long paths are for models only.
 WHY: read PHILOSOPHY.md once per session (who it is for: no money, ADHD, no IT, learners; total transparency).
-LONG HORIZON. Before any hook, loop, timer or automatic action, ask what it does to a run of months with
-1,000 PRs. Idle is not dead: a session between CI runs and merges is idle, not gone. Never replace, kill or take over a session for
-silence alone, only on proof (its process is gone); wake it instead.
+
+LONG HORIZON. Before any hook, loop, timer, check or automatic action, in every project and every change, ask
+what it does to an unattended run of months with 1,000 PRs queued. Slow, queued, idle or silent is not dead:
+never kill, cancel, retire, archive or take over a session, job, CI run, lock or process on time alone, only
+on proof (its process is gone, it failed); else report it once and leave it. A time limit only lets the WAITER
+give up. Never trust state a stopped loop left behind.
 
 WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
 yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only step:

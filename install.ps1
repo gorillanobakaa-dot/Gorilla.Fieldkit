@@ -58,6 +58,25 @@ function Read-Answer([string]$Question) {
     return ($null -ne $line) -and ($line.Trim().ToLower() -in @('y', 'yes'))
 }
 
+# One question for the whole install (E10 fault 7): Y = every download and install of the steps, n = nothing,
+# d = step by step. Questions about things OUTSIDE the folder stay separate. Piped input (a test, a script without
+# -Yes) keeps the step-by-step questions unless FIELDKIT_SUMMARY=1.
+$script:Bulk = $false
+function Read-Step([string]$Question) {
+    if ($script:Bulk) { return $true }
+    return (Read-Answer $Question)
+}
+
+function Read-Choice {
+    # 'y' (also an empty line), 'n' or 'd'
+    Write-Host 'Install everything? [Y = yes / n = no / d = ask me step by step] ' -NoNewline
+    if ($Yes) { Write-Host 'y (-Yes)'; return 'y' }
+    if ([Console]::IsInputRedirected) { $line = [Console]::In.ReadLine(); Write-Host $line }
+    else { $line = Read-Host }
+    if ($null -eq $line) { return 'n' }
+    switch -Regex ($line.Trim().ToLower()) { '^(y|yes|)$' { return 'y' } '^d' { return 'd' } default { return 'n' } }
+}
+
 function Test-OneDrivePath([string]$Path) {
     # True when the path is in a OneDrive folder: the OneDrive variables, or any folder named OneDrive*
     # ("OneDrive - Company" for work accounts; Documents moved by Known Folder Move lands there too).
@@ -224,6 +243,30 @@ $isFile = $ZipUrl -like 'file:*'
 Write-Host 'Fieldkit is a menu that finds the right tool for what you want to do, plus safety rules for AI coding agents.'
 Write-Host 'At the end you will have that menu, one command away. It takes about 5 minutes.'
 Write-Host "Everything goes into $Target; nothing outside it changes unless you say yes. Each download is asked first."
+# --- the one summary: check first, download nothing ---------------------------------------------------
+$havePy = Find-Python (Get-PythonCandidates)
+$gitExe = Get-Command git -ErrorAction SilentlyContinue
+Write-Host ''
+Write-Host 'ALREADY ON THIS COMPUTER (not downloaded again)'
+if ($havePy) { Write-Host "  ok  Python $($havePy.Version) ($($havePy.Path))" }
+if ($gitExe) { Write-Host "  ok  Git ($($gitExe.Source))" }
+Write-Host 'WILL DOWNLOAD'
+if ($isFile) { Write-Host '  Fieldkit: copied from a file on this computer, nothing downloaded' }
+else { Write-Host '  Fieldkit, about 4 MB, from GitHub (GitHub sees this computer''s address)' }
+Write-Host '  A few small Python packages from PyPI (PyPI sees the address and the package names)'
+Write-Host '  They go into a private environment in the folder, so they never clash with your own Python packages.'
+if (-not $havePy) {
+    Write-Host 'MISSING OR TOO OLD'
+    Write-Host "  Python $MinPython or newer was not found. It can be installed next to any Python you have; yours stays."
+}
+if ($env:FIELDKIT_SUMMARY -eq '1' -or -not [Console]::IsInputRedirected -or $Yes) {
+    $choice = Read-Choice
+    if ($choice -eq 'n') { Write-Host 'Nothing was changed.'; exit 3 }
+    $script:Bulk = ($choice -eq 'y')
+}
+if (-not $havePy -and (Read-Answer "Python $MinPython or newer is missing. Install Python 3.12 next to what you have (winget, this user only)?")) {
+    $null = Invoke-Quiet { & winget install --id Python.Python.3.12 -e --scope user --silent --accept-package-agreements --accept-source-agreements }
+}
 $work = Join-Path ([IO.Path]::GetTempPath()) ('fieldkit-install-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
@@ -233,13 +276,13 @@ try {
     if ($isFile) {
         $src = ([uri]$ZipUrl).LocalPath
         Write-Host "1. Copy the zip from this computer: $src (FIELDKIT_ZIP_URL; nothing downloaded)"
-        if (-not (Read-Answer '   Copy it?')) { Write-Host 'STOPPED at step 1: nothing was copied or written.'; exit 3 }
+        if (-not (Read-Step '   Copy it?')) { Write-Host 'STOPPED at step 1: nothing was copied or written.'; exit 3 }
         if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { Write-Host "no such zip: $src"; exit 2 }
         Copy-Item -LiteralPath $src -Destination $zipPath
     } else {
         Write-Host "1. Download Fieldkit from GitHub: $ZipUrl"
         Write-Host '   GitHub (Microsoft) sees this computer''s address and the time; nothing else is sent.'
-        if (-not (Read-Answer '   Download it?')) { Write-Host 'STOPPED at step 1: nothing was downloaded or written.'; exit 3 }
+        if (-not (Read-Step '   Download it?')) { Write-Host 'STOPPED at step 1: nothing was downloaded or written.'; exit 3 }
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         try { Invoke-WebRequest -Uri $ZipUrl -OutFile $zipPath -UseBasicParsing }
         catch { Write-Host "STOPPED at step 1: the download failed: $($_.Exception.Message)"; exit 3 }
@@ -256,7 +299,7 @@ try {
     # 2. unpack
     Write-Host ''
     Write-Host "2. Unpack it into $Target ($(Format-Bytes $zipBytes) zip)"
-    if (-not (Read-Answer '   Unpack it?')) { Write-Host 'STOPPED at step 2: nothing was written.'; exit 3 }
+    if (-not (Read-Step '   Unpack it?')) { Write-Host 'STOPPED at step 2: nothing was written.'; exit 3 }
     $stage = Join-Path $work 'unpacked'
     # Expand-Archive on windows-latest uses pwsh 7 which has an incompatible .NET overload; use ZipFile directly
     # (works on PowerShell 5.1 and PowerShell 7 without hitting the broken ExtractToDirectory overload)
@@ -299,7 +342,7 @@ try {
     $venv = Join-Path $Target '.venv'
     Write-Host ''
     Write-Host "4a. Create a private Python environment in $venv (no download; only this folder changes)"
-    if (-not (Read-Answer '   Create it?')) { Stop-Install 'at step 4a (your no): no environment was created' }
+    if (-not (Read-Step '   Create it?')) { Stop-Install 'at step 4a (your no): no environment was created' }
     & $py.Path -m venv $venv
     if ($LASTEXITCODE -ne 0) { Stop-Install "python -m venv failed (exit $LASTEXITCODE)" }
     $vpy = Join-Path $venv 'Scripts\python.exe'
@@ -314,7 +357,7 @@ try {
         Write-Host "4b. Download and install from PyPI (the Python Software Foundation's server): $($lean.Packages -join ' ')"
         Write-Host '    then Fieldkit itself from this folder (pip fetches setuptools to build it, in a throwaway build environment).'
         Write-Host '    PyPI sees this computer''s address and the package names. pip''s own version check is switched off.'
-        if (-not (Read-Answer '   Download and install them?')) { Stop-Install 'at step 4b (your no): no package was downloaded' }
+        if (-not (Read-Step '   Download and install them?')) { Stop-Install 'at step 4b (your no): no package was downloaded' }
         $env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
         $env:PIP_NO_INPUT = '1'
         $pipOut = & $vpy -m pip install --quiet --no-cache-dir @($lean.Packages) 2>&1

@@ -321,6 +321,8 @@ def main(argv, prog="fieldkit size"):
             return _run_renamed(exe, argv) or code
     if any(a in PLAN_SUBS for a in argv[:1]):
         return _run_renamed(exe, argv)
+    if argv[:1] and argv[0] in SCAN_SUBS:
+        return _run_scan(exe, argv)
     return fkproc.run([str(exe), *argv], stdout=sys.stdout, stderr=sys.stderr).returncode
 
 
@@ -332,6 +334,26 @@ def rename_next(text):
     """gorilla-size is not on PATH in Git Bash or PowerShell; `fieldkit size` is. Every command the program tells the
     reader to run next ("gorilla-size apply PLAN", "gorilla-size undo JOURNAL") names the one that runs (2026-11-02, row 54)."""
     return re.sub(r"\bgorilla-size (apply|undo|recycle|move|copy|trash)\b", r"fieldkit size \1", text)
+
+
+#: the subcommands that read a whole folder or drive: they pause while the computer is too hot (core/lowprio.py)
+SCAN_SUBS = ("dupes", "find", "hash", "types", "newest", "empty", "reparse", "compare")
+
+
+def _run_scan(exe, argv):
+    """A long scan: below-normal priority (inherited from this process), paused while the heat budget says WAIT, and
+    ended with Ctrl+C or when this window closes. Output goes straight to the person's console as before."""
+    from fieldkit.core import lowprio
+    p = fkproc.Popen([str(exe), *argv], stdout=sys.stdout, stderr=sys.stderr)
+    stop, thread = lowprio.watch_child(p.pid, "size " + argv[0])
+    try:
+        return p.wait()
+    except KeyboardInterrupt:
+        fkproc.kill_tree(p.pid)
+        return 130
+    finally:
+        stop.set()
+        thread.join(timeout=2)
 
 
 def _run_renamed(exe, argv):
