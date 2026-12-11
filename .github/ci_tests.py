@@ -169,6 +169,26 @@ def receipt_rc(rc, skip_nodes):
     return rc
 
 
+def failure_annotations(report, limit=8):
+    """-> one `::error` line per failed test of a junit report. The run page shows annotations to anyone; the log needs
+    a sign-in, so an agent with no credential saw "exit code 2" and nothing else (2026-12-11, PR 1047: three blind
+    rounds)."""
+    import xml.etree.ElementTree as ET
+
+    try:
+        cases = ET.parse(report).getroot().iter("testcase")
+        out = []
+        for case in cases:
+            bad = next((x for x in case if x.tag in ("failure", "error")), None)
+            if bad is not None:
+                why = " ".join((bad.get("message") or "").split())[:300]
+                node = f"{case.get('file') or case.get('classname')}::{case.get('name')}"
+                out.append(f"::error title=test failed::{node}: {why}".replace("%", "%25"))
+        return out[:limit]
+    except (OSError, ET.ParseError):
+        return []
+
+
 def run_checked(cmd, tests, shard):
     """C6: a hung test (pytest-timeout) gets one automatic re-run of the shard; hanging twice is quarantine."""
     rc = run_tests(cmd, tests, shard)
@@ -392,6 +412,8 @@ def main(argv):
             cmd.extend(["--junitxml", str(report), "-o", "junit_family=xunit1"])
             print("ci-tests:", " ".join(cmd), flush=True)
             status = receipt_rc(run_checked(cmd, tests, shard), skip_nodes)
+            if status != 0:
+                print("\n".join(failure_annotations(report)), flush=True)
             if report.is_file():                      # C1: every shard hands its junit to the durations job
                 import shutil
                 Path(proof).parent.mkdir(parents=True, exist_ok=True)

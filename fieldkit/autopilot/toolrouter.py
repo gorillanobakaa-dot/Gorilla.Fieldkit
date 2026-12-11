@@ -812,6 +812,18 @@ def _sitrep(call):
                 "show the report, then the owner archives.")
 
 
+def _jobstate_stop(call):
+    """stop_session is refused while a job folder bound to the session has a stale state file (fieldkit/reports/
+    jobstate.py, owner 2026-12-10). Only stop_session loads it (hook speed). Fails CLOSED."""
+    if not str(call.get("tool_name") or "").endswith("stop_session"):
+        return None
+    try:
+        from ..lifecycle import sitrepgate
+        return sitrepgate.stop_refusal(call)
+    except Exception as e:  # noqa: BLE001
+        return f"STOP REFUSED (JOB STATE): the gate is broken ({type(e).__name__}); the owner stops it."
+
+
 def _hold(call):
     """HOLD (fk hold, lifecycle/brevity.py): push, merge and CI re-run are refused while the flag is set. The flag
     file is looked for first, so an ordinary call imports nothing (hook speed). Fails open without a flag."""
@@ -983,7 +995,7 @@ def verdict(call):
         return deny
     stop = (_no_card(call) or _model_degrade(call) or _exception_tamper(call) or _proof_tamper(call)
             or _hold(call) or _nested(call) or _permanence(call) or _retire(call)
-            or _fanout(call) or _sitrep(call) or _unread(call) or _rotate_stop(call) or _breaker(call))
+            or _fanout(call) or _sitrep(call) or _jobstate_stop(call) or _unread(call) or _rotate_stop(call) or _breaker(call))
     if stop:
         return _deny(stop)
     tool = (call.get("tool_name") or "").lower()

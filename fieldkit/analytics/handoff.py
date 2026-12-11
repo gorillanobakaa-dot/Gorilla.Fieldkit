@@ -78,8 +78,7 @@ def handoff(root, clusters, start=0, agent=DEFAULT_AGENT, run=None, now=time.tim
         p.write_text(brief(c), encoding="utf-8")
         out["briefs"].append(str(p))
         if i < start:
-            r = run([sys.executable, "-m", "fieldkit", "task", "start", str(p), "--agent", agent,
-                     "--title", f"gh-lessons {c['key']}"], capture_output=True, text=True, encoding="utf-8",
+            r = run([sys.executable, "-m", "fieldkit", "task", "start", str(p), "--agent", agent], capture_output=True, text=True, encoding="utf-8",
                     errors="replace")
             if r.returncode == 0:
                 handed[c["key"]] = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now())), "brief": str(p),
