@@ -38,7 +38,7 @@ from . import link
 ZERO_AFTER_MIN = 15
 OWNER_AFTER_MIN = 60
 WINDOW_S = 24 * 3600            # a note older than this when first seen is history (no flood on the first run)
-KEEP_CLOSED_S = 7 * 24 * 3600   # closed rows are kept this long, then dropped
+KEEP_CLOSED_S = 2 * 24 * 3600   # closed rows are kept this long (past WINDOW_S, so nothing returns), then dropped; 7 days made a 32 MB ledger
 SYNC_EVERY_S = 30               # the hook syncs at most this often (the ear syncs every round)
 SHOW = 5
 TEXT_CHARS = 200
@@ -96,9 +96,11 @@ class _Lock:
             pass
 
 
-def load():
+def load(shared=False):
+    """shared=True: the cached ledger itself, only to be read."""
     try:
-        d = json.loads(store_path().read_text(encoding="utf-8"))
+        from ..core import filecache                  # parsed again only when the file changed (heat emergency)
+        d = filecache.load(store_path(), json.loads, shared)
         if isinstance(d, dict) and isinstance(d.get("notes"), dict):
             d.setdefault("meta", {})
             return d
@@ -267,7 +269,7 @@ def sync(now=None, net_on=True, cable_on=True):
 
 def sync_if_due(now=None):
     now = time.time() if now is None else now
-    if now - float(load()["meta"].get("synced_at") or 0) >= SYNC_EVERY_S:
+    if now - float(load(True)["meta"].get("synced_at") or 0) >= SYNC_EVERY_S:
         try:
             sync(now)
         except Exception:  # noqa: BLE001 - the hook never fails on the ledger
@@ -299,7 +301,7 @@ def owns(row, station, ids=(), zero=None):
 
 
 def open_rows(station=None, ids=(), d=None, zero=None):
-    d = load() if d is None else d
+    d = load(True) if d is None else d                 # read only: a copy of the whole ledger cost as much as parsing it
     rows = [r for r in d["notes"].values() if r["state"] == OPEN]
     if station:
         z = current_zero() if zero is None else zero
