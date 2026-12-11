@@ -5105,6 +5105,16 @@
    "webtest"
   ]
  },
+ "who": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "who"
+  ]
+ },
  "wifi": {
   "platforms": [
    "linux"

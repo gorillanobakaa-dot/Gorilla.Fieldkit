@@ -7362,6 +7362,92 @@
    "open": false,
    "v": {}
   },
+  "who": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "--json": 0,
+    "-h": 0
+   },
+   "open": false,
+   "v": {
+    "crashed": {
+     "c": [],
+     "f": {
+      "--arm": 0,
+      "--days": 1,
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "locks": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "memory": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "--top": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "record": {
+     "c": [],
+     "f": {
+      "--cost": 0,
+      "--help": 0,
+      "--json": 0,
+      "--seconds": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "started": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "--no-history": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "talks": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
+    "tools": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    }
+   }
+  },
   "wifi": {
    "c": [
     "calibrate",
