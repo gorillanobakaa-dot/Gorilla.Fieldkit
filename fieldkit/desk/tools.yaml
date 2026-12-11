@@ -1486,6 +1486,26 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_macair.py"]
   notes: "Born 2026-10-22 when the owner made the MacBook Air a maintained target. Drives gorilla-firefox/macos-legacy/recreate-mac.sh (the public recipe, never copied here). preflight reads 17 Mac decisions from the source before a two-hour build (Sandy Bridge not native, fonts bundled, Segoe UI + Consolas, Segoe UI interface, thin greyscale text, About window and add-ons logo inside the 11-inch budget 669/459 px). verify on the Air: fonts held open, stroke of a known sentence on a neutral grey page (2.11 px, Linux 2.12), LCD colour 0 %."
 
+- id: firefox-oneshot
+  title: "The one-shot Firefox source patches as one tool: preview, apply, undo, verify a patch from its captured values; the old script ids as aliases"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, firefox, oneshot]
+  path: ${FIELDKIT}/fieldkit/firefox/oneshot.py
+  inputs:
+  - {name: what, type: str, required: true, help: "list, show ID, capture [DIR], or an old card id / script name"}
+  - {name: id, type: str, required: false, help: "show: the id; capture: the scripts folder"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  modes:
+    preview: [+, --preview]
+    undo: [+, --undo]
+    verify: [+, --verify]
+  output: own
+  exits: {3: "verify: a patch is not (or no longer) in the tree; apply: a text it needs is not there, nothing changed", 2: unknown id}
+  platforms: [windows, linux]
+  e2e: {windows: e2e-firefox-oneshot-windows, linux: e2e-firefox-oneshot-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_firefox_oneshot.py"]
+  notes: "G9.3 (Firefox harness). The values are the owner's private Firefox source: captured into local/firefox/oneshot.yaml, never published"
 - id: fieldkit-firefox
   title: 'The one Firefox cookbook for Linux (.deb), Windows and macOS 10.13: where each system stands, the one next step, the whole release chain, the handover package to Windows or the Mac (checked, SHA-256, sent over the cable or SSH), every port lesson and its rule'
   harness: fieldkit
@@ -9244,6 +9264,27 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
   notes: "G9.15, from SECOND.BRAIN ERROR_DATABASE, Lessons.Dual.Track and Telemetry.Forensics. The prefs list is data: fieldkit/firefox/telemetry_prefs.yaml."
 
+- id: kerneltweak
+  title: "The kernel scripts that set values as one tool: the audited .config change-set and the patched driver files, preview, apply, undo, verify on a source tree; the old script ids as aliases"
+  harness: build
+  entry: [python, -m, fieldkit, kerneltweak]
+  path: ${FIELDKIT}/fieldkit/kerneltweak/cli.py
+  inputs:
+  - {name: what, type: str, required: true, help: "list, show, config, install-files, or an old card id"}
+  - {name: tree, type: str, required: false, help: "the kernel source tree (show: the id)"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  modes:
+    preview: [+, --preview]
+    undo: [+, --undo]
+    verify: [+, --verify]
+  output: own
+  exits: {3: "verify: a value is not set; undo: nothing to undo", 2: "bad usage or unknown id", 1: no .config in the tree}
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kerneltweak-windows, linux: e2e-kerneltweak-linux}
+  skill: skills/fieldkit-tools/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kerneltweak.py"]
+  notes: "G9.3 (kernel harness). Values from gorillanobakaa-dot/debian-kernel (public): 249 .config flags, 12 patched files"
 - id: kernel-preflight
   title: A kernel build script and patch registry checked before the 25-minute build - .deb names without the doubled version, every patched file named in the registry, the read-only vault never written
   harness: build

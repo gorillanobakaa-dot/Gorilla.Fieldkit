@@ -13,7 +13,7 @@ domains:
     paths: [/firefox-working-scripts/, /searchfox-tools/, /fieldkit/firefox/, /black-gorilla-theme/]
   kernel:
     title: Linux kernel (builds, patches, drivers)
-    ids: [kernel, debian-kernel, tb-debian-kernel]
+    ids: [kernel, kerneltweak, debian-kernel, tb-debian-kernel]
     paths: [/debian-kernel/]
   gorilla-opencode:
     title: Gorilla OpenCode
