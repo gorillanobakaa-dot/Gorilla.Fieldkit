@@ -31,8 +31,8 @@ and create new ones that costs less". Every call re-sends the whole conversation
 per call cost $274 on API credits, about 2.5 times the same work split up (session-cost, 2026-10-21).
 
 THE RULE (defaults below; override under "rotate" in fieldkit.local.json)
-    context  tokens sent with the session's last call (its own, not a subagent's): >= 120k WARN, >= 150k ROTATE,
-             or 60% / 75% of the model's real context window when that is lower ("window", "windows" below)
+    context  tokens sent with the session's last call (its own, not a subagent's): 60% WARN, 75% ROTATE of the
+             model's real context window ("window", "windows" below); 120k / 150k only when the window is unknown
     compact  a Claude Code session that can compact itself (auto-compact not switched off) is never blocked on
              context: it compacts before the window fills, so over the ROTATE line it is WARN, not ROTATE (P28 C,
              owner 2026-11-16). Dollars still rotate it: compaction does not refund the bill.
@@ -160,12 +160,16 @@ def window_of(model, cfg=None):
 
 
 def ctx_lines(window, cfg=None):
-    """-> (warn, rotate) context lines: the absolute lines, or the share of the real window when that is lower."""
+    """-> (warn, rotate) context lines: a share of the model's real window. The absolute lines hold only when the
+    window is unknown; a 1M model is no longer cut at 150k (unhobbling item 3). Dollars stay the safety net."""
     cfg = cfg or DEFAULTS
     if not window:
         return cfg["ctx_warn"], cfg["ctx_rotate"]
-    return (min(cfg["ctx_warn"], int(window * cfg.get("ctx_warn_frac", DEFAULTS["ctx_warn_frac"]))),
-            min(cfg["ctx_rotate"], int(window * cfg.get("ctx_rotate_frac", DEFAULTS["ctx_rotate_frac"]))))
+    w = int(window * cfg.get("ctx_warn_frac", DEFAULTS["ctx_warn_frac"]))
+    r = int(window * cfg.get("ctx_rotate_frac", DEFAULTS["ctx_rotate_frac"]))
+    # a line set on purpose (a source such as Antigravity, or the owner's local file) still caps the share
+    return (min(w, cfg["ctx_warn"]) if cfg["ctx_warn"] != DEFAULTS["ctx_warn"] else w,
+            min(r, cfg["ctx_rotate"]) if cfg["ctx_rotate"] != DEFAULTS["ctx_rotate"] else r)
 
 
 _SURFACES = []
@@ -692,8 +696,8 @@ def compact_line(row):
 
 
 def warn_line(row):
-    return (f"session rotation: WARN - {'; '.join(row['why'])}. Finish the current job in this session and hand "
-            "the next one to a fresh session (fieldkit rotate check).")
+    return (f"session rotation: WARN - {'; '.join(row['why'])}. Room is left: keep working; a hand-over "
+            "comes only at ROTATE.")
 
 
 def hook_line(call, event, now=None):

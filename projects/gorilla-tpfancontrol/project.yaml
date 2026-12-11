@@ -1,0 +1,18 @@
+id: gorilla-tpfancontrol
+name: Gorilla TPFanControl
+purpose: "The owner's ThinkPad fan control fork: the Windows program and installer, and the Linux build (.deb/.rpm)."
+repos:
+  - {name: source, github: gorillanobakaa-dot/TPFanCtrl2, local: "${DOCUMENTS}/Gorilla.FanControl"}
+  - {name: fieldkit, github: gorillanobakaa-dot/Gorilla.Fieldkit, local: "${FIELDKIT}"}
+recipes: [gorilla-tpfancontrol]
+cookbook:
+  - {repo: fieldkit, path: projects/gorilla-tpfancontrol/cookbook.yaml, what: "every procedure: change and test, release (fieldkit cookbook next gorilla-tpfancontrol PROCEDURE)"}
+  - {repo: fieldkit, path: fieldkit/emerge/recipes/gorilla-tpfancontrol.yaml, what: "the Windows and Linux builds as stages"}
+entry:
+  - {cmd: "fieldkit emerge plan gorilla-tpfancontrol", what: "what a build would do"}
+  - {cmd: "fieldkit thermal status", what: "fan speed and temperatures now"}
+tests:
+  - {cmd: "fieldkit emerge run gorilla-tpfancontrol", paths: ["fancontrol/", "linux/"]}
+platforms: [linux, windows]
+plan_words: [fan control, TPFanControl]
+cwd_markers: ["Gorilla.FanControl"]

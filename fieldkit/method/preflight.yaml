@@ -23,7 +23,7 @@ gates:
   timeout: 10
 
 - id: main-red
-  what: main's CI is green (a red main stops the line; only the fix of main may push)
+  what: main's CI is green (a red main WARNS with the red run and the fix of main; it never refuses, inbox 433)
   fn: fieldkit.method.ciwatch:main_red_gate
   fix: "wait for the fix of main, or fix main yourself on a branch named fix/main-*; `fk ci main` shows why main is red"
   source: "2026-12-10 onestart INBOX_CALLERS bug: main red, every open PR turned red with it"

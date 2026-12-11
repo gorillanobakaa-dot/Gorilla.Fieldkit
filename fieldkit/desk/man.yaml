@@ -53,6 +53,28 @@ pages:
     see:
     - fk row
     - fk progress
+  use-terminal:
+    examples:
+    - args:
+      - use-terminal
+      - --show
+      out: 'use-terminal = open every command window in Windows Terminal (undo: fk old-terminal) (full command: fieldkit default-terminal set wt)'
+    errors:
+    - when: Windows Terminal is not installed
+      next: winget install Microsoft.WindowsTerminal
+    see:
+    - fk old-terminal
+  old-terminal:
+    examples:
+    - args:
+      - old-terminal
+      - --show
+      out: 'old-terminal = put back the command window you had before use-terminal (full command: fieldkit default-terminal undo)'
+    errors:
+    - when: 'nothing to undo: no change was made by fieldkit default-terminal'
+      next: fk use-terminal
+    see:
+    - fk use-terminal
   step:
     examples:
     - args:
@@ -101,6 +123,19 @@ pages:
       next: fk hub start
     see:
     - fk hub
+  status:
+    folder: any
+    examples:
+    - args:
+      - status
+      - --show
+      out: 'status = how far we are: where we started, % done, jobs, problems, what waits for you (full command: fieldkit sitrep gather --render)'
+    errors:
+    - when: 'PROGRESS: this clone is shallow'
+      next: git fetch --unshallow
+    see:
+    - fk progress
+    - fk sitrep
   progress:
     folder: any
     examples:
@@ -576,6 +611,29 @@ pages:
       next: carry on with local work; Zero runs fk resume
     see:
     - fk resume
+  override:
+    examples:
+    - args:
+      - override
+      - archive-gate
+      - --show
+      out: 'override = get past a broken gate once, with a reason (logged, the gate gets fixed) (full command: fieldkit override archive-gate)'
+    errors:
+    - when: 'REFUSED: ... is a HARD LINE'
+      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline
+    - when: --why needs one real sentence
+      next: fk override GATE --why "what blocked you and why it is wrong"
+    see:
+    - fk overrides
+  overrides:
+    examples:
+    - args:
+      - overrides
+      - --show
+      out: 'overrides = which gates were overridden and whether they are fixed (full command: fieldkit override report)'
+    errors: []
+    see:
+    - fk override
   resume:
     examples:
     - args:

@@ -252,6 +252,7 @@ class Ports(HookPorts):
         from ..core import sync
         from ..method import dispatch
         slug = sync._slug(self.repo)
+        dispatch.sweep_overdue(slug)                     # a tick past twice its wall clock is stopped (heat emergency)
         if not dispatch.live(slug):
             return dispatch.release_queue(self.repo, slug, labelled=self.labelled)
         board = dispatch.status(slug)

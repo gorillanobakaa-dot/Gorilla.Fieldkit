@@ -194,6 +194,17 @@ def trend_words(per_day):
     return f"shrinking {-per_day:g}/day" if per_day < 0 else "not moving"
 
 
+def percent(done, whole):
+    return round(100 * done / whole) if whole else 0
+
+def percent_lines(r):
+    """-> the plain facts a person asks for ("how far are we"): overall, the first plan, the added rows."""
+    c, original = r["now"], r["started_rows"]
+    live = c["total"] - c["dropped"]
+    return {"all": percent(c["done"], live), "first": percent(c["done_original"], original),
+            "added": percent(c["done_added"], c["added"]), "done": c["done"], "live": live, "left": c["open"],
+            "per_day": r["window"]["per_day"], "started": r["started"], "started_rows": original}
+
 def one_line(c, original, w):
     return (f"PROGRESS: started {original} rows, done {c['done']}, added {c['added']}, left {c['open']}; "
             f"{trend_words(w['per_day'])} (last {w['hours']} h: +{w['added']} added, {w['done']} done) - fk progress")

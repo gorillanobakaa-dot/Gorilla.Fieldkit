@@ -635,6 +635,32 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/hookd.py
+  e2e-default-terminal-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-default-terminal-linux')
+    # fieldkit default-terminal: the console host switch set, read back and undone (Windows); not-this-platform (Linux).
+    name: e2e-default-terminal-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/default_terminal.py
+  e2e-default-terminal-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-default-terminal-windows')
+    # fieldkit default-terminal: the console host switch set, read back and undone (Windows); not-this-platform (Linux).
+    name: e2e-default-terminal-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/default_terminal.py
   e2e-hookd-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-hookd-windows')
     # fieldkit hookd: the real switch, server and client; a refusal warm and with the server gone.
