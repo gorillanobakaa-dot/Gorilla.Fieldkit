@@ -379,6 +379,41 @@ pages:
       next: fieldkit ship push --help
     see:
     - fieldkit ship ci-wait PR
+  stop-job:
+    examples:
+    - args:
+      - stop-job
+      - T-1
+      - --show
+      out: 'stop-job = stop one job by its id (add --on PEER for the other computer) (full command: fieldkit task stop T-1)'
+    errors:
+    - when: it says no task with that id
+      next: fk peer-jobs DEVICE
+    see:
+    - fk agent-adapters
+  peer-jobs:
+    examples:
+    - args:
+      - peer-jobs
+      - vaio
+      - --show
+      out: 'peer-jobs = list the jobs running on the other computer (full command: fieldkit task status --on vaio)'
+    errors:
+    - when: the other computer does not answer
+      next: fieldkit peers link doctor
+    see:
+    - fk stop-job
+  agent-adapters:
+    examples:
+    - args:
+      - agent-adapters
+      - --show
+      out: 'agent-adapters = which coding agents this computer can start and stop (full command: fieldkit task adapters)'
+    errors:
+    - when: 'an agent shows FAIL: no adapter'
+      next: add it to fieldkit/lifecycle/agent_jobs.yaml
+    see:
+    - fk stop-job
   reports-on:
     examples:
     - args:

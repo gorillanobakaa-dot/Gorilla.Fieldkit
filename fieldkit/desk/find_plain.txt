@@ -1045,23 +1045,30 @@ command:mandate trust-reviewer|The owner accepts the other computer's checking k
 command:mandate verdict|Runs the tests of one change by hand and prints the result.|Rulează de mână testele unei modificări și arată rezultatul.
 command:mandate verify|Checks that an approval is real, unchanged and still valid.|Verifică dacă o aprobare e adevărată, neschimbată și încă valabilă.
 command:zero ack|Confirms that you received a message.|Confirmă că ai primit un mesaj.
-command:zero check|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
-command:zero comms|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
 command:zero checkin|A session reports in with what it is doing.|O sesiune se anunță și spune la ce lucrează.
+command:zero check|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
 command:zero close|The coordinating session ends the group of AI sessions.|Sesiunea coordonatoare închide grupul de sesiuni AI.
+command:zero comms|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
+command:zero depose|Moves the coordinating role to another session on the owner's order, even when the old one is gone.|Mută rolul de coordonator la altă sesiune la ordinul proprietarului, chiar dacă vechea sesiune a dispărut.
 command:zero doctor|Checks that the system linking the AI sessions is healthy.|Verifică dacă sistemul care leagă sesiunile AI e sănătos.
+command:zero drill|Rehearses each way the coordinator can fail and says pass or fail for each.|Repetă fiecare fel în care coordonatorul poate cădea și spune pentru fiecare dacă a trecut.
 command:zero establish|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
-command:zero open|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
+command:zero failover|Checks whether the coordinator is gone and whether the next session should take over.|Verifică dacă coordonatorul a dispărut și dacă următoarea sesiune trebuie să preia.
 command:zero handover|Passes the coordinator role to another session.|Trece rolul de coordonator altei sesiuni.
+command:zero health|Says whether this computer's disk and clock are fit to coordinate.|Spune dacă discul și ceasul acestui calculator sunt bune pentru coordonare.
 command:zero log|Shows the messages and events between the AI sessions.|Arată mesajele și evenimentele dintre sesiunile AI.
+command:zero open|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
 command:zero orders|Lists the jobs the coordinator has given out.|Arată lucrările date de coordonator.
+command:zero readmit|The owner lets a computer that was distrusted back into the group.|Proprietarul primește înapoi în grup un calculator care nu mai era de încredere.
 command:zero release|The coordinator closes one job it gave out.|Coordonatorul închide o lucrare pe care a dat-o.
 command:zero retire|Says whether this session may be put away.|Spune dacă această sesiune poate fi arhivată.
+command:zero revoke|Stops trusting a computer that may be compromised.|Nu mai are încredere într-un calculator care poate fi compromis.
 command:zero rollcall|Asks every AI session to report where it is.|Cere fiecărei sesiuni AI să spună unde a ajuns.
-command:zero sitrep|Asks every AI session to report where it is.|Cere fiecărei sesiuni AI să spună unde a ajuns.
 command:zero schedule|Shows or sets the automatic check every 15 minutes.|Arată sau pune verificarea automată la fiecare 15 minute.
 command:zero send|Sends a message to another AI session.|Trimite un mesaj altei sesiuni AI.
+command:zero sitrep|Asks every AI session to report where it is.|Cere fiecărei sesiuni AI să spună unde a ajuns.
 command:zero status|Says who coordinates and which AI sessions are present.|Spune cine coordonează și ce sesiuni AI sunt prezente.
+command:zero succession|Shows or sets which session takes over when the coordinator is gone.|Arată sau stabilește ce sesiune preia când coordonatorul dispare.
 command:zero task|The coordinator gives one session its job and its files.|Coordonatorul dă unei sesiuni lucrarea și fișierele ei.
 command:zero time|Checks that the clocks of the computers agree.|Verifică dacă ceasurile calculatoarelor sunt la fel.
 command:ship audit|Checks whether finished work is merged and released.|Verifică dacă munca terminată a fost integrată și publicată.
@@ -1251,6 +1258,7 @@ command:sitrep example|Shows a sample status report.|Arată un exemplu de raport
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
 command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
+tool:task-adapters|Shows which coding helpers this computer can start and stop.|Arată ce ajutoare de cod poate porni și opri acest calculator.
 command:task lint|Checks the written instructions of a side job.|Verifică instrucțiunile scrise ale unei lucrări secundare.
 command:task report|A side job says how it ended.|O lucrare secundară spune cum s-a terminat.
 command:task start|Starts a side job that works on its own.|Pornește o lucrare secundară care merge singură.
