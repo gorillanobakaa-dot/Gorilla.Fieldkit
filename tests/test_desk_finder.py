@@ -82,13 +82,26 @@ def test_a_page_says_what_to_type_what_it_needs_and_what_it_changes(capsys, monk
     said = finder.page({"id": "x", "title": "Does x", "entry": ["python", "-m", "fieldkit", "x", "--json"], "safety": "read-only",
                         "inputs": [{"name": "path", "required": True, "help": "the folder"},
                                    {"name": "deep", "flag": "--deep", "help": "look deeper"}]})
-    assert "Type:  fieldkit x PATH\n" in said and "PATH: the folder" in said and "--deep: look deeper" in said
+    assert "Type:  fieldkit x .\n" in said and "the folder (for example: .)" in said and "--deep: look deeper" in said
+    assert "PATH" not in said                                                  # never a placeholder to type back
     assert said.endswith("It only reads.")
     assert finder.page({"id": "y"}).endswith("It can change things on this computer.")
     assert finder.read("tool:models-menu") == 0 and "Type:  fieldkit models menu" in capsys.readouterr().out
     assert finder.read("tool:hog") == 0 and "Type:" in capsys.readouterr().out         # a model needs the command
     monkeypatch.setenv("FIELDKIT_PLAIN_PAGE", "1")                                    # the screens of a person do not
     assert finder.read("tool:hog") == 0 and "Type:" not in capsys.readouterr().out     # Fieldkit answers it itself
+
+
+def test_a_command_typed_in_the_menu_runs_after_one_yes():
+    ran = []
+    for typed in ("fieldkit web search panda -n 300", "fk web search panda", "cd D:/work; fieldkit web search panda"):
+        assert finder.run_command(typed, ask=lambda q: "", run=lambda a: ran.append(a) or 0) == 0
+    assert len(ran) == 3 and all({"web", "search", "panda"} <= set(a) for a in ran)
+    ran.clear()
+    assert finder.run_command("fk web search panda", ask=lambda q: "n", run=ran.append) == 0 and not ran    # no yes, no run
+    assert finder.run_command("sync my computers", ask=lambda q: "y", run=ran.append) == finder.NOT_A_COMMAND
+    assert finder.run_command("fieldkit web serch panda", ask=lambda q: "y", run=ran.append) == finder.NOT_A_COMMAND
+    assert not ran
 
 
 def test_reading_never_starts_what_was_found(monkeypatch, capsys):

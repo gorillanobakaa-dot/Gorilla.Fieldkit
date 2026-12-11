@@ -96,6 +96,22 @@ struct Host<'a> {
     start: Option<&'a dyn Fn(&Record, &str)>,
     read: &'a dyn Fn(&Record, &str) -> bool,
     keep: &'a dyn Fn(&str),
+    /// A command typed into the menu (`fk plan progress`, `web search panda -n 300`): Fieldkit asks "Run this?" and runs
+    /// exactly that. false: it is no command, and the words are a search.
+    run: Option<&'a dyn Fn(&str) -> bool>,
+}
+
+/// Whether what was typed may be a command: `fk` or `fieldkit` in front, or a command's own name (two words, or one
+/// word alone). Fieldkit has the last say (`fieldkit find --run-command`): "sync my computers" is a search.
+fn may_be_command(index: &Index, typed: &str) -> bool {
+    let words: Vec<String> = typed.split_whitespace().map(str::to_lowercase).collect();
+    let asked = words.first().is_some_and(|w| w == "fk" || w == "fieldkit");
+    let words = if asked { &words[1..] } else { &words[..] };
+    let name = |n: usize| format!("command:{}", words[..n].join(" "));
+    !words.is_empty()
+        && (asked
+            || (words.len() >= 2 && index.get(&name(2)).is_some())
+            || (words.len() == 1 && index.get(&name(1)).is_some()))
 }
 
 /// Long lines break between words, never inside one: a narrow window (tester, 2026-12-07).
@@ -199,10 +215,6 @@ fn guided(
                     None => "heading",
                 };
                 writeln!(output, "{}\n", fill(index.say(words), typed, correction.as_deref().unwrap_or_default()))?;
-                let near = if ids.is_empty() { closest_line(index, index.closest(typed)) } else { String::new() };
-                if !near.is_empty() {
-                    writeln!(output, "{near}\n")?;
-                }
             }
             Screen::One(id) => {
                 let record = index.get(id).expect("shown before");
@@ -253,6 +265,9 @@ fn guided(
             if let Some(code) = index.named_language(&typed).map(str::to_owned) {
                 index.speak(&code);
                 (host.keep)(&code);
+                continue;
+            }
+            if host.run.is_some_and(|run| may_be_command(index, &typed) && run(&typed)) {
                 continue;
             }
             trail.push(looked_for(index, typed));
@@ -412,9 +427,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let _ = Command::new(python).args(tool).env("FIELDKIT_QUIET", "1").status();
             };
             let start: Option<&dyn Fn(&Record, &str)> = if python.is_some() { Some(&start) } else { None };
+            // The question and the run are Fieldkit's too; its exit code 4 says "that is no command".
+            let run = |typed: &str| {
+                let python = python.as_deref().unwrap_or_default();
+                let said = Command::new(python).args(["-m", "fieldkit", "find", "--run-command", typed]).status();
+                said.is_ok_and(|status| status.code() != Some(4))
+            };
+            let run: Option<&dyn Fn(&str) -> bool> = if python.is_some() { Some(&run) } else { None };
             let width = env::var("FIELDKIT_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(0);
             let mut screens = Wrapped { out: &mut output, width, held: Vec::new() };
-            guided(&mut index, &asked, &mut input, &mut screens, &Host { start, read: &read, keep: &keep })?;
+            guided(&mut index, &asked, &mut input, &mut screens, &Host { start, read: &read, keep: &keep, run })?;
             screens.flush()?
         }
         Some("--words") => {
@@ -506,7 +528,12 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         };
         let keep = |code: &str| opened.borrow_mut().push(format!("keep {code}"));
         let start = |record: &Record, _: &str| opened.borrow_mut().push(format!("start {}", record.id));
-        let host = Host { start: Some(&start), read: &read, keep: &keep };
+        let ran = std::cell::RefCell::new(Vec::new());
+        let run = |typed: &str| {
+            ran.borrow_mut().push(typed.to_owned());
+            typed.contains("plan")
+        };
+        let host = Host { start: Some(&start), read: &read, keep: &keep, run: Some(&run) };
         guided(&mut index, "", &mut typed.as_bytes(), &mut output, &host).unwrap();
         (String::from_utf8(output).unwrap(), opened.into_inner())
     }
