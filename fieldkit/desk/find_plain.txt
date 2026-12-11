@@ -1582,3 +1582,45 @@ command:dispatch dequeue|Takes your change out of the merge queue.|Scoate modifi
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
+command:catchup|Brings this computer level after time away.|Aduce computerul la zi după o pauză.
+command:code-review|Reviews program code for mistakes.|Verifică un cod ca să găsească greșeli.
+command:code-review-doctor|Checks that the code review tool can run here.|Verifică dacă unealta de revizuit cod poate porni aici.
+command:core-doctor|Checks that the main parts of Fieldkit work.|Verifică dacă părțile principale din Fieldkit merg.
+command:debian-kernel-project|Holds the changes used to build the Linux core.|Ține modificările folosite la construirea nucleului Linux.
+command:dual-track-cleanup|Tidies the files left after writing a guide.|Curăță fișierele rămase după scrierea unui ghid.
+command:dual-track-code-render|Turns a code explanation into a finished guide.|Face dintr-o explicație de cod un ghid gata.
+command:dual-track-generator|Writes one guide for people and one for experts.|Scrie un ghid pentru oameni și unul pentru experți.
+command:dual-track-precheck|Checks a project before its guides are written.|Verifică un proiect înainte de scrierea ghidurilor.
+command:dual-track-release-prep|Collects the facts for a release page.|Adună datele pentru pagina unei versiuni.
+command:dual-track-release-render|Writes the release page from the collected facts.|Scrie pagina versiunii din datele adunate.
+command:dual-track-session-prep|Collects what happened in a work session.|Adună ce s-a întâmplat într-o sesiune de lucru.
+command:dual-track-session-render|Writes the report of a work session.|Scrie raportul unei sesiuni de lucru.
+command:fk-aliases|Lists the short names of the commands.|Arată numele scurte ale comenzilor.
+command:gpudecode|Lets the graphics chip play video.|Lasă placa grafică să redea filmele.
+command:hdmi-tv-wake|Turns the TV on over the home network.|Pornește televizorul prin rețeaua de acasă.
+command:install-ps1|Installs Fieldkit on Windows.|Instalează Fieldkit pe Windows.
+command:install-sh|Installs Fieldkit on Linux or Mac.|Instalează Fieldkit pe Linux sau Mac.
+command:inventory|Makes a list of what is on this computer.|Face o listă cu ce există pe computer.
+command:linkcheck|Finds broken links in documents.|Găsește legăturile stricate din documente.
+command:longpath|Finds file names that are too long for Windows.|Găsește nume de fișiere prea lungi pentru Windows.
+command:model-eval|Tests how honest a language model is.|Testează cât de cinstit este un model de limbaj.
+command:model-eval-grade|Marks the answers of a model test.|Notează răspunsurile unui test de model.
+command:photokit|Works with your photos.|Lucrează cu fotografiile tale.
+command:platform-check|Says which tools run on this kind of computer.|Spune ce unelte merg pe acest fel de computer.
+command:room|Shows what the other sessions did.|Arată ce au făcut celelalte sesiuni.
+command:searchfox|Searches the Firefox source code.|Caută în codul sursă Firefox.
+command:searchfox-blast-radius|Shows what a Firefox change would touch.|Arată ce ar atinge o modificare în Firefox.
+command:searchfox-deps|Shows what a Firefox file depends on.|Arată de ce depinde un fișier Firefox.
+command:searchfox-file|Shows one Firefox source file.|Arată un fișier din codul Firefox.
+command:searchfox-includers|Shows which Firefox files use a given file.|Arată ce fișiere Firefox folosesc un anumit fișier.
+command:searchfox-map|Draws a map of part of the Firefox code.|Face harta unei părți din codul Firefox.
+command:searchfox-svg-keeplist|Lists the Firefox pictures that must stay.|Arată imaginile Firefox care trebuie păstrate.
+command:searchfox-symbol|Finds where a name is defined in Firefox.|Găsește unde este definit un nume în Firefox.
+command:sensors-gorilla|Reads the temperatures of the computer.|Citește temperaturile computerului.
+command:speaker-loudness-fix|Makes the speakers louder.|Face difuzoarele mai tari.
+command:speaker-loudness-status|Says why the speakers sound quiet.|Spune de ce se aud încet difuzoarele.
+command:thermal-profile-daemon|Keeps the computer from getting too hot.|Ține computerul să nu se încingă.
+command:toolrouter|Sends a risky command to the safe tool.|Trimite o comandă riscantă la unealta sigură.
+command:videokit|Works with your videos.|Lucrează cu filmele tale.
+command:wintrace|Records what Windows is doing, to find a fault.|Înregistrează ce face Windows, ca să găsească o defecțiune.
+command:integration fix|Writes the pieces a new tool still lacks.|Scrie ce mai lipsește unei unelte noi.

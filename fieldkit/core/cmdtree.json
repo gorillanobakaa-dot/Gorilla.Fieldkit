@@ -1179,6 +1179,15 @@
    "open": false,
    "v": {}
   },
+  "catchup": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "ci": {
    "c": [],
    "f": {
@@ -1273,6 +1282,24 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "code-review": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "code-review-doctor": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "compileonce": {
@@ -1422,6 +1449,15 @@
     }
    }
   },
+  "core-doctor": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "cost": {
    "c": [
     "daily",
@@ -1455,6 +1491,15 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "debian-kernel-project": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "diag": {
@@ -1554,6 +1599,78 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "dual-track-cleanup": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "dual-track-code-render": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "dual-track-generator": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "dual-track-precheck": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "dual-track-release-prep": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "dual-track-release-render": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "dual-track-session-prep": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "dual-track-session-render": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "economy": {
@@ -2054,6 +2171,15 @@
    "open": true,
    "v": {}
   },
+  "fk-aliases": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "flaky": {
    "c": [
     "log",
@@ -2144,6 +2270,15 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "gpudecode": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "gtk-theme": {
@@ -2247,6 +2382,15 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "hdmi-tv-wake": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "heal-round": {
@@ -2874,6 +3018,24 @@
    "open": false,
    "v": {}
   },
+  "install-ps1": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "install-sh": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "installed": {
    "c": [],
    "f": {
@@ -2945,6 +3107,19 @@
      "open": false,
      "v": {}
     },
+    "fix": {
+     "c": [],
+     "f": {
+      "--changed": 1,
+      "--help": 0,
+      "--json": 0,
+      "--repo": 1,
+      "--why": 1,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "self-test": {
      "c": [],
      "f": {
@@ -2957,6 +3132,15 @@
      "v": {}
     }
    }
+  },
+  "inventory": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
   },
   "jobs": {
    "c": [
@@ -3293,6 +3477,15 @@
    "open": false,
    "v": {}
   },
+  "linkcheck": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "liveness": {
    "c": [],
    "f": {
@@ -3354,6 +3547,15 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "longpath": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "mac": {
@@ -3873,6 +4075,24 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "model-eval": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "model-eval-grade": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "modelcatalog": {
@@ -5431,6 +5651,15 @@
    "open": true,
    "v": {}
   },
+  "photokit": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "pins": {
    "c": [],
    "f": {
@@ -5502,6 +5731,15 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "platform-check": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "pool": {
@@ -5983,6 +6221,15 @@
    "open": false,
    "v": {}
   },
+  "room": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "rotate": {
    "c": [],
    "f": {
@@ -6263,6 +6510,87 @@
      "v": {}
     }
    }
+  },
+  "searchfox": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "searchfox-blast-radius": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "searchfox-deps": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "searchfox-file": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "searchfox-includers": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "searchfox-map": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "searchfox-svg-keeplist": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "searchfox-symbol": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "sensors-gorilla": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
   },
   "session-cost": {
    "c": [],
@@ -6669,6 +6997,24 @@
    "open": false,
    "v": {}
   },
+  "speaker-loudness-fix": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
+  "speaker-loudness-status": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "stranger": {
    "c": [],
    "f": {
@@ -6999,6 +7345,15 @@
    "open": false,
    "v": {}
   },
+  "thermal-profile-daemon": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
+  },
   "tidy": {
    "c": [
     "plan",
@@ -7039,6 +7394,15 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "toolrouter": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "tools": {
@@ -7148,6 +7512,15 @@
     "-h": 0
    },
    "open": false,
+   "v": {}
+  },
+  "videokit": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
    "v": {}
   },
   "voice": {
@@ -7502,6 +7875,15 @@
      "v": {}
     }
    }
+  },
+  "wintrace": {
+   "c": [],
+   "f": {
+    "--help": 0,
+    "-h": 0
+   },
+   "open": true,
+   "v": {}
   },
   "wintweak": {
    "c": [],
