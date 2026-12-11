@@ -187,3 +187,20 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 
 `fieldkit brevity sitrep|endex SESSION|all` (card brevity, `fk sitrep-of`, `fk endex`): a session's status and safe end read from disk, nobody woken. `fk hold` / `fk resume`: freeze and unfreeze push, merge and re-run.
 `fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
+
+## Tools by command (written by `fk integrate`)
+
+`fieldkit audio` `fieldkit catchup` `fieldkit code-review` `fieldkit code-review-doctor` `fieldkit core-doctor`
+`fieldkit cost` `fieldkit debian-kernel-project` `fieldkit dual-track-cleanup` `fieldkit dual-track-code-render`
+`fieldkit dual-track-generator` `fieldkit dual-track-precheck` `fieldkit dual-track-release-prep`
+`fieldkit dual-track-release-render` `fieldkit dual-track-session-prep` `fieldkit dual-track-session-render`
+`fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gpudecode` `fieldkit harvest` `fieldkit hdmi`
+`fieldkit hdmi-tv-wake` `fieldkit heal-round` `fieldkit ideas` `fieldkit install-ps1` `fieldkit install-sh`
+`fieldkit inventory` `fieldkit laptop` `fieldkit lifecycle` `fieldkit linkcheck` `fieldkit longpath`
+`fieldkit metrics` `fieldkit model-eval` `fieldkit model-eval-grade` `fieldkit photokit` `fieldkit platform-check`
+`fieldkit refcheck` `fieldkit release-cycle` `fieldkit repro` `fieldkit searchfox` `fieldkit searchfox-blast-radius`
+`fieldkit searchfox-deps` `fieldkit searchfox-file` `fieldkit searchfox-includers` `fieldkit searchfox-map`
+`fieldkit searchfox-svg-keeplist` `fieldkit searchfox-symbol` `fieldkit sensors-gorilla` `fieldkit snapshot`
+`fieldkit speaker-loudness-fix` `fieldkit speaker-loudness-status` `fieldkit teach` `fieldkit terminal`
+`fieldkit thermal-profile-daemon` `fieldkit toolrouter` `fieldkit update` `fieldkit version-sync` `fieldkit videokit`
+`fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`

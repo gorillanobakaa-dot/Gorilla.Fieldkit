@@ -411,7 +411,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Uses the Linux sound system; on Windows `fieldkit laptop sound` does this job",
   "ids": [
    "fieldkit-audio"
   ]
@@ -2126,7 +2126,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Reads and sets the Windows display system; Linux has its own display tools",
   "ids": [
    "hdmi-diag"
   ]
@@ -2135,7 +2135,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Reads and sets the Windows display system; Linux has its own display tools",
   "ids": [
    "hdmi-doctor"
   ]
@@ -2144,7 +2144,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Reads and sets the Windows display system; Linux has its own display tools",
   "ids": [
    "hdmi-fix"
   ]
@@ -2153,7 +2153,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Reads and sets the Windows display system; Linux has its own display tools",
   "ids": [
    "hdmi-profile-list"
   ]
@@ -2162,7 +2162,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Reads and sets the Windows display system; Linux has its own display tools",
   "ids": [
    "hdmi-status"
   ]
@@ -2171,7 +2171,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Reads and sets the Windows display system; Linux has its own display tools",
   "ids": [
    "hdmi-test-quick"
   ]
@@ -2180,7 +2180,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Reads and sets the Windows display system; Linux has its own display tools",
   "ids": [
    "hdmi-tv-info"
   ]
@@ -2189,7 +2189,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Reads and sets the Windows display system; Linux has its own display tools",
   "ids": [
    "hdmi-tv-wifi-report"
   ]
@@ -2482,7 +2482,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Uses the Windows laptop drivers; Linux uses `fieldkit audio` and its own video drivers",
   "ids": [
    "laptop-sound"
   ]
@@ -2491,7 +2491,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Uses the Windows laptop drivers; Linux uses `fieldkit audio` and its own video drivers",
   "ids": [
    "laptop-video"
   ]
@@ -2878,7 +2878,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job",
   "ids": [
    "net-route"
   ]
@@ -4712,7 +4712,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet",
   "ids": [
    "voice"
   ]
@@ -4721,7 +4721,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet",
   "ids": [
    "voice-clean"
   ]
@@ -4730,7 +4730,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet",
   "ids": [
    "voice-doctor"
   ]
@@ -4739,7 +4739,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet",
   "ids": [
    "voice-install"
   ]
@@ -4748,7 +4748,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet",
   "ids": [
    "voice-say"
   ]
@@ -4777,7 +4777,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Starts the watchdog at Linux login; Windows already has a scheduled task",
   "ids": [
    "watchdog-install"
   ]
@@ -4891,7 +4891,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job",
   "ids": [
    "wifi"
   ]
@@ -4900,7 +4900,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job",
   "ids": [
    "wifi-card"
   ]
@@ -4921,7 +4921,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job",
   "ids": [
    "wifi-doctor"
   ]
@@ -4930,7 +4930,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job",
   "ids": [
    "wifi-scan"
   ]
@@ -4939,7 +4939,7 @@
   "platforms": [
    "linux"
   ],
-  "why": "",
+  "why": "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job",
   "ids": [
    "wifi-upgrade"
   ]
@@ -4978,7 +4978,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-fit"
   ]
@@ -4997,7 +4997,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-oem"
   ]
@@ -5006,7 +5006,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-app-debloat"
   ]
@@ -5015,7 +5015,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-app-debloat-check"
   ]
@@ -5024,7 +5024,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-copilot"
   ]
@@ -5033,7 +5033,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-copilot-check"
   ]
@@ -5042,7 +5042,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-onedrive"
   ]
@@ -5051,7 +5051,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-onedrive-check"
   ]
@@ -5060,7 +5060,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-recommendations"
   ]
@@ -5069,7 +5069,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-recommendations-check"
   ]
@@ -5078,7 +5078,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-services"
   ]
@@ -5087,7 +5087,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-services-check"
   ]
@@ -5096,7 +5096,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-text-input-guard"
   ]
@@ -5105,7 +5105,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-text-input-guard-check"
   ]
@@ -5114,7 +5114,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-update-deferral"
   ]
@@ -5123,7 +5123,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-update-deferral-check"
   ]
@@ -5132,7 +5132,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-update-distribution"
   ]
@@ -5141,7 +5141,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-update-distribution-check"
   ]
@@ -5150,7 +5150,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-visual-effects"
   ]
@@ -5159,7 +5159,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-visual-effects-check"
   ]
@@ -5168,7 +5168,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-xbox-services"
   ]
@@ -5177,7 +5177,7 @@
   "platforms": [
    "windows"
   ],
-  "why": "",
+  "why": "Changes Windows 11 settings, which no other system has",
   "ids": [
    "win11-xbox-services-check"
   ]
