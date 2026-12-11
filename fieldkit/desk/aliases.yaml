@@ -80,6 +80,9 @@ aliases:
   enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
   next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
   flaky:        {run: "flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}
+  wake-cost:    {run: "costguard estimate {session}", does: "what would waking that session cost? is it allowed?"}
+  retire-session: {run: "costguard retire {session}", does: "write a session's handover and never wake it again"}
+  cap:          {run: "costguard cap", does: "money spent today and this month, and your limit if you set one"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
   fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}
   setup:        {run: "fit setup {pattern}", does: "the steps that set this machine up for one kind of work (fk fit names it)"}

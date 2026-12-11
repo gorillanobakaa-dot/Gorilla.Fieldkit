@@ -155,6 +155,12 @@ def enqueue(slug, prs, gh=None, who="", now=None):
         if gh is not None:
             gh.queue_label(n, True)
         journal(slug, "enqueued", pr=n, by=q["prs"][str(n)]["by"])
+    if added and gh is not None:
+        try:
+            from ..lifecycle import costguard
+            costguard.retire_current(added, now)
+        except Exception:  # noqa: BLE001 - retiring never stops a queue
+            pass
     return {"ok": True, "added": added, "queued": sorted(int(k) for k in q["prs"])}
 
 
@@ -682,11 +688,18 @@ def _red(repo, gh, pol, st, b, rep, culprit_finder, notify, dry_run, now):
         return _after_probe(gh, pol, st, b, nxt, rep, notify, dry_run, now)
     found = (culprit_finder or _find_culprit)(repo, gh, b)
     rep["culprit"] = found
+    st["excerpt"] = found.get("excerpt", "")
     if found.get("state") == "infra":
-        if not dry_run and found.get("run_id"):
-            gh.rerun_failed(found["run_id"])
-        b["ci"] = "pending"
-        rep["notes"].append(f"#{b['pr']} red on runner infrastructure: failed jobs re-run, no bisect")
+        if not b.get("rerun"):                            # G11.40: ONE automatic re-run, no model
+            if not dry_run and found.get("run_id"):
+                gh.rerun_failed(found["run_id"])
+            b["ci"], b["rerun"] = "pending", 1
+            rep["notes"].append(f"#{b['pr']} red on runner infrastructure: failed jobs re-run once, no bisect")
+            return
+        st["stack"].remove(b)
+        if not dry_run:
+            gh.close(b["pr"], "Batch CI red twice on runner infrastructure: its PRs stay queued and are rebuilt")
+        rep["notes"].append(f"#{b['pr']} red twice on runner infrastructure: batch dropped, rebuilt, no model")
         return
     st["stack"].remove(b)
     if not dry_run:
@@ -725,7 +738,11 @@ def _hold_culprit(gh, st, b, pr, how, rep, notify, dry_run, now):
     if not dry_run:
         gh.comment(pr, msg)
         gh.queue_label(pr, True, name=CULPRIT_LABEL)
-        (notify or _notify)(msg)
+        if notify:
+            notify(msg)
+        else:
+            _notify(msg)
+            _fix_job(pr, st["held"][str(pr)]["head"], msg, st.get("excerpt", ""))
         journal(gh.slug, "culprit", pr=pr, batch=b["pr"], how=how)
 
 
@@ -749,6 +766,16 @@ def _notify(msg):
         pass
 
 
+def _fix_job(pr, head, msg, excerpt, start=None):
+    """A failure proven to be the PR's own goes to a fresh small job with the log, never to the old session."""
+    try:
+        from ..lifecycle import costguard
+        return costguard.fresh_job(f"pr{pr}-{head[:8]}", f"{msg}\nHead: {head}\n\n```\n{excerpt}\n```",
+                                   "its own CI failure", start=start)
+    except Exception as e:  # noqa: BLE001 - the PR comment already says what is wrong
+        return {"started": False, "detail": str(e)[:200]}
+
+
 def _find_culprit(repo, gh, b):
     """Failing test names -> the member whose tests they are (batch.find_culprit), else unexplained."""
     from . import batch
@@ -766,6 +793,7 @@ def _find_culprit(repo, gh, b):
     if found.get("state") == "infra":
         ids = sorted({str(c.get("details_url", "")).split("/runs/")[-1].split("/")[0] for c in failed} - {""})
         found["run_id"] = ids[0] if ids else ""
+    found["excerpt"] = "\n".join(str(x)[:300] for x in log[-40:])
     return found
 
 

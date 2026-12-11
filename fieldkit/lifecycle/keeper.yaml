@@ -35,6 +35,8 @@ rules:
     enabled: true
     after_h: 1
     plan: P59             # the plan id its brief carries
+  retire_idle:            # idle longer than the prompt cache lives: handover written, never woken again (costguard)
+    enabled: true
   permanence:             # UNPUSHED or UNMERGED work older than this: said in the room for Zero (fieldkit permanence check)
     enabled: true
     stale_after_h: 2

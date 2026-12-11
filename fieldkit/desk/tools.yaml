@@ -9510,6 +9510,25 @@ tools:
   e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
   notes: "G11.36: the 829 local tools of the owner sorted into publish, local and merge. Public rules: fieldkit/desk/distill.yaml; the owner's own rules: local/distill.yaml, tried first and never published. A tool no rule matches stays local. A duplicate of a public card is merged whatever the rules say; a publish with any privacy finding is kept local. Nothing is moved or deleted; merges into `recycle` are listed for fieldkit size recycle."
 
+- id: costguard
+  title: "Never pay for a cold wake: what waking a session costs, refuse the costly ones and start a fresh small job, retire idle sessions, optional spend caps (off by default)"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, costguard]
+  path: ${FIELDKIT}/fieldkit/lifecycle/costguard.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "estimate | guard | retire | sweep | cap"}
+    - {name: values, flag: null, type: list, required: false, help: "the session, or for cap: DAILY MONTHLY (a person at a terminal)"}
+    - {name: task, flag: --task, type: str, required: false, help: "guard: what the session was to be woken for"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "the wake is refused, or spend is over a cap"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_costguard.py"]
+  e2e: {linux: e2e-costguard-linux, windows: e2e-costguard-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Plan G11.40 (owner 2026-12-11): 60 sessions x 200k tokens = 12M tokens per cold round. Rules in fieldkit/lifecycle/costguard.yaml; sends no data anywhere."
+
 - id: next-order
   title: "No worker sits idle with work left: at the end of every worker turn the Stop hook gives the next order from disk - its own PR held by the dispatcher, Zero's unread order, an orphaned order of an archived session, the oldest free plan row (taken with a lease, never twice) - or lets it stop and lists it free to archive; dispatcher holds, reds and merges reach the PR's owner once (a warm session told, else a Sonnet fix job) and Zero gets a heartbeat on a 45-minute merge stall and on finished jobs"
   harness: lifecycle

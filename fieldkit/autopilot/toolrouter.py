@@ -827,6 +827,19 @@ def _unread(call):
         return f"REFUSED (UNREAD): the unread-note gate is broken ({type(e).__name__}); `fieldkit peers unread check`."
 
 
+def _coldwake(call):
+    """A message that would wake a cold or retired session is refused and goes to a fresh small job
+    (fieldkit/lifecycle/costguard.py, owner 2026-12-11). Only the send tools load it (hook speed)."""
+    name = str(call.get("tool_name") or "")
+    if not (name == "SendMessage" or name.endswith("send_message")):
+        return None
+    try:
+        from ..lifecycle import costguard
+        return costguard.send_refusal(call)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _sitrep(call):
     """archive_session is refused until the session showed a checked sitrep (fieldkit/lifecycle/sitrepgate.py, owner
     2026-11-25). Only archive_session loads it (hook speed). Fails CLOSED."""
@@ -1050,7 +1063,7 @@ AUDIT_TOOLS = {"mcp__fieldkit__clean_slate_audit", "mcp_fieldkit_clean_slate_aud
 GATES = (("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
          ("proof-tamper", _proof_tamper), ("hold", _hold), ("archive-nested", _nested),
          ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
-         ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
+         ("cold-wake", _coldwake), ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
          ("rotate-stop", _rotate_stop), ("breaker", _breaker))
 #: teaching refusals: overridable, but the refusal does not advertise the override (a route is almost always right)
 QUIET_GATES = {"tool-router", "search-route", "missing-path"}
