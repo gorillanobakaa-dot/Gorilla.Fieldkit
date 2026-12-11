@@ -203,7 +203,14 @@ def merge_member(work, member, pol, who):
     return {"ok": True, "regenerated": sorted(set(regen) | {x for x in conflicted if x in g})}
 
 
-def build(repo, members, base="main", pol=None, name=None, push=None, work=None, *, publish=True):
+def integration_gaps(work, base):
+    """The refusal `ship push` would make on this tree, as lines: asked after every member, so the member that brings a
+    gap is known and left out (B and E, 2026-12-11: one PR with gaps blocked the whole queue)."""
+    from ..integration import gate
+    return gate.guard(work, base)["lines"]
+
+
+def build(repo, members, base="main", pol=None, name=None, push=None, work=None, *, publish=True, gaps=None):
     """-> {"ok", "branch", "members": [...], "left": [{pr, why, files}], "head"}. `push(work, base)` is ship.push."""
     pol = pol or policy()
     branch = name or pol.get("branch", "night/batch-{stamp}").format(stamp=stamp())
@@ -214,14 +221,27 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
         mp._git(work, "reset", "--hard", "--quiet")       # the train's own clone: a crash left it half-merged
     mp._git(work, "checkout", "--quiet", "-B", branch, f"refs/remotes/origin/{base}")
     who, joined, left = mp.identity(work), [], []
+    gaps = gaps or integration_gaps
+    seen = set(gaps(work, base))
     for m in members:
+        before = mp.rev(work, "HEAD")
         got = merge_member(work, m, pol, who)
+        if got["ok"]:
+            now_ = gaps(work, base)
+            new = [x for x in now_ if x not in seen]
+            if new:
+                mp._git(work, "reset", "--hard", "--quiet", before)
+                got = {"ok": False, "files": [], "gaps": new,
+                       "why": f"not built in (docs/INTEGRATION.md): {len(new)} gap(s), first: {new[0]}"}
         if got["ok"]:
             joined.append(dict(m, regenerated=got["regenerated"]))
             journal(repo, "joined", pr=m.get("pr"), source=m["branch"], branch=branch, regenerated=got["regenerated"])
         else:
             identity = {"pr": m["pr"]} if "pr" in m else {"source": m["branch"]}
-            left.append(dict(identity, why=got["why"], files=got["files"]))
+            extra = {"gaps": got["gaps"]} if got.get("gaps") else {}
+            if got["files"] and not joined:              # nothing joined yet: it conflicts with the base itself
+                extra["alone"] = True
+            left.append(dict(identity, why=got["why"], files=got["files"], **extra))
             journal(repo, "left-out", pr=m.get("pr"), source=m["branch"], branch=branch,
                     why=got["why"], files=got["files"])
     rep = {"branch": branch, "members": joined, "left": left, "work": str(work)}

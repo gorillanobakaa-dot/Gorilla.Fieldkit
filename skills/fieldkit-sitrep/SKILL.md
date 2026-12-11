@@ -25,6 +25,25 @@ What is left           bullets: what is not done, and who it waits on
 The asks come second because a reader who stops after the first screen must still know what is being asked
 of them. That is the one change from the classic military order; `--order classic` gives the classic one.
 
+## Every report type, one entry point (fieldkit/reports, owner 2026-12-10)
+
+The sitrep is one of five checked report types. Each has a template that fails until filled and a checker that fails
+on any missing part. The shapes are modeled on US Army staff doctrine, made lighter for civilian use:
+`docs/COMMS-AND-REPORTS-SOURCES.md`.
+
+```
+fieldkit sitrep types                       sitrep, brief (coordination), order (job order for a side session),
+                                            state (state of the job), aar (after-action review)
+fieldkit sitrep template --type order       brief a side session from this; `check` it before you send it
+fieldkit sitrep check FILE --type aar       exit 3 lists every FAIL
+fieldkit sitrep state write DIR             DIR/README.state.of.the.job.md from DIR/state.of.the.job.yaml:
+                                            done only with proof (merged PR, commit, file); absolute paths
+fieldkit sitrep rhythm                      every live station's last sitrep: LATE, MISSING, INCOMPLETE are findings
+```
+
+A session that wrote a job folder's state file cannot pass `sitrep check`, archive or stop while that file is stale:
+run `fieldkit sitrep state write DIR` again first.
+
 ## Gather first (plan P34: a sitrep needs no model to collect its facts)
 
 ```

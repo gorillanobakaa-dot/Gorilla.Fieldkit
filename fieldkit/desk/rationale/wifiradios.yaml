@@ -1,0 +1,7 @@
+problem: The system names a wifi adapter after a generic driver.
+without_it: A good long-range adapter is mistaken for a cheap one.
+analogy: Reading the maker plate instead of the shelf label.
+it_term: hardware identification
+protects_against: Using or removing the wrong radio.
+how_it_works: check reads the hardware ids and names each radio. scan shows what each one hears.
+limits: Unknown hardware stays unnamed. The Linux repair steps are less tested.

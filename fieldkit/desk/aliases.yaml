@@ -12,15 +12,42 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  use-terminal: {run: "default-terminal set wt", does: "open every command window in Windows Terminal (undo: fk old-terminal)"}
+  old-terminal: {run: "default-terminal undo", does: "put back the command window you had before use-terminal"}
+  # publish batch 1 (G11.36): the kits
+  json-check: {run: "kit validate-json", does: "check that every JSON file in a folder parses"}
+  pwsh-check: {run: "kit validate-pwsh", does: "syntax-check every PowerShell script in a folder"}
+  mojibake: {run: "kit sweep-encoding", does: "find text files with broken characters"}
+  backup-fresh: {run: "kit preflight-backup", does: "is there a fresh backup of this file or folder?"}
+  safe-replace: {run: "kit blast-radius", does: "replace a file only if the change is small"}
+  same-files: {run: "kit duplicate-report", does: "find files with identical content"}
+  fix-citations: {run: "kit citation-fixer", does: "turn local Microsoft Learn paths into real web addresses"}
+  ms-docs: {run: "kit msdocs", does: "keep an offline copy of Microsoft Learn pages up to date"}
+  prompt-cost: {run: "kit prompt-audit", does: "what written instructions cost and where they contradict"}
+  token-count: {run: "kit prompt-tokens", does: "count the tokens in a text or file"}
+  tool-manners: {run: "kit tool-discipline-benchmark", does: "does a model use tools only when asked?"}
+  no-index: {run: "kit markdir-ignore", does: "tell search tools to skip one folder, and prove it"}
+  tools-missing: {run: "kit env-bootstrap", does: "list and install missing command-line tools"}
+  net-triage: {run: "kit nettriage", does: "why is the internet not working? (Windows)"}
+  wifi-radios: {run: "kit wifiradios", does: "which wifi radios are here and what each really is"}
+  admin-run: {run: "kit elevate", does: "run an admin script with one Yes from the person (Windows)"}
+  go-hang: {run: "kit gohang", does: "find the Go test package that hangs"}
+  tv: {run: "kit hdmi-harness", does: "diagnose and connect an HDMI TV (Windows)"}
+  black-theme: {run: "kit black-gorilla-theme", does: "a pure black, high-contrast desktop theme (Linux)"}
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "move files to the trash, not delete"}
   hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
   hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
+  stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}
+  peer-jobs:    {run: "task status --on {peer}", does: "list the jobs running on the other computer"}
+  agent-adapters: {run: "task adapters", does: "which coding agents this computer can start and stop"}
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
   endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}
   hold:         {run: "brevity hold", does: "stop every push, merge and re-run until resume"}
   resume:       {run: "brevity resume", does: "lift the hold: pushes and merges run again"}
+  override:     {run: "override {gate}", does: "get past a broken gate once, with a reason (logged, the gate gets fixed)"}
+  overrides:    {run: "override report", does: "which gates were overridden and whether they are fixed"}
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}
   find:         {run: "size find", does: "find files, or lines in a file"}
@@ -34,6 +61,8 @@ aliases:
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
+  gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
+  gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
   batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
   lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
@@ -44,10 +73,12 @@ aliases:
   review:       {run: "review", does: "answer all that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   sitrep:       {run: "sitrep", does: "the status report"}
+  status:       {run: "sitrep gather --render", does: "how far we are: where we started, % done, jobs, problems, what waits for you"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
-  dispatch:     {run: "dispatch {action=status}", does: "the merge dispatcher: queue, batches in flight, budget; tick does one step"}
-  enqueue:      {run: "enqueue {pr}", does: "queue your PR for the merge dispatcher and keep working; only it merges"}
+  dispatch:     {run: "dispatch {action=status}", does: "the old merge dispatcher (off: GitHub merges by itself); shows what is left in it"}
+  enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
+  next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
   fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}
   setup:        {run: "fit setup {pattern}", does: "the steps that set this machine up for one kind of work (fk fit names it)"}
@@ -59,6 +90,8 @@ aliases:
   sessions-find:  {run: "agent-sessions find {words}", does: "find a past session of any coding agent (Claude Code, Codex, Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT) by id, title or project"}
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "agent-sessions list", does: "every coding agent's sessions on this computer, newest first"}
+  sessions:       {run: "agent-sessions table", does: "your open AI sessions as one table: id, last active, agent, title; sessions another started sit under it"}
+  id:             {run: "agent-sessions current", does: "the id of this session, for any coding agent (Claude Code, Codex, Antigravity, Kiro, ...)"}
   sessions-where: {run: "agent-sessions agents", does: "where each coding agent keeps its sessions on this computer, and which of those exist"}
   msdocs:       {run: "win-kb find {words}", does: "search Microsoft's own Windows documentation offline: passages and the address to cite"}
   msdocs-get:   {run: "win-kb get", does: "install the Microsoft Windows documentation index (download, or --from-source, or --local PATH)"}
@@ -130,6 +163,8 @@ aliases:
   ready:        {run: "doctor --lean", does: "is the small, core install complete?"}
   needs:        {run: "doctor", does: "what every tool still needs here"}
   next:         {run: "next", does: "the one next thing to do"}
+  step:         {run: "cookbook next {project} {procedure}", does: "the one step of a project's procedure (its cookbook) to do now"}
+  step-done:    {run: "cookbook done {project} {procedure}", does: "run that step's check; a pass moves to the next step, a fail stops"}
   tools:        {run: "tools list", does: "every tool Fieldkit knows"}
   sync:         {run: "sync", does: "is this computer in step with GitHub?"}
   update:       {run: "sync --apply", does: "update Fieldkit on this computer to what CI proved"}

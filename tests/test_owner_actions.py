@@ -139,7 +139,7 @@ def test_task_status_and_board_carry_the_count(tmp_path):
            "T-2": {"id": "T-2", "status": "done", "on": "here", "title": "two"},
            "T-3": {"id": "T-3", "status": "done", "on": "win", "title": "elsewhere"}}
     tasks.attach_owner_actions(led, jobs)
-    out = tasks.lines(led)
+    out = tasks.lines(led)[::-1]                       # newest first: the ids count up
     assert "owner actions 2 WARN" in out[0] and "owner actions 0" in out[1] and "WARN" not in out[1]
     assert "owner actions" not in out[2]
     assert led["T-1"]["owner_causes"] == ["inbox: a", "question: b?"]

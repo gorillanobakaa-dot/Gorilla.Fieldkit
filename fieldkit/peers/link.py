@@ -213,7 +213,7 @@ def config():
 ROLES = ("boss", "worker", "")
 LINKS = ("cable", "lan")
 JOB_VERBS = ("job", "result", "resend", "ask", "mandate-receive", "start-app", "install-app", "purge-app",
-             "antigravity-send")
+             "antigravity-send", "task-stop")
 KEPT = ("tag", "host", "model", "last_seen")   # what a device row learned by itself; `devices add` keeps it
 
 
@@ -649,6 +649,10 @@ def normalize_targets(targets, strict=True):
             if not t:
                 continue
             if t not in PUT_FOLDERS:
+                if strict and any(c in t for c in "/\\.~:"):   # G11.17: a path, relative or not, says what is accepted
+                    raise ValueError(f"--to-folder takes a folder NAME, not a path ({part.strip()!r}): one of "
+                                     f"{', '.join(PUT_FOLDERS)} (the other computer's own folder of that name, if "
+                                     "its owner allowed it); every file also lands in ~/.fieldkit/link/received/")
                 if strict:
                     raise ValueError(f"unknown folder {part.strip()!r} (valid: {', '.join(PUT_FOLDERS)})")
                 continue
@@ -858,6 +862,8 @@ def start_session(agent, brief, from_host, popen=fkproc.Popen, inbox_add=None, f
         tail = (jobd / "session.log").read_text(encoding="utf-8", errors="replace")[-600:].strip()
         return False, f"died at start (exit {rc}, PID {p.pid}, job {jobd}): {tail}"
     # 2026-10-28: the run cannot push (no credential, the hard line), so its branch stayed here; the listener pushes it
+    from . import link_jobs                          # G11.17: the other side can list and stop it by this record
+    link_jobs.record(jobd, agent, p.pid, work, from_host, task=m.group(1) if m else "")
     (follow or link_return.follow)(p, reg["cwd"], before, jobd, text)
     return True, (f"started {agent} (PID {p.pid}, job {jobd}; alive after {grace:g} s; its branch comes home at the "
                   f"end; {wwhy})")
@@ -1331,7 +1337,17 @@ def handle(req, verifier, popen=fkproc.Popen, inbox_add=None, agents_fn=agents, 
                                      popen=popen, inbox_add=inbox_add, model=req.get("model"),
                                      thinking=req.get("thinking"))
         _log(f"ask #{item['n']} from {req.get('from_host')} for {req.get('agent')}: {why}")
-        return {"ok": True, "stored": item["n"], "started": started, "why": why}
+        jm = re.search(r"job ([^;,)\s]+)", why) if started else None
+        return {"ok": True, "stored": item["n"], "started": started, "why": why,
+                "job": Path(jm.group(1)).name if jm else ""}
+    if verb == "task-list":                               # G11.17: read-only, the jobs the cable started here
+        from . import link_jobs
+        return link_jobs.list_verb(req)
+    if verb == "task-stop":                               # G11.17: cable only (JOB_VERBS), one job by its id
+        from . import link_jobs
+        res = link_jobs.stop_verb(req, log=_log)
+        _log(f"task-stop {req.get('job')} from {req.get('from_host')}: {'ok' if res.get('ok') else res.get('error')}")
+        return res
     if verb == "antigravity-send":
         from ..antigravity import bridge
         reg, why = approvals()
@@ -1782,7 +1798,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit peers link", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["agents", "pair", "approve", "serve", "hello", "send", "ask", "inbox", "doctor",
-                                       "put", "devices", "probe", "start-app", "connect"])
+                                       "put", "devices", "probe", "start-app", "connect", "stop"])
     ap.add_argument("--device", help="hello/send/ask/put: which device of the household (fieldkit peers link devices)")
     ap.add_argument("--bundle", help="put: a git bundle of every ref of this repository")
     ap.add_argument("--retries", type=int, default=3, help="put: reconnect and resume this many times after a drop")
@@ -1821,6 +1837,8 @@ def main(argv=None):
     ap.add_argument("--for", dest="for_name", help="inbox: the notes for this session or agent, unread, marked read for it")
     ap.add_argument("--apply", action="store_true", help="inbox clean: really move the old read notes")
     ap.add_argument("--out")
+    ap.add_argument("--owner-order", action="store_true", help="stop: the owner orders a job another station started "
+                                                                  "stopped (a real terminal only; logged on both sides)")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--loopback-test", action="store_true", help=argparse.SUPPRESS)   # tests only: 127.x allowed
     a = ap.parse_args(argv)
@@ -1897,7 +1915,16 @@ def main(argv=None):
         if not a.device and not a.json:
             print(f"NEXT: this ran on THIS computer ({r.get('host') or socket.gethostname()}); add --device NAME to start it on the other one")
         return 0 if r.get("ok") else 3
+    if a.action == "stop":                                # G11.17: one job on the other computer, by its id
+        if not a.rest:
+            print("stop JOB [--device D] [--owner-order]: stops a job the cable started there (fieldkit task status --on PEER)")
+            return 2
+        return stop_remote(a.rest[0], a.device, a.owner_order, as_json=a.json)
     if a.action == "send":
+        refused = send_refusal(a.rest)
+        if refused:
+            print(refused)
+            return 2
         if a.needs_you and a.to and a.to.lower() != "owner":
             # [NEEDS YOU] is for the owner; a note to a session is not an owner wait (plan C7: misused 5 times)
             print(f"REFUSED: --needs-you is for the owner, not session {a.to}: drop one of them")
@@ -1940,6 +1967,40 @@ def main(argv=None):
         from . import link_connect                # G9.16: pairing, listeners, keep-alive, a note both ways, one line
         return link_connect.cli(a)
     return doctor()
+
+
+def send_refusal(rest):
+    """G11.17: a note that is only a file path is a file sent the wrong way. -> the refusal, or ""."""
+    if len(rest) == 1 and rest[0].strip():
+        try:
+            if Path(rest[0].strip().strip('"')).expanduser().is_file():
+                return (f"REFUSED: {rest[0]} is a file: use fieldkit peers link put {rest[0]} (send carries a text note "
+                        "only)")
+        except (OSError, ValueError):
+            pass
+    return ""
+
+
+def stop_remote(job, device=None, owner_order=False, as_json=False, call_fn=None, owner_why=None):
+    """`peers link stop JOB` and `task stop ID --on PEER`: ask the far listener to stop one job. -> exit code."""
+    if owner_order:
+        if owner_why is None:
+            from ..buildh.task import owner_terminal_why as owner_why
+        why = owner_why()
+        if why:  # an agent cannot order a stop of another station's job
+            print(f"REFUSED: --owner-order is the owner's, at a real terminal ({why})")
+            return 3
+    from ..lifecycle import jobadapters
+    r = (call_fn or call)({"verb": "task-stop", "job": job, "owner_order": bool(owner_order)}, timeout=120,
+                          device=device)
+    if as_json:
+        print(json.dumps(r, indent=1, ensure_ascii=False))
+    elif r.get("evidence"):
+        print(f"{r.get('host') or device}: " + jobadapters.evidence_line(r["evidence"]))
+    else:
+        print(f"NOT STOPPED {job}: {r.get('error')}")
+    print("NEXT: fieldkit task status --on " + (device or "PEER"))
+    return 0 if r.get("ok") else 3
 
 
 def _rescue_door(seconds, allow_loopback):

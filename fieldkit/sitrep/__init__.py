@@ -112,9 +112,15 @@ def parse(text):
     sections = {}
     current = None
     unknown = []
-    for raw in text.splitlines():
+    lines = text.splitlines()
+    for i, raw in enumerate(lines):
         line = raw.rstrip()
+        if re.match(r"^\s{0,3}(-{3,}|={3,})$", line) and i and look.get(lines[i - 1].strip().lower()):
+            continue                                   # the underline of a heading `sitrep gather --render` printed
         m = re.match(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$", line)
+        if not m and i + 1 < len(lines) and re.match(r"^\s{0,3}(-{3,}|={3,})\s*$", lines[i + 1]) \
+                and look.get(line.strip().lower()):
+            m = re.match(r"^\s*(.*)$", line)          # a plain-text heading: the title over a line of - or =
         if m:
             key = look.get(m.group(1).strip().lower())
             if key is None:
@@ -127,6 +133,9 @@ def parse(text):
         if current is None or not line.strip():
             continue
         item = re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", line).strip()
+        if item and line[:2] == "  " and item == line.strip() and sections[current]:
+            sections[current][-1] += " " + item        # a wrapped item goes on
+            continue
         if item:
             sections[current].append(item)
     return {"sections": sections, "unknown_headings": unknown}
@@ -143,6 +152,45 @@ def _sentences(item):
 
 def _words(s):
     return len(re.findall(r"[^\s]+", s))
+
+
+def readability(name, items, text="", asks=False, exempt=()):
+    """The reader rules for the items of one section, shared by every report type (fieldkit/reports):
+    sentence length, idioms, abbreviations, banned marks, italics; warnings for stray questions and unexpanded
+    capitals. `exempt` are substrings (paths, commands) removed before the checks. -> (problems, warnings)."""
+    r = rules()
+    lim = r.get("limits", {})
+    ban = r.get("banned", {})
+    problems, warnings = [], []
+    for item in items:
+        for x in exempt:
+            item = item.replace(x, " ")
+        low = item.lower()
+        for s in _sentences(item):
+            n = _words(s)
+            if n > lim.get("sentence_words", 25):
+                problems.append(f"FAIL {n}-word sentence under '{name}' (limit {lim.get('sentence_words', 25)}):"
+                                f" '{s[:60]}...'")
+        for key in [k for k in ban if k == "idioms" or k.startswith("idioms_")]:
+            for idiom in ban.get(key, []):
+                if re.search(r"(?<!\w)" + re.escape(idiom.lower()) + r"(?!\w)", low):
+                    problems.append(f"FAIL idiom under '{name}': '{idiom}'. Say the literal thing")
+        for ab in ban.get("abbreviations", []):
+            if re.search(r"(?<![A-Za-z])" + re.escape(ab.lower()) + r"(?![A-Za-z])", low):
+                problems.append(f"FAIL abbreviation under '{name}': '{ab}'. Use the full words")
+        for mk in ban.get("markup", []):
+            if mk in item:
+                problems.append(f"FAIL banned mark under '{name}': '{mk}'")
+        if re.search(r"(?<!\*)\*(?!\*)[^*\n]+\*(?!\*)|(?<!\w)_[^_\n]+_(?!\w)", item):
+            problems.append(f"FAIL italics under '{name}': use bold for the first words, or nothing")
+        if not asks and item.rstrip().endswith("?"):
+            warnings.append(f"WARN question outside the asks under '{name}': a question reads as a request")
+        caps = [w for w in re.findall(r"\b[A-Z]{4,}\b", item) if not re.search(r"\(" + w, text)
+                and not re.search(w + r"\s*\(", text)]
+        for w in sorted(set(caps)):
+            warnings.append(f"WARN '{w}' in capitals under '{name}' and not expanded anywhere; expand it "
+                            f"once or write it as a word")
+    return problems, warnings
 
 
 _INBOX_CITE = re.compile(r"\binbox\s*\[?#?(\d+)\]?", re.I)
@@ -236,32 +284,9 @@ def check(text, items=None):
                             f"(the owner's rule: it must run from any folder)")
     problems += owner_step_problems(text, asks, items, r.get("owner_steps") or {})
     for name, sec_items in sec.items():
-        for item in sec_items:
-            low = item.lower()
-            for s in _sentences(item):
-                n = _words(s)
-                if n > lim.get("sentence_words", 25):
-                    problems.append(f"FAIL {n}-word sentence under '{name}' (limit {lim.get('sentence_words', 25)}):"
-                                    f" '{s[:60]}...'")
-            for key in [k for k in ban if k == "idioms" or k.startswith("idioms_")]:
-                for idiom in ban.get(key, []):
-                    if re.search(r"(?<!\w)" + re.escape(idiom.lower()) + r"(?!\w)", low):
-                        problems.append(f"FAIL idiom under '{name}': '{idiom}'. Say the literal thing")
-            for ab in ban.get("abbreviations", []):
-                if re.search(r"(?<![A-Za-z])" + re.escape(ab.lower()) + r"(?![A-Za-z])", low):
-                    problems.append(f"FAIL abbreviation under '{name}': '{ab}'. Use the full words")
-            for mk in ban.get("markup", []):
-                if mk in item:
-                    problems.append(f"FAIL banned mark under '{name}': '{mk}'")
-            if re.search(r"(?<!\*)\*(?!\*)[^*\n]+\*(?!\*)|(?<!\w)_[^_\n]+_(?!\w)", item):
-                problems.append(f"FAIL italics under '{name}': use bold for the first words, or nothing")
-            if name != "What I need from you" and item.rstrip().endswith("?"):
-                warnings.append(f"WARN question outside the asks under '{name}': a question reads as a request")
-            caps = [w for w in re.findall(r"\b[A-Z]{4,}\b", item) if not re.search(r"\(" + w, text)
-                    and not re.search(w + r"\s*\(", text)]
-            for w in sorted(set(caps)):
-                warnings.append(f"WARN '{w}' in capitals under '{name}' and not expanded anywhere; expand it "
-                                f"once or write it as a word")
+        p, w = readability(name, sec_items, text, asks=(name == "What I need from you"))
+        problems += p
+        warnings += w
     ok = not problems
     return {"ok": ok, "problems": problems, "warnings": warnings,
             "counts": {k: len(v) for k, v in sec.items()}}

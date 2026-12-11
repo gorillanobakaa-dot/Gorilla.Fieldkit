@@ -3,7 +3,9 @@
 dispatch:
   # Repositories whose merges go ONLY through the dispatcher: ship push --auto and ship ci-wait --merge queue there
   # instead of merging (fnmatch patterns on OWNER/NAME; FIELDKIT_DISPATCH_OFF=1 turns it off for one command).
-  live_repos: ["*/gorilla.fieldkit"]
+  # G11.45 (2026-12-11): EMPTY. GitHub merges (ship push --auto turns its native auto-merge on). The dispatcher code
+  # stays until the fast path is proven for a week, then it is recycled.
+  live_repos: []
   label: fk-queue                  # the GitHub label that marks a queued PR (read for free from the PR list)
   branch: "night/dispatch-{stamp}-{n}"   # under night/: the mandate's push patterns (see batch.yaml)
   max_members: 12                  # PRs in one batch at most
@@ -15,6 +17,7 @@ dispatch:
   wait_above_min: 10               # a green batch waits this long for a batch above it to turn green (one merge
                                    # lands both); after that it merges and the batches above are rebuilt once
   pending_own_ci_min: 20           # a PR whose own CI is still running joins anyway after this long (red never joins)
+  tick_wall_s: 120                 # a tick's wall clock (was 480; heat emergency 2026-12-11); past it the tick is stopped and its lock taken over
   bisect_max_rounds_extra: 1       # a CI bisect may use ceil(log2(n)) + this many runs
   slots:                           # GitHub-hosted runners this account may use at once
     windows: 20

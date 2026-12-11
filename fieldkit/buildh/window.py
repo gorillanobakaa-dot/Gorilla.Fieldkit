@@ -38,6 +38,7 @@ from pathlib import Path
 
 from . import task
 from ..core import nowindow
+from ..lifecycle import jobcard
 
 FK = Path(__file__).resolve().parents[2]
 
@@ -50,7 +51,8 @@ def log_path(args):
 
 
 def _ps_quote(s):
-    return "'" + str(s).replace("'", "''") + "'"
+    # PowerShell ends a single-quoted string at a curly quote too, so those become the plain one first
+    return "'" + re.sub("[\u2018\u2019\u201a\u201b]", "'", str(s)).replace("'", "''") + "'"
 
 
 AWAKE_TYPE = ("Add-Type -Namespace GorillaHarness -Name Power -MemberDefinition "
@@ -80,7 +82,9 @@ def script(args, log, python=None):
     nothing could grep, with the UTF-8 "exit" line appended to UTF-16 text)."""
     python = python or sys.executable
     argv = " ".join(_ps_quote(a) for a in args)
-    title = "Gorilla build-harness: " + " ".join(args)[:80]
+    card = jobcard.of_args(args)                  # a job says what it is, before anything else is printed
+    title = card["title"] if card else "Gorilla build-harness: " + " ".join(args)[:80]
+    header = [f"$log.WriteLine({_ps_quote(x)}); Write-Host {_ps_quote(x)}" for x in (card or {}).get("header", [])]
     return "\n".join([
         f"$Host.UI.RawUI.WindowTitle = {_ps_quote(title)}",
         "[Console]::OutputEncoding = [Text.Encoding]::UTF8",
@@ -89,6 +93,7 @@ def script(args, log, python=None):
         f"Set-Location {_ps_quote(FK)}",
         f"$log = New-Object System.IO.StreamWriter({_ps_quote(log)}, $true, (New-Object System.Text.UTF8Encoding($false)))",
         "$log.AutoFlush = $true",
+        *header,
         # the herald speaks battery warnings and the result, so nobody has to watch this window (toolbox/herald)
         f"Start-Process -WindowStyle Hidden -WorkingDirectory {_ps_quote(FK)} {_ps_quote(python)} -ArgumentList "
         f"@('-m','fieldkit.buildh.herald','--name',{_ps_quote(spoken(args))},'--log',{_ps_quote(log)})",
@@ -191,6 +196,9 @@ def sh_script(args, log, python=None, herald=True, which=shutil.which):
     else:
         lines.append("echo 'window: idle sleep is NOT held off (no systemd-inhibit on this machine)' >> \"$log\"")
     cmd = '"${wrap[@]}" ' + cmd
+    card = jobcard.of_args(args)                  # a job says what it is, at the top of its log
+    if card:
+        lines.insert(3, f"printf '%s\\n' {' '.join(q(x) for x in card['header'])} | tee -a \"$log\"")
     if herald:
         lines.append(f"{python} -m fieldkit.buildh.herald --name {q(spoken(args))} --log \"$log\" "
                      ">/dev/null 2>&1 </dev/null &")

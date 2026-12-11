@@ -4141,13 +4141,16 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_teach.py", "${FIELDKIT}/tests/test_teach_propose.py"]
 
 - id: sitrep
-  title: "A situation report a reader can take in a few seconds at a time: template, check, render (six languages), doctor; gather = every fact collected with no model (P34)"
+  title: "Comms and reports, one entry point: sitrep, coordination brief, job order, state of the job, after-action review; a template and a checker that fails on a missing part for each; job folder state files; the battle rhythm; gather = every fact collected with no model (P34)"
   harness: sitrep
   entry: [python, -m, fieldkit, sitrep]
   path: ${FIELDKIT}/fieldkit/sitrep/__init__.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "template | check | render | example | doctor | gather"}
-    - {name: file, flag: null, type: str, required: false, help: "the filled-in report, for check and render"}
+    - {name: action, flag: null, type: str, required: true, help: "template | check | render | example | doctor | gather | types | state | rhythm | roundup"}
+    - {name: file, flag: null, type: str, required: false, help: "the filled-in report, for check and render; state: write | refresh | check | import | list"}
+    - {name: target, flag: null, type: str, required: false, help: "state: the job folder (absolute path)"}
+    - {name: type, flag: --type, type: str, required: false, help: "report type: sitrep brief order state aar (fieldkit/reports/schema.yaml)"}
+    - {name: interval_min, flag: --interval-min, type: float, required: false, help: "rhythm: the roll call interval in minutes"}
     - {name: lang, flag: --lang, type: str, required: false, help: "heading language: en es pt it de ro"}
     - {name: order, flag: --order, type: str, required: false, help: "ask-first (default) or classic"}
     - {name: md, flag: --md, type: bool, required: false, help: "render as markdown"}
@@ -4157,7 +4160,22 @@ tools:
   effects: [reads-files]
   safety: read-only
   platforms: [linux, darwin, windows, freebsd]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_sitrep.py", "${FIELDKIT}/tests/test_sitrep_gather.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_sitrep.py", "${FIELDKIT}/tests/test_sitrep_gather.py", "${FIELDKIT}/tests/test_reports.py", "${FIELDKIT}/tests/test_jobstate.py"]
+  skill: skills/fieldkit-sitrep/SKILL.md
+
+- id: sitrep-state
+  title: "The state of the job: write, refresh and check README.state.of.the.job.md in a job folder; an item is done only with proof (merged PR, commit, file), with absolute paths to check by hand; a stale file blocks the DONE report, archive and stop"
+  harness: sitrep
+  entry: [python, -m, fieldkit, sitrep, state]
+  path: ${FIELDKIT}/fieldkit/reports/jobstate.py
+  inputs:
+    - {name: verb, flag: null, type: str, required: true, help: "write | refresh | check | import | list"}
+    - {name: dir, flag: null, type: str, required: false, help: "the job folder, absolute path (not for list)"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  platforms: [linux, darwin, windows, freebsd]
+  e2e: {linux: e2e-sitrep-state-linux, windows: e2e-sitrep-state-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_jobstate.py", "${FIELDKIT}/tests/test_reports.py"]
   skill: skills/fieldkit-sitrep/SKILL.md
 
 - id: explain
@@ -6617,6 +6635,24 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "Reads the $I/$R pairs, copies with the real name (never overwrites), restores only the chosen items through the Shell undelete verb. Nothing is deleted or emptied. Whether the entry shows on a bin item inside Explorer is proven live, not by this card."
 
+- id: default-terminal
+  title: Which program opens command windows on Windows - Windows Terminal (tabs, clickable links, readable text) or the old console; saved first, undone exactly
+  harness: method
+  entry: [python, -m, fieldkit, default-terminal]
+  path: ${FIELDKIT}/fieldkit/method/default_terminal.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "status (default) | set | undo"}
+    - {name: choice, flag: null, type: str, required: false, help: "set: wt (default) | conhost | auto"}
+    - {name: if_unset, flag: --if-unset, type: bool, required: false, help: "set: only while Windows still decides (install)"}
+  effects: [registry, writes-files]
+  safety: reversible
+  output: own
+  exits: {1: "the registry could not be written or did not read back", 2: "bad usage", 3: "Windows Terminal is not installed"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_default_terminal.py"]
+  e2e: {linux: e2e-default-terminal-linux, windows: e2e-default-terminal-windows}
+  skill: skills/fieldkit-win11/SKILL.md
+  notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset. On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
 - id: xzcheck
   title: An xz archive is as small as xz can make it and unpacks within a memory cap (.xz, .tar.xz, a .deb's members)
   harness: method
@@ -7475,7 +7511,7 @@ tools:
   entry: [python, -m, fieldkit, agent-models]
   path: ${FIELDKIT}/fieldkit/tokens/agent_models.py
   inputs:
-    - {name: action, flag: null, type: str, required: false, choices: [check, enforce, doctor, audit, template], help: "check (default): verdict OK / MISSING / WRONG_MODEL / ALTERED / CONFLICT. enforce: template back, old file copied aside, conflicts moved aside. doctor: read-only status of the pins and settings.json; with --install it also writes them (the one installer). audit: model counts per agent, FAIL for an Explore not on Haiku. template: print the file."}
+    - {name: action, flag: null, type: str, required: false, choices: [check, enforce, doctor, audit, savings, template], help: "check (default): verdict OK / MISSING / WRONG_MODEL / ALTERED / CONFLICT. enforce: template back, old file copied aside, conflicts moved aside. doctor: read-only status of the pins and settings.json; with --install it also writes them (the one installer). audit: model counts per agent, FAIL for an Explore not on Haiku. savings: did Explore save money, estimated from local transcripts (--days, default 30). template: print the file."}
     - {name: days, flag: --days, type: float, required: false, help: "audit: subagent runs in the last N days (7)"}
     - {name: install, flag: --install, type: flag, required: false, help: "doctor: write the Explore and general-purpose pins and merge CLAUDE_CODE_SUBAGENT_MODEL=haiku into ~/.claude/settings.json (other keys kept, old file backed up)"}
     - {name: json, flag: --json, type: flag, required: false, help: "check/audit: JSON"}
@@ -7485,7 +7521,7 @@ tools:
   exits: {0: "OK / repaired / installed", 1: "check, doctor: something to repair or report / audit: an Explore run not on Haiku or ignoring the override", 3: "enforce, doctor --install: read-back failed or settings.json not mergeable"}
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-agent-models-linux, windows: e2e-agent-models-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_models.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_models.py", "${FIELDKIT}/tests/test_explore_savings.py"]
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "1.2.0 (2026-11-22): hook_line runs once at SessionStart and only reports (names `fieldkit agent-models enforce`), UserPromptSubmit does no file I/O, a hook error prints AGENT MODELS GUARD ERROR instead of silence; one source of truth for CLAUDE_CODE_SUBAGENT_MODEL (haiku, same as claude-quota-fix Install.ps1: check() passes there); doctor --install ports that installer (pins + settings.json env merge); audit prints a FAIL line for any Explore not on Haiku. 1.1.0 (2026-11-22, owner: 'If not, pin general-purpose agents to sonnet too'): general-purpose.md pinned to model: sonnet the same way (multi-step research and searches; measured 30 days on the L15: 2 runs on Opus, 9 on Sonnet); design-heavy work stays in the main session. 1.0.0 (2026-11-22, owner: 'where explore using haiku is not enforced it will ... enforce this and implement it ... if it was changed/altered or deleted, it will automatically apply the template'). Why: subagents inherit the session's model; measured on the L15 before the file existed: Explore runs on Opus 5.5 and Sonnet 5.5 for read-only searches. The room hook (UserPromptSubmit, SessionStart) runs check at every prompt: a file read and a sha256, no model, no network, silent when OK, one context line when it repaired something; once per session it adds the reports and a 2-day audit (OVERRIDE IGNORED when an Explore run after the template's write time ran on a non-Haiku model). Never deletes: the old file is copied, a conflicting ~/.claude/agents/*.md naming Explore is moved, both to ~/Agents.Work.Trash/claude-agents/<stamp>/. Report only, never edited: a project's .claude/agents Explore file on another model, CLAUDE_CODE_SUBAGENT_MODEL not haiku, the session model in settings.json. Repairs logged in state/agent-models/repairs.jsonl. Env for tests: FIELDKIT_CLAUDE_HOME, FIELDKIT_AGENT_MODELS_DIR, FIELDKIT_AGENT_MODELS_TRASH."
 - id: installed
@@ -7535,12 +7571,12 @@ tools:
   skill: skills/fieldkit-token-audit/SKILL.md
   notes: "1.2.0 (2026-11-03, owner): the session budget (fieldkit/tokens/budget.py): the budget is the ROTATE line (the worse of context and dollars). At 50%: 'you are at half the budget'. At 90%: 'you used N tokens, stop writing: I am preparing the handover and starting a new VISIBLE session automatically'; the tool writes the handover, the successor's brief (state/rotate/briefs/) and the archive list; the session starts the successor (a script cannot press start_session). Session names '[TAG] #NN HH:MM job' from state/rotate/counter.json. The end-of-turn guard `rotate endcheck` (fieldkit/method/ci_wake.py): an open PR the session mentioned without a running `ship ci-wait` fails; a finished ci-wait wakes the session that started it. Owner 2026-10-26: 'you should periodically get rid of the monster sessions and create new ones that costs less'. Defaults: context 120k WARN / 150k ROTATE tokens per call (owner 2026-11-02: a 300k-context Zero burned the quota) (the session's own last call, not a subagent's), $40 WARN / $75 ROTATE per session; override under 'rotate' in fieldkit.local.json. The room hook (UserPromptSubmit + PostToolUse) carries the line, so no session has to remember to ask; inside an autopilot job the budget hook denies all but the checkpoint and job.py restarts from HANDOFF.md in a NEW session (max_rotations 5). Verdicts: state/rotate/verdicts.jsonl; handovers: a dated PLAN.md section + state/coordination/rotate-*.md. Never edits or deletes a transcript; finished sessions are reported, the Desktop agent archives them. --gh is the only network: the local gh asks GitHub for the state of PRs a session mentioned. 1.1.0 (2026-10-26): also measures OpenAI Codex, Gorilla OpenCode and the generic JSONL contract (IBM Bob: not measured, no verified format, doctor says WARN); agents with no hook get the rule block (rotate rule --install FILE: ~/.codex/AGENTS.md, ~/.gemini/GEMINI.md) and the run guard (core/preflight.py) names any session over a line; doctor lists measured/triggered per agent. Mutations: tests/rotate_mutations.yaml, tests/rotate_agents_mutations.yaml."
 - id: zero
-  title: "The agent net, the military way - 'Zero has been established': one net control station (Zero) for every agent session, an epoch that fences a second Zero out (split-brain refused), a 2IC for failover, check-ins on a lease (comms check / radio check), roll calls answered with a fixed sitrep, LATE / SILENT / MISSING stations on the PLAN.md Board and in the owner inbox, a dead cable revived, clocks compared, an append-only hash-chained net log with acked, retried messages; the command layer: orders per station (objective, ground, done), ground claims enforced by the PreToolUse hook (a write on another station's ground or outside its own is refused), drift and idle-without-done flagged by the scheduled check, a station idle asked why, Zero woken only by a NEW finding (the 2IC through the inbox when Zero is silent), orders carried across rotation. Also `fieldkit net VERB`."
+  title: "The agent net, the military way - 'Zero has been established': one net control station (Zero) for every agent session, an epoch that fences a second Zero out (split-brain refused), a 2IC for failover, check-ins on a lease (comms check / radio check), roll calls answered with a fixed sitrep, LATE / SILENT / MISSING stations on the PLAN.md Board and in the owner inbox, a dead cable revived, clocks compared, an append-only hash-chained net log with acked, retried messages; the command layer: orders per station (objective, ground, done), ground claims enforced by the PreToolUse hook (a write on another station's ground or outside its own is refused), drift and idle-without-done flagged by the scheduled check, a station idle asked why, Zero woken only by a NEW finding (the 2IC through the inbox when Zero is silent), orders carried across rotation. Also `fieldkit net VERB`; failover from any computer: depose on the owner's order, revoke a compromised computer, a succession order, a quorum-gated lease-expiry watchdog, health states, post-mortems, drills (docs/ZERO-FAILOVER.md)."
   harness: core
   entry: [python, -m, fieldkit, zero]
   path: ${FIELDKIT}/fieldkit/zero/net.py
   inputs:
-    - {name: verb, flag: null, type: str, required: false, choices: [status, open, establish, rollcall, sitrep, checkin, check, comms, time, handover, send, ack, log, close, doctor, schedule, task, release, orders], help: "LEAVE EMPTY for status ('has Zero been established?'). Owner words: zero / zero established -> status or open; sitrep / sit rep / roll call / who is out there -> rollcall; comms check / radio check -> check; net -> status; give X its orders / X works on Y -> task; who is doing what / orders -> orders"}
+    - {name: verb, flag: null, type: str, required: false, choices: [status, open, establish, rollcall, sitrep, checkin, check, comms, time, handover, send, ack, log, close, doctor, schedule, task, release, orders, depose, revoke, readmit, succession, failover, health, drill], help: "LEAVE EMPTY for status ('has Zero been established?'). Owner words: zero / zero established -> status or open; sitrep / sit rep / roll call / who is out there -> rollcall; comms check / radio check -> check; net -> status; give X its orders / X works on Y -> task; who is doing what / orders -> orders"}
     - {name: as, flag: --as, type: str, required: false, help: "the station you speak for, e.g. gemini:main (agents with no CLAUDE_CODE_SESSION_ID)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, writes-files, network]
@@ -7548,7 +7584,7 @@ tools:
   output: own
   exits: {1: "WARN: a station LATE or SILENT, an undelivered message, a clock over 2 s", 2: "ALARM: a station MISSING, the cable not revived, a clock over 30 s, the log chain broken", 3: "no net established", 4: "REFUSED: not Zero, stale epoch, split-brain, net discipline, an incomplete sitrep"}
   platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_net.py", "${FIELDKIT}/tests/test_zero_command.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_net.py", "${FIELDKIT}/tests/test_zero_command.py", "${FIELDKIT}/tests/test_zero_failover.py"]
   skill: skills/fieldkit-net/SKILL.md
   notes: "Owner 2026-10-26 (former soldier): 'i will always think in terms of 0 has been established the military way' and 'a 0 protocol for all the comms between you too, like time syn, comms check the whole shebang'; correction the same day: the deputy is the 2IC (second in command), not 'Zero Alpha'. State: state/coordination/NET.yaml, net-stations.json, net-log.jsonl. Channels, no new door: the room hook (Claude Code sessions here, pull), fieldkit peers (Gorilla OpenCode, push), fieldkit peers link (the cable, signed, push + store-and-forward), the AGENTS.md / GEMINI.md rule (Gemini, Antigravity, Codex: pull only). 'network' = only the paired cable peer through the existing link; no NTP, no internet, no telemetry. Scheduled comms check: fieldkit zero schedule --apply (Windows task as the owner / systemd user timer / launchd). Mutations: tests/zero_mutations.yaml, tests/zero_command_mutations.yaml. Set 2 (command.py, claims.py): orders in net-stations.json, net-claims.json read by the tool router's PreToolUse hook (no subprocess, no network, no YAML; measured ~17 ms after Python start); its matcher must include Edit|Write|MultiEdit|NotebookEdit (fieldkit zero doctor prints it; the settings file is the owner's)."
 
@@ -8378,6 +8414,26 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Lessons-loop G11.23 a (owner 2026-12-10): PRs 985 994 995 998 1009 went red 2-4 times each on checks that take seconds locally. Gates are data: fieldkit/method/preflight.yaml; another repository declares its own in .github/preflight.yaml. Not the test suite (tests run once, in CI). docs/LESSONS.md has the evidence."
 
+- id: ship-doctor
+  title: "GitHub repository settings as data: every repository compared with fieldkit/desk/github-settings.yaml; added protection and auto-merge applied under the mandate, anything that removes protection becomes one owner inbox item; also the merge numbers (merges a day, green to merged, CI minutes a PR, conflicts)"
+  harness: method
+  entry: [python, -m, fieldkit, ship, doctor]
+  path: ${FIELDKIT}/fieldkit/method/shipdoctor.py
+  inputs:
+    - {name: all, flag: --all, type: bool, required: false, help: "every repository of the account"}
+    - {name: check, flag: --check, type: bool, required: false, help: "read only"}
+    - {name: slug, flag: --slug, type: str, required: false, help: "OWNER/NAME instead of this clone"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "the clone (.)"}
+  effects: [reads-files, writes-files, network]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "differences remain"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_shipdoctor.py"]
+  e2e: {linux: e2e-ship-doctor-linux, windows: e2e-ship-doctor-windows}
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Plan G11.45 (2026-12-11): GitHub's native auto-merge replaces the dispatcher (dispatch.yaml live_repos empty). `fieldkit ship numbers` measures the effect. Undo applied settings: fieldkit github undo latest."
+
 - id: ship-watch
   title: "The shared CI board: main's CI and every open PR's checks from ONE poll per computer (2 GitHub calls per 45 s whatever the number of waiters); ship ci-wait reads it; a red main stops every push but fix/main-*"
   harness: method
@@ -9103,7 +9159,7 @@ tools:
   notes: "Owner 2026-12-06: an untitled Remote Control session was running and needs_input but not in the sidebar, and archive_session refused it (sitrep gate). Reads the app's session records, the claude CLI process list and the transcript tail only; never writes claude-code-sessions (hardlines.py)."
 
 - id: agent-sessions
-  title: "List, find, read and export the sessions of every coding agent with one interface, read-only: Claude Code, Codex, Antigravity IDE, agy, Gorilla OpenCode, Kiro, IBM Bob and a downloaded ChatGPT export, from their JSONL, JSON and SQLite (state.vscdb) stores"
+  title: "List, find, read and export the sessions of every coding agent with one interface, show the id of the running session (`fk id`) and the open sessions as one table with titles and nesting (`fk sessions`), read-only: Claude Code, Codex, Antigravity IDE, agy, Gorilla OpenCode, Kiro, IBM Bob and a downloaded ChatGPT export, from their JSONL, JSON and SQLite (state.vscdb) stores"
   harness: lifecycle
   entry: [python, -m, fieldkit, agent-sessions]
   path: ${FIELDKIT}/fieldkit/agentsessions/cli.py
@@ -9362,6 +9418,24 @@ tools:
   skill: skills/fieldkit-lawyer/SKILL.md
   notes: "Deterministic first pass by shared words and the tactic keyword registry (fieldkit/lex/evasion.py): no model, no network, nothing stored. A person checks each flag; it is not a legal conclusion. Give it your own correspondence as files; nothing is kept by the tool."
 
+- id: task-adapters
+  title: "One registry for the jobs of every coding agent (Claude Code, Codex, Gemini, OpenCode, Gorilla OpenCode incl. LM Studio/Ollama, Antigravity, agy, Kiro, IBM Bob, Aggie, generic contract): installed / not-installed / unsupported per agent; `task stop ID [--on PEER]` and `peers link stop JOB` stop a job by PID only (polite stop, grace, PID-guarded kill), keep its branch and worktree, refuse another station's job unless the owner orders it; `task status --on PEER` lists peer jobs"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, task, adapters]
+  path: ${FIELDKIT}/fieldkit/lifecycle/jobadapters.py
+  inputs:
+    - {name: json, flag: --json, type: bool, required: false, help: "the registry and its problems as JSON"}
+  effects: [reads-files, processes]
+  safety: safe
+  headline: "one line per agent: installed, not-installed or unsupported with the reason; FAIL lines for a startable agent with no adapter; exit 3 then."
+  exits: {2: bad-usage, 3: findings}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, "no:cacheprovider", "${FIELDKIT}/tests/test_jobadapters.py"]
+  e2e:
+    linux: e2e-task-adapters-linux
+    windows: e2e-task-adapters-windows
+  notes: "Owner order 2026-12-10, plan row G11.17, scope M-e06da794 (every agent, adapters as YAML data in fieldkit/lifecycle/agent_jobs.yaml). Peer side: fieldkit/peers/link_jobs.py answers task-list (read-only) and task-stop (cable only). `peers link send FILE` alone is refused (use put); `put --to-folder` says it takes a folder name, not a path."
+
 - id: peers-unread
   title: "No note sent and forgotten: every unread note (cable, room, zero send) with its owner and age; read only when acked or answered; past 15 min Zero is told, past 60 min the owner; sitrep check fails and archive/stop are refused while a station has unread notes (Windows and Linux)"
   harness: peers
@@ -9436,6 +9510,26 @@ tools:
   e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
   notes: "G11.36: the 829 local tools of the owner sorted into publish, local and merge. Public rules: fieldkit/desk/distill.yaml; the owner's own rules: local/distill.yaml, tried first and never published. A tool no rule matches stays local. A duplicate of a public card is merged whatever the rules say; a publish with any privacy finding is kept local. Nothing is moved or deleted; merges into `recycle` are listed for fieldkit size recycle."
 
+- id: next-order
+  title: "No worker sits idle with work left: at the end of every worker turn the Stop hook gives the next order from disk - its own PR held by the dispatcher, Zero's unread order, an orphaned order of an archived session, the oldest free plan row (taken with a lease, never twice) - or lets it stop and lists it free to archive; dispatcher holds, reds and merges reach the PR's owner once (a warm session told, else a Sonnet fix job) and Zero gets a heartbeat on a 45-minute merge stall and on finished jobs"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, next-order]
+  path: ${FIELDKIT}/fieldkit/lifecycle/nextorder.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "show | leases | release | free | worker | pool (default show)"}
+    - {name: arg, flag: null, type: str, required: false, help: "release: the lease KEY (row:G11.42, order:ID); worker, pool: a SESSION id"}
+    - {name: session, flag: --session, type: str, required: false, help: "the session (Claude Code sets CLAUDE_CODE_SESSION_ID)"}
+    - {name: take, flag: --take, type: bool, required: false, help: "show: take the lease and count the order (an agent loop with no Stop hook)"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "an order: do it (show), or no such lease (release)"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_nextorder.py"]
+  e2e: {linux: e2e-next-order-linux, windows: e2e-next-order-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Plan G11.42 (owner 2026-12-11 06:25): 14 sessions ended their turn with a queued PR and never heard again once the single dispatcher replaced their ci-wait. Data: fieldkit/lifecycle/nextorder.yaml (sources, plans, skip_status, lease_min, rows_in_hand, max_per_hour, usd_line, worker marks, adapters per agent; prwake and heartbeat limits). Claude Code runs it from `fieldkit rotate --stop-hook`, Antigravity from its guard's Stop hook, other agents call `fk next --take` from their loop (exit 3 = an order). Keeper rules pr_events and zero_heartbeat (fieldkit/lifecycle/prwake.py) read the dispatcher's journal and state; the drain logic is untouched. The fan-out guard counts registered event wakes apart (roundup._event_wake). State: ~/.fieldkit/nextorder/."
+
 - id: dispatch
   title: "The one merge dispatcher: sessions enqueue PRs, batches of similar predicted CI time are stacked on each other, only the highest green batch merges (landing every batch below it), a red batch is bisected and only the culprit goes back; one poller per computer with ETag reads and a counted REST and CI-token budget; runner slots never exceeded"
   harness: method
@@ -9454,3 +9548,311 @@ tools:
   e2e: {linux: e2e-dispatch-linux, windows: e2e-dispatch-windows}
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Plan G11.31 (owner 2026-12-10): 178 PRs merged one by one since 2026-12-03, 0 by batch; each merge made every other PR BEHIND, the CI token hit 0 and main went red on the secondary rate limit. Data: fieldkit/method/dispatch.yaml (live_repos, slots, budget, ratios) and the duration model fieldkit/method/duration.py (testcost + per-job history from the gh cache, state/analytics and its own ledger). ship push --auto and ship ci-wait --merge queue where it is live; the keeper rule dispatch runs the tick with no model. Design: docs/DISPATCH.md."
+
+# Publish batch 1 (G11.36): the general kits in fieldkit/kits, run by `fieldkit kit NAME`.
+
+- id: validate-json
+  title: Check that every JSON file in a folder parses (UTF-8, BOM or UTF-16)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, validate-json]
+  path: ${FIELDKIT}/fieldkit/kits/validate_json.py
+  inputs:
+  - {name: dir, flag: null, type: str, required: true, help: 'folder to check, subfolders too'}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: validate-pwsh
+  title: Syntax-check every PowerShell script in a folder
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, validate-pwsh]
+  path: ${FIELDKIT}/fieldkit/kits/validate_pwsh.py
+  inputs:
+  - {name: dir, flag: null, type: str, required: true, help: 'folder to check, subfolders too'}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: sweep-encoding
+  title: Report text files with broken characters (mojibake)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, sweep-encoding]
+  path: ${FIELDKIT}/fieldkit/kits/sweep_encoding.py
+  inputs:
+  - {name: directory, flag: null, type: str, required: true, help: folder to scan (.md .txt .json .ps1)}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: preflight-backup
+  title: Is there a backup of this file or folder from the last 24 hours? (exit 1 if not)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, preflight-backup]
+  path: ${FIELDKIT}/fieldkit/kits/preflight_backup.py
+  inputs:
+  - {name: target, flag: --target, type: str, required: true, help: the file or folder about to be changed}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: blast-radius
+  title: Replace a file with a proposed version only if the change is small (under 2% deleted, key logic kept)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, blast-radius]
+  path: ${FIELDKIT}/fieldkit/kits/blast_radius.py
+  inputs:
+  - {name: original, flag: --original, type: str, required: true, help: the file that gets overwritten if the check passes}
+  - {name: proposed, flag: --proposed, type: str, required: true, help: the new version}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  modes:
+    preview: [python, -c, 'import difflib,sys; a=open(sys.argv[1]).readlines(); b=open(sys.argv[2]).readlines(); d=sum(1
+        for l in difflib.ndiff(a,b) if l.startswith(''- '')); print(f''{d} of {len(a)} lines would be deleted''); print(''would
+        overwrite'' if d <= 0.02*max(len(a),1) else ''would be BLOCKED'')', '{original}', '{proposed}']
+    verify:
+    - command: [python, -c, 'import sys, filecmp; sys.exit(0 if filecmp.cmp(sys.argv[1], sys.argv[2], shallow=False) else
+          1)', '{original}', '{proposed}']
+  scope: [original]
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: duplicate-report
+  title: Report files with identical content (report only)
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, duplicate-report, --action, report]
+  path: ${FIELDKIT}/fieldkit/kits/duplicate_report.py
+  inputs:
+  - {name: dir, flag: --dir, type: str, required: true, help: 'folder to scan, subfolders too'}
+  - {name: ext, flag: --ext, type: str, required: false, help: only files ending in this (default .md)}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: citation-fixer
+  title: Make every Microsoft citation a reader sees a real learn.microsoft.com address
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, citation-fixer]
+  path: ${FIELDKIT}/fieldkit/kits/citation_fixer.py
+  inputs:
+  - {name: repo, flag: null, type: str, required: true, help: folder to scan; add --fix to rewrite}
+  effects: [reads-files, writes-files, git]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: msdocs
+  title: 'Keep an offline copy of Microsoft Learn pages up to date (folder: MSDOCS_ROOT or ~/msdocs/docs)'
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, msdocs]
+  path: ${FIELDKIT}/fieldkit/kits/msdocs.py
+  inputs: []
+  effects: [network, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: prompt-audit
+  title: What a set of written instructions costs, and where it contradicts itself
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, prompt-audit]
+  path: ${FIELDKIT}/fieldkit/kits/prompt_audit/__main__.py
+  inputs:
+  - {name: prompt, flag: null, type: str, required: true, help: the instructions file to audit}
+  effects: [reads-files, writes-files, deletes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: prompt-tokens
+  title: Count the tokens in a text or file, and say how the number was worked out
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, prompt-tokens]
+  path: ${FIELDKIT}/fieldkit/kits/prompt_tokens.py
+  inputs:
+  - {name: files, flag: null, type: list, required: false, help: files to measure}
+  - {name: text, flag: --text, type: str, required: false, help: measure this text instead}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: tool-discipline-benchmark
+  title: Measure whether a model respects the user's tool rules
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, tool-discipline-benchmark]
+  path: ${FIELDKIT}/fieldkit/kits/tool_discipline_benchmark.py
+  inputs:
+  - {name: prompt_file, flag: --prompt-file, type: str, required: true, help: your system prompt}
+  effects: [network, writes-files, processes]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: markdir-ignore
+  title: Tell search tools to skip one folder, then prove it worked
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, markdir-ignore]
+  path: ${FIELDKIT}/fieldkit/kits/markdir_ignore.py
+  inputs:
+  - {name: path, flag: null, type: str, required: true, help: the folder to mark}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: env-bootstrap
+  title: List common command-line tools that are missing; --apply installs them with the system installer
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, env-bootstrap]
+  path: ${FIELDKIT}/fieldkit/kits/env_bootstrap.py
+  inputs: []
+  effects: [processes, network, writes-files]
+  safety: reversible
+  output: own
+  modes:
+    preview: [python, -m, fieldkit, kit, env-bootstrap]
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: nettriage
+  title: Why is the internet not working? Adapters, routes, DNS and the router, with the next step
+  harness: net
+  entry: [python, -m, fieldkit, kit, nettriage]
+  path: ${FIELDKIT}/fieldkit/kits/nettriage.py
+  inputs:
+  - {name: command, flag: null, type: str, required: true, help: 'check, router or events'}
+  effects: [reads-files, processes, network]
+  safety: reversible
+  output: own
+  platforms: [windows]
+  platforms_why: it reads Windows routes, adapters and the System event log with PowerShell
+  e2e: {windows: e2e-kits-batch1-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: wifiradios
+  title: Which wifi radios this computer has, what each really is, and which one is in use
+  harness: wifi
+  entry: [python, -m, fieldkit, kit, wifiradios]
+  path: ${FIELDKIT}/fieldkit/kits/wifiradios.py
+  inputs:
+  - {name: command, flag: null, type: str, required: true, help: 'check, scan or doctor'}
+  effects: [reads-files, processes, hardware]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: elevate
+  title: Run an admin script with one Yes from the person; the result is read from a log
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, elevate]
+  path: ${FIELDKIT}/fieldkit/kits/elevate.py
+  inputs:
+  - {name: command, flag: null, type: str, required: true, help: 'check, run SCRIPT.ps1 or wait LOG'}
+  effects: [processes, admin, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows]
+  platforms_why: it opens the Windows UAC prompt; Linux has pkexec and sudo for this
+  e2e: {windows: e2e-kits-batch1-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: gohang
+  title: Run Go tests one package at a time with a deadline, to find the package that hangs
+  harness: fieldkit
+  entry: [python, -m, fieldkit, kit, gohang]
+  path: ${FIELDKIT}/fieldkit/kits/gohang.py
+  inputs:
+  - {name: repo, flag: null, type: str, required: true, help: the Go repository}
+  - {name: out, flag: null, type: str, required: true, help: folder for the logs}
+  effects: [processes, writes-files, reads-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kits-batch1-windows, linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: hdmi-harness
+  title: Diagnose, repair and connect an HDMI TV (doctor, status, diag, test, connect)
+  harness: desk
+  entry: [python, -m, fieldkit, kit, hdmi-harness]
+  path: ${FIELDKIT}/fieldkit/kits/hdmi_harness/__main__.py
+  inputs:
+  - {name: command, flag: null, type: str, required: false, help: 'doctor, status, diag, test, connect or setup'}
+  effects: [reads-files, writes-files, processes, hardware, network, services, admin]
+  safety: reversible
+  output: own
+  modes:
+    preview: [+, doctor]
+  platforms: [windows]
+  platforms_why: it drives the Windows display and Wi-Fi settings; only its doctor step runs elsewhere
+  e2e: {windows: e2e-kits-batch1-windows}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: black-gorilla-theme
+  title: A pure black, high-contrast GTK desktop theme (--check, --revert)
+  harness: desk
+  entry: [python, -m, fieldkit, kit, black-gorilla-theme]
+  path: ${FIELDKIT}/fieldkit/kits/black_gorilla_theme/__main__.py
+  inputs: []
+  effects: [writes-files, deletes-files]
+  safety: reversible
+  output: own
+  modes:
+    preview: [+, --check]
+    undo: [python, -m, fieldkit, kit, black-gorilla-theme, --revert]
+  platforms: [linux]
+  platforms_why: it styles GTK desktops, which Windows does not have
+  e2e: {linux: e2e-kits-batch1-linux}
+  test: [python, -m, pytest, -q, '${FIELDKIT}/tests/test_kits_batch1.py']
+
+- id: override
+  title: Override a broken WORKFLOW gate once, with a reason - a pass for this session's next refused call at that gate (15 minutes); every use is a ledger row (who, gate, exact refusal, why, time) and opens ONE repair per gate in ZERO-OPEN-PROBLEMS.md; an abuse brake files one item for Zero and never blocks; hard lines (gates.yaml class hardline) are never passed by a model
+  harness: core
+  entry: [python, -m, fieldkit, override]
+  path: ${FIELDKIT}/fieldkit/autopilot/override.py
+  inputs:
+    - {name: gate, flag: null, type: str, required: true, help: "the gate or group (fieldkit override gates), or: report | gates | close"}
+    - {name: why, flag: --why, type: str, required: false, help: "one sentence: what blocked you and why the gate is wrong here"}
+    - {name: uses, flag: --uses, type: int, required: false, help: "refused calls this pass covers (default 1, max 10)"}
+    - {name: commit, flag: --commit, type: str, required: false, help: "close: the repair's merge commit"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON output"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 1: "refused: a hard line", 2: "bad arguments"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_override.py"]
+  e2e: {linux: e2e-override-linux, windows: e2e-override-windows}
+  notes: "Owner order 2026-12-11 (the archive gate refused 12 approved archives). Gates and classes are data: fieldkit/autopilot/gates.yaml; a gate not listed is workflow. Wired in toolrouter.verdict (Claude Code, Codex, Gemini, Gorilla OpenCode via fieldkit/zero/hooks.py), shell_hook (OpenCode, Kiro), the Antigravity guard, and next-order leases. Rationale: fieldkit/desk/rationale/override.yaml."

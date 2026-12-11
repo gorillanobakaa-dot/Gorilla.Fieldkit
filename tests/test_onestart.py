@@ -162,6 +162,8 @@ INBOX_CALLERS = {
     "fieldkit/buildh/task.py": "task.owner_wait: a decision the build-harness cannot make; lint-only",
     "fieldkit/lifecycle/routing.py": "kind=approval: the agent ledger",
     "fieldkit/method/ship.py": "ship's hard-line notes; lint-only",
+    "fieldkit/method/shipdoctor.py": "ship doctor: a repository setting only the owner's GitHub login may change; "
+                                     "a hard-line report after the check, not an owner command asked mid-job",
 }
 
 

@@ -85,7 +85,9 @@ def test_window_of_one_million_and_config_override():
 
 def test_lines_against_the_real_window():
     assert rotate.ctx_lines(100_000, CFG) == (60_000, 75_000)
-    assert rotate.ctx_lines(1_000_000, CFG) == (120_000, 150_000)                 # the absolute line is lower
+    assert rotate.ctx_lines(1_000_000, CFG) == (600_000, 750_000)                 # follows the window, no fixed cut
+    assert rotate.verdict(400_000, 0, CFG, window=1_000_000)[0] == "OK"
+    assert "keep working" in rotate.warn_line({"why": ["x"]})
     assert rotate.ctx_lines(None, CFG) == (120_000, 150_000)
     level, why = rotate.verdict(80_000, 0, CFG, window=100_000)
     assert level == "ROTATE" and why == ["context per call 80k (80% of the 100k window) >= ROTATE 75k"]

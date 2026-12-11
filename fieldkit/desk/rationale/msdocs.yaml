@@ -1,0 +1,7 @@
+problem: Reading the same web pages again costs data and needs a connection.
+without_it: No answers when offline, and models guess.
+analogy: Keeping the manual in the glovebox.
+it_term: offline documentation mirror
+protects_against: Working from memory because the page is unreachable.
+how_it_works: It downloads the pages and keeps a fingerprint of each. Later runs fetch only what changed.
+limits: Microsoft and GitHub see which pages this computer asks for.

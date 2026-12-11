@@ -10,9 +10,11 @@ rollup plus `gh run list` of main = 2 calls, whatever the number of waiters. The
 and wins the lock file; everyone else reads the file. The board only says when to look: the exact verdict of a head
 is still read from its own check runs (train.ci_state, the artefact, not a rollup).
 
-A red main stops the line (main_red_gate, the first gate of `fieldkit ship preflight`): while main's newest CI is red,
-`ship push` refuses every branch except the fix of main (a branch named fix/main-* or hotfix/main-*), and Zero is told
-once per red main commit. Unknown (no gh, no network) never blocks: the push itself would fail, and CI still decides.
+A red main WARNS (main_red_gate, a gate of `fieldkit ship preflight`; owner, inbox 433, 2026-12-11): while main's newest
+CI is red, `ship push` names the red run and the fix of main (a branch named fix/main-* or hotfix/main-*) and goes on;
+Zero is told once per red main commit. It used to refuse every other branch, so one flaky test on main (the whole suite
+runs there after each merge, G11.44) stopped every push until the fix landed. It is a workflow gate
+(fieldkit/autopilot/gates.yaml: main-red). Unknown (no gh, no network) says nothing.
 """
 import json
 import os
@@ -202,15 +204,15 @@ def _tell_zero(sha, failed, root):
         mark.parent.mkdir(parents=True, exist_ok=True)
         mark.write_text(str(time.time()), encoding="utf-8")
         fkproc.run([sys.executable, "-m", "fieldkit", "zero", "send", "--no-ack",
-                    f"MAIN RED at {sha[:12]} ({', '.join(failed) or 'CI'}): ship push refuses every branch except "
-                    f"fix/main-*; assign the fix of main"], capture_output=True, text=True, cwd=str(root), timeout=30)
+                    f"MAIN RED at {sha[:12]} ({', '.join(failed) or 'CI'}): pushes go on with a warning; "
+                    f"assign the fix of main (a branch named fix/main-*)"], capture_output=True, text=True, cwd=str(root), timeout=30)
         return True
     except Exception:  # noqa: BLE001 - telling is best effort
         return False
 
 
-def main_red_gate(root, board_fn=None, branch_fn=None, tell=None, advisory=None):
-    """Preflight gate: -> None (push may go) or the refusal text."""
+def main_red_warning(root, board_fn=None, branch_fn=None, tell=None, advisory=None):
+    """-> the warning text while main is red (Zero told once per red commit), else None."""
     branch = (branch_fn or _branch)(root)
     if branch.startswith(FIX_PREFIXES):
         return None
@@ -225,8 +227,17 @@ def main_red_gate(root, board_fn=None, branch_fn=None, tell=None, advisory=None)
     if jobs and jobs <= (advisory or main_only_jobs)():  # only a main-only job failed (durations): no branch inherits it
         return None
     (tell or _tell_zero)(m.get("sha", ""), m.get("failed") or [], root)
-    return (f"main is RED at {m.get('sha', '')[:12]} ({', '.join(m.get('failed') or []) or 'CI'}): every branch would "
-            f"turn red with it. Only the fix of main may push (a branch named fix/main-*); Zero was told")
+    return (f"WARNING: main is RED at {m.get('sha', '')[:12]} ({', '.join(m.get('failed') or []) or 'CI'}): this branch's "
+            f"CI may turn red with it. The fix of main goes on a branch named fix/main-* (`fk ci main` shows why); "
+            f"Zero was told. The push goes on.")
+
+
+def main_red_gate(root, board_fn=None, branch_fn=None, tell=None, advisory=None, say=None):
+    """Preflight gate: -> None always (a red main warns, never refuses: owner, inbox 433). The warning goes to stderr."""
+    warning = main_red_warning(root, board_fn, branch_fn, tell, advisory)
+    if warning:
+        (say or (lambda text: print(text, file=sys.stderr)))(warning)
+    return None
 
 
 def lines(b):

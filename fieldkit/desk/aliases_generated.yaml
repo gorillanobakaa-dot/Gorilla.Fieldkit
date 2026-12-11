@@ -45,6 +45,7 @@ aliases:
   agent-models-check: {does: check agent models and report problems, run: agent-models check}
   agent-models-doctor: {does: 'run doctor in agent models: kit state on this machine', run: agent-models doctor}
   agent-models-enforce: {does: run enforce in agent models, run: agent-models enforce}
+  agent-models-savings: {does: 'run savings in agent models: did Explore save money? estimate from local transcripts', run: agent-models savings}
   agent-models-template: {does: print the templates, run: agent-models template}
   agent-run: {does: run agent now, run: agent run}
   agent-sessions: {does: 'list, find, read and export the sessions of every coding agent', run: agent-sessions}
@@ -260,7 +261,10 @@ aliases:
   cookbook-hook: {does: run hook in cookbook, run: cookbook hook}
   cookbook-list: {does: list the cookbook entries, run: cookbook list}
   cookbook-load: {does: run load in cookbook, run: cookbook load}
+  cookbook-new: {does: make a new cookbook entry, run: cookbook new}
+  cookbook-reset: {does: run reset in cookbook, run: cookbook reset}
   cookbook-show: {does: show one cookbook entry or the current state, run: cookbook show}
+  cookbook-text: {does: run text in cookbook, run: cookbook text}
   cost: {does: one daily cost line, run: cost}
   cost-daily: {does: run daily in cost, run: cost daily}
   cost-firstcall: {does: 'run firstcall in cost: a session''s first call here, in tokens, by part', run: cost firstcall}
@@ -270,6 +274,9 @@ aliases:
   cv-import: {does: import cv from a file, run: cv import}
   cv-init: {does: set up cv for the first time, run: cv init}
   cv-render: {does: 'run render in cv: profile.yaml -> CV_<variant>_<lang>_<date>.docx/.pdf', run: cv render}
+  default-terminal: {does: which program opens console windows on Windows, run: default-terminal}
+  default-terminal-set: {does: set a default terminal value, run: default-terminal set}
+  default-terminal-status: {does: show the current state of default terminal, run: default-terminal status}
   diag: {does: short human alias for `fieldkit diagnose`, run: diag}
   diagnose: {does: Fully offline Wi-Fi & network diagnostic, run: diagnose}
   dispatch-dequeue: {does: take a PR out of the queue, run: dispatch dequeue}
@@ -497,6 +504,7 @@ aliases:
   kernel-migrate-check: {does: run migrate check in kernel, run: kernel migrate-check}
   kernel-migrate-verify: {does: run migrate verify in kernel, run: kernel migrate-verify}
   kernel-preflight: {does: a kernel build script and patch registry checked before the build, run: kernel-preflight}
+  kit: {does: small stand-alone tools, run: kit}
   laptop: {does: a laptop's everyday repairs, run: laptop}
   laptop-alerts: {does: 'run alerts in laptop: hear the three sentences', run: laptop alerts}
   laptop-cpu: {does: 'run cpu in laptop: a laptop''s everyday repairs', run: laptop cpu}
@@ -689,6 +697,13 @@ aliases:
   network-watchdog: {does: 'run watchdog in network: offline auto-reconnect and spoken alarm daemon', run: network watchdog}
   network-why: {does: run why in network, run: network why}
   network-window: {does: run window in network, run: network window}
+  next-order: {does: a worker's next order at the end of its turn, run: next-order}
+  next-order-free: {does: 'run free in next order: worker sessions that stopped with nothing left', run: next-order free}
+  next-order-leases: {does: 'run leases in next order: who holds which plan row or orphaned order, and until when', run: next-order leases}
+  next-order-pool: {does: 'run pool in next order: let this session take plan rows', run: next-order pool}
+  next-order-release: {does: 'run release in next order: give a row back', run: next-order release}
+  next-order-show: {does: show one next order entry or the current state, run: next-order show}
+  next-order-worker: {does: run worker in next order, run: next-order worker}
   observe: {does: 'see inside the machine, the same on Linux, Windows and macOS', run: observe}
   observe-conns: {does: 'run conns in observe: every TCP/UDP connection of PID', run: observe conns}
   observe-dns: {does: 'run dns in observe: DNS servers PID talks to', run: observe dns}
@@ -876,7 +891,7 @@ aliases:
   session-review-find: {does: find session review entries by words, run: session-review find}
   session-review-guide: {does: run guide in session review, run: session-review guide}
   session-review-select: {does: run select in session review, run: session-review select}
-  sessions: {does: finished / idle agent sessions with their RAM and CPU for archiving, run: sessions}
+  sessions-cmd: {does: finished / idle agent sessions with their RAM and CPU for archiving, run: sessions}
   sessions-doctor: {does: 'run doctor in sessions: rule files, the desktop session store, the link, the ledger', run: sessions doctor}
   sessions-nested: {does: archive never takes a live side session with it, run: sessions-nested}
   sessions-nested-check: {does: check sessions nested and report problems, run: sessions-nested check}
@@ -921,9 +936,12 @@ aliases:
   sitrep-check: {does: check sitrep and report problems, run: sitrep check}
   sitrep-doctor: {does: 'run doctor in sitrep: what this machine can run', run: sitrep doctor}
   sitrep-example: {does: 'run example in sitrep: a report that passes, to copy from', run: sitrep example}
-  sitrep-gather: {does: run gather in sitrep, run: sitrep gather}
   sitrep-render: {does: run render in sitrep, run: sitrep render}
+  sitrep-rhythm: {does: 'run rhythm in sitrep: every station''s last sitrep against the battle rhythm', run: sitrep rhythm}
+  sitrep-roundup: {does: run roundup in sitrep, run: sitrep roundup}
+  sitrep-state: {does: 'run state in sitrep: the README.state.of.the.job.md of a job folder', run: sitrep state}
   sitrep-template: {does: 'run template in sitrep: a status report a reader can take in pieces', run: sitrep template}
+  sitrep-types: {does: 'run types in sitrep: the report types, their plain names and their military and IT terms', run: sitrep types}
   size: {does: 'how big folders are, where the space went, what can go', run: size}
   size-dupfuncs: {does: Python functions defined under the same name in more than one file, run: size-dupfuncs}
   skills: {does: Agent Skills, run: skills}
@@ -950,8 +968,6 @@ aliases:
   task-lint: {does: run lint in task, run: task lint}
   task-report: {does: write the task report, run: task report}
   task-start: {does: start task, run: task start}
-  task-status: {does: show the current state of task, run: task status}
-  task-stop: {does: stop task, run: task stop}
   task-watch: {does: watch task and print changes, run: task watch}
   teach: {does: a teaching log from a session transcript, run: teach}
   telemetry: {does: telemetry off and cut out, run: telemetry}
@@ -1148,19 +1164,26 @@ aliases:
   zero-checkin: {does: 'run checkin in zero: a rotated station''s relief takes over its order and ground', run: zero checkin}
   zero-close: {does: close one zero entry, run: zero close}
   zero-comms: {does: run comms in zero, run: zero comms}
+  zero-depose: {does: 'run depose in zero: the owner''s order', run: zero depose}
   zero-doctor: {does: 'run doctor in zero: files, chain, hook, schedule, cable key, the agent rules, the clock', run: zero doctor}
+  zero-drill: {does: run drill in zero, run: zero drill}
   zero-establish: {does: run establish in zero, run: zero establish}
+  zero-failover: {does: 'run failover in zero: the watchdog tick, by hand', run: zero failover}
   zero-handover: {does: run handover in zero, run: zero handover}
+  zero-health: {does: 'run health in zero: named health states of this computer', run: zero health}
   zero-hooks: {does: 'run hooks in zero: inspect or install Codex, Gemini CLI, Antigravity or Gorilla OpenCode hooks', run: zero hooks}
   zero-log: {does: show the zero log, run: zero log}
   zero-open: {does: open one zero entry, run: zero open}
   zero-orders: {does: run orders in zero, run: zero orders}
+  zero-readmit: {does: 'run readmit in zero: only the owner, at a real terminal', run: zero readmit}
   zero-release: {does: 'run release in zero: Zero closes the order', run: zero release}
   zero-retire: {does: 'run retire in zero: may this session archive itself? Zero only after a handover to an UP Zero', run: zero retire}
+  zero-revoke: {does: 'run revoke in zero: a compromised computer', run: zero revoke}
   zero-rollcall: {does: run rollcall in zero, run: zero rollcall}
   zero-schedule: {does: 'run schedule in zero: the comms check every 15 min', run: zero schedule}
   zero-send: {does: send a zero message, run: zero send}
   zero-sitrep: {does: run sitrep in zero, run: zero sitrep}
   zero-status: {does: show the current state of zero, run: zero status}
+  zero-succession: {does: 'run succession in zero: the standing succession order', run: zero succession}
   zero-task: {does: 'run task in zero: Zero gives a station its order and ground', run: zero task}
   zero-time: {does: run time in zero, run: zero time}

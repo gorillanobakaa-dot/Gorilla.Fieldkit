@@ -36,8 +36,17 @@ FILES = {
     "fieldkit/desk/platform_index.json": "index",
     "fieldkit/desk/tools.yaml": "cards",
     "docs/groups.yaml": "groups",
+    "docs/P53-ACTION-PLAN.md": "plan",
+    "fieldkit/desk/find_plain.txt": "plain",
+    "fieldkit/desk/aliases.yaml": "aliases",
+    "fieldkit/desk/man.yaml": "pages",
 }
 STARTS = {"cards": re.compile(r"^- id:\s*(\S+)"), "groups": re.compile(r"^  - name:\s*(\S+)")}
+# one line per entry, keyed by the id the line starts with
+ROWS = {"plan": re.compile(r"^\|\s*([A-Z]{1,3}-?\d[\w.]*)\s*\|"), "plain": re.compile(r"^([a-z][a-z-]*:[^|]+)\|")}
+# the entries are the two-space keys under this top-level key
+SECTIONS = {"aliases": "aliases", "pages": "pages"}
+ENTRY = re.compile(r"^  ([A-Za-z0-9_][\w.-]*):")
 SCRIPT = "fieldkit/method/mergedriver.py"
 
 
@@ -129,22 +138,91 @@ def merge_blocks(base, ours, theirs, start):
         v = pick(B.get(key), O.get(key), T.get(key))
         if v is not None:
             merged[key] = v
-    order = [k for k, _ in bo if k in merged]
-    theirs_order = [k for k, _ in bt]
-    for n, key in enumerate(theirs_order):
+    order = _order([k for k, _ in bo], [k for k, _ in bt], merged, B, T)
+    return pick(pb, po, pt) + "".join(merged[k] for k in order) + pick(eb, eo, et)
+
+
+def _order(ours, theirs, merged, B, T):
+    order = [k for k in ours if k in merged]
+    for n, key in enumerate(theirs):
         if key in order or key not in merged:
             continue
         # after the block that comes before it on their side, and after any of OUR new blocks that follow that one
-        prev = next((k for k in reversed(theirs_order[:n]) if k in order), None)
+        prev = next((k for k in reversed(theirs[:n]) if k in order), None)
         at = 0 if prev is None else order.index(prev) + 1
         while at < len(order) and order[at] not in B and order[at] not in T:
             at += 1
         order.insert(at, key)
-    return pick(pb, po, pt) + "".join(merged[k] for k in order) + pick(eb, eo, et)
+    return order
+
+
+# -- rows: one line per entry, the prose around them --------------------------------------------------------------------
+def _rows(text, rx):
+    """-> (lines as keys or text, {key: line}); a repeated id is told apart by its occurrence."""
+    seq, rows, count = [], {}, {}
+    for line in text.splitlines(keepends=True):
+        m = rx.match(line)
+        if m:
+            count[m.group(1)] = count.get(m.group(1), 0) + 1
+            key = (m.group(1), count[m.group(1)])
+            rows[key] = line if line.endswith("\n") else line + "\n"
+            seq.append(key)
+        else:
+            seq.append(line)
+    return seq, rows
+
+
+def merge_rows(base, ours, theirs, rx):
+    """Union by row id. A row both sides changed differently is a conflict; so is prose both sides changed."""
+    (sb, B), (so, O), (st_, T) = _rows(base, rx), _rows(ours, rx), _rows(theirs, rx)
+    merged = {}
+    for key in set(B) | set(O) | set(T):
+        v = pick(B.get(key), O.get(key), T.get(key))
+        if v is not None:
+            merged[key] = v
+
+    def prose(seq):
+        return [x for x in seq if isinstance(x, str)]
+    skel, other = (so, st_) if prose(st_) == prose(sb) else (st_, so)
+    if prose(so) != prose(sb) and prose(st_) != prose(sb) and prose(so) != prose(st_):
+        raise Conflict
+    mine = [x for x in skel if not isinstance(x, str)]
+    theirs_keys = [x for x in other if not isinstance(x, str)]
+    order = _order(mine, theirs_keys, merged, B, set(theirs_keys))
+    after, prev = {}, None                                    # new rows follow the row they stand behind
+    for key in order:
+        if key in mine:
+            prev = key
+        else:
+            after.setdefault(prev, []).append(key)
+    out = []
+    for x in skel:
+        if isinstance(x, str):
+            out.append(x)
+            continue
+        if x == (mine[0] if mine else None):
+            out += [merged[k] for k in after.get(None, [])]
+        if x in merged:
+            out.append(merged[x])
+        out += [merged[k] for k in after.get(x, [])]
+    return "".join(out)
+
+
+def merge_section(base, ours, theirs, section):
+    """The `  name:` entries under `section:` merged by name; what stands above it by the three-way rule."""
+    def split(text):
+        m = re.search(rf"^{section}:[ \t]*\n", text, re.M)
+        if not m:
+            raise Conflict
+        return text[:m.end()], text[m.end():]
+    (hb, bb), (ho, bo), (ht, bt) = split(base), split(ours), split(theirs)
+    return pick(hb, ho, ht) + merge_blocks(bb, bo, bt, ENTRY)
 
 
 def _parses(text, kind):
     """The merged YAML still loads and holds every block once (skipped when PyYAML is not installed)."""
+    if kind in ROWS:
+        return True
     try:
         import yaml
     except ImportError:
@@ -153,6 +231,10 @@ def _parses(text, kind):
         data = yaml.safe_load(text)
     except yaml.YAMLError:
         return False
+    if kind in ROWS:
+        return True
+    if kind in SECTIONS:
+        return isinstance((data or {}).get(SECTIONS[kind]), dict)
     rows = (data or {}).get("tools" if kind == "cards" else "groups") or []
     keys = [r.get("id" if kind == "cards" else "name") for r in rows if isinstance(r, dict)]
     return len(keys) == len(set(keys)) == len(blocks(text, STARTS[kind])[1])
@@ -177,13 +259,18 @@ def merge(o, a, b, path):
         if kind == "index":
             text = dump_index(merge_index(json.loads(base or "{}"), json.loads(ours or "{}"),
                                           json.loads(theirs or "{}")))
-        elif kind in STARTS:
+        elif kind in STARTS or kind in ROWS or kind in SECTIONS:
             # git's line merge first: a clean one is what git would have done anyway
             saved = Path(a).read_bytes()
             if _line_merge(o, a, b) == 0:
                 return 0
             Path(a).write_bytes(saved)
-            text = merge_blocks(base, ours, theirs, STARTS[kind])
+            if kind in ROWS:
+                text = merge_rows(base, ours, theirs, ROWS[kind])
+            elif kind in SECTIONS:
+                text = merge_section(base, ours, theirs, SECTIONS[kind])
+            else:
+                text = merge_blocks(base, ours, theirs, STARTS[kind])
             if not _parses(text, kind):
                 raise Conflict
         else:
