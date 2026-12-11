@@ -381,7 +381,16 @@ def _born(pid):
     import psutil
     try:
         p = psutil.Process(int(pid))
-        return None if p.status() == psutil.STATUS_ZOMBIE else p.create_time()
+        if p.status() == psutil.STATUS_ZOMBIE:
+            return None
+        born = p.create_time()
+        if sys.platform == "win32":             # an exited process stays visible while anyone holds a handle to it
+            try:
+                p.wait(timeout=0)
+                return None
+            except psutil.TimeoutExpired:
+                pass
+        return born
     except (psutil.Error, ValueError, OverflowError):
         return None
 
