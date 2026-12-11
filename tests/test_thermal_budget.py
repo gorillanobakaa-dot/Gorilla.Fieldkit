@@ -73,6 +73,7 @@ def test_a_fresh_governor_lease_is_the_first_source_and_a_stale_one_is_not(tmp_p
 
 
 def test_the_gate_line_is_one_plain_sentence(tmp_path, monkeypatch):
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)      # pytest sets it again for the call phase
     monkeypatch.setattr(budget, "config", lambda *a, **k: CFG)
     monkeypatch.setattr(budget, "_folder", lambda: tmp_path)
     line = budget.gate("fix-ci", tpfan=lambda: 82.0, sample=lambda: 10)
@@ -81,6 +82,7 @@ def test_the_gate_line_is_one_plain_sentence(tmp_path, monkeypatch):
 
 
 def test_a_broken_reader_never_blocks_a_job(tmp_path, monkeypatch):
+    monkeypatch.delenv("PYTEST_CURRENT_TEST", raising=False)      # pytest sets it again for the call phase
     monkeypatch.setattr(budget, "config", lambda *a, **k: CFG)
     monkeypatch.setattr(budget, "_folder", lambda: tmp_path)
 
