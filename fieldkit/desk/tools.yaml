@@ -1263,6 +1263,19 @@ tools:
   platforms: [windows, linux]
   platforms_why: "macOS (the MacBook Air) runs no heavy work and cools in firmware"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_keeper.py"]
+
+- id: thermal-budget
+  title: "Is the computer cool and idle enough to start a new job? GO or WAIT with the reason; task start, the keeper's queue and every job start wait while it is hot or busy (Windows and Linux)"
+  harness: thermal
+  entry: [python, -m, fieldkit, thermal, budget]
+  path: ${FIELDKIT}/fieldkit/thermal/budget.py
+  inputs: []
+  effects: [reads-files, writes-files]
+  safety: reversible
+  headline: "GO or WAIT, the temperature, the CPU load over the last minute, and the limits (fk heat)."
+  platforms: [windows, linux]
+  platforms_why: "macOS (the MacBook Air) runs no jobs of its own"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_budget.py"]
   notes: "2026-11-02: the laptop went down at 03:29 and the governor was found not running (its logon line commented out since 10-28) and, when running, braking nothing (watch only). Its lever now pauses guarded jobs' processes instead of the power plan."
 
 - id: power-incidents

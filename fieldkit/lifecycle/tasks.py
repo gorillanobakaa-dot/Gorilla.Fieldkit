@@ -227,6 +227,12 @@ def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch
     if not ok:
         routing.log({"id": tid, "action": "refused", "why": why})
         raise routing.ModeRefused(why)
+    if not on:                                           # a job here waits while this computer is hot or busy (thermal/budget.yaml)
+        from ..thermal import budget as heat
+        waits = heat.gate(plain)
+        if waits:
+            routing.log({"id": tid, "action": "deferred", "why": waits})
+            raise routing.ModeRefused(waits)             # nothing is dropped: the brief stays, the keeper asks again in 5 min
     if model and not pin:                                # the owner's ceiling passes the cost guard BEFORE the router
         from . import models as _models, roles as _roles
         _models.require(_roles.worker_model(model, allow_expensive=allow_expensive), "worker", "task start")

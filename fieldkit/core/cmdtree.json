@@ -7081,6 +7081,7 @@
   "thermal": {
    "c": [
     "autostart",
+    "budget",
     "ensure",
     "journal",
     "log",

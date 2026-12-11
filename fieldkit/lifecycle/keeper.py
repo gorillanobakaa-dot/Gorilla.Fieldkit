@@ -634,7 +634,9 @@ def _start(p, rule, key, brief, what, ctx, **kw):
     try:
         rec = p.start(str(brief), **kw)
     except routing.ModeRefused as e:
-        ctx["retry"].append(key)                         # no free slot: the next tick tries again
+        ctx["retry"].append(key)                         # no free slot, or the computer is hot: the next tick tries again
+        if "starts when it cools" in str(e):             # thermal/budget.py: say it in the one plain line
+            return _act(rule, key, f"{what}: {str(e)[:140]}", False)
         return _act(rule, key, f"{what}: no free slot ({str(e)[:80]})", False)
     except Exception as e:  # noqa: BLE001 - refusals are named, never retried blind
         return _act(rule, key, f"{what}: not started ({type(e).__name__}: {str(e)[:120]})", False)

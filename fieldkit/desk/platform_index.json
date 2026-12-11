@@ -4788,6 +4788,16 @@
    "testcost"
   ]
  },
+ "thermal budget": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "macOS (the MacBook Air) runs no jobs of its own",
+  "ids": [
+   "thermal-budget"
+  ]
+ },
  "thermal ensure": {
   "platforms": [
    "linux",

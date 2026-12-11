@@ -2784,7 +2784,7 @@ def build_parser():
     rp.set_defaults(fn=cmd_repro)
 
     th = sub.add_parser("thermal", parents=[common], help="CPU temperature: proven sources, a thermald-like governor for builds")
-    th.add_argument("action", choices=["status", "prove", "watch", "profile", "monitor", "autostart", "log", "journal", "ensure"])
+    th.add_argument("action", choices=["status", "prove", "watch", "profile", "monitor", "autostart", "log", "journal", "ensure", "budget"])
     th.add_argument("--install", action="store_true", help="ensure: also install the keeper (Task Scheduler / systemd user timer) that runs ensure at logon, every 5 min and on resume")
     th.add_argument("value", nargs="?", help="profile: quiet|balanced|performance|off; autostart: on|off")
     th.add_argument("--stop", action="store_true", help="monitor: stop the running monitor (the cap goes back to 100%%)")
@@ -3480,6 +3480,9 @@ def cmd_power(a):
 
 
 def cmd_thermal(a):
+    if a.action == "budget":                              # GO or WAIT for a new job (fk heat)
+        from .thermal import budget
+        return budget.main(["--json"] if a.json else [])
     if a.action == "ensure":
         from .thermal import keeper
         inst = keeper.install() if a.install else None
