@@ -68,6 +68,9 @@ if [ -z "$PY" ]; then
   esac
   exit 3
 fi
+say "Fieldkit is a menu that finds the right tool for what you want to do, plus safety rules for AI coding agents."
+say "At the end you will have that menu, one command away. It takes about 5 minutes."
+say "Everything goes into one folder; nothing outside it changes unless you say yes. Each download is asked first."
 say "Python: $PY ($("$PY" -c 'import sys; print(sys.version.split()[0])'))"
 
 # 2 the code: here already, or GitHub's zip

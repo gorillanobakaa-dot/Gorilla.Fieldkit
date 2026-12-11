@@ -17,6 +17,8 @@ set it up, and check that its tests pass. Then you tell your AI program where to
 After that, the AI sees a short list of new tools, such as "find a tool for this job" and
 "run it safely". The tools do the hard work. The AI only picks the right one.
 
+The installer says this first, in plain words: fieldkit is a menu that finds the right tool for what you want to do, plus safety rules for AI coding agents. At the end it prints the one command that opens the menu.
+
 You need about 50 MB of space and 10 minutes. Nothing is uploaded anywhere, and you can
 remove it at any time.
 
