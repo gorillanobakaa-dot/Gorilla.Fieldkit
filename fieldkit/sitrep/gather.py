@@ -234,7 +234,7 @@ def build_text(f, lang="en", order="ask-first"):
     sess = f.get("sessions") if isinstance(f.get("sessions"), list) else []
     sec = {}
     sec["One line"] = [s("one_line", run=len(t["running"]), bad=bad, prs=len(prs_) if isinstance(f["prs"], list) else "?", inbox=len(inbox_))]
-    sec["What I need from you"] = ([s("ask", title=i["title"]) for i in inbox_[:3]] or [s("ask_none")])
+    sec["What I need from you"] = ([s("ask", title=i["title"], n=i["n"]) for i in inbox_[:3]] or [s("ask_none")])
     sec["Where we started"] = [s("window", n=len(t["done"]) + bad + len(t["running"]), h=f["hours"])]
     if merged_ or sess:
         sec["Where we started"].append(s("window_more", prs=len(merged_), sessions=len(sess), h=f["hours"]))
@@ -301,6 +301,10 @@ def main(a):
         text, chk = render(f, a.lang, a.order, a.md)
         if a.json:
             print(json.dumps({"text": text, "check": chk, "facts": f}, indent=1, ensure_ascii=False))
+        elif getattr(a, "out", None):                 # the whole report in a file, never paged: the archive gate checks it
+            with open(a.out, "w", encoding="utf-8") as fh:
+                fh.write(text.rstrip("\n") + "\n")
+            print(f"  wrote {a.out}\nNEXT: python -m fieldkit sitrep check {a.out}")
         else:
             print(text)
             print("NEXT: " + ("none, the report passed its check" if chk.get("ok") else
