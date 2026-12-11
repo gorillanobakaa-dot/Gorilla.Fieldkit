@@ -270,3 +270,12 @@ def test_cookbook_new_writes_a_skeleton_that_passes_the_check(tmp_path):
         skeleton.new("other", "B", "p", "no-slash", "pfind", root=tmp_path / "p")
     with pytest.raises(ValueError, match="platforms-why"):
         skeleton.new("other", "B", "p", "o/r", "pfind", platforms=["linux"], root=tmp_path / "p")
+
+
+@pytest.mark.parametrize("argv", [["list", "--json"], ["--json", "list"], ["check", "--json"]])
+def test_json_is_taken_before_or_after_the_verb(argv, capsys):
+    # PR 1054: the clean-install e2e runs `cookbook list --json`; the parser took --json only before the verb (exit 2)
+    rc = cli.main(argv)
+    out = capsys.readouterr().out
+    assert rc in (0, 3)
+    json.JSONDecoder().raw_decode(out.lstrip())

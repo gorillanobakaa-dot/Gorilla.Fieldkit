@@ -128,6 +128,14 @@ def main(argv=None, prog="fieldkit cookbook"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--json", action="store_true")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    _add = sub.add_parser
+
+    def _with_json(name, **kw):
+        # --json is taken after the verb too (`cookbook list --json`), the way every other command takes it
+        sp = _add(name, **kw)
+        sp.add_argument("--json", action="store_true", dest="json_sub")
+        return sp
+    sub.add_parser = _with_json
     ld = sub.add_parser("load")
     ld.add_argument("id", nargs="?")
     ld.add_argument("--cwd")
@@ -143,7 +151,6 @@ def main(argv=None, prog="fieldkit cookbook"):
         sp.add_argument("procedure")
         if name != "reset":
             sp.add_argument("--set", action="append", default=[], metavar="K=V", help="a value a step needs")
-            sp.add_argument("--json", action="store_true", dest="json_sub")
     dn = sub.choices["done"]
     dn.add_argument("--step", help="refuse unless this is the step to do now")
     dn.add_argument("--cwd", help="run the check in this folder (the project's checkout)")
@@ -160,6 +167,7 @@ def main(argv=None, prog="fieldkit cookbook"):
     nw.add_argument("--platforms-why")
     sub.add_parser("hook", help="SessionStart hook: reads the hook JSON on stdin, prints the brief as hook JSON")
     a = ap.parse_args(argv)
+    a.json = a.json or getattr(a, "json_sub", False)
     if a.cmd == "hook":
         return hook(sys.stdin.read())
     if a.cmd in ("next", "done", "reset", "text"):
