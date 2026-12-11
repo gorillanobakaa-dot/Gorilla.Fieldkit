@@ -119,6 +119,21 @@ def table_rows(found, show_all=False, days=2, now=None):
     return out
 
 
+def provider_of(session, _rules=[]):
+    """The session's AI provider: as the agent recorded it, else from its model name (current.yaml `providers`)."""
+    import re
+    import yaml
+    if session.provider:
+        return {"openai": "OpenAI", "anthropic": "Anthropic", "google": "Google"}.get(session.provider.lower(),
+                                                                                       session.provider)
+    if not _rules:
+        _rules.extend((yaml.safe_load(CURRENT_YAML.read_text(encoding="utf-8")) or {}).get("providers") or [])
+    for rule in _rules:
+        if session.model and re.search(rule["match"], session.model, re.I):
+            return rule["provider"]
+    return "unknown provider"
+
+
 def local_time(value):
     from datetime import datetime
     try:
@@ -241,21 +256,47 @@ def run(args):
                 rows = rows[:tops[args.limit]] if len(tops) > args.limit else rows
             ids = [s.app_id or s.sid for _, s in rows]
             width = max([len(i) for i in ids] + [2])
-            lines = [f"{'ID':{width}}  {'LAST ACTIVE':16}  {'AGENT':16}  TITLE"]
+            # One section per agent, in the fixed alphabetical order of ADAPTERS (equal footing, not a preference);
+            # a child always sits in its parent's section, right under it.
+            by_agent, current = {}, None
             for (depth, s), sid in zip(rows, ids):
-                title = " ".join(redact_text(s.title or "").split()).lstrip("# ") or "(no title)"
-                title = ("  " * (depth - 1) + "└ " if depth else "") + title
-                if not args.wide and len(title) > 70:
-                    title = title[:69] + "…"
-                mark = "  (archived)" if s.archived else ""
-                lines.append(f"{sid:{width}}  {local_time(s.updated):16}  {s.agent:16}  {title}{mark}")
+                if depth == 0:
+                    current = (s.agent, provider_of(s))
+                by_agent.setdefault(current[0], {}).setdefault(current[1], []).append((depth, s, sid))
+            mwidth = max([len(s.model or "-") for _, s in rows] + [5])
+            lines = []
+            for name in AGENTS:
+                providers = by_agent.get(name)
+                if not providers:
+                    continue
+                every = [row for group in providers.values() for row in group]
+                tops = sum(1 for d, _, _ in every if d == 0)
+                label = ADAPTERS[name].label.split(" (")[0]
+                head = f"== {label} ({name}): {tops} session(s), {len(every) - tops} started by another "
+                lines += ["", head + "=" * max(3, 100 - len(head))]
+                for provider in sorted(providers, key=lambda p: (p == "unknown provider", p.casefold())):
+                    group = providers[provider]
+                    lines += [f"  -- {provider}: {sum(1 for d, _, _ in group if d == 0)} session(s)",
+                              f"  {'ID':{width}}  {'LAST ACTIVE':16}  {'MODEL':{mwidth}}  TITLE"]
+                    for depth, s, sid in group:
+                        title = " ".join(redact_text(s.title or "").split()).lstrip("# ") or "(no title)"
+                        title = ("  " * (depth - 1) + "└ " if depth else "") + title
+                        if not args.wide and len(title) > 70:
+                            title = title[:69] + "…"
+                        mark = "  (archived)" if s.archived else ""
+                        lines.append(f"  {sid:{width}}  {local_time(s.updated):16}  {s.model or '-':{mwidth}}  {title}{mark}")
+            quiet = [n for n in (agents or AGENTS) if n not in by_agent]
             if not rows:
                 lines = ["No open session found." + ("" if args.all else " NEXT: fk sessions --all")]
             else:
-                lines.append(f"{sum(1 for d, _ in rows if d == 0)} session(s), {sum(1 for d, _ in rows if d)} started by "
-                             f"another (indented under it). Open = not archived in the agent's app, else active in the "
-                             f"last {args.days} day(s); --all shows every session.")
-            say(args, {"sessions": [dict(s.row(), depth=d) for d, s in rows], "problems": problems}, lines)
+                lines.append("")
+                if quiet:
+                    lines.append(f"No open sessions: {', '.join(quiet)}.")
+                lines.append(f"{sum(1 for d, _ in rows if d == 0)} session(s) in {len(by_agent)} agent(s). Open = not "
+                             f"archived in the agent's app, else active in the last {args.days} day(s); --all shows "
+                             f"every session.")
+            say(args, {"sessions": [dict(s.row(), depth=d, provider=provider_of(s)) for d, s in rows],
+                       "problems": problems}, lines)
             for problem in problems:
                 print(f"agent-sessions: {problem}", file=sys.stderr)
             return 0

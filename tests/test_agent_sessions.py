@@ -335,3 +335,41 @@ def test_table_without_app_records_uses_recent_activity():
     old = Session("kiro", "k2", "old", updated="2026-11-01T12:00:00+00:00")
     assert [s.sid for _, s in cli.table_rows([fresh, old], now=now)] == ["k1"]
     assert [s.sid for _, s in cli.table_rows([fresh, old], show_all=True, now=now)] == ["k1", "k2"]
+
+
+def test_provider_comes_from_the_agent_record_else_from_the_model_name():
+    from fieldkit.agentsessions.core import Session
+    assert cli.provider_of(Session("codex", "c", "", provider="openai")) == "OpenAI"
+    assert cli.provider_of(Session("claude", "a", "", model="claude-opus-5-5")) == "Anthropic"
+    assert cli.provider_of(Session("agy", "g", "", model="gemini-3-pro")) == "Google"
+    assert cli.provider_of(Session("gorilla-opencode", "o", "", model="qwen3-coder-30b")) == "Local model"
+    assert cli.provider_of(Session("kiro", "k", "")) == "unknown provider"
+
+
+def test_codex_provider_and_opencode_parent_and_model_are_read(tmp_path):
+    rollout = tmp_path / ".codex" / "sessions" / "2026" / "12" / "11" / "rollout-2026-12-11T01-02-03-0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6.jsonl"
+    rollout.parent.mkdir(parents=True)
+    rollout.write_text(chr(10).join(json.dumps(row) for row in (
+        {"type": "session_meta", "payload": {"id": "0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6", "cwd": "/syn", "model_provider": "openai"}},
+        {"type": "turn_context", "payload": {"model": "gpt-6-codex"}})) + chr(10), encoding="utf-8")
+    db = tmp_path / "opencode-data" / "gorilla-opencode.db"
+    db.parent.mkdir(parents=True)
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE sessions(id TEXT, title TEXT, started_in TEXT, updated_at INTEGER, parent_session_id TEXT)")
+    con.execute("CREATE TABLE messages(session_id TEXT, role TEXT, created_at INTEGER, parts TEXT, model TEXT)")
+    con.execute("INSERT INTO sessions VALUES('p','parent','/syn',1,NULL)")
+    con.execute("INSERT INTO sessions VALUES('c','child','/syn',2,'p')")
+    con.execute("INSERT INTO messages VALUES('c','assistant',1,'[]','old-model')")
+    con.execute("INSERT INTO messages VALUES('c','assistant',2,'[]','qwen3-coder')")
+    con.commit()
+    con.close()
+    ctx = Ctx(home=tmp_path, platform=sys.platform, env={}, database=db)
+    sessions, problems = cli.sessions_of(ctx, ["codex", "gorilla-opencode"])
+    assert problems == []
+    found = {s.sid: s for s in sessions}
+    assert (found["0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6"].provider, found["0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6"].model) == ("openai", "gpt-6-codex")
+    assert cli.provider_of(found["0b7c1d2e-3f40-4a51-8c62-7d83e94fa5b6"]) == "OpenAI"
+    assert (found["c"].parent, found["c"].model) == ("p", "qwen3-coder")
+    assert cli.provider_of(found["c"]) == "Local model"
+    rows = cli.table_rows([found["p"], found["c"]], show_all=True)
+    assert [(depth, s.sid) for depth, s in rows] == [(0, "p"), (1, "c")]

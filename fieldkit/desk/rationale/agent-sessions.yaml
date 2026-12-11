@@ -3,7 +3,8 @@ without_it: Work done with one agent cannot be found when you switch to another.
 analogy: One reading room where files from every office can be requested the same way.
 it_term: unified read-only session access
 protects_against: Lost history across different agents.
-how_it_works: It lists, finds, reads and exports the sessions of the supported coding agents through one command, and
-  `fk id` shows the id of the session you are in (Claude's desktop app has no menu for it), and `fk sessions` shows
-  the open sessions as one table with their titles, children under their parent. It only reads.
+how_it_works: It lists, finds, reads and exports the sessions of the supported coding agents through one command.
+  `fk id` shows the id of the session you are in, for any agent that tells it (some desktop apps have no menu for
+  it). `fk sessions` shows the open sessions as one table, a section per agent and inside it a group per AI
+  provider, with titles and children under their parent; it only reads.
 limits: It sees only sessions stored on this computer, in formats it understands.

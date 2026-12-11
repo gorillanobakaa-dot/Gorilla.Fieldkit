@@ -24,7 +24,7 @@ agents:
 apps:
   claude:
     fields: {app_id: sessionId, session: cliSessionId, title: title, archived: isArchived, parent: spawnedFrom.sessionId,
-             detached: lineageDetached, active: lastActivityAt}
+             detached: lineageDetached, active: lastActivityAt, model: model}
     win32:
       - "{localappdata}/Claude-Data/*/claude-code-sessions/*/*/*.json"          # verified 2026-12-11 (app 18.35363)
       - "{localappdata}/Packages/Claude_*/LocalCache/Roaming/Claude/claude-code-sessions/*/*/*.json"
@@ -33,3 +33,14 @@ apps:
       - "{home}/Library/Application Support/Claude/claude-code-sessions/*/*/*.json"   # not verified
     linux:
       - "{home}/.config/Claude/claude-code-sessions/*/*/*.json"                     # not verified
+
+# The AI provider of a session, from its model name when the agent does not record the provider itself. First match
+# wins (Python regular expressions, case-insensitive). `fk sessions` groups each agent's sessions by provider.
+providers:
+  - {match: "^(claude|anthropic)", provider: Anthropic}
+  - {match: "^(gpt|o[0-9]|codex|chatgpt|openai)", provider: OpenAI}
+  - {match: "^(gemini|models/gemini|google)", provider: Google}
+  - {match: "^(grok|xai)", provider: xAI}
+  - {match: "^(mistral|codestral|devstral|magistral)", provider: Mistral}
+  - {match: "^(deepseek)", provider: DeepSeek}
+  - {match: "(qwen|llama|gemma|phi|lmstudio|ollama|gguf|local)", provider: "Local model"}

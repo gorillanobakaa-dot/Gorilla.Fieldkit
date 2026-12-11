@@ -63,7 +63,7 @@ def app_records(ctx, agent):
             found.setdefault(str(data[fields["session"]]), {
                 "app_id": str(_dig(data, fields.get("app_id", "")) or ""), "title": str(_dig(data, fields.get("title", "")) or ""),
                 "archived": bool(_dig(data, fields.get("archived", ""))), "parent": parent,
-                "active": iso(_dig(data, fields.get("active", "")))})
+                "active": iso(_dig(data, fields.get("active", ""))), "model": str(_dig(data, fields.get("model", "")) or "")})
     return found
 
 
@@ -90,23 +90,26 @@ class ClaudeCode(Adapter):
             return
         apps = app_records(ctx, self.agent)
         for path in sorted(root.glob("*/*.jsonl")):
-            title = summary = project = ""
+            title = summary = project = model = ""
             for row in jsonl(path, HEAD):
                 if not isinstance(row, dict):
                     continue
                 project = project or str(row.get("cwd") or "")
+                if row.get("type") == "assistant" and isinstance(row.get("message"), dict):
+                    model = str(row["message"].get("model") or model)
                 if row.get("type") == "summary" and row.get("summary"):
                     summary = str(row["summary"])
                 elif row.get("type") == "ai-title" and row.get("aiTitle"):
                     summary = str(row["aiTitle"])
                 elif not title and row.get("type") == "user" and not row.get("isMeta"):
                     title = _title_from(next((m.text for m in self._row(row) if m.kind == "text" and m.role == "user"), ""))
-                if project and (summary or title):
+                if project and (summary or title) and model:
                     break
             app = apps.get(path.stem, {})
             yield Session(self.agent, path.stem, app.get("title") or summary or title, project or path.parent.name,
                           app.get("active") or mtime_iso(path), str(path), ref={"path": str(path)},
-                          app_id=app.get("app_id", ""), parent=app.get("parent", ""), archived=app.get("archived"))
+                          app_id=app.get("app_id", ""), parent=app.get("parent", ""), archived=app.get("archived"),
+                          model=app.get("model") or (model if model != "<synthetic>" else ""))
 
     def _row(self, row):
         message = row.get("message")
@@ -150,13 +153,17 @@ class Codex(Adapter):
                 sid = codex_id(path)
                 if not sid:
                     continue
-                project = ""
+                project = provider = model = ""
                 for row in jsonl(path, HEAD):
-                    if isinstance(row, dict) and row.get("type") == "session_meta":
-                        project = str((row.get("payload") or {}).get("cwd") or "")
-                        break
+                    payload = row.get("payload") if isinstance(row, dict) else None
+                    if not isinstance(payload, dict):
+                        continue
+                    if row.get("type") == "session_meta":
+                        project = str(payload.get("cwd") or "")
+                        provider = str(payload.get("model_provider") or "")
+                    model = str(payload.get("model") or model)
                 yield Session(self.agent, sid, titles.get(sid, ""), project, mtime_iso(path), str(path),
-                              ref={"path": str(path)})
+                              ref={"path": str(path)}, model=model, provider=provider)
 
     def messages(self, ctx, session):
         old = review.Session("codex", session.sid, ctx.snap.get(session.ref["path"]))
@@ -239,8 +246,14 @@ class GorillaOpenCode(Adapter):
             return
         project = "started_in" if "started_in" in columns else "NULL"
         changed = "updated_at" if "updated_at" in columns else "NULL"
-        for sid, title, cwd, updated in sqlite_rows(ctx, db, f"SELECT id,title,{project},{changed} FROM sessions ORDER BY id"):
-            yield Session(self.agent, str(sid), title or "", cwd or "", iso(updated), str(db), ref={"db": str(db)})
+        parent = "parent_session_id" if "parent_session_id" in columns else "NULL"
+        models = dict(sqlite_rows(ctx, db, "SELECT session_id, model FROM messages m WHERE model IS NOT NULL AND "
+                                           "model != '' AND created_at = (SELECT MAX(created_at) FROM messages n WHERE "
+                                           "n.session_id = m.session_id AND model IS NOT NULL AND model != '')"))
+        for sid, title, cwd, updated, up in sqlite_rows(
+                ctx, db, f"SELECT id,title,{project},{changed},{parent} FROM sessions ORDER BY id"):
+            yield Session(self.agent, str(sid), title or "", cwd or "", iso(updated), str(db), ref={"db": str(db)},
+                          parent=str(up or ""), model=str(models.get(sid) or ""))
 
     def messages(self, ctx, session):
         rows = sqlite_rows(ctx, Path(session.ref["db"]),
