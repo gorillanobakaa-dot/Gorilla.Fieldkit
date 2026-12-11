@@ -45,6 +45,7 @@ aliases:
   agent-models-check: {does: check agent models and report problems, run: agent-models check}
   agent-models-doctor: {does: 'run doctor in agent models: kit state on this machine', run: agent-models doctor}
   agent-models-enforce: {does: run enforce in agent models, run: agent-models enforce}
+  agent-models-savings: {does: 'run savings in agent models: did Explore save money? estimate from local transcripts', run: agent-models savings}
   agent-models-template: {does: print the templates, run: agent-models template}
   agent-run: {does: run agent now, run: agent run}
   agent-sessions: {does: 'list, find, read and export the sessions of every coding agent', run: agent-sessions}
