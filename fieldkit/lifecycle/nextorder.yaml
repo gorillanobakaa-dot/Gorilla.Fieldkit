@@ -16,6 +16,12 @@ nextorder:
     env: [FIELDKIT_JOB_DIR, FIELDKIT_TASK_ID]               # a headless job of `fieldkit task start`
     station_order: true                                     # the session's station ever held an order from Zero
     first_message: ['^\s*Background \(from the session that started this one\)', '<cross-session-message', '^\s*#\s*Job\b', 'PLAN ITEM:', 'side-session-notes', '\bbrief\b.*\.md\b']
+  # plan rows go ONLY to the pool (2026-12-11: one-job and test sessions were leased row after row). A session is in
+  # the pool when its brief matches, an env mark is set, or `fieldkit next-order pool SESSION` marked it.
+  pool:
+    env: []
+    first_message: ['^\s*PLAN ROWS:\s*pool\b', '^\s*#\s*Stage [A-Z]\b[^\n]*\brows\b']
+    never: ['^[\s*-]*no plan rows\b']
   # how each agent's Stop hook speaks (every agent through this table, never one vendor only)
   adapters:
     claude:      {session: session_id, transcript: transcript_path, cwd: cwd, again: stop_hook_active, block: block}

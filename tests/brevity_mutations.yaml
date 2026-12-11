@@ -19,3 +19,15 @@
   swap: ["    if PROOF_FILES.search(target.replace(\"\\\\\", \"/\")):", "    if False:"]
 - file: fieldkit/method/batch.py
   swap: ["    if held := brevity.hold_text():", "    if held := None:"]
+- file: fieldkit/lifecycle/sitrepgate.py
+  swap: ["                    proof = None if alt is None else proof", "                    pass"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["        steps.append(f'set_pinned session_id=\"{r[\"id\"]}\" pinned=false')", "        pass"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["    if stale:", "    if False:"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["            if now_t - float(r.get(\"last\") or 0) <= ACTIVE_S:", "            if False:"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["            elif block:", "            elif False:"]
+- file: fieldkit/lifecycle/brevity.py
+  swap: ["    bare = t.removeprefix(\"local_\")", "    bare = t"]

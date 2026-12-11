@@ -7,6 +7,8 @@ analogy: Items that need the commander's signature go into one tray; everything 
 it_term: deferred approval queue (human-in-the-loop work queue)
 protects_against: Work stalling on one question, and owner-only decisions being made by a helper without the owner.
 how_it_works: A helper files the decision with a title, the reason and the exact command to run, then carries on
-  with the rest of its job. The owner reviews every waiting item once, at a time of their choosing.
+  with the rest of its job. The owner reviews every waiting item once, at a time of their choosing. A decision is
+  filed as two to nine numbered answers in short everyday words (technical words and long sentences are refused);
+  the owner presses a number, or Enter for the recommended one.
 limits: It only works if helpers file owner-only decisions there; it does not decide which decisions are owner-only
-  by itself.
+  by itself. The plain-words check knows a fixed list of technical words; plain words can still be unclear.

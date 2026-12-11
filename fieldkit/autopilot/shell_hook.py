@@ -27,15 +27,18 @@ NATIVE_SEARCH = {"grep": "text", "grep_search": "text", "grepsearch": "text", "s
                  "list_directory": "files"}
 
 
-def verdict(command, cwd=None, tool="Bash"):
+def verdict(command, cwd=None, tool="Bash", session=None):
     from fieldkit.autopilot import hardlines, toolrouter
     decision, why = hardlines.decide(tool, {"command": command}, cwd=cwd)
-    if decision == "deny":
+    if decision == "deny":                     # a hard line: never passed by `fieldkit override`
         from fieldkit.autopilot import say
         return decision, say.guard_line(why, {"tool_input": {"command": command}})
     routed = toolrouter.route(command, cwd or "", tool)
     if routed and routed["route"] in SEARCH_ROUTES:
-        return "deny", toolrouter.message(routed, command)
+        text = toolrouter.message(routed, command)
+        if toolrouter.route_passed(command, text, session):      # workflow gate: `fieldkit override tool-router`
+            return "allow", ""
+        return "deny", text
     return decision, why
 
 
@@ -74,7 +77,7 @@ def main(argv=None, stdin=sys.stdin, stderr=sys.stderr):
         sys.stdout.write(config(argv[argv.index("--print") + 1]) + "\n")
         return 0
     try:
-        cwd = None
+        cwd = session = None
         if "--tool" in argv:
             why = native_refusal(argv[argv.index("--tool") + 1])
             if why:
@@ -94,7 +97,8 @@ def main(argv=None, stdin=sys.stdin, stderr=sys.stderr):
                 return 0
             ti = payload.get("tool_input") or {}
             command, cwd = ti.get("command") or ti.get("cmd") or "", payload.get("cwd")
-        decision, why = verdict(command, cwd)
+            session = str(payload.get("session_id") or payload.get("sessionId") or "") or None
+        decision, why = verdict(command, cwd, session=session)
     except Exception as e:  # noqa: BLE001 - a broken hook must not open the door
         decision, why = "deny", f"hard-line hook error ({e}); denied to be safe"
     if decision == "deny":

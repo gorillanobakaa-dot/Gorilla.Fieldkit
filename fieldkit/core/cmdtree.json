@@ -2896,7 +2896,9 @@
     "--if-leave": 1,
     "--json": 0,
     "--kind": 1,
+    "--option": 1,
     "--plan": 1,
+    "--recommended": 1,
     "--what": 1,
     "-h": 0
    },
@@ -5193,6 +5195,7 @@
    "c": [
     "free",
     "leases",
+    "pool",
     "release",
     "show",
     "worker"
@@ -5403,6 +5406,19 @@
     "--state": 1,
     "--until": 1,
     "--work-id": 1,
+    "-h": 0
+   },
+   "open": false,
+   "v": {}
+  },
+  "override": {
+   "c": [],
+   "f": {
+    "--commit": 1,
+    "--help": 0,
+    "--json": 0,
+    "--uses": 1,
+    "--why": 1,
     "-h": 0
    },
    "open": false,

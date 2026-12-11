@@ -1343,7 +1343,8 @@ def cmd_inbox(a):
         from .lifecycle import onestart
         it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
             inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
-                      what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "")
+                      what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
+                      options=a.option, recommend=a.recommended, plain=True)
         print(json.dumps(it, indent=1, ensure_ascii=False))
         if it.get("routed") == "refused":
             print("REFUSED: " + it["why"])
@@ -2189,6 +2190,10 @@ def build_parser():
                          help="parked suggestions: written down while a job runs, never added to the running plan; "
                               "only the owner at a terminal accepts, keeps or forgets (fieldkit ideas list)")
     idp.add_argument("args", nargs=argparse.REMAINDER)
+    ovp = sub.add_parser("override", add_help=False,
+                         help="pass a broken WORKFLOW gate once with a reason; logged, opens one repair per gate; "
+                              "hard lines never (fieldkit override GATE --why TEXT)")
+    ovp.add_argument("args", nargs=argparse.REMAINDER)
     rfp = sub.add_parser("refusals", add_help=False,
                          help="refusals repeated by train, ship, guard, goal or task: each repeated reason opens one "
                               "defect row (fieldkit refusals list)")
@@ -2466,6 +2471,9 @@ def build_parser():
     ib.add_argument("--what", help="add: what it is, in plain words")
     ib.add_argument("--if-approve", dest="if_approve", help="add: what happens if the owner approves")
     ib.add_argument("--if-leave", dest="if_leave", help="add: what happens if the owner leaves it")
+    ib.add_argument("--option", action="append", default=[], metavar="CHOICE|RESULT",
+                    help="add: one answer the owner can pick with a key (1, 2 ...); give 2 to 9; plain words only")
+    ib.add_argument("--recommended", default="", metavar="KEY", help="add: the option Enter picks (default 1)")
     ib.set_defaults(fn=cmd_inbox)
 
     pb = sub.add_parser("publish", parents=[common],
@@ -3568,6 +3576,20 @@ LESSON_TOOLS = {
 
 @pager.limited                                      # one page of output, never --json
 def main(argv=None):
+    """The entry point. A file of the package itself that is missing means a broken install: say so in one plain line
+    and the next step, never a traceback (E10 test 1, 2026-12-11)."""
+    try:
+        return _main(argv)
+    except (FileNotFoundError, ModuleNotFoundError) as e:
+        pkg = str(Path(__file__).resolve().parent).lower()
+        if os.environ.get("FIELDKIT_DEBUG") or pkg not in str(getattr(e, "filename", "") or e).lower().replace("/", os.sep):
+            raise
+        print(f"Fieldkit is missing one of its own files ({Path(str(e.filename or e)).name}): the install is damaged.\n"
+              "NEXT: install it again with the installer, or run: python -m pip install --force-reinstall fieldkit", file=sys.stderr)
+        return 1
+
+
+def _main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless
     for stream in (sys.stdout, sys.stderr):          # Windows consoles default to cp1252
@@ -3848,6 +3870,9 @@ def main(argv=None):
     if args[:2] == ["inbox", "review"]:
         from . import review
         return review.main(args[2:])
+    if args[:1] == ["override"]:                      # owner 2026-12-11: a way past a broken workflow gate, logged
+        from .autopilot import override
+        return override.main(args[1:])
     if args[:1] == ["refusals"]:                      # repeated refusals -> defect rows (plan R14)
         from . import refusals
         return refusals.main(args[1:])

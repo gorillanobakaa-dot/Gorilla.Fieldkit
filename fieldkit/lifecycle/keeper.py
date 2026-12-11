@@ -248,6 +248,7 @@ class Ports(HookPorts):
         from ..core import sync
         from ..method import dispatch
         slug = sync._slug(self.repo)
+        dispatch.sweep_overdue(slug)                     # a tick past twice its wall clock is stopped (heat emergency)
         if not dispatch.live(slug):
             return dispatch.release_queue(self.repo, slug, labelled=self.labelled)
         board = dispatch.status(slug)
@@ -280,9 +281,10 @@ class Ports(HookPorts):
     def zero_job(self, n, brief, line):
         """Record the job in Zero's anchor ledger and send Zero the note. -> (sent, why not)."""
         from ..zero import anchor, net
-        data = anchor.load()
-        data["job"][f"inbox-{n}"] = {"brief": brief, "state": "ordered (approved, not done)"}
-        anchor.save(data)
+        with anchor.Lock():                              # waits 10 s at most, takes a dead holder's lock over
+            data = anchor.load()
+            data["job"][f"inbox-{n}"] = {"brief": brief, "state": "ordered (approved, not done)"}
+            anchor.save(data)
         seat = net.zero_of(net.load_net())
         if not seat:
             return False, "no Zero on the net"
@@ -294,11 +296,12 @@ class Ports(HookPorts):
 
     def zero_job_done(self, n):
         from ..zero import anchor
-        data = anchor.load()
-        job = data["job"].get(f"inbox-{n}")
-        if job:
-            job["state"] = "done"
-            anchor.save(data)
+        with anchor.Lock():
+            data = anchor.load()
+            job = data["job"].get(f"inbox-{n}")
+            if job:
+                job["state"] = "done"
+                anchor.save(data)
 
     # the queue
     def queue(self, rel):
