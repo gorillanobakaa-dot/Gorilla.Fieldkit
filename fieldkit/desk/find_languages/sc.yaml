@@ -28,6 +28,7 @@ say:
   prompt: 'Iscrie ite boles o sèbera unu nùmeru:'
   heading: 'Pro «{typed}»:'
   corrected: 'Pro «{typed}» apo chircadu «{found}»:'
+  closest: "Su prus a curtzu: «{found}» (assimbìgiu {score} de 1)."
   nothing: No apo agatadu nudda chi assimìgiet a «{typed}». Proa cun àteras paràulas o incarca Intro pro bìdere ite b'at.
   wrong: Custu nùmeru no est in s'ischermu.
   start: Faghe·lu immoe
