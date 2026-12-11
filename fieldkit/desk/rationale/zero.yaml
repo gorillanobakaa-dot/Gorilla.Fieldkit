@@ -3,7 +3,9 @@ without_it: Two sessions fix the same file differently, both push, and the work 
 analogy: 'A radio net with one net control station: every station checks in, and control knows who is on the air
   and what they are doing.'
 it_term: coordinator node (control plane for agent sessions)
-protects_against: Duplicated work, conflicting changes and sessions nobody is tracking.
+protects_against: Duplicated work, conflicting changes, sessions nobody is tracking, and a waiting Zero being
+  replaced by a new one that must reread everything at great cost.
 how_it_works: One session is named Zero and every other session checks in with it. Zero keeps the list of stations
-  and their jobs and checks each finished job before it counts as done.
-limits: It coordinates sessions that check in; a session that never checks in is invisible to it.
+  and their jobs and checks each finished job before it counts as done. The seat moves only when Zero is proven dead.
+limits: It coordinates sessions that check in; a session that never checks in is invisible to it. A Zero whose
+  process cannot be read is treated as alive, so the owner may have to move the seat by hand.

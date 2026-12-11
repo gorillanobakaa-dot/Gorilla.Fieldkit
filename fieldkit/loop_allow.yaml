@@ -39,3 +39,5 @@
 "fieldkit/repair/ps_compat_check.py::_main": "each generated file has its own git question, one after the other, each waited for"
 "fieldkit/skills/adopted.py::webtest": "the servers a person named for one web test, stopped at its end; a handful"
 "fieldkit/visual/runtime.py::stop_leftovers": "one taskkill per process this run started, by PID, each waited for"
+"fieldkit/kits/env_bootstrap.py::main": "winget installs one package at a time: two installers at once fail, and one failure must not stop the others"
+"fieldkit/kits/gohang.py::main": "one go test per package, alone and with its own deadline: that isolation is what finds the package that hangs"

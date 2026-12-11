@@ -1,0 +1,34 @@
+# The "next order" at the end of every worker turn (plan G11.42, owner 2026-12-11). Data first: change a limit here,
+# not in nextorder.py / prwake.py.
+nextorder:
+  # in this order; a source switched off here is skipped
+  sources: [own_pr, zero_order, orphan_order, plan_row]
+  plans: [docs/P53-ACTION-PLAN.md, docs/HARNESS-PLAN.md]   # oldest open row: first file first, top of the file first
+  skip_status: [PARKED, OWNER, BLOCKED, HOLD, WAIT, W10, DROPPED, LATER, NOT STARTED BY OWNER]   # a row in one of these is nobody's next job
+  lease_min: 180            # a plan-row or order lease with no new stop of its holder for this long is free again
+  rows_in_hand: 2           # a session holding this many live row leases gets no new row: it finishes what it has
+  max_per_hour: 6           # continuations per session per hour: the runaway brake
+  usd_line: 40              # a session past this list-price spend gets no new order (its context costs too much)
+  zero_order_redeliver: 1   # an unread order from Zero is handed over this many times; later stops leave it to the ear
+  # a session counts as a WORKER (gets orders) when any of these is true; everything else - the owner's own chats - is
+  # never held back. Zero is always exempt.
+  worker:
+    env: [FIELDKIT_JOB_DIR, FIELDKIT_TASK_ID]               # a headless job of `fieldkit task start`
+    station_order: true                                     # the session's station ever held an order from Zero
+    first_message: ['^\s*Background \(from the session that started this one\)', '<cross-session-message', '^\s*#\s*Job\b', 'PLAN ITEM:', 'side-session-notes', '\bbrief\b.*\.md\b']
+  # how each agent's Stop hook speaks (every agent through this table, never one vendor only)
+  adapters:
+    claude:      {session: session_id, transcript: transcript_path, cwd: cwd, again: stop_hook_active, block: block}
+    antigravity: {session: conversationId, transcript: transcriptPath, cwd: cwd, again: continuationActive, block: continue}
+    # agents with no Stop hook (codex, gemini, opencode) call `fieldkit next-order --session ID` from their loop runner:
+    # exit 3 = an order (printed), exit 0 = nothing left
+prwake:
+  kinds: [culprit, sent-back, held, merged, conflict]   # dispatcher events delivered to the PR's owner
+  warm_min: 5               # the owner session wrote its transcript this recently: waking it is cheap (warm cache)
+  fix_job_kinds: [culprit, sent-back, held, conflict]   # with no warm owner these become one fresh fix job each
+  fix_model: sonnet
+  plan: G11.42
+  event_wakes_per_15min: 6  # the fan-out guard lets Zero relay at most this many system event wakes per 15 min
+heartbeat:
+  stall_min: 45             # main had no merge this long while the dispatcher queue is not empty: wake Zero once
+  job_done: true            # a task reported done since the last pass: wake Zero once (one message for all of them)

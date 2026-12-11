@@ -39,7 +39,7 @@ def _shared_console() -> bool:
                 if not kernel.GetConsoleCP():
                     if _holder is None or _holder.poll() is not None:
                         # ends by itself when this process does: its input closes
-                        _holder = subprocess.Popen(["cmd.exe", "/d", "/q", "/k"], stdin=subprocess.PIPE,
+                        _holder = subprocess.Popen(["cmd.exe", "/d", "/q", "/c", "pause"], stdin=subprocess.PIPE,
                                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                                    creationflags=CREATE_NO_WINDOW)
                     for _ in range(400):
@@ -96,8 +96,25 @@ def _text(kw: dict) -> dict:
     return kw
 
 
+_deadline = None
+
+
+def set_deadline(at):
+    """A program with a wall clock (the dispatcher's tick) gives every `run`, `check_output`, `check_call` and `call`
+    the time that is left as its timeout, so no child can outlive it. `at` is a time.monotonic() value; None ends it."""
+    global _deadline
+    _deadline = at
+
+
+def _bounded(kw: dict) -> dict:
+    if _deadline is None:
+        return kw
+    left = max(1.0, _deadline - time.monotonic())
+    return {**kw, "timeout": min(left, kw.get("timeout") or left)}
+
+
 def run(*a, **kw):
-    return subprocess.run(*a, **_prepare(_text(kw), a))
+    return subprocess.run(*a, **_bounded(_prepare(_text(kw), a)))
 
 
 def Popen(*a, **kw):  # noqa: N802 - mirrors subprocess.Popen
@@ -108,7 +125,7 @@ def check_output(*a, **kw):
     kw.pop("stdout", None)
     if sys.platform == "win32" and kw.get("stderr") is None and not _has_console():
         kw["stderr"] = subprocess.DEVNULL  # nobody can read an inherited stderr here anyway
-    return subprocess.run(*a, **_prepare(_text({**kw, "stdout": subprocess.PIPE}), a), check=True).stdout
+    return subprocess.run(*a, **_bounded(_prepare(_text({**kw, "stdout": subprocess.PIPE}), a)), check=True).stdout
 
 
 def _has_console() -> bool:
@@ -120,11 +137,11 @@ def _has_console() -> bool:
 
 
 def check_call(*a, **kw):
-    return subprocess.check_call(*a, **_prepare(kw, a))
+    return subprocess.check_call(*a, **_bounded(_prepare(kw, a)))
 
 
 def call(*a, **kw):
-    return subprocess.call(*a, **_prepare(kw, a))
+    return subprocess.call(*a, **_bounded(_prepare(kw, a)))
 
 
 def kill_tree(pid) -> int:
