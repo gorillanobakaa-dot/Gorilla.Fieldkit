@@ -1,5 +1,5 @@
 # fieldkit dispatch (G11.31): each rule broken once; all must be CAUGHT.
-#   python -m fieldkit mutate --plan tests/dispatch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_dispatch.py
+#   python -m fieldkit mutate --plan tests/dispatch_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_dispatch.py tests/test_dispatch_heat.py
 - file: fieldkit/method/dispatch.py
   swap: ["        if cur and ((longest > floor * ratio and longest - floor >= gap) or len(cur) + len(u) > cap):", "        if cur and (len(cur) + len(u) > cap):"]
   why: "3. a batch takes only PRs of similar predicted duration"
@@ -72,3 +72,11 @@
   - '        gone = set(st.get("landed", []))'
   - '        gone = set()'
   why: a PR merged in this tick is not rebuilt from the older PR list
+- file: fieldkit/method/dispatch.py
+  swap: ['        if spawn is None and slug and not live(slug):', '        if False:']
+- file: fieldkit/method/dispatch.py
+  swap: ['        if now - born > limit:', '        if False:']
+- file: fieldkit/method/dispatch.py
+  swap: ['        if not state["done"]:', '        if False:']
+- file: fieldkit/method/dispatch.py
+  swap: ['    return float((pol or policy()).get("tick_wall_s", 120))', '    return 480.0']

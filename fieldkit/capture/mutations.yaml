@@ -8,7 +8,7 @@
 - {file: fieldkit/capture/codex_scan.py, swap: ['if not end or not start <= end < lesson._time(scope["until"]) or end > observed:', 'if False:'], why: "a Codex result must finish inside the capture window"}
 - {file: fieldkit/capture/store.py, swap: ['    return _SECRET_ARG.sub(lambda m: m.group(1) + REDACTED, s)', '    return s'], why: "arguments like --password X are redacted"}
 - {file: fieldkit/capture/store.py, swap: ['iid = st["by_hash"].get(chash)', 'iid = None'], why: "same content is counted, not stored twice"}
-- {file: fieldkit/capture/store.py, swap: ['if not data or data.endswith(b"\n"):', 'if True:'], why: "a torn tail is healed and kept"}
+- {file: fieldkit/capture/store.py, swap: ['if f.read(1) == b"\n":', 'if False:'], why: "a torn tail is healed and kept"}
 - {file: fieldkit/capture/store.py, swap: ['if e.get("hash") != entry_hash(e.get("prev", ""), e):', 'if False:'], why: "an altered entry breaks verify"}
 - {file: fieldkit/capture/store.py, swap: ['if a[0] == b[0]:', 'if a[0] == "\0":'], why: "a failure links to a related success"}
 - {file: fieldkit/capture/store.py, swap: ['if res is None:', 'if res is not None:'], why: "an orphan event is recovered"}
@@ -111,3 +111,7 @@
 - {file: fieldkit/capture/autoadopt.py, swap: ['    if any(p.search(ln) for ln in steps for p in TEST_RUNNERS):', '    if False:'], why: "a candidate with a test-runner command is refused"}
 - {file: fieldkit/capture/autoadopt.py, swap: ['    if not m or int(m.group(1)) < int(rules["min_replayed"]):', '    if False:'], why: "a candidate never replayed is refused"}
 - {file: fieldkit/capture/autoadopt.py, swap: ['    if bad:\n        return {"ok": False, "id": cid, "step": "quality"', '    if False:\n        return {"ok": False, "id": cid, "step": "quality"'], why: "the quality gate runs before the other checks"}
+- {file: fieldkit/capture/store.py, swap: ['            if b"\n" in body or pos == 0:', '            if pos == 0:'], why: "the cache check finds the last line however long it is (no 20 s journal replay per hook)"}
+- {file: fieldkit/capture/store.py, swap: ['if base is not None and 0 <= st.get("offset", 0) - base < SAVE_EVERY and self.cache.is_file():', 'if False:'], why: "a hook does not rewrite the whole cache"}
+- {file: fieldkit/capture/hookguard.py, swap: ['    if t.is_alive():', '    if False:'], why: "a slow capture hook is parked after its time limit"}
+- {file: fieldkit/capture/hookguard.py, swap: ['while rows and (limit is None or done < limit):', 'while rows:'], why: "one hook drains a bounded number of parked events"}

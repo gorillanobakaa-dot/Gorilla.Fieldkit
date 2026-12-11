@@ -181,7 +181,7 @@ class InboxView:
     def row(self, e):
         from .autopilot import inbox
         it = e["raw"]
-        tags = ("[APPROVED, not done] " if it.get("approved") else "") +                ("[at the laptop] " if inbox.at_laptop(it) else "")
+        tags = ("[APPROVED, not done] " if it.get("approved") else "") +                ("[at the laptop] " if inbox.at_laptop(it) else "") +             (f"[choose 1-{len(it['options'])}] " if it.get("options") else "")
         return f"{it['n']:>3}  {tags}{clean(it.get('title', ''))}"
 
     def detail(self, e):
@@ -358,15 +358,24 @@ class Index:
         e = self.items[self.sel]
         command = clean(e["command"] or "")
         top = 0
+        options = {o["key"]: o for o in e["raw"].get("options") or ()} if e["type"] == "inbox" else {}
+        chosen = next((o for o in options.values() if o.get("recommended")), None)
         while True:
             lines = self.wrapped(self.view.detail(e), keep={command})
-            fit = self.page(lines, top, self.view.view_keys)
+            fit = self.page(lines, top, self.choice_keys(options) if options else self.view.view_keys)
             k = self.key()
             if k in ("q", "Q", "esc", "quit", "backspace"):
                 return
-            if k in self.view.actions:
+            if k in options or (k == "enter" and chosen):        # a decision: one key answers it (owner, 2026-12-11)
+                return self.decide("a", [e], words=(options.get(k) or chosen)["key"])
+            if k in self.view.actions and not (options and k == "a"):
                 return self.decide(k, [e])
             top = self.scroll(k, top, fit, len(lines))
+
+    def choice_keys(self, options):
+        rec = next((o["key"] for o in options.values() if o.get("recommended")), "")
+        return (f"{'/'.join(options)} choose", *((f"Enter = {rec} (recommended)",) if rec else ()), "↑↓ scroll",
+                "f drop it", "q later")
 
     def show_result(self, said, commands, dim=()):
         top = 0
@@ -398,14 +407,14 @@ class Index:
             elif len(k) == 1 and k.isprintable():
                 words += k
 
-    def decide(self, action, targets):
+    def decide(self, action, targets, words=""):
+        """`words`: the answer already chosen (a decision's option key), so nothing is asked."""
         from . import ideas, review
         if action == "p":                                           # keep waiting: review.answer changes nothing either
             self.marked.clear()
             self.note = "Kept waiting; nothing changed."
             return
-        words = ""
-        if action == "a" and len(targets) == 1 and targets[0]["words"]:
+        if action == "a" and len(targets) == 1 and targets[0]["words"] and not words:
             words = self.ask_words(targets[0])
             if words is None:
                 self.note = "Nothing changed."
