@@ -155,6 +155,8 @@ def primer(aliases, every=True):
              "  fk what WORDS = the command for a task in plain words (offline). fk man NAME = its page. fk = the menu.",
              "  fk --all = every short name. fk NAME [values] prints the full command, then runs it; --show only prints it.",
              "  Hard lines stay: push only fk push; delete only fk rm; builds only fieldkit emerge; tests run in CI."]
+    if not every:              # the session hook (unhobbling item 1, 2026-12-11): the two lines; `fk` shows the menus
+        return "\n".join(lines[:2])
     for g in _menu().get("groups", []):
         lines.append(f"FK {g['title'].upper()}: " + "; ".join(f"{n} = {aliases[n]['does'][:48]}" for n in g["names"]))
     verbs = sorted({c[0] for c in commands(tree)})
