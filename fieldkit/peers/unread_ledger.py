@@ -125,7 +125,7 @@ def owner_of(to):
     return ZERO if to.rsplit("@", 1)[0].lower() == ZERO else to
 
 
-def _put(d, channel, note_id, owner, sender, text, ts, now):
+def _put(d, channel, note_id, owner, sender, text, ts, now, broadcast=False):
     owner = owner_of(owner)
     k = _key(channel, note_id, owner)
     if k in d["notes"] or not owner or owner == sender:
@@ -133,6 +133,8 @@ def _put(d, channel, note_id, owner, sender, text, ts, now):
     d["notes"][k] = {"channel": channel, "id": str(note_id), "owner": owner, "from": sender or "?",
                      "text": str(text or "")[:TEXT_CHARS], "ts": float(ts if ts is not None else now),
                      "state": OPEN, "escalated": []}
+    if broadcast:
+        d["notes"][k]["broadcast"] = True
     return k
 
 
@@ -206,7 +208,7 @@ def _sync_net(d, now):
         ts = float(e.get("ts") or now)
         if kind == "msg" and e.get("want_ack") and now - ts < WINDOW_S:
             for s in (e.get("data") or {}).get("expect") or ([e.get("to")] if e.get("to") != "*" else []):
-                _put(d, "net", eid, s, frm, e.get("text", ""), ts, now)
+                _put(d, "net", eid, s, frm, e.get("text", ""), ts, now, broadcast=e.get("to") == "*")
         if kind == "ack" and e.get("ref"):
             _mark(d, e["ref"], "acked", frm, now)
         if kind == "msg" and e.get("ref"):
@@ -303,6 +305,17 @@ def open_rows(station=None, ids=(), d=None, zero=None):
         z = current_zero() if zero is None else zero
         rows = [r for r in rows if owns(r, station, ids, z)]
     return sorted(rows, key=lambda r: r["ts"])
+
+
+def blocking(rows, last_turn=None):
+    """Which open rows block an ARCHIVE (idea I-72): never a broadcast, and, for another session (`last_turn` = when
+    it last had a turn), never a note older than that turn. A note sent to it directly after its last turn still
+    blocks, so somebody reads it. -> (blocking, stale): `stale` are the rows ENDEX acks for it."""
+    block, stale = [], []
+    for r in rows:
+        old = last_turn is not None and r["ts"] <= last_turn
+        (stale if r.get("broadcast") or old else block).append(r)
+    return block, stale
 
 
 def age_min(r, now=None):
@@ -451,6 +464,13 @@ def archive_refusal(call, records=None):
             return None
         me = station_of_session(sid)
         rows = open_rows(me, (sid, sid[:8]))
+        if name.endswith("archive_session"):
+            seen = None
+            if target != "self":
+                from ..lifecycle import brevity, permanence
+                tp = permanence.transcript_for(sid)
+                seen = brevity.last_turn(tp) if tp else None
+            rows = blocking(rows, seen)[0]
     except Exception as e:  # noqa: BLE001
         return (f"REFUSED (UNREAD): the unread-note ledger could not be read ({type(e).__name__}); "
                 "run `fieldkit peers unread check` first. The owner can still use the app's button.")
