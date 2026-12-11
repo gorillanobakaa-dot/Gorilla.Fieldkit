@@ -133,6 +133,8 @@ aliases:
   ready:        {run: "doctor --lean", does: "is the small, core install complete?"}
   needs:        {run: "doctor", does: "what every tool still needs here"}
   next:         {run: "next", does: "the one next thing to do"}
+  step:         {run: "cookbook next {project} {procedure}", does: "the one step of a project's procedure (its cookbook) to do now"}
+  step-done:    {run: "cookbook done {project} {procedure}", does: "run that step's check; a pass moves to the next step, a fail stops"}
   tools:        {run: "tools list", does: "every tool Fieldkit knows"}
   sync:         {run: "sync", does: "is this computer in step with GitHub?"}
   update:       {run: "sync --apply", does: "update Fieldkit on this computer to what CI proved"}
