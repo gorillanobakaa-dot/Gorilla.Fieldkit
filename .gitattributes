@@ -8,6 +8,10 @@
 fieldkit/desk/platform_index.json merge=fieldkit-generated
 fieldkit/desk/tools.yaml merge=fieldkit-generated
 docs/groups.yaml merge=fieldkit-generated
+docs/P53-ACTION-PLAN.md merge=fieldkit-generated
+fieldkit/desk/find_plain.txt merge=fieldkit-generated
+fieldkit/desk/aliases.yaml merge=fieldkit-generated
+fieldkit/desk/man.yaml merge=fieldkit-generated
 launchers/*.cmd text eol=crlf
 launchers/*.sh text eol=lf
 launchers/*.command text eol=lf
