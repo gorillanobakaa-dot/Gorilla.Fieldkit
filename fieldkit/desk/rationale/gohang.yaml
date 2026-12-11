@@ -1,0 +1,7 @@
+problem: A hanging test stops the whole run without saying where.
+without_it: Hours pass waiting on a run that will never end.
+analogy: Testing fuses one at a time.
+it_term: per-package timeout bisection
+protects_against: Silent hangs in a test run.
+how_it_works: It runs each package alone with a time limit. It writes one verdict per package.
+limits: It needs Go installed. A hang that depends on running packages together stays hidden.

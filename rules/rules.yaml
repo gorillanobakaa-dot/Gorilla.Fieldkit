@@ -33,6 +33,9 @@ core:
     and for people without an IT background, from the terminal too; (3) as easy for small and large models as
     for people; (4) every agent and provider, never one vendor only; (5) every command has a short alias a person can remember (`fk review`); long paths are for models only.
     WHY: read PHILOSOPHY.md once per session (who it is for: no money, ADHD, no IT, learners; total transparency).
+    LONG HORIZON. Before any hook, loop, timer or automatic action, ask what it does to a run of months with
+    1,000 PRs. Idle is not dead: a session between CI runs and merges is idle, not gone. Never replace, kill or take over a session for
+    silence alone, only on proof (its process is gone); wake it instead.
 - id: WORK UNATTENDED
   subject: nothing waits on the owner
   audience: all
@@ -138,6 +141,16 @@ core:
   uses: [fieldkit peers unread, fieldkit peers ear]
   text: |-
     UNREAD. No note is sent and forgotten: ack or answer yours (`fieldkit peers unread`); keep `fieldkit peers ear` up.
+- id: REPORTS
+  subject: reports
+  audience: all
+  enforced_by:
+  - fieldkit/reports (one schema, a checker per type; the state of the job file)
+  - fieldkit/lifecycle/finishgate.py (a stale job state file refuses sitrep check, archive and stop)
+  owner: 2026-12-10
+  text: |-
+    REPORTS. Every report is a checked file (`fieldkit sitrep check FILE`, types brief, order, state, aar); keep each
+    job folder's state file fresh: `fieldkit sitrep state write DIR`.
 - id: MODELS
   subject: models
   audience: all
@@ -163,6 +176,25 @@ core:
   text: |-
     ZERO COMMANDS. Zero verifies every side job's diff and PR and finishes it.
     Zero never rotates: it compacts, and records each job it gives (`fieldkit zero anchor`).
+- id: ZERO FAILOVER
+  subject: a dead Zero
+  audience: all
+  enforced_by:
+  - fieldkit/zero/failover.py (depose, revoke, the quorum-gated watchdog in the comms check)
+  - fieldkit zero drill
+  owner: 2026-12-10 (owner order via Zero.Control.Session)
+  proofs:
+  - demand: an agent never deposes a Zero in lease
+    test: tests/test_zero_failover.py::test_agent_never_deposes_a_zero_in_lease
+    mutate: [fieldkit/zero/failover.py, "    if in_lease and not is_owner:", "    if False:"]
+  - demand: a dead Zero fails over without a model
+    test: tests/test_zero_failover.py::test_watchdog_fails_over_a_dead_zero_on_this_computer
+    mutate: [fieldkit/zero/failover.py, "    if not apply:\n        return {\"action\": \"would-failover\"", "    if True:\n        return {\"action\": \"would-failover\""]
+  gaps:
+  - demand: a handover pushed over the cable is executed by the peer's listener with an ack deadline
+    why: the listener lives in fieldkit/peers, split off while the inbox job edits it (docs/ZERO-FAILOVER.md item 4)
+  text: |-
+    ZERO FAILOVER. Never wait for a dead Zero: owner order `fieldkit zero depose --why WORDS`; the watchdog fails over.
 - id: IDEAS
   subject: ideas
   audience: all

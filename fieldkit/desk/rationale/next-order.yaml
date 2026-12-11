@@ -1,0 +1,29 @@
+problem: A session works only while it is in a turn. When it ends its turn it sleeps, and notes from the room or orders
+  from Zero reach it only at its next action, which a sleeping session never makes. The one thing that used to wake it,
+  its own CI wait, was replaced by the single merge dispatcher, and nothing took its place. On 2026-12-11 fourteen
+  sessions ended "PR queued, nothing left in progress" and never heard again; Zero itself was not told for two hours
+  that merges had stopped.
+without_it: Work sits in held PRs nobody fixes, plan rows wait though sessions are idle, orders from Zero lie unread,
+  and the owner is the alarm that notices a stall.
+analogy: A standing order plus a radio that rings. A soldier who finishes a task does not wait at the spot until
+  someone happens to walk by; the standing order says what comes next (fix your own problem first, then the
+  commander's latest order, then the next job on the board), and when something happens to a job of his the radio
+  rings, instead of receiving only while he holds the button.
+it_term: event-driven dispatch with work-stealing (a pull-based worker loop, leases with expiry so no task runs twice,
+  deduplicated event delivery and a watchdog heartbeat)
+protects_against: idle workers while work is left, a held or red PR nobody fixes, unread orders, two sessions doing the
+  same plan row, an order lost because its session was archived, and a merge stall nobody notices.
+how_it_works: When a worker tries to end its turn, its Stop hook looks on disk in a fixed order, its own held PR first,
+  then an order from Zero it has not acknowledged, then an orphaned order, then the oldest open plan row nobody holds.
+  A row or an orphaned order is taken with a lease, and with nothing left the stop happens and the session is listed
+  free to archive. The keeper sends every dispatcher hold, red and merge to its PR's owner once (or starts one fix job
+  when no owner is warm) and tells Zero when merges stall for 45 minutes or jobs finish.
+limits: Only worker sessions are held back (a headless job, a session started by another, one that holds an order from
+  Zero); the owner's own chats and Zero never are, and a worker the marks miss can be marked with `fieldkit next-order
+  worker SESSION`. A runaway brake allows six orders per session per hour and none past a list-price spend line. An
+  open PR names a row only by its id or a simple range in its title or text. Waking a sleeping session still goes
+  through its ear or Zero's relay; the fan-out guard lets through only wakes this registered for one event each, six
+  per 15 minutes at most.
+owner_words:
+- No worker sits idle with work left; the session takes its own next row (owner, 2026-12-11 06:25)
+- What failed is the radio, not the command post (Zero's report to the owner, 2026-12-11)

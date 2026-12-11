@@ -1,0 +1,204 @@
+# G11.42 (no worker sits idle with work left): every rule broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/nextorder_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_nextorder.py
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '    if r != "worker":
+
+    '
+  - '    if False:
+
+    '
+  why: Zero and the owner's own chats are never held back
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '            return "zero"
+
+    '
+  - '            pass
+
+    '
+  why: the Zero seat is exempt
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '        if h:
+
+    '
+  - '        if False:
+
+    '
+  why: a held PR is the first order
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '        if n >= int(pol.get("zero_order_redeliver", 1)):
+
+    '
+  - '        if False:
+
+    '
+  why: an unread Zero order is handed over once, then left to the ear
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '        if cur and cur.get("session") != session and lease_live(cur, now, pol, gone):
+
+    '
+  - '        if False:
+
+    '
+  why: two sessions never hold one row
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '    return now - float(rec.get("beat") or 0) < float(pol.get("lease_min", 180)) * 60
+
+    '
+  - '    return True
+
+    '
+  why: a stale lease is free again
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '    if len(mine) >= int(pol.get("rows_in_hand", 2)):
+
+    '
+  - '    if False:
+
+    '
+  why: a session with rows in hand finishes them first
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '        if any(named(ident, t) for t in in_flight.values()):
+
+    '
+  - '        if False:
+
+    '
+  why: a row an open PR names is nobody's next job
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '        if pre == p1 == p2 and len(a) == len(b) == len(num) and a[:-1] == b[:-1] == num[:-1] and a[-1] <= num[-1] <= b[-1]:
+
+    '
+  - '        if False:
+
+    '
+  why: a row inside a PR's range is named too
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '        if any(w in up for w in skip):
+
+    '
+  - '        if False:
+
+    '
+  why: a parked row is skipped
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '    if len(given) >= int(pol.get("max_per_hour", 6)):
+
+    '
+  - '    if False:
+
+    '
+  why: the runaway brake
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '    if facts.get("usd", 0) > float(pol.get("usd_line", 40)):
+
+    '
+  - '    if False:
+
+    '
+  why: the dollar line
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - '        mark_free(session_id, station, now, "nothing left at the end of a turn")
+
+    '
+  - '        pass
+
+    '
+  why: 'nothing left: listed free to archive'
+- file: fieldkit/lifecycle/nextorder.py
+  swap:
+  - "        if key in d:\n            return False\n"
+  - "        if False:\n            return False\n"
+  why: a disk order is deduplicated
+- file: fieldkit/lifecycle/prwake.py
+  swap:
+  - '            st["offsets"][slug] = j.stat().st_size if j.is_file() else 0
+
+    '
+  - '            st["offsets"][slug] = 0
+
+    '
+  why: history is not news on the first pass
+- file: fieldkit/lifecycle/prwake.py
+  swap:
+  - '        if ev["kind"] not in kinds or ev["key"] in st["sent"]:
+
+    '
+  - '        if ev["kind"] not in kinds:
+
+    '
+  why: one wake per event
+- file: fieldkit/lifecycle/prwake.py
+  swap:
+  - '        if station and sid and ports.warm(sid, float(pol.get("warm_min", 5)) * 60, ctx["now"]):
+
+    '
+  - '        if station and sid:
+
+    '
+  why: 'a cold owner is not woken: a fix job instead'
+- file: fieldkit/lifecycle/prwake.py
+  swap:
+  - '                if v.get("used") or not sid or not target or not (sid.startswith(target) or target.startswith(sid)):
+
+    '
+  - '                if not sid:
+
+    '
+  why: an event wake passes once and only for its own session
+- file: fieldkit/lifecycle/prwake.py
+  swap:
+  - '            if spent >= cap:
+
+    '
+  - '            if False:
+
+    '
+  why: the event-wake cap
+- file: fieldkit/lifecycle/prwake.py
+  swap:
+  - '        if key in st["stalls"]:
+
+    '
+  - '        if False:
+
+    '
+  why: one heartbeat per stall
+- file: fieldkit/lifecycle/prwake.py
+  swap:
+  - '        if not n or not last or ctx["now"] - last < stall_s:
+
+    '
+  - '        if not last:
+
+    '
+  why: no alarm while merges flow or the queue is empty
+- file: fieldkit/tokens/rotate.py
+  swap:
+  - "        if call.get(\"stop_hook_active\"):                  # a turn the hook continued: only the next order (own brakes)\n            return _next_order(call)\n"
+  - "        if call.get(\"stop_hook_active\"):                  # a turn the hook continued: only the next order (own brakes)\n            return 0\n"
+  why: a continued turn still gets its next order
+- file: fieldkit/lifecycle/roundup.py
+  swap:
+  - '        if target not in seen and _event_wake(target, now):
+
+    '
+  - '        if False:
+
+    '
+  why: the fan-out guard passes a registered event wake
+- file: fieldkit/lifecycle/nextorder.py
+  swap: ["    held |= {k[4:] for k in given_back(ctx[\"session\"]) if k.startswith(\"row:\")}", "    pass"]
+  why: "a released row is never offered back to the session that gave it back (unhobbling item 9)"

@@ -78,7 +78,7 @@ def _changes_code(block):
 
 def read_transcript(path):
     """-> {changed, turn, said}: when the last code change and the current turn started (epoch seconds, 0 if none)
-    and the last chat text of the assistant."""
+    and all the assistant's chat text of this turn since then (a report printed earlier in the turn counts, item 7)."""
     out = {"changed": 0.0, "turn": 0.0, "said": ""}
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -98,7 +98,7 @@ def read_transcript(path):
             elif d.get("type") == "assistant":
                 text = "\n".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip()
                 if text:
-                    out["said"] = text
+                    out["said"] = (out["said"] + "\n\n" + text).strip()
                 if any(b.get("type") == "tool_use" and _changes_code(b) for b in blocks):
                     out["changed"] = _stamp(d) or time.time()
                     out["said"] = ""                          # a report shown before the change is stale
@@ -113,7 +113,7 @@ def verdict(sid, transcript):
     """-> None when the session may archive, else why not."""
     t = read_transcript(transcript)
     if t["said"] and sitrep.check(t["said"]).get("ok"):
-        return None                                           # the last message is itself a passing report
+        return None                                           # what this turn said is itself a passing report
     try:
         r = json.loads(_file(sid).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -126,7 +126,7 @@ def verdict(sid, transcript):
         return "the sitrep is stale: it was checked in an earlier turn"
     said, head = _plain(t["said"]), _plain(r.get("headline") or "")
     if not ((head and head in said) or (_plain(r["text"]) and _plain(r["text"]) in said)):
-        return "the sitrep was not shown: your last chat message has neither its one-line headline nor its body"
+        return "the sitrep was not shown: nothing you said in this turn has its one-line headline or its body"
     return None
 
 
@@ -143,6 +143,10 @@ def archive_refusal(call, records=None):
             other = (recs.get(target) or {}).get("cliSessionId") or target
             if other != sid:
                 sid, tp, other_id = other, permanence.transcript_for(other), target
+        from . import finishgate                      # job state and the other finish reasons, one gate
+        why = finishgate.refusal(sid, "archive")
+        if why:
+            return why
         if not (sid and tp):
             why = "its transcript cannot be found, so no report can be proven"
         else:
@@ -155,3 +159,23 @@ def archive_refusal(call, records=None):
     except Exception as e:  # noqa: BLE001 - fail closed: an unproven report is no report
         why = f"the sitrep gate could not read the evidence ({type(e).__name__})"
     return f"ARCHIVE REFUSED (SITREP): {why}. {HOW}" if why else None
+
+
+STOP = "stop_session"
+
+
+def stop_refusal(call, records=None):
+    """PreToolUse on stop_session: refused on any finish reason of the target session (fieldkit/lifecycle/
+    finishgate.py: a stale job state file, ...). -> the refusal text, or None. Any error refuses."""
+    if not str(call.get("tool_name") or "").endswith(STOP):
+        return None
+    try:
+        target = str((call.get("tool_input") or {}).get("session_id") or "self")
+        sid = call.get("session_id")
+        if target != "self":
+            recs = nested.load_records() if records is None else records
+            sid = (recs.get(target) or {}).get("cliSessionId") or target
+        from . import finishgate
+        return finishgate.refusal(sid, "stop")
+    except Exception as e:  # noqa: BLE001 - fail closed
+        return f"STOP REFUSED (the finish gate could not read the evidence: {type(e).__name__})"

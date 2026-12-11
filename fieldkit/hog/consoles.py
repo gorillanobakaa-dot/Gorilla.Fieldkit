@@ -7,7 +7,7 @@ import sys
 
 HOSTS = ("conhost.exe", "openconsole.exe")
 TERMINALS = frozenset({"windowsterminal.exe", "openconsole.exe", "conhost.exe"})   # a set of names, never an argv
-ORPHAN_SHELLS = frozenset({"powershell.exe", "pwsh.exe", "cmd.exe"})
+ORPHAN_SHELLS = frozenset({"powershell.exe", "pwsh.exe", "cmd.exe", "bash.exe"})   # bash: Git Bash shells of a dead agent session
 FLOOD = 20      # visible windows: no person keeps 20 terminal windows open (owner, 2026-11-23: one WT held 802)
 FLOOD_MIN_AGE_S = 60
 HANDOVER_BEFORE_S = 30    # the program's conhost is made this long before its OpenConsole, at most (measured: 0.02 s)

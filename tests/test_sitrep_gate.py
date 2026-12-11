@@ -125,3 +125,22 @@ def test_sitrep_check_records_for_the_gate(tmp_path, monkeypatch, capsys):
     now = time.time()                              # `sitrep check` records the real clock, so the turn must too
     tp = transcript(tmp_path, entry("user", "go", now - 60), say(HEAD, now))
     assert gate.archive_refusal(call(tp)) is None
+
+
+def test_a_report_shown_earlier_in_the_same_turn_counts(tmp_path):
+    """Unhobbling item 7 (Zero, 2026-12-11): the report was printed, then a short line, then archive: still shown."""
+    checked(T0 + 2)
+    tp = transcript(tmp_path, entry("user", "go", T0), say(REPORT, T0 + 3),
+                    entry("user", [{"type": "tool_result"}], T0 + 4), say("archiving now", T0 + 5))
+    assert gate.archive_refusal(call(tp)) is None
+
+
+def test_a_gathered_ask_has_one_decide_and_no_question_mark():
+    from fieldkit.sitrep import gather
+    assert gather.ask_title("Decide: should a red main still block every push?") == \
+        "should a red main still block every push"
+    f = {"hours": 24, "tasks": {"error": "x"}, "prs": [], "builds": [], "net": [], "watchers": [], "ideas": [],
+         "defects": {"open": 0}, "inbox": [{"n": 433, "title": "Decide: should a red main still block every push?"}]}
+    text = gather.build_text(f)
+    assert "Decide: should a red main still block every push (inbox [433])." in text
+    assert "Decide: Decide:" not in text

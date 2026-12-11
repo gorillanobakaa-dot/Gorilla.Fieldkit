@@ -1,0 +1,7 @@
+problem: An agent cannot and must not give itself admin rights.
+without_it: A person has to stay at the keyboard and copy commands.
+analogy: A signed work order handed to the locksmith.
+it_term: consent-based elevation
+protects_against: Hidden admin actions and endless babysitting.
+how_it_works: It shows the Windows permission box for one script. The agent then reads the log.
+limits: The person must still click Yes. The script itself must be safe.

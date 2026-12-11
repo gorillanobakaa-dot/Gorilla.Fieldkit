@@ -1,0 +1,51 @@
+# The Fieldkit cookbook (plan P53 Stage C, row C7): changing and releasing Fieldkit itself, in the one form
+# (fieldkit/cookbook/schema.py). Run each command in a worktree of the Fieldkit checkout, never in the base checkout.
+# Walk it with `fieldkit cookbook next fieldkit PROCEDURE`; the long rules are rules/CORE.md and AGENTS.md.
+schema: 1
+project: fieldkit
+params:
+  name: "a short branch name for the change, e.g. cookbook-steps"
+  v: "the version being released, e.g. 0.1.174 (no leading v)"
+  candidate: "the release candidate YAML next to the release page (projects/README.md, Installer releases)"
+programs:
+  git: "Git; every clone already has it"
+  python: "Python 3, the one Fieldkit runs on"
+procedures:
+  - id: change
+    title: "Change Fieldkit and get it merged"
+    steps:
+      - {id: C1, does: "Start a branch in a new worktree from the newest main.", run: "git switch -c feat/{name} origin/main",
+         check: "git rev-parse --verify --quiet refs/heads/feat/{name}", systems: [linux, windows], next: C2}
+      - {id: C2, does: "Change the data (YAML) before the code, and add a test that proves each new check can fail.",
+         run: "fieldkit testcost staged", check: "fieldkit testcost staged", systems: [linux, windows], next: C3}
+      - {id: C3, does: "Check the change is built in: carried, known to the AI, visible, on every system and tested.",
+         run: "fieldkit integration check --repo . --changed origin/main",
+         check: "fieldkit integration check --repo . --changed origin/main", systems: [linux, windows], next: C4}
+      - {id: C4, does: "Check nothing personal would be published.", run: "fieldkit privacy scan . --git",
+         check: "fieldkit privacy scan . --git", systems: [linux, windows], next: C5}
+      - {id: C5, does: "Run the gates a push runs, before pushing.", run: "fieldkit ship preflight",
+         check: "fieldkit ship preflight", systems: [linux, windows], next: C6}
+      - {id: C6, does: "Push the branch; the dispatcher batches it and it merges on green CI.", run: "fieldkit ship push --auto",
+         check: "fieldkit ship status", systems: [linux, windows], next: null}
+
+  - id: new-command
+    title: "Add a command a person and a model can find"
+    steps:
+      - {id: N1, does: "Write the command's parser and regenerate the command tree.", run: "fieldkit cmd write",
+         check: "fieldkit cmd stale", systems: [linux, windows], next: N2}
+      - {id: N2, does: "Give the command a short name and a man page with every section.", run: "python -m fieldkit.aliases --generate",
+         check: "fieldkit ship preflight", systems: [linux, windows], next: N3}
+      - {id: N3, does: "Write its plain sentence in English and Romanian in fieldkit/desk/find_plain.txt.",
+         run: "fieldkit find --harness", check: "fieldkit ship preflight", systems: [linux, windows], next: null}
+
+  - id: release
+    title: "Release Fieldkit"
+    steps:
+      - {id: R1, does: "Run the release stages: the full test suite, the release page and the privacy scan.",
+         run: "fieldkit emerge run fieldkit --mode release --var tag=v{v}", check: "fieldkit emerge status fieldkit",
+         systems: [linux, windows], next: R2}
+      - {id: R2, does: "Check the release page puts the plain-language document first, in full.",
+         run: "fieldkit release-page check releases/notes/v{v}.md", check: "fieldkit release-page check releases/notes/v{v}.md",
+         systems: [linux, windows], next: R3}
+      - {id: R3, does: "Publish the release through the one release door.", run: "fieldkit ship gh-release v{v} -- --candidate {candidate}",
+         check: "git ls-remote --exit-code --tags origin v{v}", systems: [linux, windows], next: null}
