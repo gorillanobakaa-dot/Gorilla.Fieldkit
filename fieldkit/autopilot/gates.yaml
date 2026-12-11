@@ -37,6 +37,7 @@ gates:
   - {id: mode-spawn, class: workflow, says: "a sub-agent over the session mode's cap"}
   - {id: tool-router, class: workflow, says: "a hand-made command a Fieldkit tool already does"}
   - {id: next-order, class: workflow, says: "a plan row leased by another live session"}
+  - {id: main-red, class: workflow, says: "main's CI is red: ship push warns, never refuses (owner, inbox 433)"}
   # ---- hard lines (owner only) -----------------------------------------------------------------------------------
   - {id: hardlines, class: hardline, says: "push or merge of main outside ship, tags, permanent deletes, secrets, telemetry (fieldkit/autopilot/hardlines.py)"}
   - {id: secrets-read, class: hardline, says: "opening a credential file"}

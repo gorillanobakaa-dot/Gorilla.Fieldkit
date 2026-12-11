@@ -667,11 +667,14 @@ def toolroute(payload):
         from fieldkit.autopilot import toolrouter
 
         r = toolrouter.route(cmd)
-        if r and toolrouter.route_passed(cmd, toolrouter.message(r, cmd), conv):   # `fieldkit override tool-router`
-            return None
     except Exception:  # noqa: BLE001
         return None
-    return ("deny", toolrouter.message(r, cmd)) if r else None
+    if not r:
+        return None
+    why = toolrouter.message(r, cmd)
+    if toolrouter.route_passed(cmd, why, conv):          # `fieldkit override tool-router`; never raises
+        return None
+    return ("deny", why)
 
 
 def _context_check(payload, ctx_state_path=None):
