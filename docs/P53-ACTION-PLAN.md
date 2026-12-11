@@ -178,11 +178,11 @@ a `CLAUDE.md` that is not in Fieldkit, so a new user does not get it.
 
 | Step | What | Proof | State |
 |---|---|---|---|
-| C1 | One schema: procedures made of steps. A step has an id, one sentence, one command, one check, the systems it runs on, and the next step. Start from the Firefox file and `fieldkit/method/workflows/`; do not invent a third form | the schema refuses a step with no command or no check | TODO |
-| C2 | Commands for every project: `fieldkit cookbook next ID PROCEDURE` prints one step; `fieldkit cookbook done` runs its check and records it. The check fails: no next step. `--json` for agents | a failing check stops the procedure | TODO |
-| C3 | `fieldkit cookbook check`, in CI, refuses an entry that is missing, not in git, or in a repository with no public address. Text for people is generated from the YAML | a test for each case | TODO |
-| C4 | Gorilla OpenCode: new feature (with B1's screens), new tool, new model, new upstream version, moving patches, release | every named command exists | TODO |
-| C5 | The kernel: new version, moving patches, build, install, roll back | same | TODO |
+| C1 | One schema: procedures made of steps. A step has an id, one sentence, one command, one check, the systems it runs on, and the next step. Start from the Firefox file and `fieldkit/method/workflows/`; do not invent a third form | the schema refuses a step with no command or no check | DONE, NOT verified (fieldkit/cookbook/schema.py; tests/test_cookbook_steps.py) |
+| C2 | Commands for every project: `fieldkit cookbook next ID PROCEDURE` prints one step; `fieldkit cookbook done` runs its check and records it. The check fails: no next step. `--json` for agents | a failing check stops the procedure | DONE, NOT verified (`cookbook next`, `done`, `reset`; fk step, fk step-done) |
+| C3 | `fieldkit cookbook check`, in CI, refuses an entry that is missing, not in git, or in a repository with no public address. Text for people is generated from the YAML | a test for each case | DONE, NOT verified (registry.entry_problems; `cookbook text ID`) |
+| C4 | Gorilla OpenCode: new feature (with B1's screens), new tool, new model, new upstream version, moving patches, release | every named command exists | DONE, NOT verified (projects/gorilla-opencode/cookbook.yaml, 6 procedures) |
+| C5 | The kernel: new version, moving patches, build, install, roll back | same | DONE, NOT verified (projects/debian-kernel/cookbook.yaml, 5 procedures) |
 | C6 | Firefox moves to the shared schema; `fieldkit firefox status` and `next` keep working. Compare the steps with what is really done | its tests stay green | TODO |
 | C7 | The other projects: Fieldkit itself, Gorilla.Web, the fan control, and every project with an emerge recipe | `cookbook list` and `emerge list` name the same projects, or a reason is written | TODO |
 | C8 | Future projects: `fieldkit cookbook new ID` writes the skeleton. A new emerge recipe or project record without a cookbook fails CI | a recipe without a cookbook is refused | TODO |
