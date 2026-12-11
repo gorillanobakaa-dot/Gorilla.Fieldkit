@@ -289,17 +289,17 @@ def test_task_start_titles_with_the_tag_of_where_it_runs(tmp_path, monkeypatch):
     (tmp_path / "coord").mkdir()
     (tmp_path / "coord" / "PLAN.md").write_text("# PLAN\n", encoding="utf-8")
     b = tmp_path / "brief.md"
-    b.write_text("Fix the thing.\nmore O3", encoding="utf-8")
+    b.write_text("# Fix the thing\nmore O3", encoding="utf-8")
     sent = []
     r = tasks.start(b, on="L15HOST", call=lambda req, timeout, device: sent.append(req) or {"ok": True, "started": 1},
                     now=NOW)
-    assert r["title"] == "[L15-WIN] Fix the thing." and r["tag"] == "[L15-WIN]"
-    assert "SESSION TITLE: [L15-WIN] Fix the thing." in sent[0]["brief"]
+    assert r["title"] == "[L15-WIN] Fix the thing" and r["tag"] == "[L15-WIN]"
+    assert "SESSION TITLE: [L15-WIN] Fix the thing (" in sent[0]["brief"]
     here = tasks.start(b, launch=lambda a: {"pid": 1, "log": "L"}, now=NOW + 1, cwd=tmp_path,
                         again=True)                    # the same brief twice, on purpose: the titles differ
-    assert here["title"] == "[TEST-LNX] Fix the thing."
+    assert here["title"] == "[TEST-LNX] Fix the thing"
     tasks.report(r["id"], "done", branch="feat/x")
-    assert "| [L15-WIN] Fix the thing. |" in (tmp_path / "coord" / "PLAN.md").read_text(encoding="utf-8")
+    assert "| [L15-WIN] Fix the thing |" in (tmp_path / "coord" / "PLAN.md").read_text(encoding="utf-8")
 
 
 def test_rules_parse_is_cached_as_json_and_read_back_without_yaml(tmp_path, monkeypatch):
