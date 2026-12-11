@@ -37,7 +37,7 @@ def test_task_start_refuses_a_brief_with_no_plan_id_and_starts_one_with_it(root,
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
     (tmp_path / "lc").mkdir()
     b = tmp_path / "brief.md"
-    b.write_text("Do the job.\nMore.", encoding="utf-8")
+    b.write_text("# Alpha bravo charlie\n\nDo the job.\nMore.", encoding="utf-8")
     launched = []
     with pytest.raises(tasks.BriefRefused, match="plan id"):
         tasks.start(b, cwd=root, launch=launched.append, worktree=lambda r, t: (None, "test"))

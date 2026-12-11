@@ -53,7 +53,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import tasks, watch
+from . import jobcard, tasks, watch
 
 # yaml is imported where it is used (load, queue), never at module level: every session hook imports this module
 # (rotate.hook_line -> hook_tick) and the YAML parser cost ~20 ms there, ~40 ms on a Windows CI runner, which put
@@ -159,7 +159,7 @@ class Ports(HookPorts):
         return led
 
     def start(self, brief, **kw):
-        return tasks.start(brief, cwd=self.repo, **kw)
+        return tasks.start(brief, cwd=self.repo, by="the keeper (automatic timer)", **kw)
 
     def work_left(self, t):
         """-> why a died/blocked task has work to resume ('' when there is nothing): a HANDOFF.md or a dirty worktree."""
@@ -645,7 +645,8 @@ def rule_died_restart(p, cfg, st, ctx):
         bp.write_text(text + note + "\n", encoding="utf-8")
         wt = Path(t["worktree"])
         st["done"][key] = ctx["stamp"]
-        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=True,
+        title = jobcard.plain_title(text, t.get("title"))[0] or f"Resume the job {t['id']} that stopped early"
+        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=True, title=title,
                    worktree=lambda repo, tid, _w=wt: (_w, f"resumed worktree of {t['id']}"))
         if a["ok"]:
             st["restarts"][root] = st["restarts"].get(root, 0) + 1
