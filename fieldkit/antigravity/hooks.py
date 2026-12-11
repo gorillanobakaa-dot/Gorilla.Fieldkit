@@ -21,7 +21,7 @@ import sys
 import time
 from pathlib import Path
 
-GUARD_VERSION = "2.3.0"
+GUARD_VERSION = "2.4.0"
 MARKER = f"# fieldkit-antigravity-guard v{GUARD_VERSION}"
 CFG_PARTS = (".gemini", "config")
 HANDOVER_SAFE_RE = re.compile(
@@ -420,7 +420,7 @@ def stop_hook(
         return {}
     _export_for_review(payload, home)
     if bool((payload or {}).get("continuationActive")):
-        return {}
+        return next_order(payload)                    # a continued turn: only the next order (its own brakes)
     tp = str((payload or {}).get("transcriptPath") or "").strip()
     w = context_status(payload, home=home, cfg=cfg)
     if w and w["level"] == "ROTATE":
@@ -459,7 +459,17 @@ def stop_hook(
                 return {"decision": "continue", "reason": "ENDCHECK: " + " | ".join(fails)}
         except Exception:  # noqa: BLE001
             pass
-    return {}
+    return next_order(payload)
+
+
+def next_order(payload: dict) -> dict:
+    """G11.42: the worker's next order at the end of its turn, through the adapters table of nextorder.yaml."""
+    try:
+        from ..lifecycle import nextorder
+
+        return nextorder.stop_hook(payload or {}, "antigravity") or {}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 GUARD_TEMPLATE = r'''"""Antigravity PreToolUse, PreInvocation, PostInvocation & Stop guard installed by Fieldkit (`fieldkit rules install`).
@@ -659,7 +669,12 @@ def toolroute(payload):
         r = toolrouter.route(cmd)
     except Exception:  # noqa: BLE001
         return None
-    return ("deny", toolrouter.message(r, cmd)) if r else None
+    if not r:
+        return None
+    why = toolrouter.message(r, cmd)
+    if toolrouter.route_passed(cmd, why, conv):          # `fieldkit override tool-router`; never raises
+        return None
+    return ("deny", why)
 
 
 def _context_check(payload, ctx_state_path=None):
@@ -764,7 +779,7 @@ def selftest():
         ("swarm", {"action": "status"}, "ask"),
         ("run_command", {"CommandLine": "fieldkit peers link ask --agent claude --model sonnet --thinking medium --brief b.md"}, "deny"),
         ("run_command", {"CommandLine": "Get-ChildItem C:\\ -Recurse -Filter vctip.exe"}, "deny"),
-        ("run_command", {"CommandLine": "Get-Content somefile.txt"}, "deny"),
+        ("run_command", {"CommandLine": "Get-Content somefile.txt"}, "allow"),   # unhobbling 2: a plain read is the answer
         ("run_command", {"CommandLine": "cargo test"}, "deny"),
         ("run_command", {"CommandLine": "git push origin main"}, "deny"),
         ("run_command", {"CommandLine": "git commit --no-verify -m x"}, "deny"),

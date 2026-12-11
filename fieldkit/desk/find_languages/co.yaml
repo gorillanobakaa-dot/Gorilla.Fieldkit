@@ -28,6 +28,7 @@ say:
   prompt: 'Scrivite ciò chì vulete o sciglite un numeru:'
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» aghju circatu «{found}»:'
+  closest: "U più vicinu: «{found}» (sumiglia {score} di 1)."
   nothing: Ùn aghju trovu nunda di simile à «{typed}». Pruvate altre parolle o appughjate nant'à Entrata per vede ciò ch'ellu ci hè.
   wrong: Stu numeru ùn hè micca nant'à u screnu.
   start: Fallu avà

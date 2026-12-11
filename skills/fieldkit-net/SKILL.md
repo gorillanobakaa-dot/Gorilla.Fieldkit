@@ -18,7 +18,7 @@ The owner is a former soldier and speaks radio procedure. Read the words as belo
 | "comms check", "radio check", "is everyone alive" (owner, 2026-10-31: "it will forever be comms check") | BOTH: liveness of every station and the cable, then the roll call (every station reports) | `fieldkit zero check`, then `fieldkit zero rollcall --wait 10` |
 | "time sync", "check the clocks" | clocks of this computer and the cable peer | `fieldkit zero time` |
 | "hand over Zero", "X is Zero now" | change of Zero, epoch +1 | `fieldkit zero handover --to STATION` |
-| "2IC", "second in command", "who is 2IC" | the standby station that assumes Zero when Zero is MISSING | `--2ic STATION` / `handover --assume` |
+| "2IC", "second in command", "who is 2IC" | the standby station that assumes Zero when Zero is MISSING (proven dead) | `--2ic STATION` / `handover --assume` |
 
 `fieldkit net VERB` is the same command (`fieldkit net route|compare|kind|...` stay the network tool).
 
@@ -51,6 +51,12 @@ fieldkit zero checkin --ref R-xxxxxxxx --job "what you do" --state WORKING|BLOCK
   wakes the session); background Bash only as a fallback (it wakes only when the command ends).
 
 ## Zero
+
+- Idle is not dead (owner, 2026-12-11). A Zero whose lease lapsed while its process runs, or whose process cannot be
+  read, is IDLE: nobody takes the seat. MISSING needs proof: its process is gone or its session is archived. Only the
+  named 2IC then assumes; with no 2IC the hook files one `net` ledger item and the owner moves the seat
+  (`fieldkit zero depose`). Never "fix" an IDLE Zero by taking over: send it a message; the hook wakes it once when
+  traffic waits 15 minutes. Name a 2IC: `fieldkit zero open --2ic STATION`.
 
 - `fieldkit zero rollcall --wait 10`: ANSWERED / PENDING / LATE / MISSING per station, plus UNREGISTERED sessions found
   from their transcripts and OpenCode register, and NO STATION for a cable peer nobody answered from. An idle Claude
@@ -88,7 +94,7 @@ fieldkit zero checkin --ref R-xxxxxxxx --job "what you do" --state WORKING|BLOCK
 - The scheduled comms check flags DRIFT (changes outside the ground; WORKING with nothing moving for 45 min), asks an
   IDLE station once "why idle, what is blocking you" (answer with `fieldkit zero checkin` and the six fields), lists
   DONE stations whose session ended with no open PR for archiving, and wakes Zero with ONE message per NEW finding.
-  Zero silent: an inbox item names the 2IC (`handover --assume`). A quiet net sends nothing.
+  Zero proven dead: an inbox item names the 2IC (`handover --assume`); an IDLE Zero is sent the finding. A quiet net sends nothing.
 - Rotating with an order: `fieldkit rotate handover` writes the relief's first command into the brief:
   `fieldkit zero checkin --relieve OLD_STATION` (order and ground move to the relief).
 - `fieldkit zero doctor` says whether the hook's matcher covers edits; the settings file is the owner's.

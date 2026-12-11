@@ -110,8 +110,9 @@ def test_the_room_text_tells_the_reader_to_ask_the_actor_first():
     assert ctx.splitlines()[-1] == room.ASK_FIRST and "ask that session" in ctx and "never assume" in ctx
 
 
-def test_the_ask_first_line_is_in_full_once_per_session_then_only_its_name():
-    """Owner 2026-12-08: the same 175 bytes came with every room text."""
+def test_the_ask_first_line_is_in_full_once_per_session_then_not_again():
+    """Owner 2026-12-08: the same 175 bytes came with every room text; 2026-12-11 (unhobbling item 1): its short
+    reminder added nothing either, so a repeat carries no ASK line at all."""
     room.unseen("s2")
     room.unseen("s3")
     said = []
@@ -119,7 +120,7 @@ def test_the_ask_first_line_is_in_full_once_per_session_then_only_its_name():
         room.write(call("s1", "Bash", command=f"git commit -m {what}"))
         said.append(room._context({"session_id": sid}, "PreToolUse"))
     assert room.ASK_FIRST in said[0] and room.ASK_FIRST in said[2]
-    assert room.ASK_FIRST not in said[1] and room.ASK_SHORT in said[1].splitlines() and "commit" in said[1]
+    assert room.ASK_FIRST not in said[1] and room.ASK_SHORT not in said[1] and "commit" in said[1]
 
 
 def test_the_hook_writes_shows_and_never_fails(capsys):
@@ -282,7 +283,7 @@ def test_a_session_whose_ear_is_not_running_is_told_the_line_once(monkeypatch, c
     call that starts it, never headless, never without a household."""
     from fieldkit.peers import link, link_relay
     monkeypatch.setattr(room, "_ear", REAL_EAR)                      # conftest turns it off for every other test
-    for f in ("_net", "_hog", "_rotate", "_plan", "_workflows", "_refusals", "_primer"):
+    for f in ("_net", "_hog", "_rotate", "_plan", "_workflows", "_refusals", "_primer", "_skills", "_ideas"):
         monkeypatch.setattr(room, f, lambda call, event, ctx: ctx)
     monkeypatch.delenv("FIELDKIT_AUTOPILOT", raising=False)
     monkeypatch.setenv("FIELDKIT_LINK_HOME", str(tmp_path / "link"))
@@ -321,6 +322,7 @@ def test_hook_riders_are_capped_and_the_injected_bytes_recorded(monkeypatch, cap
     from fieldkit import rules_song
     log = tmp_path / "hook-bytes.jsonl"
     monkeypatch.setattr(rules_song, "hook_log", lambda: log)
+    monkeypatch.setattr(rules_song, "held_log", lambda: tmp_path / "held.txt")
     big = "\n".join(f"hog: note {chr(97 + i)} " + "x" * 90 for i in range(26))   # distinct once digits are normalized
     monkeypatch.setattr(room, "_hog", lambda call, event, ctx: big)
     monkeypatch.setattr(room, "_primer", lambda call, event, ctx: ctx)      # its own, once-a-session block
@@ -328,6 +330,11 @@ def test_hook_riders_are_capped_and_the_injected_bytes_recorded(monkeypatch, cap
     call = {"session_id": "cap1", "hook_event_name": "UserPromptSubmit", "prompt": "go"}
     room.hook(io.StringIO(json.dumps(call)))
     ctx = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
-    assert "NET: a message that must arrive" in ctx and "B of hook notes cut" in ctx and len(ctx) < 1200
+    assert "NET: a message that must arrive" in ctx and "lines held" in ctx and len(ctx.encode()) <= 1200
+    call["prompt"] = "again"                                  # the second prompt: the UserPromptSubmit cap (600 B)
+    monkeypatch.setattr(room, "_hog", lambda call, event, ctx: big.replace("note", "later"))
+    room.hook(io.StringIO(json.dumps(call)))
+    ctx = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert "later" in ctx and len(ctx.encode()) <= 600                # NET was said once: only_new keeps it out
     rec = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines()]
     assert rec[-1]["event"] == "UserPromptSubmit" and rec[-1]["bytes"] == len(ctx.encode("utf-8"))

@@ -1,0 +1,7 @@
+problem: The same file gets saved many times under different names.
+without_it: Nobody knows which copy is the real one.
+analogy: Laying identical photos side by side.
+it_term: content hash deduplication
+protects_against: Wasted space and edits to the wrong copy.
+how_it_works: It fingerprints each file and groups equal fingerprints. It only reports.
+limits: Files that differ by one byte are not grouped.

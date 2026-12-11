@@ -103,9 +103,26 @@ rules:
     into: recycle
     why: its own title says a Fieldkit command replaced it
 
-  - match: {path_re: "/toolbox/(hdmi-harness|black-gorilla-theme)/"}
+  # An entry point is `publish` until its public card (named by `into`) exists, then merged into it.
+  - match: {path_re: "/toolbox/hdmi-harness/(hdmi\\.py|hdmiharness/cli\\.py)$"}
     group: publish
-    why: gathered from a public repository; general for anyone with the same hardware or desktop
+    into: hdmi-harness
+    why: the entry point of a public repository; general for anyone with the same hardware
+
+  - match: {path_re: "/toolbox/hdmi-harness/"}
+    group: merge
+    into: hdmi-harness
+    why: a module or launcher of the HDMI harness; the one card hdmi-harness runs it
+
+  - match: {path_re: "/kits/deduplicator/"}
+    group: publish
+    into: duplicate-report
+    why: general content-hash duplicate report
+
+  - match: {path_re: "/toolbox/black-gorilla-theme/"}
+    group: publish
+    into: black-gorilla-theme
+    why: gathered from a public repository; general for anyone with the same desktop
 
   - match: {path_re: "/toolbox/windows-tweaks/READ-ONLY-(diagnostics|verification)/"}
     group: publish

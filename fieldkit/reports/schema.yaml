@@ -1,0 +1,129 @@
+# The one schema of every Fieldkit report (owner order 2026-12-10: comms and reports as tools, not suggestions).
+# Modeled on US Army staff doctrine, simplified for civilian use: docs/COMMS-AND-REPORTS-SOURCES.md names every
+# source and what we took from it. Nothing here is copied text; headings are our own plain words.
+#
+# A report is a markdown file. Its first line may say which type it is: `<!-- report: aar -->`. Otherwise the
+# checker picks the type whose required headings the file holds. A heading matches when its text equals the
+# section's `heading` or one of its `also` names, ignoring case.
+#
+# kind:  line     one sentence, ends with a full stop
+#        bullets  one item per line
+#        numbered one item per line, in order
+#        items    the state-of-the-job item list (see the `state` type)
+# min / max: how many items the section must hold. required: false means the heading may be missing.
+version: 1
+
+types:
+  sitrep:
+    title: Situation report
+    military: SITREP (situation report)
+    plain: Where the job stands right now, in a shape you can read in pieces.
+    it_term: status report
+    # The seven sections and their limits are the fieldkit-sitrep rules (fieldkit/sitrep/rules.yaml, six
+    # languages in fieldkit/sitrep/headings.yaml): the sitrep type is checked by fieldkit.sitrep.check itself.
+    delegate: fieldkit.sitrep
+    sections:
+      - {key: one_line, heading: One line, kind: line, min: 1, max: 1}
+      - {key: asks, heading: What I need from you, kind: numbered, min: 0, max: 3}
+      - {key: started, heading: Where we started, kind: bullets, min: 1}
+      - {key: happened, heading: What happened, kind: numbered, min: 1}
+      - {key: achieved, heading: What was achieved, kind: bullets, min: 1}
+      - {key: now, heading: Where we are now, kind: bullets, min: 1, max: 3}
+      - {key: left, heading: What is left, kind: bullets, min: 1}
+
+  brief:
+    title: Coordination brief
+    military: operations and coordination brief (an information or decision briefing)
+    plain: Tells every station what is going on and what each one does next, in one page.
+    it_term: stand-up or sync meeting notes
+    sections:
+      - {key: purpose, heading: Purpose, kind: line, min: 1, max: 1}
+      - {key: situation, heading: Situation, kind: bullets, min: 1, max: 5}
+      - {key: decisions, heading: Decisions needed, kind: numbered, min: 0, max: 3, also: [Decisions]}
+      - {key: tasks, heading: Tasks by station, kind: bullets, min: 1, also: [Tasks]}
+      - {key: coordination, heading: Coordination, kind: bullets, min: 1, also: [Shared ground]}
+      - {key: next, heading: Next brief, kind: line, min: 1, max: 1}
+    rules:
+      - {rule: station_prefix, section: tasks, why: "each task names its station first, then a colon"}
+
+  order:
+    title: Job order
+    military: WARNO / OPORD (warning order, operation order; the five-paragraph order)
+    plain: The brief a side session gets before it starts, so it knows the job, the limits and how to report.
+    it_term: task brief or ticket
+    sections:
+      - {key: situation, heading: Situation, kind: bullets, min: 1, max: 5}
+      - {key: mission, heading: Mission, kind: line, min: 1, max: 1}
+      - {key: intent, heading: Intent, kind: bullets, min: 1, max: 3, also: [Why]}
+      - {key: tasks, heading: Tasks, kind: numbered, min: 1, max: 7}
+      - {key: limits, heading: Limits, kind: bullets, min: 1, also: [Constraints]}
+      - {key: done_when, heading: Done when, kind: numbered, min: 1}
+      - {key: support, heading: Support, kind: bullets, min: 1, also: [Resources]}
+      - {key: reporting, heading: Reporting, kind: bullets, min: 1, also: [Command and signal]}
+    rules:
+      - {rule: mission_has_what_and_why, section: mission, why: "the mission says what to do and, after 'so that' or 'to', why"}
+      - {rule: names_report, section: reporting, why: "reporting names who gets the report and when"}
+
+  state:
+    title: State of the job
+    military: running estimate with a SITREP on top
+    plain: One file in the job folder that says what is done, what is not, and where to look to check it yourself.
+    it_term: project status file (README)
+    file: README.state.of.the.job.md
+    sections:
+      - {key: sitrep, heading: SITREP, kind: bullets, min: 1, max: 5, also: [Situation report]}
+      - {key: items, heading: Items, kind: items, min: 1}
+      - {key: next, heading: Next step, kind: line, min: 1, max: 1}
+    statuses: [done, not done, not verified]
+    rules:
+      - {rule: item_status, section: items, why: "every item is done, not done or not verified"}
+      - {rule: item_abs_path, section: items, why: "every item names an absolute path the owner can open"}
+      - {rule: done_has_evidence, section: items, why: "a done item names its evidence"}
+
+  aar:
+    title: After-action review
+    military: AAR (after-action review)
+    plain: After a job, what we meant to do, what really happened, why, and what to keep and change.
+    it_term: retrospective or post-mortem (blameless)
+    sections:
+      - {key: planned, heading: What was planned, kind: bullets, min: 1}
+      - {key: happened, heading: What happened, kind: numbered, min: 1}
+      - {key: why, heading: Why it happened, kind: bullets, min: 1, also: [Why]}
+      - {key: sustain, heading: Sustain, kind: bullets, min: 1, also: [Keep doing]}
+      - {key: improve, heading: Improve, kind: bullets, min: 1, also: [Change]}
+      - {key: actions, heading: Actions, kind: numbered, min: 1, also: [Follow-up]}
+    rules:
+      - {rule: action_owner, section: actions, why: "each action names who does it, then a colon"}
+
+# The one-line sitrep a station sends Zero in a check-in or a roll call answer (fieldkit zero checkin). These
+# are the same fields, in the same order, as fieldkit/zero/net.py SITREP and SITREP4; tests/test_reports.py
+# fails if the two ever differ, so there is one format, not two.
+net:
+  fields:
+    - {key: job, label: job, required: true}
+    - {key: state, label: state, required: true}
+    - {key: branch, label: branch/PR, required: true}
+    - {key: waiting, label: waiting on, required: true}
+    - {key: not_verified, label: NOT verified, required: true}
+    - {key: shared, label: shared ground, required: true}
+    - {key: started, label: started from, required: false}
+    - {key: done, label: done so far, required: false}
+    - {key: now, label: doing now, required: false}
+    - {key: left, label: left to do, required: false}
+  states: [WORKING, BLOCKED, WAITING, DONE, IDLE]
+  max_chars: 300
+
+# The battle rhythm: the fixed interval at which every station's sitrep reaches Zero (the roll call). A station
+# whose last sitrep is older than interval_min plus grace_min is LATE; one that never sent one is MISSING; one
+# without the four parts is INCOMPLETE. Each is a finding (fieldkit sitrep rhythm exits 3).
+rhythm:
+  interval_min: 30
+  grace_min: 10
+
+# The state-of-the-job file is stale when it is older than max_age_hours, when its items file changed after it,
+# or when any file in the job folder changed after it (skip lists keep the walk bounded on big folders).
+jobstate:
+  max_age_hours: 24
+  items_file: state.of.the.job.yaml
+  skip_dirs: [.git, node_modules, target, __pycache__, .venv, venv, dist, build, .cache]
+  walk_max_entries: 50000

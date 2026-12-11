@@ -56,3 +56,25 @@ def test_recycle_dir_keeps_desktop_ini_and_thumbs_db(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "1 item(s)" in out and "Desktop.INI (kept: system file)" in out and "thumbs.db (kept: system file)" in out
     assert "desktop.ini" in scripts[0] and "thumbs.db" in scripts[0]
+
+
+def test_recycle_dir_uses_gorilla_size_in_batches_and_keeps_system_files(tmp_path):
+    for n in ("a.txt", "b.txt", "Desktop.ini"):
+        (tmp_path / n).write_text("x")
+    (tmp_path / "sub").mkdir()
+    calls = []
+    assert trashmenu.recycle_dir(tmp_path, ask=lambda _: "y", size=calls.append) == 3  # nothing really moved here
+    assert len(calls) == 1 and calls[0][:2] == ["recycle", "--whole-folder"]
+    assert sorted(Path(p).name for p in calls[0][2:]) == ["a.txt", "b.txt", "sub"]
+
+
+def test_batches_stay_under_the_command_line_limit():
+    paths = ["C:\\" + "x" * 200 + str(i) for i in range(500)]
+    groups = list(trashmenu._batches(paths))
+    assert len(groups) > 1 and sum(map(len, groups)) == 500
+    assert all(sum(len(p) + 3 for p in g) <= 24000 for g in groups)
+
+
+def test_folder_launcher_does_not_change_into_a_checkout(tmp_path):
+    text = trashmenu.write_folder_launcher(tmp_path).read_text(encoding="ascii")
+    assert "cd /d" not in text and "-m fieldkit trashmenu recycle-dir --path %1" in text

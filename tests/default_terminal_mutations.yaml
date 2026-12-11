@@ -1,0 +1,17 @@
+# default-terminal: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/default_terminal_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_default_terminal.py
+- file: fieldkit/method/default_terminal.py
+  swap:
+  - '    if if_unset and now != "auto":'
+  - '    if False:'
+  why: install never overrides a console host the user chose
+- file: fieldkit/method/default_terminal.py
+  swap:
+  - '    if name_of(reg.read()) != choice:                 # verify the artefact, not the call'
+  - '    if False:'
+  why: a write that did not take is reported, not claimed
+- file: fieldkit/method/default_terminal.py
+  swap:
+  - '    if not before.exists():'
+  - '    if False:'
+  why: the old values are saved before the first change, so undo can put them back
