@@ -936,7 +936,6 @@ aliases:
   sitrep-check: {does: check sitrep and report problems, run: sitrep check}
   sitrep-doctor: {does: 'run doctor in sitrep: what this machine can run', run: sitrep doctor}
   sitrep-example: {does: 'run example in sitrep: a report that passes, to copy from', run: sitrep example}
-  sitrep-gather: {does: run gather in sitrep, run: sitrep gather}
   sitrep-render: {does: run render in sitrep, run: sitrep render}
   sitrep-rhythm: {does: 'run rhythm in sitrep: every station''s last sitrep against the battle rhythm', run: sitrep rhythm}
   sitrep-roundup: {does: run roundup in sitrep, run: sitrep roundup}
