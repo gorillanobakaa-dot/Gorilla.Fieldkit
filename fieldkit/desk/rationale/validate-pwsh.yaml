@@ -1,0 +1,7 @@
+problem: A script with a typing mistake fails only when it runs.
+without_it: It stops halfway through a job and leaves things half done.
+analogy: Reading a recipe through before turning on the cooker.
+it_term: static syntax check
+protects_against: Starting a script that cannot finish.
+how_it_works: It asks PowerShell to read each script without running it. It names the broken ones.
+limits: It finds typing mistakes, not wrong logic.

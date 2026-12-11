@@ -377,3 +377,6 @@ groups:
   - name: experience
     title: The experience layer - developer setups recognized on a machine, mapped to the cards that apply (G11.36)
     sources: ["experience/*.py"]
+  - name: kits
+    title: Small stand-alone tools run by `fieldkit kit NAME` - file checks, instruction cost, network, wifi and TV triage (G11.36)
+    sources: ["kits/*.py", "kits/*/*.py", "kits/*/*/*.py"]

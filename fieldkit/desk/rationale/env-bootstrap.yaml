@@ -1,0 +1,7 @@
+problem: A new computer lacks the small programs scripts expect.
+without_it: Jobs fail one missing program at a time.
+analogy: Checking the toolbox before starting a repair.
+it_term: environment bootstrap
+protects_against: Failures halfway through a job.
+how_it_works: It lists what is present and missing. Only --apply installs.
+limits: The installer is a Microsoft service, so Microsoft learns what is installed. It has no uninstall.

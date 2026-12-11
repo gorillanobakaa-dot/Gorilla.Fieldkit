@@ -1,0 +1,7 @@
+problem: A cited source points to a folder only the author has.
+without_it: A reader cannot check the claim.
+analogy: Replacing my-shelf-page-3 with the book title in a footnote.
+it_term: citation link rewriting
+protects_against: Sources nobody else can open.
+how_it_works: It scans the documents git publishes. With --fix it rewrites each local path to the web address.
+limits: It does not test that every address still answers.
