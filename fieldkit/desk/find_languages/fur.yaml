@@ -33,7 +33,8 @@ say:
   wrong: Chel numar nol è sul visôr.
   start: Fâlu cumò
   file: 'Ce file? Scrîf dulà che al è o strissinilu in chest barcon. Invie: indaûr.'
-  folder: 'Ce cartele? Scrîf dulà che e je o strissinile in chest barcon. Invie: la tô cartele.'
+  folder: 'Ce cartele? Scrîf dulà che e je o strissinile in chest barcon. Invie: indaûr.'
+  where: "Dulà cirî?\n  1. Discjariaments\n  2. Documents\n  3. Imagjins\n  4. Une cartele che o scrîf\n  5. Dut il disc (lunc, e al scjalde il computer)\nScrîf un numar. Invie: indaûr."
   words: 'Ce peraulis? Invie: indaûr.'
   address: 'Ce direzion web? Invie: indaûr.'
   gone: No lu cjati. Cjale di gnûf il non.
