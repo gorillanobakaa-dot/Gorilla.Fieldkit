@@ -1,0 +1,41 @@
+# fieldkit zero failover: every refusal that keeps split-brain out broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/zero_failover_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_zero_failover.py
+- file: fieldkit/zero/failover.py
+  swap: ["    if in_lease and not is_owner:", "    if False:"]
+  why: "an agent never deposes a Zero in lease"
+- file: fieldkit/zero/failover.py
+  swap: ["    return not (heard and now - heard <= N.ttl_s(net))", "    return True"]
+  why: "a far Zero heard within one lease counts as alive"
+- file: fieldkit/zero/failover.py
+  swap: ["    if len(why) < 8:", "    if False:"]
+  why: "a depose carries the owner's words"
+- file: fieldkit/zero/failover.py
+  swap: ["    return sum(1 for v in votes.values() if v is True) >= 2, votes", "    return True, votes"]
+  why: "no takeover without 2 of 3 votes (a partition fails closed)"
+- file: fieldkit/zero/failover.py
+  swap: ["        votes[\"zero-computer\"] = None ", "        votes[\"zero-computer\"] = gone_here "]
+  why: "a far Zero's computer is never assumed to vote"
+- file: fieldkit/zero/failover.py
+  swap: ["    if N.machine_of(nxt) != N.machine():", "    if False:"]
+  why: "only the successor's computer acts"
+- file: fieldkit/zero/failover.py
+  swap: ["    if bad:\n        return {\"action\": \"none\", \"why\": \"clock skew", "    if False:\n        return {\"action\": \"none\", \"why\": \"clock skew"]
+  why: "a skewed clock never takes a lease"
+- file: fieldkit/zero/failover.py
+  swap: ["    if is_revoked(to, net):\n        raise N.Refused(f\"{to} is on a revoked computer", "    if False:\n        raise N.Refused(f\"{to} is on a revoked computer"]
+  why: "a revoked computer is never Zero"
+- file: fieldkit/zero/failover.py
+  swap: ["        raise N.Refused(\"only the owner re-admits", "        pass  # (\"only the owner re-admits"]
+  why: "only the owner re-admits a computer"
+- file: fieldkit/zero/failover.py
+  swap: ["    if not (owner if owner is not None else owner_present()):\n        N.require_zero(net, me)", "    if False:\n        N.require_zero(net, me)"]
+  why: "only Zero or the owner revokes"
+- file: fieldkit/zero/failover.py
+  swap: ["        if int(cur.get(\"epoch\") or 0) != int(new[\"epoch\"]) - 1:", "        if False:"]
+  why: "one seat change per epoch (the fence inside the lock)"
+- file: fieldkit/zero/failover.py
+  swap: ["    new[\"epoch\"] = int(net.get(\"epoch\") or 0) + 1", "    new[\"epoch\"] = int(net.get(\"epoch\") or 0)"]
+  why: "every seat change raises the epoch"
+- file: fieldkit/zero/net.py
+  swap: ["        if bad:                                       # failover.py: a revoked", "        if False:                                     # failover.py: a revoked"]
+  why: "a revoked computer's notes and claims are refused at ingest"
