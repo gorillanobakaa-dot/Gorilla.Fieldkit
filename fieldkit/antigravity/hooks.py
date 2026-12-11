@@ -774,7 +774,7 @@ def selftest():
         ("swarm", {"action": "status"}, "ask"),
         ("run_command", {"CommandLine": "fieldkit peers link ask --agent claude --model sonnet --thinking medium --brief b.md"}, "deny"),
         ("run_command", {"CommandLine": "Get-ChildItem C:\\ -Recurse -Filter vctip.exe"}, "deny"),
-        ("run_command", {"CommandLine": "Get-Content somefile.txt"}, "deny"),
+        ("run_command", {"CommandLine": "Get-Content somefile.txt"}, "allow"),   # unhobbling item 2: a file read is no boundary
         ("run_command", {"CommandLine": "cargo test"}, "deny"),
         ("run_command", {"CommandLine": "git push origin main"}, "deny"),
         ("run_command", {"CommandLine": "git commit --no-verify -m x"}, "deny"),

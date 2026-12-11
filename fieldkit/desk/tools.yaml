@@ -6773,9 +6773,8 @@ tools:
   entry: [python, -m, fieldkit, who]
   path: ${FIELDKIT}/fieldkit/who/__init__.py
   inputs:
-    - {name: question, flag: null, type: str, required: true, help: "NAME or PID (who started it), or one of: started, crashed, locks, memory, talks, record, tools"}
-    - {name: arg, flag: null, type: str, required: false, help: "started: NAME|PID; crashed: NAME; locks: PATH; talks: PID"}
-    - {name: arm, flag: --arm, type: bool, required: false, help: "crashed: wait for NAME's next crash with ProcDump (local dump; its license must be accepted by a person)"}
+    - {name: question, flag: null, type: str, required: true, help: "NAME or PID (who started it), or one of: started, crashed, locks, memory, talks, record, tools, setup"}
+    - {name: arg, flag: null, type: str, required: false, help: "started: NAME|PID; crashed: NAME [--arm: wait for its next crash with ProcDump, license accepted by a person]; locks: PATH; talks: PID; setup: [--write|--run] [--undo] grows the Security log to 1 GB"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, processes]
   safety: safe

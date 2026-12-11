@@ -7416,6 +7416,19 @@
      "open": false,
      "v": {}
     },
+    "setup": {
+     "c": [],
+     "f": {
+      "--help": 0,
+      "--json": 0,
+      "--run": 0,
+      "--undo": 0,
+      "--write": 0,
+      "-h": 0
+     },
+     "open": false,
+     "v": {}
+    },
     "started": {
      "c": [],
      "f": {

@@ -18,4 +18,5 @@ assert json.loads(run("memory").stdout)["total"] > 0
 assert "talkers" in json.loads(run("talks").stdout)
 assert json.loads(run("locks", __file__).stdout)["path"]
 assert run("crashed").returncode in (0, 3)
+assert json.loads(run("setup").stdout)["status"] in ("preview", "not-this-platform"), "who setup only previews"
 print("PASS: fieldkit who answers every question")

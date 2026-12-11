@@ -11,6 +11,7 @@ Fieldkit's own state/).
     fieldkit who talks [PID]               which programs talk on the network, and who listens on which port
     fieldkit who record [--seconds N]      the start recorder (event-driven, months, a few MB); --cost its CPU use
     fieldkit who tools                     which admin programs are here, and whether their license is accepted
+    fieldkit who setup [--write|--run] [--undo]  keep more start history: grow the Security log to 1 GB (one UAC)
 
 Data: fieldkit/who/who.yaml (agents, model servers, watch list, crash sources, admin tools). Owner 2026-12-11 (I-63):
 Zero needed about ten hand-written probes to find who loaded a 35.9 GB model; this is those probes as one command.
@@ -22,7 +23,7 @@ import argparse
 import json
 import sys
 
-VERBS = ("started", "crashed", "locks", "memory", "talks", "record", "tools")
+VERBS = ("started", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
 
 
 def _print(res, as_json, human):
@@ -88,13 +89,34 @@ def main(argv=None) -> int:
     rc.add_argument("--seconds", type=float, help="stop after this many seconds (default: until stopped)")
     rc.add_argument("--cost", action="store_true", help="show the recorder's measured CPU cost and stop")
     sub.add_parser("tools", help="which admin programs are here, and their license state")
-    for p in (ap, s, c, lk, m, t, rc):
+    st = sub.add_parser("setup", help="keep more start history: grow the Security log to 1 GB (preview by default)")
+    st.add_argument("--write", action="store_true", help="write the one self-elevating script")
+    st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
+    st.add_argument("--undo", action="store_true", help="back to the size recorded before the change")
+    for p in (ap, s, c, lk, m, t, rc, st):
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if not a.verb:
         ap.print_help()
         return 2
     from . import answers, record, started
+
+    if a.verb == "setup":
+        from . import setup
+        r, code = setup.run_cmd(write=a.write, start=a.run, undo=a.undo)
+
+        def human(r):
+            print(f"{r['status'].upper()}: {r.get('why', '')}")
+            if r.get("script"):
+                print(f"  script: {r['script']}")
+            if "now" in r:
+                print(f"  Security log max size now: {r['now']} bytes; script result: {r.get('result')}")
+            nxt = {"preview": "fieldkit who setup --run   (one UAC prompt; --undo goes back)",
+                   "written": f"powershell -File \"{r.get('script')}\"   (one UAC prompt)",
+                   "verified": "fieldkit who started NAME   (history now keeps days)"}.get(r["status"], "nothing to do")
+            print(f"NEXT: {'nothing to do' if r.get('done') else nxt}")
+        _print(r, a.json, human)
+        return code
 
     if a.verb == "started":
         r = started.answer(a.target, with_history=not a.no_history)

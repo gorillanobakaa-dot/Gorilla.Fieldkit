@@ -194,8 +194,8 @@ pages:
   locks:
     folder: any folder; it reads this computer and writes nothing
     examples:
-    - args: [locks, --show]
-      out: 'locks = which programs hold this file or folder open (full command: fieldkit who locks)'
+    - args: [locks, --show, PATH]
+      out: 'locks = which programs hold this file or folder open (full command: fieldkit who locks PATH)'
     errors:
     - when: 'nothing holds PATH open'
       next: fieldkit size recycle PATH

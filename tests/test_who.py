@@ -156,3 +156,31 @@ def test_every_question_is_found_by_its_plain_words():
         if not any(t == want or t.startswith(want + " ") for t in top):
             missed.append((code, q, want, top))
     assert not missed, missed
+
+
+# ---------- who setup: grow the Security log (inbox 436), preview, write, undo ----------
+
+def test_setup_previews_writes_one_elevating_script_and_undoes(tmp_path, monkeypatch):
+    from fieldkit.who import setup
+    monkeypatch.setattr(setup.sys, "platform", "win32")
+
+    class R:
+        stdout = "name: Security\nmaxSize: 20971520\n"
+    run = lambda *a, **k: R()
+    res, code = setup.run_cmd(base=tmp_path, run=run)
+    assert code == 0 and res["status"] == "preview" and res["target"] == setup.TARGET
+    assert not list(tmp_path.iterdir()), "a preview writes nothing"
+    res, code = setup.run_cmd(write=True, base=tmp_path, run=run)
+    text = Path(res["script"]).read_text(encoding="utf-8")
+    assert "-Verb RunAs" in text and f"/ms:{setup.TARGET}" in text and "security-log-result.json" in text
+
+    class Big:                                           # the log is 1 GB after the change; undo goes back
+        stdout = f"maxSize: {setup.TARGET}"
+    res, code = setup.run_cmd(write=True, undo=True, base=tmp_path, run=lambda *a, **k: Big())
+    assert "/ms:20971520" in Path(res["script"]).read_text(encoding="utf-8")
+
+
+def test_setup_does_nothing_when_already_done_and_cannot_undo_without_a_record(tmp_path):
+    from fieldkit.who import setup
+    assert setup.plan(setup.TARGET, base=tmp_path)["done"]
+    assert not setup.plan(setup.TARGET, undo=True, base=tmp_path)["ok"]

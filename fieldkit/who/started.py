@@ -244,7 +244,10 @@ def autostart(name) -> list[str]:
 def powershell(script, timeout):
     """Run a PowerShell SCRIPT passed as -EncodedCommand: no quote is lost between Python and PowerShell."""
     import base64
+    import types
     from fieldkit import proc as fkproc
+    if sys.platform != "win32":                       # PowerShell is the Windows path; Linux reads journald instead
+        return types.SimpleNamespace(stdout="", stderr="", returncode=0)
     enc = base64.b64encode(script.encode("utf-16-le")).decode()
     return fkproc.run(["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand", enc], capture_output=True,
                       text=True, timeout=timeout)

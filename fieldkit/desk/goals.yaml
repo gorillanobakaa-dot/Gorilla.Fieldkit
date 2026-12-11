@@ -19,6 +19,7 @@ goals:
   command:who locks: [who locks this file, who locks file, file is in use, cannot delete the file, cine blocheaza fisierul, fisierul e folosit, nu pot sterge fisierul, file locksmith]
   command:who memory: [where did the memory go, who uses the memory, memory full, ram full, unde s-a dus memoria, memoria e plina, cine foloseste memoria]
   command:who talks: [who talks on the network, which program uses the internet, network connections, cine vorbeste pe retea, ce program foloseste internetul, tcpview]
+  command:who setup: [security log size, keep start history, event log 1 GB, marește jurnalul security, istoric pornire programe]
   command:who tools: [admin tools, sysinternals, powertoys, unelte de administrare]
   hog: [my computer is slow, what makes it slow, make my computer faster, what uses my memory, calculatorul merge greu, my laptop is very slow, my computer is stuck, everything takes forever, my pc is slow, slow sluggish lags freezes stuck forever computer laptop pc notebook]
   wifi-doctor: [my internet is slow, network is very slow, my network is slow, reteaua merge greu, retea lenta, wifi keeps dropping, wifi merge prost, the wifi does not work, no internet, I cannot get online, the wifi keeps disconnecting, my wifi is broken, wifi internet connection drops disconnects offline]
