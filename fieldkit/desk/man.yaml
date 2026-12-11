@@ -180,6 +180,50 @@ pages:
     see:
     - fk dispatch
     - fieldkit next-order leases
+  crashed:
+    folder: any folder; it reads this computer and writes nothing
+    examples:
+    - args: [crashed, --show]
+      out: 'crashed = why a program crashed: crash records and local dumps (full command: fieldkit who crashed)'
+    errors:
+    - when: 'no crash record'
+      next: fieldkit who crashed NAME --arm (waits for the next crash; ProcDump license accepted by a person)
+    see:
+    - fk who
+    - fk memory
+  locks:
+    folder: any folder; it reads this computer and writes nothing
+    examples:
+    - args: [locks, --show]
+      out: 'locks = which programs hold this file or folder open (full command: fieldkit who locks)'
+    errors:
+    - when: 'nothing holds PATH open'
+      next: fieldkit size recycle PATH
+    see:
+    - fk who
+    - fk rm
+  memory:
+    folder: any folder; it reads this computer and writes nothing
+    examples:
+    - args: [memory, --show]
+      out: 'memory = where the memory went: RAM, the biggest programs, local models loaded (full command: fieldkit who memory)'
+    errors:
+    - when: 'RAM is high and a model is loaded'
+      next: fieldkit who started PID (who loaded it), then fieldkit hog
+    see:
+    - fk who
+    - fk hog
+  talkers:
+    folder: any folder; it reads this computer and writes nothing
+    examples:
+    - args: [talkers, --show]
+      out: 'talkers = which programs talk on the network, and who listens on which port (full command: fieldkit who talks)'
+    errors:
+    - when: 'ERROR: access denied'
+      next: run it again as an administrator or root
+    see:
+    - fk who
+    - fieldkit observe conns PID
   who:
     folder: any folder; it reads this computer and writes nothing (record writes state/who/ only)
     examples:

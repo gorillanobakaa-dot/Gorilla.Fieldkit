@@ -79,6 +79,7 @@ def after(model, state) -> str:
         return "not unloaded: LM Studio's lms is not on this computer"
     loaded = _lms_json("ps") or []
     ids = [m.get("identifier") or m.get("modelKey") for m in loaded if model in _key(m)]
-    for i in ids:
-        fkproc.run([exe, "unload", i], capture_output=True, text=True, timeout=120)
-    return f"unloaded {', '.join(ids)}" if ids else "nothing to unload"
+    if not ids:
+        return "nothing to unload"
+    fkproc.run([exe, "unload", ids[0]], capture_output=True, text=True, timeout=120)   # one exam loads one copy
+    return f"unloaded {ids[0]}" + (f" ({len(ids) - 1} more copy(ies) left: lms unload --all)" if len(ids) > 1 else "")
