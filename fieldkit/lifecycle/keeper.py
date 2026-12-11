@@ -245,7 +245,8 @@ class Ports(HookPorts):
         board = dispatch.status(slug)
         if not (dispatch.load_queue(slug)["prs"] or board.get("stack")):
             return None                                  # nothing queued, nothing in flight: no tick, no API call
-        return dispatch.start_detached(self.repo)
+        r = dispatch.start_detached(self.repo, slug=slug)
+        return None if r.get("skipped") else r
 
     def failed_log(self, sha):
         return self.gh().failed_log(sha)

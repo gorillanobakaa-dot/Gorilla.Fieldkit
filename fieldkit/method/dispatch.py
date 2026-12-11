@@ -376,19 +376,97 @@ class Held(Exception):
 
 
 # -- the tick ----------------------------------------------------------------------------------------------------------
-def _lock(slug, now, stale_s=900):
+def _born(pid):
+    """-> the start time of a live process, or None when there is none."""
+    import psutil
+    try:
+        p = psutil.Process(int(pid))
+        if p.status() == psutil.STATUS_ZOMBIE:
+            return None
+        born = p.create_time()
+        if sys.platform == "win32":             # an exited process stays visible while anyone holds a handle to it
+            try:
+                p.wait(timeout=0)
+                return None
+            except psutil.TimeoutExpired:
+                pass
+        return born
+    except (psutil.Error, ValueError, OverflowError):
+        return None
+
+
+def holder(slug, now, wall_s):
+    """Who holds the tick lock -> None, or {"pid", "at", "alive", "ours", "stale"}. `ours` = the live process is the one
+    that wrote the lock (a reused pid is not, and is never killed). stale = dead, or past the tick's wall clock."""
+    p = home(slug) / "tick.lock"
+    try:
+        text, mtime = p.read_text(encoding="utf-8"), p.stat().st_mtime
+    except OSError:
+        return None
+    try:
+        d = json.loads(text)
+        d = d if isinstance(d, dict) else {"pid": int(d)}      # the lock of an older Fieldkit: a bare pid
+    except (ValueError, TypeError):
+        d = {}                                                  # being written this instant: only its age counts
+    born = _born(d["pid"]) if d.get("pid") else None
+    at = d.get("at", mtime)
+    alive = born is not None
+    old = now - at > wall_s
+    dead = bool(d.get("pid")) and (not alive or (d.get("born") is not None and abs(born - d["born"]) > 2))
+    return {"pid": d.get("pid"), "at": at, "alive": alive and not dead,
+            "ours": alive and d.get("born") is not None and not dead, "stale": dead or old}
+
+
+def _lock(slug, now, wall_s=480, kill=None):
     p = home(slug) / "tick.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        os.write(fd, str(os.getpid()).encode())
-        os.close(fd)
-        return p
-    except FileExistsError:
-        if now - p.stat().st_mtime > stale_s:
+    for _ in range(2):
+        try:
+            fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, json.dumps({"pid": os.getpid(), "at": now, "born": _born(os.getpid())}).encode())
+            os.close(fd)
+            return p
+        except FileExistsError:
+            h = holder(slug, now, wall_s)
+            if h is not None and not h["stale"]:
+                return None
+            if h is not None:
+                if h["ours"] and h["pid"] != os.getpid():       # a hung tick past its wall clock: stop it, by PID
+                    from fieldkit import proc as fkproc
+                    (kill or fkproc.kill_tree)(h["pid"])
+                journal(slug, "lock-taken-over", pid=h["pid"], age_s=round(now - h["at"]), alive=h["alive"])
             p.unlink(missing_ok=True)
-            return _lock(slug, now, stale_s)
-        return None
+    return None
+
+
+def wall_s(pol=None):
+    return float((pol or policy()).get("tick_wall_s", 480))
+
+
+def arm_watchdog(slug, seconds, die=None):
+    """The tick's wall clock: every child gets the time left as its timeout, git never asks for a password, and when
+    the time is up the whole tick (children first) ends. -> the timer; `.cancel()` it when the tick ends in time."""
+    import threading
+    from fieldkit import proc as fkproc
+    os.environ.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GH_PROMPT_DISABLED="1")
+    fkproc.set_deadline(time.monotonic() + seconds)
+
+    def end():
+        try:
+            journal(slug, "tick-timeout", pid=os.getpid(), after_s=round(seconds))
+            import psutil
+            for c in psutil.Process().children(recursive=True):
+                try:
+                    c.kill()
+                except psutil.Error:
+                    pass
+            (home(slug) / "tick.lock").unlink(missing_ok=True)
+        finally:
+            (die or os._exit)(3)
+    timer = threading.Timer(seconds, end)
+    timer.daemon = True
+    timer.start()
+    return timer
 
 
 def candidates(q, open_prs, st, label):
@@ -435,7 +513,7 @@ def tick(repo=".", gh=None, pol=None, now=None, builder=None, predictor=None, co
     slug = gh.slug
     if getattr(gh, "budget", None) is None and hasattr(gh, "budget"):
         gh.budget = Budget(slug, pol, limits=lambda: gh.client().limits())
-    lock = None if dry_run else _lock(slug, now)
+    lock = None if dry_run else _lock(slug, now, wall_s(pol))
     if not dry_run and lock is None:
         return {"ok": True, "state": "busy", "next": "another tick runs on this computer; read the board"}
     st = _read(home(slug) / "state.json", {"stack": [], "held": {}, "files": {}})
@@ -532,7 +610,7 @@ def _tick(repo, gh, pol, now, st, rep, builder, predictor, conflicts, culprit_fi
     elif len(st["stack"]) < int(pol.get("stack_depth", 3)) and not (st["stack"] and st["stack"][-1]["ci"] == "red"):
         gone = set(st.get("landed", []))                   # merged in step 3 of this tick: open_prs is older
         _build(repo, gh, pol, now, st, rep, [p for p in open_prs if p["number"] not in gone], label, builder,
-               predictor, conflicts, dry_run)
+               predictor, conflicts, dry_run, notify)
     return rep
 
 
@@ -589,6 +667,16 @@ def _hold_culprit(gh, st, b, pr, how, rep, notify, dry_run, now):
         gh.queue_label(pr, True, name=CULPRIT_LABEL)
         (notify or _notify)(msg)
         journal(gh.slug, "culprit", pr=pr, batch=b["pr"], how=how)
+
+
+def _send_back(gh, st, pr, why, detail, rep, notify, now):
+    st["held"][str(pr)] = {"why": why, "at": now, "head": (st.get("heads") or {}).get(str(pr), "")}
+    rep["held"].append(pr)
+    msg = f"PR #{pr} is back with its owner: {why}. Every other PR goes on; a new head brings it back."
+    gh.comment(pr, msg + "\n\n" + detail)
+    gh.queue_label(pr, True, name=CULPRIT_LABEL)
+    (notify or _notify)(msg + " " + detail[:600])
+    journal(gh.slug, "sent-back", pr=pr, why=why)
 
 
 def _notify(msg):
@@ -654,7 +742,7 @@ def pairwise_conflicts(repo, members, generated=()):
     return out
 
 
-def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, conflicts, dry_run):
+def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, conflicts, dry_run, notify=None):
     q = load_queue(gh.slug)
     if st.get("unopened") and not dry_run:
         rep["notes"].append(f"retrying the PR of pushed batch {st['unopened']['branch']}")
@@ -685,8 +773,13 @@ def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, con
             from . import batch
             gen = {g["path"] for g in batch.policy().get("generated") or []}
             clash = (conflicts or (lambda ms: pairwise_conflicts(repo, ms, gen)))(group)
-            later = {b for (_a, b) in clash}
+            later = set()
+            for a, b in sorted(clash, key=lambda k: [m["pr"] for m in group].index(k[1])):
+                if a not in later:                          # a PR that waits itself blocks nobody
+                    later.add(b)
             for (a, b), files in clash.items():
+                if a in later:
+                    continue
                 rep["notes"].append(f"#{b} conflicts with #{a} on {', '.join(files[:3])}: serialized after #{a}")
             group = [m for m in group if m["pr"] not in later]
     if not group:
@@ -714,6 +807,14 @@ def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, con
     b = (builder or batch.build)(repo, members, base=base, name=name, push=push)
     for x in b.get("left", []):
         rep["notes"].append(f"#{x.get('pr')} left out: {x.get('why')}")
+        if x.get("gaps"):
+            _send_back(gh, st, x["pr"], "not built in (docs/INTEGRATION.md)",
+                       "It fails the integration check, so it joins no batch. Run `fk integrate` on its branch:\n\n```\n"
+                       + "\n".join(x["gaps"][:60]) + "\n```", rep, notify, now)
+        elif x.get("alone") and x.get("files") and base == "main":
+            _send_back(gh, st, x["pr"], "conflicts with main in " + ", ".join(x["files"][:3]),
+                       "It conflicts with main itself. Merge origin/main into its branch (`fieldkit ship update`).",
+                       rep, notify, now)
     if not b.get("ok"):
         rep.update(ok=False, state=b.get("state", "build-failed"), error=b.get("error"))
         return
@@ -777,12 +878,16 @@ def route(repo, pr, gh=None):
                 "next": f"run `fk enqueue {pr}`"}
 
 
-def start_detached(repo, spawn=None):
-    """The keeper runs one tick in the background; the tick's own lock keeps a second one from running."""
+def start_detached(repo, spawn=None, slug=None, now=None):
+    """The keeper runs one tick in the background. None is started while a live one holds the lock; one past its wall
+    clock is stopped by the new tick as it takes the lock over."""
     import subprocess
     from fieldkit import proc as fkproc
     argv = [sys.executable, "-m", "fieldkit", "dispatch", "tick", "--repo", str(repo)]
     try:
+        h = holder(slug, now or time.time(), wall_s()) if slug else None
+        if h and not h["stale"]:
+            return {"ok": True, "skipped": True, "pid": h["pid"]}
         if spawn:
             return {"ok": True, "pid": spawn(argv)}
         kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(repo)}
@@ -880,7 +985,14 @@ def main(argv=None, prog="fieldkit dispatch"):
               f"{a.action}d: {r.get('added', r.get('removed'))}; queue {r.get('queued', '')}".rstrip("; queue "))
         print("NEXT: keep working; fk dispatch status PR says where it is (the dispatcher merges it)")
         return 0
-    r = tick(a.repo, dry_run=(a.action == "plan"))
+    timer = arm_watchdog(slug, wall_s()) if a.action == "tick" else None
+    try:
+        r = tick(a.repo, dry_run=(a.action == "plan"))
+    finally:
+        if timer:
+            from fieldkit import proc as fkproc
+            timer.cancel()
+            fkproc.set_deadline(None)
     print(json.dumps(r, sort_keys=True, default=str) if a.json else "\n".join(
         [f"dispatch {a.action}: {r['state']}" + (f" ({r.get('error')})" if r.get("error") else "")] +
         ([f"  plan: {r['plan']}"] if r.get("plan") else []) + [f"  - {n}" for n in r.get("notes", [])]))
