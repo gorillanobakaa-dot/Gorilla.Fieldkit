@@ -1,0 +1,26 @@
+# How each agent's own process is recognized (fieldkit/zero/alive.py). Data: a new agent is a new block, no code.
+#   names       process names (no .exe) of the agent itself
+#   runtimes    interpreters the agent may run under; they count only when a command-line argument holds a marker
+#   markers     text of that argument
+#   registry    optional: the agent's own per-process session records, below the home folder (JSON with pid, sessionId)
+claude:
+  names: [claude]
+  runtimes: [node, bun]
+  markers: [claude-code, "@anthropic-ai"]
+  registry: .claude/sessions/*.json
+codex:
+  names: [codex]
+  runtimes: [node]
+  markers: ["@openai/codex", codex.js]
+gemini:
+  names: [gemini]
+  runtimes: [node]
+  markers: [gemini-cli, gemini.js, "bin/gemini"]
+antigravity:
+  names: [antigravity, agy]
+  runtimes: [node]
+  markers: [antigravity]
+opencode:
+  names: [opencode, gorilla-opencode]
+  runtimes: [node, bun]
+  markers: [opencode]

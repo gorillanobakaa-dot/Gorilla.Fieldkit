@@ -66,3 +66,15 @@ The targets are: orders lost (RPO) = 0, and time to a new Zero (RTO) = lease + 5
 | 14 | Key rotation | later |
 | 15 | `fieldkit zero drill` | done (6 cases) |
 | 16 | Leases and paging in UTC | done for post-mortems and refusals; quiet hours still local |
+
+## Idle is not dead (owner, 2026-12-11, I-60)
+
+On 2026-12-11 a prompt in another session moved the seat away from a Zero that was open and running, only waiting
+between turns. A new Zero starts cold and rereads everything, which costs money and splits command.
+
+- A lapsed lease is **IDLE** unless there is proof of death: the process recorded at check-in is gone, or the agent's
+  app reports the session archived (`fieldkit/zero/alive.py`, agents in `hosts.yaml`).
+- The watchdog never moves a Zero on its own computer without that proof. A Zero on another computer still needs the
+  witness quorum above, or the owner.
+- `handover --assume` works only for the named 2IC, only from a proven dead Zero.
+- An agent cannot depose a Zero whose process runs.
