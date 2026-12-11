@@ -9,6 +9,6 @@ protects_against: Missing or vague reports, work marked done without proof, and 
   job folder still says something out of date.
 how_it_works: Each report type has a published shape in one schema file, and a checker fails on any missing part.
   A job folder gets a state file whose items are marked done only when a merged pull request, a commit or a file
-  proves it. It can also render a report in several languages and collect the facts itself without a model. The sources and how we simplified them are in docs/COMMS-AND-REPORTS-SOURCES.md.
+  proves it, and reports can be rendered in several languages from facts collected without a model.
 limits: It checks the shape and the evidence it is given; it cannot tell whether a correct-looking report leaves
   out work nobody listed.
