@@ -124,3 +124,41 @@ def test_each_source_says_what_it_reads(monkeypatch, capsys):
         return []
     gather._try(tasks)
     assert "reading jobs..." in capsys.readouterr().err
+
+
+def test_ctrl_c_in_fk_is_one_plain_line_and_130(monkeypatch, capsys):
+    """E10 test 2, finding 9: an interrupt never prints a traceback."""
+    from fieldkit import aliases
+
+    def interrupted(argv, run):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(aliases, "_entry", interrupted)
+    assert aliases.main(["status"]) == 130
+    err = capsys.readouterr().err
+    assert "Stopped. Nothing was changed." in err and "Traceback" not in err
+
+
+def test_github_that_could_not_be_read_is_said_once_and_never_as_zero():
+    """E10 test 2, finding 10: gh failed, and the report said 0 merged and printed the error twice."""
+    bad = {"error": "gh: not a git repository"}
+    text = gather.build_text(facts(prs=bad, merged=bad))
+    assert text.count("GitHub could not be read") == 1 and "0 pull requests merged" not in text
+    assert "open pull requests ?" in text
+
+
+def test_gh_always_runs_in_fieldkits_own_folder(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    seen = []
+
+    def run(cmd, **kw):
+        seen.append(kw.get("cwd"))
+        return type("R", (), {"returncode": 0, "stdout": "[]", "stderr": ""})()
+    gather.prs(run=run)
+    gather.merged(run=run)
+    assert seen == [str(gather.REPO)] * 2 and (gather.REPO / "fieldkit").is_dir()
+
+
+def test_a_task_for_the_owner_says_do_and_a_choice_says_decide():
+    both = [{"n": 1, "title": "Verify the account", "do": True}, {"n": 2, "title": "Which engine", "do": False}]
+    text = gather.build_text(facts(inbox=both))
+    assert "Do: Verify the account (inbox [1])." in text and "Decide: Which engine (inbox [2])." in text

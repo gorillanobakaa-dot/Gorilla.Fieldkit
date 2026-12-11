@@ -29,3 +29,11 @@
   swap: ["    t.join(source_seconds())", "    t.join()"]
 - file: fieldkit/sitrep/gather.py
   swap: ["        print(f\"reading {name}...\", file=sys.stderr, flush=True)", "        pass"]
+- file: fieldkit/aliases.py
+  swap: ["    except KeyboardInterrupt:", "    except ZeroDivisionError:"]
+- file: fieldkit/desk/finder.py
+  swap: ["    if said not in (\"\", \"y\", \"yes\", \"da\", \"d\"):", "    if False:"]
+- file: fieldkit/sitrep/gather.py
+  swap: ["timeout=40, cwd=str(REPO))", "timeout=40)"]
+- file: fieldkit/sitrep/gather.py
+  swap: ["[s(\"ask_do\" if i.get(\"do\") else \"ask\"", "[s(\"ask\""]

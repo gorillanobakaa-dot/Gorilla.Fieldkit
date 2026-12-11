@@ -234,6 +234,15 @@ VERSION_ARGS = ("--version", "-version", "-V", "-v", "version", "-release", "--r
 
 
 def main(argv=None, run=fkproc.run):
+    """Ctrl+C anywhere in fk is one plain line and exit 130, never a traceback (E10 test 2, finding 9)."""
+    try:
+        return _entry(argv, run)
+    except KeyboardInterrupt:
+        print("\nStopped. Nothing was changed.", file=sys.stderr)
+        return 130
+
+
+def _entry(argv, run):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         from . import front, pager
