@@ -2,7 +2,8 @@ problem: A session starting on a project wastes effort rediscovering what it is 
 without_it: An agent reads half the repository before learning the first step.
 analogy: A short briefing folder handed over at the start of a shift.
 it_term: project registry and bounded context loading
-protects_against: Expensive and inconsistent project startup.
+protects_against: Expensive and inconsistent project startup, and a project that no longer says why it exists
+  (its check fails when a published project repository has no PHILOSOPHY.md).
 how_it_works: It keeps a list of projects and loads a short brief for the chosen one. The same input always gives the
   same brief.
-limits: The brief is only as current as the registry.
+limits: The brief is only as current as the registry. The check sees that PHILOSOPHY.md exists, not what it says.

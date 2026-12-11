@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROJECTS = ROOT / "projects"
 
 REQUIRED = ("id", "name", "purpose", "repos", "recipes", "cookbook", "entry", "tests", "platforms", "cwd_markers")
+PHILOSOPHY = "PHILOSOPHY.md"
 LISTS = ("repos", "recipes", "cookbook", "entry", "tests", "platforms", "cwd_markers")
 PLATFORMS = {"linux", "windows", "macos"}
 # a machine path: a home folder, a drive letter or ~/ (the registry carries ${DOCUMENTS}/${LOCAL:..} only)
@@ -102,6 +103,35 @@ def check_github(proj, remote=remote_slug, gh=gh_slug):
             have, how = gh(want), "`gh repo view`"
         if have is not None and have != str(want).lower():
             probs.append(f"{proj['id']}: repo {r.get('name')}: github {want} is not what {how} says ({have})")
+    return probs
+
+
+def gh_has_file(name, path):
+    """-> True/False when GitHub answers whether repo NAME has PATH at its root; None when it cannot say."""
+    try:
+        r = fkproc.run(["gh", "api", f"repos/{name}/contents/{path}", "--silent"],
+                       capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode == 0:
+        return True
+    return False if "HTTP 404" in (r.stderr or "") else None
+
+
+def check_philosophy(proj, gh=gh_has_file):
+    """Every published repo of a project has PHILOSOPHY.md at its root (PHILOSOPHY.md, owner 2026-12-11): read from the
+    local clone; with no clone GitHub says (gh=None: offline); when neither can say, it is not checked."""
+    probs = []
+    for r in proj.get("repos") or []:
+        if not r.get("github"):
+            continue
+        base = repo_path(proj, r.get("name"))
+        if base and base.is_dir():
+            have = (base / PHILOSOPHY).is_file()
+        else:
+            have = gh(r["github"], PHILOSOPHY) if gh else None
+        if have is False:
+            probs.append(f"{proj['id']}: repo {r.get('name')} ({r['github']}) has no {PHILOSOPHY} at its root")
     return probs
 
 
@@ -231,6 +261,7 @@ def check(root=None, recipes=None, github=True, commands=True):
         for e in d.get("entry") or []:
             if not isinstance(e, dict) or not e.get("cmd"):
                 problems.append(f"{f}: entry {e!r} needs cmd")
+        problems += check_philosophy(d, gh=gh_has_file if github else None)
         if github:
             problems += check_github(d)
         for line_no, line in enumerate(d["_file"].read_text(encoding="utf-8").splitlines(), 1):

@@ -65,7 +65,8 @@ def packaged(folder: Path = FOLDER, root: Path = ROOT, name: str | None = None) 
         return None, "no ready program came with this copy of Fieldkit"
     if sha256(path) != known["files"][name]:
         return None, f"the ready program is damaged or was changed ({path}); download Fieldkit again"
-    if known.get("source") != fingerprint(root):
+    # a wheel carries no Rust sources (E10 test 1): with none to compare, the hash above is the check
+    if (Path(root) / CRATE / "Cargo.toml").is_file() and known.get("source") != fingerprint(root):
         return None, "the ready program was built from other sources than this copy has"
     if sys.platform != "win32" and not os.access(path, os.X_OK):
         try:                                                  # some unzip tools drop the permission to run

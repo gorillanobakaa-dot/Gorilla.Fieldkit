@@ -47,6 +47,108 @@ def _write(path, text):
     os.replace(tmp, path)
 
 
+LOCK_WAIT_S = 10          # how long a verb waits for the ledger lock (FIELDKIT_ANCHOR_LOCK_S)
+BUDGET_S = 30             # the whole process (FIELDKIT_ANCHOR_BUDGET_S): 28 anchors hung for up to 30 hours on 2026-12-11
+
+
+def _env_s(name, default):
+    try:
+        return max(0.05, float(os.environ.get(name) or default))
+    except ValueError:
+        return float(default)
+
+
+def _born(pid):
+    """-> the start time of a live process, or None."""
+    import psutil
+    try:
+        p = psutil.Process(int(pid))
+        return None if p.status() == psutil.STATUS_ZOMBIE else p.create_time()
+    except (psutil.Error, ValueError, OverflowError, TypeError):
+        return None
+
+
+class LockBusy(Exception):
+    """The ledger lock is held by a live process for longer than this verb waits."""
+
+
+class Lock:
+    """One writer of ledger.json at a time. The file names its holder (pid, start time); a holder whose process is gone,
+    or whose pid was reused by another process, is proof of a stale lock and is taken over at once. A live holder is
+    waited for `wait` seconds, then LockBusy says who it is."""
+
+    def __init__(self, wait=None):
+        self.wait = _env_s("FIELDKIT_ANCHOR_LOCK_S", LOCK_WAIT_S) if wait is None else wait
+        self.path = folder() / "ledger.lock"
+
+    def _holder(self):
+        try:
+            d = json.loads(self.path.read_text(encoding="utf-8"))
+            return d if isinstance(d, dict) else {}
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError):
+            return {}                                         # being written this instant
+
+    def _stale(self, h):
+        if not h or not h.get("pid"):
+            try:
+                return time.time() - self.path.stat().st_mtime > 5     # an unreadable lock: only its age counts
+            except OSError:
+                return False
+        born = _born(h["pid"])
+        return born is None or (h.get("born") is not None and abs(born - h["born"]) > 2)
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        end = time.monotonic() + self.wait
+        while True:
+            try:
+                fd = os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                try:
+                    os.write(fd, json.dumps({"pid": os.getpid(), "born": _born(os.getpid()), "at": time.time()}).encode())
+                finally:
+                    os.close(fd)
+                return self
+            except FileExistsError:
+                h = self._holder()
+                if h is not None and self._stale(h):
+                    try:
+                        self.path.unlink()                    # taken over: its owner's process is gone
+                    except OSError:
+                        pass
+                    continue
+                if time.monotonic() >= end:
+                    who = f"process {h['pid']} (running for {int(time.time() - h.get('at', time.time()))} s)" if h and h.get("pid") else "another process"
+                    raise LockBusy(f"zero anchor: the ledger lock is held by {who}; gave up after {self.wait:g} s. "
+                                   f"Try again, or stop that process through its own session")
+                time.sleep(0.05)
+
+    def __exit__(self, *a):
+        try:
+            h = self._holder()
+            if h and h.get("pid") == os.getpid():
+                self.path.unlink()
+        except OSError:
+            pass
+
+
+def _budget(seconds, hook=False):
+    """The whole process has a wall clock: when it runs out the process ends at once (exit 1 with one plain line; a hook
+    exits 0, it never stops a session)."""
+    import threading
+
+    def end():
+        if not hook:
+            sys.stderr.write(f"zero anchor: gave up after {seconds:g} s (something it reads did not answer); try again" + chr(10))
+            sys.stderr.flush()
+        os._exit(0 if hook else 1)
+    t = threading.Timer(seconds, end)
+    t.daemon = True
+    t.start()
+    return t
+
+
 def load():
     """-> the ledger. A damaged file raises: an anchor written from nothing would erase the orders."""
     try:
@@ -254,6 +356,17 @@ def check(sitrep=None):
 
 def main(argv=None, prog="fieldkit zero anchor"):
     argv = sys.argv[1:] if argv is None else list(argv)
+    timer = _budget(_env_s("FIELDKIT_ANCHOR_BUDGET_S", BUDGET_S), hook=argv[:1] == ["--hook"])
+    try:
+        return _main(argv, prog)
+    except LockBusy as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    finally:
+        timer.cancel()
+
+
+def _main(argv, prog):
     if argv[:1] == ["--hook"]:
         return hook()
     ap = argparse.ArgumentParser(prog=prog, description="What Zero must never forget, kept on disk.",
@@ -290,19 +403,20 @@ def main(argv=None, prog="fieldkit zero anchor"):
                 print("NEXT: name each missing job in the sitrep, or close it: fieldkit zero anchor job S --state done")
         return FINDINGS if r["missing"] else 0
     if a.verb in ("add", "drop", "job"):
-        data = load()
-        if a.verb == "add":
-            if a.value not in data[a.kind]:
-                data[a.kind].append(a.value)
-        elif a.verb == "drop":
-            if not 1 <= a.value <= len(data[a.kind]):
-                print(f"no {a.kind} number {a.value}", file=sys.stderr)
-                return 2
-            data[a.kind].pop(a.value - 1)
-        else:
-            job = data["job"].setdefault(a.session, {"state": "open"})
-            job.update({f: getattr(a, f) for f in ("brief", "branch", "pr", "state") if getattr(a, f) is not None})
-        save(data)
+        with Lock():
+            data = load()
+            if a.verb == "add":
+                if a.value not in data[a.kind]:
+                    data[a.kind].append(a.value)
+            elif a.verb == "drop":
+                if not 1 <= a.value <= len(data[a.kind]):
+                    print(f"no {a.kind} number {a.value}", file=sys.stderr)
+                    return 2
+                data[a.kind].pop(a.value - 1)
+            else:
+                job = data["job"].setdefault(a.session, {"state": "open"})
+                job.update({f: getattr(a, f) for f in ("brief", "branch", "pr", "state") if getattr(a, f) is not None})
+            save(data)
     text = write()
     print(json.dumps({"anchor": str(folder() / "ANCHOR.md"), "text": text}) if as_json else text.rstrip())
     return 0
