@@ -6749,6 +6749,7 @@
     "--act": 0,
     "--again": 0,
     "--agent": 1,
+    "--all": 0,
     "--allow-expensive": 0,
     "--apply": 0,
     "--artefact": 1,
