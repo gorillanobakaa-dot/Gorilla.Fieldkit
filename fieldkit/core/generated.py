@@ -8,14 +8,9 @@ Why: cmdtree.json, aliases_generated.yaml and platform_index.json changed in 48 
 merge driver, so any two pull requests that added a command conflicted. They are derived from the code, so each machine
 builds its own: at the first command after a clone, after a pull or branch switch (hooks/post-merge), and in CI.
 """
-import argparse
-import contextlib
-import io
 import os
 import sys
 from pathlib import Path
-
-from fieldkit import proc as fkproc
 
 ROOT = Path(__file__).resolve().parents[2]
 # in this order: the short names are written from the command tree
@@ -39,6 +34,9 @@ def _put(path, text):
 
 def build_here(missing_only=False):
     """Write this checkout's generated files, in this process. -> the paths written."""
+    import contextlib
+    import io
+
     os.environ[BUSY] = "1"
     try:
         from .. import aliases
@@ -54,22 +52,30 @@ def build_here(missing_only=False):
             path = ROOT / rel
             if missing_only and path.is_file():
                 continue
-            # some parsers print their help while the command tree walks them: that is noise, not a result
-            with contextlib.redirect_stdout(io.StringIO()):
-                text = make()
-            if _put(path, text):
-                done.append(rel)
+            # Some parsers read the command tree while the tree is walked, so a first build from nothing is incomplete
+            # (the whole `academic` branch was missing in CI): make it again until it no longer changes.
+            for _ in range(3):
+                with contextlib.redirect_stdout(io.StringIO()):     # parsers that print their help while walked
+                    text = make()
+                changed = _put(path, text)
                 cmdtree._CACHE.clear()
+                if changed and rel not in done:
+                    done.append(rel)
+                if not changed or rel != FILES[0]:
+                    break
         return done
     finally:
         os.environ.pop(BUSY, None)
 
 
-def ensure(run=fkproc.run, root=None):
+def ensure(run=None, root=None):
     """The cheap call at start-up: three existence checks; builds once, in one child process, when a file is missing."""
     root = Path(root or ROOT)
     if os.environ.get(BUSY) or all((root / rel).is_file() for rel in FILES):
         return False
+    if run is None:
+        from fieldkit import proc
+        run = proc.run
     print("fieldkit: building the generated files (once after a clone) ...", file=sys.stderr)
     r = run([sys.executable, "-m", "fieldkit.core.generated", "build", "--missing"], cwd=str(root),
             env=dict(os.environ, **{BUSY: "1"}), capture_output=True, text=True, timeout=600)
@@ -78,16 +84,19 @@ def ensure(run=fkproc.run, root=None):
     return r.returncode == 0
 
 
-def _git(root, *args, run=fkproc.run):
+def _git(root, *args, run=None):
+    if run is None:
+        from fieldkit import proc
+        run = proc.run
     r = run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=60)
     return r.returncode, [x for x in r.stdout.splitlines() if x]
 
 
-def tracked(root=None, run=fkproc.run):
+def tracked(root=None, run=None):
     return _git(root or ROOT, "ls-files", "--", *FILES, run=run)[1]
 
 
-def heal(root=None, run=fkproc.run):
+def heal(root=None, run=None):
     """-> the files taken out of git: a branch cut before this change conflicts on them once (modify/delete)."""
     root = root or ROOT
     found = sorted(set(tracked(root, run)))
@@ -97,6 +106,8 @@ def heal(root=None, run=fkproc.run):
 
 
 def main(argv=None):
+    import argparse
+
     ap = argparse.ArgumentParser(prog="fieldkit ci generated", description=__doc__.split("\n\n")[0])
     ap.add_argument("action", choices=["build", "check", "heal"], help="build: write them; check: exit 3 when git "
                     "tracks one; heal: take them out of git and build")

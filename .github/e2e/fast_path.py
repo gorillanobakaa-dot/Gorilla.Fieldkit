@@ -25,6 +25,7 @@ fk = [sys.executable, "-m", "fieldkit"]               # run from the clone: the 
 run([*fk, "--version"], clone)                        # the first command builds them
 assert all((clone / f).is_file() for f in files), "the first command did not build the generated files"
 run([*fk, "ci", "generated", "check"], clone)
+run([*fk, "cmd", "stale"], clone)                     # a first build from nothing is already complete
 run([*fk, "plan", "row", "QZ1.1", "--text", "fresh install proof", "--state", "DONE (e2e)"], clone)
 assert "QZ1.1" in run([*fk, "plan", "rows"], clone)
 run(["git", "add", "docs/plan/rows/QZ1.1.md"], clone)
