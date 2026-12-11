@@ -94,7 +94,7 @@
   input: Get-ChildItem "C:\Users\me" 2>&1
   was: ERROR
   want: search
-  gives: fieldkit size find --paths C:\Users\me --max-depth 1
+  gives: python -m fieldkit size find --paths C:\Users\me --max-depth 1
 - tool: bash
   input: Get-ChildItem -Path "C:\Users\me" -Recurse 2>&1 | head -20
   was: ERROR

@@ -7,7 +7,7 @@
 # Setting ids are those of fieldkit/github/profiles.yaml, plus tag_protection.
 
 # Which repositories (fnmatch on OWNER/NAME, any case). Forks and archived repositories are never touched.
-repos: ["gorillanobakaa-dot/*"]
+repos: ["@me/*"]                 # @me = the account gh is signed in as (every user's own repositories)
 
 defaults:
   checks_up_to_date: false        # "require branches to be up to date" made one merge per CI run (2026-12-11)

@@ -42,9 +42,35 @@ def policy(path=None):
     return yaml.safe_load(Path(path or DATA).read_text(encoding="utf-8")) or {}
 
 
-def managed(slug, pol=None):
+_ME = []
+
+
+def me():
+    """-> the GitHub login gh is signed in as ("" when unknown); read once per process."""
+    if not _ME:
+        try:
+            _ME.append(str((engine.api("GET", "user") or {}).get("login") or ""))
+        except Exception:  # noqa: BLE001 - no gh, no network: no "@me" repositories
+            _ME.append("")
+    return _ME[0]
+
+
+def managed(slug, pol=None, login=None):
+    """True when slug matches a `repos` pattern. "@me/*" is the signed-in account, so a new user's own repositories
+    get the safe settings too (2026-12-11: the strict setting held every PR; no account name in public data)."""
     pats = (pol or policy()).get("repos") or []
-    return bool(slug) and any(fnmatch.fnmatch(slug.lower(), str(p).lower()) for p in pats)
+    if not slug:
+        return False
+    out = []
+    for p in pats:
+        p = str(p)
+        if p.lower().startswith("@me/"):
+            who = me() if login is None else login
+            if not who:
+                continue
+            p = who + p[3:]
+        out.append(p)
+    return any(fnmatch.fnmatch(slug.lower(), p.lower()) for p in out)
 
 
 def wanted(slug, pol=None):
@@ -165,6 +191,8 @@ def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero,
     pol = pol or policy()
     rep = {"slug": slug, "ok": True, "state": "matches", "changes": [], "applied": [], "failed": []}
     if not managed(slug, pol):
+        if any(str(p).lower().startswith("@me/") for p in pol.get("repos") or []) and not me():
+            return dict(rep, state="not-checked", error="gh is not signed in, so @me (your own repositories) is unknown")
         return dict(rep, state="not-managed")
     try:
         st = engine.read_state(slug)
