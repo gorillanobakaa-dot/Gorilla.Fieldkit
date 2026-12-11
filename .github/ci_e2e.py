@@ -22,6 +22,7 @@ TRIGGERS = {
         "fieldkit/rules.py", "fieldkit/rules_song.py", "fieldkit/rules_lint.py", "fieldkit/method/batch.py",
         "fieldkit/method/train.py", "fieldkit/desk/tools.yaml", "rust/fieldkit-find/**", "rust/gorilla-audit/**", "fieldkit/desk/find*",
         "fieldkit/desk/goals.yaml", "fieldkit/academic/shortcut.py",
+        "fieldkit/mandate/inboxauto.py", "fieldkit/autopilot/inbox.py", "fieldkit/review.py",
     ),
 }
 SHARED = (".github/e2e/**", ".github/workflows/e2e*.yml", ".github/workflows/tests.yml",
@@ -53,6 +54,7 @@ SCOPES = (
     ("e2e_l15", {"fieldkit/method/shippreflight.py", "fieldkit/method/preflight.yaml", "fieldkit/method/ciwatch.py",
                  "fieldkit/method/lessons.py", "fieldkit/build/signatures/ci-gates.yaml"},
      both("ship-preflight", "ship-watch", "lessons")),
+    ("e2e_l15", {"fieldkit/mandate/inboxauto.py", ".github/e2e/mandate_inbox.py"}, both("mandate-inbox")),
     ("e2e_l15", {"fieldkit/method/dispatch.py", "fieldkit/method/dispatch.yaml", "fieldkit/method/duration.py",
                  ".github/e2e/dispatch.py"}, both("dispatch")),
 )

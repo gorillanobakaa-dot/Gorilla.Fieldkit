@@ -363,6 +363,7 @@ tool:liveness|Shows whether long jobs are still alive.|Arată dacă lucrările l
 tool:longpath|Handles file paths that are too long.|Se descurcă cu căi de fișiere prea lungi.
 tool:machine|Gives this computer a short name tag.|Dă acestui calculator o etichetă scurtă.
 tool:mandate|Keeps the owner's one approval for a project.|Păstrează aprobarea unică a proprietarului pentru un proiect.
+tool:mandate-inbox|Lets your signed approval answer safe inbox items while you sleep, never a hard line.|Lasă aprobarea ta semnată să răspundă singură la cererile sigure din inbox cât dormi, niciodată la o linie roșie.
 tool:mandate-doctor|Checks that the approval is working here.|Verifică dacă aprobarea merge aici.
 tool:mandate-gate|Lets a push go only when it was approved.|Lasă trimiterea doar dacă a fost aprobată.
 tool:mandate-install-hooks|Installs the push guard in each project.|Instalează paznicul de trimitere în fiecare proiect.
