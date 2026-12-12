@@ -55,6 +55,14 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  zero-anchor: "journaled: fk undo puts back Zero's ledger and anchor file as they were (a person's add, drop or job; the hooks that call it every turn are not journaled)"
+  rotate: "journaled: fk undo puts back the instruction file as it was before the rule was added; handover and takeover only write a new plan file or an acknowledgement"
+  sessions: "journaled: fk undo puts back the instruction file as it was before the rule was added; the sweep only lists sessions"
+  academic-accessed: "journaled: fk undo puts back the assignment's saved state without the new web source"
+  academic-record: "journaled: fk undo puts back the marks record as it was before the add, set or link"
+  citation-fixer: "journaled: fk undo puts back each file as it was before its citations were rewritten"
+  appcapture: "its own undo: `appcapture stop` ends the proxy by PID and starts the app again without it, `recycle` removes the captured flows"
+  capture: "its own undo: `capture off` stops recording; what was recorded is new files only"
   missing-import-fix: "journaled: fk undo puts back the file as it was before the import was added"
   plan-row-insert: "journaled: fk undo puts back the file as it was before the row was inserted"
   cp1252-stdout-fix: "journaled: fk undo puts back the file as it was before the UTF-8 fixes"
@@ -247,6 +255,10 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  autoaccept: "`seen` appends one row to the append-only ledger of harness decisions; the ledger is an audit trail and only grows"
+  cards-distill: "it rewrites a local, git-ignored ledger that is rebuilt from the cards on every run; nothing is moved or published"
+  accept: "the acceptance suite writes its reports to new files; the jobs it runs work in their own scratch folders"
+  room: "the room is an append-only log written by hooks; naming a session only labels it"
   many: "it runs the commands you gave it and writes each one's output to new files in a scratch folder; what the commands themselves change is theirs to undo"
   lex-get: "it only adds the legislation index in a new folder and changes nothing that existed; recycling the folder puts things back (fk size recycle)"
   image-privacy: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
@@ -303,17 +315,9 @@ writes_new_only:
   lessons-add: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   timers: "it only rewrites the inventory document docs/LONG-HORIZON-TIMERS.md, which git restores"
 baseline:
-- academic-accessed
-- academic-record
-- accept
-- appcapture
-- autoaccept
 - blast-radius
 - board
-- capture
 - capture-slate
-- cards-distill
-- citation-fixer
 - dual-track-cleanup
 - economy
 - emerge
@@ -344,17 +348,13 @@ baseline:
 - prepare
 - programs
 - refusals
-- room
-- rotate
 - rules-song
 - runbook
-- sessions
 - sitrep-state
 - skill-sets
 - skills
 - tidy
 - videokit
 - voice
-- zero-anchor
 - costguard
 - win11-explorer-dump
