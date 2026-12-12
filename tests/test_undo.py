@@ -289,3 +289,24 @@ def test_the_publish_prompts_say_it_cannot_be_undone_before_the_yes(monkeypatch)
     monkeypatch.setattr("builtins.input", lambda p="": asked.append(p) or "no")
     monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
     assert inbox._final() == "This cannot be undone.\n"
+
+
+def test_a_build_harness_approval_is_journaled_owner_only_and_put_back(root, person, monkeypatch):
+    from fieldkit.buildh import cli as bh
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    d = root / "task-1"
+    d.mkdir()
+    (d / "task.json").write_text('{"approved": false}', encoding="utf-8")
+    with bh._j("bh-approve", [d], "task-1"):
+        (d / "task.json").write_text('{"approved": true}', encoding="utf-8")
+    row = undo.listing()[0]
+    assert row["owner_only"] and "you approved task-1" in row["words"]
+    undo.undo(row)
+    assert (d / "task.json").read_text(encoding="utf-8") == '{"approved": false}'
+    from fieldkit.buildh import task
+    monkeypatch.setattr(task, "owner_terminal", lambda: False)
+    monkeypatch.setattr(task, "owner_terminal_why", lambda: "an agent's shell")
+    with bh._j("bh-approve", [d], "task-1"):
+        (d / "task.json").write_text('{"approved": true}', encoding="utf-8")
+    with pytest.raises(undo.Refused, match="only the owner"):
+        undo.undo(undo.listing()[0])
