@@ -14,11 +14,11 @@ from pathlib import Path
 
 from fieldkit.desk import findlist
 
-SAY = {"file": "Which file? Write where it is, or drag it into this window. Enter: go back.",
-       "folder": "Which folder? Write where it is, or drag it into this window. Enter: go back.",
+SAY = {"file": "Which file? Type where it is (or drag it into this window), then press Enter. Press Enter alone to go back.",
+       "folder": "Which folder? Type where it is (or drag it into this window), then press Enter. Press Enter alone to go back.",
        "where": "Where should it look?\n  1. Downloads\n  2. Documents\n  3. Pictures\n  4. A folder I write\n"
-                "  5. The whole drive (long, and it makes the computer hot)\nWrite a number. Enter: go back.",
-       "words": "Which words? Enter: go back.", "address": "Which web address? Enter: go back.",
+                "  5. The whole drive (long, and it makes the computer hot)\nType a number, then press Enter. Press Enter alone to go back.",
+       "words": "Which words? Type them, then press Enter. Press Enter alone to go back.", "address": "Which web address? Type it, then press Enter. Press Enter alone to go back.",
        "gone": "I cannot find that. Look at the name again.", "wait": "One moment...",
        "would": "This is what would happen. Nothing has changed yet.", "yesword": "yes",
        "sure": "To do it, write: {typed}. Press Enter to change nothing.", "kept": "Nothing was changed.",
