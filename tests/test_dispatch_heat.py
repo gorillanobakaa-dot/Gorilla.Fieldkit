@@ -75,3 +75,46 @@ def test_the_backstop_ends_a_tick_whose_clean_stop_hangs(monkeypatch):
         time.sleep(0.1)
     dog.cancel()
     assert died == [3]
+
+
+def test_a_clean_stop_that_wakes_after_the_backstop_kills_nothing(monkeypatch):
+    """2026-12-12: the test above left its blocked clean stop sleeping; 30 s later it killed every child of the test
+    worker, a git another test was running (exit status 15 on Windows, main red three times)."""
+    import threading
+    died, gate = [], threading.Event()
+    monkeypatch.setattr(d, "HARD_AFTER_S", 0.3)
+    monkeypatch.setattr(d, "journal", lambda *a, **k: gate.wait(30))
+    dog = d.arm_watchdog("o/r", 0.2, die=died.append)
+    for _ in range(100):
+        if died:
+            break
+        time.sleep(0.1)
+    assert died == [3]
+    bystander = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        gate.set()                                    # the blocked clean stop wakes up, late
+        dog.timers[0].join(timeout=20)
+        assert not dog.timers[0].is_alive()
+        assert bystander.poll() is None, "the late clean stop killed a child of the test worker"
+        assert died == [3]                            # and it did not end the process a second time
+    finally:
+        dog.cancel()
+        bystander.kill()
+        bystander.wait()
+
+
+def test_a_cancelled_watchdog_kills_nothing_when_its_clean_stop_wakes(monkeypatch):
+    import threading
+    gate, entered = threading.Event(), threading.Event()
+    monkeypatch.setattr(d, "journal", lambda *a, **k: (entered.set(), gate.wait(30)))
+    dog = d.arm_watchdog("o/r", 0.2, die=lambda c: pytest.fail("a cancelled tick was ended"))
+    assert entered.wait(10)
+    bystander = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        dog.cancel()
+        gate.set()
+        dog.timers[0].join(timeout=20)
+        assert bystander.poll() is None
+    finally:
+        bystander.kill()
+        bystander.wait()

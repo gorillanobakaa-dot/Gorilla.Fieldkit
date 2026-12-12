@@ -484,11 +484,13 @@ def arm_watchdog(slug, seconds, die=None):
     os.environ.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GH_PROMPT_DISABLED="1")
     fkproc.set_deadline(time.monotonic() + seconds)
 
-    state = {"done": False}
+    state = {"done": False, "off": False}
 
     def end():
         try:
             journal(slug, "tick-timeout", pid=os.getpid(), after_s=round(seconds))
+            if state["off"]:
+                return                    # the backstop ended the tick, or the tick was cancelled, while this waited: kill nothing
             import psutil
             for c in psutil.Process().children(recursive=True):
                 try:
@@ -497,30 +499,35 @@ def arm_watchdog(slug, seconds, die=None):
                     pass
             (home(slug) / "tick.lock").unlink(missing_ok=True)
         finally:
-            state["done"] = True
-            (die or os._exit)(3)
+            if not state["off"]:
+                state["done"] = True
+                (die or os._exit)(3)
 
     def hard():
         """The clean stop above can itself block (a journal write, a child that will not die): 7.5 hours of a hung tick on
-        2026-12-11. Fifteen seconds later the process ends with nothing in between."""
+        2026-12-11. Fifteen seconds later the process ends with nothing in between. A clean stop still blocked then is
+        called off: with `die` standing in for the exit (a test) it would wake later and kill the next test's git."""
         if not state["done"]:
+            state["off"] = True
             (die or os._exit)(3)
     timer = threading.Timer(seconds, end)
     backstop = threading.Timer(seconds + HARD_AFTER_S, hard)
     for t in (timer, backstop):
         t.daemon = True
         t.start()
-    return _Dog(timer, backstop)
+    return _Dog(timer, backstop, state=state)
 
 
 HARD_AFTER_S = 15
 
 
 class _Dog:
-    def __init__(self, *timers):
-        self.timers = timers
+    def __init__(self, *timers, state=None):
+        self.timers, self.state = timers, state
 
     def cancel(self):
+        if self.state is not None:
+            self.state["off"] = True        # a clean stop already running (blocked in its journal) must not kill later
         for t in self.timers:
             t.cancel()
 

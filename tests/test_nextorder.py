@@ -271,7 +271,12 @@ def test_the_claude_stop_hook_gives_the_next_order_even_in_a_continued_turn(tmp_
         assert rotate.stop_hook(io.StringIO(json.dumps({"transcript_path": str(t), "stop_hook_active": active,
                                                         "session_id": "work1234-5678"})),
                                 state_fn=lambda u: "MERGED", alive=lambda p: False) == 0
-        out = json.loads(capsys.readouterr().out)
+        seen = capsys.readouterr()
+        # an empty stdout is the hook swallowing an error (it never raises): say what the order journal recorded
+        journal = no.home() / "journal.jsonl"
+        assert seen.out.strip(), (f"active={active}: the Stop hook printed nothing. stderr={seen.err[-600:]!r} "
+                                  f"journal={journal.read_text(encoding='utf-8')[-900:] if journal.exists() else 'none'}")
+        out = json.loads(seen.out)
         assert out["decision"] == "block" and no.TAG in out["reason"]
 
 
