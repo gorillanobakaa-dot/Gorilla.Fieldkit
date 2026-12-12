@@ -306,12 +306,41 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
     return "\n".join([*out, "", say["reads"] if card.get("safety") == "read-only" else say["changes"]])
 
 def no_steps(row: list, code: str) -> str:
-    """For a result that has no page to read: what it does, in words, and the command only for someone technical."""
-    say = {"nosteps": "There are no written steps for this yet. Nothing was started.",
-           "technical": "For someone technical:", **((findlist.languages().get(code) or {}).get("say") or {})}
+    """For a result with no longer page: the line to type and where the developer page is. Never "nothing yet": the menu
+    shows an entry only when choosing it gives something (owner, 2026-12-12). The does-line is not repeated: the screen
+    that led here has just said it."""
+    say = {"type": "Type:", "technical": "More detail, for someone technical:", **((findlist.languages().get(code) or {}).get("say") or {})}
+    typed = row[5]
+    man = f"fk man {typed.split()[1]}" if typed.startswith("fieldkit ") and len(typed.split()) > 1 else typed
+    return "\n".join([f"{say['type']}  {typed}", "", f"{say['technical']} {man}"])
+
+
+def recipe_page(name: str, row: list, code: str = "") -> str:
+    """A build recipe in plain words: what it does, its steps, how long it takes, what it changes, how to run it."""
+    from fieldkit.emerge import recipe as emerge_recipe
     labels = row[6] if len(row) > 6 else {}
     does = (labels.get(f"does.{code}") or labels.get("does.en") or [row[3] or row[2]])[0]
-    return "\n\n".join([does, say["nosteps"], f"{say['technical']} {row[5]}"])
+    try:
+        data = findlist.read_yaml(emerge_recipe.find(name)) or {}
+    except Exception:                                      # a recipe that cannot be read: the line to type is still real
+        data = {}
+    stages = data.get("stages") or []
+    out = ["What it does:", f"  {str(data.get('description') or does).strip()}", ""]
+    if stages:
+        out.append(f"Steps ({len(stages)}):")
+        for n, st in enumerate(stages, 1):
+            what = str(st.get("plain") or st.get("id", "")).replace("-", " ").replace("_", " ")
+            tier = " (only for a release)" if st.get("tier") == "release" else ""
+            out.append(f"  {n}. {what}{tier}")
+        out.append("")
+    minutes = data.get("baseline_minutes")
+    if minutes:
+        out.append(f"How long: about {minutes} minute{'s' if minutes != 1 else ''} the first time; a repeat run skips what has not changed.")
+    changed = [str(p) for st in stages for p in (st.get("outputs") or [])]
+    out.append("What it changes: " + (f"it writes {len(changed)} build file{'s' if len(changed) != 1 else ''}, in the build folder." if changed
+               else "nothing outside the build folder; it checks or packages."))
+    out += ["", f"See the plan first (it starts nothing): fieldkit emerge plan {name}", f"Do it:  fieldkit emerge run {name}"]
+    return "\n".join(out)
 
 
 def read(record_id: str, code: str = "") -> int:
@@ -327,6 +356,9 @@ def read(record_id: str, code: str = "") -> int:
             return 0
     row = findlist.export().get(record_id)
     words = row[5].split() if row else []
+    if kind == "build-recipe" and row and words[:3] == ["fieldkit", "emerge", "plan"] and len(words) >= 4:
+        findstart.tell(recipe_page(words[3], row, code))              # shown in plain words, never started
+        return 0
     # Only what explains: a build plan or anything else is named, never started.
     if words[:1] != ["fieldkit"] or not (words[-1] == "--help" or words[1:3] in (["recipes", "show"], ["skills", "load"])):
         findstart.tell(no_steps(row, code) if row and kind != "topic" else "That is not in the list.")

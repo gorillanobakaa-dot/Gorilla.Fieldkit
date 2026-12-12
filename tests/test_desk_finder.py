@@ -113,7 +113,7 @@ def test_reading_never_starts_what_was_found(monkeypatch, capsys):
     assert [finder.read(k) for k in rows] == [0, 0, 0, 0] and finder.read("k:none") == 3
     assert [c[1:] for c in started] == [["-m", "fieldkit", "size", "find", "--help"]]
     said = capsys.readouterr().out
-    assert "There are no written steps for this yet." in said and "For someone technical: fieldkit ship push" in said
+    assert "no written steps" not in said and "Type:  fieldkit ship push" in said and "fk man ship" in said
     assert "Its page" not in said
 
 
@@ -542,3 +542,27 @@ def test_recipe_and_skill_pages_wrap_in_a_narrow_window(monkeypatch, capsys):
         assert finder.read(rid) == 0
         lines = capsys.readouterr().out.splitlines()
         assert len(lines) >= 2 and all(len(line) <= 40 for line in lines), (rid, lines)
+
+
+def test_no_menu_entry_is_a_dead_end(monkeypatch, capsys):
+    """Walk every entry the list can show for common words, choose "Read how to use it": never "no written steps", never empty."""
+    rows = finder.findlist.export()
+    monkeypatch.setattr(finder.fkproc, "call", lambda cmd, **kw: 0)
+    walked = 0
+    for word in ("fieldkit", "slow", "wifi", "build", "undo"):
+        for rid, row in rows.items():
+            if word not in (" ".join(str(x) for x in row[:4]) + rid).lower() or rid.startswith(("skill:", "topic:")):
+                continue
+            walked += 1
+            assert finder.read(rid) in (0, 3)
+            said = capsys.readouterr().out
+            assert said.strip(), rid
+            assert "no written steps" not in said and "Nothing was started." not in said, rid
+    assert walked > 20
+
+
+def test_a_build_recipe_is_shown_in_plain_words():
+    row = finder.findlist.export()["build-recipe:fieldkit-find-opencode"]
+    said = finder.recipe_page("fieldkit-find-opencode", row)
+    assert "Steps (" in said and "How long" in said and "What it changes" in said
+    assert "fieldkit emerge run fieldkit-find-opencode" in said
