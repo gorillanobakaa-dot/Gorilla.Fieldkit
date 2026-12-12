@@ -481,7 +481,12 @@ def arm_watchdog(slug, seconds, die=None):
     the time is up the whole tick (children first) ends. -> the timer; `.cancel()` it when the tick ends in time."""
     import threading
     from fieldkit import proc as fkproc
-    os.environ.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GH_PROMPT_DISABLED="1")
+    armed_at = time.time()
+    # The prompts-off variables are put back when the watchdog is cancelled: one tick's settings never outlive it
+    # (a leaked set changed every later test in the same worker, 2026-12-12).
+    wanted = {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never", "GH_PROMPT_DISABLED": "1"}
+    saved = {k: os.environ.get(k) for k in wanted}
+    os.environ.update(wanted)
     fkproc.set_deadline(time.monotonic() + seconds)
 
     state = {"done": False, "off": False}
@@ -494,6 +499,8 @@ def arm_watchdog(slug, seconds, die=None):
             import psutil
             for c in psutil.Process().children(recursive=True):
                 try:
+                    if c.create_time() < armed_at - 1:
+                        continue          # started before this tick: not the tick's to kill
                     c.kill()
                 except psutil.Error:
                     pass
@@ -515,17 +522,23 @@ def arm_watchdog(slug, seconds, die=None):
     for t in (timer, backstop):
         t.daemon = True
         t.start()
-    return _Dog(timer, backstop, state=state)
+    return _Dog(timer, backstop, state=state, restore=saved)
 
 
 HARD_AFTER_S = 15
 
 
 class _Dog:
-    def __init__(self, *timers, state=None):
-        self.timers, self.state = timers, state
+    def __init__(self, *timers, state=None, restore=None):
+        self.timers, self.state, self.restore = timers, state, restore
 
     def cancel(self):
+        for k, v in (self.restore or {}).items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        self.restore = None
         if self.state is not None:
             self.state["off"] = True        # a clean stop already running (blocked in its journal) must not kill later
         for t in self.timers:
