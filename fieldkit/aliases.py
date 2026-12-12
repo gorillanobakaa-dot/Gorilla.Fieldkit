@@ -26,6 +26,7 @@ import shlex
 import subprocess
 from fieldkit import proc as fkproc
 from fieldkit.core import generated
+import os
 import sys
 from pathlib import Path
 
@@ -266,6 +267,26 @@ def _entry(argv, run):
         return _main(argv, run)
 
 
+def sitrep_words(rest):
+    """`fk sitrep` alone is the page; `17h`, `30m`, `last 17 hours` are natural forms of --hours (finding 26)."""
+    import re
+    words = list(rest)
+    if not words:
+        return ["gather", "--render"]
+    if words[0] == "sessions":
+        return ["roundup", *words[1:]]
+    if words[0] in ("gather", "roundup", "state", "check", "render", "template", "example", "doctor", "types", "rhythm"):
+        return words
+    text = " ".join(words).lower()
+    m = re.fullmatch(r"(?:last\s+|in the last\s+)?(\d+)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|d|day|days)", text)
+    if m:
+        n, unit = int(m.group(1)), m.group(2)
+        hours = n * 24 if unit.startswith("d") else n if unit.startswith("h") else max(1, -(-n // 60))
+        return ["gather", "--render", "--hours", str(hours)]
+    if words[0].startswith("-"):
+        return ["gather", "--render", *words]
+    return words
+
 def _main(argv, run):
     if argv and argv[0] in VERSION_ARGS and all(x == "--json" for x in argv[1:]):
         from . import __version__
@@ -328,6 +349,8 @@ def _main(argv, run):
         print(f"fk: no short name '{name}'." + (f" Did you mean: {', '.join(near)}?" if near else "") +
               " (fk alone lists them all; fk ask WORDS finds it in your own words)")
         return 2
+    if name == "sitrep" and not show:
+        rest = sitrep_words(rest)
     words, missing = expand(aliases[name], rest, defaults)
     full = "fieldkit " + shlex.join(words)
     if missing:
@@ -341,6 +364,7 @@ def _main(argv, run):
         return 0
     # the streams are named: a console-less parent (a pipe) otherwise loses the child's output (as in desk/size.py)
     streams = {"stdout": sys.__stdout__, "stderr": sys.__stderr__} if run is fkproc.run else {}
+    os.environ["FIELDKIT_PLAIN_USAGE"] = "1"                  # a person typed it: examples, not argparse text
     return run([sys.executable, "-m", "fieldkit", *words], **streams).returncode
 
 

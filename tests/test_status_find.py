@@ -249,3 +249,35 @@ def test_every_language_tells_the_person_to_press_the_key_after_typing():
             text = (lang.get("say") or {}).get(kind)
             if text:
                 assert len(key.findall(text)) >= 2, (code, kind)
+
+
+@pytest.mark.parametrize("typed,words", [
+    ([], ["gather", "--render"]),
+    (["17h"], ["gather", "--render", "--hours", "17"]),
+    (["17", "h"], ["gather", "--render", "--hours", "17"]),
+    (["last", "17", "hours"], ["gather", "--render", "--hours", "17"]),
+    (["30m"], ["gather", "--render", "--hours", "1"]),
+    (["2d"], ["gather", "--render", "--hours", "48"]),
+    (["--hours", "17"], ["gather", "--render", "--hours", "17"]),
+    (["sessions"], ["roundup"]),
+    (["gather", "--json"], ["gather", "--json"]),
+])
+def test_fk_sitrep_takes_natural_forms_and_alone_is_the_page(typed, words):
+    from fieldkit import aliases
+    assert aliases.sitrep_words(typed) == words
+
+
+def test_a_wrong_word_for_a_person_shows_examples_never_the_usage_dump(monkeypatch, capsys):
+    from fieldkit import cli
+    monkeypatch.setenv("FIELDKIT_PLAIN_USAGE", "1")
+    for argv in (["sitrep", "--hours", "17x"], ["sitrep", "bogus"]):
+        with pytest.raises(SystemExit) as stop:
+            cli.build_parser().parse_args(argv)
+        assert stop.value.code == 2
+        seen = capsys.readouterr().err
+        assert "usage:" not in seen and "invalid choice" not in seen
+        assert "fk sitrep --hours 17" in seen and "fk sitrep sessions" in seen
+    monkeypatch.delenv("FIELDKIT_PLAIN_USAGE")
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(["sitrep", "bogus"])
+    assert "usage:" in capsys.readouterr().err                  # programs keep the raw text

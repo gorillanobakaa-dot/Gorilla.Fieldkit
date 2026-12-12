@@ -1836,8 +1836,26 @@ METHODS = {
 }
 
 
+class _Parser(argparse.ArgumentParser):
+    """For a person (typed through `fk`): a wrong word shows ready examples in plain words, never the usage dump.
+    Raw usage stays behind --help, and for programs (no FIELDKIT_PLAIN_USAGE) (finding 26)."""
+
+    def error(self, message):
+        if not os.environ.get("FIELDKIT_PLAIN_USAGE"):
+            return super().error(message)
+        import yaml
+        first = (self.prog.split() + [""])[1] if " " in self.prog else ""
+        path = Path(__file__).parent / "desk" / "usage_examples.yaml"
+        examples = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get(first) or []
+        print("That did not work. Ready examples:", file=sys.stderr)
+        for one in examples:
+            print(f"{one['say']}  {one['type']}", file=sys.stderr)
+        print(f"Every option: fk {first} --help" if first else "Every option: fk --help", file=sys.stderr)
+        raise SystemExit(2)
+
+
 def build_parser():
-    ap = argparse.ArgumentParser(prog="fieldkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = _Parser(prog="fieldkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-V", "-v", "--version", action="version", version=f"fieldkit {__version__}")
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", help="machine-readable output")
