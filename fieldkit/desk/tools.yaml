@@ -6919,6 +6919,25 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_observe.py"]
   notes: "Owner 2026-10-31 (idea I-07, plan row P10): a Qwen model could not delete a file because something held it. Linux: /proc, inotify via ctypes, strace, journalctl. Windows: Restart Manager (kits/wintrace fuser), GetExtendedTcpTable, Toolhelp, ReadDirectoryChangesW, Get-WinEvent, trace through kits/wintrace opensnoop. macOS: lsof, vmmap, fs_usage, log show; watch polls once a second (no FSEvents binding shipped). Per-process network use is not claimed on Linux (needs root and eBPF). conns/dns: psutil, shared by the three readers; dns is socket sampling (Windows adds the resolver cache, system-wide), not a packet trace. Read-only; a process is acted on by PID, never by name. No Sysinternals."
 
+- id: who
+  title: "One command per question about this computer, the answer first in one line - who started this program, when and why (parent chain up to the agent session, the model server's API call that loaded a model, autostart entries, then history: Fieldkit's start journal, Sysmon, Security 4688); why a program crashed (crash records, local dumps, ProcDump armed for the next one); who locks a file (Restart Manager, Sysinternals Handle); where the memory went (RAM, biggest programs, local models loaded); who talks on the network; an event-driven start recorder; which admin programs are here and whether their license is accepted"
+  harness: desk
+  entry: [python, -m, fieldkit, who]
+  path: ${FIELDKIT}/fieldkit/who/__init__.py
+  inputs:
+    - {name: question, flag: null, type: str, required: true, help: "NAME or PID (who started it), or one of: started, crashed, locks, memory, talks, record, tools, setup"}
+    - {name: arg, flag: null, type: str, required: false, help: "started: NAME|PID; crashed: NAME [--arm: wait for its next crash with ProcDump, license accepted by a person]; locks: PATH; talks: PID; setup: [--write|--run] [--undo] grows the Security log to 1 GB"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, processes]
+  safety: safe
+  output: own
+  exits: {1: "error", 2: "bad usage", 3: "nothing found, or a step needs the owner (a license, root for the Linux recorder)"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_who.py"]
+  e2e: {linux: e2e-who-linux, windows: e2e-who-windows}
+  skill: skills/fieldkit-hog/SKILL.md
+  notes: "I-63 and I-61 (owner 2026-12-11): a 35.9 GB llama-server filled RAM and Zero needed ten hand-written probes to find that fieldkit exam asked LM Studio to load it; Explorer crashed twice with no record (WerSvc is off on purpose). Data: fieldkit/who/who.yaml (agents by their session variables, model servers with log path and request pattern, recorder watch list, crash sources, admin tools with their license key). Sysinternals is used only when present and its EULA is accepted by the person in the registry; Fieldkit never accepts a license and never turns WerSvc back on. Security 4688 is searched by full program path (XPath in the event log service, 0.2 s); on a busy harness the Security log wraps within the hour, so the recorder (WMI process-start events on Windows, the kernel process-event connector on Linux, root) keeps the starts that matter for months in a few MB. Reuses observe (open-file), power audit (4688 on/off), lms (loaded models). Same verb on Linux: /proc, journald, auditd, coredumpctl, the kernel log."
+
 - id: hog
   title: "The resource watchdog - RAM and commit charge, idle local models (LM Studio, Ollama) unloaded, leaks, orphaned test runners/listeners/browsers of ended sessions stopped, parents hoarding children (dozens of consoles/shells) reported, pinned CPU, heat, disk; check, act, every 5 minutes on its own, and the one preflight before builds and tests"
   harness: desk

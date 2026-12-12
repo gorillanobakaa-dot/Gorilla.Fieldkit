@@ -1,0 +1,32 @@
+# I-63/I-61 (fieldkit who, exam memory guard): every rule broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/who_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_who.py
+- file: fieldkit/who/started.py
+  swap:
+  - 'session_of(link, cfg, env_of) if srv_idx is None else None'
+  - 'session_of(link, cfg, env_of)'
+  why: below a model server the client is the cause, not the server's environment
+- file: fieldkit/who/started.py
+  swap:
+  - 'if (g.get("path") or "").rstrip("/").endswith(("models", "health")):'
+  - 'if False:'
+  why: a model listing is not the call that loaded a model
+- file: fieldkit/who/started.py
+  swap:
+  - 'if par is not None and par.get("create") and cur.get("create") and par["create"] > cur["create"] + 1:'
+  - 'if False:'
+  why: a reused pid is not a parent
+- file: fieldkit/exam/guard.py
+  swap:
+  - '    if percent > MAX_PERCENT:'
+  - '    if False:'
+  why: no load above 70% RAM
+- file: fieldkit/exam/guard.py
+  swap:
+  - '    if size > available:'
+  - '    if False:'
+  why: no model larger than the free memory
+- file: fieldkit/who/record.py
+  swap:
+  - '    return any(w in name for w in cfg.get("watch") or []) or bool('
+  - '    return True or bool('
+  why: the recorder keeps only watched starts, so months stay a few MB

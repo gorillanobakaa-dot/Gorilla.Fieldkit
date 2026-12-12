@@ -1671,6 +1671,15 @@ command:costguard retire|Write a session handover and never wake it again|Scrie 
 command:costguard sweep|Retire every session that has been quiet too long|Retrage toate sesiunile tacute de prea mult timp
 tool:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
+tool:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
+command:who started|Says who started this program and who asked a model server to load a model.|Spune cine a pornit acest program și cine a cerut serverului să încarce un model.
+command:who crashed|Says why a program crashed, from crash records and dumps.|Spune de ce s-a blocat sau a căzut un program, din înregistrări și copii de memorie.
+command:who locks|Says which program locks a file or folder so it cannot be deleted.|Spune ce program blochează un fișier sau un dosar, așa că nu poate fi șters.
+command:who memory|Says where the memory went: the memory hog programs and loaded models.|Spune unde s-a dus memoria: programele care mănâncă memoria și modelele încărcate.
+command:who talks|Says which programs talk on the network.|Spune ce programe vorbesc pe rețea.
+command:who record|Keeps a record of program starts, so you can see later who started what.|Ține evidența programelor pornite, ca să vezi mai târziu cine a pornit ce.
+command:who setup|Keeps more history of program starts: grows the Windows Security log to 1 GB, with preview and undo.|Păstrează mai mult istoric al programelor pornite: mărește jurnalul Security la 1 GB, cu previzualizare și anulare.
+command:who tools|Shows which free admin tools are here and if their license is accepted.|Arată ce unelte de administrare gratuite sunt aici și dacă licența lor e acceptată.
 tool:default-terminal|Opens every command window in Windows Terminal instead of the old console, or puts the old one back.|Deschide fiecare fereastră de comenzi în Windows Terminal în loc de consola veche, sau o pune pe cea veche înapoi.
 command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi
 command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
