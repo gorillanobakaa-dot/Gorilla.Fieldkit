@@ -13,6 +13,7 @@ cannot_undo:
   gh-rerun: "a re-run starts jobs on GitHub; they cannot be called back, only their result read (fk gh runs)"
   gh-update: "main is merged into the branch on GitHub; take it back with a new commit, never a force push"
   gh-close: "the pull request is closed on GitHub; reopen it there (gh pr reopen N), its branch is never deleted"
+  thermal-budget: "it only keeps its own small reading history and waiting flag under the Fieldkit state folder; none of your files change"
   gh-cache: "a removed cache entry cannot be put back; the next main run rebuilds what a workflow still makes"
   peers-send: "a message sent to another session cannot be called back"
   publish: "a push and a release leave your computer and others may have them"

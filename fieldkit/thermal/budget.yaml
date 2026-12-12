@@ -1,0 +1,10 @@
+# The heat budget for starting a job (fieldkit thermal budget, fk heat). Data, not code: change a number here.
+# Defaults suit a NORMAL laptop with no special fan control (owner, 2026-12-11: "on a normal computer, people would not
+# have such aggressive cooling settings"). Owner overrides go in fieldkit.local.json under "heat_budget" (same keys).
+enabled: true
+defer_above_c: 80          # a job waits while the CPU is hotter than this ...
+resume_below_c: 72         # ... and starts again only below this (the gap stops a flicker at the edge)
+defer_above_load_pct: 70   # ... or while the CPU averaged more than this over the last minute
+resume_below_load_pct: 55
+window_s: 60               # the load average window
+sensor_max_age_s: 30       # a temperature older than this is not a reading

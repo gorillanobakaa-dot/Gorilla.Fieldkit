@@ -57,6 +57,7 @@ aliases:
   agent-adapters: {run: "task adapters", does: "which coding agents this computer can start and stop"}
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
   endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}
+  heat:         {run: "thermal budget", does: "GO or WAIT: is the computer cool enough to start a job?"}
   hold:         {run: "brevity hold", does: "stop every push, merge and re-run until resume"}
   resume:       {run: "brevity resume", does: "lift the hold: pushes and merges run again"}
   override:     {run: "override {gate}", does: "get past a broken gate once, with a reason (logged, the gate gets fixed)"}
