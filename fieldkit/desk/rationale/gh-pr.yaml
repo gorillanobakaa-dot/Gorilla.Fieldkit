@@ -1,9 +1,9 @@
 problem: To learn what a pull request waits for, a person or model opened each one, read each check, and guessed whether it was slow, stuck or broken.
 without_it: Every session writes its own throw-away script and spends tokens and API calls on the same question.
-analogy: A hospital ward board: one line per patient with a fixed word (improving, waiting for a bed, critical) and the next step, instead of reading every chart.
+analogy: 'A hospital ward board: one line per patient with a fixed word (improving, waiting for a bed, critical) and the next step, instead of reading every chart.'
 it_term: a per-change status view over the GitHub checks API with a fixed verdict vocabulary
 protects_against: calling a queue a failure, restarting work that is only waiting, and stale or conflicting pull requests going unseen
-how_it_works: It asks GitHub for every open pull request and its checks in one query, compares each failure with main (own fault only when main is green), and gives each pull request one fixed verdict and one next step. A stuck verdict needs proof: a check still listed as running past GitHub's own job limit.
+how_it_works: 'It asks GitHub for every open pull request and its checks in one query, compares each failure with main (own fault only when main is green), and gives each pull request one fixed verdict and one next step. A stuck verdict needs proof: a check still listed as running past GitHub''s own job limit.'
 limits: Read-only. It cannot see inside a runner, so a hang below the job limit shows as MOVING with its age, not as stuck.
 owner_words:
 - "One command for what is going on on GitHub, covering every angle. (owner, 2026-12-12)"
