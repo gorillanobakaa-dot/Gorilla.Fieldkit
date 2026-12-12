@@ -10263,7 +10263,7 @@ tools:
 
 - id: timers
   title: Inventory of every place that kills, cancels, stops, takes over or archives AND reads a clock, with the proof or the run-time limit behind each; check fails when new code adds one with no row (slow is not stuck)
-  harness: core
+  harness: fieldkit
   entry: [python, -m, fieldkit, timers]
   path: ${FIELDKIT}/fieldkit/lifecycle/timers.py
   inputs:
