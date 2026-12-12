@@ -28,6 +28,12 @@ with tempfile.TemporaryDirectory() as tmp:
     assert r.returncode == 0 and "merged but not deleted" in r.stdout and "NEXT:" in r.stdout
     r = run("gh", "--since", "48h", "--json", "--fresh")
     assert r.returncode == 0 and json.loads(r.stdout)["prs"]["merged"] == 4
+    sc.write_text(json.dumps({"pulls": {"5": {"state": "open", "head": {"sha": "h1", "ref": "b5"},
+                                              "mergeable_state": "behind"}}}), encoding="utf-8")
+    r = run("gh", "update", "5", "--repo", "acme/App", "--dry-run")         # an action, proven, changes nothing
+    assert r.returncode == 0 and r.stdout.startswith("WOULD: update #5"), r.stdout
+    r = run("gh", "close", "5", "--repo", "acme/App")                       # a close without --why is refused
+    assert r.returncode == 2 and "--why" in r.stdout
     sc.write_text(json.dumps({"auth": False}), encoding="utf-8")
     r = run("gh", "runs", "--fresh")
     assert r.returncode == 1 and "auth login" in r.stdout and "Traceback" not in r.stderr

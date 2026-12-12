@@ -83,6 +83,9 @@ aliases:
   gh-runs:      {run: "gh runs", does: "GitHub runs now: running, waiting, failed, cancelled, with age and system"}
   gh-branches:  {run: "gh branches", does: "GitHub branches left over: merged or closed but not deleted, stale"}
   gh-since:     {run: "gh --since 48h", does: "what happened on GitHub: merged per day, queue wait, main red to green"}
+  gh-rerun:     {run: "gh rerun", does: "re-run a failed GitHub run once per commit (only when GitHub says failed)"}
+  gh-update:    {run: "gh update", does: "bring main into a pull request that is behind (GitHub update-branch)"}
+  gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
