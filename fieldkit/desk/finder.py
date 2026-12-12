@@ -23,6 +23,7 @@ fieldkit find --show ID       one result in full, with the command that explains
 fieldkit find --read ID       how to use it, as a short page
 fieldkit find --start ID      does it: asks for what is missing, and for a yes before a change
 fieldkit find --shortcut      a "Find with Fieldkit" shortcut on the desktop and in the menu (--check, --remove)
+fieldkit find --harness [NAME]  the tools by the job they do (windows, firefox, github, ...); a name lists its tools
 Languages: the system's, or the one chosen on the first screen; FIELDKIT_LANG=ro for once
 To search files: fieldkit size find"""
 
@@ -466,6 +467,9 @@ def main(argv: list[str]) -> int:
         return run_command(argv[1])
     if argv[:1] == ["--start"] and len(argv) in (2, 3):
         return findstart.start(*argv[1:])
+    if argv[:1] == ["--harness"] and len(argv) in (1, 2):   # G9.2: the public cards, listed by harness
+        from fieldkit.desk import harnesses, registry
+        return harnesses.main([*argv[1:], "--file", str(registry.REGISTRY)])
     if argv[:1] == ["--shortcut"]:
         from fieldkit.academic import shortcut
         do = {(): shortcut.make, ("--check",): shortcut.check, ("--remove",): shortcut.remove}.get(tuple(argv[1:]))

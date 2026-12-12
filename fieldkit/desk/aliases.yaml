@@ -74,6 +74,7 @@ aliases:
   memory:       {run: "who memory", does: "where the memory went: RAM, the biggest programs, local models loaded"}
   talkers:      {run: "who talks", does: "which programs talk on the network, and who listens on which port"}
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}
+  harness:      {run: "find --harness", does: "the tools by the job they do (windows, firefox, github, ...); a name lists its tools"}
   model-test:   {run: "models bench", does: "measure a local model's settings on this computer"}
   model-preset: {run: "models preset", does: "LM Studio presets: list, blank, check, make"}
   model-policy: {run: "models policy show", does: "is the signed model ladder in force, and how much budget is left"}

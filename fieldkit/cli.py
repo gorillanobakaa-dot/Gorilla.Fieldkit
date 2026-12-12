@@ -569,11 +569,12 @@ def cmd_tools(a):
         from .desk import finder
         return finder.plain_tools(a.json)
     if a.action == "list":
-        rows = [t for t in registry.load() if not a.harness or t.get("harness") == a.harness]
+        from .desk import cards as cardmod            # G9.2: --harness takes the job (windows) or the old code name
+        rows = [t for t in registry.load() if not a.harness or a.harness in (t.get("harness"), cardmod.domain(t))]
         if a.all:
             from .desk import discover
             known = {str(t.get("path")) for t in rows}
-            rows += [dict(t, harness="toolbox", changes=True) for t in discover.discover() if t["path"] not in known]
+            rows += [dict(t, harness=cardmod.domain(t), changes=True) for t in discover.discover() if t["path"] not in known]
 
         def human(rows):
             for t in rows:

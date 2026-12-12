@@ -233,13 +233,17 @@ def domains() -> dict:
 
 
 def domain(tool: dict) -> str:
-    """The first domain whose rule matches: a prefix of the id, the code harness, or a folder in the path; else "other"."""
+    """The first domain whose rule matches: a prefix of the id, the card's harness (the domain's own name, or a code
+    harness its rule lists), or a folder in the path; else "other". A card's `harness` is written from this
+    (`python -m fieldkit.desk.harnesses --write`, G9.2), and since the rules run in order a written harness gives the
+    same answer again."""
     if tool.get("domain") in domains():          # a card that names its harness (a found program, G9.10)
         return tool["domain"]
     tid, harness = str(tool.get("id", "")).lower(), tool.get("harness") or ""
     path = str(tool.get("path") or "").replace("\\", "/")
     for name, rule in domains().items():
-        if (any(tid.startswith(p) for p in rule.get("ids") or []) or harness in (rule.get("harness") or [])
+        if (any(tid.startswith(p) for p in rule.get("ids") or []) or harness == name
+                or harness in (rule.get("harness") or [])
                 or any(part in path for part in rule.get("paths") or [])):
             return name
     return "other"
@@ -457,7 +461,9 @@ def adopt(folder: str = "", write: bool = False, today: str = "") -> dict:
         unknown = c.get("safety") in (None, "unknown")
         suffix = rel.rsplit(".", 1)[-1].lower()
         system = {"ps1": "windows", "psm1": "windows", "cmd": "windows", "bat": "windows", "sh": "linux"}.get(suffix)
-        card = {"id": tid, "title": c.get("title") or f"{rel.rsplit('/', 1)[-1]} (toolbox script)", "harness": "toolbox",
+        # its harness is the job it does (G9.2), from domains.yaml, never the "toolbox" it was gathered into
+        card = {"id": tid, "title": c.get("title") or f"{rel.rsplit('/', 1)[-1]} (toolbox script)",
+                "harness": domain({"id": tid, "path": path}),
                 "entry": entry, "path": path, "inputs": c.get("inputs") or [], "effects": c.get("effects") or [],
                 "safety": "irreversible" if unknown else c["safety"],
                 "safety_basis": ("it changes things and the code does not show they can be undone: treated as irreversible" if unknown
