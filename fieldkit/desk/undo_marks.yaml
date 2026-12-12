@@ -7,6 +7,8 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  take-ownership: "it changes who owns a Windows file or folder under administrator rights; only a person can hand it back by hand"
+  take-drive-ownership: "it changes who owns a whole drive under administrator rights; only a person can hand it back by hand"
   ship: "a push or a release leaves your computer and others may have it"
   gh-rerun: "a re-run starts jobs on GitHub; they cannot be called back, only their result read (fk gh runs)"
   gh-update: "main is merged into the branch on GitHub; take it back with a new commit, never a force push"
@@ -16,6 +18,7 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  review: "fk undo takes back what you chose in the review (idea, inbox item)"
   ideas: "fk undo takes back an idea that was added, accepted or forgotten"
   gorilla-size-trash: "it is itself the way back for the Recycle Bin: it puts items back where they were"
   antigravity-migrate-workflows: "its own undo moves the files aside again, nothing is deleted (migrate-workflows undo)"
@@ -30,6 +33,25 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  searchfox: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  searchfox-blast-radius: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  searchfox-deps: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  searchfox-includers: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  searchfox-map: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  searchfox-svg-keeplist: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  searchfox-symbol: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  web-fetch: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  web-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  teach: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  telemetry: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  testcost: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  brevity: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  roundup: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  sessions-hidden: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-report: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-replay: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-set-proof: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  undo: "it is the way back itself: what it restores is the earlier state, so there is nothing new to put back"
   academic-brief: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   academic-check: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   academic-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -73,6 +95,12 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  web-download: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  release-page: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  bh-release-page: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  skill-package: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  session-review: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  release-verify: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   academic-build: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   academic-finish: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   academic-portfolio: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
@@ -140,16 +168,12 @@ baseline:
 - bh-rebase-set
 - bh-record
 - bh-release-check
-- bh-release-page
 - bh-release-roundtrip
 - bh-release-shots
 - bh-repair
-- bh-replay
-- bh-report
 - bh-request
 - bh-rewind
 - bh-runbook
-- bh-set-proof
 - bh-snapshot
 - bh-start
 - bh-submit
@@ -160,7 +184,6 @@ baseline:
 - bh-withdraw
 - blast-radius
 - board
-- brevity
 - canary
 - capture
 - capture-slate
@@ -291,29 +314,16 @@ baseline:
 - refusals
 - regress
 - release-cycle
-- release-page
 - release-publish
-- release-verify
-- review
 - room
 - rotate
-- roundup
 - route
 - rules
 - rules-song
 - runbook
 - scratch
-- searchfox
-- searchfox-blast-radius
-- searchfox-deps
-- searchfox-includers
-- searchfox-map
-- searchfox-svg-keeplist
-- searchfox-symbol
 - sensors-gorilla
-- session-review
 - sessions
-- sessions-hidden
 - ship-batch-build
 - ship-batch-run
 - ship-doctor
@@ -321,19 +331,13 @@ baseline:
 - ship-tags
 - shot-look
 - sitrep-state
-- skill-package
 - skill-sets
 - skills
 - stranger
 - strikes
 - sync
-- take-drive-ownership
-- take-ownership
 - task
-- teach
-- telemetry
 - terminal
-- testcost
 - thermal-ensure
 - thermal-monitor
 - thermal-profile
@@ -342,16 +346,12 @@ baseline:
 - tool-discipline-benchmark
 - trashmenu
 - trim
-- undo
 - videokit
 - voice
 - voice-clean
 - voice-install
 - watchdog-install
 - watchdog-pause
-- web-download
-- web-fetch
-- web-search
 - webtest
 - win-kb-get
 - wintrace
