@@ -7,10 +7,10 @@
   swap: ['    if not command or env.get(LOCAL_TESTS_ENV) == "1" or', '    if not command or']
   why: the owner switch in the environment opens it
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ['    cmd = MUTATE_RUN.sub("", cmd)', '    cmd = cmd']
+  swap: ['    cmd = MUTATE_RUN.sub("", _as_run(command))', '    cmd = _as_run(command)']
   why: a mutation run is the rules' own proof and passes
 - file: fieldkit/autopilot/toolrouter.py
-  swap: ['    cmd = "".join("" if SEARCH.match(x) else x for x in re.split', '    cmd = "".join(x for x in re.split']
+  swap: ['    return "".join("" if SEARCH.match(x) else x for x in re.split', '    return "".join(x for x in re.split']
   why: a search for the word pytest is not a test run
 - file: fieldkit/migrate/landed.py
   swap: ['        if not ok:\n            continue\n        for h in', '        for h in']

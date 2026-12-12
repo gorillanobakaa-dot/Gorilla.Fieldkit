@@ -25,7 +25,7 @@ def test_package_data_globs_cover_every_tracked_data_file():
     rel = [f[len("fieldkit/"):] for f in _tracked() if (ROOT / f).exists()]
     loose = [f for f in rel if not any(fnmatch.fnmatch(f, g.replace("**/", "*")) or fnmatch.fnmatch(f, g) for g in globs)]
     assert not loose, f"not in package-data: {loose[:10]} ({len(loose)} in all)"
-    assert "core/cmdtree.json" in rel
+    assert "core/cmdtree.json" not in rel  # generated at first use (G4), never committed
 
 
 @pytest.mark.skipif(importlib.util.find_spec("setuptools") is None, reason="no setuptools here; the clean-install e2e builds the wheel")
@@ -37,7 +37,7 @@ def test_wheel_has_every_tracked_data_file(tmp_path):
     names = set(zipfile.ZipFile(glob.glob(str(tmp_path / "*.whl"))[0]).namelist())
     missing = [f for f in _tracked() if f not in names and (ROOT / f).exists()]
     assert not missing, f"not in the wheel: {missing[:10]} ({len(missing)} in all)"
-    assert "fieldkit/core/cmdtree.json" in names
+    assert "fieldkit/desk/tools.yaml" in names
 
 
 def test_damaged_install_prints_one_line_not_a_traceback(monkeypatch, capsys):
