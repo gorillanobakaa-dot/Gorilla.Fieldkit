@@ -574,10 +574,10 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         assert!(said.contains("Type 2 for: Language: English") && said.contains("Ce vrei?") && said.contains("Type 2 for: Limba (Language): Română"), "{said}");
         assert_eq!(kept, ["keep ro"]);
         let (said, _) = session_on(&list, "computer hot\n1\nromana\n0\n");
-        assert!(said.contains("\nIt cools.\n\n1. ") && said.contains("Răcește calculatorul\n\nRăcește.\n"), "{said}");
+        assert!(said.contains("\nIt cools.\n\nType 1 for: ") && said.contains("Răcește calculatorul\n\nRăcește.\n"), "{said}");
         assert!(!said.contains("Cool the computer\nCool"), "{said}");
         let (said, kept) = session_on(&list, "computer hot\nromana\nenglish\n0\n");
-        assert!(said.contains("Pentru „computer hot”:\n\n1. Răcește calculatorul\n"), "{said}");
+        assert!(said.contains("Pentru „computer hot”:\n\nType 1 for: Răcește calculatorul\n"), "{said}");
         assert_eq!(said.matches("For “computer hot”:").count(), 2, "{said}");
         assert_eq!(kept, ["keep ro", "keep en"]);
     }
