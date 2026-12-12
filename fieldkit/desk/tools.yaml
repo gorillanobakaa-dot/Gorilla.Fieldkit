@@ -7381,7 +7381,7 @@ tools:
 
 - id: gh-cache
   title: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged"
-  harness: core
+  harness: github
   entry: [python, -m, fieldkit, gh, cache]
   path: ${FIELDKIT}/fieldkit/github/ghcache.py
   inputs:
