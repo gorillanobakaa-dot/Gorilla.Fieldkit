@@ -7,6 +7,10 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  release-publish: "a release or push leaves your computer and others may have it"
+  ship-push-tag: "a release or push leaves your computer and others may have it; a tag never moves and is never deleted"
+  release-cycle: "a release or push leaves your computer and others may have it"
+  ship-batch-run: "many pull requests are merged into main on GitHub; take it back with a new commit, never a force push"
   take-ownership: "it changes who owns a Windows file or folder under administrator rights; only a person can hand it back by hand"
   take-drive-ownership: "it changes who owns a whole drive under administrator rights; only a person can hand it back by hand"
   ship: "a push or a release leaves your computer and others may have it"
@@ -19,6 +23,7 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  recycle-bin-viewer: "it is itself the way back for the Recycle Bin: it puts items back where they were"
   review: "fk undo takes back what you chose in the review (idea, inbox item)"
   ideas: "fk undo takes back an idea that was added, accepted or forgotten"
   gorilla-size-trash: "it is itself the way back for the Recycle Bin: it puts items back where they were"
@@ -34,6 +39,17 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  canary: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  code-review: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  regress: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  tool-discipline-benchmark: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  trim: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  sensors-gorilla: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  wintrace: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  ship-tags: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  shot-look: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  thermal-ensure: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  thermal-monitor: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-decode-test: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-netbench: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-post-install: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -132,6 +148,10 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  ci: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  handover: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  win-kb-get: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  evidence-import: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   bh-release-shots: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   photokit: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   msdocs: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
@@ -215,14 +235,11 @@ baseline:
 - bh-withdraw
 - blast-radius
 - board
-- canary
 - capture
 - capture-slate
 - cards-distill
 - catchup
-- ci
 - citation-fixer
-- code-review
 - cp1252-stdout-fix
 - dispatch
 - dual-track-cleanup
@@ -231,7 +248,6 @@ baseline:
 - emerge
 - env-bootstrap
 - escalate
-- evidence-import
 - ff-ftl-repair
 - fieldkit-cv
 - fieldkit-firefox
@@ -243,7 +259,6 @@ baseline:
 - gorilla-audit
 - gorilla-opencode-release-build
 - handoff
-- handover
 - hdmi-fix
 - hdmi-harness
 - hog
@@ -311,11 +326,7 @@ baseline:
 - pycache-compare
 - pycache-warm
 - pyliterals
-- recycle-bin-viewer
 - refusals
-- regress
-- release-cycle
-- release-publish
 - room
 - rotate
 - route
@@ -323,14 +334,9 @@ baseline:
 - rules-song
 - runbook
 - scratch
-- sensors-gorilla
 - sessions
 - ship-batch-build
-- ship-batch-run
 - ship-doctor
-- ship-push-tag
-- ship-tags
-- shot-look
 - sitrep-state
 - skill-sets
 - skills
@@ -339,14 +345,10 @@ baseline:
 - sync
 - task
 - terminal
-- thermal-ensure
-- thermal-monitor
 - thermal-profile
 - tidy
 - tidy-run
-- tool-discipline-benchmark
 - trashmenu
-- trim
 - videokit
 - voice
 - voice-clean
@@ -354,8 +356,6 @@ baseline:
 - watchdog-install
 - watchdog-pause
 - webtest
-- win-kb-get
-- wintrace
 - zero
 - zero-anchor
 - costguard
