@@ -92,71 +92,9 @@ def pr_state(pr, running_branches, waiting_branches):
 
 
 # ---- reading GitHub -----------------------------------------------------------------------------------------------
-def gh_command():
-    """The gh program: `gh`, or FIELDKIT_GH (a path, or a JSON list) - how a test points it at a fake."""
-    v = os.environ.get("FIELDKIT_GH", "").strip()
-    if v.startswith("["):
-        try:
-            return [str(x) for x in json.loads(v)]
-        except ValueError:
-            pass
-    return [v] if v else ["gh"]
-
-
-class Reader:
-    """The only door to `gh`: counts calls, returns (returncode, text). A missing gh is returncode 127."""
-
-    def __init__(self, run=None):
-        if run is None:
-            from fieldkit import proc
-            run = proc.run
-        self._run = run
-        self.calls = 0
-        self._lock = threading.Lock()
-
-    def __call__(self, *args):
-        with self._lock:
-            self.calls += 1
-        try:
-            r = self._run([*gh_command(), *args], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
-        except FileNotFoundError:
-            return 127, "gh is not installed"
-        except Exception as e:                        # a timeout or a broken pipe: one plain reason, no traceback
-            return 1, f"gh did not answer ({type(e).__name__})"
-        return r.returncode, (r.stdout if r.returncode == 0 else (r.stderr or r.stdout or ""))
-
-    def json(self, *args):
-        rc, out = self(*args)
-        if rc != 0:
-            return None, out
-        try:
-            return json.loads(out or "null"), ""
-        except ValueError:
-            return None, "gh gave an answer that is not JSON"
-
-
-class Stop(Exception):
-    """A plain reason to stop, with the exit code."""
-
-    def __init__(self, text, code=1):
-        super().__init__(text)
-        self.text, self.code = text, code
-
-
-def rate(gh):
-    d, why = gh.json("api", "rate_limit")
-    if d is None:
-        low = why.lower()
-        if "not installed" in low:
-            raise Stop("gh (GitHub's command line tool) is not installed. Get it at https://cli.github.com, "
-                       "then run: gh auth login")
-        if any(w in low for w in ("auth login", "authentication", "401", "not logged", "gh_token")):
-            raise Stop("GitHub is not logged in. Run: gh auth login")
-        raise Stop("GitHub did not answer: " + (why.strip().splitlines() or ["no reason given"])[0][:140])
-    core = (d.get("resources") or {}).get("core") or d.get("rate") or {}
-    gql = (d.get("resources") or {}).get("graphql") or {}
-    return {"core_remaining": core.get("remaining"), "core_limit": core.get("limit"), "reset": core.get("reset"),
-            "graphql_remaining": gql.get("remaining")}
+# The transport, the rate limit and the repository list live in ghcore.py (the one door); the old names stay importable.
+from fieldkit.github import ghcore  # noqa: E402
+from fieldkit.github.ghcore import GhReader as Reader, Stop, gh_command, rate  # noqa: E402,F401
 
 
 def read_repo(gh, full, since, want_recent, cool=lambda: None):
@@ -311,44 +249,31 @@ def verdict(res, cfg=None):
 
 def snapshot(owner=None, repos=None, gh=None, now=None, limits=None, cool=lambda: None):
     """-> the answer dict. Raises Stop with a plain reason (not logged in, rate limit low)."""
-    gh = gh or Reader()
+    gh = gh or ghcore.reader()
     now = now or time.time()
     cfg = config()
     limits = limits or cfg["limits"]
     r0 = rate(gh)
-    if r0["core_remaining"] is not None and r0["core_remaining"] < RATE_FLOOR:
-        when = time.strftime("%H:%M", time.localtime(r0["reset"])) if r0.get("reset") else "soon"
-        raise Stop(f"GitHub says only {r0['core_remaining']} reads are left this hour; stopping so nothing else breaks. "
-                   f"It refills at {when}.", 1)
-    if not owner and not repos:
-        d, why = gh.json("api", "user")
-        owner = (d or {}).get("login")
-        if not owner:
-            raise Stop("Could not tell who you are on GitHub. Run: gh auth login")
+    ghcore.guard(r0)
     since = now - 3600
-    if repos:
-        names = [{"nameWithOwner": x, "pushedAt": None} for x in repos]
-        scope = " ".join(f"repo:{x}" for x in repos)
-        if len(repos) == 1:
-            owner = owner or repos[0].split("/")[0]
-    else:
-        d, why = gh.json("repo", "list", owner, "--no-archived", "--limit", "1000", "--json", "nameWithOwner,pushedAt")
-        if d is None:
-            raise Stop("Could not list the repositories of " + owner + ": " + (why.strip().splitlines() or ["?"])[0][:120])
-        names = d
-        scope = f"user:{owner}"
+    login, names, scope = ghcore.reachable(gh, owner, repos)
+    owner = owner or (repos[0].split("/")[0] if repos and len(repos) == 1 else login)
     work = [(x["nameWithOwner"], repos is not None or (ts(x.get("pushedAt")) or 0) >= since) for x in names]
     with ThreadPoolExecutor(max_workers=READERS) as pool:
         futs = [pool.submit(read_repo, gh, full, since, want, cool) for full, want in work]
         pr_fut = pool.submit(read_prs, gh, scope, since)
         reads = [f.result() for f in futs]
         prs, merged = pr_fut.result()
+    listed = {x["nameWithOwner"] for x in names}
+    prs = [p for p in prs if not listed or p["repo"] in listed]      # a collaborator's other repos are not yours
     try:
         r1 = rate(gh)
     except Stop:
         r1 = r0
+    ghcore.note_rate(r1, now)
     info = {"core_remaining": r1["core_remaining"], "core_limit": r1["core_limit"],
-            "graphql_remaining": r1["graphql_remaining"]}
+            "graphql_remaining": r1["graphql_remaining"], "free_304": gh.free if hasattr(gh, "free") else 0,
+            "transport": getattr(gh, "kind", "gh")}
     return build(reads, prs, merged, limits, now, info, gh.calls, owner or "", repos)
 
 
@@ -416,7 +341,8 @@ def render(res, all_=False, repo=None):
           + (" (a cancel is worth a look)" if rc["cancelled"] else "")]
     a = res["api"]
     L += ["", "GitHub lets only so many jobs run at once on this plan; the rest wait. Slow is not stuck.",
-          f"({a['calls']} API calls; {a.get('core_remaining')} of {a.get('core_limit')} reads left this hour)",
+          f"({a['calls']} API calls, {a.get('free_304', 0)} answered free from the cache; "
+          f"{a.get('core_remaining')} of {a.get('core_limit')} reads left this hour)",
           "NEXT: " + (f"fk gh --repo {sorted(busy, key=lambda k: -busy[k]['waiting'])[0]}" if busy and not repo
                       else "fk gh --all")]
     return "\n".join(L)
