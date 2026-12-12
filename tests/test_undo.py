@@ -540,3 +540,14 @@ def test_skill_sets_apply_is_undone(root, monkeypatch):
     assert f.read_bytes() != was, out
     undo.undo(undo.listing()[0])
     assert f.read_bytes() == was
+
+
+def test_remembering_private_terms_is_undone(root, monkeypatch):
+    from fieldkit.career import store
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "fieldkit.local.json"
+    f.write_text("{}\n", encoding="utf-8")
+    was = f.read_bytes()
+    assert store.remember_private(["Jane Doe"], root)["added"] == ["Jane Doe"] and f.read_bytes() != was
+    undo.undo(undo.listing()[0])
+    assert f.read_bytes() == was
