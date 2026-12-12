@@ -353,6 +353,8 @@ def usage():
             "fk gh --repo OWNER/NAME  one repo in detail          fk gh --all   quiet repos too\n"
             "fk gh --json             everything as data          fk gh --watch 60   refresh (Ctrl+C stops)\n"
             "fk gh --limits linux=21,windows=20,macos=5   plan limits for this call (default: ghnow.yaml)\n"
+            "fk gh --since 48h        what happened: merged per day, queue wait, main red to green, API per hour\n"
+            "fk gh pr | runs | branches | log N   the detail pages (each has --help)\n"
             "fk ci now                the same\n"
             "Read-only: it never cancels or restarts anything. Limits per system: fieldkit/github/ghnow.yaml.")
 
@@ -360,6 +362,10 @@ def usage():
 def main(argv=None):
     import argparse
     from fieldkit.core import lowprio
+    argv = list(argv if argv is not None else sys.argv[1:])
+    if any(x == "--since" or x.startswith("--since=") for x in argv):   # the look-back lives in ghhist.py
+        from fieldkit.github import ghhist
+        return ghhist.main("since", argv)
     ap = argparse.ArgumentParser(prog="fieldkit gh", add_help=False)
     ap.add_argument("owner", nargs="?")
     ap.add_argument("--repo", action="append", default=[])
