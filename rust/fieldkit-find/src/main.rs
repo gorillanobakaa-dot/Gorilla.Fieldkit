@@ -561,7 +561,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         let list = LIST.replace("FIND\t1\n", "FIND\t2\nlang:ro\tlang\tRomână\t\task=Ce vrei?|heading=Pentru „{typed}”:|back=Înapoi|language=Limba\t\t\n")
             .replace("show a\n", "show a\tro=răcește calculatorul|does.en=It cools.|does.ro=Răcește.\n");
         let (said, kept) = session_on(&list, "2\n2\n0\n");
-        assert!(said.contains("2. Language: English") && said.contains("Ce vrei?") && said.contains("2. Limba (Language): Română"), "{said}");
+        assert!(said.contains("Type 2 for: Language: English") && said.contains("Ce vrei?") && said.contains("Type 2 for: Limba (Language): Română"), "{said}");
         assert_eq!(kept, ["keep ro"]);
         let (said, _) = session_on(&list, "computer hot\n1\nromana\n0\n");
         assert!(said.contains("\nIt cools.\n\n1. ") && said.contains("Răcește calculatorul\n\nRăcește.\n"), "{said}");
@@ -586,7 +586,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
     fn a_broad_word_shows_its_shelf_and_more_words_search() {
         let list = LIST.replace("My computer\t\t\t", "My computer\t\tlaptop pc\t");
         let (said, _) = session_on(&list, "Laptop\n0\n");
-        assert!(said.contains("My computer:\n\n1. Cool the computer\n"), "{said}");
+        assert!(said.contains("My computer:\n\nType 1 for: Cool the computer\n"), "{said}");
         let (said, _) = session_on(&list, "laptop fourth\n0\n");
         assert!(!said.contains("My computer:"), "{said}");
     }
@@ -597,7 +597,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         let list = LIST.replace("FIND\t1\n", "FIND\t2\nlang:ro\tlang\tRomână\tvreau vad sa\thow=cum funcționează;cum se folosește|about=Despre ce este vorba?\t\t\n");
         for asked in ["vreau sa vad cum functioneaza", "cum se foloseste", "how does it work", "help"] {
             let (said, _) = session_on(&list, &format!("romana\n{asked}\n0\n"));
-            assert!(said.contains("Despre ce este vorba?\n\n1. My computer\n"), "{asked}: {said}");
+            assert!(said.contains("Despre ce este vorba?\n\nType 1 for: My computer\n"), "{asked}: {said}");
         }
         let (said, _) = session_on(&list, "how to use the computer hot\n0\n");
         assert!(said.contains("Type 1 for: Cool the computer") && !said.contains("What is it about?"), "{said}");
