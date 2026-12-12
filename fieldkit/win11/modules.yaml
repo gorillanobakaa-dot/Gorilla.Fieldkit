@@ -85,6 +85,15 @@ modules:
       - {name: no_files, ps: NoFiles, switch: true, help: "leave OneDrive's program files in place"}
     undo: [Restore-OneDrive.ps1, -Part, Machine]
     admin: true
+  # `here: true`: the scripts ship inside Fieldkit (fieldkit/win11/<folder>), so install can offer it with no gather
+  - id: explorer-separate
+    folder: explorer-separate
+    here: true
+    title: "Open folder windows in their own process, so one crash does not take the desktop (per user)"
+    check: [Test-ExplorerSeparate.ps1]
+    apply: Set-ExplorerSeparate.ps1
+    undo: [Restore-ExplorerSeparate.ps1]
+    admin: false
   - id: text-input-guard
     folder: 10-text-input-guard
     title: "Install a guard that ends a stuck TextInputHost (the touch-keyboard host) when it eats the CPU"

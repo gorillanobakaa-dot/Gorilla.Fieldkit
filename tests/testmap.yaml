@@ -10,6 +10,7 @@
 - {glob: "tests/agent_sessions_fixtures.py", tests: [tests/test_agent_sessions.py]}
 - {glob: "tests/who_fake/**", tests: [tests/test_who.py]}
 - {glob: "fieldkit/session_selection.py", tests: [tests/test_session_review.py]}
+- {glob: "fieldkit/desk/flaky.yaml", tests: [tests/test_flaky_auto.py]}
 - {glob: "fieldkit/loop_allow.yaml", tests: [tests/test_loop_gate.py]}
 - {glob: ".gitattributes", tests: [tests/test_mergedriver.py]}
 - {glob: ".gitignore", tests: [tests/test_privacy_scan_checkout.py]}
@@ -54,8 +55,8 @@
 - glob: fieldkit/desk/rationale/fit.yaml
   tests: [tests/test_experience.py]
 - glob: fieldkit/desk/distill.*
-  tests: [tests/test_distill.py]
+  tests: [tests/test_cards_distill.py]
 - glob: fieldkit/desk/rationale/cards-distill.yaml
-  tests: [tests/test_distill.py]
+  tests: [tests/test_cards_distill.py]
 - {glob: "fieldkit/kits/**", tests: [tests/test_kits_batch1.py]}
 - {glob: ".github/e2e/kits_batch1.py", tests: [tests/test_kits_batch1.py]}

@@ -16,16 +16,16 @@
   - '        if running:'
   - '        if False:'
   why: a running job's tree is never removed
-- file: fieldkit/lifecycle/worktrees.py
+- file: fieldkit/desk/saferemove.py
   swap:
-  - '        if rc != 0 or not on.strip():'
-  - '        if False:'
+  - '    if not on:'
+  - '    if False:'
   why: a tree whose HEAD is not on origin (not shipped) stays
 - file: fieldkit/lifecycle/worktrees.py
   swap:
-  - '        if rc != 0 or dirty:'
+  - '        if facts is None:'
   - '        if False:'
-  why: a tree with uncommitted changes stays
+  why: a tree the conditions refuse stays
 - file: fieldkit/lifecycle/worktrees.py
   swap:
   - 'if path.parent.resolve() != root or not path.name.startswith(PREFIX):'
