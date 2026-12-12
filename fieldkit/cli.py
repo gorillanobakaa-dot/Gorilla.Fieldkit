@@ -3484,7 +3484,13 @@ def cmd_voice(a):
         _emit({"result": r}, a.json, lambda x: print(x["result"]))
         return 0 if r in ("spoken", "not-this-platform") else 3
     if a.action == "install":
-        r = voice.apply() if a.apply else voice.plan()
+        if a.apply:
+            from .method import undo
+            from .voice import install as _vi
+            with undo.record("setting", [_vi.WRAPPER, _vi.SD_MODULE, _vi.SD_CONF], what="the neural voice wiring"):
+                r = voice.apply()
+        else:
+            r = voice.plan()
         _emit(r, a.json, lambda x: print(json.dumps(x, indent=1, default=str)))
         return 0 if r.get("status") in ("ready", "plan", "not-this-platform") else 3
     if a.action == "clean":
@@ -3633,8 +3639,13 @@ def cmd_thermal(a):
     if a.action in ("profile", "monitor", "autostart"):
         from .thermal import profiles
         if a.action == "profile":
-            r = profiles.choose(a.value) if a.value else {"ok": True, "profile": profiles.chosen(),
-                                                           "profiles": {k: v["about"] for k, v in profiles.PROFILES.items()}}
+            if a.value:
+                from .method import undo
+                with undo.record("setting", [profiles._dir() / "profile.json"], what="the cooling profile"):
+                    r = profiles.choose(a.value)
+            else:
+                r = {"ok": True, "profile": profiles.chosen(),
+                     "profiles": {k: v["about"] for k, v in profiles.PROFILES.items()}}
             _emit(r, a.json, _kv_lines)
             return 0
         if a.action == "autostart":

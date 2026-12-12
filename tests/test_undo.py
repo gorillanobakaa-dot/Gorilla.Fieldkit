@@ -375,3 +375,22 @@ def test_a_carry_and_a_leakgate_baseline_are_journaled_and_put_back(root, person
     assert row["owner_only"]
     undo.undo(row)
     assert not base.exists()
+
+
+def test_the_voice_wiring_and_the_cooling_profile_are_put_back(root, monkeypatch):
+    from fieldkit.thermal import profiles
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    monkeypatch.setattr(profiles, "_dir", lambda: root)
+    (root / "profile.json").write_text('{"profile": "balanced"}', encoding="utf-8")
+    with undo.record("setting", [profiles._dir() / "profile.json"], what="the cooling profile"):
+        profiles.choose("quiet")
+    assert profiles.chosen() == "quiet"
+    undo.undo(undo.listing()[0])
+    assert profiles.chosen() == "balanced"
+    wrapper, conf = root / "piper-speak.sh", root / "speechd.conf"
+    conf.write_text("old", encoding="utf-8")                      # the wrapper does not exist before the install
+    with undo.record("setting", [wrapper, conf], what="the neural voice wiring"):
+        wrapper.write_text("#!/bin/sh", encoding="utf-8")
+        conf.write_text("old + piper-generic", encoding="utf-8")
+    undo.undo(undo.listing()[0])
+    assert not wrapper.exists() and conf.read_text(encoding="utf-8") == "old"
