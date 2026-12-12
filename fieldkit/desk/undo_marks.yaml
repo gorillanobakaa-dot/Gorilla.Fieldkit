@@ -4,6 +4,7 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  timers: "it only rewrites the inventory document docs/LONG-HORIZON-TIMERS.md, which git restores"
   ship: "a push or a release leaves your computer and others may have it"
 baseline:
 - academic-accessed

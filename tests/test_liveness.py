@@ -245,7 +245,7 @@ def test_autopilot_claude_is_not_stopped_for_silence(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_IDLE_MINUTES", "0.05")
     monkeypatch.setattr(liveness, "room_line", lambda *a: None)
     out = run.claude("commit staged set 2", cwd=str(tmp_path), timeout=600)
-    assert not out["stalled"] and not out["timed_out"] and out["rc"] == 0
+    assert not out.get("stalled") and not out["timed_out"] and out["rc"] == 0
     assert liveness.current() is None, "the run's own beacon was not closed"
 
 
