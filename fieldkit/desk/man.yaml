@@ -1767,6 +1767,18 @@ pages:
     see:
     - fk law
     - fk law-sources
+  integrate:
+    examples:
+    - args:
+      - integrate
+      - --show
+      out: 'integrate = write the pieces a new tool still lacks: skill, help, alias, platforms (full command: fieldkit integration
+        fix --repo .)'
+    errors:
+    - when: it lists gaps that are left
+      next: write them by hand, then run fk integrate again
+    see:
+    - fk preflight
   inbox-auto:
     examples:
     - args:
