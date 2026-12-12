@@ -136,7 +136,10 @@ def find_plain_gate(root):
         lines_ = findlist.plain_lines(Path(root))
     except ValueError as e:
         return str(e)
-    records = findlist.export(Path(root))           # the branch's cards, not the installed copy's (PR 1021)
+    try:                                            # strict: the repo's full list, never a person's menu
+        records = findlist.export(Path(root), strict=True)   # the branch's cards, not the installed copy's (PR 1021)
+    except ValueError as e:
+        return str(e)
     stray = sorted(set(lines_["en"]) - set(records))
     if stray:
         return f"find_plain.txt names records that do not exist: {stray[:8]}"
