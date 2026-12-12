@@ -73,10 +73,13 @@ enum Screen {
     Shelf(usize, usize),
     /// What was typed, what was searched instead, the IDs found, and the first one shown.
     Results(String, Option<String>, Vec<String>, usize),
+    /// Every tool A to Z: the IDs and the first one shown (15 to a page).
+    All(Vec<String>, usize),
     One(String),
 }
 
 const ROWS: usize = 3;
+const ALL_ROWS: usize = 15;
 
 fn looked_for(index: &Index, typed: String) -> Screen {
     if let Some(topic) = index.broad(&typed) {
@@ -190,9 +193,12 @@ fn guided(
         let mut rows = Vec::<String>::new();
         let listed = match &screen {
             Screen::Shelf(topic, from) => Some((index.on_shelf(&index.topics()[*topic]), *from)),
-            Screen::Results(_, _, ids, from) => Some((ids.iter().filter_map(|id| index.get(id)).collect(), *from)),
+            Screen::Results(_, _, ids, from) | Screen::All(ids, from) => {
+                Some((ids.iter().filter_map(|id| index.get(id)).collect(), *from))
+            }
             _ => None,
         };
+        let size = if matches!(screen, Screen::All(..)) { ALL_ROWS } else { ROWS };
         match &screen {
             Screen::Start => {
                 writeln!(output, "{}\n{}\n", index.say("ask"), index.say("example"))?;
@@ -202,12 +208,14 @@ fn guided(
                     let also = if code == "en" { "" } else { " (Language)" };
                     rows.push(format!("{}{also}: {}", index.say("language"), index.speaks().1));
                 }
+                rows.push(index.say("alltools").into());
             }
             Screen::Languages => {
                 writeln!(output, "{}\n", index.say("language"))?;
                 rows.push("English".into());
                 rows.extend(index.languages().iter().map(|l| l.name.clone()));
             }
+            Screen::All(..) => writeln!(output, "{}\n", index.say("allhead"))?,
             Screen::Topics => {
                 writeln!(output, "{}\n", index.say("about"))?;
                 rows.extend(index.topics().iter().map(|t| t.labels.get(&code).unwrap_or(&t.label).clone()));
@@ -244,8 +252,8 @@ fn guided(
             }
         }
         if let Some((found, from)) = &listed {
-            rows.extend(found.iter().skip(*from).take(ROWS).map(|r| label(index, r)));
-            if from + ROWS < found.len() {
+            rows.extend(found.iter().skip(*from).take(size).map(|r| label(index, r)));
+            if from + size < found.len() {
                 rows.push(index.say("more").into());
             }
         }
@@ -256,7 +264,7 @@ fn guided(
             writeln!(output, "{}", pick(index, i + 1, row))?;
         }
         writeln!(output, "{}", pick(index, 0, index.say("leave")))?;
-        write!(output, "\n{} ", index.say("prompt"))?;
+        write!(output, "\nFieldkit menu > {} ", index.say("prompt"))?;
         output.flush()?;
         let Some(typed) = line(input)? else { break };
         if typed == "0" {
@@ -290,9 +298,10 @@ fn guided(
             trail.pop();
             continue;
         }
-        let picked = listed.and_then(|(found, from)| found.get(from + number - 1).filter(|_| number <= ROWS).map(|r| r.id.clone()));
+        let picked = listed.and_then(|(found, from)| found.get(from + number - 1).filter(|_| number <= size).map(|r| r.id.clone()));
         let next = match screen {
-            Screen::Start if number == 2 => Screen::Languages,
+            Screen::Start if number == 2 && !index.languages().is_empty() => Screen::Languages,
+            Screen::Start if number >= 2 => Screen::All(index.all_of("tool").iter().map(|r| r.id.clone()).collect(), 0),
             Screen::Start => Screen::Topics,
             Screen::Languages => {
                 let code = number.checked_sub(2).map_or("en", |at| index.languages()[at].code.as_str()).to_owned();
@@ -303,6 +312,7 @@ fn guided(
             }
             Screen::Topics => Screen::Shelf(number - 1, 0),
             Screen::Shelf(topic, from) => picked.map_or(Screen::Shelf(topic, from + ROWS), Screen::One),
+            Screen::All(ids, from) => picked.map_or(Screen::All(ids, from + size), Screen::One),
             Screen::Results(typed, correction, ids, from) => match picked {
                 Some(id) => Screen::One(id),
                 None => Screen::Results(typed, correction, ids, from + ROWS),

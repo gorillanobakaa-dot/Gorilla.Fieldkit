@@ -26,6 +26,8 @@ say:
   back: Indaûr
   leave: Jessî
   pick: "Scrîf {n} par: {row}"
+  alltools: "Viôt ducj i imprescj, di A a Z"
+  allhead: "Ducj i imprescj, di A a Z:"
   only: "Scrîf un di chescj: {numbers}."
   prompt: "Scrîf un numar o scrîf ce che tu vuelis e frache Invio:"
   heading: 'Par «{typed}»:'

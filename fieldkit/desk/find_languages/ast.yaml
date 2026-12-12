@@ -26,6 +26,8 @@ say:
   back: Atrás
   leave: Colar
   pick: "Escribi {n} pa: {row}"
+  alltools: "Ver toles ferramientes, d'A a Z"
+  allhead: "Toles ferramientes, d'A a Z:"
   only: "Escribi unu d'estos: {numbers}."
   prompt: "Escribi un númberu o escribi lo que quies y primi Intro:"
   heading: 'Pa «{typed}»:'

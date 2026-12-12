@@ -26,6 +26,8 @@ say:
   back: Dezaga
   leave: Salir
   pick: "Escribe {n} pa: {row}"
+  alltools: "Veyer todas as ferramientas, d'A a Z"
+  allhead: "Todas as ferramientas, d'A a Z:"
   only: "Escribe uno d'estos: {numbers}."
   prompt: "Escribe un numero u escribe lo que quiers y preta Intro:"
   heading: 'Ta «{typed}»:'

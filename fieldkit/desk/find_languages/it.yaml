@@ -26,6 +26,8 @@ say:
   back: "Indietro"
   leave: "Esci"
   pick: "Scrivi {n} per: {row}"
+  alltools: "Vedi tutti gli strumenti, dalla A alla Z"
+  allhead: "Tutti gli strumenti, dalla A alla Z:"
   only: "Scrivi uno di questi: {numbers}."
   prompt: "Scrivi un numero o scrivi che cosa vuoi, poi premi Invio:"
   heading: "Per «{typed}»:"

@@ -26,6 +26,8 @@ say:
   back: Enavos
   leave: Bandunar
   pick: "Scriva {n} per: {row}"
+  alltools: "Mussar tut ils meds, da A a Z"
+  allhead: "Tut ils meds, da A a Z:"
   only: "Scriva in da questas: {numbers}."
   prompt: "Scriva in numer u scriva tge che ti vuls e smatga Enter:"
   heading: 'Per «{typed}»:'

@@ -26,6 +26,8 @@ say:
   back: "Voltar"
   leave: "Sair"
   pick: "Escreve {n} para: {row}"
+  alltools: "Ver todas as ferramentas, de A a Z"
+  allhead: "Todas as ferramentas, de A a Z:"
   only: "Escreve um destes: {numbers}."
   prompt: "Escreve um número ou escreve o que queres e carrega em Enter:"
   heading: "Para “{typed}”:"

@@ -231,3 +231,11 @@ def test_do_it_now_on_a_search_asks_which_words_first():
     """E10 test 2, finding 21: a card that needs an input asks for it, never runs with a placeholder."""
     from fieldkit.desk import findstart
     assert findstart.starts()["web-search"] == {"ask": {"query": "words"}}
+
+
+def test_every_language_names_the_a_to_z_list_and_the_menu_prompt_is_labelled():
+    """Zero's order: a menu entry for every tool A-Z, and a prompt a layman cannot mistake for PowerShell."""
+    for code, doc in findlist.languages().items():
+        assert doc["say"]["alltools"] and doc["say"]["allhead"].endswith(":"), code
+    text = (findlist.ROOT / "rust/fieldkit-find/src/main.rs").read_text(encoding="utf-8")
+    assert "Fieldkit menu > " in text and "Screen::All(" in text

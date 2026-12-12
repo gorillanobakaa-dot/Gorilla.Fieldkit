@@ -26,6 +26,8 @@ say:
   back: "Zurück"
   leave: "Beenden"
   pick: "Gib {n} ein für: {row}"
+  alltools: "Alle Werkzeuge ansehen, von A bis Z"
+  allhead: "Alle Werkzeuge, von A bis Z:"
   only: "Gib eine dieser Zahlen ein: {numbers}."
   prompt: "Gib eine Zahl ein oder schreibe, was du willst, dann drücke Enter:"
   heading: "Für „{typed}“:"

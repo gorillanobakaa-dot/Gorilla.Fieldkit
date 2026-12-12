@@ -26,6 +26,8 @@ say:
   back: "Retour"
   leave: "Quitter"
   pick: "Tape {n} pour: {row}"
+  alltools: "Voir tous les outils, de A à Z"
+  allhead: "Tous les outils, de A à Z:"
   only: "Tape l'un de ceux-ci: {numbers}."
   prompt: "Tape un numéro ou écris ce que tu veux, puis appuie sur Entrée :"
   heading: "Pour « {typed} » :"

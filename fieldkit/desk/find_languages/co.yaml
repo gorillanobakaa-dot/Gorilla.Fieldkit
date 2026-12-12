@@ -26,6 +26,8 @@ say:
   back: Ritornu
   leave: Sorte
   pick: "Scrivi {n} per: {row}"
+  alltools: "Vede tutti l'arnesi, da A à Z"
+  allhead: "Tutti l'arnesi, da A à Z:"
   only: "Scrivi unu di questi: {numbers}."
   prompt: "Scrivi un numeru o scrivi ciò chì voli, poi preme Invio:"
   heading: 'Per «{typed}»:'

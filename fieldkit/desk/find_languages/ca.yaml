@@ -26,6 +26,8 @@ say:
   back: "Enrere"
   leave: "Surt"
   pick: "Escriu {n} per: {row}"
+  alltools: "Veure totes les eines, de la A a la Z"
+  allhead: "Totes les eines, de la A a la Z:"
   only: "Escriu un d'aquests: {numbers}."
   prompt: "Escriu un número o escriu què vols i prem Intro:"
   heading: "Per a «{typed}»:"

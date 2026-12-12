@@ -26,6 +26,8 @@ say:
   back: In segus
   leave: Essire
   pick: "Iscrie {n} pro: {row}"
+  alltools: "Bide totu is istrumentos, dae A a Z"
+  allhead: "Totu is istrumentos, dae A a Z:"
   only: "Iscrie unu de custos: {numbers}."
   prompt: "Iscrie unu nùmeru o iscrie su chi cheres e incarca Invio:"
   heading: 'Pro «{typed}»:'

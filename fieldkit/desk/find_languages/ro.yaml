@@ -26,6 +26,8 @@ say:
   back: "Înapoi"
   leave: "Ieșire"
   pick: "Scrie {n} pentru: {row}"
+  alltools: "Vezi toate uneltele, de la A la Z"
+  allhead: "Toate uneltele, de la A la Z:"
   only: "Scrie unul dintre acestea: {numbers}."
   prompt: "Scrie un număr sau scrie ce vrei, apoi apasă Enter:"
   heading: "Pentru „{typed}”:"

@@ -221,6 +221,8 @@ const ENGLISH: &[(&str, &str)] = &[
     ("back", "Back"),
     ("leave", "Leave"),
     ("pick", "Type {n} for: {row}"),
+    ("alltools", "See every tool, A to Z"),
+    ("allhead", "Every tool, A to Z:"),
     ("prompt", "Type a number, or write what you want, then press Enter:"),
     ("heading", "For “{typed}”:"),
     ("corrected", "For “{typed}” I looked for “{found}”:"),
@@ -432,6 +434,14 @@ impl Index {
         (Some(first), refused)
     }
 
+    /// Every record of one kind, A to Z by its name: the one plain list (E10 test 2, finding 16).
+    pub fn all_of(&self, kind: &str) -> Vec<&Record> {
+        let mut found: Vec<&Record> =
+            (0..self.records.len()).filter(|&at| self.records.kind(at) == kind).map(|at| self.records.record(at)).collect();
+        found.sort_by_key(|r| r.name.to_lowercase());
+        found
+    }
+
     pub fn get(&self, id: &str) -> Option<&Record> {
         self.records.position(id).map(|at| self.records.record(at))
     }
@@ -562,6 +572,26 @@ impl Index {
         }
         let mut found = best.1;
         if found.hits.is_empty() {
+            // Word stems (E10 test 2, finding 12): "raporteaza" shares its first letters with "raport", "riferisci"
+            // with "riferire". A long word the list does not know is tried as the first word the list has that
+            // starts like it.
+            let stemmed: Vec<String> = tokens(query)
+                .take(24)
+                .map(|word| {
+                    let stem: String = word.chars().take(5).collect();
+                    if word.chars().count() < 6 || stem.len() < 5 {
+                        return word;
+                    }
+                    self.complete(&stem).first().map_or(word, |near| (*near).to_owned())
+                })
+                .collect();
+            let stemmed = stemmed.join(" ");
+            if stemmed != key(query) {
+                let (_, by_stem) = self.best(&stemmed, kind);
+                if !by_stem.hits.is_empty() {
+                    return by_stem;
+                }
+            }
             found.closest = self.closest(query);
         }
         found
@@ -1004,6 +1034,13 @@ tool:thermal-monitor\ttool\tthermal-monitor\tTemperatures\tmy computer gets too 
         let index = Index::open(LIST).unwrap();
         let found = index.search(query, None);
         found.hits.first().map_or(String::new(), |r| r.id.clone())
+    }
+
+    #[test]
+    fn a_long_word_the_list_does_not_know_is_tried_by_its_stem() {
+        // "thermalish" is nobody's word; its first letters are the start of "thermal".
+        assert_eq!(first("thermalish"), "tool:thermal-monitor");
+        assert_eq!(first("zzzzzzzzzz"), "");                  // nothing starts like it: still nothing
     }
 
     #[test]
