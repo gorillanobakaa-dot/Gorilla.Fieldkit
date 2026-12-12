@@ -1488,7 +1488,7 @@ tools:
 
 - id: firefox-oneshot
   title: "The one-shot Firefox source patches as one tool: preview, apply, undo, verify a patch from its captured values; the old script ids as aliases"
-  harness: fieldkit
+  harness: firefox
   entry: [python, -m, fieldkit, firefox, oneshot]
   path: ${FIELDKIT}/fieldkit/firefox/oneshot.py
   inputs:
@@ -9266,7 +9266,7 @@ tools:
 
 - id: kerneltweak
   title: "The kernel scripts that set values as one tool: the audited .config change-set and the patched driver files, preview, apply, undo, verify on a source tree; the old script ids as aliases"
-  harness: build
+  harness: kernel
   entry: [python, -m, fieldkit, kerneltweak]
   path: ${FIELDKIT}/fieldkit/kerneltweak/cli.py
   inputs:
@@ -9553,7 +9553,7 @@ tools:
 
 - id: costguard
   title: "Never pay for a cold wake: what waking a session costs, refuse the costly ones and start a fresh small job, retire idle sessions, optional spend caps (off by default)"
-  harness: lifecycle
+  harness: fieldkit
   entry: [python, -m, fieldkit, costguard]
   path: ${FIELDKIT}/fieldkit/lifecycle/costguard.py
   inputs:
