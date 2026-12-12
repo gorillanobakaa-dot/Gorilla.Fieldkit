@@ -148,3 +148,18 @@ def test_a_person_s_first_screen_is_find_and_fits_one_screen(monkeypatch, capsys
     assert "SEND WORK" not in capsys.readouterr().out
     monkeypatch.setattr("builtins.input", lambda text: "2")
     assert A.main([]) == 0 and "SEND WORK TO GITHUB" in capsys.readouterr().out
+
+
+def test_a_prompt_gets_only_the_commands_it_is_about_inside_the_budget():
+    from fieldkit.autopilot import room
+    names = {"hot": {"does": "check why the computer is hot", "run": "thermal"},
+             "disk": {"does": "show what takes the disk space", "run": "size"}}
+    names.update({f"fan{i}": {"does": "check the computer fan speed " + "y" * 80, "run": f"fan{i}"} for i in range(9)})
+    got = front.relevant("why is my computer hot", names)
+    assert got.splitlines()[0].startswith("FK: fk hot = ") and "disk" not in got
+    many = front.relevant("check computer fan speed", names)
+    assert 1 <= len(many.splitlines()) <= front.HITS and len(many) <= front.HIT_CHARS
+    long = {"fan" + "x" * 90 + str(i): {"does": "check the computer fan speed " + "y" * 80, "run": "f"} for i in range(4)}
+    assert len(front.relevant("check computer fan speed", long)) <= front.HIT_CHARS
+    assert front.relevant("computer", names) == "" and front.relevant("", names) == ""      # one word is not enough
+    assert "FK PRIMER" not in room._primer({"prompt": "push my work to GitHub"}, "UserPromptSubmit", "")
