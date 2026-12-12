@@ -3667,6 +3667,9 @@ def _main(argv=None):
     from .core import asuser
     asuser.adopt()                                   # under sudo: act for the invoking user (P27), files chowned back at exit
     args = sys.argv[1:] if argv is None else list(argv)
+    if args[:2] != ["ci", "generated"]:
+        from .core import generated
+        generated.ensure()                           # cmdtree.json and friends are built, not committed (G4)
     _polite(args)
     if args and args[0] in ("--version", "-version", "-V", "-v", "version", "-release", "--release") and all(x == "--json" for x in args[1:]):
         if "--json" in args[1:]:

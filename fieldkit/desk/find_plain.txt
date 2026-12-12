@@ -1653,6 +1653,13 @@ command:toolrouter|Sends a risky command to the safe tool.|Trimite o comandă ri
 command:videokit|Works with your videos.|Lucrează cu filmele tale.
 command:wintrace|Records what Windows is doing, to find a fault.|Înregistrează ce face Windows, ca să găsească o defecțiune.
 command:integration fix|Writes the pieces a new tool still lacks.|Scrie ce mai lipsește unei unelte noi.
+command:plan row|Reads or sets one line of the project plan, kept in its own file.|Citește sau schimbă un rând din plan, ținut în fișierul lui.
+command:plan rows|Lists the plan lines kept as one file each.|Arată rândurile de plan ținute câte unul pe fișier.
+command:ci mainred|Says whether the main version is broken and which change broke it.|Spune dacă versiunea principală e stricată și ce schimbare a stricat-o.
+command:ci generated|Rebuilds the files the program makes from its own code.|Reface fișierele pe care programul le face din propriul cod.
+command:ci generated build|Writes the files the program makes from its own code.|Scrie fișierele pe care programul le face din propriul cod.
+command:ci generated check|Checks that none of those made files is stored in git.|Verifică să nu fie salvat în git niciun fișier făcut automat.
+command:ci generated heal|Takes an old made file out of git and writes it again.|Scoate din git un fișier făcut automat rămas acolo și îl rescrie.
 command:costguard cap|Money spent today and this month, and your limit|Banii cheltuiti azi si luna aceasta si limita ta
 command:costguard estimate|What would waking that session cost|Cat costa trezirea acelei sesiuni
 command:costguard guard|Refuse a costly wake and start a small fresh job instead|Refuza o trezire scumpa si porneste o sarcina mica noua

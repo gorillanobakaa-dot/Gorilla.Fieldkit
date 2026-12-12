@@ -44,10 +44,11 @@ gates:
   source: "F 878 959 (docs/LESSONS.md class 6): SyntaxError reached CI"
 
 - id: cmdtree
-  what: fieldkit/core/cmdtree.json matches the live command parsers
-  cmd: [python, -m, fieldkit.core.cmdtree, stale]
-  when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/core/cmdtree.json"]
-  fix: "python -m fieldkit.core.cmdtree write, then commit fieldkit/core/cmdtree.json"
+  what: the command tree builds from the live parsers (the generated files are not committed)
+  cmd: [python, -m, fieldkit.core.generated, build]
+  timeout: 600
+  when: ["fieldkit/*.py", "fieldkit/**/*.py"]
+  fix: "python -m fieldkit.core.generated build"
   source: "PRs 994, 998, 995 (2026-12-09/10): cmdtree.json stale"
 
 - id: find-plain
@@ -63,13 +64,6 @@ gates:
   when: ["fieldkit/*.py", "fieldkit/**/*.py", "fieldkit/desk/aliases*.yaml", "fieldkit/desk/man.yaml", "docs/METHODS.md"]
   fix: "fk --generate; add the page to fieldkit/desk/man.yaml (python -m fieldkit.man --record); name a method in docs/METHODS.md"
   source: "PRs 977 982 990 (2026-12-07..10): test_alias_coverage, test_man, test_methods, test_fk_front red"
-
-- id: platform-index
-  what: fieldkit/desk/platform_index.json matches the cards
-  fn: fieldkit.method.shippreflight:platform_index_gate
-  when: ["fieldkit/**/tools.yaml", "local/tools.yaml", "fieldkit/desk/platform_index.json"]
-  fix: "python -m fieldkit.core.platform_gate --write, then commit fieldkit/desk/platform_index.json"
-  source: "AGENTS.md: after changing a card's platforms or entry the index must be rewritten"
 
 - id: no-console
   what: no program opens a console window (raw subprocess without the hidden-window flags)
