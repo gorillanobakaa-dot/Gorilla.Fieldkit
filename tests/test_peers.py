@@ -179,3 +179,35 @@ def test_a_real_opencode_session_and_fieldkit_talk_both_ways(tmp_path):
                        cwd=pkg, env={**os.environ, "FK_ROOT": str(ROOT), "FK_PYTHON": sys.executable},
                        capture_output=True, text=True, timeout=600)
     assert r.returncode == 0 and "--- PASS: TestFieldkitInterop" in r.stdout, r.stdout[-3000:] + r.stderr[-2000:]
+
+
+# -- peers send reaches check-in stations (Claude Code etc.) through the same path as `zero send` -------------------
+def _fake_net(monkeypatch, sent):
+    from fieldkit.zero import net as N
+    monkeypatch.setattr(N, "machine", lambda: "HOST")
+    monkeypatch.setattr(N, "load_stations", lambda: {"stations": {
+        "claude:1a57e34b@HOST": {}, "claude:dbcc218a@HOST": {}, "claude:ffffffff@OTHER": {}}, "meta": {}})
+    monkeypatch.setattr(N, "station_id", lambda a=None: "claude:me000000@HOST")
+
+    def fake_send(me, text, to="*", **kw):
+        sent.append((me, to, text))
+        return {"entry": {"id": "m1", "to": to}, "pushed": [], "wake": None}
+    monkeypatch.setattr(N, "send", fake_send)
+
+
+@pytest.mark.parametrize("to", ["1a57e34b", "claude:1a57e34b", "local_1a57e34b-aaaa", "claude:1a57e34b@HOST"])
+def test_send_reaches_a_checked_in_station_by_any_id_form(reg, monkeypatch, to):
+    sent = []
+    _fake_net(monkeypatch, sent)
+    r = peers.send_any(to, "hello", d=reg / "none")
+    assert r["ok"], r
+    assert sent == [("claude:me000000@HOST", "claude:1a57e34b@HOST", "hello")]
+
+
+def test_send_to_an_unknown_id_names_what_it_looked_at_and_the_fallback(reg, monkeypatch):
+    sent = []
+    _fake_net(monkeypatch, sent)
+    r = peers.send_any("deadbeef", "hello", d=reg / "none")
+    assert not r["ok"] and r["status"] == "no-such-session" and not sent
+    assert "no other session is running" not in r["error"]
+    assert "deadbeef" in r["error"] and "claude:1a57e34b@HOST" in r["error"] and "fieldkit zero send" in r["error"]

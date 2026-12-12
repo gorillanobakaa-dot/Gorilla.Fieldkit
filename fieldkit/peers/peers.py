@@ -284,6 +284,58 @@ def send(to, text, as_name=None, d=None, alive=pid_alive, me=None, kind="message
                       "sees it at the start of its next turn, marked as text from another program."}
 
 
+def _net_station(to):
+    """The check-in station (claude:1a57e34b@HOST) a bare id, claude:ID, ID@HOST or desktop local_ID names, found in
+    the same registry `fieldkit zero` uses. -> (station or None, [stations looked at])."""
+    from ..zero import net as N
+    st = N.load_stations()["stations"]
+    live = [s for s, r in st.items() if not r.get("off")]
+    t = (to or "").strip()
+    base, _, host = t.partition("@")
+    if host and host.lower() != N.machine().lower():
+        return None, live
+    ident = base.split(":", 1)[-1]
+    kind = base.split(":", 1)[0] if ":" in base else ""
+    ident = ident[6:] if ident.startswith("local_") else ident
+    if len(ident) < 4:
+        return None, live
+    hits = [s for s in live if N.machine_of(s).lower() == N.machine().lower()
+            and s.split("@")[0].split(":", 1)[-1].startswith(ident[:8].lower())
+            and (not kind or N.kind_of(s) == kind or kind == "local_")]
+    return (hits[0] if len(hits) == 1 else None), live
+
+
+def send_any(to, text, as_name=None, d=None, alive=pid_alive, me=None):
+    """ONE send for every agent: a Gorilla OpenCode session from the register, else a checked-in station by id,
+    through the very path `fieldkit zero send` uses (the net log, the ledger, the busy-session queue)."""
+    target, _why = find(to, d, alive, me)
+    if target:
+        return send(to, text, as_name, d, alive, me)
+    why = check_text(text)
+    if why:
+        return {"ok": False, "status": "bad-text", "error": why}
+    try:
+        station, live = _net_station(to)
+    except Exception as e:  # noqa: BLE001 - the registry is a lookup; its failure is said, never "no session"
+        return {"ok": False, "status": "no-such-session",
+                "error": f"could not read the check-in registry ({e}); try: fieldkit zero send \"text\" "
+                         "(it goes to Zero) or fieldkit inbox add"}
+    if station:
+        from ..zero import net as N
+        try:
+            r = N.send(N.station_id(as_name), text, to=station)
+        except N.Refused as e:
+            return {"ok": False, "status": "refused", "to": station, "error": f"the net refused it: {e}"}
+        return {"ok": True, "status": "delivered", "to": station, "folder": "",
+                "detail": f"Sent to {r['entry'].get('to')} (net message {r['entry']['id']}); a busy session gets it "
+                          "queued for its next turn."}
+    sess = [e["name"] for e in sessions(d, alive)]
+    return {"ok": False, "status": "no-such-session",
+            "error": f"no session matching {to!r}. Looked in the OpenCode register "
+                     f"({', '.join(sess) or 'empty'}) and the check-in stations ({', '.join(live) or 'none'}). "
+                     "Fallback: fieldkit zero send \"text\" (to Zero) or fieldkit inbox add TITLE WHY."}
+
+
 # -- being a session for a while (wait) -----------------------------------------------------------------------------
 def _ensure_dir(d):
     d.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -624,7 +676,7 @@ def main(argv=None, prog="fieldkit peers"):
             r, code = {"ok": False, "status": "ask", "error": "give the session's name and the text "
                                                                 "(fieldkit peers send NAME \"text\")"}, 2
         else:
-            r = send(a.to, text, a.as_name)
+            r = send_any(a.to, text, a.as_name)
             code = 0 if r["ok"] else (2 if r["status"] in ("bad-text", "no-such-session") else 3)
     else:
         try:
