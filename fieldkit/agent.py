@@ -43,6 +43,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -445,6 +446,21 @@ def _restore(saved):
 
 
 # -- run ----------------------------------------------------------------------------------------------
+def _note_undo(rec, card, saved, changed):
+    """One line in the action journal (fk undo) for a run `agent undo` can put back. Never breaks the run."""
+    try:
+        if not ((card.get("modes") or {}).get("undo") or saved):
+            return
+        from .method import undo as journal
+        title = str(card.get("title") or rec["tool"]).split(" - ")[0].split(";")[0].strip().rstrip(".")
+        journal.record_command("tool-run", f"you ran {rec['tool']}: {title[:70]}",
+                               [sys.executable, "-m", "fieldkit", "agent", "undo", rec["run_id"]],
+                               journal=RUNS.parent / "undo")
+        rec["undoable"] = True
+    except Exception:  # noqa: BLE001 - the journal never breaks the run
+        pass
+
+
 def run(tool_id, inputs=None, mode="apply", approve=False, cards=None, timeout=600):
     if cards is None and _find_recipe(tool_id) is not None:
         raise Refused(f"'{tool_id}' is a recipe: how this was done before, to read and adapt. A recipe is never run. "
@@ -511,6 +527,7 @@ def run(tool_id, inputs=None, mode="apply", approve=False, cards=None, timeout=6
                    else "the command or its verification failed; no files needed restoring")
             return _journal(rec, "FAILED - " + ("files restored from backup" if restored else why),
                             ["NEXT: report the failure and the verify lines above; do not retry blindly."], card)
+        _note_undo(rec, card, saved, changed)
         return _journal(rec, "DONE" + (" and verified" if vok else " (not verified)"),
                         [f"  changed: {x}" for x in changed] +
                         ([] if changed or not saved else ["  changed: none of the files in scope"]) +

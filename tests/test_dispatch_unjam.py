@@ -207,3 +207,9 @@ def test_the_predictor_treats_the_plan_and_generated_files_as_mergeable():
     gen = {g["path"] for g in batch.policy()["generated"]}
     assert {"docs/P53-ACTION-PLAN.md", "fieldkit/desk/aliases.yaml", "fieldkit/desk/aliases_generated.yaml",
             "fieldkit/core/cmdtree.json", "fieldkit/desk/man.yaml"} <= gen
+
+
+def test_a_shared_plan_file_does_not_tie_prs_into_one_unit():
+    rows = [{"pr": n, "files": ["docs/P53-ACTION-PLAN.md"], "pred_s": 100, "at": n} for n in (1, 2, 3)]
+    assert len(d.overlap_units(rows)) == 1
+    assert len(d.overlap_units(rows, {"docs/P53-ACTION-PLAN.md"})) == 3

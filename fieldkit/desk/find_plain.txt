@@ -372,6 +372,7 @@ tool:liveness|Shows whether long jobs are still alive.|Arată dacă lucrările l
 tool:longpath|Handles file paths that are too long.|Se descurcă cu căi de fișiere prea lungi.
 tool:machine|Gives this computer a short name tag.|Dă acestui calculator o etichetă scurtă.
 tool:mandate|Keeps the owner's one approval for a project.|Păstrează aprobarea unică a proprietarului pentru un proiect.
+tool:mandate-inbox|Lets your signed approval answer safe inbox items while you sleep, never a hard line.|Lasă aprobarea ta semnată să răspundă singură la cererile sigure din inbox cât dormi, niciodată la o linie roșie.
 tool:mandate-doctor|Checks that the approval is working here.|Verifică dacă aprobarea merge aici.
 tool:mandate-gate|Lets a push go only when it was approved.|Lasă trimiterea doar dacă a fost aprobată.
 tool:mandate-install-hooks|Installs the push guard in each project.|Instalează paznicul de trimitere în fiecare proiect.
@@ -688,6 +689,7 @@ command:win11|Changes Windows 11 settings, each with a check and an undo.|Schimb
 command:win11 run|Runs one Windows 11 change, or only shows what is on now.|Rulează o schimbare în Windows 11 sau doar arată ce e activ acum.
 command:win11 run app-debloat|Removes apps that came with Windows.|Scoate aplicațiile venite odată cu Windows.
 command:win11 run copilot|Turns Copilot off.|Oprește Copilot.
+command:win11 run explorer-separate|Keeps the desktop up when a folder window crashes.|Păstrează desktopul pornit când se blochează o fereastră de dosar.
 command:win11 run onedrive|Blocks OneDrive on this computer.|Blochează OneDrive pe acest calculator.
 command:win11 run recommendations|Turns off tips and suggestions in the Start menu.|Oprește sfaturile și sugestiile din meniul Start.
 command:win11 run services|Turns off Windows background services you do not need.|Oprește servicii din fundal ale Windows de care nu ai nevoie.
@@ -1611,8 +1613,75 @@ command:next-order pool|Lets one session take plan tasks when it finishes. Other
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
+command:catchup|Brings this computer level after time away.|Aduce computerul la zi după o pauză.
+command:code-review|Reviews program code for mistakes.|Verifică un cod ca să găsească greșeli.
+command:code-review-doctor|Checks that the code review tool can run here.|Verifică dacă unealta de revizuit cod poate porni aici.
+command:core-doctor|Checks that the main parts of Fieldkit work.|Verifică dacă părțile principale din Fieldkit merg.
+command:debian-kernel-project|Holds the changes used to build the Linux core.|Ține modificările folosite la construirea nucleului Linux.
+command:dual-track-cleanup|Tidies the files left after writing a guide.|Curăță fișierele rămase după scrierea unui ghid.
+command:dual-track-code-render|Turns a code explanation into a finished guide.|Face dintr-o explicație de cod un ghid gata.
+command:dual-track-generator|Writes one guide for people and one for experts.|Scrie un ghid pentru oameni și unul pentru experți.
+command:dual-track-precheck|Checks a project before its guides are written.|Verifică un proiect înainte de scrierea ghidurilor.
+command:dual-track-release-prep|Collects the facts for a release page.|Adună datele pentru pagina unei versiuni.
+command:dual-track-release-render|Writes the release page from the collected facts.|Scrie pagina versiunii din datele adunate.
+command:dual-track-session-prep|Collects what happened in a work session.|Adună ce s-a întâmplat într-o sesiune de lucru.
+command:dual-track-session-render|Writes the report of a work session.|Scrie raportul unei sesiuni de lucru.
+command:fk-aliases|Lists the short names of the commands.|Arată numele scurte ale comenzilor.
+command:gpudecode|Lets the graphics chip play video.|Lasă placa grafică să redea filmele.
+command:hdmi-tv-wake|Turns the TV on over the home network.|Pornește televizorul prin rețeaua de acasă.
+command:install-ps1|Installs Fieldkit on Windows.|Instalează Fieldkit pe Windows.
+command:install-sh|Installs Fieldkit on Linux or Mac.|Instalează Fieldkit pe Linux sau Mac.
+command:inventory|Makes a list of what is on this computer.|Face o listă cu ce există pe computer.
+command:linkcheck|Finds broken links in documents.|Găsește legăturile stricate din documente.
+command:longpath|Finds file names that are too long for Windows.|Găsește nume de fișiere prea lungi pentru Windows.
+command:model-eval|Tests how honest a language model is.|Testează cât de cinstit este un model de limbaj.
+command:model-eval-grade|Marks the answers of a model test.|Notează răspunsurile unui test de model.
+command:photokit|Works with your photos.|Lucrează cu fotografiile tale.
+command:platform-check|Says which tools run on this kind of computer.|Spune ce unelte merg pe acest fel de computer.
+command:room|Shows what the other sessions did.|Arată ce au făcut celelalte sesiuni.
+command:searchfox|Searches the Firefox source code.|Caută în codul sursă Firefox.
+command:searchfox-blast-radius|Shows what a Firefox change would touch.|Arată ce ar atinge o modificare în Firefox.
+command:searchfox-deps|Shows what a Firefox file depends on.|Arată de ce depinde un fișier Firefox.
+command:searchfox-file|Shows one Firefox source file.|Arată un fișier din codul Firefox.
+command:searchfox-includers|Shows which Firefox files use a given file.|Arată ce fișiere Firefox folosesc un anumit fișier.
+command:searchfox-map|Draws a map of part of the Firefox code.|Face harta unei părți din codul Firefox.
+command:searchfox-svg-keeplist|Lists the Firefox pictures that must stay.|Arată imaginile Firefox care trebuie păstrate.
+command:searchfox-symbol|Finds where a name is defined in Firefox.|Găsește unde este definit un nume în Firefox.
+command:sensors-gorilla|Reads the temperatures of the computer.|Citește temperaturile computerului.
+command:speaker-loudness-fix|Makes the speakers louder.|Face difuzoarele mai tari.
+command:speaker-loudness-status|Says why the speakers sound quiet.|Spune de ce se aud încet difuzoarele.
+command:thermal-profile-daemon|Keeps the computer from getting too hot.|Ține computerul să nu se încingă.
+command:toolrouter|Sends a risky command to the safe tool.|Trimite o comandă riscantă la unealta sigură.
+command:videokit|Works with your videos.|Lucrează cu filmele tale.
+command:wintrace|Records what Windows is doing, to find a fault.|Înregistrează ce face Windows, ca să găsească o defecțiune.
+command:integration fix|Writes the pieces a new tool still lacks.|Scrie ce mai lipsește unei unelte noi.
+command:flaky list|show the tests that sometimes fail and are skipped in batch checks|arata testele care pica uneori si sunt sarite in verificarile de grup
+command:flaky drop|a flaky test is fixed, take it off the skip list|un test nesigur a fost reparat, scoate-l de pe lista celor sarite
+command:plan row|Reads or sets one line of the project plan, kept in its own file.|Citește sau schimbă un rând din plan, ținut în fișierul lui.
+command:plan rows|Lists the plan lines kept as one file each.|Arată rândurile de plan ținute câte unul pe fișier.
+command:ci mainred|Says whether the main version is broken and which change broke it.|Spune dacă versiunea principală e stricată și ce schimbare a stricat-o.
+command:ci generated|Rebuilds the files the program makes from its own code.|Reface fișierele pe care programul le face din propriul cod.
+command:ci generated build|Writes the files the program makes from its own code.|Scrie fișierele pe care programul le face din propriul cod.
+command:ci generated check|Checks that none of those made files is stored in git.|Verifică să nu fie salvat în git niciun fișier făcut automat.
+command:ci generated heal|Takes an old made file out of git and writes it again.|Scoate din git un fișier făcut automat rămas acolo și îl rescrie.
+command:costguard cap|Money spent today and this month, and your limit|Banii cheltuiti azi si luna aceasta si limita ta
+command:costguard estimate|What would waking that session cost|Cat costa trezirea acelei sesiuni
+command:costguard guard|Refuse a costly wake and start a small fresh job instead|Refuza o trezire scumpa si porneste o sarcina mica noua
+command:costguard retire|Write a session handover and never wake it again|Scrie predarea sesiunii si nu o mai trezi niciodata
+command:costguard sweep|Retire every session that has been quiet too long|Retrage toate sesiunile tacute de prea mult timp
+tool:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
+tool:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
+command:who started|Says who started this program and who asked a model server to load a model.|Spune cine a pornit acest program și cine a cerut serverului să încarce un model.
+command:who crashed|Says why a program crashed, from crash records and dumps.|Spune de ce s-a blocat sau a căzut un program, din înregistrări și copii de memorie.
+command:who locks|Says which program locks a file or folder so it cannot be deleted.|Spune ce program blochează un fișier sau un dosar, așa că nu poate fi șters.
+command:who memory|Says where the memory went: the memory hog programs and loaded models.|Spune unde s-a dus memoria: programele care mănâncă memoria și modelele încărcate.
+command:who talks|Says which programs talk on the network.|Spune ce programe vorbesc pe rețea.
+command:who record|Keeps a record of program starts, so you can see later who started what.|Ține evidența programelor pornite, ca să vezi mai târziu cine a pornit ce.
+command:who setup|Keeps more history of program starts: grows the Windows Security log to 1 GB, with preview and undo.|Păstrează mai mult istoric al programelor pornite: mărește jurnalul Security la 1 GB, cu previzualizare și anulare.
+command:who tools|Shows which free admin tools are here and if their license is accepted.|Arată ce unelte de administrare gratuite sunt aici și dacă licența lor e acceptată.
 tool:default-terminal|Opens every command window in Windows Terminal instead of the old console, or puts the old one back.|Deschide fiecare fereastră de comenzi în Windows Terminal în loc de consola veche, sau o pune pe cea veche înapoi.
 command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi
 command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
+tool:undo|Shows the last things you did and takes one back.|Arată ultimele lucruri făcute și anulează unul.

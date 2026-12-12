@@ -15,12 +15,14 @@ from pathlib import Path
 from fieldkit.desk import findlist
 
 SAY = {"file": "Which file? Write where it is, or drag it into this window. Enter: go back.",
-       "folder": "Which folder? Write where it is, or drag it into this window. Enter: your own folder.",
+       "folder": "Which folder? Write where it is, or drag it into this window. Enter: go back.",
+       "where": "Where should it look?\n  1. Downloads\n  2. Documents\n  3. Pictures\n  4. A folder I write\n"
+                "  5. The whole drive (long, and it makes the computer hot)\nWrite a number. Enter: go back.",
        "words": "Which words? Enter: go back.", "address": "Which web address? Enter: go back.",
        "gone": "I cannot find that. Look at the name again.", "wait": "One moment...",
        "would": "This is what would happen. Nothing has changed yet.", "yesword": "yes",
        "sure": "To do it, write: {typed}. Press Enter to change nothing.", "kept": "Nothing was changed.",
-       "done": "Done.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
+       "done": "Done.", "undohint": "Changed your mind? Type 9 to undo.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
        "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
        "busy": "These programs use the most now. The last number is memory:",
        "bin": "This would go to the recycle bin. You can bring it back from there:",
@@ -61,16 +63,39 @@ def starts() -> dict:
 
 def detail(kind: str, say: dict, ask) -> str | None:
     """One answer, or None to go back. A file or folder has to be there."""
+    if kind == "where":
+        return where(say, ask)
     while True:
         typed = ask(fit(say[kind]) + "\n> ").strip().strip("\"'").strip()
         if not typed:
-            return str(Path.home()) if kind == "folder" else None
+            return None                                   # never a default that touches everything
         if kind not in ("file", "folder"):
             return typed
         path = Path(typed).expanduser()
         if path.is_file() if kind == "file" else path.is_dir():
             return str(path.absolute())
         tell(say["gone"])
+
+
+def where(say: dict, ask) -> str | None:
+    """Where a scan looks: a few folders, one the person writes, or the whole drive (last, with its warning).
+    None goes back. Nothing here is a default: a scan with no answer does not start (heat emergency, 2026-12-11)."""
+    home = Path.home()
+    named = {"1": home / "Downloads", "2": home / "Documents", "3": home / "Pictures"}
+    while True:
+        typed = ask(fit(say["where"]) + "\n> ").strip().strip("\"'").strip()
+        if not typed:
+            return None
+        if typed in named:
+            if named[typed].is_dir():
+                return str(named[typed])
+            tell(say["gone"])
+        elif typed == "4":
+            return detail("folder", say, ask)
+        elif typed == "5":
+            return home.anchor or "/"
+        else:
+            tell(say["gone"])
 
 
 def show(said: str, say: dict) -> None:
@@ -197,6 +222,8 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
             if not (done["ok"] and how.get("would")):        # its own sentence said it already
                 show(done["output"], say)
             tell(say["done"] if done["ok"] else say["failed"])
+            if done["ok"] and done.get("undoable"):
+                tell(say["undohint"])
             return 0 if done["ok"] else 1
         said = agent.run(name, inputs, cards=[card])
         show(said["output"], say)                            # what it found is in its text, whatever the exit code

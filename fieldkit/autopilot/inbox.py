@@ -36,6 +36,7 @@ def _refresh():
         pass
 
 
+FACTS = ("covers", "repo", "branch", "model")   # what inboxauto proves a class from (inbox add --covers ...)
 OWNER_KINDS = ("hardline",)          # owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
 
 
@@ -51,6 +52,27 @@ def command_unknown(command):
         return "; ".join(cmdtree.describe(f) for f in cmdtree.check(command or ""))
     except Exception:  # noqa: BLE001  the tree is a check, never a stop
         return ""
+
+
+def _by_mandate(item):
+    """An owner item a signed mandate's inbox door covers is APPROVED BY MANDATE at once and becomes a job for Zero
+    (fieldkit/mandate/inboxauto.py, owner 2026-12-11). Never breaks the filing: any doubt leaves the item open."""
+    try:
+        from ..mandate import inboxauto
+        return inboxauto.apply(item)
+    except Exception:  # noqa: BLE001 - fail closed: the item simply waits for the review
+        return item
+
+
+def mark_mandate(n, info):
+    """Record a mandate's approval on owner item n (it stays open until Zero has done it: `done` closes it)."""
+    for p in sorted(INBOX.glob(f"{int(n):04d}-*.json")):
+        it = json.loads(p.read_text(encoding="utf-8"))
+        it.update(mandate_approved=info)
+        p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
+        _refresh()
+        return it
+    return None
 
 
 #: words a person new to computers, or reading in a second language, cannot know (owner, 2026-12-11: "Recommended: let
@@ -115,7 +137,7 @@ def recommended(it):
 
 
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
-        options=(), recommend="", plain=False):
+        options=(), recommend="", plain=False, **facts):
     """`options`: 'LABEL|RESULT' strings make it a decision the owner answers with one key (owner, 2026-12-11); its
     title, `what` and options must pass plain_problems, and it carries no command (the agent reads the answer).
     `plain`: check the title and `what` even without options (`fieldkit inbox add --kind hardline` does)."""
@@ -130,10 +152,10 @@ def add(title, why, command="", kind="approval", files=(), plan="", what="", if_
                    + ". Say what changes for them, in short everyday words; technical detail goes in WHY.")
     if bad:
         return {"n": 0, "routed": "refused", "kind": kind, "title": title, "command": command, "why": bad}
-    return _add(title, why, command, kind, files, plan, what, if_approve, if_leave, opts)
+    return _add(title, why, command, kind, files, plan, what, if_approve, if_leave, opts, **facts)
 
 
-def _add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="", options=()):
+def _add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="", options=(), **facts):
     """-> the item. Only kind "hardline" (rules/CORE.md HARD LINES) becomes an owner inbox item. Every other kind
     (approval, decision, report, paused, failed, net, ...) goes to the agent ledger (state/autopilot/agent-ledger.jsonl,
     `fieldkit inbox ledger`), read by Zero and the next agent, never by the owner: 2026-11-01/02 workers, ship push,
@@ -163,18 +185,20 @@ def _add(title, why, command="", kind="approval", files=(), plan="", what="", if
                       last=time.strftime("%Y-%m-%d %H:%M:%S"))
             it.update({k: v for k, v in (("plan", plan), ("what", what), ("if_approve", if_approve),
                                          ("if_leave", if_leave), ("options", list(options))) if v})
+            it.update({k: str(v) for k, v in facts.items() if k in FACTS and v})
             p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
             _refresh()
-            return it
+            return _by_mandate(it)
     n = 1 + max([int(p.stem.split("-")[0]) for p in INBOX.glob("*.json") if p.stem.split("-")[0].isdigit()] or [0])
     item = {"n": n, "kind": kind, "title": title, "why": why, "command": command, "files": list(files),
             "added": time.strftime("%Y-%m-%d %H:%M:%S"), "state": "open"}
     item.update({k: v for k, v in (("plan", plan), ("what", what), ("if_approve", if_approve), ("if_leave", if_leave),
                                    ("options", list(options))) if v})
+    item.update({k: str(v) for k, v in facts.items() if k in FACTS and v})
     item.update(words_for(item))                     # an owner item always carries plain words (2026-11-10)
     (INBOX / f"{n:04d}-{kind}.json").write_text(json.dumps(item, indent=1, ensure_ascii=False), encoding="utf-8")
     _refresh()
-    return item
+    return _by_mandate(item)
 
 
 def words_for(it):

@@ -33,7 +33,8 @@ say:
   wrong: Aquel numèro es pas a l'ecran.
   start: Far aquò ara
   file: 'Quin fichièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Entrada: tornar.'
-  folder: 'Quin dorsièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Entrada: vòstre dorsièr.'
+  folder: 'Quin dorsièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Entrada: tornar.'
+  where: "Ont cercar?\n  1. Telecargaments\n  2. Documents\n  3. Imatges\n  4. Un dorsièr qu'escrivi\n  5. Tot lo disc (long, e escalfa l'ordenador)\nEscrivètz un numèro. Entrada: tornar."
   words: 'Quins mots? Entrada: tornar.'
   address: 'Quina adreça web? Entrada: tornar.'
   gone: O tròbi pas. Agachatz tornarmai lo nom.
@@ -43,6 +44,8 @@ say:
   sure: 'Per o far, escrivètz: {typed}. Quichatz Entrada per cambiar pas res.'
   kept: Res a pas cambiat.
   done: Es fait.
+  undo: "Anullar çò que ai pas qu'ara fach"
+  undohint: "As cambiat d'idèa? Escriu 9 per anullar."
   failed: A pas foncionat.
   heat: Lo processor es a {found} gras.
   cool: Es normal.

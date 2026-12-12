@@ -292,6 +292,12 @@ def main(argv, prog="fieldkit size"):
         return 0 if exe else 1
     if argv[:1] == ["record-help"]:
         return record_help()
+    code = 0
+    if argv[:1] == ["recycle"]:
+        from . import saferemove                       # a worktree that is safe on GitHub is deleted, not binned (W3)
+        argv, code = saferemove.recycle(argv)
+        if argv is None:
+            return code
     exe = locate()
     if not exe:
         if "--help" in argv or "-h" in argv:
@@ -309,8 +315,14 @@ def main(argv, prog="fieldkit size"):
     # pass the streams explicitly: a console-less parent (a tool's pipe) starts the child with CREATE_NO_WINDOW and, with no
     # handle named, the child's output went nowhere (2026-10-30: `fieldkit size --help` printed nothing there)
     sys.stdout.flush()
+    if argv[:1] in (["recycle"], ["apply"], ["move"]) and not {"--help", "-h"} & set(argv):   # to the bin: one at a time
+        from . import saferemove
+        with saferemove.one_at_a_time(" ".join(a for a in argv[1:] if not a.startswith("-"))):
+            return _run_renamed(exe, argv) or code
     if any(a in PLAN_SUBS for a in argv[:1]):
         return _run_renamed(exe, argv)
+    if argv[:1] and argv[0] in SCAN_SUBS:
+        return _run_scan(exe, argv)
     return fkproc.run([str(exe), *argv], stdout=sys.stdout, stderr=sys.stderr).returncode
 
 
@@ -324,20 +336,71 @@ def rename_next(text):
     return re.sub(r"\bgorilla-size (apply|undo|recycle|move|copy|trash)\b", r"fieldkit size \1", text)
 
 
+#: the subcommands that read a whole folder or drive: they pause while the computer is too hot (core/lowprio.py)
+SCAN_SUBS = ("dupes", "find", "hash", "types", "newest", "empty", "reparse", "compare")
+
+
+def _run_scan(exe, argv):
+    """A long scan: below-normal priority (inherited from this process), paused while the heat budget says WAIT, and
+    ended with Ctrl+C or when this window closes. Output goes straight to the person's console as before."""
+    from fieldkit.core import lowprio
+    p = fkproc.Popen([str(exe), *argv], stdout=sys.stdout, stderr=sys.stderr)
+    stop, thread = lowprio.watch_child(p.pid, "size " + argv[0])
+    try:
+        return p.wait()
+    except KeyboardInterrupt:
+        fkproc.kill_tree(p.pid)
+        return 130
+    finally:
+        stop.set()
+        thread.join(timeout=2)
+
+
 def _run_renamed(exe, argv):
     """Run the program with both streams read here, line by line (still live), and print them renamed."""
     import threading
     p = fkproc.Popen([str(exe), *argv], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
+    from . import saferemove
+    advice = []
+
     def pump(src, dst):
         for raw in iter(src.readline, b""):
-            dst.write(rename_next(raw.decode("utf-8", "replace")))
+            line = rename_next(raw.decode("utf-8", "replace"))
+            advice.append(saferemove.no_room_advice(line))
+            dst.write(line)
             dst.flush()
+    seen = []
     t = threading.Thread(target=pump, args=(p.stderr, sys.stderr))
     t.start()
-    pump(p.stdout, sys.stdout)
+    pump(p.stdout, type("Tee", (), {"write": lambda self, s: (seen.append(s), sys.stdout.write(s))[1],
+                                    "flush": lambda self: sys.stdout.flush()})())
     t.join()
-    return p.wait()
+    rc = p.wait()
+    for tip in dict.fromkeys(a for a in advice if a):
+        print(tip, file=sys.stderr)
+    if rc == 0:
+        note_undo(argv, "".join(seen))
+    return rc
+
+
+UNDO_LINE = re.compile(r"fieldkit size undo (\S+)")
+
+
+def note_undo(argv, text):
+    """A recycle, move or copy that was applied names its journal ("fieldkit size undo JOURNAL"): that is its own undo,
+    so it goes into the action journal (`fk undo`). A plan names no journal. Never breaks the command."""
+    try:
+        m = UNDO_LINE.search(text)
+        if argv[:1] not in (["recycle"], ["move"], ["copy"]) or not m or "--plan" in argv:
+            return None
+        from fieldkit.method import undo
+        what = ", ".join(Path(a).name or a for a in argv[1:] if not a.startswith("-"))[:80]
+        verb, words = ("recycle", f"you recycled {what}") if argv[0] == "recycle" else (
+            "tool-run", f"you {'moved' if argv[0] == 'move' else 'copied'} {what}")
+        return undo.record_command(verb, words, [sys.executable, "-m", "fieldkit", "size", "undo", m.group(1)])
+    except Exception:  # noqa: BLE001
+        return None
 
 
 HELP_DIR = Path(__file__).resolve().parent / "size_help"

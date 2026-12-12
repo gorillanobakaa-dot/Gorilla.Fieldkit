@@ -8,9 +8,12 @@ no approvals from a person: every question goes up the chain to Zero; (2) easy f
 and for people without an IT background, from the terminal too; (3) as easy for small and large models as
 for people; (4) every agent and provider, never one vendor only; (5) every command has a short alias a person can remember (`fk review`); long paths are for models only.
 WHY: read PHILOSOPHY.md once per session (who it is for: no money, ADHD, no IT, learners; total transparency).
-LONG HORIZON. Before any hook, loop, timer or automatic action, ask what it does to a run of months with
-1,000 PRs. Idle is not dead: a session between CI runs and merges is idle, not gone. Never replace, kill or take over a session for
-silence alone, only on proof (its process is gone); wake it instead.
+
+LONG HORIZON. Before any hook, loop, timer, check or automatic action, in every project and every change, ask
+what it does to an unattended run of months with 1,000 PRs queued. Slow, queued, idle or silent is not dead:
+never kill, cancel, retire, archive or take over a session, job, CI run, lock or process on time alone, only
+on proof (its process is gone, it failed); else report it once and leave it. A time limit only lets the WAITER
+give up. Never trust state a stopped loop left behind.
 
 WORK UNATTENDED. Finish the whole job across sessions; never end a turn on a question. Make reversible choices
 yourself; approved work (settings, rules, hooks) needs no further yes. Hard line or owner-only step:
@@ -20,7 +23,7 @@ never leave it in chat alone (Zero brings it to the owner at review).
 HARD LINES (enforced by hooks):
 - Push only via `fieldkit ship push [--tag vX]` (`fieldkit ship gh-release` for releases); main moves only by PR
   on green CI. GORILLA_OWNER_APPROVED: owner only. Owner-ordered or broken-release fixes do not wait for the 24 h window: `fieldkit ship release TAG --hotfix WHY` (logged, up to 10 per repo and OS in 24 h).
-- Local deletes: `fieldkit size recycle PATH`. Never move a tag; GitHub branch deletes: only `fieldkit ship prune`.
+- Local deletes: `fieldkit size recycle PATH` (alone may delete a worktree safe on GitHub). Never move a tag; GitHub branch deletes: only `fieldkit ship prune`.
 - Never weaken a guard, hook, check or rules file; never alter an owner decision.
 - Never open, echo or commit secrets. Fieldkit is PUBLIC: run `fieldkit privacy scan`, keep identity off GitHub.
 - Cut telemetry, analytics and crash pings at the source.

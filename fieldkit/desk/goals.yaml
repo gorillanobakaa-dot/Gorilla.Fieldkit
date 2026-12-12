@@ -14,6 +14,13 @@ goals:
   gorilla-size-find: [find a file on my computer, find a file, find my file, search text in files, caut un fisier, I lost a file, I cannot find my file, where is my document, where did I put my file, find lost search photo picture document file saved]
   gorilla-size-recycle: [delete a file, move files to the trash, delete safely, put in the recycle bin, sterg un fisier]
   office-deliver: [make a word file safe to send, check a document before sending it, trimit un document word]
+  who: [who started this program, who started it and why, which session started this, who loaded this model, what started this process, cine a pornit programul, cine a pornit, cine a pornit asta, cine a incarcat modelul, de unde a pornit]
+  command:who crashed: [why did it crash, why crashed, why did the program crash, explorer crashed, de ce a cazut, de ce a cazut programul, de ce s-a inchis programul, crash dump]
+  command:who locks: [who locks this file, who locks file, file is in use, cannot delete the file, cine blocheaza fisierul, fisierul e folosit, nu pot sterge fisierul, file locksmith]
+  command:who memory: [where did the memory go, who uses the memory, memory full, ram full, unde s-a dus memoria, memoria e plina, cine foloseste memoria]
+  command:who talks: [who talks on the network, which program uses the internet, network connections, cine vorbeste pe retea, ce program foloseste internetul, tcpview]
+  command:who setup: [security log size, keep start history, event log 1 GB, marește jurnalul security, istoric pornire programe]
+  command:who tools: [admin tools, sysinternals, powertoys, unelte de administrare]
   hog: [my computer is slow, what makes it slow, make my computer faster, what uses my memory, calculatorul merge greu, my laptop is very slow, my computer is stuck, everything takes forever, my pc is slow, slow sluggish lags freezes stuck forever computer laptop pc notebook]
   wifi-doctor: [my internet is slow, network is very slow, my network is slow, reteaua merge greu, retea lenta, wifi keeps dropping, wifi merge prost, the wifi does not work, no internet, I cannot get online, the wifi keeps disconnecting, my wifi is broken, wifi internet connection drops disconnects offline]
   image-ocr: [read the text in a picture, text from a screenshot, text din poza]
@@ -151,9 +158,9 @@ start:
   thermal-monitor: {answer: heat}
   hog: {answer: busy}
   gorilla-size-free: {}
-  gorilla-size: {ask: {paths: folder}}
-  gorilla-size-find: {ask: {name: words}, inputs: {paths: home}}
-  gorilla-size-dupes: {ask: {paths: folder}}
+  gorilla-size: {ask: {paths: where}}
+  gorilla-size-find: {ask: {name: words, paths: where}}
+  gorilla-size-dupes: {ask: {paths: where}}
   gorilla-size-recycle: {ask: {paths: file}, would: bin}
   office-read: {ask: {file: file}}
   office-deliver: {ask: {file: file}}
@@ -169,7 +176,7 @@ start:
   lmstudio-log: {}
   models-menu: {looks: true}
   triage: {ask: {log: file}}
-  privacy-scan: {ask: {paths: folder}}
+  privacy-scan: {ask: {paths: where}}
   gorilla-audit: {ask: {command: folder}, entry: [-m, fieldkit, audit, audit], looks: true}
   peers-list: {}
   orchestrate-load: {}

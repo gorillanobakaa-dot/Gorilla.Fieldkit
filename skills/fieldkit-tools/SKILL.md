@@ -38,6 +38,9 @@ The list shows each tool's purpose, the systems it runs on, whether it changes t
 and whether it has a test. If a tool already does the job, use it. Tools marked
 `changes` modify files or system state, so ask the owner before running one.
 
+A test that fails sometimes: `fieldkit flaky repeat TEST`. `fk flaky` lists the tests that batch CI skips because they
+passed on a re-run; `fieldkit flaky drop NODE` takes a fixed one off.
+
 ## When you build a tool during a job (the owner's standing rule)
 
 Anything written on the fly becomes a harness tool in the same session. It is never left as a loose script.
@@ -178,6 +181,16 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 
 `fieldkit ff-ftl-repair gate|dedup-brand|variant-keys|graft TREE [--apply]` (card ff-ftl-repair: Fluent files a brand rename damaged; run `gate` after any .ftl edit), `fieldkit ff-manifest-verify SNAPSHOT TREE` (card ff-manifest-verify: a tree against sha256 manifests), `fieldkit ff-lesson-preflight tree TREE | prefs FILE` (card ff-lesson-preflight: the 154 build's failures and the telemetry-off prefs), `fieldkit kernel-preflight --script BUILD.sh --version X.Y.Z` (card kernel-preflight: .deb names, patch registry, read-only vault; lessons in docs/KERNEL-LESSONS.md), `fieldkit net-webrtc-diag monitor|packets` (card net-webrtc-diag), `fieldkit size-dupfuncs FOLDER` (card size-dupfuncs: one function name in two files). The sorting of every script is in docs/SECOND-BRAIN-SCRIPTS.md.
 
+## Scripts that did the same job with other values, as one tool (G9.3)
+
+`fieldkit kerneltweak list | config TREE | install-files TREE --preview|--apply|--undo|--verify` (card kerneltweak):
+the debian-kernel injector's 249 `.config` flags and the installer's 12 patched files as data, on any kernel source tree,
+Windows or Linux; an old card id (`tb-debian-kernel-kernel-config-injector`) does what its script did, and the scripts
+that do more (namer, make_patches, self-test) still run themselves. `fieldkit firefox oneshot capture | list | ID
+--preview|--apply|--undo|--verify` (card firefox-oneshot): the one-shot Firefox source patches read without running
+them; each one that only replaces text becomes data (private, in local/firefox/oneshot.yaml) and `--verify` says
+whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill fieldkit-win11).
+
 ## The lesson loop (G11.23)
 
 `fieldkit ship preflight` (card ship-preflight, `fk preflight`): every static gate CI runs, here in seconds, before a push; `ship push` runs it first. `fieldkit ship watch` (card ship-watch, `fk ci-board`): main and every open PR from one poll per computer; a red main stops every push but `fix/main-*`. `fieldkit lessons record|check|rate` (card lessons-check, `fk lessons`): a CI signature seen twice must name a gate; the repeat-failure rate (target 0) is in `fieldkit review`. Evidence: docs/LESSONS.md.
@@ -189,6 +202,24 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 `fieldkit override GATE --why "one sentence"` (card override, `fk override`, `fk overrides`): a workflow gate that is wrong here (a bug, an owner-approved step) is passed once instead of stopping or looping; the use is logged and opens one repair of that gate. Hard lines are never passed (`fieldkit override gates`).
 `fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
 
+`fieldkit costguard` (card costguard, `fk wake-cost SESSION`, `fk retire-session SESSION`, `fk cap`): never wake a quiet session; a costly wake is refused and a fresh small job takes it; optional spend caps, off by default. Design: docs/COSTGUARD.md.
+
+## Tools by command (written by `fk integrate`)
+
+`fieldkit audio` `fieldkit catchup` `fieldkit code-review` `fieldkit code-review-doctor` `fieldkit core-doctor`
+`fieldkit cost` `fieldkit debian-kernel-project` `fieldkit dual-track-cleanup` `fieldkit dual-track-code-render`
+`fieldkit dual-track-generator` `fieldkit dual-track-precheck` `fieldkit dual-track-release-prep`
+`fieldkit dual-track-release-render` `fieldkit dual-track-session-prep` `fieldkit dual-track-session-render`
+`fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gpudecode` `fieldkit harvest` `fieldkit hdmi`
+`fieldkit hdmi-tv-wake` `fieldkit heal-round` `fieldkit ideas` `fieldkit install-ps1` `fieldkit install-sh`
+`fieldkit inventory` `fieldkit laptop` `fieldkit lifecycle` `fieldkit linkcheck` `fieldkit longpath`
+`fieldkit metrics` `fieldkit model-eval` `fieldkit model-eval-grade` `fieldkit photokit` `fieldkit platform-check`
+`fieldkit refcheck` `fieldkit release-cycle` `fieldkit repro` `fieldkit searchfox` `fieldkit searchfox-blast-radius`
+`fieldkit searchfox-deps` `fieldkit searchfox-file` `fieldkit searchfox-includers` `fieldkit searchfox-map`
+`fieldkit searchfox-svg-keeplist` `fieldkit searchfox-symbol` `fieldkit sensors-gorilla` `fieldkit snapshot`
+`fieldkit speaker-loudness-fix` `fieldkit speaker-loudness-status` `fieldkit teach` `fieldkit terminal`
+`fieldkit thermal-profile-daemon` `fieldkit toolrouter` `fieldkit update` `fieldkit version-sync` `fieldkit videokit`
+`fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`
 ## Stand-alone kits
 
 `fieldkit kit` lists them; `fieldkit kit NAME --help` shows one kit's options.
@@ -211,5 +242,7 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 - `fk admin-run` = `fieldkit kit elevate`: run an admin script with one Yes from the person (Windows)
 - `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
+- `fk gh` = `fieldkit gh` (card gh): GitHub sitrep, runners and queue
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
 `fieldkit timers` (`fk timers`): every place that stops, cancels or takes over and reads a clock, with the proof or run-time limit behind it; `fk timers check` fails on a new one with no row. Slow is not stuck: a silent worker or a queued CI run is left running (docs/LONG-HORIZON-TIMERS.md).
+- `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back

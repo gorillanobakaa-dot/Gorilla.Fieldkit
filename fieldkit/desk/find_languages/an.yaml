@@ -33,7 +33,8 @@ say:
   wrong: Ixe numero no ye en a pantalla.
   start: Fer-lo agora
   file: 'Qué fichero? Escribe án ye u arrociega-lo ta ista finestra. Intro: dezaga.'
-  folder: 'Qué carpeta? Escribe án ye u arrociega-la ta ista finestra. Intro: a tuya carpeta.'
+  folder: 'Qué carpeta? Escribe án ye u arrociega-la ta ista finestra. Intro: dezaga.'
+  where: "Án mirar?\n  1. Descargas\n  2. Documentos\n  3. Imachens\n  4. Una carpeta que escribo\n  5. Tot o disco (largo, y escalienta l'ordinador)\nEscribe un numero. Intro: dezaga."
   words: 'Qué parolas? Intro: dezaga.'
   address: 'Qué adreza web? Intro: dezaga.'
   gone: No lo trobo. Mira atra vegada o nombre.
@@ -43,6 +44,8 @@ say:
   sure: 'Ta fer-lo, escribe: {typed}. Preta Intro ta no cambiar cosa.'
   kept: No ha cambiau cosa.
   done: Feito.
+  undo: "Desfer o que acabo de fer"
+  undohint: "Has cambiato d'idea? Escribe 9 pa desfer."
   failed: No ha funcionau.
   heat: O procesador ye a {found} graus.
   cool: Ye normal.

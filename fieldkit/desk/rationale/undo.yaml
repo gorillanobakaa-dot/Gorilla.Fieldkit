@@ -1,0 +1,7 @@
+problem: A person acts fast, picks an option in the review or the inbox, then reads and sees the mistake. Nothing could take it back in one place.
+without_it: A wrong tap on approve, dismiss or forget stays wrong, and every tool has its own different undo.
+analogy: The undo arrow in a text editor, but for everything Fieldkit changes for you.
+it_term: action journal with inverse operations (undo log)
+protects_against: Impulsive choices that cannot be reversed, and a model undoing a decision that belongs to the owner.
+how_it_works: Before a change, Fieldkit keeps a copy of what it will touch and writes one line in a monthly journal. fk undo shows the last 10 lines in plain words and puts the copy back. It refuses when the files changed since, and an owner decision is undone only from a real terminal.
+limits: Push, publish and send cannot be undone and say so before the yes. A command an approval already ran stays run. Files over 5 MB are not copied.
