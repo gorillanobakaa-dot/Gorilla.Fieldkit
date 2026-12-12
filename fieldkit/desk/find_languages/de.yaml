@@ -25,7 +25,7 @@ say:
   more: "Mehr"
   back: "Zurück"
   leave: "Beenden"
-  prompt: "Schreiben Sie, was Sie möchten, oder wählen Sie eine Nummer:"
+  prompt: "Gib eine Zahl ein oder schreibe, was du willst, dann drücke Enter:"
   heading: "Für „{typed}“:"
   corrected: "Für „{typed}“ habe ich „{found}“ gesucht:"
   closest: "Am nächsten: „{found}“ (Ähnlichkeit {score} von 1)."

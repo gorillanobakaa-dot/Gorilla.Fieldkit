@@ -25,7 +25,7 @@ say:
   more: Altri
   back: Indaûr
   leave: Jessî
-  prompt: 'Scrîf ce che tu vuelis o sielç un numar:'
+  prompt: "Scrîf un numar o scrîf ce che tu vuelis e frache Invio:"
   heading: 'Par «{typed}»:'
   corrected: 'Par «{typed}» o ai cirût «{found}»:'
   closest: "Il plui dongje: «{found}» (someance {score} di 1)."

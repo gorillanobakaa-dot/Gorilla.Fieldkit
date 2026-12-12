@@ -25,7 +25,7 @@ say:
   more: "Més"
   back: "Enrere"
   leave: "Surt"
-  prompt: "Escriu què vols o tria un número:"
+  prompt: "Escriu un número o escriu què vols i prem Intro:"
   heading: "Per a «{typed}»:"
   corrected: "Per a «{typed}» he cercat «{found}»:"
   closest: "El més proper: «{found}» (semblança {score} d'1)."

@@ -469,8 +469,7 @@ def main(argv: list[str]) -> int:
         argv = [option, *argv[1:]] if option else [words, *(argv[1:] if argv[0] == "--" else argv)]
     else:
         argv = []
-    if not argv and findstart.person():
-        print(where_from(*language_and_source()))
+    # No "Language: ..., from <file path>" line: the Language row of the menu says which language is on (E10 finding 11)
     columns = shutil.get_terminal_size((0, 0)).columns if findstart.person() else 0
     if columns:
         os.environ["FIELDKIT_WIDTH"] = str(columns - 1)

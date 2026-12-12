@@ -25,7 +25,7 @@ say:
   more: "Altro"
   back: "Indietro"
   leave: "Esci"
-  prompt: "Scrivi che cosa vuoi o scegli un numero:"
+  prompt: "Scrivi un numero o scrivi che cosa vuoi, poi premi Invio:"
   heading: "Per «{typed}»:"
   corrected: "Per «{typed}» ho cercato «{found}»:"
   closest: "Il più vicino: «{found}» (somiglianza {score} su 1)."

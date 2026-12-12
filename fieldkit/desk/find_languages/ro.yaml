@@ -25,7 +25,7 @@ say:
   more: "Mai multe"
   back: "Înapoi"
   leave: "Ieșire"
-  prompt: "Scrie ce vrei sau alege un număr:"
+  prompt: "Scrie un număr sau scrie ce vrei, apoi apasă Enter:"
   heading: "Pentru „{typed}”:"
   corrected: "Pentru „{typed}” am căutat „{found}”:"
   closest: "Cel mai aproape: „{found}” (asemănare {score} din 1)."

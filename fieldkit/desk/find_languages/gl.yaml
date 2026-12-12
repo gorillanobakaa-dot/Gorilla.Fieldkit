@@ -25,7 +25,7 @@ say:
   more: "Máis"
   back: "Atrás"
   leave: "Saír"
-  prompt: "Escribe o que queres ou escolle un número:"
+  prompt: "Escribe un número ou escribe o que queres e preme Intro:"
   heading: "Para «{typed}»:"
   corrected: "Para «{typed}» busquei «{found}»:"
   closest: "O máis parecido: «{found}» (semellanza {score} de 1)."

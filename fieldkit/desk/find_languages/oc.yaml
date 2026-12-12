@@ -25,7 +25,7 @@ say:
   more: Mai
   back: Tornar
   leave: Sortir
-  prompt: 'Escrivètz çò que voletz o causissètz un numèro:'
+  prompt: "Escriu un número o escriu çò que vòles e quilha Entrada:"
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» ai cercat «{found}»:'
   closest: "Lo mai pròche: «{found}» (semblança {score} de 1)."

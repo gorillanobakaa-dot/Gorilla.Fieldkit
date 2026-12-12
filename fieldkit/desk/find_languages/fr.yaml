@@ -25,7 +25,7 @@ say:
   more: "Plus"
   back: "Retour"
   leave: "Quitter"
-  prompt: "Écrivez ce que vous voulez ou choisissez un numéro :"
+  prompt: "Tape un numéro ou écris ce que tu veux, puis appuie sur Entrée :"
   heading: "Pour « {typed} » :"
   corrected: "Pour « {typed} », j’ai cherché « {found} » :"
   closest: "Le plus proche : « {found} » (ressemblance {score} sur 1)."

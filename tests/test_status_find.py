@@ -162,3 +162,11 @@ def test_a_task_for_the_owner_says_do_and_a_choice_says_decide():
     both = [{"n": 1, "title": "Verify the account", "do": True}, {"n": 2, "title": "Which engine", "do": False}]
     text = gather.build_text(facts(inbox=both))
     assert "Do: Verify the account (inbox [1])." in text and "Decide: Which engine (inbox [2])." in text
+
+
+def test_the_menu_prompt_says_what_to_type_in_every_language_and_no_path_line():
+    """E10 test 2, finding 11: the owner needs specific instructions, and a file path is noise."""
+    for code, doc in findlist.languages().items():
+        assert doc["say"]["prompt"].strip().endswith(":") and len(doc["say"]["prompt"]) > 30, code
+    assert "Type a number" in (findlist.ROOT / "rust/fieldkit-find/src/lib.rs").read_text(encoding="utf-8")
+    assert "where_from(" not in finder.main.__code__.co_names

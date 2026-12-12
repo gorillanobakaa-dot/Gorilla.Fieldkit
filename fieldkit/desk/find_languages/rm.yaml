@@ -25,7 +25,7 @@ say:
   more: Dapli
   back: Enavos
   leave: Bandunar
-  prompt: 'Scrivai tge che Vus vulais u tschernì in numer:'
+  prompt: "Scriva in numer u scriva tge che ti vuls e smatga Enter:"
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» hai jau tschertgà «{found}»:'
   closest: "Il pli datiers: «{found}» (sumeglientscha {score} da 1)."

@@ -25,7 +25,7 @@ say:
   more: Àteru
   back: In segus
   leave: Essire
-  prompt: 'Iscrie ite boles o sèbera unu nùmeru:'
+  prompt: "Iscrie unu nùmeru o iscrie su chi cheres e incarca Invio:"
   heading: 'Pro «{typed}»:'
   corrected: 'Pro «{typed}» apo chircadu «{found}»:'
   closest: "Su prus a curtzu: «{found}» (assimbìgiu {score} de 1)."

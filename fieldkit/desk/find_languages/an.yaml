@@ -25,7 +25,7 @@ say:
   more: Mas
   back: Dezaga
   leave: Salir
-  prompt: 'Escribe lo que quiers u tría un numero:'
+  prompt: "Escribe un numero u escribe lo que quiers y preta Intro:"
   heading: 'Ta «{typed}»:'
   corrected: 'Ta «{typed}» he buscau «{found}»:'
   closest: "O mas acerca: «{found}» (semellanza {score} de 1)."

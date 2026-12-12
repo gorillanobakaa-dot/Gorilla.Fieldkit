@@ -25,7 +25,7 @@ say:
   more: Di più
   back: Ritornu
   leave: Sorte
-  prompt: 'Scrivite ciò chì vulete o sciglite un numeru:'
+  prompt: "Scrivi un numeru o scrivi ciò chì voli, poi preme Invio:"
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» aghju circatu «{found}»:'
   closest: "U più vicinu: «{found}» (sumiglia {score} di 1)."
