@@ -135,3 +135,21 @@ def test_long_run_2026_12_faults_are_known(sid):
     assert {s["id"] for s in triage.load_signatures("long-run")} == set(LONG_RUN_SAMPLES)
     r = triage.triage_text(LONG_RUN_SAMPLES[sid] + "\n", "long-run")
     assert r["verdict"] == "known" and sid in [m["id"] for m in r["matches"]]
+
+
+# -- 2026-12-12: a git failure was named "ci-registry-drift" because the registry tests had PASSED in the same log ------
+GIT_KILLED = """2026-12-12T10:45:26Z [gw3] [ 50%] PASSED tests/test_cmdtree.py::test_every_command_has_a_short_name
+2026-12-12T10:45:27Z tests/test_cmdtree.py::test_every_command_is_reachable_from_fk_what
+2026-12-12T10:45:56Z E               subprocess.CalledProcessError: Command '['git', '-C', 'w', 'push', '-q', 'origin', 'main', '--tags']' returned non-zero exit status 15.
+"""
+
+
+def test_a_whole_log_signature_never_matches_a_test_that_passed():
+    ids = [m["id"] for m in triage.triage_text(GIT_KILLED, "ci-gates")["matches"]]
+    assert "ci-registry-drift" not in ids
+    assert "ci-leaked-watchdog-kill" in ids
+
+
+def test_a_registry_test_that_failed_is_still_named_by_the_whole_log():
+    log = "FAILED tests/test_cmdtree.py::test_every_command_has_a_short_name - AssertionError\n"
+    assert "ci-registry-drift" in [m["id"] for m in triage.triage_text(log, "ci-gates")["matches"]]

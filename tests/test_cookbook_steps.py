@@ -166,13 +166,16 @@ def test_an_entry_not_in_git_is_refused(monkeypatch):
 
 
 def test_tracked_asks_git(tmp_path):
-    assert registry.tracked(registry.ROOT, "AGENTS.md") is True
-    stray = registry.ROOT / "projects" / "stray-not-in-git.tmp"
-    stray.write_text("x", encoding="utf-8")
-    try:
-        assert registry.tracked(registry.ROOT, "projects/stray-not-in-git.tmp") is False
-    finally:
-        stray.unlink()
+    """In a throwaway repository, never in the real checkout: a stray file written into projects/ there made the
+    copytree of projects/ in the tests running beside this one fail (main red, 2026-12-12)."""
+    import subprocess
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    (tmp_path / "projects").mkdir()
+    (tmp_path / "kept.md").write_text("x", encoding="utf-8")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "kept.md"], check=True, capture_output=True)
+    assert registry.tracked(tmp_path, "kept.md") is True
+    (tmp_path / "projects" / "stray-not-in-git.tmp").write_text("x", encoding="utf-8")
+    assert registry.tracked(tmp_path, "projects/stray-not-in-git.tmp") is False
 
 
 def test_a_cookbook_file_must_be_valid_and_listed(tmp_path):

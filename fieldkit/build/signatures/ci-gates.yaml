@@ -15,6 +15,14 @@ signatures:
   cause: A new command or card was not added to every list that must name it (find_plain.txt, fk front, aliases, man pages, the method catalogue).
   fix: "fieldkit ship preflight names the missing line; add it, then push again"
 
+- id: ci-leaked-watchdog-kill
+  pattern: "CalledProcessError: Command .* (?:returned non-zero exit status 15|died with <Signals\\.SIGKILL)"
+  whole_log: true
+  gate: tests/test_dispatch_heat.py
+  source: "main 3f3f65d3 run 48964639222 (Windows shard 4, a git command in a temp repo, exit 15), PR 1154 test_ship_tags, PR 1193 (2026-12-12)"
+  cause: A dispatcher tick watchdog (fieldkit/method/dispatch.py arm_watchdog) left over from an earlier test woke later and killed every child process of the test worker, a git that another test was running. psutil kills with exit code 15 on Windows.
+  fix: "Nothing to retry: the watchdog now does nothing once its backstop fired or it was cancelled (tests/test_dispatch_heat.py)."
+
 - id: ci-generated-stale
   pattern: "cmdtree\\.json is stale|STALE: fieldkit/core/cmdtree\\.json|platform_index\\.json.*(?:stale|differs)|PLATFORMS\\.md.*stale"
   whole_log: true

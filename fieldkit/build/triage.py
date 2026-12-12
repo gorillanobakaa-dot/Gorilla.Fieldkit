@@ -88,15 +88,26 @@ def extract_errors(text, limit=200):
     return out
 
 
+# A pytest log lists every test that PASSED or started. A whole-log signature must never match those lines: the name
+# of a test that ran fine is no sign that it failed (2026-12-12: a git failure was named "ci-registry-drift" because
+# the registry tests had passed in the same log).
+PASSING_LINE = re.compile(r"\b(?:PASSED|SKIPPED|XFAIL|XPASS)\b|^(?!.*\b(?:FAILED|ERROR)\b)\S*\s*tests/[^\s:]+::\S+\s*$")
+
+
+def without_passing_tests(text):
+    return "\n".join(x for x in text.splitlines() if not PASSING_LINE.search(x))
+
+
 def triage_text(text, set_name="auto"):
     sigs = load_signatures(set_name)
     errors = extract_errors(text)
     # Match against error lines first; fall back to the whole log for failures
     # that print no recognisable error line (e.g. suppressed output).
     blob = "\n".join(e["line"] for e in errors)
+    failing = without_passing_tests(text)
     matches = []
     for s in sigs:
-        where = "errors" if s["_rx"].search(blob) else ("log" if s.get("whole_log") and s["_rx"].search(text) else None)
+        where = "errors" if s["_rx"].search(blob) else ("log" if s.get("whole_log") and s["_rx"].search(failing) else None)
         if where:
             matches.append({k: s[k] for k in ("id", "set", "cause", "fix") if k in s}
                            | {"check": s.get("check"), "matched_in": where})
