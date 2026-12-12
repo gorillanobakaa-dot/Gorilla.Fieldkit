@@ -9,6 +9,10 @@ import pytest
 
 from fieldkit.netbench import certs, fixtures, links, relay, servers
 
+# The module-scoped `lab` fixture starts the local servers' thread once, in the first test, and `lb.stop()` ends it at the
+# end of the module: a thread that lives from the first test to the module's end is the fixture's design, not a leak.
+pytestmark = pytest.mark.leaks_ok("module-scoped lab fixture: its server thread is started once and stopped by lb.stop() at module teardown")
+
 FAST = links.Link("test", "test link", 80e6, 40e6, 30, 0.0)
 
 

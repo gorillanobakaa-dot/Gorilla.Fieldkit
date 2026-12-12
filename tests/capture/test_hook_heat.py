@@ -68,8 +68,13 @@ def test_heal_cuts_a_torn_line(tmp_path, monkeypatch):
 def test_slow_hook_is_parked_not_blocked(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_CAPTURE_DIR", str(tmp_path / "capture"))
     t = time.monotonic()
-    ok = hookguard.run_limited(lambda: time.sleep(5), "claude", '{"x": 1}', datetime.now(timezone.utc), seconds=0.2)
-    assert not ok and time.monotonic() - t < 2
+    import threading
+    release = threading.Event()                  # the slow hook waits on this, so the test can end its thread
+    try:
+        ok = hookguard.run_limited(lambda: release.wait(5), "claude", '{"x": 1}', datetime.now(timezone.utc), seconds=0.2)
+        assert not ok and time.monotonic() - t < 2
+    finally:
+        release.set()
     assert '\\"x\\"' in hookguard.spool_path().read_text(encoding="utf-8")
     assert "over its" in hookguard.log_path().read_text(encoding="utf-8")
 

@@ -102,8 +102,11 @@ def test_the_link_answers_hello_with_the_device_and_resend_flushes(monkeypatch, 
 
 
 # ---- device health (plan 17.2 item 10) ----------------------------------------------------------------------------
-def test_health_problems_are_concerns_and_only_an_unreachable_origin_stops_the_job(tmp_path, linkhome):
+def test_health_problems_are_concerns_and_only_an_unreachable_origin_stops_the_job(tmp_path, linkhome, env_restored, monkeypatch):
     import subprocess
+    import tempfile
+    env_restored("TMPDIR", "TEMP", "TMP")                  # repair_temp moves the job's temp folder: put it back after
+    monkeypatch.setattr(tempfile, "tempdir", tempfile.tempdir)
     from fieldkit.mandate import health
     ok_git = lambda cmd, **k: subprocess.CompletedProcess(cmd, 0, "abc\trefs/heads/main\n", "")
     clock_off = lambda cmd, **k: subprocess.CompletedProcess(cmd, 0, "no\n", "") if cmd[0] == "timedatectl" \
