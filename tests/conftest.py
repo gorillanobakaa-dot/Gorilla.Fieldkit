@@ -652,3 +652,29 @@ def pytest_runtest_teardown(item, nextitem):
 
 
 _LEAK_KEY = pytest.StashKey()
+
+
+@pytest.fixture
+def env_restored(monkeypatch):
+    """`env_restored("A", "B")`: the code under test may set these variables itself (a product that writes os.environ for
+    its own process); they are put back (or removed) when the test ends. monkeypatch.delenv alone does nothing for a
+    variable that is absent now, so this sets then deletes: the undo then knows the first state."""
+    def keep(*names):
+        for n in names:
+            monkeypatch.setenv(n, "")
+            monkeypatch.delenv(n)
+    return keep
+
+
+@pytest.fixture(autouse=True)
+def _goal_worker_pool_closed():
+    """The goal supervisor keeps ONE process-wide thread pool (fieldkit/autopilot/goal.py `_pool`), by design. Its idle
+    threads would outlive every test that started a job; closing it after each test is the test's share of the
+    cleanup (the next test that needs it makes a new one). Looks the module up without importing it."""
+    yield
+    import sys
+    mod = sys.modules.get("fieldkit.autopilot.goal")
+    pool = getattr(mod, "_POOL", None)
+    if pool is not None:
+        pool.shutdown(wait=False, cancel_futures=True)
+        mod._POOL = None

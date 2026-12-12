@@ -2,6 +2,7 @@
 import plistlib
 import subprocess
 import sys
+import pytest
 
 from fieldkit.app import find as F
 from fieldkit.app import start as S
@@ -102,6 +103,11 @@ def match(kind, target, **kw):
 
 class P:
     pid = 99
+
+
+@pytest.fixture(autouse=True)
+def _gui_env_put_back(env_restored):
+    env_restored("XDG_RUNTIME_DIR", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY")  # start() fills them in
 
 
 def test_start_exe_verified_by_pid_and_never_elevated():
