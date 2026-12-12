@@ -394,3 +394,91 @@ def test_the_voice_wiring_and_the_cooling_profile_are_put_back(root, monkeypatch
         conf.write_text("old + piper-generic", encoding="utf-8")
     undo.undo(undo.listing()[0])
     assert not wrapper.exists() and conf.read_text(encoding="utf-8") == "old"
+
+
+def _git(repo, *a):
+    import subprocess
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def test_a_sync_is_undone_by_checking_the_earlier_commit_out_again(root, monkeypatch):
+    from fieldkit.core import sync
+    repo = root / "clone"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    (repo / "f.txt").write_text("one", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "one")
+    old = _git(repo, "rev-parse", "HEAD")
+    (repo / "f.txt").write_text("two", encoding="utf-8")
+    _git(repo, "commit", "-qam", "two")
+    new = _git(repo, "rev-parse", "HEAD")
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    sync._journal_take(str(repo), old, new)
+    row = undo.listing()[0]
+    assert row["reversible"] and row["words"].startswith("you took ")
+    ok, why = sync.undo_to(repo, old, "0" * 40)                   # the checkout is not on that commit
+    assert not ok and "changed since" in why
+    (repo / "f.txt").write_text("edited", encoding="utf-8")
+    ok, why = sync.undo_to(repo, old, new)                          # a dirty tree is never touched
+    assert not ok and (repo / "f.txt").read_text(encoding="utf-8") == "edited"
+    _git(repo, "checkout", "-q", "--", "f.txt")
+    ok, why = sync.undo_to(repo, old, new)
+    assert ok and _git(repo, "rev-parse", "HEAD") == old and (repo / "f.txt").read_text(encoding="utf-8") == "one"
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False, raising=False)
+    before = len(undo.listing())
+    sync._journal_take(str(repo), old, new)                          # the session hook's background sync: no journal line
+    assert len(undo.listing()) == before
+
+
+def test_joining_a_wifi_network_is_journaled_with_the_earlier_network_as_its_inverse(root, monkeypatch):
+    from fieldkit.network import cli as ncli
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    ncli._journal_join({"ok": True, "ssid": "Cafe"}, "Home")
+    row = undo.listing()[0]
+    assert row["reversible"] and "Cafe" in row["words"]
+    line = json.loads(next((root / "state" / "undo").glob("journal-*.jsonl")).read_text(encoding="utf-8").splitlines()[0])
+    assert line["inverse"][-3:] == ["connect", "--ssid", "Home"]
+    n = len(undo.listing())
+    ncli._journal_join({"ok": False, "ssid": "Cafe"}, "Home")     # a failed join, none before or the same network: nothing
+    ncli._journal_join({"ok": True, "ssid": "Home"}, "Home")
+    ncli._journal_join({"ok": True, "ssid": "Cafe"}, "")
+    assert len(undo.listing()) == n
+
+
+def test_zero_anchor_add_by_a_person_is_undone_and_a_hook_run_is_not_journaled(root, monkeypatch):
+    from fieldkit.zero import anchor
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(anchor, "folder", lambda: root / "zero")
+    (root / "zero").mkdir()
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: False, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "first"])
+    assert not undo.listing()                                    # not a terminal: nothing journaled
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: True, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "second"])
+    assert "second" in (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    undo.undo(undo.listing()[0])
+    text = (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    assert "second" not in text and "first" in text
+def test_missing_import_fix_apply_is_undone(root, monkeypatch):
+    from fieldkit.repair import missing_import_fix
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "x.py"
+    f.write_text("shutil.copy('a', 'b')\n", encoding="utf-8")
+    was = f.read_bytes()
+    assert missing_import_fix.main([str(f), "--apply"]) == 0 and f.read_bytes() != was
+    undo.undo(undo.listing()[0])
+    assert f.read_bytes() == was
+
+
+def test_a_remembered_model_choice_is_undone(root, monkeypatch):
+    from fieldkit.lifecycle import choice
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(choice, "_state", lambda name: root / name)
+    data = {"agents": {"a": {"providers": ["p"], "reasoning": ["low"]}}, "stale": []}
+    choice.remember("build", "a", "p", "m", "low", data=data)
+    assert (root / "choices.json").is_file()
+    undo.undo(undo.listing()[0])
+    assert not (root / "choices.json").exists()

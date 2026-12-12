@@ -65,16 +65,22 @@ def test_tick_processes_finds_a_real_tick_by_its_command_line_only():
 
 
 def test_the_backstop_ends_a_tick_whose_clean_stop_hangs(monkeypatch):
-    died = []
+    import threading
+    died, gate = [], threading.Event()
     monkeypatch.setattr(d, "HARD_AFTER_S", 0.3)
-    monkeypatch.setattr(d, "journal", lambda *a, **k: time.sleep(30))          # the clean stop blocks here
+    monkeypatch.setattr(d, "journal", lambda *a, **k: gate.wait(30))           # the clean stop blocks here
     dog = d.arm_watchdog("o/r", 0.2, die=died.append)
-    for _ in range(100):
-        if died:
-            break
-        time.sleep(0.1)
-    dog.cancel()
-    assert died == [3]
+    try:
+        for _ in range(100):
+            if died:
+                break
+            time.sleep(0.1)
+        assert died == [3]
+    finally:
+        gate.set()                                    # the blocked clean stop ends with the test (leak guard)
+        dog.cancel()
+        for t in dog.timers:
+            t.join(timeout=20)
 
 
 def test_a_clean_stop_that_wakes_after_the_backstop_kills_nothing(monkeypatch):

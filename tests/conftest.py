@@ -275,6 +275,7 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "real_build_guard: run the real build guard (fan check) on fake inputs")
     config.addinivalue_line("markers", "serial: touches a machine-wide resource (port, registry, real repo); under xdist "
                                        "every serial test runs on one worker")
+    config.addinivalue_line("markers", "leaks_ok(reason): the leak guard lets this test leave something behind; the reason is mandatory")
     config.addinivalue_line("markers", "real_keeper: the real keeper.refusal (tests of the thermal keeper)")
 
 
@@ -626,3 +627,54 @@ def _no_real_leaks_sweep(monkeypatch):
     monkeypatch.setattr(_hog, "_leaks_act", lambda cfg=None: None)
     yield
 _os.environ["FIELDKIT_GHNOW_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghnow-")   # no test reads a real cache
+
+
+# LEAK GUARD (owner order 2026-12-12, fieldkit/method/leakguard.py): after the test AND its fixtures are gone, what the
+# test left behind (timer/thread, child process, environment, folder, signal handler) fails THAT test, by name. A
+# harmless leak needs `@pytest.mark.leaks_ok("reason")`; no other allow-list.
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item):
+    from fieldkit.method import leakguard
+    item.stash[_LEAK_KEY] = leakguard.snapshot()
+    return (yield)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_teardown(item, nextitem):
+    result = yield
+    from fieldkit.method import leakguard
+    before = item.stash.get(_LEAK_KEY, None)
+    if before is not None and item.get_closest_marker("leaks_ok") is None:
+        found = leakguard.leaks(before)
+        if found:
+            pytest.fail(leakguard.report(item.nodeid, found), pytrace=False)
+    return result
+
+
+_LEAK_KEY = pytest.StashKey()
+
+
+@pytest.fixture
+def env_restored(monkeypatch):
+    """`env_restored("A", "B")`: the code under test may set these variables itself (a product that writes os.environ for
+    its own process); they are put back (or removed) when the test ends. monkeypatch.delenv alone does nothing for a
+    variable that is absent now, so this sets then deletes: the undo then knows the first state."""
+    def keep(*names):
+        for n in names:
+            monkeypatch.setenv(n, "")
+            monkeypatch.delenv(n)
+    return keep
+
+
+@pytest.fixture(autouse=True)
+def _goal_worker_pool_closed():
+    """The goal supervisor keeps ONE process-wide thread pool (fieldkit/autopilot/goal.py `_pool`), by design. Its idle
+    threads would outlive every test that started a job; closing it after each test is the test's share of the
+    cleanup (the next test that needs it makes a new one). Looks the module up without importing it."""
+    yield
+    import sys
+    mod = sys.modules.get("fieldkit.autopilot.goal")
+    pool = getattr(mod, "_POOL", None)
+    if pool is not None:
+        pool.shutdown(wait=False, cancel_futures=True)
+        mod._POOL = None

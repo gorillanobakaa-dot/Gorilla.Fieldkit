@@ -106,8 +106,15 @@ def main():
         if new == text:
             continue
         if a.fix:
-            with open(path, "w", encoding="utf-8", newline="") as f:
-                f.write(new)
+            try:                                       # the kit also runs as one file: the journal is optional there
+                from fieldkit.method import undo
+                rec = undo.record("setting", [path], what="of a file (citations fixed)")
+            except ImportError:
+                import contextlib
+                rec = contextlib.nullcontext()
+            with rec:
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    f.write(new)
             print("Fixed citations in: %s" % path)
         else:
             hits = len(PATH_RE.findall(text)) + len(DEAD_RE.findall(text)) + len(LOCAL_RE.findall(text))

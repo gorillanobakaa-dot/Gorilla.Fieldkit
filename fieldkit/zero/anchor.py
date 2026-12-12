@@ -402,22 +402,28 @@ def _main(argv, prog):
             if r["missing"]:
                 print("NEXT: name each missing job in the sitrep, or close it: fieldkit zero anchor job S --state done")
         return FINDINGS if r["missing"] else 0
-    if a.verb in ("add", "drop", "job"):
-        with Lock():
-            data = load()
-            if a.verb == "add":
-                if a.value not in data[a.kind]:
-                    data[a.kind].append(a.value)
-            elif a.verb == "drop":
-                if not 1 <= a.value <= len(data[a.kind]):
-                    print(f"no {a.kind} number {a.value}", file=sys.stderr)
-                    return 2
-                data[a.kind].pop(a.value - 1)
-            else:
-                job = data["job"].setdefault(a.session, {"state": "open"})
-                job.update({f: getattr(a, f) for f in ("brief", "branch", "pr", "state") if getattr(a, f) is not None})
-            save(data)
-    text = write()
+    import contextlib
+    from ..method import undo
+    # a person's change is journaled; the hooks that call this on every turn (and `show`) never are
+    rec = (undo.record("setting", [folder() / "ledger.json", folder() / "ANCHOR.md"], what="of Zero's anchor")
+           if a.verb in ("add", "drop", "job") and sys.stdin.isatty() else contextlib.nullcontext())
+    with rec:
+        if a.verb in ("add", "drop", "job"):
+            with Lock():
+                data = load()
+                if a.verb == "add":
+                    if a.value not in data[a.kind]:
+                        data[a.kind].append(a.value)
+                elif a.verb == "drop":
+                    if not 1 <= a.value <= len(data[a.kind]):
+                        print(f"no {a.kind} number {a.value}", file=sys.stderr)
+                        return 2
+                    data[a.kind].pop(a.value - 1)
+                else:
+                    job = data["job"].setdefault(a.session, {"state": "open"})
+                    job.update({f: getattr(a, f) for f in ("brief", "branch", "pr", "state") if getattr(a, f) is not None})
+                save(data)
+        text = write()
     print(json.dumps({"anchor": str(folder() / "ANCHOR.md"), "text": text}) if as_json else text.rstrip())
     return 0
 

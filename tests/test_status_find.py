@@ -108,10 +108,16 @@ def test_a_source_that_never_answers_is_named_and_the_rest_comes_back(monkeypatc
     import time as clock
     monkeypatch.setenv("FIELDKIT_SOURCE_S", "0.2")
 
+    import threading
+    release = threading.Event()                 # the source that never answers waits on this, so the test can end its thread
+
     def inbox():
-        clock.sleep(5)
+        release.wait(5)
     began = clock.monotonic()
-    slow = gather._try(inbox)
+    try:
+        slow = gather._try(inbox)
+    finally:
+        release.set()
     assert clock.monotonic() - began < 2 and "timed out" in slow["error"] and "inbox" in slow["error"]
     assert gather._try(lambda: 7) == 7
     assert "error" in gather._try(lambda: 1 / 0)
