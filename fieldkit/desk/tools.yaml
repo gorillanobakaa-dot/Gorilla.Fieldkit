@@ -7309,7 +7309,7 @@ tools:
 
 - id: gh-rerun
   title: "Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed; a waiting or running run is refused; logged with its reason"
-  harness: core
+  harness: github
   entry: [python, -m, fieldkit, gh, rerun]
   path: ${FIELDKIT}/fieldkit/github/ghact.py
   inputs:
@@ -7328,7 +7328,7 @@ tools:
 
 - id: gh-update
   title: "Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND; a conflict is refused with the local ship path; logged"
-  harness: core
+  harness: github
   entry: [python, -m, fieldkit, gh, update]
   path: ${FIELDKIT}/fieldkit/github/ghact.py
   inputs:
@@ -7347,7 +7347,7 @@ tools:
 
 - id: gh-close
   title: "Close a pull request whose work another one carries: needs --why and --carried-by N, N must be open or merged in the same repository; comments first, keeps the branch; logged"
-  harness: core
+  harness: github
   entry: [python, -m, fieldkit, gh, close]
   path: ${FIELDKIT}/fieldkit/github/ghact.py
   inputs:
