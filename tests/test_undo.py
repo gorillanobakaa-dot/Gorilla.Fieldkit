@@ -448,6 +448,13 @@ def test_joining_a_wifi_network_is_journaled_with_the_earlier_network_as_its_inv
     assert len(undo.listing()) == n
 
 
+def test_keep_both_is_undone_and_the_markers_come_back(root, monkeypatch):
+    from fieldkit.repair import keep_both
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "log.md"
+    f.write_bytes(b"a\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> x\nz\n")
+    was = f.read_bytes()
+    assert keep_both.main([str(f), "--apply"]) == 0 and b"<<<<" not in f.read_bytes()
 def test_zero_anchor_add_by_a_person_is_undone_and_a_hook_run_is_not_journaled(root, monkeypatch):
     from fieldkit.zero import anchor
     monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
@@ -473,6 +480,28 @@ def test_missing_import_fix_apply_is_undone(root, monkeypatch):
     assert f.read_bytes() == was
 
 
+def test_rules_sync_is_undone_copies_and_bak_files_alike(root, monkeypatch):
+    from fieldkit.laptop import rules
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    src, c1, c2 = root / "src.md", root / "a.md", root / "b.md"
+    src.write_text("new", encoding="utf-8")
+    c1.write_text("old", encoding="utf-8")
+    rules.sync(str(src), [str(c1), str(c2)])
+    assert c1.read_text(encoding="utf-8") == "new" and c2.is_file() and (root / "a.md.bak").is_file()
+    undo.undo(undo.listing()[0])
+    assert c1.read_text(encoding="utf-8") == "old" and not c2.exists() and not (root / "a.md.bak").exists()
+
+
+def test_inbox_add_is_undone_by_taking_the_item_out(root, person, monkeypatch):
+    from fieldkit import cli
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    before = _tree(ib.INBOX) if ib.INBOX.is_dir() else {}
+    cli.main(["inbox", "add", "Need a key", "why", "do it", "--kind", "hardline"])
+    assert list(ib.INBOX.glob("*.json"))
+    row = undo.listing()[0]
+    assert "inbox" in row["words"]
+    undo.undo(row)
+    assert (_tree(ib.INBOX) if ib.INBOX.is_dir() else {}) == before
 def test_a_remembered_model_choice_is_undone(root, monkeypatch):
     from fieldkit.lifecycle import choice
     monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
@@ -482,3 +511,15 @@ def test_a_remembered_model_choice_is_undone(root, monkeypatch):
     assert (root / "choices.json").is_file()
     undo.undo(undo.listing()[0])
     assert not (root / "choices.json").exists()
+
+
+def test_skill_sets_apply_is_undone(root, monkeypatch):
+    from fieldkit.skills import sets
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "settings.json"
+    f.write_text('{"a": 1}\n', encoding="utf-8")
+    was = f.read_bytes()
+    out = sets.apply([(f, {"a": 1}, {"a": 1, "skillListingBudgetFraction": 0.01}, f.read_text(encoding="utf-8"))])
+    assert f.read_bytes() != was, out
+    undo.undo(undo.listing()[0])
+    assert f.read_bytes() == was

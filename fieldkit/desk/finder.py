@@ -334,10 +334,12 @@ def read(record_id: str, code: str = "") -> int:
     if kind == "command" and words[-1] == "--help":
         findstart.tell(command_page(row, code, words))              # plain text first; the developer help is one line away
         return 0
+    child_env = None
     if os.environ.get("FIELDKIT_WIDTH"):
-        os.environ["COLUMNS"] = os.environ["FIELDKIT_WIDTH"]          # the width of a command's own help
+        child_env = {**os.environ, "COLUMNS": os.environ["FIELDKIT_WIDTH"]}   # the width of a command's own help, for the child only
     if words[1:3] in (["recipes", "show"], ["skills", "load"]):
-        r = fkproc.run([sys.executable, "-m", *words], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        r = fkproc.run([sys.executable, "-m", *words], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       **({"env": child_env} if child_env else {}))
         if r.stdout:
             findstart.tell(r.stdout.rstrip("\n"))
         if r.stderr:
@@ -496,9 +498,7 @@ def main(argv: list[str]) -> int:
         argv = []
     # No "Language: ..., from <file path>" line: the Language row of the menu says which language is on (E10 finding 11)
     columns = shutil.get_terminal_size((0, 0)).columns if findstart.person() else 0
-    if columns:
-        os.environ["FIELDKIT_WIDTH"] = str(columns - 1)
     sys.stdout.flush()
     return fkproc.call([str(exe), "--snapshot", str(snapshot()), "--python", sys.executable, "--lang", language(),
                         "--lang-file", str(home() / "find-language"), *argv], stdin=sys.stdin, stdout=sys.stdout,
-                       stderr=sys.stderr)
+                       stderr=sys.stderr, **({"env": {**os.environ, "FIELDKIT_WIDTH": str(columns - 1)}} if columns else {}))

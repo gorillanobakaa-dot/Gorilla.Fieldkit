@@ -30,9 +30,9 @@ def test_find_tool_finds_python_and_not_nonsense():
     assert find_tool("definitely-not-a-real-tool-xyz") is None
 
 
-def test_settings_expand_vars(tmp_path):
+def test_settings_expand_vars(tmp_path, monkeypatch):
     local = {"kernel": {"workdir": "/tmp/kb"}}
-    os.environ["FIELDKIT_TEST_VAR"] = "abc"
+    monkeypatch.setenv("FIELDKIT_TEST_VAR", "abc")
     got = settings.expand({"a": "${HOME}/x", "b": ["${ENV:FIELDKIT_TEST_VAR}"], "c": "${LOCAL:kernel.workdir}"},
                           local=local)
     assert got["a"] == str(Path.home()) + "/x"
@@ -75,8 +75,8 @@ def test_settings_reads_three_formats(tmp_path):
         assert settings.read_file(tmp_path / f"a.{ext}") == {"x": 1}
 
 
-def test_runner_logs_and_strips_agent_env(tmp_path):
-    os.environ["CLAUDECODE"] = "1"
+def test_runner_logs_and_strips_agent_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDECODE", "1")
     r = Runner(tmp_path).run([sys.executable, "-c", "import os,sys; print('CLAUDECODE' in os.environ); sys.exit(3)"])
     assert r.returncode == 3 and not r.ok
     assert r.stdout.strip() == "False"               # stripped for the child

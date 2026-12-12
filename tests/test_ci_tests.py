@@ -184,6 +184,15 @@ def test_a_refused_selection_fails_ci_in_seconds_and_runs_no_pytest(monkeypatch,
     assert "REFUSED - no test was run" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("changed", ["tests/conftest.py", "fieldkit/method/leakguard.py"])
+def test_a_file_that_judges_every_test_runs_the_whole_suite_in_the_pull_request(monkeypatch, changed):
+    fake(monkeypatch, {"tests": ["tests/test_leakguard.py"], "unmapped": [], "docs_only": False, "changed": [changed]})
+    tests, why = ci.selection("origin/main")
+    assert tests is None and "whole suite" in why
+    fake(monkeypatch, {"tests": ["tests/test_x.py"], "unmapped": [], "docs_only": False, "changed": ["fieldkit/x.py"]})
+    assert ci.selection("origin/main")[0] == ["tests/test_x.py"]
+
+
 def test_only_full_runs_the_whole_suite():
     assert ci.selection("full")[0] is None
 

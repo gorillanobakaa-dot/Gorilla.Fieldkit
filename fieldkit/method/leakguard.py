@@ -8,12 +8,16 @@ Same on Windows and Linux; a snapshot is a few short lists.
 from __future__ import annotations
 
 import os
+import re
 import signal
 import threading
 import time
 
 # Set by pytest itself while a test runs; never the test's own doing.
 _RUNNER_ENV = {"PYTEST_CURRENT_TEST"}
+# multiprocessing starts these once, on first use (a ProcessPoolExecutor, compileall -j), and keeps them until the
+# interpreter exits; the first test in a worker that touches multiprocessing would else be blamed for it.
+_HELPER = re.compile(r"multiprocessing\.(resource_tracker|forkserver)")
 _SIGNALS = [n for n in ("SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP", "SIGUSR1", "SIGALRM") if hasattr(signal, n)]
 
 
@@ -23,8 +27,11 @@ def _children():
         out = {}
         for c in psutil.Process().children(recursive=True):
             try:
+                cmd = " ".join(c.cmdline())
+                if _HELPER.search(cmd):
+                    continue                  # Python's own helper, one per process for its whole life: never a test's doing
                 if c.status() != psutil.STATUS_ZOMBIE:
-                    out[c.pid] = (c.create_time(), " ".join(c.cmdline())[:80])
+                    out[c.pid] = (c.create_time(), cmd[:80])
             except psutil.Error:
                 pass
         return out

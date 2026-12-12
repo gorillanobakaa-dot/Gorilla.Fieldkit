@@ -63,8 +63,10 @@ def main(argv=None):
         emit(a.json, "FAIL", f"{total} conflict block(s) in {len(plan)} file(s) would keep both sides",
              "fieldkit repair keep-both FILE... --apply", {"blocks": total})
         return 3
-    for p, out, n in plan:
-        if n:
-            write_bytes(p, out)
+    from ..method import undo
+    with undo.record("setting", [p for p, _, n in plan if n], what="of the conflicted files (both sides kept)"):
+        for p, out, n in plan:
+            if n:
+                write_bytes(p, out)
     emit(a.json, "PASS", f"kept both sides of {total} block(s) in {len(plan)} file(s)", "git add the resolved files", {"blocks": total})
     return 0
