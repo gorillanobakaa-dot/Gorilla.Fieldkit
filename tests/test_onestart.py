@@ -157,6 +157,8 @@ INBOX_CALLERS = {
     "fieldkit/peers/unread_ledger.py": "a note left unread past its deadline is told to the owner once (owner order "
                                        "2026-12-10, rule UNREAD); a report, not an owner command asked mid-job",
     "fieldkit/zero/command.py": "kind=net: the agent ledger, never the owner",
+    "fieldkit/mandate/inboxauto.py": "kind=mandate-job: the agent ledger, a job for Zero after the signed mandate approved "
+                                     "an owner item; never the owner",
     "fieldkit/autopilot/runbook.py": "a runbook step's own `run:`; lint-only: no registry command in it",
     "fieldkit/autopilot/inbox_selftest.py": "the self-test of the inbox routing",
     "fieldkit/buildh/cli.py": "start firefox --emerge: the one-time approval of the emerge tree's check plan (kind=decision); the refusal also names the command",
