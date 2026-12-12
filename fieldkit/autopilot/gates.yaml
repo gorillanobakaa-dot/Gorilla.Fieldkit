@@ -15,7 +15,7 @@ defaults:
 
 # A group name passes every gate in it for the same call (one archive can trip several archive gates).
 groups:
-  archive-gate: [archive-nested, archive-permanence, archive-sitrep, archive-unread]
+  archive-gate: [archive-nested, archive-permanence, zero-retire, archive-sitrep, archive-unread]
 
 gates:
   # ---- workflow --------------------------------------------------------------------------------------------------
