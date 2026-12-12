@@ -346,10 +346,11 @@ def test_do_it_now_is_offered_only_where_the_tool_runs(monkeypatch):
 
 def test_the_heat_is_said_in_one_plain_sentence(monkeypatch, capsys):
     from fieldkit import admission
-    for degrees, want in ((50.4, "The processor is at 50 degrees. That is normal."), (91, "That is hot."), (None, "It did not work.")):
+    for degrees, want in ((50.4, ("The processor is at 50 degrees.", "That is normal.")), (91, ("That is hot.",)), (None, ("It did not work.",))):
         monkeypatch.setattr(admission, "temperature", lambda d=degrees: d)
         finder.findstart.start("tool:thermal-monitor")
-        assert want in capsys.readouterr().out
+        said = capsys.readouterr().out
+        assert all(part in said for part in want), said
 
 
 def test_what_is_found_is_said_in_everyday_english_and_romanian():

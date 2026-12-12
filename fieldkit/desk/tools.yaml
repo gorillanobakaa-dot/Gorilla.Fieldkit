@@ -8982,7 +8982,7 @@ tools:
     - {name: area, flag: null, type: str, required: false, choices: [all, radios, routes, networks, profiles, devices, router, events, watchdog, help], help: "area to inspect (default: all)"}
     - {name: fast, flag: --fast, type: flag, required: false, help: "skip live outbound TCP/DNS socket probes"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, processes, network]
+  effects: [reads-files, network]
   safety: read-only
   output: own
   platforms: [windows, linux, darwin]
