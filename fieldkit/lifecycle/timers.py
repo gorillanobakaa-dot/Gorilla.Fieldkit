@@ -169,7 +169,11 @@ def main(argv=None):
             print(", ".join(f"{b} {c}" for b, c in n.items() if c), f"({len(rows)} places)")
             print(table(rows))
         return 0
-    print("usage: fieldkit timers [show|check|write] [--json]", file=sys.stderr)
+    usage = "usage: fieldkit timers [show|check|write] [--json]"
+    if verb in ("-h", "--help", "help"):
+        print(usage)
+        return 0
+    print(usage, file=sys.stderr)
     return 2
 
 

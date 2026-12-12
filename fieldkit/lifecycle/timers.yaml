@@ -479,3 +479,15 @@ timers:
   trigger: timer.cancel on exit
   basis: runtime
   reason: Cancels its own thread timer; stops nothing else.
+- where: fieldkit/desk/size.py:_run_scan
+  acts_on: its own scan child
+  trigger: Ctrl+C or the window closing
+  basis: runtime
+  reason: Kills only the scan it started, when the person presses Ctrl+C; the heat budget only pauses the scan and never
+    stops it.
+- where: fieldkit/who/record.py:run
+  acts_on: its own PowerShell reader child
+  trigger: the run ends (its optional SECONDS limit or a stop)
+  basis: runtime
+  reason: Kills only the reader this run started, when this run ends; it never touches another program, and a recorder with
+    no SECONDS limit runs until it is stopped by its pid.
