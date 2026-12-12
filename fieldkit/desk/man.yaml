@@ -367,10 +367,6 @@ pages:
     - fk locks
     - fk memory
     - fk talkers
-    - args:
-      - next
-      - --show
-      out: 'next = the one next thing to do (full command: fieldkit next)'
   fit:
     folder: any folder; it reads this computer and writes nothing
     examples:
