@@ -448,6 +448,23 @@ def test_joining_a_wifi_network_is_journaled_with_the_earlier_network_as_its_inv
     assert len(undo.listing()) == n
 
 
+def test_a_goal_stop_and_its_approval_are_put_back(root, person, monkeypatch):
+    from fieldkit.autopilot import goal
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    monkeypatch.setattr(goal, "GOALS", root / "goals")
+    gd = goal.gdir("g1")
+    gd.mkdir(parents=True)
+    with undo.record("setting", [gd / "STOP"], what="of the goal stop (g1)"):
+        goal.stop("g1", "test")
+    assert (gd / "STOP").is_file()
+    undo.undo(undo.listing()[0])
+    assert not (gd / "STOP").exists()
+    with undo.record("bh-approve", [gd / "APPROVAL.json"], what="the pre-approvals of the goal g1"):
+        (gd / "APPROVAL.json").write_text("{}", encoding="utf-8")
+    row = undo.listing()[0]
+    assert row["owner_only"]
+    undo.undo(row)
+    assert not (gd / "APPROVAL.json").exists()
 def test_keep_both_is_undone_and_the_markers_come_back(root, monkeypatch):
     from fieldkit.repair import keep_both
     monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))

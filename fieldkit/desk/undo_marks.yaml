@@ -22,8 +22,7 @@ cannot_undo:
   escalate: "it starts new headless sessions that send prompts to a provider: a prompt or message that left this computer cannot be called back; what they did stays"
   antigravity.start-session: "it opens new agent sessions that send a prompt to a provider: a prompt or message that left this computer cannot be called back"
   task: "task start sends a brief to a coding agent and starts its job: a prompt or message that left this computer cannot be called back; what the job did stays"
-  goal: "goal run starts worker jobs that send prompts to providers and act on the tree: a prompt or message that left this computer cannot be called back; goal stop ends them"
-  zero: "a check-in, roll call or wake note is read by the other sessions: a prompt or message that left this computer cannot be called back"
+  zero: "the seat record carries an epoch that fences a second Zero out and every change is announced to the stations in a signed, hash-chained log; putting the file back would split the brain, so the next change of Zero is made with `fieldkit zero handover`; a message or roll call that was sent cannot be called back"
   hub: "a line said on the net is read by the other members: a prompt or message that left this computer cannot be called back"
   keeper-tick: "it updates PRs on GitHub and starts jobs and wakes: what left this computer cannot be called back"
   dispatch: "it merges PRs on GitHub: a merge cannot be taken back from here"
@@ -55,6 +54,7 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  goal: "journaled: fk undo puts back what goal new, stop, resume and approve changed (the goal files, the STOP file, the approval); goal run starts workers that send prompts to providers and what they did stays"
   office-scrub: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
   office-deliver: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
   skill-sets: "journaled: fk undo puts back the Claude settings files as they were before the skill lists were written"
