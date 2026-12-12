@@ -433,6 +433,12 @@ def drive(tid, a):
     return 3
 
 
+def _j(verb, roots, what):
+    """One line in the action journal (fk undo) around a change the build harness writes to its small state files."""
+    from ..method import undo
+    return undo.record(verb, roots, what=what)
+
+
 def _briefs(act, a, emit):
     """briefs TASK [--json] [--technical] | brief show ID [--task TASK] | brief show TASK ID | decide ID OPTION --words W"""
     from ..briefs import producers, record, schema
@@ -723,7 +729,8 @@ def run(a, emit):
     words = [x for x in a.args if x != "baseline"]            # `audit baseline` is not a task name
     tid = current_id(a.task or (words[0] if words else None))
     if act == "approve":
-        t = task.approve(tid, "owner (command line)")
+        with _j("bh-approve", [task._dir(tid)], tid):
+            t = task.approve(tid, "owner (command line)")
         return emit({"task": tid, "approved": t["approved"]}, lambda r: print(f"approved {tid}")) or 0
     if act == "status":
         return emit(task.status(tid), None) or 0
@@ -743,12 +750,14 @@ def run(a, emit):
         from . import autoport
         if len(a.args) < 3:
             raise task.Refused("request TASK STEP skip|retry --note \"why\"")
-        r = autoport.request(tid, a.args[1], a.args[2], a.note or "")
+        with _j("bh-act", [task._dir(tid)], f"build-harness request {a.args[1]} {a.args[2]}"):
+            r = autoport.request(tid, a.args[1], a.args[2], a.note or "")
         return emit(r, lambda r: print(f"requested {r['how']} of {r['step']}: {r['next']}")) or 0
     if act == "withdraw":
         if len(a.args) < 2 or not (a.note or "").strip():
             raise task.Refused("withdraw TASK STEP --note \"why\"")
-        r = task.withdraw(tid, a.args[1], a.note.strip(), who=_os.environ.get("USER") or _os.environ.get("USERNAME") or "owner")
+        with _j("bh-act", [task._dir(tid)], f"build-harness withdraw {a.args[1]}"):
+            r = task.withdraw(tid, a.args[1], a.note.strip(), who=_os.environ.get("USER") or _os.environ.get("USERNAME") or "owner")
         return emit(r, lambda r: print(f"withdrawn {r['withdrawn']}: {r['reason']}")) or 0
     if act == "api-drift":
         # api-drift TASK [--apply]: upstream API changes (build/api-drift/firefox.yaml) in the ported C/C++ files
@@ -1732,7 +1741,8 @@ def run(a, emit):
         say = lambda m: print(m, flush=True)
         if act == "leakgate-approve":
             ids = set(x for x in a.args[1:]) or {"*proposed*"}
-            done = la.approve(la.path_for(owner), ids, say=say)
+            with _j("bh-approve", [la.path_for(owner)], "the leak-gate allowlist entries"):
+                done = la.approve(la.path_for(owner), ids, say=say)
             print(f"approved {len(done)}: {done}")
             return 0
         workroot = task.STATE / "leakgate" / tid
@@ -1770,7 +1780,8 @@ def run(a, emit):
             files = sorted(workroot.glob("proposed-dispositions-*.json"), key=lambda p: p.stat().st_mtime)
             if not files:
                 raise task.Refused(f"no proposed-dispositions-*.json in {workroot}")
-            r = _ld.approve_from(owner / "leakgate" / "dispositions.json", files[-1], named=set(a.args[1:]), say=say)
+            with _j("bh-approve", [owner / "leakgate" / "dispositions.json"], "the leak-gate dispositions"):
+                r = _ld.approve_from(owner / "leakgate" / "dispositions.json", files[-1], named=set(a.args[1:]), say=say)
             print(f"approved {len(r['approved'])} from {files[-1].name}; left {len(r['left'])}")
             for k, why in r["left"]:
                 print(f"  LEFT {k}: {why}")
