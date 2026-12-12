@@ -30,3 +30,13 @@
   - '    if r0["core_remaining"] is not None and r0["core_remaining"] < ghnow.RATE_FLOOR:'
   - '    if False:'
   why: a low rate limit must stop the read
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '    if not red and pr.get("rollup") in ("FAILURE", "ERROR"):     # GitHub''s own sum: a red check past the ones read'
+  - '    if False:'
+  why: a red rollup with its failing check past the first 100 read must not read GREEN
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '        if r.get("conclusion") in ("failure", "timed_out"):'
+  - '        if r.get("conclusion"):'
+  why: the log must open the failed run, not the first one

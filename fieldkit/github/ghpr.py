@@ -27,7 +27,7 @@ PR_DETAIL = ("query($q:String!,$after:String){search(query:$q,type:ISSUE,first:5
              "issueCount pageInfo{hasNextPage endCursor} nodes{... on PullRequest{"
              "number title isDraft mergeable mergeStateStatus createdAt updatedAt headRefName headRefOid "
              "repository{nameWithOwner defaultBranchRef{target{... on Commit{statusCheckRollup{state}}}}} "
-             "commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:60){nodes{"
+             "commits(last:1){nodes{commit{statusCheckRollup{state contexts(first:100){totalCount nodes{"
              "... on CheckRun{__typename name status conclusion startedAt completedAt detailsUrl} "
              "... on StatusContext{__typename context state createdAt targetUrl}}}}}}}}}}}")
 
@@ -61,6 +61,8 @@ def judge(pr, main_roll, now, c=None):
     c = c or cfg()
     checks = pr["checks"]
     red = [x for x in checks if x["state"] == "red"]
+    if not red and pr.get("rollup") in ("FAILURE", "ERROR"):     # GitHub's own sum: a red check past the ones read
+        red = [{"name": f"a check past the first {len(checks)} read (GitHub's rollup says {pr['rollup'].lower()})"}]
     running = [x for x in checks if x["state"] == "running"]
     queued = [x for x in checks if x["state"] == "queued"]
     idle_days = int((now - pr["updated"]) // 86400) if pr.get("updated") else 0
@@ -116,7 +118,8 @@ def read(gh, scope, now, pages=4):
                   "branch": n.get("headRefName"), "head": (n.get("headRefOid") or "")[:10], "draft": bool(n.get("isDraft")),
                   "mergeable": n.get("mergeable"), "merge_state": n.get("mergeStateStatus"),
                   "created": ts(n.get("createdAt")), "updated": ts(n.get("updatedAt")), "checks": checks,
-                  "main": main}
+                  "main": main, "rollup": roll.get("state"), "head_sha": n.get("headRefOid"),
+                  "checks_total": (roll.get("contexts") or {}).get("totalCount")}
             pr["age_days"] = round((now - pr["created"]) / 86400, 1) if pr["created"] else None
             pr["verdict"], pr["why"], pr["next"] = judge(pr, main, now)
             out.append(pr)
@@ -228,6 +231,14 @@ def failed_jobs(gh, repo, run_id):
         raise Stop("Could not read run " + str(run_id) + ": " + (why.strip().splitlines() or ["?"])[0][:120])
     return [j for j in d.get("jobs") or [] if (j.get("conclusion") or "") in ("failure", "timed_out")]
 
+def failed_run_of_head(gh, repo, sha):
+    """-> [{url}] of the newest failed run of this head commit: the check list GitHub gives stops at 100 checks."""
+    d, _ = gh.json("api", f"repos/{repo}/actions/runs?head_sha={sha}&per_page=20")
+    for r in (d or {}).get("workflow_runs") or []:
+        if r.get("conclusion") in ("failure", "timed_out"):
+            return [{"url": r.get("html_url") or f"/actions/runs/{r.get('id')}"}]
+    return []
+
 def log_for(target, repo, gh=None, now=None):
     """target: a run id (large number) or a PR number. -> {repo, run, jobs:[{name, id, reason|digest}]}."""
     gh = gh or ghcore.reader()
@@ -242,6 +253,8 @@ def log_for(target, repo, gh=None, now=None):
         if pr is None:
             raise Stop(f"No open pull request #{target} in {repo}.", 1)
         bad = [x for x in pr["checks"] if x["state"] == "red" and x.get("url")]
+        if not bad and pr.get("rollup") in ("FAILURE", "ERROR") and pr.get("head_sha"):
+            bad = failed_run_of_head(gh, repo, pr["head_sha"])
         if not bad:
             return {"repo": repo, "run": None, "jobs": [], "note": f"#{target} has no failed check ({pr['verdict']})"}
         m = RUN_URL.search(bad[0]["url"] or "")
