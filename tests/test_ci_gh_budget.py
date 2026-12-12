@@ -11,7 +11,6 @@ WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 # Jobs that may carry the token: the snapshot job, and each job below with its reason. A new job with a token is a
 # new door on the quota: add it here with its reason (and use the snapshot if it reads the open PRs).
 ALLOWED = {
-    ("tests.yml", "merge-proof"): "reads the previous run of a push, once per push",
     ("tests.yml", "selection"): "the one ci-durations fetch of the run, handed on as an artifact",
     ("tests.yml", "durations"): "fallback fetch only when selection handed none on",
     ("tests.yml", "shard-ubuntu-latest"): "FIELDKIT_CI_READ_TOKEN: reuse-CI evidence reads per shard (next to cut: hand them over in the selection artifact)",

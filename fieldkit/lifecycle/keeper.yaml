@@ -56,6 +56,11 @@ rules:
     enabled: true         # woken, else one Sonnet fix job); limits in nextorder.yaml prwake (fieldkit/lifecycle/prwake.py)
   zero_heartbeat:         # G11.42: one note to Zero for a merge stall (nextorder.yaml heartbeat.stall_min) or finished jobs
     enabled: true
+  main_red:               # G11.44: main's full run is red: one fix job naming the merges (method/mainred.py); no model
+    enabled: true         # unless it is red
+    again_h: 24           # still red this long after the job started: one more
+    plan: G11.44
+    model: sonnet
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
     enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
     headless_after_min: 45
