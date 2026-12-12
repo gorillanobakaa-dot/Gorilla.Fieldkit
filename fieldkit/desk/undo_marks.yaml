@@ -3,6 +3,7 @@
 #   cannot_undo: card id -> the plain reason it cannot be undone (push, publish, send, delete for good).
 #   own_undo: card id -> how its own undo puts it back (the tool has one; it is not yet a registered mode of the card).
 #   nothing_to_undo: card id -> why it changes nothing worth putting back (a probe, a read, a throwaway copy).
+#   writes_new_only: card id -> why it only adds new output and changes nothing that existed (recycle the new file).
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
@@ -14,6 +15,8 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  ideas: "fk undo takes back an idea that was added, accepted or forgotten"
+  gorilla-size-trash: "it is itself the way back for the Recycle Bin: it puts items back where they were"
   antigravity-migrate-workflows: "its own undo moves the files aside again, nothing is deleted (migrate-workflows undo)"
   default-terminal: "fk old-terminal puts the old window back; the action journal has it too (fk undo)"
   fieldkit-leftovers: "shown first, cleaned on request, with its own undo (fk man leftovers)"
@@ -26,6 +29,14 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  academic-brief: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  academic-check: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  academic-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  evidence-search: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  evidence-sources-probe: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  dual-track-precheck: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  analytics: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
+  gorilla-size-profile: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   antigravity-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   antigravity-doors: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   bh-herald: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
@@ -60,27 +71,32 @@ nothing_to_undo:
   watchdog: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+writes_new_only:
+  academic-build: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  academic-finish: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  academic-portfolio: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  academic-template: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  dual-track-code-render: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  dual-track-release-render: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  dual-track-session-render: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  evidence-render: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  fieldkit-backup: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  fieldkit-backup-usb: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  evidence-fetch: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  lessons-add: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
 baseline:
 - academic-accessed
-- academic-brief
-- academic-build
-- academic-check
 - academic-extract
-- academic-finish
 - academic-init
 - academic-local
-- academic-portfolio
 - academic-record
-- academic-search
 - academic-setup
 - academic-shortcut
-- academic-template
 - accept
 - admit
 - agent-models
 - agent-sessions
 - agents
-- analytics
 - antigravity-harness
 - antigravity.start-session
 - appcapture
@@ -156,27 +172,17 @@ baseline:
 - cp1252-stdout-fix
 - dispatch
 - dual-track-cleanup
-- dual-track-code-render
 - dual-track-generator
-- dual-track-precheck
 - dual-track-release-prep
-- dual-track-release-render
 - dual-track-session-prep
-- dual-track-session-render
 - economy
 - elevate
 - emerge
 - env-bootstrap
 - escalate
 - eta
-- evidence-fetch
 - evidence-import
-- evidence-render
-- evidence-search
-- evidence-sources-probe
 - ff-ftl-repair
-- fieldkit-backup
-- fieldkit-backup-usb
 - fieldkit-cv
 - fieldkit-firefox
 - fieldkit-icons
@@ -188,8 +194,6 @@ baseline:
 - gohang
 - gorilla-audit
 - gorilla-opencode-release-build
-- gorilla-size-profile
-- gorilla-size-trash
 - gpudecode
 - handoff
 - handover
@@ -199,7 +203,6 @@ baseline:
 - hog
 - hookd
 - hub
-- ideas
 - image-compare
 - image-privacy
 - image-squash
@@ -214,7 +217,6 @@ baseline:
 - laptop-cpu
 - laptop-rules
 - laptop-video
-- lessons-add
 - lex-get
 - lifecycle
 - liveness
