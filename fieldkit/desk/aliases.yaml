@@ -59,9 +59,11 @@ aliases:
   agent-adapters: {run: "task adapters", does: "which coding agents this computer can start and stop"}
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
   endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}
+  heat:         {run: "thermal budget", does: "GO or WAIT: is the computer cool enough to start a job?"}
   hold:         {run: "brevity hold", does: "stop every push, merge and re-run until resume"}
   resume:       {run: "brevity resume", does: "lift the hold: pushes and merges run again"}
   override:     {run: "override {gate}", does: "get past a broken gate once, with a reason (logged, the gate gets fixed)"}
+  timers:       {run: "timers", does: "show every place that could stop something on a timer, and why it is safe (slow is not stuck)"}
   overrides:    {run: "override report", does: "which gates were overridden and whether they are fixed"}
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}
@@ -81,6 +83,13 @@ aliases:
   gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
+  gh-runs:      {run: "gh runs", does: "GitHub runs now: running, waiting, failed, cancelled, with age and system"}
+  gh-branches:  {run: "gh branches", does: "GitHub branches left over: merged or closed but not deleted, stale"}
+  gh-since:     {run: "gh --since 48h", does: "what happened on GitHub: merged per day, queue wait, main red to green"}
+  gh-rerun:     {run: "gh rerun", does: "re-run a failed GitHub run once per commit (only when GitHub says failed)"}
+  gh-update:    {run: "gh update", does: "bring main into a pull request that is behind (GitHub update-branch)"}
+  gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
+  gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}

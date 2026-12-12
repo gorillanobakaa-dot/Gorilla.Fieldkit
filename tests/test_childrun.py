@@ -11,14 +11,10 @@ from fieldkit.core import childrun
 NL = chr(10)
 
 
-def test_a_silent_idle_child_is_stopped_as_a_stall_and_named():
-    t0 = time.monotonic()
-    r = childrun.run([sys.executable, "-c", "import time; time.sleep(120)"], "patch 0122-hang.patch",
+def test_a_silent_idle_child_is_left_running_not_stopped_as_a_stall():
+    r = childrun.run([sys.executable, "-c", "import time; time.sleep(6)"], "patch 0122-hang.patch",
                      deadline_s=90, idle_s=3)
-    assert time.monotonic() - t0 < 60
-    assert r.status == "stalled" and r.stalled
-    assert r.returncode == 124
-    assert b"STALL patch 0122-hang.patch" in r.stderr
+    assert r.status != "stalled" and not r.stalled and r.returncode == 0
 
 
 def test_the_wall_deadline_stops_a_child_that_keeps_talking():

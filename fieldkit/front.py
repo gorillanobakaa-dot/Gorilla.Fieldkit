@@ -117,14 +117,19 @@ def rank(query, aliases, cards=None):
     docs, idf = _index(aliases, cards)
     exact = tuple(query.lower().split())         # the command typed out as it is: 'ship push', 'accept run'
     out = []
+    # how rare each query word is does not depend on the short name: work it out once per query, not once per name
+    rares = {t: (idf.get(t, 0) or max((v for w, v in idf.items() if w.startswith(t)), default=0)) if len(t) >= 3
+             else idf.get(t, 0) for t in set(q)}
+    # the words (every bag word is in idf) that start with each query word: one scan per query, not one per name
+    starts = {t: frozenset(w for w in idf if w.startswith(t)) for t in set(q) if len(t) >= 3}
     for name, run_key, bags, boost in docs:
         score = 0.0
         for t in q:
-            rare = idf.get(t, 0) or max((v for w, v in idf.items() if w.startswith(t)), default=0) if len(t) >= 3 else idf.get(t, 0)
+            rare = rares[t]
             for weight, bag in bags:
                 if t in bag:
                     score += weight * (idf.get(t, 0) or rare)
-                elif len(t) >= 3 and any(x.startswith(t) for x in bag):
+                elif len(t) >= 3 and not starts[t].isdisjoint(bag):
                     score += weight * rare / 2
         if score:
             out.append((score * boost + (100 if run_key and exact == run_key else 0), name))

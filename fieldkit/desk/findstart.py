@@ -22,9 +22,10 @@ SAY = {"file": "Which file? Type where it is (or drag it into this window), then
        "gone": "I cannot find that. Look at the name again.", "wait": "One moment...",
        "would": "This is what would happen. Nothing has changed yet.", "yesword": "yes",
        "sure": "To do it, write: {typed}. Press Enter to change nothing.", "kept": "Nothing was changed.",
-       "done": "Done.", "undohint": "Changed your mind? Type 9 to undo.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
+       "done": "Done.", "final": "This cannot be undone.", "undohint": "Changed your mind? Type 9 to undo.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
        "fan": "The fan turns at {found} RPM.",
-       "nofan": "Fan speed: this computer does not report it.", "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
+       "nofan": "Fan speed: this computer does not report it.",
+       "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
        "busy": "These programs use the most now. The last number is memory:",
        "bin": "This would go to the recycle bin. You can bring it back from there:",
        "wnone": "I could not find a Wi-Fi card in this computer.", "woff": "Wi-Fi is switched off. Switch it on.",
@@ -228,6 +229,8 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
                     tell(say["failed"])
                     return 1
             tell("\n" + say["would"])
+            if __import__("fieldkit.method.undo", fromlist=["x"]).cannot_undo(card["id"]):                  # the warning comes BEFORE the yes
+                tell(say["final"])
             # A pipe or an AI agent can type too: its yes is not a person's.
             if not at_keyboard() or ask(fit(say["sure"].replace("{typed}", say["yesword"])) + "\n> ").strip().lower() != say["yesword"]:
                 tell(say["kept"])

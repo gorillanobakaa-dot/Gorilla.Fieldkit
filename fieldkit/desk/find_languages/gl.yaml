@@ -49,6 +49,7 @@ say:
   sure: "Para facelo, escribe: {typed}. Preme Intro para non cambiar nada."
   kept: "Non se cambiou nada."
   done: "Feito."
+  final: "Isto non se pode desfacer."
   undo: "Desfacer o que acabo de facer"
   undohint: "Cambiaches de idea? Escribe 9 para desfacer."
   failed: "Non funcionou."

@@ -49,6 +49,7 @@ say:
   sure: "Pour le faire, écrivez : {typed}. Appuyez sur Entrée pour ne rien changer."
   kept: "Rien n’a été changé."
   done: "C’est fait."
+  final: "Ceci ne peut pas être annulé."
   undo: "Annuler ce que je viens de faire"
   undohint: "Vous avez changé d'avis ? Tapez 9 pour annuler."
   failed: "Cela n’a pas marché."

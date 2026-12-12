@@ -744,6 +744,17 @@ pages:
       next: carry on with local work; Zero runs fk resume
     see:
     - fk resume
+  heat:
+    examples:
+    - args:
+      - heat
+      - --show
+      out: 'heat = GO or WAIT: is the computer cool enough to start a job? (full command: fieldkit thermal budget)'
+    errors:
+    - when: it says WAIT
+      next: carry on; a queued job starts by itself when the computer cools
+    see:
+    - fk hold
   override:
     examples:
     - args:
@@ -758,6 +769,17 @@ pages:
       next: fk override GATE --why "what blocked you and why it is wrong"
     see:
     - fk overrides
+  timers:
+    examples:
+    - args:
+      - timers
+      - --show
+      out: 'timers = show every place that could stop something on a timer, and why it is safe (slow is not stuck) (full command: fieldkit timers)'
+    errors:
+    - when: 'stops, cancels or ends something AND reads a clock, but is not in fieldkit/lifecycle/timers.yaml'
+      next: fk timers
+    see:
+    - fk override
   overrides:
     examples:
     - args:
@@ -996,6 +1018,86 @@ pages:
       next: fk gh pr N   (the job may still be queued; wait)
     see:
     - fk gh pr
+  gh-runs:
+    examples:
+    - args:
+      - gh-runs
+      - --show
+      out: 'gh-runs = GitHub runs now: running, waiting, failed, cancelled, with age and system (full command: fieldkit gh runs)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk gh runs --since 48h
+    - fk gh log RUN --repo OWNER/NAME
+  gh-branches:
+    examples:
+    - args:
+      - gh-branches
+      - --show
+      out: 'gh-branches = GitHub branches left over: merged or closed but not deleted, stale (full command: fieldkit gh branches)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fieldkit ship prune
+  gh-since:
+    examples:
+    - args:
+      - gh-since
+      - --show
+      out: 'gh-since = what happened on GitHub: merged per day, queue wait, main red to green (full command: fieldkit gh --since 48h)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk gh --since 7d --json
+  gh-rerun:
+    examples:
+    - args:
+      - gh-rerun
+      - --show
+      out: 'gh-rerun = re-run a failed GitHub run once per commit (only when GitHub says failed) (full command: fieldkit gh rerun)'
+    errors:
+    - when: the run is still waiting or running
+      next: fk gh pr N   (waiting is not failing)
+    - when: it was already re-run once at this commit
+      next: fk gh log N --repo OWNER/NAME
+    see:
+    - fk gh rerun 42 --dry-run
+  gh-update:
+    examples:
+    - args:
+      - gh-update
+      - --show
+      out: 'gh-update = bring main into a pull request that is behind (GitHub update-branch) (full command: fieldkit gh update)'
+    errors:
+    - when: the pull request conflicts with main
+      next: fieldkit ship update, then fieldkit ship push --auto (in a checkout of the branch)
+    see:
+    - fk gh update 42 --dry-run
+  gh-close:
+    examples:
+    - args:
+      - gh-close
+      - --show
+      out: 'gh-close = close a pull request another one carries (needs --why and --carried-by) (full command: fieldkit gh close)'
+    errors:
+    - when: --why or --carried-by is missing
+      next: fk gh close N --why WORDS --carried-by M
+    see:
+    - fk gh close 42 --why "same change" --carried-by 43 --dry-run
+  gh-cache:
+    examples:
+    - args:
+      - gh-cache
+      - --show
+      out: 'gh-cache = the GitHub Actions cache against its 10 GB limit; prune what no workflow makes (full command: fieldkit gh cache)'
+    errors:
+    - when: prune is asked for a repository that is not this checkout
+      next: run it inside that repository's folder (prune reads which keys its workflows make)
+    see:
+    - fk gh cache prune --dry-run
   ci-now:
     examples:
     - args:

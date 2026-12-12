@@ -1381,7 +1381,10 @@ def cmd_inbox(a):
         print(f"agent ledger: {len(rows)} row(s) in {inbox.ledger_file()} (never shown to the owner)")
         return 0
     if a.action == "done":
-        print(json.dumps(inbox.done(int(a.rest[0]), " ".join(a.rest[1:])), indent=1))
+        from . import review
+        with review._journal("inbox-done", int(a.rest[0])):
+            r = inbox.done(int(a.rest[0]), " ".join(a.rest[1:]))
+        print(json.dumps(r, indent=1))
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
@@ -2293,6 +2296,10 @@ def build_parser():
                          help="pass a broken WORKFLOW gate once with a reason; logged, opens one repair per gate; "
                               "hard lines never (fieldkit override GATE --why TEXT)")
     ovp.add_argument("args", nargs=argparse.REMAINDER)
+    tmp_ = sub.add_parser("timers", add_help=False,
+                          help="every place that stops, cancels or takes over and reads a clock, and why it is safe "
+                               "(slow is not stuck); check fails on a new one (fieldkit timers [show|check|write])")
+    tmp_.add_argument("args", nargs=argparse.REMAINDER)
     rfp = sub.add_parser("refusals", add_help=False,
                          help="refusals repeated by train, ship, guard, goal or task: each repeated reason opens one "
                               "defect row (fieldkit refusals list)")
@@ -2890,7 +2897,7 @@ def build_parser():
     rp.set_defaults(fn=cmd_repro)
 
     th = sub.add_parser("thermal", parents=[common], help="CPU temperature: proven sources, a thermald-like governor for builds")
-    th.add_argument("action", choices=["status", "prove", "watch", "profile", "monitor", "autostart", "log", "journal", "ensure"])
+    th.add_argument("action", choices=["status", "prove", "watch", "profile", "monitor", "autostart", "log", "journal", "ensure", "budget"])
     th.add_argument("--install", action="store_true", help="ensure: also install the keeper (Task Scheduler / systemd user timer) that runs ensure at logon, every 5 min and on resume")
     th.add_argument("value", nargs="?", help="profile: quiet|balanced|performance|off; autostart: on|off")
     th.add_argument("--stop", action="store_true", help="monitor: stop the running monitor (the cap goes back to 100%%)")
@@ -3589,6 +3596,9 @@ def cmd_power(a):
 
 
 def cmd_thermal(a):
+    if a.action == "budget":                              # GO or WAIT for a new job (fk heat)
+        from .thermal import budget
+        return budget.main(["--json"] if a.json else [])
     if a.action == "ensure":
         from .thermal import keeper
         inst = keeper.install() if a.install else None
@@ -3955,6 +3965,15 @@ def _main(argv=None):
         if args[:2] in (["gh", "pr"], ["gh", "log"]):
             from .github import ghpr
             return ghpr.main(args[1], args[2:])
+        if args[:2] in (["gh", "rerun"], ["gh", "update"], ["gh", "close"]):
+            from .github import ghact
+            return ghact.main(args[1], args[2:])
+        if args[:2] in (["gh", "runs"], ["gh", "branches"]):
+            from .github import ghhist
+            return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "cache"]:                  # the Actions cache against the 10 GB limit; prune what no workflow makes
+            from .github import ghcache
+            return ghcache.main(args[2:])
         return ghnow.main(args[1:] if args[0] == "gh" else args[2:])
     if args[:1] == ["ci"]:                            # CI-SPEED-PLAN C1: durations the shard split balances by
         from .method import ciplan
@@ -4007,6 +4026,9 @@ def _main(argv=None):
     if args[:2] == ["inbox", "review"]:
         from . import review
         return review.main(args[2:])
+    if args[:1] == ["timers"]:                        # owner 2026-12-11 L2: no timer kills on time alone
+        from .lifecycle import timers
+        return timers.main(args[1:])
     if args[:1] == ["override"]:                      # owner 2026-12-11: a way past a broken workflow gate, logged
         from .autopilot import override
         return override.main(args[1:])

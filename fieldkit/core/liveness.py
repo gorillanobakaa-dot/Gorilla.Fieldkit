@@ -94,7 +94,7 @@ MODES = [
      "check": "containers with idle_s stop a run with no progress for that long (status stalled, autopilot claude "
               "default 10 min), keep the output tail in state/liveness/tails, log it and put a ROOM line; liveness "
               "STALLED for a step whose progress marker is older than idle_s + grace",
-     "test": "tests/test_liveness.py::test_a_silent_child_is_a_stall_with_its_tail_kept_and_reported"},
+     "test": "tests/test_liveness.py::test_a_silent_child_is_reported_once_and_left_running"},
     {"id": "FM-10", "name": "busy spin with no children",
      "what": "a step's only process burns a core and prints nothing (a hung go.exe), so FM-9 sees CPU and calls it "
              "progress until the wall deadline",
@@ -350,10 +350,11 @@ def assess(rec, now=None, same=contain.same, load=owner_load):
                         "kill": ks})
         idle, since = s.get("idle_s"), s.get("progress_at")
         if idle and since and now - since > idle + GRACE_S:
-            quiet = [[p, m["ctime"]] for p, m in sorted(live.items()) if str(m.get("step")) == str(sid)]
+            # silence is not proof of death (docs/LONG-HORIZON-TIMERS.md): reported, never stopped; the deadline above is
+            # the run-time budget and the members' exit is the proof
             out.append({"state": "STALLED", "run": rec.get("id"),
                         "line": f"STALLED {who}: step '{s.get('label')}' made no progress (no output, no CPU) for "
-                                f"{int(now - since)} s (limit {int(idle)} s)", "kill": quiet})
+                                f"{int(now - since)} s (limit {int(idle)} s): left running, slow is not stuck", "kill": []})
     ended = [(p, m) for p, m in sorted(live.items()) if m.get("step") is not None and str(m["step"]) not in steps]
     if ended:
         out.append({"state": "ORPHAN", "run": rec.get("id"),

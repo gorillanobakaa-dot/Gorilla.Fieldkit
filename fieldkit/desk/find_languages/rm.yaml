@@ -49,6 +49,7 @@ say:
   sure: 'Per far quai, scrivai: {typed}. Smatgai Enter per na midar nagut.'
   kept: Nagut n'è vegnì midà.
   done: Fatg.
+  final: "Quai na po betg vegnir revocà."
   undo: "Revocar tge che jau hai fatg ussa"
   undohint: "Has midà ideja? Scriva 9 per revocar."
   failed: Quai n'ha betg funcziunà.

@@ -45,15 +45,15 @@ def test_a_live_tick_inside_its_wall_clock_keeps_the_lock_and_no_second_one_star
         child.wait()
 
 
-def test_a_tick_past_its_wall_clock_is_killed_and_its_lock_taken_over():
+def test_a_live_tick_past_its_wall_clock_is_never_killed_only_reported_once():
     child = _sleeper()
-    killed = []
     try:
         now = time.time()
         _lock_of(child.pid, now - 500, d._born(child.pid))
-        assert d._lock("o/r", now, 480, kill=killed.append) is not None
-        assert killed == [child.pid]
-        assert "lock-taken-over" in (d.home("o/r") / "journal.jsonl").read_text(encoding="utf-8")
+        for _ in range(3):                                    # slow is not stuck: the lock stays with its live holder
+            assert d._lock("o/r", now, 480, kill=lambda pid: pytest.fail("killed a live tick")) is None
+        text = (d.home("o/r") / "journal.jsonl").read_text(encoding="utf-8")
+        assert text.count("lock-held-slow") == 1 and "lock-taken-over" not in text
     finally:
         child.kill()
         child.wait()

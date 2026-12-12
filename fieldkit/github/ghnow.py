@@ -274,7 +274,30 @@ def snapshot(owner=None, repos=None, gh=None, now=None, limits=None, cool=lambda
     info = {"core_remaining": r1["core_remaining"], "core_limit": r1["core_limit"],
             "graphql_remaining": r1["graphql_remaining"], "free_304": gh.free if hasattr(gh, "free") else 0,
             "transport": getattr(gh, "kind", "gh")}
-    return build(reads, prs, merged, limits, now, info, gh.calls, owner or "", repos)
+    res = build(reads, prs, merged, limits, now, info, gh.calls, owner or "", repos)
+    res["cache"] = actions_cache(gh, cache_repos(res.get("per_repo") or {}))
+    return res
+
+
+def cache_repos(per_repo, n=3):
+    """The repositories whose cache line is shown: the busiest first (running + waiting jobs), never the first by name
+    (12 Dec: three idle repos were shown and the 10 GB one was left out)."""
+    return sorted(per_repo, key=lambda r: (-(per_repo[r].get("running", 0) + per_repo[r].get("waiting", 0)), r))[:n]
+
+
+def actions_cache(gh, repos):
+    """The Actions cache of the repositories that ran jobs: GitHub evicts past 10 GB, so a full cache slows every run
+    (2026-12-12: 10.8 GB). A repeat read is a free 304; a repository that cannot be read is left out."""
+    from fieldkit.github import ghcache
+    out = []
+    for r in repos:
+        try:
+            s = ghcache.summary(ghcache.read(gh, r))
+        except Exception:  # noqa: BLE001 - the sitrep never fails on the cache line
+            continue
+        out.append({"repo": r, "bytes": s["bytes"], "limit_bytes": s["limit_bytes"], "over": s["over"],
+                    "entries": s["entries"], "pr_scope_bytes": s["pr_scope_bytes"]})
+    return out
 
 
 # ---- cache --------------------------------------------------------------------------------------------------------
@@ -339,6 +362,9 @@ def render(res, all_=False, repo=None):
     rc = res["recent"]
     L += ["", f"Last hour: {rc['merged']} pull requests merged, {rc['failed']} failed runs, {rc['cancelled']} cancelled runs"
           + (" (a cancel is worth a look)" if rc["cancelled"] else "")]
+    for c in res.get("cache") or []:
+        L.append(f"Actions cache {c['repo'].split('/')[-1]}: {c['bytes'] / 1024 ** 3:.1f} of "
+                 f"{c['limit_bytes'] / 1024 ** 3:.0f} GB" + (" - OVER, GitHub evicts: fk gh cache" if c["over"] else ""))
     a = res["api"]
     L += ["", "GitHub lets only so many jobs run at once on this plan; the rest wait. Slow is not stuck.",
           f"({a['calls']} API calls, {a.get('free_304', 0)} answered free from the cache; "
@@ -353,6 +379,9 @@ def usage():
             "fk gh --repo OWNER/NAME  one repo in detail          fk gh --all   quiet repos too\n"
             "fk gh --json             everything as data          fk gh --watch 60   refresh (Ctrl+C stops)\n"
             "fk gh --limits linux=21,windows=20,macos=5   plan limits for this call (default: ghnow.yaml)\n"
+            "fk gh --since 48h        what happened: merged per day, queue wait, main red to green, API per hour\n"
+            "fk gh pr | runs | branches | log N   the detail pages (each has --help)\n"
+            "fk gh cache [prune]      the Actions cache against GitHub's 10 GB limit\n"
             "fk ci now                the same\n"
             "Read-only: it never cancels or restarts anything. Limits per system: fieldkit/github/ghnow.yaml.")
 
@@ -360,6 +389,10 @@ def usage():
 def main(argv=None):
     import argparse
     from fieldkit.core import lowprio
+    argv = list(argv if argv is not None else sys.argv[1:])
+    if any(x == "--since" or x.startswith("--since=") for x in argv):   # the look-back lives in ghhist.py
+        from fieldkit.github import ghhist
+        return ghhist.main("since", argv)
     ap = argparse.ArgumentParser(prog="fieldkit gh", add_help=False)
     ap.add_argument("owner", nargs="?")
     ap.add_argument("--repo", action="append", default=[])

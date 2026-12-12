@@ -1,0 +1,16 @@
+problem: On 2026-12-11 the laptop reached 75 degrees while several agent sessions ran at once. A normal laptop has no
+  aggressive fan control, so the programs must not use the processor in bursts that heat it.
+without_it: Five or six sessions start jobs at the same moment, the processor stays at full load, and an ordinary
+  laptop gets hot, loud and slow, or shuts itself down.
+analogy: A traffic light at a busy junction. A new car does not enter while the junction is full; it waits for green
+  and then goes, and nobody is turned away for good.
+it_term: admission control on temperature and CPU load, with hysteresis (a higher line to stop, a lower line to resume)
+protects_against: Heat bursts when many jobs start together, and a flicker of start-wait-start at the edge of the limit.
+how_it_works: Before a job starts here, Fieldkit reads the CPU temperature and the average CPU load of the last minute.
+  Above 80 degrees or 70 percent the job waits and says so in one line; it starts again below 72 degrees and 55 percent.
+  The job is never dropped, the keeper asks again every five minutes, and the numbers are in a YAML file.
+limits: Where no temperature sensor can be read, only the load decides and the line says so. It cannot cool a computer
+  that is hot for another reason, and it does not stop a job that already runs.
+owner_words:
+- Whoever is writing is overheating the computer; on a normal computer people would not have such aggressive cooling
+  settings (owner, 2026-12-11)

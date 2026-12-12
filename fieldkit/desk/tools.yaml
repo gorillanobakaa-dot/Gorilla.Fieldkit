@@ -1267,6 +1267,19 @@ tools:
   platforms: [windows, linux]
   platforms_why: "macOS (the MacBook Air) runs no heavy work and cools in firmware"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_keeper.py"]
+
+- id: thermal-budget
+  title: "Is the computer cool and idle enough to start a new job? GO or WAIT with the reason; task start, the keeper's queue and every job start wait while it is hot or busy (Windows and Linux)"
+  harness: thermal
+  entry: [python, -m, fieldkit, thermal, budget]
+  path: ${FIELDKIT}/fieldkit/thermal/budget.py
+  inputs: []
+  effects: [reads-files, writes-files]
+  safety: reversible
+  headline: "GO or WAIT, the temperature, the CPU load over the last minute, and the limits (fk heat)."
+  platforms: [windows, linux]
+  platforms_why: "macOS (the MacBook Air) runs no jobs of its own"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_budget.py"]
   notes: "2026-11-02: the laptop went down at 03:29 and the governor was found not running (its logon line commented out since 10-28) and, when running, braking nothing (watch only). Its lever now pauses guarded jobs' processes instead of the power plan."
 
 - id: power-incidents
@@ -6724,9 +6737,11 @@ tools:
   title: Windows 11 first right-click menu entry "Empty with Gorilla Trash..." (signed sparse MSIX + IExplorerCommand DLL; build, trust, register, status)
   harness: method
   entry: [python, -m, fieldkit.desk.trashmenu]
+  modes:
+    undo: [python, -m, fieldkit.desk.trashmenu, unregister]
   path: ${FIELDKIT}/fieldkit/desk/trashmenu.py
   inputs:
-    - {name: cmd, flag: null, type: str, required: true, choices: [build, install-admin, register, status, recycle-dir], help: "build | install-admin | register | status | recycle-dir"}
+    - {name: cmd, flag: null, type: str, required: true, choices: [build, install-admin, register, unregister, status, recycle-dir], help: "build | install-admin | register | status | recycle-dir"}
   effects: [writes-files, registry]
   safety: needs-approval
   output: own
@@ -6942,6 +6957,8 @@ tools:
   harness: desk
   entry: [python, -m, fieldkit, who]
   path: ${FIELDKIT}/fieldkit/who/__init__.py
+  modes:
+    undo: [python, -m, fieldkit, who, setup, --undo]
   inputs:
     - {name: question, flag: null, type: str, required: true, help: "NAME or PID (who started it), or one of: started, crashed, locks, memory, talks, record, tools, setup"}
     - {name: arg, flag: null, type: str, required: false, help: "started: NAME|PID; crashed: NAME [--arm: wait for its next crash with ProcDump, license accepted by a person]; locks: PATH; talks: PID; setup: [--write|--run] [--undo] grows the Security log to 1 GB"}
@@ -7265,6 +7282,123 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghpr.py"]
   notes: "Owner 2026-12-12 (W3 fk gh log). Strips escape codes; reuses fieldkit/build/triage.py signatures. Rationale: fieldkit/desk/rationale/gh-log.yaml."
+
+- id: gh-runs
+  title: "GitHub runs across every repository you can push to: running and waiting with age and system, failed and cancelled in the window (who cancelled is NOT MEASURED: GitHub does not say); read-only"
+  harness: core
+  entry: [python, -m, fieldkit, gh, runs]
+  path: ${FIELDKIT}/fieldkit/github/ghhist.py
+  inputs:
+    - {name: since, flag: --since, type: str, required: false, help: "the window, such as 24h, 100h or 7d"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
+    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the cache"}
+  effects: [network]
+  safety: safe
+  output: own
+  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghhist.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh runs, also fk gh --since). Through ghcore (ETag-cached client); finished runs' jobs kept on disk. A cancel is never offered. Rationale: fieldkit/desk/rationale/gh-runs.yaml."
+
+- id: gh-branches
+  title: "GitHub branches left over across every repository you can push to: merged but not deleted, closed but not deleted, stale without a pull request; one GraphQL query per repository; lists only, deleting stays fieldkit ship prune"
+  harness: core
+  entry: [python, -m, fieldkit, gh, branches]
+  path: ${FIELDKIT}/fieldkit/github/ghhist.py
+  inputs:
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
+    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the cache"}
+  effects: [network]
+  safety: safe
+  output: own
+  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghhist.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh branches). Hard line kept: no branch delete outside ship prune. Rationale: fieldkit/desk/rationale/gh-branches.yaml."
+
+- id: gh-rerun
+  title: "Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed; a waiting or running run is refused; logged with its reason"
+  harness: core
+  entry: [python, -m, fieldkit, gh, rerun]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network, git]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh rerun). Writes through the ship train actor (train.GH.rerun_failed). LONG HORIZON: never on time alone. Rationale: fieldkit/desk/rationale/gh-rerun.yaml."
+
+- id: gh-update
+  title: "Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND; a conflict is refused with the local ship path; logged"
+  harness: core
+  entry: [python, -m, fieldkit, gh, update]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network, git]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh update). Writes through train.GH.update_branch. Rationale: fieldkit/desk/rationale/gh-update.yaml."
+
+- id: gh-close
+  title: "Close a pull request whose work another one carries: needs --why and --carried-by N, N must be open or merged in the same repository; comments first, keeps the branch; logged"
+  harness: core
+  entry: [python, -m, fieldkit, gh, close]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: why, flag: --why, type: str, required: true, help: "why it is closed, in plain words"}
+    - {name: carried_by, flag: --carried-by, type: int, required: true, help: "the pull request that carries this work"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network, git]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh close). Branch delete stays ship prune. Rationale: fieldkit/desk/rationale/gh-close.yaml."
+
+- id: gh-cache
+  title: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged"
+  harness: core
+  entry: [python, -m, fieldkit, gh, cache]
+  path: ${FIELDKIT}/fieldkit/github/ghcache.py
+  inputs:
+    - {name: verb, flag: null, type: str, required: false, choices: [prune], help: "LEAVE EMPTY to read; prune removes what no workflow makes any more"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would go, remove nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network]
+  safety: reversible
+  output: own
+  exits: {0: "read, done or dry-run", 1: "GitHub refused a removal, or gh is missing or not logged in", 2: "bad usage, or prune for a repository that is not this checkout"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghcache.py"]
+  notes: "Owner 2026-12-12 (GitHub harness overhaul part 2): 10.8 GB against the 10 GB limit, all setup-python pip caches keyed on the whole pyproject.toml and saved per pull request. .github/actions/pip-cache replaced them. Removals go through the ship train actor and state/ghnow/actions.jsonl. Rationale: fieldkit/desk/rationale/gh-cache.yaml."
 
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"
@@ -10126,3 +10260,20 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_override.py"]
   e2e: {linux: e2e-override-linux, windows: e2e-override-windows}
   notes: "Owner order 2026-12-11 (the archive gate refused 12 approved archives). Gates and classes are data: fieldkit/autopilot/gates.yaml; a gate not listed is workflow. Wired in toolrouter.verdict (Claude Code, Codex, Gemini, Gorilla OpenCode via fieldkit/zero/hooks.py), shell_hook (OpenCode, Kiro), the Antigravity guard, and next-order leases. Rationale: fieldkit/desk/rationale/override.yaml."
+
+- id: timers
+  title: Inventory of every place that kills, cancels, stops, takes over or archives AND reads a clock, with the proof or the run-time limit behind each; check fails when new code adds one with no row (slow is not stuck)
+  harness: core
+  entry: [python, -m, fieldkit, timers]
+  path: ${FIELDKIT}/fieldkit/lifecycle/timers.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "show (default) | check | write"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON output"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad arguments", 3: "findings: a stop on time alone, or no row"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_timers.py"]
+  e2e: {linux: e2e-timers-linux, windows: e2e-timers-windows}
+  notes: "Owner order 2026-12-11 22:30 (the keeper cancelled every CI run older than 30 min, queued ones included). Inventory is data: fieldkit/lifecycle/timers.yaml; the table is docs/LONG-HORIZON-TIMERS.md (fieldkit timers write). Rationale: fieldkit/desk/rationale/timers.yaml."

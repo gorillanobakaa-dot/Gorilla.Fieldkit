@@ -1,0 +1,32 @@
+name: pip cache (keyed on the dependencies, saved by main only)
+description: >
+  The pip download cache for one job. setup-python's own `cache: pip` keyed on the whole pyproject.toml (it changes for
+  package data several times a day) and saved a copy in every pull request's scope (one key was stored 13 times):
+  10.8 GB against GitHub's 10 GB limit, so GitHub evicted entries and runs downloaded again (2026-12-12). Here the key
+  is the dependency lists alone; a run on main restores and saves, any other run only restores.
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      run: |
+        python - <<'PY' >> "$GITHUB_OUTPUT"
+        import hashlib, json, subprocess, sys, tomllib
+        p = tomllib.load(open("pyproject.toml", "rb")).get("project", {})
+        deps = {"dependencies": p.get("dependencies", []), "optional": p.get("optional-dependencies", {}),
+                "python": sys.version.split()[0]}
+        print("hash=" + hashlib.sha256(json.dumps(deps, sort_keys=True).encode()).hexdigest()[:16])
+        print("dir=" + subprocess.check_output([sys.executable, "-m", "pip", "cache", "dir"], text=True).strip())
+        PY
+    - if: github.ref == 'refs/heads/main'
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.key.outputs.dir }}
+        key: pip-${{ runner.os }}-${{ steps.key.outputs.hash }}
+        restore-keys: pip-${{ runner.os }}-
+    - if: github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ steps.key.outputs.dir }}
+        key: pip-${{ runner.os }}-${{ steps.key.outputs.hash }}
+        restore-keys: pip-${{ runner.os }}-

@@ -508,6 +508,11 @@ RELEASE_DOOR = ("releases go through `fieldkit ship gh-release TAG -- --title T 
                 "(or `fieldkit ship release vX.Y.Z` for a notes-driven release)")
 
 
+def _final():
+    from ..method import undo
+    return undo.final_warning("publish") + "\n"
+
+
 def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=None, run=fkproc.run, say=print):
     """Push after the privacy checks and the owner's typed yes. -> exit code. It makes no release: releases have
     one entry point (RELEASE_DOOR), which checks CI, the tag and the release window; two doors disagreed."""
@@ -543,7 +548,7 @@ def publish(repo, release=None, notes=None, assets=(), dry_run=False, confirm=No
         if not sys.stdin.isatty():
             say("REFUSED: publish needs the owner typing yes at a real terminal")
             return 3
-        confirm = input("Send this to GitHub? Type yes: ").strip().lower() == "yes"
+        confirm = input(_final() + "Send this to GitHub? Type yes: ").strip().lower() == "yes"
     if not confirm:
         say("not sent")
         return 1

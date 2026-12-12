@@ -110,3 +110,54 @@ Module `fieldkit/ghsitrep/` (core, cache, verdicts, one file per verb). No owner
 
 Phase 0 (job T-20261212-032250, `fk ci now`: slots, queue, verdict line) was still running when this audit was written;
 step 2 builds on it once merged and does not repeat it.
+
+## 7. Status (2026-12-12): what is built
+
+| PR | What |
+|---|---|
+| 1163, 1164 | `fk gh` sitrep (slots, queue, verdict line), `fk gh pr`, `fk gh log` (reviewed, fixed, merged) |
+| 1165 | `fieldkit/github/ghcore.py`: one reader (ETag cache, rate ledger, reserve), every reachable repository |
+| 1167 | `fk gh runs`, `fk gh branches`, `fk gh --since 48h\|100h\|200h\|7d` |
+| 1168 | `fk gh rerun`, `fk gh update`, `fk gh close`: proof-only, once per head, logged to `state/ghnow/actions.jsonl` |
+| 1169 | the rules line, the router hint, the CI board's main runs through the cached core, `ship doctor` points to `--since`; a red rollup past the first 100 checks is never GREEN |
+| 1175 | main, tag and schedule runs never cancel each other (own concurrency group) |
+| 1176 | `sync --apply` takes the newest commit whose required checks are green, however deep (I-76) |
+| 1177 | `zero send` to a busy session queues the note; never a second worker (I-75) |
+| 1178 | pip cache keyed on the dependencies, only main saves; `fk gh cache` and its logged prune; cache line in `fk gh` |
+
+API cost of `fk gh` itself: the first read 165 calls, the next 19 calls plus 150 free answers from the ETag cache (a
+304 does not count against the limit). A 48 h look-back: 1593 calls the first time, 90 when asked again (finished
+runs' jobs are kept on disk; they never change).
+
+## 8. Throttling audit (2026-12-12)
+
+What slows a months-long unattended run, measured from `fk gh`'s own cached reads (Gorilla.Fieldkit, 48 h, 217 pull
+request runs and 68 main runs after the fast path landed on 11 Dec 11:30 UTC).
+
+Throughput: 68 merged per day (136 in 48 h, 172 opened, 32 closed); `ship numbers` (7 d): 40 merges per day, 0.1 min
+from green to merged, conflict share 0.7. Runs: 287 success, 197 failure, 139 cancelled (cancelled = superseded
+pushes; who cancelled is NOT MEASURED, GitHub does not say). Re-runs: 26 of 58 passed (flaky share 45 %).
+
+Queue: median wait 2.3 min, p90 11.8 min per pull request job; main 2.0 / 9.2 min. Main red to green: median 49 min
+over 8 red spells.
+
+API: the account used 705 core calls in the first 33 min of the current window (about 1270 per hour, every session,
+the keeper and ship together); the ledger shows about 384 REST and 79 GraphQL per hour over its 2 samples. The limit is
+5000 per hour; `ghcore.guard` stops a read under 100 left.
+
+| Item | Measured | Setting or code | Fix |
+|---|---|---|---|
+| Required checks, up-to-date rule | ruleset "main" requires `test (ubuntu-latest)` and `test (windows-latest)`; strict is **off** | ruleset | none: strict on would force every PR behind main to re-run (one merge re-runs every open PR) |
+| Merge queue | not offered on a user-owned repository | GitHub plan | none; `ship dispatch` is the queue |
+| Update branch button, auto-merge, delete on merge | `allow_update_branch` false, auto-merge true, delete on merge true | repo settings via `ship doctor` | none; `fk gh update` uses the compare API (behind_by), since `mergeable_state` says "behind" only under strict |
+| Concurrency | a new push to a PR cancels its old run; before 1175 GitHub also cancelled a pending main run when a newer one queued (4 of 12 main runs) | `concurrency` in every workflow | fixed in 1175: a main, tag or schedule run has its own group (`github.run_id`), so none replaces another |
+| Timeouts | PR shard 25 min (main 120), test step 10 min (main 90), selection 10 min | `tests.yml` | none: a hang ends within 25 min on a PR |
+| Jobs per run | PR 28.9 Linux + 26.8 Windows + 0.8 macOS jobs, 77.8 job-minutes; main 23.8 + 20.8 + 0.7, 57.6 min | `.github/ci.yaml` budget 16 + 16 shards, target 180 s | see the next row |
+| Shards against slots | 48 h, 148 green PR runs: 25+ shards wall median 11.2 min, slowest shard 5.1 min, shard queue median 0.1 min; 11-16 shards 8.9 / 3.9 / 0.5 min; 0-4 shards 4.1 / 1.6 / 0.0 min. Main (65 runs): 25+ shards 20.8 min wall, slowest shard 5.1 min | `.github/ci.yaml` `budget` 16 + 16 (data), `target_seconds` (owner decision O-CI2) | decided (part 2, 12 Dec): keep 16 + 16. The shard queue median is at most 1.1 min in every band, so slots are not short; the shards are under half of the wall time (the rest is selection, e2e and coverage around them). A smaller budget makes every full run longer and frees slots nobody waits for. No owner setting is needed. Re-measure with `fk gh --since 7d` |
+| E2E fan-out | before 11 Dec 11:30 about 60 one-card e2e jobs in 40 % of PR runs; after, 0 to 6 (only the scripts the PR changes) | `.github/ci_e2e.py` (fast path G3) | fixed already; every e2e still runs on main and nightly |
+| Actions cache | before: 146 entries, 10.0 GB (10.8 GB on 11 Dec), all setup-python `cache: pip` keyed on the whole pyproject.toml, one copy per PR scope (8.3 GB in PR scopes); after: 1 entry, 0.1 GB | `.github/actions/pip-cache` | fixed in 1178: the key is the dependency list and Python version, only main saves, PRs restore; `fk gh cache prune` removed the 145 orphan entries (9.9 GB, each logged in `state/ghnow/actions.jsonl`); `fk gh` shows the cache line |
+| Artifact retention | repository default 90 days (the maximum); the workflow sets 7 days (selection) and 1 day (durations) | repo setting, `tests.yml` | none needed for throughput; 20 575 artifacts count against storage only |
+| Path filters | the selection job picks the covering tests; a docs-only PR runs about 4 jobs | `ci_tests.py`, `ci plan` | none |
+| PR behind main | strict off, so a behind PR merges on its own green; the keeper updates only on conflict | keeper `behind_update` | none |
+| `sync --apply` sees about 10 commits (I-76) | the newest green commit was 25 below the tip | `fieldkit sync` | fixed in 1176: no walk cap; green means the ruleset's required checks |
+| `zero send` starts a duplicate headless job (I-75) | the cost guard started a headless Follow-up job for a live, busy session | `fieldkit zero send` | fixed in 1177: a busy session, or a live holder of its folder, gets the note queued ("queued for a busy session"); no second worker |
