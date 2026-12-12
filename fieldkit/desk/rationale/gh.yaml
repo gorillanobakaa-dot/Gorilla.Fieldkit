@@ -9,11 +9,11 @@ it_term: a read-only observability dashboard over the GitHub Actions API (runner
   class, pull request check states from one GraphQL query, a short cache so many callers share one read)
 protects_against: mistaking a queue for a failure, cancelling or re-running work that is only waiting, many sessions
   burning the API rate limit on the same question, and a red main branch going unseen.
-how_it_works: '`fk gh` lists your repositories, asks four at a time (at low priority) which jobs run and which wait,
+how_it_works: '`fk gh` lists every repository you can push to (your own, your organisations, the ones you help on), asks four at a time (at low priority) which jobs run and which wait,
   and reads every open pull request with its check state in one GraphQL call. It prints one screen: the verdict first
   (BUSY, WAITING, RED, OK or IDLE), then each system as busy of limit with the free slots and the oldest wait, then
   the pull requests by state and the last hour. The answer is cached for 30 seconds, so ten sessions asking cost one
-  read, and a low rate limit stops it with one plain line.'
+  read; every GitHub answer is kept with its ETag, so a repeat read of something unchanged is free; and a low rate limit stops it with one plain line.'
 limits: Read-only. It never cancels, re-runs or touches a run. The limits per system are what the plan allows, kept in
   fieldkit/github/ghnow.yaml; if the plan changes, change the number there. The time to clear the queue is an estimate
   from jobs seen finishing, not a promise. Only jobs of runs GitHub still lists as running or waiting are counted. It

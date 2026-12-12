@@ -20,12 +20,12 @@
   - '    if full:'
   - '    if False:'
   why: every runner busy with a queue must say BUSY
-- file: fieldkit/github/ghnow.py
+- file: fieldkit/github/ghcore.py
   swap:
   - '    if r0["core_remaining"] is not None and r0["core_remaining"] < RATE_FLOOR:'
   - '    if False:'
   why: a low rate limit must stop with one plain line
-- file: fieldkit/github/ghnow.py
+- file: fieldkit/github/ghcore.py
   swap:
   - '        if any(w in low for w in ("auth login", "authentication", "401", "not logged", "gh_token")):'
   - '        if False:'
