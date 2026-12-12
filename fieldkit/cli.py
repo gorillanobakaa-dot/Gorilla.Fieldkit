@@ -3940,6 +3940,9 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "cache"]:                  # the Actions cache against the 10 GB limit; prune what no workflow makes
+            from .github import ghcache
+            return ghcache.main(args[2:])
         return ghnow.main(args[1:] if args[0] == "gh" else args[2:])
     if args[:1] == ["ci"]:                            # CI-SPEED-PLAN C1: durations the shard split balances by
         from .method import ciplan

@@ -1065,6 +1065,17 @@ pages:
       next: fk gh close N --why WORDS --carried-by M
     see:
     - fk gh close 42 --why "same change" --carried-by 43 --dry-run
+  gh-cache:
+    examples:
+    - args:
+      - gh-cache
+      - --show
+      out: 'gh-cache = the GitHub Actions cache against its 10 GB limit; prune what no workflow makes (full command: fieldkit gh cache)'
+    errors:
+    - when: prune is asked for a repository that is not this checkout
+      next: run it inside that repository's folder (prune reads which keys its workflows make)
+    see:
+    - fk gh cache prune --dry-run
   ci-now:
     examples:
     - args:
