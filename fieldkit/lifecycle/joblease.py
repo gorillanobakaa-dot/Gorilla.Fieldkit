@@ -8,7 +8,7 @@ The fix is a lease: a small file per job in state/lifecycle/leases/, like a lock
 lock with liveness, the same idea as the Zero net's station lease).
 
     take(job, pid, ...)     the runner holds the job, its worktree and its brief. Refused (Held) while another live
-                            lease holds any of the three; a stale one is taken over and the takeover is logged
+                            lease holds any of the three; one whose process is gone is taken over and the takeover is logged
     holder(path)            the live lease whose worktree holds this path, or None (one writer per worktree)
     live(rec)               (True, why) while the process runs and the heartbeat is fresh
 
@@ -137,7 +137,10 @@ def live(rec, now=None, alive=None, host=None):
             return False, f"process {rec['pid']} runs past its wall budget plus {SLACK_MIN} min: not this job any more"
         return True, f"process {rec['pid']} runs"
     if now - beat > STALE_MIN * 60:
-        return False, f"no heartbeat for {int((now - beat) / 60)} min (limit {STALE_MIN})"
+        # a far process cannot be proven dead from here: silence is not death (docs/LONG-HORIZON-TIMERS.md). The lease
+        # stays held; a waiter is told who holds it and since when (refusal).
+        return True, (f"no heartbeat for {int((now - beat) / 60)} min on {rec.get('host')}: left held, "
+                      "silent is not dead (its process cannot be checked from here)")
     return True, f"heartbeat {int((now - beat) / 60)} min ago"
 
 

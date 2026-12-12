@@ -196,6 +196,7 @@ writes_new_only:
   fieldkit-backup-usb: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   evidence-fetch: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   lessons-add: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  timers: "it only rewrites the inventory document docs/LONG-HORIZON-TIMERS.md, which git restores"
 baseline:
 - academic-accessed
 - academic-record

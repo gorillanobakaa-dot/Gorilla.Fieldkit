@@ -10258,3 +10258,20 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_override.py"]
   e2e: {linux: e2e-override-linux, windows: e2e-override-windows}
   notes: "Owner order 2026-12-11 (the archive gate refused 12 approved archives). Gates and classes are data: fieldkit/autopilot/gates.yaml; a gate not listed is workflow. Wired in toolrouter.verdict (Claude Code, Codex, Gemini, Gorilla OpenCode via fieldkit/zero/hooks.py), shell_hook (OpenCode, Kiro), the Antigravity guard, and next-order leases. Rationale: fieldkit/desk/rationale/override.yaml."
+
+- id: timers
+  title: Inventory of every place that kills, cancels, stops, takes over or archives AND reads a clock, with the proof or the run-time limit behind each; check fails when new code adds one with no row (slow is not stuck)
+  harness: core
+  entry: [python, -m, fieldkit, timers]
+  path: ${FIELDKIT}/fieldkit/lifecycle/timers.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "show (default) | check | write"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON output"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad arguments", 3: "findings: a stop on time alone, or no row"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_timers.py"]
+  e2e: {linux: e2e-timers-linux, windows: e2e-timers-windows}
+  notes: "Owner order 2026-12-11 22:30 (the keeper cancelled every CI run older than 30 min, queued ones included). Inventory is data: fieldkit/lifecycle/timers.yaml; the table is docs/LONG-HORIZON-TIMERS.md (fieldkit timers write). Rationale: fieldkit/desk/rationale/timers.yaml."
