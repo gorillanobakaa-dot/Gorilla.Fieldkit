@@ -7,6 +7,7 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  install-verify: "purge removes an installed program with its caches and registry entries, and an app install can replace an old install; the removed files are not kept"
   override: "the pass expires by itself in 15 minutes, and the ledger row it writes is the audit trail of your own actions, which is never turned off or removed"
   merge-train: "it merges pull requests on GitHub; a merge there cannot be called back from this machine"
   ship-batch-build: "it pushes the batch branch to GitHub; what was pushed cannot be taken back from here"
@@ -55,6 +56,10 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  plan: "journaled: fk undo puts back the plan file as it was before `plan next --write` marked items DONE; `plan progress --write` only regenerates state files"
+  merge-driver: "journaled: fk undo puts back the clone's git config, info/attributes and driver copy as they were before install (a person's run; the quiet hook run is not journaled)"
+  next-order: "its own undo: `next-order release KEY` gives a taken lease back, and a lease frees itself when it expires"
+  network: "its own undo: on/off, prefer-route/restore-route and demote/restore-route are pairs, connect is journaled as its own card"
   office-scrub: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
   office-deliver: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
   skill-sets: "journaled: fk undo puts back the Claude settings files as they were before the skill lists were written"
@@ -267,6 +272,8 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  models-menu: "it reads what works now; --refresh measures again and replaces a cache that is rebuilt on every run"
+  win11-explorer-dump: "it only waits for Explorer to crash and then writes the dump to a new file in a folder of its own"
   office: "reading, creating and checking write new files; a scrub is its own card with its own undo"
   sitrep-state: "it regenerates the job's own state file from the job's facts on every call"
   refusals: "it appends to the append-only refusals ledger, an audit trail that only grows"
@@ -341,15 +348,9 @@ baseline:
 - gorilla-audit
 - gorilla-opencode-release-build
 - hog
-- install-verify
-- merge-driver
-- models-menu
-- network
-- next-order
 - night-pack
 - onestart
 - pipeline
-- plan
 - prepare
 - runbook
 - skills
@@ -357,4 +358,3 @@ baseline:
 - videokit
 - voice
 - costguard
-- win11-explorer-dump
