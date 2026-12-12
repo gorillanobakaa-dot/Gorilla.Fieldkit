@@ -6737,9 +6737,11 @@ tools:
   title: Windows 11 first right-click menu entry "Empty with Gorilla Trash..." (signed sparse MSIX + IExplorerCommand DLL; build, trust, register, status)
   harness: method
   entry: [python, -m, fieldkit.desk.trashmenu]
+  modes:
+    undo: [python, -m, fieldkit.desk.trashmenu, unregister]
   path: ${FIELDKIT}/fieldkit/desk/trashmenu.py
   inputs:
-    - {name: cmd, flag: null, type: str, required: true, choices: [build, install-admin, register, status, recycle-dir], help: "build | install-admin | register | status | recycle-dir"}
+    - {name: cmd, flag: null, type: str, required: true, choices: [build, install-admin, register, unregister, status, recycle-dir], help: "build | install-admin | register | status | recycle-dir"}
   effects: [writes-files, registry]
   safety: needs-approval
   output: own
