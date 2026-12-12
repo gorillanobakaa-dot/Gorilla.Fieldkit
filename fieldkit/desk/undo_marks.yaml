@@ -7,6 +7,13 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  peers-link: "it pairs with the other computer and sends notes: a note that reached the other computer cannot be called back, and a pairing is ended there by that computer's owner"
+  peers-link-setup: "it sets the cable's network address and firewall with administrator rights on this computer and writes a kit for the other one; the other computer keeps what it already took in"
+  peers-link-connect: "it pairs the computers, starts the listeners and sends a test note both ways; what the other computer received cannot be called back"
+  peers-link-relay: "it reads notes from the other computer and marks them read; a note that was read cannot be made unread"
+  peers-link-inbox: "showing a note marks it read for that reader, and clean --apply moves old notes to archives; neither can be undone one by one"
+  mandate: "keygen, trust and approve are the owner's signed security decisions; a key or approval already handed to the other computer cannot be called back, only replaced by a new approval or stopped"
+  mandate-inbox: "a sweep approves open owner inbox items by itself under the signed door; each approval is then used by the run that was waiting, so it cannot be taken back"
   laptop-video: "it installs the NVIDIA Control Panel app from the Microsoft Store; remove it in Windows Settings > Apps, Fieldkit keeps no uninstall for a Store app"
   elevate: "it only launches an administrator script with one Yes; what that script changes is the script's own, and the log it writes names it"
   release-publish: "a release or push leaves your computer and others may have it"
@@ -292,7 +299,6 @@ baseline:
 - lex-get
 - liveness
 - machine
-- mandate
 - many
 - markdir-ignore
 - merge-driver
@@ -317,11 +323,6 @@ baseline:
 - orchestrate-place
 - orchestrate-session
 - override
-- peers-link
-- peers-link-connect
-- peers-link-inbox
-- peers-link-relay
-- peers-link-setup
 - pipeline
 - plan
 - plan-row-insert
@@ -356,5 +357,4 @@ baseline:
 - zero
 - zero-anchor
 - costguard
-- mandate-inbox
 - win11-explorer-dump
