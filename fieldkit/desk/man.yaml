@@ -871,6 +871,25 @@ pages:
       next: add the folder to notes_globs in fieldkit/method/lessons.yaml (or lessons.notes_globs in fieldkit.local.json)
     see:
     - fk lesson
+  gh:
+    examples:
+    - args:
+      - gh
+      - --show
+      out: 'gh = GitHub sitrep: runners used and free, the queue, pull requests, the last hour (full command: fieldkit gh)'
+    - args:
+      - ci-now
+      - --show
+      out: 'ci-now = GitHub sitrep: what runs and what waits right now (same as fk gh) (full command: fieldkit gh)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    - when: only N reads are left this hour
+      next: fk gh --watch 600   (or wait: it refills at the time shown)
+    see:
+    - fk gh --repo OWNER/NAME
+    - fk gh --json
+    - fk ci
   ci:
     examples:
     - args:

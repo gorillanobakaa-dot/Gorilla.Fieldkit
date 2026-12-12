@@ -37,3 +37,4 @@ with tempfile.TemporaryDirectory() as tmp:
     print(plan_out.stdout, plan_out.stderr)
     assert plan_out.returncode == 0 and "plan check ok" in plan_out.stdout, plan_out.returncode
 print("ci e2e ok")
+subprocess.run([sys.executable, str(Path(__file__).with_name("ci_now.py"))], check=True)

@@ -7170,6 +7170,27 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
   notes: "CI-SPEED-PLAN C1 (2026-11-22). Every main run merges each shard's junit into the ci-durations artifact; the selection step fetches it and fails closed when it is older than 7 days or covers under 90% of the selected files (ci_tests.py --durations). No artifact yet or no whole-suite run yet = degraded split by file count, said loudly. Weekly full run in tests.yml keeps it complete. C2: `ci plan --check --github-output` sizes the shard matrix per OS from the selected work (N=0 starts no runner; budget in .github/ci.yaml); file-level split, node-level is later. C8: `ci plan --adapter` plans Go, Firefox and kernel units through the same C2 checks and C3 slot budget (fieldkit/method/ciadapters.py, docs/ci-plan-adapters.md)."
 
+- id: gh
+  title: "A GitHub sitrep in one screen: runners used and free per system (Linux, Windows, macOS), the queue and how long the oldest job waits, pull requests by state, the last hour (merged, failed, cancelled), one verdict line; read-only"
+  harness: core
+  entry: [python, -m, fieldkit, gh]
+  path: ${FIELDKIT}/fieldkit/github/ghnow.py
+  inputs:
+    - {name: owner, flag: null, type: str, required: false, help: "the GitHub user or organization (default: the logged-in gh user)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "one repo in detail, OWNER/NAME (repeat for more)"}
+    - {name: all, flag: --all, type: flag, required: false, help: "also show quiet repos"}
+    - {name: watch, flag: --watch, type: int, required: false, help: "refresh every N seconds (default 60); it only displays, Ctrl+C stops it"}
+    - {name: limits, flag: --limits, type: str, required: false, help: "plan limits for this call, e.g. linux=21,windows=20,macos=5 (default: fieldkit/github/ghnow.yaml)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data, with the API calls used and the rate limit left"}
+  effects: [network]
+  safety: safe
+  output: own
+  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghnow.py"]
+  notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Plan limits are data (fieldkit/github/ghnow.yaml: 21 Linux, 20 Windows, 5 macOS). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
+
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"
   harness: core
