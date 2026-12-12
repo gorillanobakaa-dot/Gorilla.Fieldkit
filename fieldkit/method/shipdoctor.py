@@ -107,7 +107,16 @@ def pr_checks(repo, api=None):
     return names
 
 
-def plan(st, want, ran_on_prs):
+def decided(pol=None):
+    """-> {setting id: value} of the standing owner decisions in the settings file (also names the decision's date)."""
+    out = {}
+    for d in (pol or policy()).get("owner_decisions") or []:
+        if isinstance(d, dict) and d.get("id") and "value" in d:
+            out[str(d["id"])] = d["value"]
+    return out
+
+
+def plan(st, want, ran_on_prs, owner_decided=None):
     """-> [{id, current, wanted, kind, why}], only what differs. kind: adds (applied under the mandate), loosens (the
     owner's), blocked (would stall or merge unchecked: said, never applied)."""
     cur = dict(engine.values(st), tag_protection=tag_protected(st))
@@ -128,6 +137,9 @@ def plan(st, want, ran_on_prs):
                 checks_after = set(w)
         elif engine.same(c, w):
             continue
+        elif sid in ON_MEANS_PROTECTED and c and not w and sid in (owner_decided or {}) \
+                and engine.same(owner_decided[sid], w):
+            kind, why = "decided", "standing owner decision (owner_decisions in the settings file)"
         elif sid in ON_MEANS_PROTECTED and c and not w:
             kind, why = "loosens", "this removes a protection"
         elif sid == "auto_merge" and w and not set(want.get("required_checks") or ["?"]) <= checks_after:
@@ -203,15 +215,17 @@ def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero,
         return dict(rep, state="not-managed")
     want = wanted(slug, pol)
     need_ran = "required_checks" in want and not set(want["required_checks"]) <= set(engine.values(st)["required_checks"])
-    changes = plan(st, want, pr_checks(slug) if need_ran else set())
+    changes = plan(st, want, pr_checks(slug) if need_ran else set(), decided(pol))
     rep["changes"] = changes
     if not changes:
         return rep
-    may = change and bool((info.get("permissions") or {}).get("admin")) and covered_fn(slug)
-    if may and any(c["kind"] == "adds" for c in changes):
+    admin = change and bool((info.get("permissions") or {}).get("admin"))
+    may = admin and covered_fn(slug)
+    todo = [c for c in changes if (c["kind"] == "adds" and may) or (c["kind"] == "decided" and admin)]
+    if todo:
         engine.write_snapshot(st, "fast-path")            # `fieldkit github undo latest` puts it back
         for c in changes:
-            if c["kind"] != "adds":
+            if c not in todo:
                 continue
             bad = setter(slug, c["id"], c["wanted"])
             rep["failed" if bad else "applied"].append(f"{c['id']}: {bad}" if bad else c["id"])
@@ -233,7 +247,7 @@ def loosen(slug, ask=input, out=print, owner=None, setter=set_one, pol=None):
         out("REFUSED: removing a protection is the owner's, at the owner's own terminal.")
         return 1
     st = engine.read_state(slug)
-    loose = [c for c in plan(st, wanted(slug, pol), set()) if c["kind"] == "loosens"]
+    loose = [c for c in plan(st, wanted(slug, pol), set(), decided(pol)) if c["kind"] in ("loosens", "decided")]
     if not loose:
         out(f"{slug}: nothing stricter than the file. Nothing to change.")
         return 0
