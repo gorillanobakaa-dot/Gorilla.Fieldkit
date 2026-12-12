@@ -25,6 +25,7 @@ Trust ladder (computed, never declared):
                  undo AND verify declared)
 """
 import ast
+import functools
 import hashlib
 import json
 import re
@@ -237,10 +238,15 @@ def domain(tool: dict) -> str:
     harness its rule lists), or a folder in the path; else "other". A card's `harness` is written from this
     (`python -m fieldkit.desk.harnesses --write`, G9.2), and since the rules run in order a written harness gives the
     same answer again."""
-    if tool.get("domain") in domains():          # a card that names its harness (a found program, G9.10)
-        return tool["domain"]
-    tid, harness = str(tool.get("id", "")).lower(), tool.get("harness") or ""
-    path = str(tool.get("path") or "").replace("\\", "/")
+    return _domain(tool.get("domain"), str(tool.get("id", "")), tool.get("harness") or "", str(tool.get("path") or ""))
+
+
+@functools.lru_cache(maxsize=None)
+def _domain(named, tid, harness, path):
+    """domain(), once per distinct card in this process: every command loads the cards, so the rules run once each."""
+    if named in domains():                        # a card that names its harness (a found program, G9.10)
+        return named
+    tid, path = tid.lower(), path.replace("\\", "/")
     for name, rule in domains().items():
         if (any(tid.startswith(p) for p in rule.get("ids") or []) or harness == name
                 or harness in (rule.get("harness") or [])
