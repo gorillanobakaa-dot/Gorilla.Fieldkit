@@ -99,7 +99,10 @@ def ensure(run=None, root=None):
     if run is None:
         from fieldkit import proc
         run = proc.run
-    print("fieldkit: building the generated files (once after a clone) ...", file=sys.stderr)
+    # One plain line for a person at a terminal. A pipe (CI, a model, a script that reads both streams) gets none: its
+    # parser would see the line in front of the JSON.
+    if sys.stderr.isatty():
+        print("fieldkit: building the generated files (once after a clone) ...", file=sys.stderr)
     r = run([sys.executable, "-m", "fieldkit.core.generated", "build", "--missing"], cwd=str(root),
             env=dict(os.environ, **{BUSY: "1"}), capture_output=True, text=True, timeout=600)
     if r.returncode:
