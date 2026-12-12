@@ -1,0 +1,20 @@
+problem: The keeper cancelled every CI run older than 30 minutes, queued ones included. With about 20 pull requests sharing the
+  runners, every run went to the back of the queue and read as red. A rule that looks sensible on one PR wrecks a run of
+  months with hundreds of PRs.
+without_it: A hook or timer quietly kills, cancels or replaces work that was only slow. The whole harness stalls and
+  nobody can tell a slow queue from a broken job.
+analogy: A slow queue at the post office is not a closed post office. You do not tear down the counter because the line is
+  long; you act when the doors are locked.
+it_term: act on proof, not on a timeout (liveness proof instead of a timer); a time limit is a run-time budget that counts
+  only while the thing runs, and a lock timeout belongs to the waiter, never to the holder
+protects_against: A watchdog, hook, lease or lock that stops, cancels, takes over or archives something on elapsed time or
+  silence alone; a new one added later without anyone noticing.
+how_it_works: '`fk timers` lists every place that stops something and reads a clock, with its proof or its run-time limit.
+  `fk timers check` (run by the tests in CI) scans the source and fails when a function that kills, cancels or archives
+  AND reads a clock has no row, or a row says the trigger is time alone. A silent worker or tick is now reported once with
+  "left running, slow is not stuck".'
+limits: The check reads function bodies, so a stop hidden behind a helper that never mentions a clock is not seen; the
+  table lists those by hand. A run-time budget (a wall limit on a process this code started) is allowed because it counts
+  only while the process runs. It cannot prove a row's written reason is true; a reviewer reads it.
+owner_words:
+- "We can't afford some stupid hook sabotaging the whole harness. Think long horizon: 400-500 PRs in the queue take hours or days. (owner, 2026-12-11)"

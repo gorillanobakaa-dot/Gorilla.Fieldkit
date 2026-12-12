@@ -78,3 +78,21 @@ def test_batches_stay_under_the_command_line_limit():
 def test_folder_launcher_does_not_change_into_a_checkout(tmp_path):
     text = trashmenu.write_folder_launcher(tmp_path).read_text(encoding="ascii")
     assert "cd /d" not in text and "-m fieldkit trashmenu recycle-dir --path %1" in text
+
+
+def test_unregister_removes_the_package_register_added_and_register_is_journaled(monkeypatch, tmp_path, capsys):
+    import sys
+    from fieldkit.method import undo
+    scripts = []
+    monkeypatch.setattr(trashmenu, "_ps", lambda s, check=True: scripts.append(s) or "not registered")
+    monkeypatch.setattr(trashmenu, "state_dir", lambda: tmp_path)
+    monkeypatch.setattr(trashmenu, "bindir", lambda: tmp_path)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(tmp_path / "u"))
+    assert trashmenu.main(["register"]) == 0
+    assert any("Add-AppxPackage" in s for s in scripts)
+    row = undo.listing()[0]
+    assert row["inverse"][-2:] == ["fieldkit.desk.trashmenu", "unregister"]
+    scripts.clear()
+    assert trashmenu.main(["unregister"]) == 0
+    assert scripts and "Remove-AppxPackage" in scripts[0] and not any("Add-AppxPackage" in s for s in scripts)

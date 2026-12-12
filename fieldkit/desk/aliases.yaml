@@ -61,6 +61,7 @@ aliases:
   hold:         {run: "brevity hold", does: "stop every push, merge and re-run until resume"}
   resume:       {run: "brevity resume", does: "lift the hold: pushes and merges run again"}
   override:     {run: "override {gate}", does: "get past a broken gate once, with a reason (logged, the gate gets fixed)"}
+  timers:       {run: "timers", does: "show every place that could stop something on a timer, and why it is safe (slow is not stuck)"}
   overrides:    {run: "override report", does: "which gates were overridden and whether they are fixed"}
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}

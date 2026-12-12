@@ -55,11 +55,11 @@ def test_a_live_pid_here_holds_until_its_wall_budget_ends():
     assert not joblease.live(rec, NOW + (60 + joblease.SLACK_MIN + 1) * 60, alive=up(7))[0]
 
 
-def test_a_far_lease_needs_a_fresh_heartbeat():
+def test_a_far_lease_is_never_dropped_for_silence_alone():
     rec = {"job": "T-1", "pid": 7, "host": "OTHER-PC", "since": NOW, "beat": NOW, "wall": 60}
     assert joblease.live(rec, NOW + 60, alive=DEAD)[0]
     ok, why = joblease.live(rec, NOW + (joblease.STALE_MIN + 1) * 60, alive=DEAD)
-    assert not ok and "no heartbeat" in why
+    assert ok and "silent is not dead" in why
 
 
 def test_an_unknown_pid_state_is_held_never_guessed_free():

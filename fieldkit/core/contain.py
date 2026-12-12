@@ -652,7 +652,7 @@ class Container:
                 if on_tick:
                     on_tick()
                 status, rc = None, None
-                warned, busy_why = False, ""
+                warned, busy_why, stall_noted = False, "", False
                 prog = _Progress(self, (out_p, err_p), idle_s)
                 while True:
                     left = None if not deadline_s else deadline_s - (time.perf_counter() - t0)
@@ -672,9 +672,16 @@ class Container:
                         if not warned:
                             warned = True
                             _report_stall(self.label, spin, None)
-                    elif prog.stalled() or spin:
+                    elif prog.stalled() and not spin:
+                        # silence alone is not proof of a stall (owner 2026-12-11, docs/LONG-HORIZON-TIMERS.md): a worker
+                        # waiting for CI behind 1,000 PRs prints nothing for hours. Say so once, keep running; the
+                        # wall deadline below is the run-time budget.
+                        if not stall_noted:
+                            stall_noted = True
+                            _report_stall(self.label, f"no progress for {idle_s:.0f} s: left running, slow is not stuck", None)
+                    elif spin:
                         busy_why = spin
-                        self.kill("busy" if spin else "stall")
+                        self.kill("busy")
                         try:
                             p.wait(timeout=10)
                         except subprocess.TimeoutExpired:
