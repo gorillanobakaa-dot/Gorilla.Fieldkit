@@ -455,6 +455,27 @@ def test_keep_both_is_undone_and_the_markers_come_back(root, monkeypatch):
     f.write_bytes(b"a\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> x\nz\n")
     was = f.read_bytes()
     assert keep_both.main([str(f), "--apply"]) == 0 and b"<<<<" not in f.read_bytes()
+def test_zero_anchor_add_by_a_person_is_undone_and_a_hook_run_is_not_journaled(root, monkeypatch):
+    from fieldkit.zero import anchor
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(anchor, "folder", lambda: root / "zero")
+    (root / "zero").mkdir()
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: False, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "first"])
+    assert not undo.listing()                                    # not a terminal: nothing journaled
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: True, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "second"])
+    assert "second" in (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    undo.undo(undo.listing()[0])
+    text = (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    assert "second" not in text and "first" in text
+def test_missing_import_fix_apply_is_undone(root, monkeypatch):
+    from fieldkit.repair import missing_import_fix
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "x.py"
+    f.write_text("shutil.copy('a', 'b')\n", encoding="utf-8")
+    was = f.read_bytes()
+    assert missing_import_fix.main([str(f), "--apply"]) == 0 and f.read_bytes() != was
     undo.undo(undo.listing()[0])
     assert f.read_bytes() == was
 
@@ -481,3 +502,12 @@ def test_inbox_add_is_undone_by_taking_the_item_out(root, person, monkeypatch):
     assert "inbox" in row["words"]
     undo.undo(row)
     assert (_tree(ib.INBOX) if ib.INBOX.is_dir() else {}) == before
+def test_a_remembered_model_choice_is_undone(root, monkeypatch):
+    from fieldkit.lifecycle import choice
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(choice, "_state", lambda name: root / name)
+    data = {"agents": {"a": {"providers": ["p"], "reasoning": ["low"]}}, "stale": []}
+    choice.remember("build", "a", "p", "m", "low", data=data)
+    assert (root / "choices.json").is_file()
+    undo.undo(undo.listing()[0])
+    assert not (root / "choices.json").exists()

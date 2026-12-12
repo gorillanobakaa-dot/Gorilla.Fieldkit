@@ -111,7 +111,9 @@ def set_choice(mode, ceiling, data=None, agent=None, thinking=None):
         rec = {"mode": mode, "ceiling": names[0], "accepted": time.strftime("%Y-%m-%d")}
     p = _choice_path()
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(rec), encoding="utf-8")
+    from ..method import undo
+    with undo.record("setting", [p], what="of the work mode and model ceiling"):
+        p.write_text(json.dumps(rec), encoding="utf-8")
     return rec
 
 

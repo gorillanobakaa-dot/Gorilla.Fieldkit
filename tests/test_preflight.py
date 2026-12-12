@@ -14,6 +14,9 @@ GB = 1024 ** 3
 def _no_outer_guard(monkeypatch):
     # the suite itself runs under the guard (pre-commit, fieldkit mutate): its marker is inherited by this process
     monkeypatch.delenv(preflight.NESTED, raising=False)
+    for n in ("FIELDKIT_PARITY_MANIFEST", "FIELDKIT_PARITY_COMPARABLE", "FIELDKIT_PARITY_DEFENDER"):  # the preflight sets them
+        monkeypatch.setenv(n, "")
+        monkeypatch.delenv(n)
 
 
 @pytest.fixture

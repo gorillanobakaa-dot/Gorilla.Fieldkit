@@ -12,7 +12,7 @@ import argparse
 import os
 from pathlib import Path
 
-from ._common import emit, write_bytes
+from ._common import emit, write_bytes, write_journaled
 
 
 def insert_row_bytes(doc, anchor, row):
@@ -64,6 +64,6 @@ def main(argv=None):
     if not a.apply:
         emit(a.json, "FAIL", "the row would be inserted", f"fieldkit repair plan-row-insert {a.target} --anchor ... --row ... --apply", {"changed": False})
         return 3
-    write_bytes(a.target, out)
+    write_journaled(a.target, out, f"of {Path(a.target).name} (a row inserted)")
     emit(a.json, "PASS", "row inserted", "check the table with git diff", {"changed": True})
     return 0

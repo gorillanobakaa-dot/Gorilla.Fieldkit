@@ -1,3 +1,4 @@
+# Waits for its card: the leak guard is a test-suite facility with no command yet. When a leakguard card exists, move this file to fieldkit/desk/rationale/<card id>.yaml. Moved out on 2026-12-12 because the rationale check fails a rationale with no card (main was red).
 problem: A test leaves a timer, a child process, an environment variable, the folder or a signal handler behind, and a later, innocent test in the same worker fails. Which test fails depends on the order, so the red looks random.
 without_it: Random reds (git exit 15, killed processes, empty output, crashed workers) for months; people rerun until green and the cause stays.
 analogy: A hotel room check at checkout - what one guest leaves behind (an open tap) floods the next guest, so the check is made when the first guest leaves and names that guest.
