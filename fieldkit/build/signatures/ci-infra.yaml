@@ -49,20 +49,12 @@ signatures:
   fix: Re-run the failed jobs; never a strike. Repeated on the L15 runner means too many processes at once there.
 
 - id: ci-runner-lost
-  pattern: "The hosted runner lost communication with the server"
-  check: null
-  whole_log: true
-  source: "I-57 analytics cluster: 8 jobs in 8 runs since 2026-11-26 (tests, covmap, release)"
-  cause: GitHub lost the runner mid-job (the machine went away); the change was not judged.
-  fix: Re-run the failed jobs (fieldkit ship ci-wait does it by itself, with backoff); never a strike.
-
-- id: ci-runner-lost
   pattern: "The (?:hosted|self-hosted) runner(?::.*)? lost communication with the server|The runner has received a shutdown signal"
   check: null
   whole_log: true
-  source: "GitHub's own runner messages; owner 2026-12-11 (plan G11.40)"
+  source: "I-57 analytics cluster: 8 jobs in 8 runs since 2026-11-26 (tests, covmap, release); GitHub's own runner messages (plan G11.40)"
   cause: The runner vanished while the job ran; the change was not judged.
-  fix: One automatic re-run; no model.
+  fix: One automatic re-run (fieldkit ship ci-wait does it by itself, with backoff); never a strike; no model.
 
 - id: ci-job-timeout
   pattern: "The job running on runner .* has exceeded the maximum execution time|The job has exceeded the maximum execution time of"
