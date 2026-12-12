@@ -9612,7 +9612,7 @@ tools:
   output: own
   exits: {2: "bad usage"}
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_distill.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_cards_distill.py"]
   e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
   notes: "G11.36: the 829 local tools of the owner sorted into publish, local and merge. Public rules: fieldkit/desk/distill.yaml; the owner's own rules: local/distill.yaml, tried first and never published. A tool no rule matches stays local. A duplicate of a public card is merged whatever the rules say; a publish with any privacy finding is kept local. Nothing is moved or deleted; merges into `recycle` are listed for fieldkit size recycle."
 
