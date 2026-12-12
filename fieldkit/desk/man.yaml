@@ -943,6 +943,41 @@ pages:
       next: gh auth login
     see:
     - fk gh --since 7d --json
+  gh-rerun:
+    examples:
+    - args:
+      - gh-rerun
+      - --show
+      out: 'gh-rerun = re-run a failed GitHub run once per commit (only when GitHub says failed) (full command: fieldkit gh rerun)'
+    errors:
+    - when: the run is still waiting or running
+      next: fk gh pr N   (waiting is not failing)
+    - when: it was already re-run once at this commit
+      next: fk gh log N --repo OWNER/NAME
+    see:
+    - fk gh rerun 42 --dry-run
+  gh-update:
+    examples:
+    - args:
+      - gh-update
+      - --show
+      out: 'gh-update = bring main into a pull request that is behind (GitHub update-branch) (full command: fieldkit gh update)'
+    errors:
+    - when: the pull request conflicts with main
+      next: fieldkit ship update, then fieldkit ship push --auto (in a checkout of the branch)
+    see:
+    - fk gh update 42 --dry-run
+  gh-close:
+    examples:
+    - args:
+      - gh-close
+      - --show
+      out: 'gh-close = close a pull request another one carries (needs --why and --carried-by) (full command: fieldkit gh close)'
+    errors:
+    - when: --why or --carried-by is missing
+      next: fk gh close N --why WORDS --carried-by M
+    see:
+    - fk gh close 42 --why "same change" --carried-by 43 --dry-run
   ci-now:
     examples:
     - args:
