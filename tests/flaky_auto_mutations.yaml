@@ -1,0 +1,62 @@
+# Job A (G11.41): each rule broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/flaky_auto_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_flaky_auto.py
+- file: fieldkit/method/flaky.py
+  swap:
+  - '        if v != "red" or not ids:'
+  - '        if True:'
+  why: a first red batch re-runs its failed jobs
+- file: fieldkit/method/flaky.py
+  swap:
+  - "            return \"pending\" if now - since < WAIT_DONE_S else v\n        nodes"
+  - "            pass\n        nodes"
+  why: the re-run waits for every job
+- file: fieldkit/method/flaky.py
+  swap:
+  - '            return v                                       # GitHub refused'
+  - '            pass                                           # GitHub refused'
+  why: a refused re-run stays red
+- file: fieldkit/method/flaky.py
+  swap:
+  - '            return "pending"                               # GitHub still'
+  - '            pass                                           # GitHub still'
+  why: old red runs are not the answer of the re-run
+- file: fieldkit/method/flaky.py
+  swap:
+  - '            record(gh.slug, r["tests"], r["run"], now, _main_list(repo))'
+  - '            pass'
+  why: green on the re-run lists the test
+- file: fieldkit/method/flaky.py
+  swap:
+  - "    if not batch_run(head_ref):\n        return {}"
+  - "    if False:\n        return {}"
+  why: only batch CI skips a listed test
+- file: fieldkit/method/flaky.py
+  swap:
+  - '    if left != have:                                      # in main'
+  - '    if False:                                             # in main'
+  why: a record that reached main is forgotten
+- file: fieldkit/method/dispatch.py
+  swap:
+  - v = flaky.judge(repo, gh, b, runs, verdict(runs, required), now, rep, dry_run)
+  - v = verdict(runs, required)
+  why: the dispatcher asks before it blames
+- file: fieldkit/method/throughput.py
+  swap:
+  - "    if not queued:\n        return None"
+  - "    if False:\n        return None"
+  why: an empty queue never alarms
+- file: fieldkit/method/throughput.py
+  swap:
+  - '    if now - since < float(after_min) * 60:'
+  - '    if False:'
+  why: no alarm before after_min
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    if not seen.get("said"):'
+  - '    if True:'
+  why: one ledger item per stall, not one per tick
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - "            seen[\"job\"] = True\n        out.append(a)"
+  - "            pass\n        out.append(a)"
+  why: one diagnosis job per stall

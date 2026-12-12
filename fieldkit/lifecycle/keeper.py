@@ -31,6 +31,8 @@ of each one:
     approved_stale  an inbox item the owner APPROVED, not done after after_h (1) -> a job in Zero's anchor ledger with a
                     brief, and one net note to Zero; closed there when the item is done
     progress        the plan's burndown line (`fieldkit plan progress`), in the room when it changes (hourly at most)
+    throughput      main had no merge for after_min while the dispatcher queue is not empty -> once per stall: a room
+                    line, an item in the agent ledger, one headless diagnosis job (method/throughput.py)
     wake            only a model can decide (a blocked task without a handoff, a red nobody can attribute, a stalled
                     job): said in the room and in Zero's hook file now; a headless Sonnet job with the situation as its
                     brief once the finding is headless_after_min old. Never waits silently.
@@ -253,6 +255,29 @@ class Ports(HookPorts):
             return None                                  # nothing queued, nothing in flight: no tick, no API call
         r = dispatch.start_detached(self.repo, slug=slug)
         return None if r.get("skipped") else r
+
+    # the throughput alarm (rule throughput)
+    def _slug(self):
+        from ..core import sync
+        return sync._slug(self.repo)
+
+    def throughput(self, now, after_min):
+        from ..method import dispatch, throughput
+        slug = self._slug()
+        if not dispatch.live(slug) or not dispatch.load_queue(slug)["prs"]:
+            return None
+        with contextlib.suppress(Exception):                 # gh down: the dispatcher's own journal still says
+            head = self.gh()._json("api", f"repos/{slug}/commits/main")
+            throughput.note_merge(slug, head["commit"]["committer"]["date"])
+        return throughput.stall(slug, now, after_min)
+
+    def stall_brief(self, found, plan, title):
+        from ..method import throughput
+        return throughput.brief(self._slug(), found, plan, title)
+
+    def stall_inbox(self, title, why):
+        from ..autopilot import inbox
+        return inbox.add(title, why, "fk dispatch status", kind="failed")
 
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
@@ -509,6 +534,34 @@ def rule_dispatch(p, cfg, st, ctx):
                  (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
 
 
+def rule_throughput(p, cfg, st, ctx):
+    """No merge for after_min while the dispatcher queue is not empty (method/throughput.py): once per stall, one room
+    line, one item in the agent ledger and one headless diagnosis job."""
+    read = getattr(p, "throughput", None)
+    found = read(ctx["now"], float(cfg.get("after_min", 45))) if read else None
+    if not found:
+        return []
+    seen = st.setdefault("stall", {})
+    if seen.get("id") != found["id"]:
+        seen.clear()
+        seen["id"] = found["id"]
+    key, out = f"stall:{found['id']}", []
+    line = f"THROUGHPUT ALARM: no merge for {found['min']} min with {len(found['queue'])} PR(s) queued"
+    if not seen.get("said"):
+        seen["said"] = True
+        p.stall_inbox("Merges stalled: the dispatcher queue does not move", line + " (fk dispatch status)")
+        out.append(_act("throughput", key, line))
+    if not seen.get("job"):
+        bp = _brief_dir() / f"stall-{found['id']}.md"
+        bp.write_text(p.stall_brief(found, cfg.get("plan", "G11"), OWN_TITLE), encoding="utf-8")
+        a = _start(p, "throughput", key, bp, "diagnosis job for the stalled merges", ctx,
+                   model=cfg.get("model", "sonnet"))
+        if "no free slot" not in a["what"]:              # a full house tries again; a refusal is said once
+            seen["job"] = True
+        out.append(a)
+    return out
+
+
 def rule_retire_idle(p, cfg, st, ctx):
     """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
     sweep = getattr(p, "retire_idle", None)
@@ -623,7 +676,7 @@ def rule_red_fix(p, cfg, st, ctx):
 
 MODEL_JOBS_PER_DAY = 4
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
-UNASKED = ("red_fix", "died_restart", "wake", "pr_events")  # model jobs nobody asked for; queue_start is work the owner queued
+UNASKED = ("red_fix", "died_restart", "wake", "pr_events", "throughput")  # model jobs nobody asked for; queue_start is work the owner queued
 
 
 def own_job(st, t):
@@ -948,7 +1001,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"dispatch": rule_dispatch, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat, "main_red": rule_main_red,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}

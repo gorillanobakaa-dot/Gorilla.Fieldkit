@@ -1,8 +1,13 @@
-problem: A test that sometimes passes and sometimes fails makes every result doubtful.
-without_it: Real bugs are dismissed as the usual flaky test.
-analogy: Observing an intermittent fault many times until its pattern shows.
-it_term: flaky test measurement and diagnosis
-protects_against: Ignoring real failures as random noise.
-how_it_works: It runs the test many fresh times to measure how often it fails. It also looks for hidden thread errors
-  and name clashes.
-limits: Very rare failures may not appear in the runs made.
+problem: A test that sometimes passes and sometimes fails makes every result doubtful, and in a batch of many changes
+  it turns all of them red at once.
+without_it: Real bugs are dismissed as the usual flaky test, and nothing merges for hours because of a test that is
+  broken, not a change.
+analogy: Observing an intermittent fault many times until its pattern shows, and tagging a faulty smoke detector so it
+  does not evacuate the building again while it waits for repair.
+it_term: flaky test measurement, retry-once and automatic quarantine
+protects_against: Ignoring real failures as random noise, and one unreliable test blocking every queued change.
+how_it_works: It runs a test many fresh times to measure how often it fails and looks for hidden thread errors and
+  name clashes. A red merge batch runs its failed jobs once more; a test that then passes is listed in
+  fieldkit/desk/flaky.yaml and skipped (shown as quarantined) in batch checks only, while each pull request still runs it.
+limits: Very rare failures may not appear in the runs made. A real bug that fails only sometimes can be listed too; fix
+  the cause and take it off with `fk flaky drop`.

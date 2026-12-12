@@ -6431,13 +6431,13 @@ tools:
   notes: "Runs read-only git commands (remote, branch, last commit). The privacy scan uses the owner's private word list (fieldkit privacy): its findings may quote private words - keep the output out of public places. Exit 0; 2 when a path is missing."
 
 - id: flaky
-  title: A flaky test measured and explained - failure rate over fresh runs, swallowed thread exceptions, OS-wide name collisions
+  title: A flaky test measured and explained - failure rate over fresh runs, swallowed thread exceptions, OS-wide name collisions, and the list batch CI skips
   harness: method
   entry: [python, -m, fieldkit, flaky]
   path: ${FIELDKIT}/fieldkit/method/flaky.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [repeat, log, scan], help: "repeat TEST...; log: re-measure state/flaky-tests.log; scan [PATH...]"}
-    - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths"}
+    - {name: action, flag: null, type: str, required: true, choices: [repeat, log, scan, list, drop], help: "repeat TEST...; log: re-measure state/flaky-tests.log; scan [PATH...]; list: tests batch CI skips; drop NODE: fixed, take it off"}
+    - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths; drop: listed test ids"}
     - {name: "n", flag: -n, type: int, required: false, help: "runs per test (repeat 10, log 5)"}
   effects: [reads-files, processes, writes-files]
   safety: unknown
