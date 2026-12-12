@@ -416,6 +416,8 @@ def main(argv=None, prog="fieldkit ship doctor"):
         if a.action == "numbers":
             n = numbers(slug, a.days)
             print(json.dumps(n) if a.json else "\n".join(number_lines(n)))
+            if not a.json:                         # W3: the look-back across every repository is one verb now
+                print("Every repository, queue wait per system, main red to green: fk gh --since 7d")
             return 0
         if a.loosen:
             if a.all or a.check:

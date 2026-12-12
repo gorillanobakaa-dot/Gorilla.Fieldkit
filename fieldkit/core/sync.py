@@ -162,20 +162,71 @@ def state(repo, fetch=True):
     return row
 
 
-MAX_WALK = 40   # first-parent commits checked below the tip before giving up (one gh call each)
+def required_checks(slug, gh=None, branch="main"):
+    """-> the check names GitHub requires before a merge to `branch` (rulesets, else classic branch protection), or
+    None when none are set or they cannot be read. Read through fk gh's cached core (a repeat is a free 304)."""
+    from fieldkit.github import ghcore
+    gh = gh or ghcore.reader()
+    d, _ = gh.json("api", f"repos/{slug}/rules/branches/{branch}")
+    names = [c.get("context") for r in (d if isinstance(d, list) else []) if r.get("type") == "required_status_checks"
+             for c in (r.get("parameters") or {}).get("required_status_checks") or []]
+    if not names:
+        d, _ = gh.json("api", f"repos/{slug}/branches/{branch}/protection/required_status_checks")
+        names = list((d or {}).get("contexts") or []) if isinstance(d, dict) else []
+    names = tuple(dict.fromkeys(n for n in names if n))
+    return names or None
 
 
-def apply(row, ci=ci_green):
-    """Fast-forward a BEHIND row when the tree is clean, to the newest upstream first-parent commit CI proved on both
-    systems. The walk goes from the tip down and stops at the first green one: every commit above it (red, pending
-    or cancelled) stays out. A row that stayed below the tip is TAKEN-PART and not ok (the next run takes the rest)."""
+def required_green(slug, sha, names, gh=None):
+    """-> (ok, evidence): every REQUIRED check of `sha` has its newest run completed with success. Other checks (e2e
+    still queued, a cancelled extra) do not hold a commit back: GitHub itself merges on these alone (I-76)."""
+    from urllib.parse import quote
+
+    from fieldkit.github import ghcore
+    gh = gh or ghcore.reader()
+    for name in names:
+        try:
+            d, why = gh.json("api", f"repos/{slug}/commits/{sha}/check-runs?check_name={quote(name)}&filter=latest")
+        except Exception as e:              # a paused reader (rate limit low) stops the walk, never a guess
+            d, why = None, str(e)
+        if d is None:
+            return False, f"CI unreadable ({(why or 'no answer').strip()[:120]})"
+        runs = sorted(d.get("check_runs") or [], key=lambda x: x.get("id") or 0)
+        if not runs:
+            return False, f"required check {name} has not run on {sha[:10]}"
+        last = runs[-1]
+        if last.get("status") != "completed":
+            return False, f"required check {name} is {last.get('status')} on {sha[:10]}"
+        if last.get("conclusion") not in ("success", "skipped", "neutral"):
+            return False, f"required check {name} ended {last.get('conclusion')} on {sha[:10]}"
+    return True, f"required checks green ({', '.join(names)}) for {sha[:10]}"
+
+
+def default_ci(slug):
+    """-> ci(slug, sha): the repository's required checks when it has any, else every check on both systems."""
+    try:
+        names = required_checks(slug) if not os.environ.get("FIELDKIT_SYNC_ALL_CHECKS") else None
+    except Exception:                       # no login, no network: the old rule, which also reads the public API
+        names = None
+    if names:
+        return lambda s, sha: required_green(s, sha, names)
+    return ci_green
+
+
+def apply(row, ci=None):
+    """Fast-forward a BEHIND row when the tree is clean, to the newest upstream first-parent commit CI proved green.
+    The walk goes from the tip down, however deep (I-76: with ~70 merges a day a 40-commit window held no green
+    commit and the main checkout stayed 92 behind for hours), and stops at the first green one: every commit above it
+    (red, pending or cancelled) stays out. A row that stayed below the tip is TAKEN-PART and not ok (the next run
+    takes the rest)."""
     if row.get("verdict") != "BEHIND":
         return row
     if row["dirty"]:
         row["why"] += "; refused: uncommitted changes in the tree"
         return row
     slug = _slug(row["repo"])
-    line = _git(row["repo"], "rev-list", "--first-parent", f"--max-count={MAX_WALK}", f"HEAD..{row['upstream']}").split()
+    ci = ci or default_ci(slug)
+    line = _git(row["repo"], "rev-list", "--first-parent", f"HEAD..{row['upstream']}").split()
     skipped, target, ev = [], None, "no upstream commit to check"
     for sha in line:
         ok, ev = ci(slug, sha)

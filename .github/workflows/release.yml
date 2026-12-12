@@ -10,8 +10,8 @@ permissions:
   actions: read
 env:
   TAG: ${{ github.ref_name }}
-concurrency:                 # C3: a new push to a pull request cancels its old run; main, tags and schedules queue
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+concurrency:                 # C3: a new push to a pull request cancels its old run; every other run has its own group (a main run is never replaced)
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -25,8 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: pyproject.toml
+      - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
       - run: python -m pip install -e .
       - name: the release page carries both tracks in full
         if: github.ref_type == 'tag'
@@ -72,8 +71,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: pyproject.toml
+      - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
       - run: python -m pip install -e ".[test]"
       - name: OS parity inventory and generated documentation
         if: matrix.shard == 1
@@ -99,8 +97,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: pyproject.toml
+      - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
       - run: python -m pip install -e ".[test]"
       - name: OS parity inventory and generated documentation
         if: matrix.shard == 1
@@ -145,8 +142,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: pyproject.toml
+      - uses: ./.github/actions/pip-cache     # keyed on the dependencies; only main saves
       - run: python -m pip install -e .
       - name: the tag names the package's version
         run: |

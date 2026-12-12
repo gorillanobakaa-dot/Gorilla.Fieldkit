@@ -1378,7 +1378,10 @@ def cmd_inbox(a):
         print(f"agent ledger: {len(rows)} row(s) in {inbox.ledger_file()} (never shown to the owner)")
         return 0
     if a.action == "done":
-        print(json.dumps(inbox.done(int(a.rest[0]), " ".join(a.rest[1:])), indent=1))
+        from . import review
+        with review._journal("inbox-done", int(a.rest[0])):
+            r = inbox.done(int(a.rest[0]), " ".join(a.rest[1:]))
+        print(json.dumps(r, indent=1))
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
@@ -3943,6 +3946,9 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "cache"]:                  # the Actions cache against the 10 GB limit; prune what no workflow makes
+            from .github import ghcache
+            return ghcache.main(args[2:])
         return ghnow.main(args[1:] if args[0] == "gh" else args[2:])
     if args[:1] == ["ci"]:                            # CI-SPEED-PLAN C1: durations the shard split balances by
         from .method import ciplan

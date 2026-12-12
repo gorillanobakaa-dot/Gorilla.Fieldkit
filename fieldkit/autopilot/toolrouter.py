@@ -1263,6 +1263,21 @@ def cable_ssh_warning(call, link_up=None):
             "first: fieldkit peers link ask|put|run (ssh only when `fieldkit peers link hello` fails).") if up else ""
 
 
+#: a hand-made READ of GitHub state (W3, owner 2026-12-12). Reading crosses no boundary, so this is a hint, never a deny
+#: (unhobbling item 2): the model is told once per call that one cached command answers it for every session.
+GH_READ = re.compile(r"(?:^|[;&|(`\s]|\$\()gh(?:\.exe)?\s+(?:api\b(?![^;&|\n]*-X\s*(?:POST|PUT|PATCH|DELETE))|"
+                     r"run\s+(?:view|list)\b|pr\s+(?:view|list|checks|status)\b)", re.I | re.M)
+
+
+def gh_state_hint(call):
+    """-> one plain line pointing at `fk gh` when a shell command reads GitHub state by hand; "" otherwise."""
+    ti = call.get("tool_input") or {}
+    if (call.get("tool_name") or "").lower() not in ("bash", "powershell") or not GH_READ.search(ti.get("command", "")):
+        return ""
+    return ("TOOL ROUTER HINT: GitHub state: fk gh (never a hand-made script). One cached read answers every session: "
+            f"{FK} gh (sitrep, every repo), gh pr [N], gh runs, gh log N --repo O/N, gh branches, gh --since 48h.")
+
+
 def _room(call):
     """The shared room, the hog's registry, the net lease and the rotation line, for an allowed call, in this process
     (C6, 2026-10-28: they were a second Python start per tool call, PostToolUse). Fails open."""
@@ -1290,7 +1305,7 @@ def hook(stdin=None):
             out["permissionDecisionReason"] = say.guard_line(head, call) + sep + tail
         print(json.dumps(deny))
         return 0
-    ctx = "\n".join(x for x in (cable_ssh_warning(call), _room(call)) if x)
+    ctx = "\n".join(x for x in (cable_ssh_warning(call), gh_state_hint(call), _room(call)) if x)
     if ctx:
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": ctx}}))
     return 0
