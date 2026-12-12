@@ -49,6 +49,8 @@ say:
   sure: 'Per o far, escrivètz: {typed}. Quichatz Entrada per cambiar pas res.'
   kept: Res a pas cambiat.
   done: Es fait.
+  undo: "Anullar çò que ai pas qu'ara fach"
+  undohint: "As cambiat d'idèa? Escriu 9 per anullar."
   failed: A pas foncionat.
   heat: Lo processor es a {found} gras.
   fan: "Lo ventilador tòrna a {found} t/min."

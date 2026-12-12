@@ -75,9 +75,13 @@ def languages(root=ROOT):
     return {path.stem: read_yaml(path) for path in sorted((root / "fieldkit" / "desk" / "find_languages").glob("*.yaml"))}
 
 
-def explain(records, code, said):
-    """The plain sentence about a thing: `does.CODE` in the seventh cell."""
+def explain(records, code, said, strict=True):
+    """The plain sentence about a thing: `does.CODE` in the seventh cell. strict (the CI test over the repo's full list):
+    an unknown record, or a ; or | in a sentence, is an error. Not strict (a person's menu): such a sentence is skipped,
+    so data drift never shows a traceback."""
     for record, text in said.items():
+        if (record not in records or ";" in text or "|" in text) and not strict:
+            continue
         if record not in records or ";" in text or "|" in text:
             raise ValueError(f"does, {code}: {record} is not in the list, or its sentence has a ; or a |")
         if len(records[record]) == 6:
@@ -144,7 +148,8 @@ def sources(root=ROOT):
             *sorted((root / "skills").glob("*/SKILL.md"))]
 
 
-def export(root=ROOT):
+def export(root=ROOT, strict=False):
+    """Every record. strict=True is for CI and ship preflight over the repo's full list; a person's menu is not strict."""
     package = root / "fieldkit"
     desk = package / "desk"
     records = {}
@@ -256,7 +261,8 @@ def export(root=ROOT):
     for code, said in plain_lines(root).items():
         # Last, so every kind of thing is in the list; a sentence already written elsewhere stays.
         explain(records, code, {record: text for record, text in said.items()
-                                if len(records.get(record, ())) < 7 or f"does.{code}" not in records[record][6]})
+                                if len(records.get(record, ())) < 7 or f"does.{code}" not in records[record][6]},
+                strict=strict)
     return records
 
 

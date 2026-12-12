@@ -22,7 +22,7 @@ SAY = {"file": "Which file? Type where it is (or drag it into this window), then
        "gone": "I cannot find that. Look at the name again.", "wait": "One moment...",
        "would": "This is what would happen. Nothing has changed yet.", "yesword": "yes",
        "sure": "To do it, write: {typed}. Press Enter to change nothing.", "kept": "Nothing was changed.",
-       "done": "Done.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
+       "done": "Done.", "undohint": "Changed your mind? Type 9 to undo.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
        "fan": "The fan turns at {found} RPM.",
        "nofan": "Fan speed: this computer does not report it.", "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
        "busy": "These programs use the most now. The last number is memory:",
@@ -236,6 +236,8 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
             if not (done["ok"] and how.get("would")):        # its own sentence said it already
                 show(done["output"], say)
             tell(say["done"] if done["ok"] else say["failed"])
+            if done["ok"] and done.get("undoable"):
+                tell(say["undohint"])
             return 0 if done["ok"] else 1
         said = agent.run(name, inputs, cards=[card], timeout=how.get("limit", 600))
         show(said["output"], say)                            # what it found is in its text, whatever the exit code

@@ -49,6 +49,8 @@ say:
   sure: 'Per far quai, scrivai: {typed}. Smatgai Enter per na midar nagut.'
   kept: Nagut n'è vegnì midà.
   done: Fatg.
+  undo: "Revocar tge che jau hai fatg ussa"
+  undohint: "Has midà ideja? Scriva 9 per revocar."
   failed: Quai n'ha betg funcziunà.
   heat: Il processur ha {found} grads.
   fan: "Il ventilatur sa turna cun {found} g/min."

@@ -49,6 +49,8 @@ say:
   sure: 'Par fâlu, scrîf: {typed}. Frache Invie par no cambiâ nuie.'
   kept: Nol è cambiât nuie.
   done: Fat.
+  undo: "Anule ce che ài fat cumò"
+  undohint: "Âstu cambiât idee? Scrîf 9 par anulâ."
   failed: No à funzionât.
   heat: Il processôr al è a {found} grâts.
   fan: "Il ventiladôr al zire a {found} zîrs/min."

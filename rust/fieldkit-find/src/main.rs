@@ -102,6 +102,8 @@ struct Host<'a> {
     /// A command typed into the menu (`fk plan progress`, `web search panda -n 300`): Fieldkit asks "Run this?" and runs
     /// exactly that. false: it is no command, and the words are a search.
     run: Option<&'a dyn Fn(&str) -> bool>,
+    /// `fieldkit undo`: the person typed 9. None: opened without Fieldkit.
+    undo: Option<&'a dyn Fn()>,
 }
 
 /// Whether what was typed may be a command: `fk` or `fieldkit` in front, or a command's own name (two words, or one
@@ -263,12 +265,24 @@ fn guided(
         for (i, row) in rows.iter().enumerate() {
             writeln!(output, "{}", pick(index, i + 1, row))?;
         }
+        if host.undo.is_some() && rows.len() < 9 {
+            writeln!(output, "{}", pick(index, 9, index.say("undo")))?;
+        }
         writeln!(output, "{}", pick(index, 0, index.say("leave")))?;
         write!(output, "\nFieldkit menu > {} ", index.say("prompt"))?;
         output.flush()?;
         let Some(typed) = line(input)? else { break };
         if typed == "0" {
             break;
+        }
+        // 9 takes back the last thing done, on every screen (a number, never a key chord): Fieldkit's own undo has the
+        // screen and the keyboard until it is done.
+        if typed == "9" && rows.len() < 9 {
+            if let Some(undo) = host.undo {
+                output.flush()?;
+                undo();
+            }
+            continue;
         }
         if typed.is_empty() {
             if !matches!(screen, Screen::Topics) {
@@ -435,8 +449,19 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             };
             let keep = |code: &str| {
                 if let Some(path) = &remember {
+                    let was = std::fs::read_to_string(path).ok();
                     // Not kept is not an error: the choice holds until the person leaves.
                     let _ = std::fs::write(path, code);
+                    // The change goes into the action journal, so `U` can put the old language back.
+                    if let (Some(python), true) = (&python, was.as_deref() != Some(code)) {
+                        let mut note = command(python);
+                        note.args(["-m", "fieldkit", "undo", "--note-setting"]).arg(path);
+                        if let Some(old) = &was {
+                            note.arg("--was").arg(old);
+                        }
+                        let words = format!("you changed the language to {code}");
+                        let _ = note.arg("--words").arg(words).stdin(Stdio::null()).output();
+                    }
                 }
             };
             // The questions are Fieldkit's: it has the screen and the keyboard until it is done.
@@ -446,6 +471,11 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let _ = Command::new(python).args(tool).env("FIELDKIT_QUIET", "1").status();
             };
             let start: Option<&dyn Fn(&Record, &str)> = if python.is_some() { Some(&start) } else { None };
+            let undo = || {
+                let python = python.as_deref().unwrap_or_default();
+                let _ = Command::new(python).args(["-m", "fieldkit", "undo"]).env("FIELDKIT_QUIET", "1").status();
+            };
+            let undo: Option<&dyn Fn()> = if python.is_some() { Some(&undo) } else { None };
             // The question and the run are Fieldkit's too; its exit code 4 says "that is no command".
             let run = |typed: &str| {
                 let python = python.as_deref().unwrap_or_default();
@@ -455,7 +485,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let run: Option<&dyn Fn(&str) -> bool> = if python.is_some() { Some(&run) } else { None };
             let width = env::var("FIELDKIT_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(0);
             let mut screens = Wrapped { out: &mut output, width, held: Vec::new() };
-            guided(&mut index, &asked, &mut input, &mut screens, &Host { start, read: &read, keep: &keep, run })?;
+            guided(&mut index, &asked, &mut input, &mut screens, &Host { start, read: &read, keep: &keep, run, undo })?;
             screens.flush()?
         }
         Some("--words") => {
@@ -547,12 +577,13 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         };
         let keep = |code: &str| opened.borrow_mut().push(format!("keep {code}"));
         let start = |record: &Record, _: &str| opened.borrow_mut().push(format!("start {}", record.id));
+        let undo = || opened.borrow_mut().push("undo".to_owned());
         let ran = std::cell::RefCell::new(Vec::new());
         let run = |typed: &str| {
             ran.borrow_mut().push(typed.to_owned());
             typed.contains("plan")
         };
-        let host = Host { start: Some(&start), read: &read, keep: &keep, run: Some(&run) };
+        let host = Host { start: Some(&start), read: &read, keep: &keep, run: Some(&run), undo: Some(&undo) };
         guided(&mut index, "", &mut typed.as_bytes(), &mut output, &host).unwrap();
         (String::from_utf8(output).unwrap(), opened.into_inner())
     }
@@ -590,6 +621,17 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         let (said, opened) = session_on(&list, "second\n1\n1\n0\n");
         assert!(!said.contains("Do it now"), "{said}");
         assert_eq!(opened, ["tool:b"]);
+    }
+
+    #[test]
+    fn nine_takes_back_the_last_thing_on_every_screen_and_the_menu_offers_it() {
+        let (said, opened) = session("9
+1
+9
+0
+");
+        assert!(said.contains("9. Undo something I just did"), "{said}");
+        assert_eq!(opened.iter().filter(|x| *x == "undo").count(), 2, "{opened:?}");
     }
 
     #[test]

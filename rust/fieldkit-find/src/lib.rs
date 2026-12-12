@@ -224,6 +224,7 @@ const ENGLISH: &[(&str, &str)] = &[
     ("alltools", "See every tool, A to Z"),
     ("allhead", "Every tool, A to Z:"),
     ("prompt", "Type a number, or write what you want, then press Enter:"),
+    ("undo", "Undo something I just did"),
     ("heading", "For “{typed}”:"),
     ("corrected", "For “{typed}” I looked for “{found}”:"),
     ("nothing", "I found nothing close to “{typed}”. Try other words, or press Enter to look around."),

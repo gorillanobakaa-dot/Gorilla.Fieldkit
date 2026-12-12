@@ -49,6 +49,8 @@ say:
   sure: 'Per fallu, scrivite: {typed}. Appughjate nant''à Entrata per ùn cambià nunda.'
   kept: Nunda ùn hè cambiatu.
   done: Fattu.
+  undo: "Annullà ciò chì aghju fattu appena"
+  undohint: "Hai cambiatu idea? Scrivi 9 per annullà."
   failed: Ùn hà micca funziunatu.
   heat: U prucessore hè à {found} gradi.
   fan: "U ventilatore gira à {found} giri/min."

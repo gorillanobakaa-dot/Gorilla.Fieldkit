@@ -49,6 +49,8 @@ say:
   sure: 'Pro lu fàghere, iscrie: {typed}. Incarca Intro pro no mudare nudda.'
   kept: No est mudadu nudda.
   done: Fatu.
+  undo: "Annulla su chi apo fatu como"
+  undohint: "As cambiadu idea? Iscrie 9 pro annullare."
   failed: No at funtzionadu.
   heat: Su protzessore est a {found} grados.
   fan: "Su ventiladore girat a {found} giros/min."

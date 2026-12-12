@@ -93,6 +93,8 @@
     fieldkit testcost plan|run --fast|report     the cheapest test set that is enough; a passed tree is never re-tested
     fieldkit dispatch tick|status|plan / enqueue PR   the one merge dispatcher: queue, stacked batches, bisect
     fieldkit next-order [leases|release|free]    a worker's next order at the end of its turn: held PR, Zero, oldest row
+    fieldkit who NAME | crashed | locks | memory | talks   who started a program and why; why it crashed; who locks a
+                                                 file; where the memory went; who talks on the network (fk who)
     fieldkit analytics run|status|handoff        GitHub failures of every repo mined into clusters, new ones to a model
     fieldkit fit [setup NAME|list]               what kind of developer machine this is; the cards that apply (fk fit)
     fieldkit rules check|install                 the one core in every agent's rules file; size limit; no repeats
@@ -1730,10 +1732,19 @@ def cmd_exam(a):
             rec.setdefault("run", p.parent.name)          # results from before runs were named
             recs.append(rec)
     else:
+        from .exam import guard                         # I-61: no big model load on a busy computer
         recs = []
         for m in a.model:
-            recs += runner.run(m, toolsets=a.toolset, task_ids=a.task, base=a.base, out_dir=out,
-                               max_rounds=a.max_rounds)
+            st = guard.before(m, a.base)
+            if not st["ok"]:
+                print(f"REFUSED: {st['why']}\nNEXT: fieldkit who memory")
+                return 3
+            print(f"  memory check: {st['why']}")
+            try:
+                recs += runner.run(m, toolsets=a.toolset, task_ids=a.task, base=a.base, out_dir=out,
+                                   max_rounds=a.max_rounds)
+            finally:
+                print(f"  after the run: {guard.after(m, st)}")
     rows = runner.summary(recs)
 
     def human(rows):
@@ -1828,6 +1839,7 @@ METHODS = {
     "version-sync": ("versionsync", "every place a project states its version agrees, and the built program says the same (PATH [--expect V] [--binary EXE])"),
     "install": ("installverify", "a program is installed, purged or verified on Linux and Windows: binary, .desktop/.lnk, icons, caches, registry (verify PRODUCT | self-test | app SRC --name APP | purge APP)"),
     "default-terminal": ("default_terminal", "which program opens console windows on Windows: Windows Terminal or the old window (status | set wt|conhost|auto | undo)"),
+    "undo": ("undo", "one action journal and one undo for review, inbox, ideas and more: the last 10 actions in plain words, type a number to reverse one (last | N | --json)"),
     "xzcheck": ("xzcheck", "an xz archive (.xz, .tar.xz, a .deb's members) is as small as xz makes it and unpacks within a memory cap (FILE... [--cap-mib 128])"),
     "escalate": ("escalate", "Low effort first, a fresh high-effort retry only on a failed check (run | cache | ledger)"),
     "recyclebin": ("recyclebin", "Windows Recycle Bin viewer: list, preview, open, copy out, restore chosen items, never delete (list | preview | open | copy | restore | gui | install-explorer | uninstall-explorer)"),
@@ -2226,6 +2238,10 @@ def build_parser():
                         help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "
                              "other, the highest green merges, red is bisected (fieldkit dispatch tick|status|enqueue)")
     dp.add_argument("args", nargs=argparse.REMAINDER)
+    wh = sub.add_parser("who", add_help=False,
+                        help="who started a program and why, why it crashed, who locks a file, where the memory went, "
+                             "who talks on the network (fieldkit who NAME|started|crashed|locks|memory|talks|record|tools)")
+    wh.add_argument("args", nargs=argparse.REMAINDER)
     nx = sub.add_parser("next-order", add_help=False,
                         help="a worker's next order at the end of its turn: its held PR, Zero's unread order, an orphaned "
                              "order, the oldest free plan row with a lease (fieldkit next-order [leases|release|free])")
@@ -3952,6 +3968,9 @@ def _main(argv=None):
     if args[:1] == ["dispatch"]:                      # G11.31 the one merge dispatcher (only it merges PRs)
         from .method import dispatch
         return dispatch.main(args[1:])
+    if args[:1] == ["who"]:                           # I-63 one command per question about this computer
+        from . import who
+        return who.main(args[1:])
     if args[:1] == ["next-order"]:                    # G11.42 no worker sits idle with work left
         from .lifecycle import nextorder
         return nextorder.main(args[1:])
