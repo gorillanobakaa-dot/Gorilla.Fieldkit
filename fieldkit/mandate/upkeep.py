@@ -292,6 +292,13 @@ def _verify_installed(repo):
     return True, "verified: refuses without the owner flag, asks the gate through fieldkit ship push"
 
 
+def hook_roots(clones=None, covered=None):
+    """Every file install_hooks can write (what fk undo puts back); a missing one is fine."""
+    covered = covered_repos() if covered is None else covered
+    clones = find_clones() if clones is None else clones
+    return [dst for name in covered for c in clones.get(name) or [] for dst in _install_targets(c, name).values()]
+
+
 def install_hooks(apply=False, clones=None, covered=None, say=print, today=None):
     """-> number of clones still failing. Only clones with a template are written; everything else is reported."""
     stamp = (today or date.today()).isoformat()
@@ -492,7 +499,9 @@ def main(action, r, argv):
                 return 2
             print(f"STICK FOLDER: {out} (templates, SHA256SUMS.json, CLONES-TO-CHECK.txt, README.txt)")
             return 0
-        bad = install_hooks(apply="--yes" in args)
+        from ..method import undo
+        with undo.record("mandate-act", hook_roots() if "--yes" in args else [], what="by installing the push hooks"):
+            bad = install_hooks(apply="--yes" in args)
         return 0 if bad == 0 else 3
     if action == "renew":
         if not r:
@@ -530,7 +539,10 @@ def main(action, r, argv):
             print("REFUSED: renewing needs the owner typing yes at a real terminal" if not sys.stdin.isatty()
                   else "not renewed")
             return 3
-        code, msg = renew(path, getpass.getpass("Owner key passphrase: "), True, days, source=source)
+        from ..method import undo
+        phrase = getpass.getpass("Owner key passphrase: ")
+        with undo.record("mandate-act", [path, M._seal_path(path)], what=f"{m['project']} (renewed to {new})"):
+            code, msg = renew(path, phrase, True, days, source=source)
         print(msg)
         if code == 0:
             # 2026-10-26: the VAIO kept the old copy after a renew here and refused a job (parity: mandate files)

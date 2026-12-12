@@ -13,6 +13,7 @@ verbs:
   brief-decide:  {reversible: true,  owner_only: true,  words: "you decided brief {what}"}
   bh-approve:    {reversible: true,  owner_only: true,  words: "you approved {what}"}
   bh-act:        {reversible: true,  owner_only: false, words: "you ran {what}"}
+  mandate-act:   {reversible: true,  owner_only: true,  words: "you changed the mandate {what} on this computer"}
   recycle:       {reversible: true,  owner_only: false, words: "you recycled {what}"}
   setting:       {reversible: true,  owner_only: false, words: "you changed the setting {what}"}
   tool-run:      {reversible: true,  owner_only: false, words: "you ran {what}"}

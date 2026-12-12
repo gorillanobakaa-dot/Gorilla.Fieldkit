@@ -1033,7 +1033,9 @@ def run(a, emit):
                                                            [f"  {i}  ({w})" for i, w in rows] +
                                                            ["", "to read the explanation for one: fieldkit build-harness deferred TASK STEP"]))) or 0
         if getattr(a, "do", None):
-            print(deferred.apply_drop(tid, rest[0], a.do, force=bool(getattr(a, "force", False))))
+            with _j("bh-approve", [task._dir(tid)], f"dropping a parked step of {tid}"):
+                msg = deferred.apply_drop(tid, rest[0], a.do, force=bool(getattr(a, "force", False)))
+            print(msg)
             return 0
         b = deferred.build(tid, rest[0])
         emit(b, lambda b: print("\n".join(deferred.show(b, plain=not a.technical))))
@@ -1117,7 +1119,8 @@ def run(a, emit):
         full = ex._git(t["workdir"], "rev-parse", "--verify", a.args[1] + "^{commit}").strip()
         if not full:
             raise task.Refused(f"no commit {a.args[1]} in the work tree")
-        ex.carry(tid, full, a.args[2:], a.note, owner / pol["patchset_root"])
+        with _j("bh-act", [task._dir(tid)], f"carry of step {full[:12]} in {tid}"):
+            ex.carry(tid, full, a.args[2:], a.note, owner / pol["patchset_root"])
         print(f"recorded: {full[:12]} is carried by {', '.join(a.args[2:])}; export-hand skips it, replay proves it")
         return 0
     if act == "export-hand":
@@ -1819,8 +1822,9 @@ def run(a, emit):
                 print("\n".join(_bp.gate_lines(tid, kinds={"patch", "claims"}, claims_res=cres)))
                 raise _t.Refused("the baseline is this build WITH what we publish about it: no public claim may be CONTRADICTED "
                                  "and every enabled patch must be IMPLEMENTED or explained first (fieldkit build-harness claims TASK)")
-            p = lg.save_baseline(st["artifacts"], owner, t["meta"]["upstream"]["version"], bootstrap=boot,
-                                 decisions={"sha256": dres["sha256"], "ids": [x["id"] for x in dres["rows"]]})
+            with _j("bh-approve", [owner / "leakgate" / "baseline.json"], "the leak-gate baseline"):
+                p = lg.save_baseline(st["artifacts"], owner, t["meta"]["upstream"]["version"], bootstrap=boot,
+                                     decisions={"sha256": dres["sha256"], "ids": [x["id"] for x in dres["rows"]]})
             print(f"baseline saved: {p}")
             return 0
         if act == "leakgate-propose":
