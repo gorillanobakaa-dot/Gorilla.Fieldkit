@@ -1,6 +1,7 @@
 """fieldkit integration check|self-test: is a capability built in? (docs/INTEGRATION.md)
 
     fieldkit integration check --repo PATH [--changed BASE] [--kind opencode|fieldkit] [--json]
+    fieldkit integration fix [--repo PATH] [--changed BASE] [--why ID=TEXT ...]   (fk integrate)
     fieldkit integration self-test --kind opencode|fieldkit [--json]
 
 A capability (a helper, a tool, a command) counts as built in only when six surfaces hold: 1 carried, 2 known to the
@@ -47,6 +48,20 @@ def cmd_check(a):
     return 3 if gaps else 0
 
 
+def cmd_fix(a):
+    from . import fix
+    whys = dict(w.split("=", 1) for w in a.why if "=" in w)
+    r = fix.fix(Path(a.repo), a.changed, whys)
+    lines = [f"wrote {surface}: {', '.join(names)}" for surface, names in r["wrote"].items() if names] + r["left"]
+    if r.get("error"):
+        lines.append(f"ERROR: {r['error']}")
+    lines.append(f"integration fix: {len(r['left'])} gap(s) left")
+    r["next"] = ("commit what was written" if r["ok"] else
+                 "write the rest by hand; a platforms reason: --why ID=\"why only these systems\"")
+    _out(r, a.json, lines)
+    return 0 if r["ok"] else 3
+
+
 def cmd_selftest(a):
     ok, lines = selftest.run(a.kind)
     lines.append(f"self-test {a.kind}: " + ("every seeded omission was caught" if ok else "NOT every omission was caught"))
@@ -65,6 +80,11 @@ def main(argv=None):
     c.add_argument("--changed", metavar="BASE", help="only capabilities `git diff BASE` adds or changes")
     c.add_argument("--kind", choices=["opencode", "fieldkit"], help="default: found from the repository")
     c.add_argument("--json", action="store_true")
+    f = sub.add_parser("fix", help="write the missing skill line, help entry, platforms reason and alias")
+    f.add_argument("--repo", default=".")
+    f.add_argument("--changed", metavar="BASE", help="only capabilities `git diff BASE` adds or changes")
+    f.add_argument("--why", action="append", default=[], metavar="ID=TEXT", help="why a tool runs on one system only")
+    f.add_argument("--json", action="store_true")
     s = sub.add_parser("self-test", help="seed one omission per surface in a fixture; every one must be caught")
     s.add_argument("--kind", required=True, choices=["opencode", "fieldkit"])
     s.add_argument("--json", action="store_true")
@@ -75,7 +95,7 @@ def main(argv=None):
     if a.action == "cache":
         from ..escalate import cli as escalate_cli
         return escalate_cli.cmd_cache(a)
-    return cmd_check(a) if a.action == "check" else cmd_selftest(a)
+    return {"check": cmd_check, "fix": cmd_fix, "self-test": cmd_selftest}[a.action](a)
 
 
 if __name__ == "__main__":
