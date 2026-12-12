@@ -33,6 +33,16 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  markdir-ignore: "its own undo: markdir_ignore.py --remove takes the folder out of the ignore list again"
+  hookd: "its own undo: fieldkit hookd off switches the resident hook server off again"
+  watchdog-install: "its own undo: fieldkit watchdog uninstall stops and removes the unit (Linux) or the LaunchAgent (macOS)"
+  watchdog-pause: "its own undo: fieldkit watchdog resume clears the pause"
+  ship-doctor: "each change takes a snapshot first: fieldkit github undo latest puts the earlier repository settings back"
+  fieldkit-firefox: "each step has --undo (and --preview first): fieldkit firefox ID --undo puts it back"
+  scratch: "it has its own undo action for what apply changed"
+  install-ps1: "the installer lists what it did; fieldkit rules uninstall takes the rules out of the agents' files, then the folder is recycled"
+  install-sh: "the installer lists what it did; fieldkit rules uninstall takes the rules out of the agents' files, then the folder is recycled"
+  rules: "fieldkit rules uninstall takes the rules out of the agents' files again"
   bh-carry: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
   bh-deferred: "journaled: fk undo puts the harness's task state back when a step is dropped; listing and explaining change nothing"
   bh-leakgate-baseline: "journaled: fk undo puts the earlier leak-gate baseline back (owner only)"
@@ -77,6 +87,7 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  agent-models: "it checks the two agent files byte for byte and reports; it never rewrites them"
   mandate-gate: "it only answers allow or refuse for a push; it changes nothing"
   bh-rewind: "it is the way back for a step itself: what it resets is the working copy to its earlier checkpoint"
   hdmi-fix: "it activates the TV and, only when the driver is stuck, restarts the GPU driver; no setting is left changed, a reboot gives the same state"
@@ -199,6 +210,10 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  image-privacy: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
+  image-squash: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
+  model-eval: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
+  catchup: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
   bh-brief: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
   bh-check-change: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
   bh-claims: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
@@ -252,7 +267,6 @@ baseline:
 - academic-accessed
 - academic-record
 - accept
-- agent-models
 - agents
 - antigravity-harness
 - antigravity.start-session
@@ -264,7 +278,6 @@ baseline:
 - capture
 - capture-slate
 - cards-distill
-- catchup
 - citation-fixer
 - cp1252-stdout-fix
 - dispatch
@@ -275,7 +288,6 @@ baseline:
 - escalate
 - ff-ftl-repair
 - fieldkit-cv
-- fieldkit-firefox
 - fieldkit-jobs
 - fieldkit-mac
 - fieldkit-macair
@@ -284,13 +296,8 @@ baseline:
 - gorilla-opencode-release-build
 - handoff
 - hog
-- hookd
 - hub
-- image-privacy
-- image-squash
 - inbox
-- install-ps1
-- install-sh
 - install-verify
 - installed
 - keep-both
@@ -300,11 +307,9 @@ baseline:
 - liveness
 - machine
 - many
-- markdir-ignore
 - merge-driver
 - merge-train
 - missing-import-fix
-- model-eval
 - models-menu
 - models-preset
 - models-remember
@@ -332,13 +337,10 @@ baseline:
 - room
 - rotate
 - route
-- rules
 - rules-song
 - runbook
-- scratch
 - sessions
 - ship-batch-build
-- ship-doctor
 - sitrep-state
 - skill-sets
 - skills
@@ -352,8 +354,6 @@ baseline:
 - voice
 - voice-clean
 - voice-install
-- watchdog-install
-- watchdog-pause
 - zero
 - zero-anchor
 - costguard
