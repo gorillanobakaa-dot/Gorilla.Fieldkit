@@ -283,6 +283,19 @@ pages:
       next: fix the failing tests on your branch and push; the dispatcher takes it back when the head changes
     see:
     - fk dispatch
+  heavy:
+    folder: any folder
+    examples:
+    - args:
+      - heavy
+      - --show
+      out: 'heavy = run any heavy command with the fan in Compile mode and the temperature watched (full command:
+        fieldkit guard)'
+    errors:
+    - when: REFUSED
+      next: read the line after REFUSED; it names the one step that fixes it, then run the command again
+    see:
+    - fk guard
   wake-cost:
     folder: any folder
     examples:
