@@ -41,13 +41,11 @@ def journal_stopped(what, rec, root=None, journal=None):
 
 
 def start(cwd, exe, args, popen=None):
+    from fieldkit import proc as fkproc
     kw = {"cwd": cwd or None, "stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-    if os.name == "nt":
-        kw["creationflags"] = 0x00000008 | 0x00000200 | 0x08000000        # detached, new group, no window
-    else:
+    if os.name != "nt":
         kw["start_new_session"] = True
-    p = (popen or subprocess.Popen)([exe, *args], **kw)
-    return p.pid
+    return (popen or fkproc.Popen)([exe, *args], **kw).pid
 
 
 def ollama_load(url, model, opener=None):
