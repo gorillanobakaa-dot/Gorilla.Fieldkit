@@ -159,6 +159,7 @@ def run(work, seconds=20, warmup=12, app=APP, extra_prefs=None, isolate=True, ou
                                      + "".join(f'user_pref("{k}", {json.dumps(v)});\n' for k, v in (extra_prefs or {}).items()),
                                      encoding="utf-8")
     if fkproc.run(["sudo", "-n", "true"], capture_output=True).returncode != 0:
+        srv.shutdown()                                  # the page server's thread ends with the run, whatever the way out
         return {"ok": False, "detail": "intel_gpu_top needs root and sudo asks for a password: a person runs this"}
     if not isolate:
         return _measure(work, clip, page, profile, reports, srv, url, seconds, warmup, app, moz_log, [], [], fps)
@@ -179,6 +180,7 @@ def run(work, seconds=20, warmup=12, app=APP, extra_prefs=None, isolate=True, ou
     finally:
         isolation.restore(closed, out=out)
         isolation.finished("the video decoding test", out=out)
+        srv.shutdown()                                  # a second call is harmless: _measure may have stopped it already
 
 
 def _measure(work, clip, page, profile, reports, srv, url, seconds, warmup, app, moz_log, noise, closed, fps):

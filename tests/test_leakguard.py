@@ -58,3 +58,10 @@ def test_the_watchdog_leaks_nothing_once_cancelled():
     dog = dispatch.arm_watchdog("leakguard-test", 300, die=lambda c: None)
     dog.cancel()
     assert leakguard.leaks(b, grace_s=1) == []
+
+
+def test_pythons_own_multiprocessing_helpers_are_not_a_tests_child():
+    from fieldkit.method import leakguard
+    assert leakguard._HELPER.search("python -c from multiprocessing.resource_tracker import main;main(5)")
+    assert leakguard._HELPER.search("python -c from multiprocessing.forkserver import main; main([], 1)")
+    assert not leakguard._HELPER.search("python -c import time; time.sleep(30)")
