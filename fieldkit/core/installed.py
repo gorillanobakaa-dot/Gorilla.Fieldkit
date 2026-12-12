@@ -370,7 +370,9 @@ def hook_line(call, event):
         if event != "SessionStart":
             return ""
         row = inspect_cached(locate_cached())
-        if row["verdict"] in ("OK", "NOT-FOUND"):
+        if row["verdict"] == "NOT-FOUND":
+            return ""
+        if row["verdict"] == "OK":
             from ..github import standing
             return standing.hook_line()
         return "FIELDKIT INSTALLED COPY " + line(row) + ". Fix: fieldkit installed sync"
