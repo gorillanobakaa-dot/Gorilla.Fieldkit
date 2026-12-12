@@ -271,7 +271,6 @@ def adopt_all(passed, repo, run_id, ship=None, base="origin/main"):
         if not out["adopted"]:
             return out
         fkproc.run([sys.executable, "-m", "fieldkit.core.platform_gate", "--write"], cwd=str(wt), check=True, capture_output=True)
-        files.add("fieldkit/desk/platform_index.json")
         _git(wt, "add", "--", *sorted(files))
         ident = [] if _git(wt, "config", "user.email", check=False).stdout.strip() else [
             "-c", "user.name=fieldkit capture", "-c", "user.email=capture@users.noreply.github.com"]

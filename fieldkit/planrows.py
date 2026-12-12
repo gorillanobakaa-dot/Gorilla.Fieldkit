@@ -1,0 +1,235 @@
+"""One file per plan row (plan G11.44, GitHub fast path G4, 2026-12-11).
+
+    fieldkit plan row ID --state "DONE (PR #12)"        write or change one row (fk row ID --state S)
+    fieldkit plan row ID --text "what" --state OPEN     a new row
+    fieldkit plan row ID                                read one row
+    fieldkit plan rows                                  every row file
+    fieldkit plan rows --check BASE                     does this branch still edit rows inside the plan tables?
+    fieldkit plan rows --move BASE                      move those edits into row files and restore the tables
+
+Why: every pull request edited docs/P53-ACTION-PLAN.md (125 commits in 3 days). GitHub never runs our merge drivers,
+so those pull requests conflicted with each other and waited. A row is now docs/plan/rows/<ID>.md; two pull requests
+never write the same file. The old tables are not migrated: a row file wins over the table row with the same id, and a
+row file with a new id is added to the plan every reader sees (fk progress, fk next, fieldkit plan next).
+
+    ---
+    state: OPEN
+    plan: docs/P53-ACTION-PLAN.md
+    ---
+    What the row asks for.
+"""
+import re
+from pathlib import Path
+
+from fieldkit import proc as fkproc
+
+ROOT = Path(__file__).resolve().parents[1]
+FOLDER = "docs/plan/rows"
+MARK = f"{FOLDER}/README.md"          # a branch started from a main that has this file must use row files
+DEFAULT = "docs/P53-ACTION-PLAN.md"
+PLANS = (DEFAULT, "docs/HARNESS-PLAN.md")
+ID = re.compile(r"^[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?$")
+TABLE_ROW = re.compile(r"^\|\s*[*`]*([A-Z]{1,2}\d+(?:\.\d+)*[a-z]?)[*`]*\s*\|")
+
+
+class RowError(Exception):
+    pass
+
+
+def parse(blob):
+    """-> {state, plan, text} of one row file; RowError when it has no state."""
+    head, text = {}, blob.replace("\r\n", "\n")
+    if text.startswith("---\n"):
+        end = text.find("\n---\n", 3)
+        if end > 0:
+            for line in text[4:end].split("\n"):
+                key, sep, value = line.partition(":")
+                if sep:
+                    head[key.strip()] = value.strip()
+            text = text[end + 5:]
+    if not head.get("state"):
+        raise RowError("no `state:` line between the --- marks")
+    return {"state": head["state"], "plan": head.get("plan") or DEFAULT, "text": text.strip()}
+
+
+def render(row):
+    return f"---\nstate: {row['state']}\nplan: {row['plan']}\n---\n{row['text'].strip()}\n"
+
+
+def path_of(ident, root=None):
+    if not ID.match(ident):
+        raise RowError(f"{ident!r} is not a row id (G11.44, P59, A4.3)")
+    return Path(root or ROOT) / FOLDER / f"{ident}.md"
+
+
+def load(root=None):
+    """-> {id: row}. A file that does not parse is left out: one bad row never hides the plan."""
+    out = {}
+    for p in sorted((Path(root or ROOT) / FOLDER).glob("*.md")):
+        if ID.match(p.stem):
+            try:
+                out[p.stem] = parse(p.read_text(encoding="utf-8"))
+            except (OSError, RowError, UnicodeError):
+                continue
+    return out
+
+
+def _cells(line):
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def natural(ident):
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", ident)]
+
+
+def overlay(text, plan, found):
+    """-> the plan text every reader sees: a row file's state replaces the table cell; new ids follow in one table."""
+    lines, seen = text.splitlines(), set()
+    for k, line in enumerate(lines):
+        m = TABLE_ROW.match(line)
+        if m and m.group(1) in found:
+            cells = _cells(line)
+            cells[-1] = found[m.group(1)]["state"].replace("|", "/")
+            lines[k] = "| " + " | ".join(cells) + " |"
+            seen.add(m.group(1))
+    new = sorted((i for i, r in found.items() if i not in seen and r["plan"] == plan), key=natural)
+    if new:
+        lines += ["", "| Step | What | State |", "|---|---|---|"]
+        for i in new:
+            what = " ".join(found[i]["text"].split()).replace("|", "/")
+            lines.append(f"| {i} | {what} | {found[i]['state'].replace('|', '/')} |")
+    return "\n".join(lines) + "\n"
+
+
+def plan_text(rel, root=None):
+    """The plan file with its row files laid over it ('' when the file is not there)."""
+    root = Path(root or ROOT)
+    try:
+        text = (root / rel).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    rel = str(rel).replace("\\", "/")
+    return overlay(text, rel, load(root)) if rel in PLANS else text
+
+
+def put(ident, state=None, text=None, plan=None, root=None):
+    """Write one row file. -> (path, row). A row already in a table needs only --state."""
+    p = path_of(ident, root)
+    old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": ""}
+    row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
+           "text": old["text"] if text is None else text}
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(render(row), encoding="utf-8", newline="\n")
+    return p, row
+
+
+# -- a branch that still edits the tables ------------------------------------------------------------------------------
+def _git(root, *args, run=fkproc.run):
+    r = run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    return r.returncode, r.stdout
+
+
+def table_rows(text):
+    out = {}
+    for line in text.splitlines():
+        m = TABLE_ROW.match(line)
+        if m:
+            out[m.group(1)] = line
+    return out
+
+
+def edits(base, root=None, run=fkproc.run):
+    """-> (merge base, [(plan, id, new table line)]) the branch added or changed inside the plan tables."""
+    root = Path(root or ROOT)
+    rc, mb = _git(root, "merge-base", base, "HEAD", run=run)
+    if rc:
+        raise RowError(f"git merge-base {base} HEAD failed (is the base fetched?)")
+    mb, out = mb.strip(), []
+    for rel in PLANS:
+        before = table_rows(_git(root, "show", f"{mb}:{rel}", run=run)[1])
+        try:
+            now = table_rows((root / rel).read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        out += [(rel, i, line) for i, line in now.items() if before.get(i) != line]
+    return mb, out
+
+
+def must_use_files(mb, root=None, run=fkproc.run):
+    """True when the branch's first own commit was made on a main that already had the row folder. A branch that began
+    before it is let through: this check never turns an older pull request red (long-horizon: nothing may stall)."""
+    root = Path(root or ROOT)
+    rc, own = _git(root, "rev-list", "--reverse", "--topo-order", "--no-merges", f"{mb}..HEAD", run=run)
+    if rc or not own.split():
+        return False
+    return _git(root, "cat-file", "-e", f"{own.split()[0]}^:{MARK}", run=run)[0] == 0
+
+
+def check(base, root=None, run=fkproc.run):
+    """-> (exit code, lines). 3 = this branch must move its table edits into row files."""
+    mb, found = edits(base, root, run)
+    if not found:
+        return 0, ["plan rows: no row edited inside a plan table"]
+    names = " ".join(sorted({i for _, i, _ in found}, key=natural))
+    if not must_use_files(mb, root, run):
+        return 0, [f"plan rows: {names} edited in a table by a branch older than the row folder: allowed this once"]
+    return 3, [f"plan rows: {names} edited inside a plan table; a row is one file now ({FOLDER}/<ID>.md)",
+               f"NEXT: python -m fieldkit plan rows --move {base}   (then commit)"]
+
+
+def move(base, root=None, run=fkproc.run):
+    """Write a row file for every table edit, then put those table lines back as the base had them."""
+    root = Path(root or ROOT)
+    mb, found = edits(base, root, run)
+    for rel in {r for r, _, _ in found}:
+        before = table_rows(_git(root, "show", f"{mb}:{rel}", run=run)[1])
+        mine = {i: line for r, i, line in found if r == rel}
+        out = []
+        for line in (root / rel).read_text(encoding="utf-8").splitlines():
+            m = TABLE_ROW.match(line)
+            if not m or m.group(1) not in mine:
+                out.append(line)
+            elif m.group(1) in before:
+                out.append(before[m.group(1)])
+        for ident, line in mine.items():
+            cells = _cells(line)
+            put(ident, state=cells[-1], text=None if ident in before else " | ".join(cells[1:-1]), plan=rel, root=root)
+        (root / rel).write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
+    return [f"{FOLDER}/{i}.md" for _, i, _ in found]
+
+
+def cli(verb, rest, a):
+    """`fieldkit plan row|rows` (called by fieldkit.plan.main)."""
+    root = Path(a.repo or ROOT)
+    try:
+        if verb == "row":
+            if not rest:
+                raise RowError("give the row id: fieldkit plan row G11.44 [--state S] [--text T]")
+            if a.state or a.text:
+                p, row = put(rest, a.state, a.text, a.plan, root)
+                print(f"wrote {p.relative_to(root).as_posix()}: {row['state']}\nNEXT: commit it")
+                return 0
+            p = path_of(rest, root)
+            if p.is_file():
+                print(p.read_text(encoding="utf-8"), end="")
+                return 0
+            for rel in PLANS:
+                line = table_rows(plan_text(rel, root)).get(rest)
+                if line:
+                    print(f"{rel}: {line}")
+                    return 0
+            raise RowError(f"no row {rest}")
+        if a.check:
+            rc, lines = check(a.check, root)
+            print("\n".join(lines))
+            return rc
+        if a.move:
+            written = move(a.move, root)
+            print("\n".join(written) + f"\nmoved {len(written)} row(s)\nNEXT: commit" if written else "nothing to move")
+            return 0
+        for i, r in sorted(load(root).items(), key=lambda kv: natural(kv[0])):
+            print(f"{i:<8} {r['state'][:80]}")
+        return 0
+    except RowError as e:
+        print(f"plan rows: {e}")
+        return 1

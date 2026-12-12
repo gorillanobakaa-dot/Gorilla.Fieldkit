@@ -207,6 +207,10 @@ class Ports(HookPorts):
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
 
+    def main_state(self):                                # rule main_red
+        from ..method import mainred
+        return mainred.read(self.gh())
+
     # the batch (rule batch_join)
     def stuck_runs(self, pr, after_min=None):
         """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml)."""
@@ -937,10 +941,16 @@ def rule_zero_heartbeat(p, cfg, st, ctx):
     return prwake.rule_zero_heartbeat(p, cfg, st, ctx)
 
 
+def rule_main_red(p, cfg, st, ctx):
+    """G3: a red main gets one fix job that names the merges (method/mainred.py)."""
+    from ..method import mainred
+    return mainred.rule_main_red(p, cfg, st, ctx)
+
+
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"dispatch": rule_dispatch, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
-         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
+         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat, "main_red": rule_main_red,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 
@@ -959,6 +969,9 @@ def is_open(p, cfg, led, prs, st):
         with contextlib.suppress(Exception):
             if p.approved_inbox():
                 return True                                # approved, not done: the clock is running
+    main = st.get("main") or {}
+    if (cfg["rules"].get("main_red") or {}).get("enabled") and (main.get("pending") or main.get("state") == "red"):
+        return True                                        # the full suite runs on main after the merge: watch it end
     q = cfg["rules"].get("queue_start") or {}
     if q.get("enabled"):
         items = p.queue(q.get("file", "state/coordination/queue.yaml"))
