@@ -108,7 +108,7 @@ goals:
   ship: ["trabajar con GitHub", "subir mi trabajo a GitHub"]
   privacy-scan: ["buscar contraseñas antes de publicar", "hay algo personal aquí"]
   release-verify: ["comprobar una versión publicada"]
-  sitrep: ["dónde estamos y qué falta", "informe de estado"]
+  sitrep: ["dónde estamos y qué falta", "informe de estado", "informe", "informa", "estado", "sitrep", "dónde estamos", "cuánto falta", "qué se hizo", "progreso"]
   sync: ["sincronizar mis ordenadores", "mis ordenadores están al día"]
   peers-list: ["qué sesiones de IA están abiertas"]
   orchestrate-load: ["cuánto trabajan mis ordenadores ahora"]

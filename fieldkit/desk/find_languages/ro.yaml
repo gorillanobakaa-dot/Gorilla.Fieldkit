@@ -108,7 +108,7 @@ goals:
   ship: ["lucrez cu GitHub", "pun munca mea pe GitHub"]
   privacy-scan: ["caut parole înainte să public", "există ceva personal aici"]
   release-verify: ["verific o versiune publicată"]
-  sitrep: ["unde am rămas", "raport de stare", "ce mai e de făcut"]
+  sitrep: ["unde am rămas", "raport de stare", "ce mai e de făcut", "raporteaza", "raportează", "raport", "stare", "sitrep", "unde suntem", "cât mai e", "ce s-a făcut", "progres"]
   sync: ["sincronizez calculatoarele", "calculatoarele mele sunt la zi"]
   peers-list: ["ce sesiuni AI rulează acum"]
   orchestrate-load: ["cât de ocupate sunt calculatoarele mele"]

@@ -158,6 +158,12 @@ goals:
   - controllar ina versiun publitgada
   sitrep:
   - nua essan nus
+  - "rapport"
+  - "stadi"
+  - "sitrep"
+  - "quant che manca"
+  - "tge ch'è vegnì fatg"
+  - "progress"
   sync:
   - sincronisar mes computers
   peers-list:

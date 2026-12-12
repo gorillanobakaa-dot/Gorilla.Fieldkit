@@ -156,6 +156,13 @@ goals:
   - comprebar una versión publicada
   sitrep:
   - án somos
+  - "informe"
+  - "estau"
+  - "sitrep"
+  - "do somos"
+  - "cuanto falta"
+  - "qué s'ha feito"
+  - "progreso"
   sync:
   - sincronizar os míos ordinadors
   peers-list:

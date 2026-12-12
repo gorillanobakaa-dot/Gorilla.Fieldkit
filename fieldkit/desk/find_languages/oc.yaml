@@ -156,6 +156,13 @@ goals:
   - verificar una version publicada
   sitrep:
   - ont ne sèm
+  - "rapòrt"
+  - "estat"
+  - "sitrep"
+  - "ont sèm"
+  - "quant manca"
+  - "çò qu'es estat fach"
+  - "progrès"
   sync:
   - sincronizar mos ordinadors
   peers-list:

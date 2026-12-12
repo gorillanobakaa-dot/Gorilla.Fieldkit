@@ -156,6 +156,12 @@ goals:
   - verificà una versione publicata
   sitrep:
   - induve simu
+  - "raportu"
+  - "statu"
+  - "sitrep"
+  - "quantu manca"
+  - "chì hè statu fattu"
+  - "prugressu"
   sync:
   - sincrunizà i mo urdinatori
   peers-list:

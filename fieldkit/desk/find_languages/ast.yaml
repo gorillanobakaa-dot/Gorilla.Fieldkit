@@ -156,6 +156,13 @@ goals:
   - comprobar una versión publicada
   sitrep:
   - ónde tamos
+  - "informe"
+  - "estáu"
+  - "sitrep"
+  - "ú tamos"
+  - "cuántu falta"
+  - "qué se fizo"
+  - "progresu"
   sync:
   - sincronizar los mios ordenadores
   peers-list:
