@@ -426,6 +426,7 @@ def usage():
     return ("fk gh                    the GitHub sitrep: runners used and free, the queue, pull requests, the last hour\n"
             "fk gh --repo OWNER/NAME  one repo in detail          fk gh --all   quiet repos too\n"
             "fk gh --json             everything as data          fk gh --watch 60   refresh (Ctrl+C stops)\n"
+            "fk gh --limits linux=21,windows=20,macos=5   plan limits for this call (default: ghnow.yaml)\n"
             "fk ci now                the same\n"
             "Read-only: it never cancels or restarts anything. Limits per system: fieldkit/github/ghnow.yaml.")
 
