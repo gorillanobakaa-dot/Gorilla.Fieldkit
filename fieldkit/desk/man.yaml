@@ -2295,3 +2295,27 @@ pages:
       next: fk installed sync
     see:
     - fk what black theme
+  web:
+    folder: any
+    examples:
+    - args:
+      - web
+      - --show
+      out: 'web = search the internet or read a page with Gorilla Web (direct, no browser opened) (full command: fieldkit web)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what web search
+  web-search:
+    folder: any
+    examples:
+    - args:
+      - web-search
+      - --show
+      out: 'web-search = search the internet with Gorilla Web (DuckDuckGo and others), no browser opened (full command: fieldkit web search)'
+    errors:
+    - when: No module named
+      next: fk installed sync
+    see:
+    - fk what web search

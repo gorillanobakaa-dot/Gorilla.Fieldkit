@@ -25,18 +25,23 @@ say:
   more: Mas
   back: Dezaga
   leave: Salir
-  prompt: 'Escribe lo que quiers u tría un numero:'
+  pick: "Escribe {n} pa: {row}"
+  alltools: "Veyer todas as ferramientas, d'A a Z"
+  allhead: "Todas as ferramientas, d'A a Z:"
+  only: "Escribe uno d'estos: {numbers}."
+  prompt: "Escribe un numero u escribe lo que quiers y preta Intro:"
   heading: 'Ta «{typed}»:'
   corrected: 'Ta «{typed}» he buscau «{found}»:'
   closest: "O mas acerca: «{found}» (semellanza {score} de 1)."
   nothing: No he trobau cosa pareixida a «{typed}». Preba con atras parolas u preta Intro ta veyer lo que i hai.
   wrong: Ixe numero no ye en a pantalla.
   start: Fer-lo agora
-  file: 'Qué fichero? Escribe án ye u arrociega-lo ta ista finestra. Intro: dezaga.'
-  folder: 'Qué carpeta? Escribe án ye u arrociega-la ta ista finestra. Intro: dezaga.'
-  where: "Án mirar?\n  1. Descargas\n  2. Documentos\n  3. Imachens\n  4. Una carpeta que escribo\n  5. Tot o disco (largo, y escalienta l'ordinador)\nEscribe un numero. Intro: dezaga."
-  words: 'Qué parolas? Intro: dezaga.'
-  address: 'Qué adreza web? Intro: dezaga.'
+  show: "Amostrar-lo agora"
+  file: 'Qué fichero? Escribe án ye u arrociega-lo ta ista finestra. Dimpués, preta Intro. Intro solo: dezaga.'
+  folder: 'Qué carpeta? Escribe án ye u arrociega-la ta ista finestra. Dimpués, preta Intro. Intro solo: dezaga.'
+  where: "Án mirar?\n  1. Descargas\n  2. Documentos\n  3. Imachens\n  4. Una carpeta que escribo\n  5. Tot o disco (largo, y escalienta l'ordinador)\nEscribe un numero. Dimpués, preta Intro. Intro solo: dezaga."
+  words: 'Qué parolas? Dimpués, preta Intro. Intro solo: dezaga.'
+  address: 'Qué adreza web? Dimpués, preta Intro. Intro solo: dezaga.'
   gone: No lo trobo. Mira atra vegada o nombre.
   wait: Un momento...
   would: Isto ye lo que pasaría. Encara no ha cambiau cosa.
@@ -49,6 +54,8 @@ say:
   undohint: "Has cambiato d'idea? Escribe 9 pa desfer."
   failed: No ha funcionau.
   heat: O procesador ye a {found} graus.
+  fan: "O ventilador chira a {found} rpm."
+  nofan: "Velocidat d'o ventilador: iste ordinador no la indica."
   cool: Ye normal.
   hot: Ye caliente. Zarra os programas grans y mira que l'aire pueda pasar.
   busy: 'Istos programas son os que mas usan agora. O zaguer numero ye a memoria:'
@@ -157,6 +164,13 @@ goals:
   - comprebar una versión publicada
   sitrep:
   - án somos
+  - "informe"
+  - "estau"
+  - "sitrep"
+  - "do somos"
+  - "cuanto falta"
+  - "qué s'ha feito"
+  - "progreso"
   sync:
   - sincronizar os míos ordinadors
   peers-list:

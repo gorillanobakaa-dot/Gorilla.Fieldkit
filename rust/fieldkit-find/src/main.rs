@@ -73,10 +73,13 @@ enum Screen {
     Shelf(usize, usize),
     /// What was typed, what was searched instead, the IDs found, and the first one shown.
     Results(String, Option<String>, Vec<String>, usize),
+    /// Every tool A to Z: the IDs and the first one shown (15 to a page).
+    All(Vec<String>, usize),
     One(String),
 }
 
 const ROWS: usize = 3;
+const ALL_ROWS: usize = 15;
 
 fn looked_for(index: &Index, typed: String) -> Screen {
     if let Some(topic) = index.broad(&typed) {
@@ -96,8 +99,30 @@ struct Host<'a> {
     start: Option<&'a dyn Fn(&Record, &str)>,
     read: &'a dyn Fn(&Record, &str) -> bool,
     keep: &'a dyn Fn(&str),
+    /// A command typed into the menu (`fk plan progress`, `web search panda -n 300`): Fieldkit asks "Run this?" and runs
+    /// exactly that. false: it is no command, and the words are a search.
+    run: Option<&'a dyn Fn(&str) -> bool>,
     /// `fieldkit undo`: the person typed 9. None: opened without Fieldkit.
     undo: Option<&'a dyn Fn()>,
+}
+
+/// Whether what was typed may be a command: `fk` or `fieldkit` in front, or a command's own name (two words, or one
+/// word alone). Fieldkit has the last say (`fieldkit find --run-command`): "sync my computers" is a search.
+fn may_be_command(index: &Index, typed: &str) -> bool {
+    let words: Vec<String> = typed.split_whitespace().map(str::to_lowercase).collect();
+    let asked = words.first().is_some_and(|w| w == "fk" || w == "fieldkit");
+    let words = if asked { &words[1..] } else { &words[..] };
+    let name = |n: usize| format!("command:{}", words[..n].join(" "));
+    !words.is_empty()
+        && (asked
+            || (words.len() >= 2 && index.get(&name(2)).is_some())
+            || (words.len() == 1 && index.get(&name(1)).is_some()))
+}
+
+/// One numbered line of a screen, as an instruction: "Type 2 for: Language" (a reader with ADHD needs the verb on every
+/// line; the words are in the language's data, E10 test 2 finding 11).
+fn pick(index: &Index, n: usize, row: &str) -> String {
+    index.say("pick").replace("{n}", &n.to_string()).replace("{row}", row)
 }
 
 /// Long lines break between words, never inside one: a narrow window (tester, 2026-12-07).
@@ -105,8 +130,10 @@ fn wrap(line: &str, width: usize) -> String {
     if width < 20 || line.chars().count() <= width {
         return line.to_owned();
     }
-    let number = line.split_once(". ").filter(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
-    let indent = number.map_or(0, |(n, _)| n.len() + 2);
+    // A menu line ("Type 1 for: ...", in any language: a number before the first ": ") hangs under its words
+    let head: String = line.chars().take(40).collect();
+    let menu = head.split_once(": ").is_some_and(|(lead, _)| lead.split(' ').any(|w| !w.is_empty() && w.chars().all(|c| c.is_ascii_digit())));
+    let indent = if menu { 4 } else { 0 };
     let (mut done, mut used) = (String::new(), 0);
     for (at, word) in line.split(' ').enumerate() {
         let long = word.chars().count();
@@ -168,9 +195,12 @@ fn guided(
         let mut rows = Vec::<String>::new();
         let listed = match &screen {
             Screen::Shelf(topic, from) => Some((index.on_shelf(&index.topics()[*topic]), *from)),
-            Screen::Results(_, _, ids, from) => Some((ids.iter().filter_map(|id| index.get(id)).collect(), *from)),
+            Screen::Results(_, _, ids, from) | Screen::All(ids, from) => {
+                Some((ids.iter().filter_map(|id| index.get(id)).collect(), *from))
+            }
             _ => None,
         };
+        let size = if matches!(screen, Screen::All(..)) { ALL_ROWS } else { ROWS };
         match &screen {
             Screen::Start => {
                 writeln!(output, "{}\n{}\n", index.say("ask"), index.say("example"))?;
@@ -180,12 +210,14 @@ fn guided(
                     let also = if code == "en" { "" } else { " (Language)" };
                     rows.push(format!("{}{also}: {}", index.say("language"), index.speaks().1));
                 }
+                rows.push(index.say("alltools").into());
             }
             Screen::Languages => {
                 writeln!(output, "{}\n", index.say("language"))?;
                 rows.push("English".into());
                 rows.extend(index.languages().iter().map(|l| l.name.clone()));
             }
+            Screen::All(..) => writeln!(output, "{}\n", index.say("allhead"))?,
             Screen::Topics => {
                 writeln!(output, "{}\n", index.say("about"))?;
                 rows.extend(index.topics().iter().map(|t| t.labels.get(&code).unwrap_or(&t.label).clone()));
@@ -201,10 +233,6 @@ fn guided(
                     None => "heading",
                 };
                 writeln!(output, "{}\n", fill(index.say(words), typed, correction.as_deref().unwrap_or_default()))?;
-                let near = if ids.is_empty() { closest_line(index, index.closest(typed)) } else { String::new() };
-                if !near.is_empty() {
-                    writeln!(output, "{near}\n")?;
-                }
             }
             Screen::One(id) => {
                 let record = index.get(id).expect("shown before");
@@ -218,14 +246,16 @@ fn guided(
                     writeln!(output)?;
                 }
                 if startable(record, host) {
-                    rows.push(index.say("start").into());
+                    // A tool that only reads is shown right there; one that changes things is done after a preview.
+                    let shown = record.labels.get("start").is_some_and(|how| how == "show");
+                    rows.push(index.say(if shown { "show" } else { "start" }).into());
                 }
                 rows.push(index.say("read").into());
             }
         }
         if let Some((found, from)) = &listed {
-            rows.extend(found.iter().skip(*from).take(ROWS).map(|r| label(index, r)));
-            if from + ROWS < found.len() {
+            rows.extend(found.iter().skip(*from).take(size).map(|r| label(index, r)));
+            if from + size < found.len() {
                 rows.push(index.say("more").into());
             }
         }
@@ -233,13 +263,13 @@ fn guided(
             rows.push(index.say("back").into());
         }
         for (i, row) in rows.iter().enumerate() {
-            writeln!(output, "{}. {row}", i + 1)?;
+            writeln!(output, "{}", pick(index, i + 1, row))?;
         }
         if host.undo.is_some() && rows.len() < 9 {
-            writeln!(output, "9. {}", index.say("undo"))?;
+            writeln!(output, "{}", pick(index, 9, index.say("undo")))?;
         }
-        writeln!(output, "0. {}", index.say("leave"))?;
-        write!(output, "\n{} ", index.say("prompt"))?;
+        writeln!(output, "{}", pick(index, 0, index.say("leave")))?;
+        write!(output, "\nFieldkit menu > {} ", index.say("prompt"))?;
         output.flush()?;
         let Some(typed) = line(input)? else { break };
         if typed == "0" {
@@ -267,20 +297,25 @@ fn guided(
                 (host.keep)(&code);
                 continue;
             }
+            if host.run.is_some_and(|run| may_be_command(index, &typed) && run(&typed)) {
+                continue;
+            }
             trail.push(looked_for(index, typed));
             continue;
         };
         if number == 0 || number > rows.len() {
-            writeln!(output, "\n{}", index.say("wrong"))?;
+            let numbers: Vec<String> = (1..=rows.len()).chain(std::iter::once(0)).map(|n| n.to_string()).collect();
+            writeln!(output, "\n{}", index.say("only").replace("{numbers}", &numbers.join(", ")))?;
             continue;
         }
         if trail.len() > 1 && number == rows.len() {
             trail.pop();
             continue;
         }
-        let picked = listed.and_then(|(found, from)| found.get(from + number - 1).filter(|_| number <= ROWS).map(|r| r.id.clone()));
+        let picked = listed.and_then(|(found, from)| found.get(from + number - 1).filter(|_| number <= size).map(|r| r.id.clone()));
         let next = match screen {
-            Screen::Start if number == 2 => Screen::Languages,
+            Screen::Start if number == 2 && !index.languages().is_empty() => Screen::Languages,
+            Screen::Start if number >= 2 => Screen::All(index.all_of("tool").iter().map(|r| r.id.clone()).collect(), 0),
             Screen::Start => Screen::Topics,
             Screen::Languages => {
                 let code = number.checked_sub(2).map_or("en", |at| index.languages()[at].code.as_str()).to_owned();
@@ -291,6 +326,7 @@ fn guided(
             }
             Screen::Topics => Screen::Shelf(number - 1, 0),
             Screen::Shelf(topic, from) => picked.map_or(Screen::Shelf(topic, from + ROWS), Screen::One),
+            Screen::All(ids, from) => picked.map_or(Screen::All(ids, from + size), Screen::One),
             Screen::Results(typed, correction, ids, from) => match picked {
                 Some(id) => Screen::One(id),
                 None => Screen::Results(typed, correction, ids, from + ROWS),
@@ -440,9 +476,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 let _ = Command::new(python).args(["-m", "fieldkit", "undo"]).env("FIELDKIT_QUIET", "1").status();
             };
             let undo: Option<&dyn Fn()> = if python.is_some() { Some(&undo) } else { None };
+            // The question and the run are Fieldkit's too; its exit code 4 says "that is no command".
+            let run = |typed: &str| {
+                let python = python.as_deref().unwrap_or_default();
+                let said = Command::new(python).args(["-m", "fieldkit", "find", "--run-command", typed]).status();
+                said.is_ok_and(|status| status.code() != Some(4))
+            };
+            let run: Option<&dyn Fn(&str) -> bool> = if python.is_some() { Some(&run) } else { None };
             let width = env::var("FIELDKIT_WIDTH").ok().and_then(|w| w.parse().ok()).unwrap_or(0);
             let mut screens = Wrapped { out: &mut output, width, held: Vec::new() };
-            guided(&mut index, &asked, &mut input, &mut screens, &Host { start, read: &read, keep: &keep, undo })?;
+            guided(&mut index, &asked, &mut input, &mut screens, &Host { start, read: &read, keep: &keep, run, undo })?;
             screens.flush()?
         }
         Some("--words") => {
@@ -535,7 +578,12 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         let keep = |code: &str| opened.borrow_mut().push(format!("keep {code}"));
         let start = |record: &Record, _: &str| opened.borrow_mut().push(format!("start {}", record.id));
         let undo = || opened.borrow_mut().push("undo".to_owned());
-        let host = Host { start: Some(&start), read: &read, keep: &keep, undo: Some(&undo) };
+        let ran = std::cell::RefCell::new(Vec::new());
+        let run = |typed: &str| {
+            ran.borrow_mut().push(typed.to_owned());
+            typed.contains("plan")
+        };
+        let host = Host { start: Some(&start), read: &read, keep: &keep, run: Some(&run), undo: Some(&undo) };
         guided(&mut index, "", &mut typed.as_bytes(), &mut output, &host).unwrap();
         (String::from_utf8(output).unwrap(), opened.into_inner())
     }
@@ -545,8 +593,8 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         // things I can do, My computer, More, Fourth, read it, back to the second page, back to the first
         let (said, opened) = session("1\n1\n4\n1\n1\n2\n2\n0\n");
         assert_eq!(opened, ["tool:d"], "{said}");
-        assert_eq!(said.matches("1. Fourth").count(), 2, "{said}");
-        assert_eq!(said.matches("1. Cool the computer").count(), 2, "{said}");
+        assert_eq!(said.matches("Type 1 for: Fourth").count(), 2, "{said}");
+        assert_eq!(said.matches("Type 1 for: Cool the computer").count(), 2, "{said}");
     }
 
     #[test]
@@ -554,13 +602,13 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         let list = LIST.replace("FIND\t1\n", "FIND\t2\nlang:ro\tlang\tRomână\t\task=Ce vrei?|heading=Pentru „{typed}”:|back=Înapoi|language=Limba\t\t\n")
             .replace("show a\n", "show a\tro=răcește calculatorul|does.en=It cools.|does.ro=Răcește.\n");
         let (said, kept) = session_on(&list, "2\n2\n0\n");
-        assert!(said.contains("2. Language: English") && said.contains("Ce vrei?") && said.contains("2. Limba (Language): Română"), "{said}");
+        assert!(said.contains("Type 2 for: Language: English") && said.contains("Ce vrei?") && said.contains("Type 2 for: Limba (Language): Română"), "{said}");
         assert_eq!(kept, ["keep ro"]);
         let (said, _) = session_on(&list, "computer hot\n1\nromana\n0\n");
-        assert!(said.contains("\nIt cools.\n\n1. ") && said.contains("Răcește calculatorul\n\nRăcește.\n"), "{said}");
+        assert!(said.contains("\nIt cools.\n\nType 1 for: ") && said.contains("Răcește calculatorul\n\nRăcește.\n"), "{said}");
         assert!(!said.contains("Cool the computer\nCool"), "{said}");
         let (said, kept) = session_on(&list, "computer hot\nromana\nenglish\n0\n");
-        assert!(said.contains("Pentru „computer hot”:\n\n1. Răcește calculatorul\n"), "{said}");
+        assert!(said.contains("Pentru „computer hot”:\n\nType 1 for: Răcește calculatorul\n"), "{said}");
         assert_eq!(said.matches("For “computer hot”:").count(), 2, "{said}");
         assert_eq!(kept, ["keep ro", "keep en"]);
     }
@@ -582,7 +630,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
 9
 0
 ");
-        assert!(said.contains("9. Undo something I just did"), "{said}");
+        assert!(said.contains("Type 9 for: Undo something I just did"), "{said}");
         assert_eq!(opened.iter().filter(|x| *x == "undo").count(), 2, "{opened:?}");
     }
 
@@ -590,7 +638,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
     fn a_broad_word_shows_its_shelf_and_more_words_search() {
         let list = LIST.replace("My computer\t\t\t", "My computer\t\tlaptop pc\t");
         let (said, _) = session_on(&list, "Laptop\n0\n");
-        assert!(said.contains("My computer:\n\n1. Cool the computer\n"), "{said}");
+        assert!(said.contains("My computer:\n\nType 1 for: Cool the computer\n"), "{said}");
         let (said, _) = session_on(&list, "laptop fourth\n0\n");
         assert!(!said.contains("My computer:"), "{said}");
     }
@@ -601,15 +649,15 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         let list = LIST.replace("FIND\t1\n", "FIND\t2\nlang:ro\tlang\tRomână\tvreau vad sa\thow=cum funcționează;cum se folosește|about=Despre ce este vorba?\t\t\n");
         for asked in ["vreau sa vad cum functioneaza", "cum se foloseste", "how does it work", "help"] {
             let (said, _) = session_on(&list, &format!("romana\n{asked}\n0\n"));
-            assert!(said.contains("Despre ce este vorba?\n\n1. My computer\n"), "{asked}: {said}");
+            assert!(said.contains("Despre ce este vorba?\n\nType 1 for: My computer\n"), "{asked}: {said}");
         }
         let (said, _) = session_on(&list, "how to use the computer hot\n0\n");
-        assert!(said.contains("1. Cool the computer") && !said.contains("What is it about?"), "{said}");
+        assert!(said.contains("Type 1 for: Cool the computer") && !said.contains("What is it about?"), "{said}");
     }
 
     #[test]
     fn a_narrow_window_breaks_lines_between_words() {
-        assert_eq!(wrap("1. one two three four five six", 20), "1. one two three\n   four five six");
+        assert_eq!(wrap("Type 1 for: one two three four five six", 20), "Type 1 for: one two\n    three four five\n    six");
         assert_eq!(wrap("short", 20), "short");
         let mut said = Vec::new();
         let mut screens = Wrapped { out: &mut said, width: 20, held: Vec::new() };
@@ -634,8 +682,8 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
 
     #[test]
     fn words_search_on_every_screen_and_a_wrong_number_changes_nothing() {
-        let (said, opened) = session("computer hot\n9\n1\nlist --all\n0\n");
-        assert!(said.contains("not on the screen") && opened.is_empty(), "{said}");
+        let (said, opened) = session("computer hot\n7\n1\nlist --all\n0\n");
+        assert!(said.contains("Type one of these: 1, ") && opened.is_empty(), "{said}");
         assert!(!said.contains("fieldkit cards"), "a command to copy: {said}");
         assert!(said.contains("nothing close to “list --all”"), "{said}");
     }

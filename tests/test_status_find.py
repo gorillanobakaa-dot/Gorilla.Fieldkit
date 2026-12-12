@@ -72,3 +72,212 @@ def test_a_page_never_prints_a_label_a_person_would_type_back():
                         "inputs": [{"name": "task", "help": "the build-harness task"},
                                    {"name": "deep", "flag": "--deep", "help": "look deeper"}]})
     assert "TASK" not in said and "--deep: look deeper" in said and "the build-harness task" in said
+
+
+# ---- findings 5-8 (the menu runs things, plain how-to pages, typed commands, a source that never answers) -----------
+
+def test_a_tool_that_only_reads_is_shown_from_its_page_and_one_that_changes_is_not():
+    rows = findlist.export()
+    assert rows["tool:sitrep"][6]["start"] == ["show"]                       # finding 5 and 8: "Show it now", gather
+    shown = [k for k, v in rows.items() if k.startswith("tool:") and len(v) > 6 and v[6].get("start") == ["show"]]
+    assert len(shown) > 20
+    changing = {t["id"] for t in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]
+                if t.get("safety") != "read-only"}
+    explicit = set(findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")["start"])   # `looks` says why
+    assert not [k for k in shown if k.removeprefix("tool:") in changing - explicit]
+    assert rows["tool:thermal-monitor"][6]["start"] == ["1"]                  # it changes things: preview, then a yes
+
+
+def test_the_menu_runs_the_sitrep_as_gather_render_not_check():
+    how = findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")["start"]["sitrep"]
+    assert how["inputs"] == {"action": "gather", "render": True} and how["looks"] is True
+
+
+def test_the_sitrep_goal_says_shows_not_checks():
+    assert findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "goals.yaml")["does"]["sitrep"].startswith("Shows")
+
+
+def test_how_to_use_a_command_is_plain_text_not_argparse(capsys):
+    assert finder.read("command:plan progress", "en") == 0
+    said = capsys.readouterr().out
+    assert "Type:  fieldkit plan progress" in said and "More detail, for someone technical" in said
+    assert "usage:" not in said and "--json" not in said and "options:" not in said
+
+
+def test_a_source_that_never_answers_is_named_and_the_rest_comes_back(monkeypatch):
+    import time as clock
+    monkeypatch.setenv("FIELDKIT_SOURCE_S", "0.2")
+
+    def inbox():
+        clock.sleep(5)
+    began = clock.monotonic()
+    slow = gather._try(inbox)
+    assert clock.monotonic() - began < 2 and "timed out" in slow["error"] and "inbox" in slow["error"]
+    assert gather._try(lambda: 7) == 7
+    assert "error" in gather._try(lambda: 1 / 0)
+
+
+def test_each_source_says_what_it_reads(monkeypatch, capsys):
+    monkeypatch.setattr(gather, "SAY_STEPS", True)
+
+    def tasks():
+        return []
+    gather._try(tasks)
+    assert "reading jobs..." in capsys.readouterr().err
+
+
+def test_ctrl_c_in_fk_is_one_plain_line_and_130(monkeypatch, capsys):
+    """E10 test 2, finding 9: an interrupt never prints a traceback."""
+    from fieldkit import aliases
+
+    def interrupted(argv, run):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(aliases, "_entry", interrupted)
+    assert aliases.main(["status"]) == 130
+    err = capsys.readouterr().err
+    assert "Stopped. Nothing was changed." in err and "Traceback" not in err
+
+
+def test_github_that_could_not_be_read_is_said_once_and_never_as_zero():
+    """E10 test 2, finding 10: gh failed, and the report said 0 merged and printed the error twice."""
+    bad = {"error": "gh: not a git repository"}
+    text = gather.build_text(facts(prs=bad, merged=bad))
+    assert text.count("GitHub could not be read") == 1 and "0 pull requests merged" not in text
+    assert "open pull requests ?" in text
+
+
+def test_gh_always_runs_in_fieldkits_own_folder(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    seen = []
+
+    def run(cmd, **kw):
+        seen.append(kw.get("cwd"))
+        return type("R", (), {"returncode": 0, "stdout": "[]", "stderr": ""})()
+    gather.prs(run=run)
+    gather.merged(run=run)
+    assert seen == [str(gather.REPO)] * 2 and (gather.REPO / "fieldkit").is_dir()
+
+
+def test_a_task_for_the_owner_says_do_and_a_choice_says_decide():
+    both = [{"n": 1, "title": "Verify the account", "do": True}, {"n": 2, "title": "Which engine", "do": False}]
+    text = gather.build_text(facts(inbox=both))
+    assert "Do: Verify the account (inbox [1])." in text and "Decide: Which engine (inbox [2])." in text
+
+
+def test_the_menu_prompt_says_what_to_type_in_every_language_and_no_path_line():
+    """E10 test 2, finding 11: the owner needs specific instructions, and a file path is noise."""
+    for code, doc in findlist.languages().items():
+        assert doc["say"]["prompt"].strip().endswith(":") and len(doc["say"]["prompt"]) > 30, code
+    assert "Type a number" in (findlist.ROOT / "rust/fieldkit-find/src/lib.rs").read_text(encoding="utf-8")
+    assert "where_from(" not in finder.main.__code__.co_names
+
+
+def test_every_language_says_pick_and_only_with_their_slots():
+    """E10 test 2, findings 11 and 14: every menu line is an instruction, and a wrong number lists the right ones."""
+    for code, doc in findlist.languages().items():
+        assert "{n}" in doc["say"]["pick"] and "{row}" in doc["say"]["pick"] and ": " in doc["say"]["pick"], code
+        assert "{numbers}" in doc["say"]["only"], code
+
+
+def test_cards_that_only_look_say_they_only_read():
+    """E10 test 2, finding 20: `web search` said "It can change things on this computer" when it only reads."""
+    import re
+    cards = {c["id"]: c for c in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]}
+    looks = [i for i in cards if re.search(r"^web-(search|browsers|doctor)$|-(show|list|status)$", i)]
+    assert "web-search" in looks and "network-show" in looks
+    assert [i for i in looks if cards[i].get("safety") != "read-only"] == []
+    assert finder.page(cards["web-search"]).endswith("It only reads.")
+
+
+def test_a_web_search_names_what_ran_and_why_fewer_results():
+    """E10 test 2, findings 24 and 25: no headless browser was opened, and 6 of 10 asked for needs a reason."""
+    from fieldkit.web import cli
+    said = cli.searched_with({"via": "gorilla-web", "engine": "DuckDuckGo"})
+    assert "no browser opened" in said and "Gorilla Web" in said and "DuckDuckGo" in said
+    assert "no browser" not in cli.searched_with({"via": "http", "engine": "brave"})
+
+
+def test_the_hot_card_says_both_halves_the_temperature_and_the_fan(tmp_path, capsys, monkeypatch):
+    """E10 test 2, finding 18: the card promised the fan and showed only the temperature."""
+    from fieldkit.desk import findstart
+    from fieldkit.thermal import sensors
+    status = tmp_path / "status.txt"
+    status.write_text("ts=1;mode=auto;cpu=70;max=72;load=10;fan=0x40;rpm=4760", encoding="utf-8")
+    assert sensors.fan_speed(path=status, hwmon=str(tmp_path / "none")) == 4760
+    hw = tmp_path / "hwmon" / "hwmon0"
+    hw.mkdir(parents=True)
+    (hw / "fan1_input").write_text("1200\n", encoding="utf-8")
+    assert sensors.fan_speed(path=tmp_path / "absent.txt", hwmon=str(tmp_path / "hwmon")) == 1200
+    assert sensors.fan_speed(path=tmp_path / "absent.txt", hwmon=str(tmp_path / "none")) is None
+    from fieldkit import admission
+    monkeypatch.setattr(admission, "temperature", lambda: 73.0)
+    for rpm, line in ((4760, "The fan turns at 4,760 RPM."), (None, "this computer does not report it")):
+        monkeypatch.setattr(findstart, "fan_rpm", lambda rpm=rpm: rpm)
+        assert findstart.heat(findstart.SAY) == 0
+        said = capsys.readouterr().out
+        assert "73 degrees" in said and line in said
+
+
+def test_the_plain_tool_list_is_one_line_per_tool_a_to_z(capsys):
+    """E10 test 2, finding 16: one plain list of the tools available here."""
+    assert finder.plain_tools() == 0
+    lines = [l for l in capsys.readouterr().out.splitlines() if l and not l.startswith(("\n", "NEXT")) and " tools. NEXT" not in l]
+    names = [l.split()[0] for l in lines]
+    assert len(names) > 50 and names == sorted(names) and "thermal-monitor" in names
+    assert finder.plain_tools(as_json=True) == 0
+
+
+def test_do_it_now_on_a_search_asks_which_words_first():
+    """E10 test 2, finding 21: a card that needs an input asks for it, never runs with a placeholder."""
+    from fieldkit.desk import findstart
+    assert findstart.starts()["web-search"] == {"ask": {"query": "words"}}
+
+
+def test_every_language_names_the_a_to_z_list_and_the_menu_prompt_is_labelled():
+    """Zero's order: a menu entry for every tool A-Z, and a prompt a layman cannot mistake for PowerShell."""
+    for code, doc in findlist.languages().items():
+        assert doc["say"]["alltools"] and doc["say"]["allhead"].endswith(":"), code
+    text = (findlist.ROOT / "rust/fieldkit-find/src/main.rs").read_text(encoding="utf-8")
+    assert "Fieldkit menu > " in text and "Screen::All(" in text
+
+
+def test_every_language_tells_the_person_to_press_the_key_after_typing():
+    import re
+    key = re.compile(r"Enter|Intro|Invio|Entr[ée]e|Entrata|Entrada|Retorn|Invie")
+    for code, lang in findlist.languages().items():
+        for kind in ("file", "folder", "where", "words", "address"):
+            text = (lang.get("say") or {}).get(kind)
+            if text:
+                assert len(key.findall(text)) >= 2, (code, kind)
+
+
+@pytest.mark.parametrize("typed,words", [
+    ([], ["gather", "--render"]),
+    (["17h"], ["gather", "--render", "--hours", "17"]),
+    (["17", "h"], ["gather", "--render", "--hours", "17"]),
+    (["last", "17", "hours"], ["gather", "--render", "--hours", "17"]),
+    (["30m"], ["gather", "--render", "--hours", "1"]),
+    (["2d"], ["gather", "--render", "--hours", "48"]),
+    (["--hours", "17"], ["gather", "--render", "--hours", "17"]),
+    (["sessions"], ["roundup"]),
+    (["gather", "--json"], ["gather", "--json"]),
+])
+def test_fk_sitrep_takes_natural_forms_and_alone_is_the_page(typed, words):
+    from fieldkit import aliases
+    assert aliases.sitrep_words(typed) == words
+
+
+def test_a_wrong_word_for_a_person_shows_examples_never_the_usage_dump(monkeypatch, capsys):
+    from fieldkit import cli
+    monkeypatch.setenv("FIELDKIT_PLAIN_USAGE", "1")
+    for argv in (["sitrep", "--hours", "17x"], ["sitrep", "bogus"]):
+        with pytest.raises(SystemExit) as stop:
+            cli.build_parser().parse_args(argv)
+        assert stop.value.code == 2
+        seen = capsys.readouterr().err
+        assert "usage:" not in seen and "invalid choice" not in seen
+        assert "fk sitrep --hours 17" in seen and "fk sitrep sessions" in seen
+    monkeypatch.delenv("FIELDKIT_PLAIN_USAGE")
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(["sitrep", "bogus"])
+    assert "usage:" in capsys.readouterr().err                  # programs keep the raw text

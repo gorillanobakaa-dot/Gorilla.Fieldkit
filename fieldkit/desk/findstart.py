@@ -14,15 +14,17 @@ from pathlib import Path
 
 from fieldkit.desk import findlist
 
-SAY = {"file": "Which file? Write where it is, or drag it into this window. Enter: go back.",
-       "folder": "Which folder? Write where it is, or drag it into this window. Enter: go back.",
+SAY = {"file": "Which file? Type where it is (or drag it into this window), then press Enter. Press Enter alone to go back.",
+       "folder": "Which folder? Type where it is (or drag it into this window), then press Enter. Press Enter alone to go back.",
        "where": "Where should it look?\n  1. Downloads\n  2. Documents\n  3. Pictures\n  4. A folder I write\n"
-                "  5. The whole drive (long, and it makes the computer hot)\nWrite a number. Enter: go back.",
-       "words": "Which words? Enter: go back.", "address": "Which web address? Enter: go back.",
+                "  5. The whole drive (long, and it makes the computer hot)\nType a number, then press Enter. Press Enter alone to go back.",
+       "words": "Which words? Type them, then press Enter. Press Enter alone to go back.", "address": "Which web address? Type it, then press Enter. Press Enter alone to go back.",
        "gone": "I cannot find that. Look at the name again.", "wait": "One moment...",
        "would": "This is what would happen. Nothing has changed yet.", "yesword": "yes",
        "sure": "To do it, write: {typed}. Press Enter to change nothing.", "kept": "Nothing was changed.",
        "done": "Done.", "final": "This cannot be undone.", "undohint": "Changed your mind? Type 9 to undo.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
+       "fan": "The fan turns at {found} RPM.",
+       "nofan": "Fan speed: this computer does not report it.",
        "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
        "busy": "These programs use the most now. The last number is memory:",
        "bin": "This would go to the recycle bin. You can bring it back from there:",
@@ -32,6 +34,7 @@ SAY = {"file": "Which file? Write where it is, or drag it into this window. Ente
        "wnet": "The internet answers.",
        "wnonet": "The internet does not answer. Switch the router off, wait a minute, switch it on.",
        "wsafe": "Nothing was changed. No password was read.", "english": ""}
+AUTO_S = 60     # seconds a tool shown from its page may run: one that never ends is stopped, not waited on
 WEAK = 55       # per cent of signal: below this, calls and videos start to stop
 HOT = 85        # degrees: above this a laptop slows itself down soon
 LINES = 60
@@ -105,13 +108,21 @@ def show(said: str, say: dict) -> None:
         tell(f"... +{len(lines) - LINES}")
 
 
+def fan_rpm() -> int | None:
+    """How fast the fan turns, or None where this computer does not say (ThinkPad: TPFanControl's file; Linux: hwmon)."""
+    from fieldkit.thermal import sensors
+    return sensors.fan_speed()
+
+
 def heat(say: dict) -> int:
     from fieldkit import admission
     degrees = admission.temperature()
     if degrees is None:
         tell(say["failed"])
         return 1
-    tell(say["heat"].replace("{found}", str(round(degrees))), say["hot" if degrees >= HOT else "cool"])
+    rpm = fan_rpm()
+    fan = say["fan"].replace("{found}", f"{rpm:,}") if rpm else say["nofan"]       # both halves of the promise (finding 18)
+    tell(say["heat"].replace("{found}", str(round(degrees))), fan, say["hot" if degrees >= HOT else "cool"])
     return 0
 
 
@@ -175,8 +186,12 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
     name = record_id.removeprefix("tool:")
     how = starts().get(name)
     if how is None:
-        tell("That cannot be started from here.")
-        return 3
+        card = agent._find_card(name) if name and record_id.startswith("tool:") else None
+        if card and card.get("safety") == "read-only" and not any(i.get("required") for i in card.get("inputs") or [])                 and set(card.get("effects") or []) <= {"reads-files"}:
+            how = {"limit": AUTO_S}                           # it only reads and asks for nothing: show it, for a while
+        else:
+            tell("That cannot be started from here.")
+            return 3
     say = {**SAY, **((findlist.languages().get(code) or {}).get("say") or {})}
     try:
         if how.get(system()) == "wifi":
@@ -227,7 +242,7 @@ def start(record_id: str, code: str = "", ask=input, at_keyboard=person) -> int:
             if done["ok"] and done.get("undoable"):
                 tell(say["undohint"])
             return 0 if done["ok"] else 1
-        said = agent.run(name, inputs, cards=[card])
+        said = agent.run(name, inputs, cards=[card], timeout=how.get("limit", 600))
         show(said["output"], say)                            # what it found is in its text, whatever the exit code
         if not said["output"].strip():
             tell(say["done"] if said["ok"] else say["failed"])

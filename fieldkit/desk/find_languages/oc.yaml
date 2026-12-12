@@ -25,18 +25,23 @@ say:
   more: Mai
   back: Tornar
   leave: Sortir
-  prompt: 'Escrivètz çò que voletz o causissètz un numèro:'
+  pick: "Escriu {n} per: {row}"
+  alltools: "Veire totes los esduts, de A a Z"
+  allhead: "Totes los esduts, de A a Z:"
+  only: "Escriu un d'aquestes: {numbers}."
+  prompt: "Escriu un número o escriu çò que vòles e quilha Entrada:"
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» ai cercat «{found}»:'
   closest: "Lo mai pròche: «{found}» (semblança {score} de 1)."
   nothing: Ai pas res trobat de semblable a «{typed}». Ensajatz d'autres mots o quichatz Entrada per veire çò que i a.
   wrong: Aquel numèro es pas a l'ecran.
   start: Far aquò ara
-  file: 'Quin fichièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Entrada: tornar.'
-  folder: 'Quin dorsièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Entrada: tornar.'
-  where: "Ont cercar?\n  1. Telecargaments\n  2. Documents\n  3. Imatges\n  4. Un dorsièr qu'escrivi\n  5. Tot lo disc (long, e escalfa l'ordenador)\nEscrivètz un numèro. Entrada: tornar."
-  words: 'Quins mots? Entrada: tornar.'
-  address: 'Quina adreça web? Entrada: tornar.'
+  show: "Mostrar aquò ara"
+  file: 'Quin fichièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Puèi quichatz Entrada. Entrada soleta: tornar.'
+  folder: 'Quin dorsièr? Escrivètz ont es o fasètz-lo lisar dins aquela fenèstra. Puèi quichatz Entrada. Entrada soleta: tornar.'
+  where: "Ont cercar?\n  1. Telecargaments\n  2. Documents\n  3. Imatges\n  4. Un dorsièr qu'escrivi\n  5. Tot lo disc (long, e escalfa l'ordenador)\nEscrivètz un numèro. Puèi quichatz Entrada. Entrada soleta: tornar."
+  words: 'Quins mots? Puèi quichatz Entrada. Entrada soleta: tornar.'
+  address: 'Quina adreça web? Puèi quichatz Entrada. Entrada soleta: tornar.'
   gone: O tròbi pas. Agachatz tornarmai lo nom.
   wait: Un moment...
   would: Vaquí çò que se passariá. Res a pas encara cambiat.
@@ -49,6 +54,8 @@ say:
   undohint: "As cambiat d'idèa? Escriu 9 per anullar."
   failed: A pas foncionat.
   heat: Lo processor es a {found} gras.
+  fan: "Lo ventilador tòrna a {found} t/min."
+  nofan: "Velocitat del ventilador: aqueste ordenador la ditz pas."
   cool: Es normal.
   hot: Es caud. Tampatz los programas grands e verificatz que l'aire pòsca passar.
   busy: 'Aqueles programas son los que mai utilizan ara. Lo darrièr nombre es la memòria:'
@@ -157,6 +164,13 @@ goals:
   - verificar una version publicada
   sitrep:
   - ont ne sèm
+  - "rapòrt"
+  - "estat"
+  - "sitrep"
+  - "ont sèm"
+  - "quant manca"
+  - "çò qu'es estat fach"
+  - "progrès"
   sync:
   - sincronizar mos ordinadors
   peers-list:

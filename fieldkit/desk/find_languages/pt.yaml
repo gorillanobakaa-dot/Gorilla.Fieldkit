@@ -25,18 +25,23 @@ say:
   more: "Mais"
   back: "Voltar"
   leave: "Sair"
-  prompt: "Escreva o que quer ou escolha um número:"
+  pick: "Escreve {n} para: {row}"
+  alltools: "Ver todas as ferramentas, de A a Z"
+  allhead: "Todas as ferramentas, de A a Z:"
+  only: "Escreve um destes: {numbers}."
+  prompt: "Escreve um número ou escreve o que queres e carrega em Enter:"
   heading: "Para “{typed}”:"
   corrected: "Para “{typed}” procurei “{found}”:"
   closest: "O mais próximo: “{found}” (semelhança {score} de 1)."
   nothing: "Não encontrei nada parecido com “{typed}”. Tente outras palavras ou prima Enter para ver o que existe."
   wrong: "Esse número não está no ecrã."
   start: "Fazer agora"
-  file: "Que ficheiro? Escreva onde está ou arraste-o para esta janela. Enter: voltar."
-  folder: "Que pasta? Escreva onde está ou arraste-a para esta janela. Enter: voltar."
-  where: "Onde procurar?\n  1. Transferências\n  2. Documentos\n  3. Imagens\n  4. Uma pasta que escrevo\n  5. O disco todo (demora, e aquece o computador)\nEscreva um número. Enter: voltar."
-  words: "Que palavras? Enter: voltar."
-  address: "Que endereço web? Enter: voltar."
+  show: "Mostrar agora"
+  file: "Que ficheiro? Escreva onde está ou arraste-o para esta janela. Depois prima Enter. Enter sozinho: voltar."
+  folder: "Que pasta? Escreva onde está ou arraste-a para esta janela. Depois prima Enter. Enter sozinho: voltar."
+  where: "Onde procurar?\n  1. Transferências\n  2. Documentos\n  3. Imagens\n  4. Uma pasta que escrevo\n  5. O disco todo (demora, e aquece o computador)\nEscreva um número. Depois prima Enter. Enter sozinho: voltar."
+  words: "Que palavras? Depois prima Enter. Enter sozinho: voltar."
+  address: "Que endereço web? Depois prima Enter. Enter sozinho: voltar."
   gone: "Não encontro isso. Veja o nome outra vez."
   wait: "Um momento..."
   would: "Isto é o que aconteceria. Ainda nada mudou."
@@ -49,6 +54,8 @@ say:
   undohint: "Mudou de ideia? Digite 9 para desfazer."
   failed: "Não funcionou."
   heat: "O processador está a {found} graus."
+  fan: "A ventoinha gira a {found} rpm."
+  nofan: "Velocidade da ventoinha: este computador não a indica."
   cool: "É normal."
   hot: "Está quente. Feche os programas grandes e veja se o ar pode entrar e sair."
   busy: "Estes programas são os que mais usam agora. O último número é a memória:"
@@ -109,7 +116,7 @@ goals:
   ship: ["trabalhar com o GitHub", "enviar o meu trabalho para o GitHub"]
   privacy-scan: ["procurar senhas antes de publicar", "há algo pessoal aqui"]
   release-verify: ["verificar uma versão publicada"]
-  sitrep: ["onde estamos e o que falta", "relatório de estado"]
+  sitrep: ["onde estamos e o que falta", "relatório de estado", "relatório", "relata", "estado", "sitrep", "onde estamos", "quanto falta", "o que foi feito", "progresso"]
   sync: ["sincronizar os meus computadores", "os meus computadores estão atualizados"]
   peers-list: ["que sessões de IA estão abertas"]
   orchestrate-load: ["quão ocupados estão os meus computadores"]

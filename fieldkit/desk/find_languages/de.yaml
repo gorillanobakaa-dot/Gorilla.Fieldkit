@@ -25,18 +25,23 @@ say:
   more: "Mehr"
   back: "Zurück"
   leave: "Beenden"
-  prompt: "Schreiben Sie, was Sie möchten, oder wählen Sie eine Nummer:"
+  pick: "Gib {n} ein für: {row}"
+  alltools: "Alle Werkzeuge ansehen, von A bis Z"
+  allhead: "Alle Werkzeuge, von A bis Z:"
+  only: "Gib eine dieser Zahlen ein: {numbers}."
+  prompt: "Gib eine Zahl ein oder schreibe, was du willst, dann drücke Enter:"
   heading: "Für „{typed}“:"
   corrected: "Für „{typed}“ habe ich „{found}“ gesucht:"
   closest: "Am nächsten: „{found}“ (Ähnlichkeit {score} von 1)."
   nothing: "Ich habe nichts Ähnliches wie „{typed}“ gefunden. Versuchen Sie andere Wörter oder drücken Sie die Eingabetaste, um sich umzusehen."
   wrong: "Diese Nummer ist nicht auf dem Bildschirm."
   start: "Jetzt machen"
-  file: "Welche Datei? Schreiben Sie, wo sie ist, oder ziehen Sie sie in dieses Fenster. Enter: zurück."
-  folder: "Welcher Ordner? Schreiben Sie, wo er ist, oder ziehen Sie ihn in dieses Fenster. Enter: zurück."
-  where: "Wo soll gesucht werden?\n  1. Downloads\n  2. Dokumente\n  3. Bilder\n  4. Ein Ordner, den ich schreibe\n  5. Das ganze Laufwerk (lang, und der Computer wird heiß)\nSchreiben Sie eine Nummer. Enter: zurück."
-  words: "Welche Wörter? Enter: zurück."
-  address: "Welche Webadresse? Enter: zurück."
+  show: "Jetzt anzeigen"
+  file: "Welche Datei? Schreiben Sie, wo sie ist, oder ziehen Sie sie in dieses Fenster. Drücken Sie dann Enter. Enter allein: zurück."
+  folder: "Welcher Ordner? Schreiben Sie, wo er ist, oder ziehen Sie ihn in dieses Fenster. Drücken Sie dann Enter. Enter allein: zurück."
+  where: "Wo soll gesucht werden?\n  1. Downloads\n  2. Dokumente\n  3. Bilder\n  4. Ein Ordner, den ich schreibe\n  5. Das ganze Laufwerk (lang, und der Computer wird heiß)\nSchreiben Sie eine Nummer. Drücken Sie dann Enter. Enter allein: zurück."
+  words: "Welche Wörter? Drücken Sie dann Enter. Enter allein: zurück."
+  address: "Welche Webadresse? Drücken Sie dann Enter. Enter allein: zurück."
   gone: "Das finde ich nicht. Sehen Sie sich den Namen noch einmal an."
   wait: "Einen Moment..."
   would: "Das würde passieren. Noch ist nichts geändert."
@@ -49,6 +54,8 @@ say:
   undohint: "Anders überlegt? Tippe 9 zum Rückgängigmachen."
   failed: "Das hat nicht funktioniert."
   heat: "Der Prozessor hat {found} Grad."
+  fan: "Der Lüfter dreht mit {found} U/min."
+  nofan: "Lüftergeschwindigkeit: dieser Computer meldet sie nicht."
   cool: "Das ist normal."
   hot: "Das ist heiß. Schließen Sie große Programme und prüfen Sie, ob die Luft hinein und heraus kann."
   busy: "Diese Programme brauchen gerade am meisten. Die letzte Zahl ist der Speicher:"
@@ -109,7 +116,7 @@ goals:
   ship: ["mit GitHub arbeiten", "meine Arbeit auf GitHub hochladen"]
   privacy-scan: ["vor dem Veröffentlichen nach Passwörtern suchen", "ist hier etwas Persönliches"]
   release-verify: ["eine veröffentlichte Version prüfen"]
-  sitrep: ["wo stehen wir und was fehlt noch", "Statusbericht"]
+  sitrep: ["wo stehen wir und was fehlt noch", "Statusbericht", "bericht", "berichte", "stand", "sitrep", "wo stehen wir", "wie weit sind wir", "was wurde getan", "fortschritt"]
   sync: ["meine Computer abgleichen", "sind meine Computer auf dem neuesten Stand"]
   peers-list: ["welche KI-Sitzungen laufen"]
   orchestrate-load: ["wie ausgelastet sind meine Computer"]

@@ -25,18 +25,23 @@ say:
   more: Àteru
   back: In segus
   leave: Essire
-  prompt: 'Iscrie ite boles o sèbera unu nùmeru:'
+  pick: "Iscrie {n} pro: {row}"
+  alltools: "Bide totu is istrumentos, dae A a Z"
+  allhead: "Totu is istrumentos, dae A a Z:"
+  only: "Iscrie unu de custos: {numbers}."
+  prompt: "Iscrie unu nùmeru o iscrie su chi cheres e incarca Invio:"
   heading: 'Pro «{typed}»:'
   corrected: 'Pro «{typed}» apo chircadu «{found}»:'
   closest: "Su prus a curtzu: «{found}» (assimbìgiu {score} de 1)."
   nothing: No apo agatadu nudda chi assimìgiet a «{typed}». Proa cun àteras paràulas o incarca Intro pro bìdere ite b'at.
   wrong: Custu nùmeru no est in s'ischermu.
   start: Faghe·lu immoe
-  file: 'Cale documentu? Iscrie in ue est o tìra·lu in custa ventana. Intro: in segus.'
-  folder: 'Cale cartella? Iscrie in ue est o tìra·la in custa ventana. Intro: in segus.'
-  where: "Ue chircare?\n  1. Iscarrigamentos\n  2. Documentos\n  3. Immàgines\n  4. Una cartella chi iscrio\n  5. Totu su discu (longu, e iscaldat su computer)\nIscrie unu nùmeru. Intro: in segus."
-  words: 'Cales paràulas? Intro: in segus.'
-  address: 'Cale indiritzu web? Intro: in segus.'
+  show: "Mustra·lu immoe"
+  file: 'Cale documentu? Iscrie in ue est o tìra·lu in custa ventana. Imoe incàrca Intro. Intro isceti: in segus.'
+  folder: 'Cale cartella? Iscrie in ue est o tìra·la in custa ventana. Imoe incàrca Intro. Intro isceti: in segus.'
+  where: "Ue chircare?\n  1. Iscarrigamentos\n  2. Documentos\n  3. Immàgines\n  4. Una cartella chi iscrio\n  5. Totu su discu (longu, e iscaldat su computer)\nIscrie unu nùmeru. Imoe incàrca Intro. Intro isceti: in segus."
+  words: 'Cales paràulas? Imoe incàrca Intro. Intro isceti: in segus.'
+  address: 'Cale indiritzu web? Imoe incàrca Intro. Intro isceti: in segus.'
   gone: No l'agato. Càstia torra su nùmene.
   wait: Unu momentu...
   would: Custu est su chi diat sutzèdere. Ancora no est mudadu nudda.
@@ -49,6 +54,8 @@ say:
   undohint: "As cambiadu idea? Iscrie 9 pro annullare."
   failed: No at funtzionadu.
   heat: Su protzessore est a {found} grados.
+  fan: "Su ventiladore girat a {found} giros/min."
+  nofan: "Lestresa de su ventiladore: custu elaboradore no la narat."
   cool: Est normale.
   hot: Est caente. Serra sos programmas mannos e abbàida chi s'àera potzat colare.
   busy: 'Custos programmas sunt sos chi impreant de prus immoe. S''ùrtimu nùmeru est sa memòria:'
@@ -157,6 +164,13 @@ goals:
   - controllare una versione publicada
   sitrep:
   - in ue semus
+  - "informe"
+  - "istadu"
+  - "sitrep"
+  - "a ube semus"
+  - "cantu mancat"
+  - "ite est istadu fatu"
+  - "progressu"
   sync:
   - sincronizare sos computer meos
   peers-list:

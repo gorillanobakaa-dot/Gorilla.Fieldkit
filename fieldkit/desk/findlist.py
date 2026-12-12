@@ -128,6 +128,11 @@ def shown_name(doc: dict) -> str:
     return f"{english} ({own})" if english and english != own else own
 
 
+def reads_only(card, how):
+    """True when starting the tool from a screen can only read: its card says so, or goals.yaml `looks` does."""
+    return bool((how or {}).get("looks") or (card or {}).get("safety") == "read-only")
+
+
 def records_id(name):
     return name if ":" in name else f"tool:{name}"
 
@@ -187,7 +192,8 @@ def export(root=ROOT, strict=False):
     speak(records, languages(root))
     # "Do it now" is offered only where the tool runs: the Wi-Fi check of Linux was offered on Windows and then refused.
     from fieldkit.agent import platform_ok
-    systems = {t["id"]: t.get("platforms") for t in read_yaml(desk / "tools.yaml").get("tools") or []}
+    cards = {t["id"]: t for t in read_yaml(desk / "tools.yaml").get("tools") or []}
+    systems = {name: card.get("platforms") for name, card in cards.items()}
     from fieldkit.desk.findstart import system
     for name, how in (said.get("start") or {}).items():
         if f"tool:{name}" not in records:
@@ -197,7 +203,17 @@ def export(root=ROOT, strict=False):
         row = records[f"tool:{name}"]
         if len(row) == 6:
             row.append({})
-        row[6]["start"] = ["1"]
+        row[6]["start"] = ["show" if reads_only(cards.get(name), how) else "1"]
+    # A tool that only reads, and needs nothing typed first, is shown right from its page (E10 test 2, finding 5).
+    for name, card in cards.items():
+        row = records.get(f"tool:{name}")
+        if row is None or name in (said.get("start") or {}) or not reads_only(card, {}) or not platform_ok(card.get("platforms")):
+            continue
+        if any(i.get("required") for i in card.get("inputs") or []) or not set(card.get("effects") or []) <= {"reads-files"}:
+            continue                                              # asks for something, or touches the network or hardware
+        if len(row) == 6:
+            row.append({})
+        row[6]["start"] = ["show"]
 
     aliases = {}
     for filename in ("aliases_generated.yaml", "aliases.yaml"):

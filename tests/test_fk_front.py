@@ -144,7 +144,7 @@ def test_a_person_s_first_screen_is_find_and_fits_one_screen(monkeypatch, capsys
         monkeypatch.setattr("builtins.input", lambda text, typed=typed: asked.append(text) or typed)
         assert A.main([]) == 0
     assert ran == [[], ["--", "my", "computer", "is", "slow"]]
-    assert "1. Find what I can do" in asked[0] and len(asked[0].splitlines()) <= 8
+    assert "Type 1 for: Find what I can do" in asked[0] and "Fieldkit menu >" in asked[0] and len(asked[0].splitlines()) <= 8
     assert "SEND WORK" not in capsys.readouterr().out
     monkeypatch.setattr("builtins.input", lambda text: "2")
     assert A.main([]) == 0 and "SEND WORK TO GITHUB" in capsys.readouterr().out

@@ -18,6 +18,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -28,11 +29,45 @@ ENDED = ("done", "failed", "blocked", "died", "not-started")
 TAG = re.compile(r"^(\[[A-Z0-9\-]+\]\s*)+#?\s*(\[[A-Z0-9\-]+\]\s*)?#?\s*")
 
 
-def _try(fn, *a, **k):
+#: gh reads the repository of the folder it runs in: always Fieldkit's own, whatever folder the person is in
+REPO = Path(__file__).resolve().parents[2]
+#: seconds one source may take (E10 finding 8: the menu sat on "One moment..." for minutes on a busy machine); a source
+#: past it is named in its slot and the rest of the report comes back
+SOURCE_S = 25.0
+#: a person at the keyboard sees one line per source on stderr as it is read ("reading jobs...")
+SAY_STEPS = False
+NAMES = {"tasks": "jobs", "prs": "GitHub pull requests", "merged": "GitHub merges", "sessions": "sessions",
+         "builds": "builds", "inbox": "inbox", "ideas": "ideas", "defects": "defects", "watchers": "watchers",
+         "net": "the Zero net", "tidy": "repositories", "progress": "the plan"}
+
+
+def source_seconds():
     try:
-        return fn(*a, **k)
-    except Exception as e:  # noqa: BLE001 - one source failing never costs the others
-        return {"error": f"{type(e).__name__}: {str(e)[:160]}"}
+        return float(os.environ.get("FIELDKIT_SOURCE_S") or SOURCE_S)
+    except ValueError:
+        return SOURCE_S
+
+
+def _try(fn, *a, **k):
+    """One source, on its own: its value, or {"error": ...} when it failed or took longer than `source_seconds()`."""
+    name = NAMES.get(fn.__name__, fn.__name__)
+    if SAY_STEPS:
+        print(f"reading {name}...", file=sys.stderr, flush=True)
+    box = {}
+
+    def work():
+        try:
+            box["v"] = fn(*a, **k)
+        except Exception as e:  # noqa: BLE001 - one source failing never costs the others
+            box["v"] = {"error": f"{type(e).__name__}: {str(e)[:160]}"}
+    t = threading.Thread(target=work, daemon=True)
+    t.start()
+    t.join(source_seconds())
+    if t.is_alive():
+        if SAY_STEPS:
+            print(f"  {name}: no answer after {source_seconds():g} s, left out", file=sys.stderr, flush=True)
+        return {"error": f"timed out after {source_seconds():g} s ({name})"}
+    return box["v"]
 
 
 def short(title, n=70):
@@ -104,7 +139,7 @@ def ci_state(rollup):
 
 def prs(run=fkproc.run):
     r = run(["gh", "pr", "list", "--state", "open", "--limit", "30", "--json",
-             "number,title,headRefName,statusCheckRollup"], capture_output=True, text=True, timeout=40)
+             "number,title,headRefName,statusCheckRollup"], capture_output=True, text=True, timeout=40, cwd=str(REPO))
     if r.returncode != 0:
         return {"error": "gh: " + ((r.stderr or r.stdout or "no answer").strip().splitlines() or ["?"])[0][:140]}
     return [{"number": p["number"], "title": short(p.get("title")), "branch": p.get("headRefName"),
@@ -116,7 +151,8 @@ def merged(run=fkproc.run, now=None, hours=24):
     now = now or time.time()
     since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - hours * 3600))
     r = run(["gh", "pr", "list", "--state", "merged", "--limit", "100", "--search", f"merged:>={since}", "--json",
-             "number,title,mergedAt"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=40)
+             "number,title,mergedAt"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=40,
+             cwd=str(REPO))
     if r.returncode != 0:
         return {"error": "gh: " + ((r.stderr or r.stdout or "no answer").strip().splitlines() or ["?"])[0][:140]}
     return [{"number": p["number"], "title": short(p.get("title"))} for p in json.loads(r.stdout or "[]")
@@ -149,7 +185,8 @@ def builds(root=None):
 
 def inbox():
     from ..autopilot import inbox as I
-    return [{"n": it.get("n") or it.get("id"), "title": short(it.get("title"), 90), "why": (it.get("why") or "")[:160]}
+    return [{"n": it.get("n") or it.get("id"), "title": short(it.get("title"), 90), "why": (it.get("why") or "")[:160],
+             "do": not (it.get("options") or it.get("if_approve"))}
             for it in I.items("open")]
 
 
@@ -258,7 +295,7 @@ def build_text(f, lang="en", order="ask-first"):
     sess = f.get("sessions") if isinstance(f.get("sessions"), list) else []
     sec = {}
     sec["One line"] = [s("one_line", run=len(t["running"]), bad=bad, prs=len(prs_) if isinstance(f["prs"], list) else "?", inbox=len(inbox_))]
-    sec["What I need from you"] = ([s("ask", title=ask_title(i["title"]), n=i["n"]) for i in inbox_[:3]] or [s("ask_none")])
+    sec["What I need from you"] = ([s("ask_do" if i.get("do") else "ask", title=ask_title(i["title"]), n=i["n"]) for i in inbox_[:3]] or [s("ask_none")])
     sec["Where we started"] = [s("window", n=len(t["done"]) + bad + len(t["running"]), h=f["hours"])]
     if merged_ or sess:
         sec["Where we started"].append(s("window_more", prs=len(merged_), sessions=len(sess), h=f["hours"]))
@@ -280,10 +317,10 @@ def build_text(f, lang="en", order="ask-first"):
     now_ = [s("t_running", title=x["title"], id=x["id"][-6:]) for x in t["running"]][:4]
     now_ += [s("pr_" + p["ci"], n=p["number"], title=p["title"][:40]) for p in prs_[:5]]
     now_ += [s("session", title=x["title"][:40], age=x["age_min"]) for x in sess[:4]]
-    if isinstance(f.get("merged"), dict):
-        now_.append(s("prs_unknown", why=f["merged"]["error"][:80]))
-    if isinstance(f["prs"], dict):
-        now_.append(s("prs_unknown", why=f["prs"]["error"][:80]))
+    # GitHub could not be read: said once, never as a 0 (E10 test 2, finding 10)
+    failed = next((x for x in (f["prs"], f.get("merged")) if isinstance(x, dict) and "error" in x), None)
+    if failed:
+        now_.append(s("prs_unknown", why=failed["error"][:80]))
     now_ += [s("build_" + ("ok" if b["ok"] else "bad"), name=b["recipe"], at=b["at"]) for b in
              (f["builds"] if isinstance(f["builds"], list) else [])[:3]]
     if isinstance(f["net"], dict) and "stations" in f["net"]:
@@ -321,6 +358,8 @@ def render(f, lang="en", order="ask-first", md=False):
 
 def main(a):
     """cmd_sitrep's gather action: a is the argparse namespace."""
+    global SAY_STEPS
+    SAY_STEPS = bool(sys.stderr.isatty() or os.environ.get("FIELDKIT_STEPS")) and not getattr(a, "json", False)
     f = collect(hours=getattr(a, "hours", 24), github=True)
     if getattr(a, "words", False):
         text = build_text(f, a.lang, a.order)

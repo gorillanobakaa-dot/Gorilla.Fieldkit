@@ -25,18 +25,23 @@ say:
   more: Altri
   back: Indaûr
   leave: Jessî
-  prompt: 'Scrîf ce che tu vuelis o sielç un numar:'
+  pick: "Scrîf {n} par: {row}"
+  alltools: "Viôt ducj i imprescj, di A a Z"
+  allhead: "Ducj i imprescj, di A a Z:"
+  only: "Scrîf un di chescj: {numbers}."
+  prompt: "Scrîf un numar o scrîf ce che tu vuelis e frache Invio:"
   heading: 'Par «{typed}»:'
   corrected: 'Par «{typed}» o ai cirût «{found}»:'
   closest: "Il plui dongje: «{found}» (someance {score} di 1)."
   nothing: No ai cjatât nuie che al somei a «{typed}». Prove altris peraulis o frache Invie par viodi ce che al è.
   wrong: Chel numar nol è sul visôr.
   start: Fâlu cumò
-  file: 'Ce file? Scrîf dulà che al è o strissinilu in chest barcon. Invie: indaûr.'
-  folder: 'Ce cartele? Scrîf dulà che e je o strissinile in chest barcon. Invie: indaûr.'
-  where: "Dulà cirî?\n  1. Discjariaments\n  2. Documents\n  3. Imagjins\n  4. Une cartele che o scrîf\n  5. Dut il disc (lunc, e al scjalde il computer)\nScrîf un numar. Invie: indaûr."
-  words: 'Ce peraulis? Invie: indaûr.'
-  address: 'Ce direzion web? Invie: indaûr.'
+  show: "Mostrile cumò"
+  file: 'Ce file? Scrîf dulà che al è o strissinilu in chest barcon. Dopo, frache Invie. Invie di bessôl: indaûr.'
+  folder: 'Ce cartele? Scrîf dulà che e je o strissinile in chest barcon. Dopo, frache Invie. Invie di bessôl: indaûr.'
+  where: "Dulà cirî?\n  1. Discjariaments\n  2. Documents\n  3. Imagjins\n  4. Une cartele che o scrîf\n  5. Dut il disc (lunc, e al scjalde il computer)\nScrîf un numar. Dopo, frache Invie. Invie di bessôl: indaûr."
+  words: 'Ce peraulis? Dopo, frache Invie. Invie di bessôl: indaûr.'
+  address: 'Ce direzion web? Dopo, frache Invie. Invie di bessôl: indaûr.'
   gone: No lu cjati. Cjale di gnûf il non.
   wait: Un moment...
   would: Chest al è ce che al sucedarès. Nol è ancjemò cambiât nuie.
@@ -49,6 +54,8 @@ say:
   undohint: "Âstu cambiât idee? Scrîf 9 par anulâ."
   failed: No à funzionât.
   heat: Il processôr al è a {found} grâts.
+  fan: "Il ventiladôr al zire a {found} zîrs/min."
+  nofan: "Svelteçât dal ventiladôr: chest computer nol le dîs."
   cool: Al è normâl.
   hot: Al è cjalt. Siere i programs grancj e controle che l'aiar al puedi passâ.
   busy: 'Chescj programs a son chei che a doprin di plui cumò. L''ultin numar e je la memorie:'
@@ -163,6 +170,13 @@ goals:
   - controlâ une version publicade
   sitrep:
   - dulà sino
+  - "rapuart"
+  - "stât"
+  - "sitrep"
+  - "dulà isal"
+  - "trop che al mancje"
+  - "ce che al è stât fat"
+  - "progrès"
   sync:
   - sincronizâ i miei computers
   peers-list:

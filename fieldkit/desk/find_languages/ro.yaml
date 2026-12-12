@@ -25,18 +25,23 @@ say:
   more: "Mai multe"
   back: "Înapoi"
   leave: "Ieșire"
-  prompt: "Scrie ce vrei sau alege un număr:"
+  pick: "Scrie {n} pentru: {row}"
+  alltools: "Vezi toate uneltele, de la A la Z"
+  allhead: "Toate uneltele, de la A la Z:"
+  only: "Scrie unul dintre acestea: {numbers}."
+  prompt: "Scrie un număr sau scrie ce vrei, apoi apasă Enter:"
   heading: "Pentru „{typed}”:"
   corrected: "Pentru „{typed}” am căutat „{found}”:"
   closest: "Cel mai aproape: „{found}” (asemănare {score} din 1)."
   nothing: "Nu am găsit nimic apropiat de „{typed}”. Încearcă alte cuvinte sau apasă Enter ca să vezi ce există."
   wrong: "Numărul acesta nu este pe ecran."
   start: "Fă asta acum"
-  file: "Ce fișier? Scrie unde este sau trage-l în această fereastră. Enter: înapoi."
-  folder: "Ce folder? Scrie unde este sau trage-l în această fereastră. Enter: înapoi."
-  where: "Unde caut?\n  1. Descărcări\n  2. Documente\n  3. Imagini\n  4. Un folder pe care îl scriu\n  5. Tot discul (durează, și încălzește calculatorul)\nScrie un număr. Enter: înapoi."
-  words: "Ce cuvinte? Enter: înapoi."
-  address: "Ce adresă web? Enter: înapoi."
+  show: "Arată acum"
+  file: "Ce fișier? Scrie unde este (sau trage-l în această fereastră), apoi apasă Enter. Enter singur: înapoi."
+  folder: "Ce folder? Scrie unde este (sau trage-l în această fereastră), apoi apasă Enter. Enter singur: înapoi."
+  where: "Unde caut?\n  1. Descărcări\n  2. Documente\n  3. Imagini\n  4. Un folder pe care îl scriu\n  5. Tot discul (durează, și încălzește calculatorul)\nScrie un număr, apoi apasă Enter. Enter singur: înapoi."
+  words: "Ce cuvinte? Scrie-le, apoi apasă Enter. Enter singur: înapoi."
+  address: "Ce adresă web? Scrie-o, apoi apasă Enter. Enter singur: înapoi."
   gone: "Nu găsesc așa ceva. Mai uită-te o dată la nume."
   wait: "O clipă..."
   would: "Asta s-ar întâmpla. Încă nu s-a schimbat nimic."
@@ -49,6 +54,8 @@ say:
   undohint: "Te-ai răzgândit? Scrie 9 ca să anulezi."
   failed: "Nu a mers."
   heat: "Procesorul are {found} grade."
+  fan: "Ventilatorul se învârte cu {found} rot/min."
+  nofan: "Viteza ventilatorului: acest calculator nu o raportează."
   cool: "Este normal."
   hot: "Este fierbinte. Închide programele mari și verifică dacă aerul poate intra și ieși."
   busy: "Programele acestea folosesc acum cel mai mult. Ultimul număr este memoria:"
@@ -109,7 +116,7 @@ goals:
   ship: ["lucrez cu GitHub", "pun munca mea pe GitHub"]
   privacy-scan: ["caut parole înainte să public", "există ceva personal aici"]
   release-verify: ["verific o versiune publicată"]
-  sitrep: ["unde am rămas", "raport de stare", "ce mai e de făcut"]
+  sitrep: ["unde am rămas", "raport de stare", "ce mai e de făcut", "raporteaza", "raportează", "raport", "stare", "sitrep", "unde suntem", "cât mai e", "ce s-a făcut", "progres"]
   sync: ["sincronizez calculatoarele", "calculatoarele mele sunt la zi"]
   peers-list: ["ce sesiuni AI rulează acum"]
   orchestrate-load: ["cât de ocupate sunt calculatoarele mele"]
@@ -148,7 +155,7 @@ does:
   ship: "Trimite munca ta pe GitHub pas cu pas, cu verificări înainte de fiecare pas."
   privacy-scan: "Caută parole și date personale în fișiere înainte să le publici."
   release-verify: "Descarcă o versiune publicată pe GitHub și verifică dacă fișierele ei sunt corecte."
-  sitrep: "Verifică un raport scurt: ce s-a făcut, ce se întâmplă acum, ce a rămas."
+  sitrep: "Arată unde suntem: ce s-a făcut, ce se întâmplă acum, ce a rămas și cât din plan e gata."
   sync: "Compară calculatoarele tale cu GitHub și spune care a rămas în urmă."
   peers-list: "Arată sesiunile AI deschise pe acest calculator care pot primi un mesaj."
   orchestrate-load: "Arată cât de ocupat este fiecare calculator al tău."

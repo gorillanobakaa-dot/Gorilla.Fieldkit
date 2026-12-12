@@ -25,18 +25,23 @@ say:
   more: "Altro"
   back: "Indietro"
   leave: "Esci"
-  prompt: "Scrivi che cosa vuoi o scegli un numero:"
+  pick: "Scrivi {n} per: {row}"
+  alltools: "Vedi tutti gli strumenti, dalla A alla Z"
+  allhead: "Tutti gli strumenti, dalla A alla Z:"
+  only: "Scrivi uno di questi: {numbers}."
+  prompt: "Scrivi un numero o scrivi che cosa vuoi, poi premi Invio:"
   heading: "Per «{typed}»:"
   corrected: "Per «{typed}» ho cercato «{found}»:"
   closest: "Il più vicino: «{found}» (somiglianza {score} su 1)."
   nothing: "Non ho trovato nulla di simile a «{typed}». Prova con altre parole o premi Invio per vedere che cosa c’è."
   wrong: "Quel numero non è sullo schermo."
   start: "Fallo adesso"
-  file: "Quale file? Scrivi dove si trova o trascinalo in questa finestra. Invio: indietro."
-  folder: "Quale cartella? Scrivi dove si trova o trascinala in questa finestra. Invio: indietro."
-  where: "Dove cercare?\n  1. Download\n  2. Documenti\n  3. Immagini\n  4. Una cartella che scrivo\n  5. Tutto il disco (lungo, e scalda il computer)\nScrivi un numero. Invio: indietro."
-  words: "Quali parole? Invio: indietro."
-  address: "Quale indirizzo web? Invio: indietro."
+  show: "Mostralo adesso"
+  file: "Quale file? Scrivi dove si trova o trascinalo in questa finestra. Poi premi Invio. Invio da solo: indietro."
+  folder: "Quale cartella? Scrivi dove si trova o trascinala in questa finestra. Poi premi Invio. Invio da solo: indietro."
+  where: "Dove cercare?\n  1. Download\n  2. Documenti\n  3. Immagini\n  4. Una cartella che scrivo\n  5. Tutto il disco (lungo, e scalda il computer)\nScrivi un numero. Poi premi Invio. Invio da solo: indietro."
+  words: "Quali parole? Poi premi Invio. Invio da solo: indietro."
+  address: "Quale indirizzo web? Poi premi Invio. Invio da solo: indietro."
   gone: "Non lo trovo. Guarda di nuovo il nome."
   wait: "Un momento..."
   would: "Ecco che cosa succederebbe. Non è ancora cambiato niente."
@@ -49,6 +54,8 @@ say:
   undohint: "Hai cambiato idea? Scrivi 9 per annullare."
   failed: "Non ha funzionato."
   heat: "Il processore è a {found} gradi."
+  fan: "La ventola gira a {found} giri/min."
+  nofan: "Velocità della ventola: questo computer non la comunica."
   cool: "È normale."
   hot: "È caldo. Chiudi i programmi grandi e controlla che l’aria possa entrare e uscire."
   busy: "Questi programmi usano di più adesso. L’ultimo numero è la memoria:"
@@ -109,7 +116,7 @@ goals:
   ship: ["lavorare con GitHub", "mandare il mio lavoro su GitHub"]
   privacy-scan: ["cercare password prima di pubblicare", "c’è qualcosa di personale qui"]
   release-verify: ["controllare una versione pubblicata"]
-  sitrep: ["a che punto siamo e che cosa manca", "rapporto sullo stato"]
+  sitrep: ["a che punto siamo e che cosa manca", "rapporto sullo stato", "riferisci", "rapporto", "stato", "sitrep", "dove siamo", "a che punto siamo", "quanto manca", "cosa è stato fatto", "progresso"]
   sync: ["sincronizzare i miei computer", "i miei computer sono aggiornati"]
   peers-list: ["quali sessioni di IA sono aperte"]
   orchestrate-load: ["quanto sono occupati i miei computer"]

@@ -251,6 +251,18 @@ def search(words: list[str], kind: str | None = None) -> list[str] | None:
         return None
     return [x["id"] for x in json.loads(r.stdout)["results"]] if r.returncode == 0 else None
 
+#: a ready value for what a tool asks for, when its card names none: a page never shows an uppercase placeholder, which a
+#: person types back as it is (E10 test 2, finding 22: the tester typed QUERY)
+EXAMPLES = {"query": "panda", "words": "panda", "path": ".", "folder": ".", "file": "notes.txt", "job": "1", "task": "1",
+            "name": "example", "url": "https://example.com", "host": "localhost"}
+
+
+def example(item: dict) -> str:
+    """A ready example for one input of a card: the card's own `example`, else by its name, else the name in lower case."""
+    name = str(item.get("name") or "value")
+    return str(item.get("example") or EXAMPLES.get(name.lower()) or name.lower())
+
+
 def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
     """How to use one tool, for a person: what it does, what to type, what it needs, what it changes. The help of each
     input exists in English only, and the page says so in another language."""
@@ -265,7 +277,7 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
         entry = ["fieldkit", *(part for part in entry[3:] if part != "--json")]
     inputs = card.get("inputs") or []
     need = [i for i in inputs if i.get("required")]
-    typed = " ".join([*entry, *(f"{i['flag'] + ' ' if i.get('flag') else ''}{i['name'].upper()}" for i in need)])
+    typed = " ".join([*entry, *(f"{i['flag'] + ' ' if i.get('flag') else ''}{example(i)}" for i in need)])
     plain = (spoken.get("does") or {}).get(card["id"]) or plain
     top = [*([label[:1].upper() + label[1:], ""] if label else []), plain or str(card.get("title") or card["id"])]
     from fieldkit.agent import platform_ok
@@ -283,7 +295,7 @@ def page(card: dict, spoken: dict | None = None, plain: str = "") -> str:
     if inputs and say["english"]:
         out += ["", say["english"]]
     if need:
-        out += ["", say["needs"]] + [f"  {i['name'].upper()}: {i.get('help') or say['value']}" for i in need]
+        out += ["", say["needs"]] + [f"  {i.get('help') or say['value']} (for example: {example(i)})" for i in need]
     more = [i for i in inputs if not i.get("required")]
     if more:
         out += ["", say["add"]] + [f"  {i['flag']}: {i.get('help') or say['value']}" if i.get("flag") else
@@ -318,6 +330,9 @@ def read(record_id: str, code: str = "") -> int:
     if words[:1] != ["fieldkit"] or not (words[-1] == "--help" or words[1:3] in (["recipes", "show"], ["skills", "load"])):
         findstart.tell(no_steps(row, code) if row and kind != "topic" else "That is not in the list.")
         return 0 if row else 3
+    if kind == "command" and words[-1] == "--help":
+        findstart.tell(command_page(row, code, words))              # plain text first; the developer help is one line away
+        return 0
     if os.environ.get("FIELDKIT_WIDTH"):
         os.environ["COLUMNS"] = os.environ["FIELDKIT_WIDTH"]          # the width of a command's own help
     if words[1:3] in (["recipes", "show"], ["skills", "load"]):
@@ -328,6 +343,15 @@ def read(record_id: str, code: str = "") -> int:
             sys.stderr.write(r.stderr)
         return r.returncode
     return fkproc.call([sys.executable, "-m", *words])
+
+def command_page(row: list, code: str, words: list[str]) -> str:
+    """What a command does in plain words, the line to type, and where the developer help is (E10 test 2, finding 6:
+    the page used to be raw argparse: usage lines, flags, --json)."""
+    labels = row[6] if len(row) > 6 else {}
+    does = (labels.get(f"does.{code}") or labels.get("does.en") or [row[3] or row[2]])[0]
+    typed = " ".join(words[:-1])
+    return "\n".join([does, "", f"Type:  {typed}", "", f"More detail, for someone technical: {' '.join(words)}"])
+
 
 #: sub-words a command's own main() routes by hand, so no argparse tree lists them: `fieldkit peers link serve` is an
 #: exact, valid command and must run, never open the Find menu (owner, 2026-12-09)
@@ -354,6 +378,73 @@ def placeholder_hint(words: list[str]) -> str:
     return (f"{name} is only a label on the page, not a command. Put your own value where {name} stands, "
             f"or ask by what you want: fk status")
 
+def plain_tools(as_json: bool = False) -> int:
+    """Every tool of this computer A-Z, one plain line each: the name to look up, and what it does in everyday words
+    (E10 test 2, finding 16: a layman wants one list, not topics inside topics)."""
+    from fieldkit.agent import platform_ok
+    cards = {c["id"]: c for c in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]}
+    rows = []
+    for key, row in sorted(findlist.export().items()):
+        kind, _, name = key.partition(":")
+        if kind != "tool" or name not in cards or not platform_ok(cards[name].get("platforms")):
+            continue
+        labels = row[6] if len(row) > 6 else {}
+        does = (labels.get("does.en") or [row[3] or row[2]])[0].strip().splitlines()[0]
+        rows.append({"tool": name, "does": does[:110]})
+    if as_json:
+        print(json.dumps(rows, indent=1, ensure_ascii=False))
+    else:
+        print("\n".join(f"{r['tool']:<28} {r['does']}" for r in rows))
+        print(f"\n{len(rows)} tools. NEXT: fk what WORDS  (find one)  or  fieldkit cards show NAME  (read one)")
+    return 0
+
+
+NOT_A_COMMAND = 4
+
+
+def command_words(typed: str) -> list[str]:
+    """The words of a command typed into the menu: a pasted `cd FOLDER; ` in front, `fk` or `fieldkit` in front, all
+    dropped (E10 test 2, findings 7, 19, 23). Empty when nothing is left."""
+    import shlex
+    text = re.sub(r"^\s*(?:cd|set-location|sl)\s+[^;&]+[;&]+\s*(?:&\s*)?", "", typed.strip(), flags=re.I)
+    try:
+        words = shlex.split(text, posix=False)
+    except ValueError:
+        return []
+    words = [w.strip("\"'") for w in words]
+    if words and words[0].lower() in ("fk", "fieldkit", "fk.exe", "fieldkit.exe"):
+        words = words[1:]
+    return words
+
+
+def run_command(typed: str, ask=input, run=None) -> int:
+    """A command typed into the menu runs, after one "Run this? [Y/n]". NOT_A_COMMAND (4): it is no command, and the
+    caller searches for the words. Never runs what is not a real command, and never without the yes."""
+    from fieldkit import aliases
+    from fieldkit.core import cmdtree
+    words = command_words(typed)
+    short = bool(words) and not words[0].startswith("-") and words[0] in aliases.load_all()[0]
+    tree = cmdtree.tree()
+    if not words or words[0].startswith("-") or not (short or words[0] in (tree.get("v") or {})):
+        return NOT_A_COMMAND
+    if not_a_subcommand(words) or (not short and cmdtree.check_argv(words, tree) is not None):
+        return NOT_A_COMMAND
+    prefixed = bool(re.match(r"^\s*(?:(?:cd|set-location|sl)\s+[^;&]+[;&]+\s*(?:&\s*)?)?(?:fk|fieldkit)(?:\.exe)?\s", typed, re.I))
+    if not prefixed and not (len(words) >= 2 and words[1] in {*(node := (tree.get("v") or {}).get(words[0]) or {}).get("v", {}), *node.get("c", ())}):
+        return NOT_A_COMMAND                       # "sync my computers" is a wish, not `sync`: only a typed fk or a command path runs
+    shown = ("fk " if short else "fieldkit ") + " ".join(words)
+    try:
+        said = ask(f"Run this?  {shown}  [Y/n] ").strip().lower()
+    except EOFError:
+        said = "n"
+    if said not in ("", "y", "yes", "da", "d"):
+        findstart.tell("Not run.")
+        return 0
+    run = run or fkproc.call
+    code = run([sys.executable, "-m", "fieldkit.aliases" if short else "fieldkit", *words])
+    return 0 if code in (0, None) else code if isinstance(code, int) and code != NOT_A_COMMAND else 1
+
+
 def spoken(words: list[str]) -> int | None:
     """Words typed straight after `fieldkit` or `fk` that are no command: at a person's terminal they are what the person
     wants, and the search answers. None: not a person, or an option was typed, and the caller says what is wrong."""
@@ -371,6 +462,8 @@ def main(argv: list[str]) -> int:
         return 0
     if argv[:1] == ["--read"] and len(argv) in (2, 3):
         return read(*argv[1:])
+    if argv[:1] == ["--run-command"] and len(argv) == 2:
+        return run_command(argv[1])
     if argv[:1] == ["--start"] and len(argv) in (2, 3):
         return findstart.start(*argv[1:])
     if argv[:1] == ["--shortcut"]:
@@ -397,8 +490,7 @@ def main(argv: list[str]) -> int:
         argv = [option, *argv[1:]] if option else [words, *(argv[1:] if argv[0] == "--" else argv)]
     else:
         argv = []
-    if not argv and findstart.person():
-        print(where_from(*language_and_source()))
+    # No "Language: ..., from <file path>" line: the Language row of the menu says which language is on (E10 finding 11)
     columns = shutil.get_terminal_size((0, 0)).columns if findstart.person() else 0
     if columns:
         os.environ["FIELDKIT_WIDTH"] = str(columns - 1)

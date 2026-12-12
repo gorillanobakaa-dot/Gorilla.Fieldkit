@@ -25,18 +25,23 @@ say:
   more: Dapli
   back: Enavos
   leave: Bandunar
-  prompt: 'Scrivai tge che Vus vulais u tschernì in numer:'
+  pick: "Scriva {n} per: {row}"
+  alltools: "Mussar tut ils meds, da A a Z"
+  allhead: "Tut ils meds, da A a Z:"
+  only: "Scriva in da questas: {numbers}."
+  prompt: "Scriva in numer u scriva tge che ti vuls e smatga Enter:"
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» hai jau tschertgà «{found}»:'
   closest: "Il pli datiers: «{found}» (sumeglientscha {score} da 1)."
   nothing: Jau n'hai chattà nagut sumegliant a «{typed}». Empruvai auters pleds u smatgai Enter per guardar tge che datti.
   wrong: Quest numer n'è betg sin il visur.
   start: Far quai ussa
-  file: 'Tge datoteca? Scrivai nua ch''ella è u tirai ella en questa fanestra. Enter: enavos.'
-  folder: 'Tge ordinatur? Scrivai nua ch''el è u tirai el en questa fanestra. Enter: enavos.'
-  where: "Nua tschertgar?\n  1. Telechargiadas\n  2. Documents\n  3. Maletgs\n  4. Ina cartella che jau scriv\n  5. Tut il disc (lung, e l'ordinatur vegn chaud)\nScrivai in numer. Enter: enavos."
-  words: 'Tge pleds? Enter: enavos.'
-  address: 'Tge adressa web? Enter: enavos.'
+  show: "Mussar quai ussa"
+  file: 'Tge datoteca? Scrivai nua ch''ella è u tirai ella en questa fanestra. Suenter smatgai Enter. Enter persuls: enavos.'
+  folder: 'Tge ordinatur? Scrivai nua ch''el è u tirai el en questa fanestra. Suenter smatgai Enter. Enter persuls: enavos.'
+  where: "Nua tschertgar?\n  1. Telechargiadas\n  2. Documents\n  3. Maletgs\n  4. Ina cartella che jau scriv\n  5. Tut il disc (lung, e l'ordinatur vegn chaud)\nScrivai in numer. Suenter smatgai Enter. Enter persuls: enavos."
+  words: 'Tge pleds? Suenter smatgai Enter. Enter persuls: enavos.'
+  address: 'Tge adressa web? Suenter smatgai Enter. Enter persuls: enavos.'
   gone: Jau na chat betg quai. Controllai anc ina giada il num.
   wait: In mument...
   would: Quai capitass. Nagut n'è anc vegnì midà.
@@ -49,6 +54,8 @@ say:
   undohint: "Has midà ideja? Scriva 9 per revocar."
   failed: Quai n'ha betg funcziunà.
   heat: Il processur ha {found} grads.
+  fan: "Il ventilatur sa turna cun {found} g/min."
+  nofan: "Sveltezza dal ventilatur: quest computer na la renda betg."
   cool: Quai è normal.
   hot: El è chaud. Serrai ils programs gronds e controllai che l'aria possia circular.
   busy: 'Quests programs dovran ussa il pli bler. L''ultim numer è la memoria:'
@@ -159,6 +166,12 @@ goals:
   - controllar ina versiun publitgada
   sitrep:
   - nua essan nus
+  - "rapport"
+  - "stadi"
+  - "sitrep"
+  - "quant che manca"
+  - "tge ch'è vegnì fatg"
+  - "progress"
   sync:
   - sincronisar mes computers
   peers-list:

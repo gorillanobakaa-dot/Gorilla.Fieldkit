@@ -124,7 +124,7 @@ does:
   ship: "Sends your work to GitHub step by step, with checks before each step."
   privacy-scan: "Looks for passwords and personal details in your files before you publish them."
   release-verify: "Downloads a version published on GitHub and checks that its files are right."
-  sitrep: "Checks a short status report: what was done, what is going on, what is left."
+  sitrep: "Shows where we are: what was done, what is going on, what is left, and how far the plan is."
   sync: "Compares your computers with GitHub and says which one is behind."
   peers-list: "Lists the AI sessions open on this computer that can take a message."
   orchestrate-load: "Shows how busy each of your computers is."
@@ -161,6 +161,7 @@ start:
   gorilla-size: {ask: {paths: where}}
   gorilla-size-find: {ask: {name: words, paths: where}}
   gorilla-size-dupes: {ask: {paths: where}}
+  web-search: {ask: {query: words}}  # asks "Which words?", then runs (E10 finding 21)
   gorilla-size-recycle: {ask: {paths: file}, would: bin}
   office-read: {ask: {file: file}}
   office-deliver: {ask: {file: file}}
@@ -188,7 +189,7 @@ start:
   sync: {looks: true}
   telemetry: {inputs: {action: scan}, ask: {path: folder}, looks: true}
   models-preset: {inputs: {action: list}, looks: true}
-  sitrep: {inputs: {action: check}}
+  sitrep: {inputs: {action: gather, render: true}, looks: true}
   thermal-profile: {looks: true}
   wifi-scan: {}
   wifi-card: {}

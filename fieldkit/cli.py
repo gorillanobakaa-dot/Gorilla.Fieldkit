@@ -565,6 +565,9 @@ def cmd_tools(a):
                                              + ("\n" if rs else "") + (f"NEXT: fieldkit cards show {rs[0]['id']}"
                                                                         if rs else "nothing matches: NEXT: fieldkit tools list --all")))
         return 0 if rows else 3
+    if a.action == "list" and a.plain:
+        from .desk import finder
+        return finder.plain_tools(a.json)
     if a.action == "list":
         rows = [t for t in registry.load() if not a.harness or t.get("harness") == a.harness]
         if a.all:
@@ -1848,6 +1851,23 @@ METHODS = {
 }
 
 
+class _Parser(argparse.ArgumentParser):
+    """For a person (typed through `fk`): a wrong word shows ready examples in plain words, never the usage dump.
+    Raw usage stays behind --help, and for programs (no FIELDKIT_PLAIN_USAGE) (finding 26)."""
+
+    def error(self, message):
+        if not os.environ.get("FIELDKIT_PLAIN_USAGE"):
+            return super().error(message)
+        import yaml
+        first = (self.prog.split() + [""])[1] if " " in self.prog else ""
+        path = Path(__file__).parent / "desk" / "usage_examples.yaml"
+        examples = (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get(first) or []
+        print("That did not work. Ready examples:", file=sys.stderr)
+        for one in examples:
+            print(f"{one['say']}  {one['type']}", file=sys.stderr)
+        print(f"Every option: fk {first} --help" if first else "Every option: fk --help", file=sys.stderr)
+        raise SystemExit(2)
+
 # A tool card that has no command of its own gets one here: `fieldkit NAME` is `fieldkit agent run NAME`, with the same
 # safety rules. `fk integrate` writes the lines.
 CARD_COMMANDS = {
@@ -1896,7 +1916,7 @@ CARD_COMMANDS = {
 
 
 def build_parser():
-    ap = argparse.ArgumentParser(prog="fieldkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = _Parser(prog="fieldkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-V", "-v", "--version", action="version", version=f"fieldkit {__version__}")
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", help="machine-readable output")
@@ -2350,8 +2370,8 @@ def build_parser():
     im.add_argument("args", nargs=argparse.REMAINDER)
     im.set_defaults(fn=lambda a: __import__("fieldkit.image.cli", fromlist=["main"]).main(a.args))
 
-    wb = sub.add_parser("web", add_help=False, help="web pages through a real headless browser when the HTTP reader is "
-                                                     "blocked or gets nothing (fieldkit web fetch|doctor)")
+    wb = sub.add_parser("web", add_help=False, help="search the internet and read pages with Gorilla Web, direct, no browser opened; a "
+                                                     "headless browser only when a page blocks the plain reader (fieldkit web search|fetch|doctor)")
     wb.add_argument("args", nargs=argparse.REMAINDER)
     wb.set_defaults(fn=lambda a: __import__("fieldkit.web.cli", fromlist=["main"]).main(a.args))
 
@@ -2366,6 +2386,7 @@ def build_parser():
     t.add_argument("--all", action="store_true", help="also every script discovered in toolbox/")
     t.add_argument("--run-tests", action="store_true")
     t.add_argument("--id", nargs="*")
+    t.add_argument("--plain", action="store_true", help="list: every tool A-Z, one plain line each (for people and small models)")
     t.set_defaults(fn=cmd_tools)
 
     o = sub.add_parser("office", parents=[common])

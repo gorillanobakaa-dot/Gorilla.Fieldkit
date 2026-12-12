@@ -25,18 +25,23 @@ say:
   more: "Més"
   back: "Enrere"
   leave: "Surt"
-  prompt: "Escriu què vols o tria un número:"
+  pick: "Escriu {n} per: {row}"
+  alltools: "Veure totes les eines, de la A a la Z"
+  allhead: "Totes les eines, de la A a la Z:"
+  only: "Escriu un d'aquests: {numbers}."
+  prompt: "Escriu un número o escriu què vols i prem Intro:"
   heading: "Per a «{typed}»:"
   corrected: "Per a «{typed}» he cercat «{found}»:"
   closest: "El més proper: «{found}» (semblança {score} d'1)."
   nothing: "No he trobat res semblant a «{typed}». Prova amb altres paraules o prem Retorn per veure què hi ha."
   wrong: "Aquest número no és a la pantalla."
   start: "Fes-ho ara"
-  file: "Quin fitxer? Escriu on és o arrossega’l a aquesta finestra. Retorn: enrere."
-  folder: "Quina carpeta? Escriu on és o arrossega-la a aquesta finestra. Retorn: enrere."
-  where: "On ho busco?\n  1. Baixades\n  2. Documents\n  3. Imatges\n  4. Una carpeta que escric\n  5. Tot el disc (llarg, i escalfa l'ordinador)\nEscriu un número. Retorn: enrere."
-  words: "Quines paraules? Retorn: enrere."
-  address: "Quina adreça web? Retorn: enrere."
+  show: "Mostra-ho ara"
+  file: "Quin fitxer? Escriu on és o arrossega’l a aquesta finestra. Després, prem Retorn. Retorn sol: enrere."
+  folder: "Quina carpeta? Escriu on és o arrossega-la a aquesta finestra. Després, prem Retorn. Retorn sol: enrere."
+  where: "On ho busco?\n  1. Baixades\n  2. Documents\n  3. Imatges\n  4. Una carpeta que escric\n  5. Tot el disc (llarg, i escalfa l'ordinador)\nEscriu un número. Després, prem Retorn. Retorn sol: enrere."
+  words: "Quines paraules? Després, prem Retorn. Retorn sol: enrere."
+  address: "Quina adreça web? Després, prem Retorn. Retorn sol: enrere."
   gone: "No ho trobo. Torna a mirar el nom."
   wait: "Un moment..."
   would: "Això és el que passaria. Encara no ha canviat res."
@@ -49,6 +54,8 @@ say:
   undohint: "Has canviat d'idea? Escriu 9 per desfer."
   failed: "No ha funcionat."
   heat: "El processador és a {found} graus."
+  fan: "El ventilador gira a {found} rpm."
+  nofan: "Velocitat del ventilador: aquest ordinador no la indica."
   cool: "És normal."
   hot: "És calent. Tanca els programes grans i mira que l’aire pugui entrar i sortir."
   busy: "Aquests programes són els que més fan servir ara. L’últim número és la memòria:"
@@ -109,7 +116,7 @@ goals:
   ship: ["treballar amb GitHub", "enviar la meva feina a GitHub"]
   privacy-scan: ["buscar contrasenyes abans de publicar", "hi ha res personal aquí"]
   release-verify: ["comprovar una versió publicada"]
-  sitrep: ["on som i què falta", "informe d’estat"]
+  sitrep: ["on som i què falta", "informe d’estat", "informe", "estat", "sitrep", "on som", "quant falta", "què s'ha fet", "progrés"]
   sync: ["sincronitzar els meus ordinadors", "els meus ordinadors estan al dia"]
   peers-list: ["quines sessions d’IA hi ha obertes"]
   orchestrate-load: ["com d’ocupats estan els meus ordinadors"]

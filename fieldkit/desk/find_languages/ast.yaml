@@ -25,18 +25,23 @@ say:
   more: Más
   back: Atrás
   leave: Colar
-  prompt: 'Escribi lo que quies o escueyi un númberu:'
+  pick: "Escribi {n} pa: {row}"
+  alltools: "Ver toles ferramientes, d'A a Z"
+  allhead: "Toles ferramientes, d'A a Z:"
+  only: "Escribi unu d'estos: {numbers}."
+  prompt: "Escribi un númberu o escribi lo que quies y primi Intro:"
   heading: 'Pa «{typed}»:'
   corrected: 'Pa «{typed}» busqué «{found}»:'
   closest: "Lo más averao: «{found}» (asemeyanza {score} de 1)."
   nothing: Nun atopé nada asemeyao a «{typed}». Prueba con otres palabres o calca Intro pa ver lo que hai.
   wrong: Esi númberu nun ta na pantalla.
   start: Facelo agora
-  file: '¿Qué ficheru? Escribi ónde ta o arrástralu a esta ventana. Intro: atrás.'
-  folder: '¿Qué carpeta? Escribi ónde ta o arrástrala a esta ventana. Intro: atrás.'
-  where: "¿Ónde miro?\n  1. Descargues\n  2. Documentos\n  3. Imaxes\n  4. Una carpeta que escribo\n  5. Tol discu (llargu, y calienta l'ordenador)\nEscribi un númberu. Intro: atrás."
-  words: '¿Qué palabres? Intro: atrás.'
-  address: '¿Qué direición web? Intro: atrás.'
+  show: "Amosalo agora"
+  file: '¿Qué ficheru? Escribi ónde ta o arrástralu a esta ventana. Dempués, primi Intro. Intro so: atrás.'
+  folder: '¿Qué carpeta? Escribi ónde ta o arrástrala a esta ventana. Dempués, primi Intro. Intro so: atrás.'
+  where: "¿Ónde miro?\n  1. Descargues\n  2. Documentos\n  3. Imaxes\n  4. Una carpeta que escribo\n  5. Tol discu (llargu, y calienta l'ordenador)\nEscribi un númberu. Dempués, primi Intro. Intro so: atrás."
+  words: '¿Qué palabres? Dempués, primi Intro. Intro so: atrás.'
+  address: '¿Qué direición web? Dempués, primi Intro. Intro so: atrás.'
   gone: Nun lo atopo. Mira otra vuelta'l nome.
   wait: Un momentu...
   would: Esto ye lo que pasaría. Entá nun camudó nada.
@@ -49,6 +54,8 @@ say:
   undohint: "¿Cambiasti d'idea? Escribi 9 pa desfacer."
   failed: Nun funcionó.
   heat: El procesador ta a {found} graos.
+  fan: "El ventilador xira a {found} rpm."
+  nofan: "Velocidá del ventilador: esti ordenador nun la indica."
   cool: Ye normal.
   hot: Ta caliente. Zarra los programes grandes y mira que l'aire pueda pasar.
   busy: 'Estos programes son los que más usen agora. L''últimu númberu ye la memoria:'
@@ -157,6 +164,13 @@ goals:
   - comprobar una versión publicada
   sitrep:
   - ónde tamos
+  - "informe"
+  - "estáu"
+  - "sitrep"
+  - "ú tamos"
+  - "cuántu falta"
+  - "qué se fizo"
+  - "progresu"
   sync:
   - sincronizar los mios ordenadores
   peers-list:

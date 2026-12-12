@@ -25,18 +25,23 @@ say:
   more: "Máis"
   back: "Atrás"
   leave: "Saír"
-  prompt: "Escribe o que queres ou escolle un número:"
+  pick: "Escribe {n} para: {row}"
+  alltools: "Ver todas as ferramentas, de A a Z"
+  allhead: "Todas as ferramentas, de A a Z:"
+  only: "Escribe un destes: {numbers}."
+  prompt: "Escribe un número ou escribe o que queres e preme Intro:"
   heading: "Para «{typed}»:"
   corrected: "Para «{typed}» busquei «{found}»:"
   closest: "O máis parecido: «{found}» (semellanza {score} de 1)."
   nothing: "Non atopei nada parecido a «{typed}». Proba con outras palabras ou preme Intro para ver o que hai."
   wrong: "Ese número non está na pantalla."
   start: "Facelo agora"
-  file: "Que ficheiro? Escribe onde está ou arrástrao a esta xanela. Intro: volver."
-  folder: "Que cartafol? Escribe onde está ou arrástrao a esta xanela. Intro: volver."
-  where: "Onde busco?\n  1. Descargas\n  2. Documentos\n  3. Imaxes\n  4. Un cartafol que escribo\n  5. Todo o disco (longo, e quenta o ordenador)\nEscribe un número. Intro: volver."
-  words: "Que palabras? Intro: volver."
-  address: "Que enderezo web? Intro: volver."
+  show: "Amosalo agora"
+  file: "Que ficheiro? Escribe onde está ou arrástrao a esta xanela. Logo preme Intro. Intro soa: volver."
+  folder: "Que cartafol? Escribe onde está ou arrástrao a esta xanela. Logo preme Intro. Intro soa: volver."
+  where: "Onde busco?\n  1. Descargas\n  2. Documentos\n  3. Imaxes\n  4. Un cartafol que escribo\n  5. Todo o disco (longo, e quenta o ordenador)\nEscribe un número. Logo preme Intro. Intro soa: volver."
+  words: "Que palabras? Logo preme Intro. Intro soa: volver."
+  address: "Que enderezo web? Logo preme Intro. Intro soa: volver."
   gone: "Non o atopo. Mira outra vez o nome."
   wait: "Un momento..."
   would: "Isto é o que pasaría. Aínda non cambiou nada."
@@ -49,6 +54,8 @@ say:
   undohint: "Cambiaches de idea? Escribe 9 para desfacer."
   failed: "Non funcionou."
   heat: "O procesador está a {found} graos."
+  fan: "O ventilador xira a {found} rpm."
+  nofan: "Velocidade do ventilador: este ordenador non a indica."
   cool: "É normal."
   hot: "Está quente. Pecha os programas grandes e mira que o aire poida entrar e saír."
   busy: "Estes programas son os que máis usan agora. O último número é a memoria:"
@@ -109,7 +116,7 @@ goals:
   ship: ["traballar con GitHub", "subir o meu traballo a GitHub"]
   privacy-scan: ["buscar contrasinais antes de publicar", "hai algo persoal aquí"]
   release-verify: ["comprobar unha versión publicada"]
-  sitrep: ["onde estamos e que falta", "informe de estado"]
+  sitrep: ["onde estamos e que falta", "informe de estado", "informe", "estado", "sitrep", "onde estamos", "canto falta", "que se fixo", "progreso"]
   sync: ["sincronizar os meus ordenadores", "os meus ordenadores están ao día"]
   peers-list: ["que sesións de IA están abertas"]
   orchestrate-load: ["canto traballan agora os meus ordenadores"]

@@ -1,0 +1,14 @@
+# What `fk NAME` shows when its words do not fit (E10 test 2, finding 26): ready examples in plain words, never
+# argparse's usage dump. Raw usage stays behind --help. Key = the first word of the command.
+sitrep:
+  - say: "To see how far we are (the status page), type:"
+    type: "fk sitrep"
+  - say: "To see what happened in the last 17 hours, type:"
+    type: "fk sitrep --hours 17"
+  - say: "To see which sessions are open, type:"
+    type: "fk sitrep sessions"
+web:
+  - say: "To search the internet, type:"
+    type: "fk web search panda"
+  - say: "To read one web page, type:"
+    type: "fk web fetch https://example.com"

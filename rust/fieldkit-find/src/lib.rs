@@ -101,6 +101,18 @@ fn plain(ch: char) -> char {
     }
 }
 
+/// "fk plan progress" and "fieldkit plan progress" ask for what "plan progress" asks for: a command typed into the
+/// menu is no new kind of search (E10 test 2, owner 2026-12-11: it found a different tool).
+fn typed_command(query: &str) -> &str {
+    let trimmed = query.trim_start();
+    match trimmed.split_once(char::is_whitespace) {
+        Some((first, rest)) if matches!(first.to_lowercase().as_str(), "fk" | "fieldkit") && !rest.trim().is_empty() => {
+            rest.trim_start()
+        }
+        _ => query,
+    }
+}
+
 fn key(value: &str) -> String {
     tokens(value).collect::<Vec<_>>().join(" ")
 }
@@ -208,13 +220,18 @@ const ENGLISH: &[(&str, &str)] = &[
     ("more", "More"),
     ("back", "Back"),
     ("leave", "Leave"),
+    ("pick", "Type {n} for: {row}"),
+    ("alltools", "See every tool, A to Z"),
+    ("allhead", "Every tool, A to Z:"),
+    ("prompt", "Type a number, or write what you want, then press Enter:"),
     ("undo", "Undo something I just did"),
-    ("prompt", "Write what you want, or choose a number:"),
     ("heading", "For “{typed}”:"),
     ("corrected", "For “{typed}” I looked for “{found}”:"),
     ("nothing", "I found nothing close to “{typed}”. Try other words, or press Enter to look around."),
+    ("only", "Type one of these: {numbers}."),
     ("wrong", "That number is not on the screen."),
     ("start", "Do it now"),
+    ("show", "Show it now"),
     ("read", "Read how to use it"),
     ("closed", "The explanation did not open here. Type:"),
     ("language", "Language"),
@@ -418,6 +435,14 @@ impl Index {
         (Some(first), refused)
     }
 
+    /// Every record of one kind, A to Z by its name: the one plain list (E10 test 2, finding 16).
+    pub fn all_of(&self, kind: &str) -> Vec<&Record> {
+        let mut found: Vec<&Record> =
+            (0..self.records.len()).filter(|&at| self.records.kind(at) == kind).map(|at| self.records.record(at)).collect();
+        found.sort_by_key(|r| r.name.to_lowercase());
+        found
+    }
+
     pub fn get(&self, id: &str) -> Option<&Record> {
         self.records.position(id).map(|at| self.records.record(at))
     }
@@ -526,6 +551,7 @@ impl Index {
     /// The words may be in any language of the list, whatever the language of the screens. The language that knows most
     /// of them answers; between equals, the one of the screens, then English.
     pub fn search(&self, query: &str, kind: Option<&str>) -> Search<'_> {
+        let query = typed_command(query);
         if query.len() > MAX_QUERY {
             return Search::of(Vec::new(), None);
         }
@@ -547,6 +573,26 @@ impl Index {
         }
         let mut found = best.1;
         if found.hits.is_empty() {
+            // Word stems (E10 test 2, finding 12): "raporteaza" shares its first letters with "raport", "riferisci"
+            // with "riferire". A long word the list does not know is tried as the first word the list has that
+            // starts like it.
+            let stemmed: Vec<String> = tokens(query)
+                .take(24)
+                .map(|word| {
+                    let stem: String = word.chars().take(5).collect();
+                    if word.chars().count() < 6 || stem.len() < 5 {
+                        return word;
+                    }
+                    self.complete(&stem).first().map_or(word, |near| (*near).to_owned())
+                })
+                .collect();
+            let stemmed = stemmed.join(" ");
+            if stemmed != key(query) {
+                let (_, by_stem) = self.best(&stemmed, kind);
+                if !by_stem.hits.is_empty() {
+                    return by_stem;
+                }
+            }
             found.closest = self.closest(query);
         }
         found
@@ -989,6 +1035,22 @@ tool:thermal-monitor\ttool\tthermal-monitor\tTemperatures\tmy computer gets too 
         let index = Index::open(LIST).unwrap();
         let found = index.search(query, None);
         found.hits.first().map_or(String::new(), |r| r.id.clone())
+    }
+
+    #[test]
+    fn a_long_word_the_list_does_not_know_is_tried_by_its_stem() {
+        // "thermalish" is nobody's word; its first letters are the start of "thermal".
+        assert_eq!(first("thermalish"), "tool:thermal-monitor");
+        assert_eq!(first("zzzzzzzzzz"), "");                  // nothing starts like it: still nothing
+    }
+
+    #[test]
+    fn a_command_typed_with_fk_in_front_is_the_same_search() {
+        assert_eq!(typed_command("fk plan progress"), "plan progress");
+        assert_eq!(typed_command("  FieldKit   my computer gets too hot"), "my computer gets too hot");
+        assert_eq!(typed_command("fk"), "fk");
+        assert_eq!(typed_command("fkx plan"), "fkx plan");
+        assert_eq!(first("fk my computer gets too hot"), "tool:thermal-monitor");
     }
 
     #[test]

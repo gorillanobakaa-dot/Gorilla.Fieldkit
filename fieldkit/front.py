@@ -227,7 +227,9 @@ def first(listing):
     say.update(spoken.get("menu") or {})
     say["ask"] = (spoken.get("say") or {}).get("ask") or say["ask"]
     try:
-        typed = input(f"{say['ask']}\n\n1. {say['can']}\n2. {say['names']}\n\n{say['pick']} ").strip()
+        number = (spoken.get("say") or {}).get("pick") or "Type {n} for: {row}"          # the same verb as the search screens
+        lines = "\n".join(number.replace("{n}", n).replace("{row}", row) for n, row in (("1", say["can"]), ("2", say["names"])))
+        typed = input(f"{say['ask']}\n\n{lines}\n\nFieldkit menu > {say['pick']} ").strip()
     except (EOFError, KeyboardInterrupt):
         return 0
     if typed == "2":
