@@ -244,5 +244,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
 - `fk gh` = `fieldkit gh` (card gh): GitHub sitrep, runners and queue
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
-- `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back

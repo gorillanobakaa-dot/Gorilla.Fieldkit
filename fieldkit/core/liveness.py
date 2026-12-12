@@ -94,7 +94,7 @@ MODES = [
      "check": "containers with idle_s stop a run with no progress for that long (status stalled, autopilot claude "
               "default 10 min), keep the output tail in state/liveness/tails, log it and put a ROOM line; liveness "
               "STALLED for a step whose progress marker is older than idle_s + grace",
-     "test": "tests/test_liveness.py::test_a_silent_child_is_a_stall_with_its_tail_kept_and_reported"},
+     "test": "tests/test_liveness.py::test_a_silent_child_is_reported_once_and_left_running"},
     {"id": "FM-10", "name": "busy spin with no children",
      "what": "a step's only process burns a core and prints nothing (a hung go.exe), so FM-9 sees CPU and calls it "
              "progress until the wall deadline",
