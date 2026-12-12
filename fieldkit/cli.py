@@ -1895,7 +1895,8 @@ CARD_COMMANDS = {
     "longpath": "Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct delete with links never followed, and the machine's long-path state (LongPathsEnabled, git core.longpaths)",
     "model-eval": 'Rank language models by honesty under pressure: runs scripted research tasks against paid model providers',
     "model-eval-grade": 'Score the saved model-eval runs offline: no model, no network, the same runs always get the same score',
-    "photokit": 'Photos: contact sheets, near-duplicate candidates + side-by-side compare, mapping check, sort into per-item folders, fetch report photos, doctor',
+    "rental-inventory-photos": 'Rental inventory for people who cannot type: sort, comment on and upload a tenant photos against a letting agent report (no argument: the steps in plain words)',
+    "photokit": 'Old name of rental-inventory-photos (still runs)',
     "platform-check": "Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason",
     "room": 'The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and stops, network and heavy steps, messages and owner approvals), written by a hook, not by memory',
     "searchfox": "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number",
@@ -4065,6 +4066,8 @@ def _main(argv=None):
     if args[:1] == ["capture"]:                       # append-only journal of agent work, preserved before processing
         from .capture import cli as capture_cli
         return capture_cli.main(args[1:])
+    if args[:1] == ["photokit"]:                      # old name of rental-inventory-photos
+        args = ["rental-inventory-photos", *args[1:]]
     if args and args[0] in CARD_COMMANDS:             # a tool card run by its own name
         return main(["agent", "run", *args])
     if args[:1] == ["integration"]:                   # built in = carried + known + visible + page + systems + tested

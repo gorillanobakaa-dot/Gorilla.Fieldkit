@@ -314,9 +314,9 @@ unseen_other:
   office-check:
     en: "is this spreadsheet file broken"
     ro: "e stricat fișierul acesta de birou"
-  photokit:
-    en: "sort out my holiday photos"
-    ro: "aranjează pozele din vacanță"
+  rental-inventory-photos:
+    en: "do my rental inventory photos for the letting agent"
+    ro: "fă pozele pentru inventarul apartamentului închiriat"
   watchdog:
     en: "tell me when the internet drops"
     ro: "anunță-mă când cade internetul"

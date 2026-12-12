@@ -73,7 +73,7 @@ skill:fieldkit-old-mac|Connects to an old Mac to help it.|Se conectează la un M
 skill:fieldkit-overhead|Shows where a job lost time.|Arată unde s-a pierdut timp într-o lucrare.
 skill:fieldkit-peers|Sends messages between AI helpers.|Trimite mesaje între ajutoarele AI.
 skill:fieldkit-profile-repair|Repairs Windows after your user folder was renamed.|Repară Windows după redenumirea dosarului de utilizator.
-skill:fieldkit-property-inventory|Compares your photos with a rented home inventory.|Compară pozele tale cu inventarul unei locuințe închiriate.
+skill:fieldkit-rental-inventory|Does your rental inventory: sorts your photos against the agent's report and uploads them.|Face inventarul închirierii: sortează pozele după raportul agenției și le încarcă.
 skill:fieldkit-repair|Applies small fixes for errors that come back.|Aplică reparații mici pentru erori care se repetă.
 skill:fieldkit-scratch|Keeps test files in one throwaway place.|Ține fișierele de probă într-un loc de unică folosință.
 skill:fieldkit-screen-compare|Compares two screen pictures and shows the difference.|Compară două poze de ecran și arată diferența.
@@ -443,7 +443,8 @@ tool:peers-send|Sends a short message to another AI session.|Trimite un mesaj sc
 tool:peers-wait|Waits for messages from other sessions.|Așteaptă mesaje de la alte sesiuni.
 tool:permanence-check|Finds work that could be lost when a session ends.|Găsește munca ce s-ar putea pierde la închidere.
 tool:pfind|Searches files by name or content.|Caută fișiere după nume sau conținut.
-tool:photokit|Sorts and compares photos.|Sortează și compară fotografii.
+tool:rental-inventory-photos|Does your rental inventory photos for you.|Face pozele pentru inventarul închirierii în locul tău.
+tool:photokit|Old name of rental-inventory-photos.|Numele vechi al lui rental-inventory-photos.
 tool:pid-guarded-stop|Stops exactly the program you meant, nothing else.|Oprește exact programul dorit, nimic altceva.
 tool:pins|Checks that downloaded helpers cannot be swapped.|Verifică dacă ajutoarele descărcate nu pot fi înlocuite.
 tool:pipeline|Runs a long job in steps you can resume.|Rulează o lucrare lungă în pași ce se pot relua.
@@ -1636,7 +1637,8 @@ command:linkcheck|Finds broken links in documents.|Găsește legăturile stricat
 command:longpath|Finds file names that are too long for Windows.|Găsește nume de fișiere prea lungi pentru Windows.
 command:model-eval|Tests how honest a language model is.|Testează cât de cinstit este un model de limbaj.
 command:model-eval-grade|Marks the answers of a model test.|Notează răspunsurile unui test de model.
-command:photokit|Works with your photos.|Lucrează cu fotografiile tale.
+command:rental-inventory-photos|Does your rental inventory photos for you.|Face pozele pentru inventarul închirierii în locul tău.
+command:photokit|Old name of rental-inventory-photos.|Numele vechi al lui rental-inventory-photos.
 command:platform-check|Says which tools run on this kind of computer.|Spune ce unelte merg pe acest fel de computer.
 command:room|Shows what the other sessions did.|Arată ce au făcut celelalte sesiuni.
 command:searchfox|Searches the Firefox source code.|Caută în codul sursă Firefox.

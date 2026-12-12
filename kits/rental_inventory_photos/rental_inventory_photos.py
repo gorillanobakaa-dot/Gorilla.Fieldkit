@@ -1,31 +1,34 @@
-"""photokit - review, de-duplicate and sort a folder of photos (offline, Pillow only).
+"""rental-inventory-photos - sort, comment on and upload a tenant's photos against a letting or estate agency
+inventory report (offline, Pillow only). Made for people who cannot type long text.
 
 Built 2026-10-12 for comparing a tenant's own photos with a letting agent's inventory
-report (InventoryBase). The procedure that uses it is the fieldkit-property-inventory skill.
+report (InventoryBase). The procedure that uses it is the fieldkit-rental-inventory skill.
 
-  photokit.py doctor [--install]
+  rental_inventory_photos.py [steps [N]]
+      No argument: the whole job in plain words, one step at a time (fk inventory, fk inventory 2 ...).
+  rental_inventory_photos.py doctor [--install]
       Checks Python and Pillow (installs Pillow from PyPI with --install) and reports whether
       Chrome is present for the upload step. Run it first on any new machine.
-  photokit.py sheet SRC OUT [--cols 4] [--per 12] [--size 480] [--strip PREFIX]
+  rental_inventory_photos.py sheet SRC OUT [--cols 4] [--per 12] [--size 480] [--strip PREFIX]
       Labelled contact sheets (thumbnail grids) so a model or a person can look at
       many photos at once. Label = file name without extension (and without PREFIX).
-  photokit.py dupes SRC [--threshold 6] [--window 0] [--json]
+  rental_inventory_photos.py dupes SRC [--threshold 6] [--window 0] [--json]
       Near-duplicate groups by perceptual difference hash (dHash, 64 bit). Report
       only: it never moves or deletes. --window N only compares photos whose sorted
       positions are at most N apart (burst shots); 0 compares every pair.
       The hash only proposes: on plain walls unrelated photos hash alike, and the
       same defect shot from two angles hashes apart. Decide by looking (compare).
-  photokit.py compare SRC OUT A:B [A:B ...] [--prefix P]
+  rental_inventory_photos.py compare SRC OUT A:B [A:B ...] [--prefix P]
       Side-by-side sheets of chosen pairs (with their hash distance) for a visual call.
-  photokit.py check SRC MAPPING
+  rental_inventory_photos.py check SRC MAPPING
       Every photo in SRC must appear exactly once in MAPPING (or its 'skip' line).
       Exit 1 on missing, unknown or repeated names.
-  photokit.py sort SRC MAPPING OUT [--edge 2000] [--quality 85]
+  rental_inventory_photos.py sort SRC MAPPING OUT [--edge 2000] [--quality 85]
       Copies into OUT/<ref>/<ref>_<stem>.jpg, EXIF-rotated and shrunk for upload.
       Originals are never touched. Lines whose ref is 'skip' are left out.
-  photokit.py fetch LIST OUT
+  rental_inventory_photos.py fetch LIST OUT
       Downloads 'label|url' lines to OUT/<label>.jpg (the report's own photos).
-  photokit.py serve ROOT [--port 8765] [--idle 600]
+  rental_inventory_photos.py serve ROOT [--port 8765] [--idle 600]
       Read-only GET server on 127.0.0.1 for ROOT only, with CORS, so a page in the
       in-app browser can fetch the sorted photos into its own upload input. Stops by
       itself after --idle seconds without a request; stop it earlier by PID.
@@ -264,7 +267,7 @@ def cmd_fetch(a):
 
 # -- doctor ----------------------------------------------------------------------
 def doctor_checks():
-    """(name, ok, detail, how) for what PhotoKit and the inventory procedure need here."""
+    """(name, ok, detail, how) for what Rental inventory photos and the inventory procedure need here."""
     import importlib.util
     import os
     import platform
@@ -361,9 +364,35 @@ def cmd_serve(a):
     return 0
 
 
+STEPS = [
+    ("Say what you have", "Tell me where your photos are and give me the link to the inventory report from the letting or estate agency. You do not need to type anything long: a pasted link and a folder name are enough."),
+    ("I read their report", "I read every item the clerk wrote down (door, walls, bed...) and fetch the photos they took."),
+    ("I look at your photos", "I look at all of your photos and put each one under the report item it shows. I leave out repeats. Your originals are never touched."),
+    ("I write one comment per item", "I write one short, factual comment per item. I show you every comment. Nothing is sent before you say yes."),
+    ("You say yes, I upload", "After your yes I post the comments and upload your photos to the report. If there are more photos than the report accepts, I pack the rest with an index for the clerk."),
+    ("I draft the email to the clerk", "I write the email to the clerk with the extra photos. You read it and say yes before it is sent."),
+    ("Finish: close the private browser", "I tell you if the private Chrome window I used is still signed in. You sign out of it yourself, or you say yes and I move its folder to the Recycle Bin. I always say which one happened."),
+]
+
+
+def cmd_steps(a):
+    """Plain words, one step at a time: `steps` is step 1, `steps 3` is step 3."""
+    n = a.n
+    if not 1 <= n <= len(STEPS):
+        print(f"There are {len(STEPS)} steps. Say a number from 1 to {len(STEPS)}.", file=sys.stderr)
+        return 2
+    title, text = STEPS[n - 1]
+    print(f"Step {n} of {len(STEPS)}: {title}\n{text}")
+    print(f"NEXT: fk inventory {n + 1}" if n < len(STEPS) else "NEXT: that was the last step.")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub = ap.add_subparsers(dest="cmd")
+    p = sub.add_parser("steps", help="the whole job in plain words, one step at a time (also: no argument)")
+    p.add_argument("n", nargs="?", type=int, default=1)
+    p.set_defaults(fn=cmd_steps)
     p = sub.add_parser("doctor")
     p.add_argument("--install", action="store_true", help="pip install what is missing")
     p.set_defaults(fn=cmd_doctor)
@@ -408,6 +437,8 @@ def main(argv=None):
     p.add_argument("--idle", type=int, default=600)
     p.set_defaults(fn=cmd_serve)
     a = ap.parse_args(argv)
+    if not a.cmd:
+        a = ap.parse_args(["steps"])
     return a.fn(a)
 
 

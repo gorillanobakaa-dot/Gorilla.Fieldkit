@@ -1,4 +1,4 @@
-"""PhotoKit (kits/photokit/photokit.py), run as a user would run it: subprocess, real files.
+"""Rental inventory photos (kits/rental_inventory_photos/rental_inventory_photos.py), run as a user would run it: subprocess, real files.
 
 Every command is shown failing as well as passing.
 """
@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-TOOL = Path(__file__).resolve().parents[1] / "kits" / "photokit" / "photokit.py"
-pytestmark = pytest.mark.skipif(not TOOL.is_file(), reason="kits/photokit missing")
+TOOL = Path(__file__).resolve().parents[1] / "kits" / "rental-inventory-photos" / "rental_inventory_photos.py"
+pytestmark = pytest.mark.skipif(not TOOL.is_file(), reason="kits/rental_inventory_photos missing")
 PIL = pytest.importorskip("PIL")
 from PIL import Image, ImageDraw  # noqa: E402
 
@@ -100,7 +100,7 @@ def test_serve_gives_files_in_root_only_with_cors(photos, tmp_path):
     import threading
     import urllib.error
     import urllib.request
-    spec = importlib.util.spec_from_file_location("photokit", TOOL)
+    spec = importlib.util.spec_from_file_location("rental-inventory-photos", TOOL)
     pk = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(pk)
     (tmp_path / "secret.txt").write_text("no", encoding="utf-8")
@@ -129,3 +129,16 @@ def test_fetch_refuses_non_https(tmp_path):
     lst.write_text("5.1_a|http://example.invalid/x.jpg\n", encoding="utf-8")
     rc, out = run("fetch", lst, tmp_path / "got")
     assert rc == 0 and "refused (not https)" in out and "fetched 0" in out
+
+
+def test_no_argument_prints_step_one_in_plain_words():
+    code, out = run()
+    assert code == 0
+    assert "Step 1 of 7" in out and "NEXT: fk inventory 2" in out
+
+
+def test_steps_last_step_closes_the_private_browser_and_bad_number_fails():
+    code, out = run("steps", 7)
+    assert code == 0 and "Recycle Bin" in out and "signed in" in out
+    code, out = run("steps", 99)
+    assert code == 2 and "Say a number" in out
