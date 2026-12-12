@@ -7,6 +7,7 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  bh-release-roundtrip: "it removes the installed browser and installs the published release; the earlier install is gone, only a backup zip (if one was taken) brings it back"
   peers-link: "it pairs with the other computer and sends notes: a note that reached the other computer cannot be called back, and a pairing is ended there by that computer's owner"
   peers-link-setup: "it sets the cable's network address and firewall with administrator rights on this computer and writes a kit for the other one; the other computer keeps what it already took in"
   peers-link-connect: "it pairs the computers, starts the listeners and sends a test note both ways; what the other computer received cannot be called back"
@@ -32,6 +33,17 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  bh-carry: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
+  bh-deferred: "journaled: fk undo puts the harness's task state back when a step is dropped; listing and explaining change nothing"
+  bh-leakgate-baseline: "journaled: fk undo puts the earlier leak-gate baseline back (owner only)"
+  bh-repair: "the task's working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the step you name"
+  bh-build-run: "the task's working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the step you name"
+  bh-vault: "the vault only holds re-fetchable upstream sources; restore works in the task's working copy, which `fieldkit build-harness rewind` returns to the step you name"
+  bh-export-hand: "it writes patch files into the owner's patch-set repository and commits nothing; git there (checkout of the files) is the way back"
+  bh-rebase-set: "dry unless write=1; write=1 adds one patch group in the owner's patch-set repository and commits nothing; git there is the way back"
+  bh-migrate: "it moves the task's own state between stages; `fieldkit build-harness rewind` returns the working copy, and park/unpark are each other's inverse"
+  bh-window: "it only starts another command in its own window; that command's own card says how to undo it"
+  bh-runbook: "it only runs a runbook's steps, each a command with its own card and undo"
   mandate-install-hooks: "journaled: fk undo puts the earlier hook files back (owner only); the .bak-<date> copies stay"
   mandate-receive: "journaled: fk undo puts the earlier mandate files back on this computer (owner only); the other computer keeps what was shared"
   mandate-renew: "journaled: fk undo puts the earlier mandate files back on this computer (owner only); the other computer keeps what was shared"
@@ -187,6 +199,13 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  bh-brief: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
+  bh-check-change: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
+  bh-claims: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
+  bh-snapshot: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
+  bh-capture: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
+  bh-leakgate: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
+  bh-pref-bisect: "it works on a throwaway copy or only adds a report, a patch file or a journal line; the owner's install and tree are untouched, recycling the new output puts things back"
   bh-start: "it plans a new task in its own new folder and changes nothing that existed; recycling that folder puts things back"
   agent-sessions: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   pycache-warm: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
@@ -240,25 +259,6 @@ baseline:
 - appcapture
 - autoaccept
 - autopilot
-- bh-brief
-- bh-build-run
-- bh-capture
-- bh-carry
-- bh-check-change
-- bh-claims
-- bh-deferred
-- bh-export-hand
-- bh-leakgate
-- bh-leakgate-baseline
-- bh-migrate
-- bh-pref-bisect
-- bh-rebase-set
-- bh-release-roundtrip
-- bh-repair
-- bh-runbook
-- bh-snapshot
-- bh-vault
-- bh-window
 - blast-radius
 - board
 - capture

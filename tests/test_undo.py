@@ -355,3 +355,23 @@ def test_installing_hooks_and_receiving_a_mandate_are_journaled_and_owner_only(r
     undo.undo(row)
     assert yml.read_text(encoding="utf-8") == "project: p\n"
     assert yml.with_suffix(".seal").read_text(encoding="utf-8") == "old seal"
+
+
+def test_a_carry_and_a_leakgate_baseline_are_journaled_and_put_back(root, person, monkeypatch):
+    from fieldkit.buildh import cli as bh
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    d = root / "task-1"
+    d.mkdir()
+    (d / "journal.jsonl").write_text('{"n": 1}\n', encoding="utf-8")
+    base = root / "leakgate" / "baseline.json"                   # absent before: undo removes it again
+    with bh._j("bh-act", [d], "carry of step abc in task-1"):
+        (d / "journal.jsonl").write_text('{"n": 1}\n{"n": 2}\n', encoding="utf-8")
+    undo.undo(undo.listing()[0])
+    assert (d / "journal.jsonl").read_text(encoding="utf-8") == '{"n": 1}\n'
+    with bh._j("bh-approve", [base], "the leak-gate baseline"):
+        base.parent.mkdir()
+        base.write_text("{}", encoding="utf-8")
+    row = undo.listing()[0]
+    assert row["owner_only"]
+    undo.undo(row)
+    assert not base.exists()
