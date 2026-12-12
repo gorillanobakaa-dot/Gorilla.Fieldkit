@@ -1,0 +1,200 @@
+"""The GitHub fast path, G3 and G4 (plan G11.44): what a pull request runs, who watches main, one file per plan row,
+generated files built not committed."""
+import importlib.util
+import os
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from fieldkit import plan_progress, planrows
+from fieldkit.core import generated
+from fieldkit.method import mainred
+
+ROOT = Path(__file__).resolve().parents[1]
+loader = importlib.util.spec_from_file_location("ci_e2e", ROOT / ".github" / "ci_e2e.py")
+e2e = importlib.util.module_from_spec(loader)
+loader.loader.exec_module(e2e)
+
+
+def test_a_pull_request_runs_only_the_e2e_whose_script_it_changes(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    assert e2e.select(["fieldkit/cli.py", "fieldkit/leakgate/gate.py"]) == {"e2e": [], "e2e_l15": []}
+    assert e2e.select([".github/e2e/fast_path.py"])["e2e"] == ["e2e-fast-path-linux", "e2e-fast-path-windows"]
+
+
+def test_main_runs_everything(monkeypatch, tmp_path):
+    monkeypatch.chdir(ROOT)
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    e2e.main("full")
+    assert out.read_text(encoding="utf-8").split() == ['e2e=["*"]', 'e2e_l15=["*"]']
+    text = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
+    assert "merge-proof" not in text                       # a pull request's partial run is no proof for main
+    assert "*) base=full ;;" in text and '"17 3 * * *"' in text
+
+
+def run(sha, conclusion, status="completed"):
+    return {"headSha": sha, "conclusion": conclusion, "status": status, "url": "u/" + sha}
+
+
+def test_red_main_names_the_streak_and_ignores_cancelled_runs():
+    r = mainred.judge([run("d", "", "in_progress"), run("c", "failure"), run("x", "cancelled"), run("b", "failure"),
+                       run("a", "success")])
+    assert (r["state"], r["first_red"], r["last_green"], r["pending"]) == ("red", "b", "a", True)
+    assert mainred.judge([run("c", "success"), run("b", "failure")])["state"] == "green"
+    assert mainred.judge([run("c", "cancelled")])["state"] == "unknown"
+
+
+def test_one_fix_job_per_streak_and_one_more_after_a_day():
+    red = {"state": "red", "first_red": "b" * 12, "last_green": "a" * 12}
+    key = mainred.due(red, {}, 1000.0, 24)
+    assert key
+    assert mainred.due(red, {key: 1000.0}, 1000.0 + 3600, 24) == ""
+    assert mainred.due(red, {key: 1000.0}, 1000.0 + 25 * 3600, 24) == key
+    assert mainred.due(dict(red, state="green"), {}, 1000.0, 24) == ""
+
+
+def test_the_keeper_rule_starts_a_job_that_names_the_merges(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import keeper
+    monkeypatch.setattr(keeper, "_brief_dir", lambda: tmp_path)
+    started = []
+
+    class P:
+        def main_state(self):
+            return {"state": "red", "pending": False, "first_red": "b" * 40, "last_green": "a" * 40, "url": "u",
+                    "merges": [{"pr": 77, "sha": "bbbbbbbb"}]}
+
+        def start(self, brief, **kw):
+            started.append((Path(brief).read_text(encoding="utf-8"), kw))
+            return {"id": "T1", "status": "started"}
+
+    st, ctx = {}, {"now": 1000.0, "own": {}, "retry": []}
+    acts = keeper.RULES["main_red"](P(), {"plan": "G11.44", "model": "sonnet"}, st, ctx)
+    assert len(acts) == 1 and "#77" in started[0][0] and "fix/main-bbbbbbbb" in started[0][0]
+    assert started[0][1] == {"again": True, "model": "sonnet"}
+    assert keeper.RULES["main_red"](P(), {}, st, ctx) == []           # the same red: no second job
+    assert st["main"]["state"] == "red"
+
+
+TABLE = "# P\n\n| Step | What | State |\n|---|---|---|\n| G1.1 | old | OPEN |\n"
+
+
+def test_a_row_file_wins_over_the_table_and_a_new_row_is_added(tmp_path):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / planrows.DEFAULT).write_text(TABLE, encoding="utf-8")
+    planrows.put("G1.1", state="DONE (PR #1)", root=tmp_path)
+    planrows.put("G1.2", text="new | thing", state="OPEN", root=tmp_path)
+    assert plan_progress.rows(planrows.plan_text(planrows.DEFAULT, tmp_path)) == {"G1.1": "DONE (PR #1)", "G1.2": "OPEN"}
+    assert "G1.2" not in planrows.overlay(TABLE, "docs/HARNESS-PLAN.md", planrows.load(tmp_path))
+    with pytest.raises(planrows.RowError):
+        planrows.path_of("../x", tmp_path)
+
+
+def git(repo, *args):
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=test", *args],
+                   check=True, capture_output=True)
+
+
+def repo_with_plan(tmp_path, folder_first):
+    (tmp_path / "docs").mkdir()
+    (tmp_path / planrows.DEFAULT).write_text(TABLE, encoding="utf-8")
+    git(tmp_path, "init", "-q", "-b", "main")
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "plan")
+    mark = tmp_path / planrows.MARK
+    mark.parent.mkdir(parents=True)
+    mark.write_text("rows", encoding="utf-8")
+    if folder_first:
+        git(tmp_path, "add", "-A")
+        git(tmp_path, "commit", "-qm", "folder")
+    git(tmp_path, "checkout", "-qb", "feat/x")
+    (tmp_path / planrows.DEFAULT).write_text(TABLE.replace("OPEN", "DONE") + "| G1.9 | more | OPEN |\n", encoding="utf-8")
+    git(tmp_path, "add", planrows.DEFAULT)
+    git(tmp_path, "commit", "-qm", "edit the table")
+
+
+def test_a_new_branch_that_edits_the_table_is_told_and_move_fixes_it(tmp_path):
+    repo_with_plan(tmp_path, folder_first=True)
+    rc, lines = planrows.check("main", tmp_path)
+    assert rc == 3 and "plan rows --move main" in lines[-1]
+    planrows.move("main", tmp_path)
+    assert (tmp_path / planrows.DEFAULT).read_text(encoding="utf-8") == TABLE
+    assert planrows.check("main", tmp_path)[0] == 0
+    assert planrows.load(tmp_path)["G1.9"]["text"] == "more"
+    assert planrows.load(tmp_path)["G1.1"]["state"] == "DONE"
+
+
+def test_a_branch_older_than_the_folder_is_never_turned_red(tmp_path):
+    repo_with_plan(tmp_path, folder_first=False)
+    assert planrows.check("main", tmp_path)[0] == 0
+
+
+def test_progress_counts_row_files_from_history(tmp_path):
+    repo_with_plan(tmp_path, folder_first=True)
+    planrows.put("G2.1", text="x", state="DONE", root=tmp_path)
+    git(tmp_path, "add", "-A")
+    git(tmp_path, "commit", "-qm", "row")
+    assert plan_progress.history(tmp_path)[-1][2]["G2.1"] == "DONE"
+
+
+def test_no_generated_file_is_committed_and_heal_takes_one_out(tmp_path):
+    assert generated.tracked(ROOT) == []
+    git(tmp_path, "init", "-q")
+    for rel in generated.FILES:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("old", encoding="utf-8")
+    git(tmp_path, "add", "-A")
+    assert generated.tracked(tmp_path)
+    assert sorted(generated.heal(tmp_path)) == sorted(generated.FILES)
+    assert generated.tracked(tmp_path) == []
+
+
+def test_a_missing_generated_file_is_built_once(tmp_path, monkeypatch):
+    monkeypatch.delenv(generated.BUSY, raising=False)
+    calls = []
+
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+
+    assert generated.ensure(run=lambda *a, **k: calls.append(a) or R(), root=tmp_path) is True
+    assert generated.ensure(run=lambda *a, **k: calls.append(a) or R(), root=ROOT) is False
+    assert len(calls) == 1
+
+
+def test_a_pull_or_branch_switch_rebuilds_the_generated_files():
+    hook = (ROOT / "hooks" / "post-merge").read_text(encoding="utf-8")
+    lines = [line.strip() for line in hook.splitlines() if not line.lstrip().startswith("#")]
+    assert any(line.startswith('"$c" -m fieldkit.core.generated build ') for line in lines)
+
+
+def test_a_build_lets_no_child_text_reach_the_terminal(tmp_path, monkeypatch, capfd):
+    from fieldkit import aliases
+    from fieldkit.core import cmdtree, generated, platform_gate
+
+    def noisy(*_):
+        os.write(1, b"HELP-LEAK")
+        os.write(2, b"HELP-LEAK")
+        return "x"
+
+    monkeypatch.setattr(generated, "ROOT", tmp_path)
+    monkeypatch.setattr(cmdtree, "generate", noisy)
+    monkeypatch.setattr(cmdtree, "render", lambda tree: tree)
+    monkeypatch.setattr(aliases, "generated_text", noisy)
+    monkeypatch.setattr(platform_gate, "build_index", lambda tools: {})
+    monkeypatch.setattr(platform_gate, "public_tools", lambda: [])
+    assert len(generated.build_here()) == 3
+    seen = capfd.readouterr()
+    assert "HELP-LEAK" not in seen.out + seen.err
+
+
+def test_a_first_build_prints_no_notice_into_a_pipe(tmp_path, capfd):
+    """A fresh clone: a command's combined output must stay pure JSON (e2e readers parse stdout+stderr)."""
+    from fieldkit.core import generated
+
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+
+    assert generated.ensure(run=lambda *a, **k: R(), root=tmp_path) is True
+    out = capfd.readouterr()
+    assert "building the generated files" not in out.out + out.err

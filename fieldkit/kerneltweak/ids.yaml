@@ -1,0 +1,68 @@
+# fieldkit kerneltweak (G9.3): every kernel card id from before the merge (zero-loss capture).
+# op apply: the script set values; the tool does it from tweaks.yaml with preview/undo/verify.
+# op run: it does more than set values; the file runs as before.
+ids:
+  debian-kernel/audit_readme_claims.py:
+    file: audit_readme_claims.py
+    op: run
+    why: 'checks README claims against code: a check'
+  debian-kernel/kernel_build_namer.py:
+    file: kernel_build_namer.py
+    op: run
+    why: 'builds a LOCALVERSION and renames built packages: a calculation, not a value to set'
+  debian-kernel/kernel_config_injector.py:
+    file: kernel_config_injector.py
+    op: apply
+    tweak: config
+  debian-kernel/kernel_selftest.sh:
+    file: kernel_selftest.sh
+    op: run
+    why: 'checks a running kernel: a test'
+  debian-kernel/make_patches.py:
+    file: make_patches.py
+    op: run
+    why: 'diffs pristine sources against the patched copies: generates files'
+  debian-kernel/recreate_success.sh:
+    file: recreate_success.sh
+    op: run
+    why: 'the whole rebuild: the emerge recipe debian-kernel holds it'
+  debian-kernel/universal_freedom_installer.py:
+    file: universal_freedom_installer.py
+    op: apply
+    tweak: install-files
+  debian-kernel/verify_patches.sh:
+    file: verify_patches.sh
+    op: run
+    why: 'proves the patch set applies to the tarball: a test'
+  tb-debian-kernel-audit-readme-claims:
+    file: audit_readme_claims.py
+    op: run
+    why: 'checks README claims against code: a check'
+  tb-debian-kernel-kernel-build-namer:
+    file: kernel_build_namer.py
+    op: run
+    why: 'builds a LOCALVERSION and renames built packages: a calculation, not a value to set'
+  tb-debian-kernel-kernel-config-injector:
+    file: kernel_config_injector.py
+    op: apply
+    tweak: config
+  tb-debian-kernel-kernel-selftest:
+    file: kernel_selftest.sh
+    op: run
+    why: 'checks a running kernel: a test'
+  tb-debian-kernel-make-patches:
+    file: make_patches.py
+    op: run
+    why: 'diffs pristine sources against the patched copies: generates files'
+  tb-debian-kernel-recreate-success:
+    file: recreate_success.sh
+    op: run
+    why: 'the whole rebuild: the emerge recipe debian-kernel holds it'
+  tb-debian-kernel-universal-freedom-installer:
+    file: universal_freedom_installer.py
+    op: apply
+    tweak: install-files
+  tb-debian-kernel-verify-patches:
+    file: verify_patches.sh
+    op: run
+    why: 'proves the patch set applies to the tarball: a test'

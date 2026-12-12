@@ -372,6 +372,7 @@ tool:liveness|Shows whether long jobs are still alive.|Arată dacă lucrările l
 tool:longpath|Handles file paths that are too long.|Se descurcă cu căi de fișiere prea lungi.
 tool:machine|Gives this computer a short name tag.|Dă acestui calculator o etichetă scurtă.
 tool:mandate|Keeps the owner's one approval for a project.|Păstrează aprobarea unică a proprietarului pentru un proiect.
+tool:mandate-inbox|Lets your signed approval answer safe inbox items while you sleep, never a hard line.|Lasă aprobarea ta semnată să răspundă singură la cererile sigure din inbox cât dormi, niciodată la o linie roșie.
 tool:mandate-doctor|Checks that the approval is working here.|Verifică dacă aprobarea merge aici.
 tool:mandate-gate|Lets a push go only when it was approved.|Lasă trimiterea doar dacă a fost aprobată.
 tool:mandate-install-hooks|Installs the push guard in each project.|Instalează paznicul de trimitere în fiecare proiect.
@@ -688,6 +689,7 @@ command:win11|Changes Windows 11 settings, each with a check and an undo.|Schimb
 command:win11 run|Runs one Windows 11 change, or only shows what is on now.|Rulează o schimbare în Windows 11 sau doar arată ce e activ acum.
 command:win11 run app-debloat|Removes apps that came with Windows.|Scoate aplicațiile venite odată cu Windows.
 command:win11 run copilot|Turns Copilot off.|Oprește Copilot.
+command:win11 run explorer-separate|Keeps the desktop up when a folder window crashes.|Păstrează desktopul pornit când se blochează o fereastră de dosar.
 command:win11 run onedrive|Blocks OneDrive on this computer.|Blochează OneDrive pe acest calculator.
 command:win11 run recommendations|Turns off tips and suggestions in the Start menu.|Oprește sfaturile și sugestiile din meniul Start.
 command:win11 run services|Turns off Windows background services you do not need.|Oprește servicii din fundal ale Windows de care nu ai nevoie.
@@ -1280,6 +1282,7 @@ command:sitrep example|Shows a sample status report.|Arată un exemplu de raport
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
 command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
+command:task lease|Shows which side job holds which folder, so no job runs twice.|Arată ce lucrare secundară ține fiecare folder, ca nicio lucrare să nu ruleze de două ori.
 tool:task-adapters|Shows which coding helpers this computer can start and stop.|Arată ce ajutoare de cod poate porni și opri acest calculator.
 command:task lint|Checks the written instructions of a side job.|Verifică instrucțiunile scrise ale unei lucrări secundare.
 command:task report|A side job says how it ended.|O lucrare secundară spune cum s-a terminat.
@@ -1610,6 +1613,19 @@ command:next-order pool|Lets one session take plan tasks when it finishes. Other
 command:enqueue|Puts your change in the merge queue, so you can keep working.|Pune modificarea ta în coada de îmbinare, ca să lucrezi mai departe.
 tool:fit|Tells what kind of developer machine this is, and which tools fit it.|Spune ce fel de calculator de programator este acesta și ce unelte i se potrivesc.
 tool:cards-distill|Sorts your own tools into publish, keep private, or merge.|Sortează uneltele tale: de publicat, de păstrat privat sau de unit.
+command:plan row|Reads or sets one line of the project plan, kept in its own file.|Citește sau schimbă un rând din plan, ținut în fișierul lui.
+command:plan rows|Lists the plan lines kept as one file each.|Arată rândurile de plan ținute câte unul pe fișier.
+command:ci mainred|Says whether the main version is broken and which change broke it.|Spune dacă versiunea principală e stricată și ce schimbare a stricat-o.
+command:ci generated|Rebuilds the files the program makes from its own code.|Reface fișierele pe care programul le face din propriul cod.
+command:ci generated build|Writes the files the program makes from its own code.|Scrie fișierele pe care programul le face din propriul cod.
+command:ci generated check|Checks that none of those made files is stored in git.|Verifică să nu fie salvat în git niciun fișier făcut automat.
+command:ci generated heal|Takes an old made file out of git and writes it again.|Scoate din git un fișier făcut automat rămas acolo și îl rescrie.
+command:costguard cap|Money spent today and this month, and your limit|Banii cheltuiti azi si luna aceasta si limita ta
+command:costguard estimate|What would waking that session cost|Cat costa trezirea acelei sesiuni
+command:costguard guard|Refuse a costly wake and start a small fresh job instead|Refuza o trezire scumpa si porneste o sarcina mica noua
+command:costguard retire|Write a session handover and never wake it again|Scrie predarea sesiunii si nu o mai trezi niciodata
+command:costguard sweep|Retire every session that has been quiet too long|Retrage toate sesiunile tacute de prea mult timp
+tool:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI sa creasca din sesiuni adormite
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
 tool:default-terminal|Opens every command window in Windows Terminal instead of the old console, or puts the old one back.|Deschide fiecare fereastră de comenzi în Windows Terminal în loc de consola veche, sau o pune pe cea veche înapoi.
 command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi

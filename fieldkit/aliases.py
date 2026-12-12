@@ -25,6 +25,7 @@ import re
 import shlex
 import subprocess
 from fieldkit import proc as fkproc
+from fieldkit.core import generated
 import sys
 from pathlib import Path
 
@@ -234,6 +235,7 @@ VERSION_ARGS = ("--version", "-version", "-V", "-v", "version", "-release", "--r
 
 
 def main(argv=None, run=fkproc.run):
+    generated.ensure()
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         from . import front, pager

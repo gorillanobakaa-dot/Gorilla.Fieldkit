@@ -21,7 +21,7 @@ from fieldkit.autopilot import toolrouter as tr
 ])
 def test_hand_rolled_scans_are_routed_to_the_tool(cmd, route):
     r = tr.route(cmd)
-    assert r and r["route"] == route and "fieldkit" in r["example"]
+    assert r and r["route"] == route and ("fieldkit" in r["example"] or "pfind" in r["example"])
 
 
 @pytest.mark.parametrize("cmd", [

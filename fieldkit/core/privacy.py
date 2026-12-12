@@ -389,6 +389,58 @@ def git_publishable(folder):
     return [Path(folder) / f for f in r.stdout.decode("utf-8", "replace").split("\0") if f]
 
 
+CLEAN_CACHE = "privacy-clean.json"
+
+
+def _clean_path():
+    return settings.state_root() / "state" / CLEAN_CACHE
+
+
+def _fingerprint(terms, kw):
+    """What a clean verdict depends on: the terms, the scanner's own source and the options. Any change forgets all."""
+    import hashlib
+    h = hashlib.sha256()
+    h.update("\0".join(sorted(terms)).encode("utf-8", "replace"))
+    h.update(repr(sorted(kw.items())).encode("utf-8", "replace"))
+    try:
+        h.update(Path(__file__).read_bytes())
+    except OSError:
+        h.update(b"?")
+    return h.hexdigest()
+
+
+def _load_clean(fp):
+    """{file: [size, mtime_ns]} of files proven clean under this fingerprint, else {}."""
+    import json
+    try:
+        data = json.loads(_clean_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict) or data.get("fp") != fp or not isinstance(data.get("files"), dict):
+        return {}
+    return data["files"]
+
+
+def _save_clean(fp, files):
+    import json
+    p = _clean_path()
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps({"fp": fp, "files": files}), encoding="utf-8")
+        os.replace(tmp, p)
+    except OSError:
+        pass                                          # a cache that cannot be written only costs the next scan its speed
+
+
+def _stamp(f):
+    try:
+        st = f.stat()
+    except OSError:
+        return None
+    return [st.st_size, st.st_mtime_ns]
+
+
 def scan_path(path, terms=None, git_only=False, examined=None, **kw):
     """Scan a file or folder tree. Returns {file: [findings]} (only files with findings).
 
@@ -424,7 +476,21 @@ def scan_path(path, terms=None, git_only=False, examined=None, **kw):
                 files += [Path(root) / n for n in sorted(names) if n not in SKIP_DIRS]
     if examined is not None:
         examined.append(len(files))
+    # Incremental (heat emergency, 2026-12-11): a file proven clean and not changed since is not read again. Only
+    # folder scans keep the cache; FIELDKIT_PRIVACY_FULL=1 reads everything once more.
+    cached = path.is_dir() and not os.environ.get("FIELDKIT_PRIVACY_FULL")
+    fp = _fingerprint(terms, kw) if cached else ""
+    clean = _load_clean(fp) if cached else {}
+    clean_now, changed = {}, False
+    from . import lowprio
     for f in files:
+        lowprio.cool_point("privacy scan")
+        key = str(f)
+        stamp = _stamp(f) if cached else None
+        if stamp is not None and clean.get(key) == stamp:
+            clean_now[key] = stamp
+            continue
+        before = len(report)
         # Archives (handover zips, .docx/.xlsx/.pptx) are compressed: scanning
         # their bytes proves nothing, so scan every member instead.
         try:
@@ -440,6 +506,9 @@ def scan_path(path, terms=None, git_only=False, examined=None, **kw):
                 hits = _scan_large(f, size, terms, **kw)
                 if hits:
                     report[str(f)] = hits
+                elif stamp is not None:
+                    clean_now[key] = stamp
+                    changed = True
                 continue
             data = f.read_bytes()
         except OSError as e:
@@ -459,6 +528,11 @@ def scan_path(path, terms=None, git_only=False, examined=None, **kw):
                 hits.append({"kind": "private-term-in-filename", "line": 0, "excerpt": _mask(t)})
         if hits:
             report[str(f)] = hits
+        elif stamp is not None and len(report) == before:
+            clean_now[key] = stamp
+            changed = True
+    if cached and (changed or len(clean_now) != len(clean)):
+        _save_clean(fp, clean_now)
     return report
 
 

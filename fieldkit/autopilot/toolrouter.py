@@ -762,6 +762,15 @@ def _checkout(call):
         return None
 
 
+def _joblease(call):
+    """One writer per worktree (fieldkit/lifecycle/joblease.py, I-59): a write in a worktree a live job holds, by a
+    session that is not that job's worker, is refused. Fails open."""
+    try:
+        from ..lifecycle import joblease
+        return joblease.pretool(call)
+    except Exception:  # noqa: BLE001
+        return None
+
 def _rotate_stop(call):
     """Past the ROTATE line a session may only hand over (fieldkit/tokens/rotate_stop.py). Fails open."""
     try:
@@ -838,6 +847,19 @@ def _unread(call):
         return unread_ledger.archive_refusal(call)
     except Exception as e:  # noqa: BLE001
         return f"REFUSED (UNREAD): the unread-note gate is broken ({type(e).__name__}); `fieldkit peers unread check`."
+
+
+def _coldwake(call):
+    """A message that would wake a cold or retired session is refused and goes to a fresh small job
+    (fieldkit/lifecycle/costguard.py, owner 2026-12-11). Only the send tools load it (hook speed)."""
+    name = str(call.get("tool_name") or "")
+    if not (name == "SendMessage" or name.endswith("send_message")):
+        return None
+    try:
+        from ..lifecycle import costguard
+        return costguard.send_refusal(call)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _sitrep(call):
@@ -1086,7 +1108,7 @@ def verdict(call, spawn_rewrite=True):
 GATES = (("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
          ("proof-tamper", _proof_tamper), ("hold", _hold), ("archive-nested", _nested),
          ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
-         ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
+         ("cold-wake", _coldwake), ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
          ("rotate-stop", _rotate_stop), ("breaker", _breaker))
 #: teaching refusals: overridable, but the refusal does not advertise the override (a route is almost always right)
 QUIET_GATES = {"tool-router", "search-route", "missing-path"}
@@ -1128,7 +1150,7 @@ def _judge(call):
     """-> the deny JSON for a tool call, or None: ground claims, the primary checkout, the gates (GATES), then (Bash and
     PowerShell) the route table. A workflow gate's refusal is let through once by a pass (fieldkit override GATE)."""
     spent = _Spent()
-    for gate, fn in (("claims", _claims), ("primary-checkout", _checkout)):
+    for gate, fn in (("claims", _claims), ("primary-checkout", _checkout), ("job-lease", _joblease)):
         deny = fn(call)
         if deny:
             why = (deny.get("hookSpecificOutput") or {}).get("permissionDecisionReason", "")

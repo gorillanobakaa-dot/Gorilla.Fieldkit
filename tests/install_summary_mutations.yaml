@@ -1,0 +1,17 @@
+# one summary, one question (E10 fault 7, 2026-12-11):
+#   fieldkit mutate --plan tests/install_summary_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_install_sh.py
+- file: install.sh
+  swap:
+  - '    ""|y|Y|yes|YES|da|DA) BULK=1 ;;'
+  - '    ""|y|Y|yes|YES|da|DA) BULK=0 ;;'
+  why: a yes to the one question covers every step
+- file: install.sh
+  swap:
+  - '    *) say "Nothing was changed."; exit 3 ;;'
+  - '    *) BULK=0 ;;'
+  why: a no changes nothing
+- file: install.ps1
+  swap:
+  - '    if ($choice -eq ''n'') { Write-Host ''Nothing was changed.''; exit 3 }'
+  - '    if ($choice -eq ''n'') { }'
+  why: a no changes nothing (Windows)
