@@ -25,6 +25,8 @@ say:
   more: "Mehr"
   back: "Zurück"
   leave: "Beenden"
+  pick: "Gib {n} ein für: {row}"
+  only: "Gib eine dieser Zahlen ein: {numbers}."
   prompt: "Gib eine Zahl ein oder schreibe, was du willst, dann drücke Enter:"
   heading: "Für „{typed}“:"
   corrected: "Für „{typed}“ habe ich „{found}“ gesucht:"

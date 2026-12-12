@@ -114,13 +114,21 @@ fn may_be_command(index: &Index, typed: &str) -> bool {
             || (words.len() == 1 && index.get(&name(1)).is_some()))
 }
 
+/// One numbered line of a screen, as an instruction: "Type 2 for: Language" (a reader with ADHD needs the verb on every
+/// line; the words are in the language's data, E10 test 2 finding 11).
+fn pick(index: &Index, n: usize, row: &str) -> String {
+    index.say("pick").replace("{n}", &n.to_string()).replace("{row}", row)
+}
+
 /// Long lines break between words, never inside one: a narrow window (tester, 2026-12-07).
 fn wrap(line: &str, width: usize) -> String {
     if width < 20 || line.chars().count() <= width {
         return line.to_owned();
     }
-    let number = line.split_once(". ").filter(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
-    let indent = number.map_or(0, |(n, _)| n.len() + 2);
+    // A menu line ("Type 1 for: ...", in any language: a number before the first ": ") hangs under its words
+    let head: String = line.chars().take(40).collect();
+    let menu = head.split_once(": ").is_some_and(|(lead, _)| lead.split(' ').any(|w| !w.is_empty() && w.chars().all(|c| c.is_ascii_digit())));
+    let indent = if menu { 4 } else { 0 };
     let (mut done, mut used) = (String::new(), 0);
     for (at, word) in line.split(' ').enumerate() {
         let long = word.chars().count();
@@ -245,9 +253,9 @@ fn guided(
             rows.push(index.say("back").into());
         }
         for (i, row) in rows.iter().enumerate() {
-            writeln!(output, "{}. {row}", i + 1)?;
+            writeln!(output, "{}", pick(index, i + 1, row))?;
         }
-        writeln!(output, "0. {}", index.say("leave"))?;
+        writeln!(output, "{}", pick(index, 0, index.say("leave")))?;
         write!(output, "\n{} ", index.say("prompt"))?;
         output.flush()?;
         let Some(typed) = line(input)? else { break };
@@ -274,7 +282,8 @@ fn guided(
             continue;
         };
         if number == 0 || number > rows.len() {
-            writeln!(output, "\n{}", index.say("wrong"))?;
+            let numbers: Vec<String> = (1..=rows.len()).chain(std::iter::once(0)).map(|n| n.to_string()).collect();
+            writeln!(output, "\n{}", index.say("only").replace("{numbers}", &numbers.join(", ")))?;
             continue;
         }
         if trail.len() > 1 && number == rows.len() {
@@ -543,8 +552,8 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         // things I can do, My computer, More, Fourth, read it, back to the second page, back to the first
         let (said, opened) = session("1\n1\n4\n1\n1\n2\n2\n0\n");
         assert_eq!(opened, ["tool:d"], "{said}");
-        assert_eq!(said.matches("1. Fourth").count(), 2, "{said}");
-        assert_eq!(said.matches("1. Cool the computer").count(), 2, "{said}");
+        assert_eq!(said.matches("Type 1 for: Fourth").count(), 2, "{said}");
+        assert_eq!(said.matches("Type 1 for: Cool the computer").count(), 2, "{said}");
     }
 
     #[test]
@@ -591,12 +600,12 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
             assert!(said.contains("Despre ce este vorba?\n\n1. My computer\n"), "{asked}: {said}");
         }
         let (said, _) = session_on(&list, "how to use the computer hot\n0\n");
-        assert!(said.contains("1. Cool the computer") && !said.contains("What is it about?"), "{said}");
+        assert!(said.contains("Type 1 for: Cool the computer") && !said.contains("What is it about?"), "{said}");
     }
 
     #[test]
     fn a_narrow_window_breaks_lines_between_words() {
-        assert_eq!(wrap("1. one two three four five six", 20), "1. one two three\n   four five six");
+        assert_eq!(wrap("Type 1 for: one two three four five six", 20), "Type 1 for: one two\n    three four five\n    six");
         assert_eq!(wrap("short", 20), "short");
         let mut said = Vec::new();
         let mut screens = Wrapped { out: &mut said, width: 20, held: Vec::new() };
@@ -622,7 +631,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
     #[test]
     fn words_search_on_every_screen_and_a_wrong_number_changes_nothing() {
         let (said, opened) = session("computer hot\n9\n1\nlist --all\n0\n");
-        assert!(said.contains("not on the screen") && opened.is_empty(), "{said}");
+        assert!(said.contains("Type one of these: 1, ") && opened.is_empty(), "{said}");
         assert!(!said.contains("fieldkit cards"), "a command to copy: {said}");
         assert!(said.contains("nothing close to “list --all”"), "{said}");
     }

@@ -25,6 +25,8 @@ say:
   more: Mai
   back: Tornar
   leave: Sortir
+  pick: "Escriu {n} per: {row}"
+  only: "Escriu un d'aquestes: {numbers}."
   prompt: "Escriu un número o escriu çò que vòles e quilha Entrada:"
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» ai cercat «{found}»:'

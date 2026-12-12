@@ -170,3 +170,10 @@ def test_the_menu_prompt_says_what_to_type_in_every_language_and_no_path_line():
         assert doc["say"]["prompt"].strip().endswith(":") and len(doc["say"]["prompt"]) > 30, code
     assert "Type a number" in (findlist.ROOT / "rust/fieldkit-find/src/lib.rs").read_text(encoding="utf-8")
     assert "where_from(" not in finder.main.__code__.co_names
+
+
+def test_every_language_says_pick_and_only_with_their_slots():
+    """E10 test 2, findings 11 and 14: every menu line is an instruction, and a wrong number lists the right ones."""
+    for code, doc in findlist.languages().items():
+        assert "{n}" in doc["say"]["pick"] and "{row}" in doc["say"]["pick"] and ": " in doc["say"]["pick"], code
+        assert "{numbers}" in doc["say"]["only"], code

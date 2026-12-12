@@ -25,6 +25,8 @@ say:
   more: "Altro"
   back: "Indietro"
   leave: "Esci"
+  pick: "Scrivi {n} per: {row}"
+  only: "Scrivi uno di questi: {numbers}."
   prompt: "Scrivi un numero o scrivi che cosa vuoi, poi premi Invio:"
   heading: "Per «{typed}»:"
   corrected: "Per «{typed}» ho cercato «{found}»:"

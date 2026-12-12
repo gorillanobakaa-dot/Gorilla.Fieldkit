@@ -25,6 +25,8 @@ say:
   more: "Mai multe"
   back: "Înapoi"
   leave: "Ieșire"
+  pick: "Scrie {n} pentru: {row}"
+  only: "Scrie unul dintre acestea: {numbers}."
   prompt: "Scrie un număr sau scrie ce vrei, apoi apasă Enter:"
   heading: "Pentru „{typed}”:"
   corrected: "Pentru „{typed}” am căutat „{found}”:"

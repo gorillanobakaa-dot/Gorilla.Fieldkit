@@ -25,6 +25,8 @@ say:
   more: Más
   back: Atrás
   leave: Colar
+  pick: "Escribi {n} pa: {row}"
+  only: "Escribi unu d'estos: {numbers}."
   prompt: "Escribi un númberu o escribi lo que quies y primi Intro:"
   heading: 'Pa «{typed}»:'
   corrected: 'Pa «{typed}» busqué «{found}»:'

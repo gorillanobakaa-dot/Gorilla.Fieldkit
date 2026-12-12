@@ -25,6 +25,8 @@ say:
   more: "Més"
   back: "Enrere"
   leave: "Surt"
+  pick: "Escriu {n} per: {row}"
+  only: "Escriu un d'aquests: {numbers}."
   prompt: "Escriu un número o escriu què vols i prem Intro:"
   heading: "Per a «{typed}»:"
   corrected: "Per a «{typed}» he cercat «{found}»:"

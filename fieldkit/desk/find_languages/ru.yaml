@@ -25,6 +25,8 @@ say:
   more: "Ещё"
   back: "Назад"
   leave: "Выйти"
+  pick: "Введи {n} для: {row}"
+  only: "Введи одно из этих: {numbers}."
   prompt: "Введи номер или напиши, что хочешь, и нажми Enter:"
   heading: "По запросу «{typed}»:"
   corrected: "Вместо «{typed}» я искал «{found}»:"

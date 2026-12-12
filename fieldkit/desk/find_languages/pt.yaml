@@ -25,6 +25,8 @@ say:
   more: "Mais"
   back: "Voltar"
   leave: "Sair"
+  pick: "Escreve {n} para: {row}"
+  only: "Escreve um destes: {numbers}."
   prompt: "Escreve um número ou escreve o que queres e carrega em Enter:"
   heading: "Para “{typed}”:"
   corrected: "Para “{typed}” procurei “{found}”:"

@@ -25,6 +25,8 @@ say:
   more: Di più
   back: Ritornu
   leave: Sorte
+  pick: "Scrivi {n} per: {row}"
+  only: "Scrivi unu di questi: {numbers}."
   prompt: "Scrivi un numeru o scrivi ciò chì voli, poi preme Invio:"
   heading: 'Per «{typed}»:'
   corrected: 'Per «{typed}» aghju circatu «{found}»:'

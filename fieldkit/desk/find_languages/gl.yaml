@@ -25,6 +25,8 @@ say:
   more: "Máis"
   back: "Atrás"
   leave: "Saír"
+  pick: "Escribe {n} para: {row}"
+  only: "Escribe un destes: {numbers}."
   prompt: "Escribe un número ou escribe o que queres e preme Intro:"
   heading: "Para «{typed}»:"
   corrected: "Para «{typed}» busquei «{found}»:"

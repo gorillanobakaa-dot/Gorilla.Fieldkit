@@ -25,6 +25,8 @@ say:
   more: Àteru
   back: In segus
   leave: Essire
+  pick: "Iscrie {n} pro: {row}"
+  only: "Iscrie unu de custos: {numbers}."
   prompt: "Iscrie unu nùmeru o iscrie su chi cheres e incarca Invio:"
   heading: 'Pro «{typed}»:'
   corrected: 'Pro «{typed}» apo chircadu «{found}»:'

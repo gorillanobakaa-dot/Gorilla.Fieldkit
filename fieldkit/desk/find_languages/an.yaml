@@ -25,6 +25,8 @@ say:
   more: Mas
   back: Dezaga
   leave: Salir
+  pick: "Escribe {n} pa: {row}"
+  only: "Escribe uno d'estos: {numbers}."
   prompt: "Escribe un numero u escribe lo que quiers y preta Intro:"
   heading: 'Ta «{typed}»:'
   corrected: 'Ta «{typed}» he buscau «{found}»:'
