@@ -44,6 +44,8 @@ say:
   sure: "Para o fazer, escreva: {typed}. Carregue em Enter para não mudar nada."
   kept: "Nada foi alterado."
   done: "Pronto."
+  undo: "Desfazer o que acabei de fazer"
+  undohint: "Mudou de ideia? Digite 9 para desfazer."
   failed: "Não funcionou."
   heat: "O processador está a {found} graus."
   cool: "É normal."

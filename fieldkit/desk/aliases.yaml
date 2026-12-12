@@ -12,6 +12,8 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  undo: {run: "undo", does: "undo something I just did: the last 10 actions, type a number"}
+  anuleaza: {run: "undo", does: "undo, under its Romanian name: take back what I just did"}
   # the GitHub fast path (G11.44)
   mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
   gen:          {run: "ci generated build", does: "rebuild the generated files (never committed)"}
@@ -62,6 +64,11 @@ aliases:
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}
   find:         {run: "size find", does: "find files, or lines in a file"}
+  who:          {run: "who", does: "who started this program, when and why (a name or a pid)"}
+  crashed:      {run: "who crashed", does: "why a program crashed: crash records and local dumps"}
+  locks:        {run: "who locks {path}", does: "which programs hold this file or folder open"}
+  memory:       {run: "who memory", does: "where the memory went: RAM, the biggest programs, local models loaded"}
+  talkers:      {run: "who talks", does: "which programs talk on the network, and who listens on which port"}
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}
   model-test:   {run: "models bench", does: "measure a local model's settings on this computer"}
   model-preset: {run: "models preset", does: "LM Studio presets: list, blank, check, make"}

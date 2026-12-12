@@ -44,6 +44,8 @@ say:
   sure: "Per farlo, scrivi: {typed}. Premi Invio per non cambiare niente."
   kept: "Non è cambiato niente."
   done: "Fatto."
+  undo: "Annulla quello che ho appena fatto"
+  undohint: "Hai cambiato idea? Scrivi 9 per annullare."
   failed: "Non ha funzionato."
   heat: "Il processore è a {found} gradi."
   cool: "È normale."

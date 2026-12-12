@@ -167,6 +167,6 @@ def test_the_find_plain_gate_reads_the_cards_of_the_branch_it_checks(tmp_path, m
     from fieldkit.method import shippreflight
     seen = []
     monkeypatch.setattr(findlist, "plain_lines", lambda root: {"en": {}, "ro": {}})
-    monkeypatch.setattr(findlist, "export", lambda root=None: seen.append(root) or {})
+    monkeypatch.setattr(findlist, "export", lambda root=None, strict=False: seen.append(root) or {})
     shippreflight.find_plain_gate(tmp_path)
     assert seen == [tmp_path]
