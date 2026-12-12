@@ -169,7 +169,7 @@ fieldkit appcapture start|show|stop|recycle|status APP   capture a desktop app's
 
 ## Cheapest session that passes: escalate
 
-`fieldkit escalate run BRIEF.md (--test CMD | --verify CMD | --ci-wait PR) [--skip-if-green] [--no-xhigh]` (card escalate): a NEW headless session at low effort, checked by a deterministic signal (command exit code or `fieldkit ship ci-wait`); on a red a NEW session at high effort whose brief is the original plus the failure tail, then xhigh on Opus only if the model-spend guard allows it. Every attempt is a line in state/escalate.jsonl (`fieldkit escalate ledger`). `fieldkit escalate cache` (also `fieldkit integration cache`) exits 3 unless the 1h prompt-cache settings and env vars are set in ~/.claude/settings.json.
+`fieldkit escalate run BRIEF.md (--test CMD | --verify CMD | --ci-wait PR) [--skip-if-green] [--no-xhigh]` (card escalate): a NEW low-effort headless session, checked by an exit code or `fieldkit ship ci-wait`; on red a NEW high-effort session with the failure tail, then xhigh on Opus if the spend guard allows. Every attempt is a line in state/escalate.jsonl (`fieldkit escalate ledger`). `fieldkit escalate cache` exits 3 unless the 1h prompt-cache settings are set in ~/.claude/settings.json.
 
 Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 
@@ -245,3 +245,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk gh` = `fieldkit gh` (card gh): GitHub sitrep, runners and queue
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
+- `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.
