@@ -7,6 +7,11 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  voice-clean: "it removes voice models that are large and not copied; fieldkit voice install fetches the chosen one again, the others only by choosing them"
+  env-bootstrap: "--apply installs programs with the system's own installer; remove them with that installer (winget, apt, brew), Fieldkit keeps no list to undo from"
+  network-connect: "it joins a Wi-Fi network and may leave the earlier one; connect to the earlier network again by name"
+  sync: "it fast-forwards this computer's checkout to what GitHub's CI proved; the earlier commit stays in git's reflog, going back is a git reset by hand"
+  installed: "it fast-forwards the installed copy to origin/main; the earlier commit stays in git's reflog, going back is a git reset by hand"
   bh-release-roundtrip: "it removes the installed browser and installs the published release; the earlier install is gone, only a backup zip (if one was taken) brings it back"
   peers-link: "it pairs with the other computer and sends notes: a note that reached the other computer cannot be called back, and a pairing is ended there by that computer's owner"
   peers-link-setup: "it sets the cable's network address and firewall with administrator rights on this computer and writes a kit for the other one; the other computer keeps what it already took in"
@@ -33,6 +38,8 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  thermal-profile: "journaled: fk undo puts the earlier cooling profile back"
+  voice-install: "journaled: fk undo puts the speech wiring files back (the downloaded voice stays on disk and can be recycled with fk size recycle)"
   markdir-ignore: "its own undo: markdir_ignore.py --remove takes the folder out of the ignore list again"
   hookd: "its own undo: fieldkit hookd off switches the resident hook server off again"
   watchdog-install: "its own undo: fieldkit watchdog uninstall stops and removes the unit (Linux) or the LaunchAgent (macOS)"
@@ -210,6 +217,7 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  lex-get: "it only adds the legislation index in a new folder and changes nothing that existed; recycling the folder puts things back (fk size recycle)"
   image-privacy: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
   image-squash: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
   model-eval: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
@@ -284,7 +292,6 @@ baseline:
 - dual-track-cleanup
 - economy
 - emerge
-- env-bootstrap
 - escalate
 - ff-ftl-repair
 - fieldkit-cv
@@ -299,11 +306,9 @@ baseline:
 - hub
 - inbox
 - install-verify
-- installed
 - keep-both
 - keeper-tick
 - laptop-rules
-- lex-get
 - liveness
 - machine
 - many
@@ -315,7 +320,6 @@ baseline:
 - models-remember
 - models-tune
 - network
-- network-connect
 - next-order
 - night-pack
 - office
@@ -345,15 +349,11 @@ baseline:
 - skill-sets
 - skills
 - strikes
-- sync
 - task
-- thermal-profile
 - tidy
 - tidy-run
 - videokit
 - voice
-- voice-clean
-- voice-install
 - zero
 - zero-anchor
 - costguard
