@@ -341,6 +341,17 @@ def check(repo="."):
 
 
 def install(repo=".", py=None):
+    """Idempotent; a person's run is journaled (the session hook's quiet run is not)."""
+    cd = common_dir(repo)
+    if cd is None or not sys.stdin.isatty():
+        return _install(repo, py)
+    from . import undo
+    with undo.record("setting", [cd / "fieldkit-mergedriver.py", cd / "info" / "attributes", cd / "config"],
+                     what="of this clone's merge driver"):
+        return _install(repo, py)
+
+
+def _install(repo=".", py=None):
     """Idempotent. Writes only inside the clone's git folder: two config keys, a copy of this script, and the paths in
     info/attributes, so branches cut before .gitattributes named the driver merge main cleanly the first time too."""
     cd = common_dir(repo)

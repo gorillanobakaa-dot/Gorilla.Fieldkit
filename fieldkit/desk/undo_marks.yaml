@@ -14,6 +14,7 @@ cannot_undo:
   tidy: "it reconciles drift by pruning stale branches and worktrees after proof; tidy-run prints the restore line for each step it applies"
   fieldkit-mac: "it runs commands on the old Mac over SSH; what ran there cannot be called back from this machine"
   fieldkit-macair: "it runs commands and installs on the old Mac over SSH; what ran there cannot be called back from this machine"
+  install-verify: "purge removes an installed program with its caches and registry entries, and an app install can replace an old install; the removed files are not kept"
   override: "the pass expires by itself in 15 minutes, and the ledger row it writes is the audit trail of your own actions, which is never turned off or removed"
   merge-train: "it merges pull requests on GitHub; a merge there cannot be called back from this machine"
   ship-batch-build: "it pushes the batch branch to GitHub; what was pushed cannot be taken back from here"
@@ -65,6 +66,10 @@ own_undo:
   voice: "journaled: fk undo puts back the wrapper and speech-dispatcher files `voice install --apply` wrote; doctor only reads"
   fieldkit-cv: "journaled: the one existing file it edits (the private terms in fieldkit.local.json) is put back by fk undo; everything else is new files (the data folder, a read-only CV copy, a pack folder, reports)"
   fieldkit-jobs: "journaled: the one existing file it edits (the private terms in fieldkit.local.json) is put back by fk undo; everything else is new files (the data folder, a read-only CV copy, a pack folder, reports)"
+  plan: "journaled: fk undo puts back the plan file as it was before `plan next --write` marked items DONE; `plan progress --write` only regenerates state files"
+  merge-driver: "journaled: fk undo puts back the clone's git config, info/attributes and driver copy as they were before install (a person's run; the quiet hook run is not journaled)"
+  next-order: "its own undo: `next-order release KEY` gives a taken lease back, and a lease frees itself when it expires"
+  network: "its own undo: on/off, prefer-route/restore-route and demote/restore-route are pairs, connect is journaled as its own card"
   goal: "journaled: fk undo puts back what goal new, stop, resume and approve changed (the goal files, the STOP file, the approval); goal run starts workers that send prompts to providers and what they did stays"
   office-scrub: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
   office-deliver: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
@@ -285,6 +290,8 @@ writes_new_only:
   pipeline: "a staged pipeline writes new, resumable stage outputs and can be run again; nothing outside them is changed"
   gorilla-opencode-release-build: "it builds the release files into new output folders; publishing is the separate ship command with its own rules"
   onestart: "it lists what is missing and appends one line to its own ask log; each approval is its own command"
+  models-menu: "it reads what works now; --refresh measures again and replaces a cache that is rebuilt on every run"
+  win11-explorer-dump: "it only waits for Explorer to crash and then writes the dump to a new file in a folder of its own"
   office: "reading, creating and checking write new files; a scrub is its own card with its own undo"
   sitrep-state: "it regenerates the job's own state file from the job's facts on every call"
   refusals: "it appends to the append-only refusals ledger, an audit trail that only grows"
@@ -351,10 +358,3 @@ writes_new_only:
   lessons-add: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   timers: "it only rewrites the inventory document docs/LONG-HORIZON-TIMERS.md, which git restores"
 baseline:
-- install-verify
-- merge-driver
-- models-menu
-- network
-- next-order
-- plan
-- win11-explorer-dump

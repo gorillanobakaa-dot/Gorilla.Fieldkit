@@ -549,5 +549,13 @@ def test_remembering_private_terms_is_undone(root, monkeypatch):
     f.write_text("{}\n", encoding="utf-8")
     was = f.read_bytes()
     assert store.remember_private(["Jane Doe"], root)["added"] == ["Jane Doe"] and f.read_bytes() != was
+def test_plan_write_marks_done_and_undo_puts_the_plan_back(root, monkeypatch):
+    from fieldkit import plan
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / plan.PLAN
+    f.parent.mkdir(parents=True)
+    f.write_text("| G1 | an item | PLANNED |\n| G2 | other | PLANNED |", encoding="utf-8")
+    was = f.read_bytes()
+    assert plan.write_statuses(root, {"G1": 7}) == ["G1"] and b"DONE (PR 7)" in f.read_bytes()
     undo.undo(undo.listing()[0])
     assert f.read_bytes() == was
