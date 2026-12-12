@@ -17,6 +17,8 @@ aliases:
   # publish batch 1 (G11.36): the kits
   json-check: {run: "kit validate-json", does: "check that every JSON file in a folder parses"}
   pwsh-check: {run: "kit validate-pwsh", does: "syntax-check every PowerShell script in a folder"}
+  web: {run: "web", does: "search the internet or read a page with Gorilla Web (direct, no browser opened)"}
+  web-search: {run: "web search", does: "search the internet with Gorilla Web (DuckDuckGo and others), no browser opened"}
   mojibake: {run: "kit sweep-encoding", does: "find text files with broken characters"}
   backup-fresh: {run: "kit preflight-backup", does: "is there a fresh backup of this file or folder?"}
   safe-replace: {run: "kit blast-radius", does: "replace a file only if the change is small"}

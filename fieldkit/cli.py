@@ -2264,8 +2264,8 @@ def build_parser():
     im.add_argument("args", nargs=argparse.REMAINDER)
     im.set_defaults(fn=lambda a: __import__("fieldkit.image.cli", fromlist=["main"]).main(a.args))
 
-    wb = sub.add_parser("web", add_help=False, help="web pages through a real headless browser when the HTTP reader is "
-                                                     "blocked or gets nothing (fieldkit web fetch|doctor)")
+    wb = sub.add_parser("web", add_help=False, help="search the internet and read pages with Gorilla Web, direct, no browser opened; a "
+                                                     "headless browser only when a page blocks the plain reader (fieldkit web search|fetch|doctor)")
     wb.add_argument("args", nargs=argparse.REMAINDER)
     wb.set_defaults(fn=lambda a: __import__("fieldkit.web.cli", fromlist=["main"]).main(a.args))
 

@@ -2830,8 +2830,8 @@ tools:
     - {name: query, flag: null, type: str, required: true, help: "the search words"}
     - {name: engine, flag: --engine, type: str, required: false, help: "brave, ecosia, mojeek or marginalia"}
     - {name: n, flag: -n, type: int, required: false, help: "number of results (default 10)"}
-  effects: [network, writes-files]
-  safety: reversible
+  effects: [network]
+  safety: read-only
   output: third-party
   exits: {2: bad usage, 3: findings}
   answer_lines: 30
@@ -8942,7 +8942,7 @@ tools:
     - {name: fast, flag: --fast, type: flag, required: false, help: "skip live outbound TCP/DNS socket probes"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, processes, network]
-  safety: reversible
+  safety: read-only
   output: own
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-network-linux, windows: e2e-network-windows}

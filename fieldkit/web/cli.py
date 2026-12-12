@@ -153,6 +153,13 @@ def _browsers(a):
     return 0 if rows else 3
 
 
+def searched_with(d):
+    """One plain line: what ran, never a browser it did not open (E10 test 2, findings 24 and 25)."""
+    if d.get("via") == "gorilla-web":
+        return f"Searched the internet with Gorilla Web ({d.get('engine') or 'its engines'}), direct, no browser opened."
+    return f"Searched with {d.get('engine') or '-'} via {d.get('via') or '-'}."
+
+
 def _search(a):
     try:
         r = searchmod.search(a.query, a.engine, a.n, a.timeout)
@@ -163,7 +170,10 @@ def _search(a):
     r["next"] = "" if r["ok"] else "no engine answered: " + "; ".join(r["tried"])
 
     def lines(d):
-        yield f"engine {d['engine'] or '-'} via {d['via'] or '-'}"
+        yield searched_with(d)
+        shown = len(d["results"])
+        if d["ok"] and shown < a.n:           # said once: why fewer than asked (E10 test 2, finding 25)
+            yield f"Showing {shown} (the most this search gives at once; you asked for {a.n})."
         for i, x in enumerate(d["results"], 1):
             yield f"{i}. {x['title']}\n   {x['url']}\n   {x['snippet']}"
         if not d["results"]:

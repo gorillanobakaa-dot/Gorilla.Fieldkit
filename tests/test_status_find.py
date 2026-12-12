@@ -177,3 +177,21 @@ def test_every_language_says_pick_and_only_with_their_slots():
     for code, doc in findlist.languages().items():
         assert "{n}" in doc["say"]["pick"] and "{row}" in doc["say"]["pick"] and ": " in doc["say"]["pick"], code
         assert "{numbers}" in doc["say"]["only"], code
+
+
+def test_cards_that_only_look_say_they_only_read():
+    """E10 test 2, finding 20: `web search` said "It can change things on this computer" when it only reads."""
+    import re
+    cards = {c["id"]: c for c in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]}
+    looks = [i for i in cards if re.search(r"^web-(search|browsers|doctor)$|-(show|list|status)$", i)]
+    assert "web-search" in looks and "network-show" in looks
+    assert [i for i in looks if cards[i].get("safety") != "read-only"] == []
+    assert finder.page(cards["web-search"]).endswith("It only reads.")
+
+
+def test_a_web_search_names_what_ran_and_why_fewer_results():
+    """E10 test 2, findings 24 and 25: no headless browser was opened, and 6 of 10 asked for needs a reason."""
+    from fieldkit.web import cli
+    said = cli.searched_with({"via": "gorilla-web", "engine": "DuckDuckGo"})
+    assert "no browser opened" in said and "Gorilla Web" in said and "DuckDuckGo" in said
+    assert "no browser" not in cli.searched_with({"via": "http", "engine": "brave"})
