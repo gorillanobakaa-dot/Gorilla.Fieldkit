@@ -275,8 +275,14 @@ def snapshot(owner=None, repos=None, gh=None, now=None, limits=None, cool=lambda
             "graphql_remaining": r1["graphql_remaining"], "free_304": gh.free if hasattr(gh, "free") else 0,
             "transport": getattr(gh, "kind", "gh")}
     res = build(reads, prs, merged, limits, now, info, gh.calls, owner or "", repos)
-    res["cache"] = actions_cache(gh, list(res.get("per_repo") or {})[:3])
+    res["cache"] = actions_cache(gh, cache_repos(res.get("per_repo") or {}))
     return res
+
+
+def cache_repos(per_repo, n=3):
+    """The repositories whose cache line is shown: the busiest first (running + waiting jobs), never the first by name
+    (12 Dec: three idle repos were shown and the 10 GB one was left out)."""
+    return sorted(per_repo, key=lambda r: (-(per_repo[r].get("running", 0) + per_repo[r].get("waiting", 0)), r))[:n]
 
 
 def actions_cache(gh, repos):

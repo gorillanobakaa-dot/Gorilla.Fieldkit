@@ -120,6 +120,10 @@ step 2 builds on it once merged and does not repeat it.
 | 1167 | `fk gh runs`, `fk gh branches`, `fk gh --since 48h\|100h\|200h\|7d` |
 | 1168 | `fk gh rerun`, `fk gh update`, `fk gh close`: proof-only, once per head, logged to `state/ghnow/actions.jsonl` |
 | 1169 | the rules line, the router hint, the CI board's main runs through the cached core, `ship doctor` points to `--since`; a red rollup past the first 100 checks is never GREEN |
+| 1175 | main, tag and schedule runs never cancel each other (own concurrency group) |
+| 1176 | `sync --apply` takes the newest commit whose required checks are green, however deep (I-76) |
+| 1177 | `zero send` to a busy session queues the note; never a second worker (I-75) |
+| 1178 | pip cache keyed on the dependencies, only main saves; `fk gh cache` and its logged prune; cache line in `fk gh` |
 
 API cost of `fk gh` itself: the first read 165 calls, the next 19 calls plus 150 free answers from the ETag cache (a
 304 does not count against the limit). A 48 h look-back: 1593 calls the first time, 90 when asked again (finished
@@ -146,14 +150,14 @@ the keeper and ship together); the ledger shows about 384 REST and 79 GraphQL pe
 | Required checks, up-to-date rule | ruleset "main" requires `test (ubuntu-latest)` and `test (windows-latest)`; strict is **off** | ruleset | none: strict on would force every PR behind main to re-run (one merge re-runs every open PR) |
 | Merge queue | not offered on a user-owned repository | GitHub plan | none; `ship dispatch` is the queue |
 | Update branch button, auto-merge, delete on merge | `allow_update_branch` false, auto-merge true, delete on merge true | repo settings via `ship doctor` | none; `fk gh update` uses the compare API (behind_by), since `mergeable_state` says "behind" only under strict |
-| Concurrency | a new push to a PR cancels its old run; main, tags and schedules queue | `tests.yml` concurrency | none: the 139 cancelled runs are superseded pushes, not lost work |
+| Concurrency | a new push to a PR cancels its old run; before 1175 GitHub also cancelled a pending main run when a newer one queued (4 of 12 main runs) | `concurrency` in every workflow | fixed in 1175: a main, tag or schedule run has its own group (`github.run_id`), so none replaces another |
 | Timeouts | PR shard 25 min (main 120), test step 10 min (main 90), selection 10 min | `tests.yml` | none: a hang ends within 25 min on a PR |
 | Jobs per run | PR 28.9 Linux + 26.8 Windows + 0.8 macOS jobs, 77.8 job-minutes; main 23.8 + 20.8 + 0.7, 57.6 min | `.github/ci.yaml` budget 16 + 16 shards, target 180 s | see the next row |
-| Shards against slots | about 8.5 Windows + 7.8 Ubuntu shards per PR run; one PR run takes most of the 41 Linux and Windows slots, so a second PR waits (p90 11.8 min) | `.github/ci.yaml` `target_seconds` (owner decision O-CI2), `budget` | left as is (agent ledger, 12 Dec): `target_seconds` is an owner decision; a smaller `budget` would let two PRs run at once but make each run longer, and a p90 of 12 min does not slow the 68 merges a day. Re-measure with `fk gh --since 7d` |
+| Shards against slots | 48 h, 148 green PR runs: 25+ shards wall median 11.2 min, slowest shard 5.1 min, shard queue median 0.1 min; 11-16 shards 8.9 / 3.9 / 0.5 min; 0-4 shards 4.1 / 1.6 / 0.0 min. Main (65 runs): 25+ shards 20.8 min wall, slowest shard 5.1 min | `.github/ci.yaml` `budget` 16 + 16 (data), `target_seconds` (owner decision O-CI2) | decided (part 2, 12 Dec): keep 16 + 16. The shard queue median is at most 1.1 min in every band, so slots are not short; the shards are under half of the wall time (the rest is selection, e2e and coverage around them). A smaller budget makes every full run longer and frees slots nobody waits for. No owner setting is needed. Re-measure with `fk gh --since 7d` |
 | E2E fan-out | before 11 Dec 11:30 about 60 one-card e2e jobs in 40 % of PR runs; after, 0 to 6 (only the scripts the PR changes) | `.github/ci_e2e.py` (fast path G3) | fixed already; every e2e still runs on main and nightly |
-| Actions cache | 147 entries, 10.8 GB: over GitHub's 10 GB per repository, so GitHub evicts the oldest, and pip caches miss | workflow cache keys | NOT FIXED here: fewer keys (one per OS and lock file). A separate job |
+| Actions cache | before: 146 entries, 10.0 GB (10.8 GB on 11 Dec), all setup-python `cache: pip` keyed on the whole pyproject.toml, one copy per PR scope (8.3 GB in PR scopes); after: 1 entry, 0.1 GB | `.github/actions/pip-cache` | fixed in 1178: the key is the dependency list and Python version, only main saves, PRs restore; `fk gh cache prune` removed the 145 orphan entries (9.9 GB, each logged in `state/ghnow/actions.jsonl`); `fk gh` shows the cache line |
 | Artifact retention | repository default 90 days (the maximum); the workflow sets 7 days (selection) and 1 day (durations) | repo setting, `tests.yml` | none needed for throughput; 20 575 artifacts count against storage only |
 | Path filters | the selection job picks the covering tests; a docs-only PR runs about 4 jobs | `ci_tests.py`, `ci plan` | none |
 | PR behind main | strict off, so a behind PR merges on its own green; the keeper updates only on conflict | keeper `behind_update` | none |
-| `sync --apply` sees about 10 commits (I-76) | NOT MEASURED in this job | `fieldkit sync` | open, separate job |
-| `zero send` starts a duplicate headless job (I-75) | NOT MEASURED in this job | `fieldkit zero send` | open, separate job |
+| `sync --apply` sees about 10 commits (I-76) | the newest green commit was 25 below the tip | `fieldkit sync` | fixed in 1176: no walk cap; green means the ruleset's required checks |
+| `zero send` starts a duplicate headless job (I-75) | the cost guard started a headless Follow-up job for a live, busy session | `fieldkit zero send` | fixed in 1177: a busy session, or a live holder of its folder, gets the note queued ("queued for a busy session"); no second worker |
