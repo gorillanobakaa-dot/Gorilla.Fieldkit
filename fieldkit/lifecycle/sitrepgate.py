@@ -177,7 +177,8 @@ def archive_refusal(call, records=None):
                                                   "woken), then archive it")
     except Exception as e:  # noqa: BLE001 - fail closed: an unproven report is no report
         why = f"the sitrep gate could not read the evidence ({type(e).__name__})"
-    return f"ARCHIVE REFUSED (SITREP): {why}. {HOW}" if why else None
+    from .archive_override import tail
+    return tail(f"ARCHIVE REFUSED (SITREP): {why}. {HOW}") if why else None
 
 
 STOP = "stop_session"
