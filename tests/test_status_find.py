@@ -239,3 +239,13 @@ def test_every_language_names_the_a_to_z_list_and_the_menu_prompt_is_labelled():
         assert doc["say"]["alltools"] and doc["say"]["allhead"].endswith(":"), code
     text = (findlist.ROOT / "rust/fieldkit-find/src/main.rs").read_text(encoding="utf-8")
     assert "Fieldkit menu > " in text and "Screen::All(" in text
+
+
+def test_every_language_tells_the_person_to_press_the_key_after_typing():
+    import re
+    key = re.compile(r"Enter|Intro|Invio|Entr[ée]e|Entrata|Entrada|Retorn|Invie")
+    for code, lang in findlist.languages().items():
+        for kind in ("file", "folder", "where", "words", "address"):
+            text = (lang.get("say") or {}).get(kind)
+            if text:
+                assert len(key.findall(text)) >= 2, (code, kind)

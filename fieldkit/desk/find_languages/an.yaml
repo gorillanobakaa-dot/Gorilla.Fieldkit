@@ -37,11 +37,11 @@ say:
   wrong: Ixe numero no ye en a pantalla.
   start: Fer-lo agora
   show: "Amostrar-lo agora"
-  file: 'Qué fichero? Escribe án ye u arrociega-lo ta ista finestra. Intro: dezaga.'
-  folder: 'Qué carpeta? Escribe án ye u arrociega-la ta ista finestra. Intro: dezaga.'
-  where: "Án mirar?\n  1. Descargas\n  2. Documentos\n  3. Imachens\n  4. Una carpeta que escribo\n  5. Tot o disco (largo, y escalienta l'ordinador)\nEscribe un numero. Intro: dezaga."
-  words: 'Qué parolas? Intro: dezaga.'
-  address: 'Qué adreza web? Intro: dezaga.'
+  file: 'Qué fichero? Escribe án ye u arrociega-lo ta ista finestra. Dimpués, preta Intro. Intro solo: dezaga.'
+  folder: 'Qué carpeta? Escribe án ye u arrociega-la ta ista finestra. Dimpués, preta Intro. Intro solo: dezaga.'
+  where: "Án mirar?\n  1. Descargas\n  2. Documentos\n  3. Imachens\n  4. Una carpeta que escribo\n  5. Tot o disco (largo, y escalienta l'ordinador)\nEscribe un numero. Dimpués, preta Intro. Intro solo: dezaga."
+  words: 'Qué parolas? Dimpués, preta Intro. Intro solo: dezaga.'
+  address: 'Qué adreza web? Dimpués, preta Intro. Intro solo: dezaga.'
   gone: No lo trobo. Mira atra vegada o nombre.
   wait: Un momento...
   would: Isto ye lo que pasaría. Encara no ha cambiau cosa.

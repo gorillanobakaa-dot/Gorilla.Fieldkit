@@ -37,11 +37,11 @@ say:
   wrong: Stu numeru ùn hè micca nant'à u screnu.
   start: Fallu avà
   show: "Mostralu avà"
-  file: 'Chì schedariu? Scrivite induve ellu hè o trascinatelu in sta finestra. Entrata: ritornu.'
-  folder: 'Chì cartulare? Scrivite induve ellu hè o trascinatelu in sta finestra. Entrata: ritornu.'
-  where: "Induve cercà?\n  1. Scaricamenti\n  2. Documenti\n  3. Imagine\n  4. Un cartulare chì scrivu\n  5. Tuttu u discu (longu, è riscalda l'urdinatore)\nScrivite un numeru. Entrata: ritornu."
-  words: 'Chì parolle? Entrata: ritornu.'
-  address: 'Chì indirizzu web? Entrata: ritornu.'
+  file: 'Chì schedariu? Scrivite induve ellu hè o trascinatelu in sta finestra. Dopu, appughjate Entrata. Entrata sola: ritornu.'
+  folder: 'Chì cartulare? Scrivite induve ellu hè o trascinatelu in sta finestra. Dopu, appughjate Entrata. Entrata sola: ritornu.'
+  where: "Induve cercà?\n  1. Scaricamenti\n  2. Documenti\n  3. Imagine\n  4. Un cartulare chì scrivu\n  5. Tuttu u discu (longu, è riscalda l'urdinatore)\nScrivite un numeru. Dopu, appughjate Entrata. Entrata sola: ritornu."
+  words: 'Chì parolle? Dopu, appughjate Entrata. Entrata sola: ritornu.'
+  address: 'Chì indirizzu web? Dopu, appughjate Entrata. Entrata sola: ritornu.'
   gone: Ùn la trovu micca. Fighjate torna u nome.
   wait: Un mumentu...
   would: Eccu ciò chì succederebbe. Nunda ùn hè ancu cambiatu.
