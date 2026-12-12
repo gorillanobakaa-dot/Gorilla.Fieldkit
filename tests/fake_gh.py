@@ -62,6 +62,8 @@ def main(argv):
             return 1
         sys.stdout.write(log)
         return 0
+    if "/pulls/" in path:
+        return out(sc.get("pulls", {}).get(path.split("/pulls/")[1].split("/")[0], {}))
     if path.endswith("/releases") or "/releases?" in path:
         return out(sc.get("releases", {}).get(repo, []))
     if "/jobs" in path:

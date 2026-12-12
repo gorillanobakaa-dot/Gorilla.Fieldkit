@@ -5,6 +5,9 @@
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
   ship: "a push or a release leaves your computer and others may have it"
+  gh-rerun: "a re-run starts jobs on GitHub; they cannot be called back, only their result read (fk gh runs)"
+  gh-update: "main is merged into the branch on GitHub; take it back with a new commit, never a force push"
+  gh-close: "the pull request is closed on GitHub; reopen it there (gh pr reopen N), its branch is never deleted"
 baseline:
 - academic-accessed
 - academic-brief

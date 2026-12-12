@@ -3934,6 +3934,9 @@ def _main(argv=None):
         if args[:2] in (["gh", "pr"], ["gh", "log"]):
             from .github import ghpr
             return ghpr.main(args[1], args[2:])
+        if args[:2] in (["gh", "rerun"], ["gh", "update"], ["gh", "close"]):
+            from .github import ghact
+            return ghact.main(args[1], args[2:])
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
