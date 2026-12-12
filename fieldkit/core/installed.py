@@ -371,7 +371,8 @@ def hook_line(call, event):
             return ""
         row = inspect_cached(locate_cached())
         if row["verdict"] in ("OK", "NOT-FOUND"):
-            return ""
+            from ..github import standing
+            return standing.hook_line()
         return "FIELDKIT INSTALLED COPY " + line(row) + ". Fix: fieldkit installed sync"
     except Exception:  # noqa: BLE001 - a courtesy line must never break the session's hook
         return ""
