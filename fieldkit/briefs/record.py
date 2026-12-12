@@ -159,6 +159,23 @@ def decide(task_id, brief_id, option_id, words, ctx=None):
         raise task.Refused(f"option {o['id']} changes files and has its own guarded door: {o['carried_out_by']}")
     rec = o["records"]
     owner = ctx.owner
+    from ..method import undo as journal
+    with journal.record("brief-decide", _written(owner, task_id), what=f"{b['id']} ({o['id']})"):
+        where, snap = _write_decision(task_id, b, o, rec, owner, words, digest)
+    from ..buildh import task as _t
+    _t.journal(_t.load(task_id), "decide", brief=b["id"], sha256=digest, option=o["id"], words=words, recorded=where,
+               snapshot=str(snap))
+    return {"brief": b["id"], "sha256": digest, "option": o["id"], "recorded": where, "snapshot": str(snap)}
+
+
+def _written(owner, task_id):
+    """Every file a decision can change (an absent one is fine): the register, the allowlist, the dispositions, the snapshot folder."""
+    from ..buildh import decisions as dec
+    from ..leakgate import allow as la
+    return [Path(owner) / dec.REGISTER, la.path_for(owner), Path(owner) / "leakgate" / "dispositions.json", _dir(task_id)]
+
+
+def _write_decision(task_id, b, o, rec, owner, words, digest):
     if rec == "register":
         nid = append_register(owner, b, o, words, digest)
         where = f"decisions/PRODUCT-DECISIONS.yaml new entry {nid}"
@@ -173,6 +190,4 @@ def decide(task_id, brief_id, option_id, words, ctx=None):
     snap = d / f"{b['id']}.{digest[:12]}.json"
     if not snap.is_file():
         snap.write_text(json.dumps(b, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    task.journal(task.load(task_id), "decide", brief=b["id"], sha256=digest, option=o["id"], words=words, recorded=where,
-                 snapshot=str(snap))
-    return {"brief": b["id"], "sha256": digest, "option": o["id"], "recorded": where, "snapshot": str(snap)}
+    return where, snap
