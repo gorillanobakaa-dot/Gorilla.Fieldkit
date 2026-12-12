@@ -245,6 +245,14 @@ def line(row):
     return f"installed copy: {'PASS' if ok else 'FAIL'} {row['verdict']}: {row['why']}"
 
 
+def plain_line(row):
+    """One plain sentence for `fieldkit sync` and `fk doctor`: 'installed copy N commits behind main' when it is."""
+    if row.get("verdict") == "BEHIND":
+        n = row.get("behind", 0)
+        return f"installed copy {n} commit{'' if n == 1 else 's'} behind {BRANCH}: BEHIND. Fix: fieldkit installed sync (the keeper does it by itself)"
+    return line(row)
+
+
 def _smoke(tree, run=fkproc.run):
     """The installed `fieldkit --version` loads from a neutral folder; -> (ok, text)."""
     try:

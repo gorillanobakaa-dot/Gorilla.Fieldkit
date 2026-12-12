@@ -209,6 +209,14 @@ class Ports(HookPorts):
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
 
+    def installed_sync(self):                            # rule installed_sync
+        from ..core import installed
+        tree = installed.locate()
+        if not tree or not (Path(tree) / ".git").exists():
+            return None
+        row = installed.inspect(tree, fetch=True)
+        return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
+
     def main_state(self):                                # rule main_red
         from ..method import mainred
         return mainred.read(self.gh())
@@ -519,6 +527,22 @@ def rule_settings_doctor(p, cfg, st, ctx):
     start = getattr(p, "settings_doctor", None)
     return [_act("settings_doctor", "settings_doctor", "fieldkit ship doctor --all started")] if start and start() else []
 
+
+def rule_installed_sync(p, cfg, st, ctx):
+    """W3: the installed Fieldkit (what every hook runs) follows origin/main with no person: fetch, and when BEHIND,
+    `installed.sync` (fast-forward only). Said once per target sha; a FAIL is retried on the next tick."""
+    fn = getattr(p, "installed_sync", None)
+    row = fn() if fn else None
+    if not row or row.get("verdict") not in ("BEHIND", "SYNCED") and not row.get("ok") is False:
+        return []
+    from ..core import installed
+    key = f"installed:{(row.get('main') or '')[:10]}:{bool(row.get('ok'))}"
+    if row.get("ok") is False:
+        ctx["retry"].append(key)
+    if st.setdefault("done", {}).get(key):
+        return []
+    st["done"][key] = ctx["now"]
+    return [_act("installed_sync", key, installed.sync_line(row), bool(row.get("ok")))]
 
 def rule_dispatch(p, cfg, st, ctx):
     """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
@@ -1003,7 +1027,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"installed_sync": rule_installed_sync, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat, "main_red": rule_main_red,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}

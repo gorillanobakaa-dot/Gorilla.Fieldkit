@@ -43,6 +43,8 @@ rules:
   tidy:                   # repository drift check (fieldkit tidy status) every 2 h: tells Zero when anything is stale
     enabled: true
     every_h: 2
+  installed_sync:         # W3: main moved (its merges need green required checks): the installed copy every hook runs from
+    enabled: true         # is fast-forwarded to it (fieldkit installed sync; never dirty, never reset). hookd reimports per call
   settings_doctor:        # G11.45: `ship doctor --all` in the background, once a day (desk/github-settings.yaml)
     enabled: true
   inbox_clean:            # read notes, duplicates and LINK CHECK noise of the link inbox, done owner items and old room lines
