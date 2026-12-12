@@ -89,3 +89,25 @@ def test_entry_point_json_and_next(fake):
     assert r.returncode == 0 and len(json.loads(r.stdout)["prs"]) == 7
     r = subprocess.run([sys.executable, "-m", "fieldkit", "gh", "pr", "3", "--fresh"], capture_output=True, text=True, cwd=ROOT)
     assert "RED: own fault" in r.stdout and "NEXT: fk gh log 3" in r.stdout
+
+def test_a_red_rollup_past_the_checks_read_is_never_green(fake):
+    # GitHub gives at most 100 checks per head; a run with more hides its red shards past them (PR 1168, 2026-12-12)
+    sc = fake_gh.detail_scenario(time.time())
+    sc["pr_detail"][6]["commits"]["nodes"][0]["commit"]["statusCheckRollup"]["state"] = "FAILURE"
+    fake(sc)
+    assert verdicts()[7].startswith("RED")
+
+def test_the_log_of_a_hidden_red_finds_the_failed_run_of_the_head():
+    class G:
+        def json(self, *a):
+            return {"workflow_runs": [{"id": 5, "conclusion": "success", "html_url": "x/actions/runs/5"},
+                                      {"id": 9, "conclusion": "failure", "html_url": "x/actions/runs/9"}]}, ""
+    assert ghpr.failed_run_of_head(G(), "acme/App", "abc") == [{"url": "x/actions/runs/9"}]
+
+def test_the_first_error_is_the_tests_own_line_and_the_tail_stops_before_cleanup():
+    log = ("warning: Failed to hardlink files; falling back\nE       AssertionError: two\n"
+           "FAILED tests/test_x.py::test_two - AssertionError\n===== 1 failed =====\n"
+           "##[group]Post job cleanup.\nCleaning up orphan processes\n")
+    d = ghpr.digest(log)
+    assert d["first_error"] == "E       AssertionError: two"
+    assert d["tail"][-1] == "===== 1 failed =====" and d["failed_tests"] == ["tests/test_x.py::test_two"]
