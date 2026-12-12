@@ -1,0 +1,27 @@
+# fk gh rerun / update / close: every proof check must be CAUGHT.
+#   fieldkit mutate --plan tests/ghact_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghact.py
+- file: fieldkit/github/ghact.py
+  swap:
+  - '    if not failed:'
+  - '    if False:'
+  why: a run that is waiting or running must never be re-run (waiting is not failing)
+- file: fieldkit/github/ghact.py
+  swap:
+  - '    prev = done_before("rerun", repo, head)'
+  - '    prev = None'
+  why: a re-run happens once per head; a second red is a real failure
+- file: fieldkit/github/ghact.py
+  swap:
+  - '    if ms != "behind" and not behind:'
+  - '    if False:'
+  why: update only when GitHub says the branch is behind
+- file: fieldkit/github/ghact.py
+  swap:
+  - '    if not (c["state"] == "open" or c["merged"]):'
+  - '    if False:'
+  why: a close needs a carrier that is open or merged
+- file: fieldkit/github/ghact.py
+  swap:
+  - '    if dry:'
+  - '    if False:'
+  why: --dry-run must change nothing

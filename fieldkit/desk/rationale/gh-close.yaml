@@ -1,0 +1,9 @@
+problem: A model that sees a slow or red pull request tends to act at once - re-run it again and again, merge main into it on every move, or close it - and on an unattended run of months each of those burns CI time or loses work.
+without_it: Re-runs loop on a real failure, a waiting run gets restarted and goes to the back of the queue, and pull requests are closed with no word on where their work went.
+analogy: 'A pharmacy that hands out medicine only against a prescription: the doctor''s note (GitHub saying failed, behind, or carried) must be on the counter, and the same prescription is filled only once.'
+it_term: proof-gated, idempotent write actions with an audit log (one action per head commit, a fixed refusal vocabulary)
+protects_against: re-run loops, restarting work that is only waiting, merge-main churn, and closing a pull request whose work is not carried anywhere
+how_it_works: 'Before acting it reads the proof from GitHub: a re-run needs a run that GitHub says failed or timed out; an update needs GitHub saying the branch is behind main; a close needs another pull request in the same repository that is open or merged. Each action happens at most once per head commit, goes through the ship train''s own GitHub actor, and is written with its reason to state/ghnow/actions.jsonl. --dry-run says what would happen and changes nothing.'
+limits: 'It never cancels a run, deletes a branch (fieldkit ship prune), pushes (fieldkit ship push) or moves a tag. A conflicting pull request is refused with the local path (fieldkit ship update). Time alone is never proof: a long wait is reported as waiting.'
+owner_words:
+- "For an LLM running the harness, the same tool also acts: re-run, close or restart a PR. (owner, 2026-12-12)"

@@ -6942,6 +6942,8 @@ tools:
   harness: fieldkit
   entry: [python, -m, fieldkit, who]
   path: ${FIELDKIT}/fieldkit/who/__init__.py
+  modes:
+    undo: [python, -m, fieldkit, who, setup, --undo]
   inputs:
     - {name: question, flag: null, type: str, required: true, help: "NAME or PID (who started it), or one of: started, crashed, locks, memory, talks, record, tools, setup"}
     - {name: arg, flag: null, type: str, required: false, help: "started: NAME|PID; crashed: NAME [--arm: wait for its next crash with ProcDump, license accepted by a person]; locks: PATH; talks: PID; setup: [--write|--run] [--undo] grows the Security log to 1 GB"}
@@ -7304,6 +7306,65 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghhist.py"]
   notes: "Owner 2026-12-12 (W3 fk gh branches). Hard line kept: no branch delete outside ship prune. Rationale: fieldkit/desk/rationale/gh-branches.yaml."
+
+- id: gh-rerun
+  title: "Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed; a waiting or running run is refused; logged with its reason"
+  harness: core
+  entry: [python, -m, fieldkit, gh, rerun]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network, git]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh rerun). Writes through the ship train actor (train.GH.rerun_failed). LONG HORIZON: never on time alone. Rationale: fieldkit/desk/rationale/gh-rerun.yaml."
+
+- id: gh-update
+  title: "Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND; a conflict is refused with the local ship path; logged"
+  harness: core
+  entry: [python, -m, fieldkit, gh, update]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network, git]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh update). Writes through train.GH.update_branch. Rationale: fieldkit/desk/rationale/gh-update.yaml."
+
+- id: gh-close
+  title: "Close a pull request whose work another one carries: needs --why and --carried-by N, N must be open or merged in the same repository; comments first, keeps the branch; logged"
+  harness: core
+  entry: [python, -m, fieldkit, gh, close]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: why, flag: --why, type: str, required: true, help: "why it is closed, in plain words"}
+    - {name: carried_by, flag: --carried-by, type: int, required: true, help: "the pull request that carries this work"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network, git]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh close). Branch delete stays ship prune. Rationale: fieldkit/desk/rationale/gh-close.yaml."
 
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"
