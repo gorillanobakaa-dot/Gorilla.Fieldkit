@@ -877,10 +877,6 @@ pages:
       - gh
       - --show
       out: 'gh = GitHub sitrep: runners used and free, the queue, pull requests, the last hour (full command: fieldkit gh)'
-    - args:
-      - ci-now
-      - --show
-      out: 'ci-now = GitHub sitrep: what runs and what waits right now (same as fk gh) (full command: fieldkit gh)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
@@ -890,6 +886,17 @@ pages:
     - fk gh --repo OWNER/NAME
     - fk gh --json
     - fk ci
+  ci-now:
+    examples:
+    - args:
+      - ci-now
+      - --show
+      out: 'ci-now = GitHub sitrep: what runs and what waits right now (same as fk gh) (full command: fieldkit gh)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk gh
   ci:
     examples:
     - args:
