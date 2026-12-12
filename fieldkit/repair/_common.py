@@ -13,6 +13,13 @@ def emit(as_json, verdict, message, next_step, data=None):
         print(f"NEXT: {next_step}")
 
 
+def write_journaled(path, data, what):
+    """write_bytes, written in the action journal first (fk undo puts the file back)."""
+    from ..method import undo
+    with undo.record("setting", [path], what=what):
+        write_bytes(path, data)
+
+
 def write_bytes(path, data):
     """Write through a temporary file in the same folder, then replace: a crash never leaves half a file."""
     path = Path(path)

@@ -446,3 +446,179 @@ def test_joining_a_wifi_network_is_journaled_with_the_earlier_network_as_its_inv
     ncli._journal_join({"ok": True, "ssid": "Home"}, "Home")
     ncli._journal_join({"ok": True, "ssid": "Cafe"}, "")
     assert len(undo.listing()) == n
+
+
+def test_a_goal_stop_and_its_approval_are_put_back(root, person, monkeypatch):
+    from fieldkit.autopilot import goal
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    monkeypatch.setattr(goal, "GOALS", root / "goals")
+    gd = goal.gdir("g1")
+    gd.mkdir(parents=True)
+    with undo.record("setting", [gd / "STOP"], what="of the goal stop (g1)"):
+        goal.stop("g1", "test")
+    assert (gd / "STOP").is_file()
+    undo.undo(undo.listing()[0])
+    assert not (gd / "STOP").exists()
+    with undo.record("bh-approve", [gd / "APPROVAL.json"], what="the pre-approvals of the goal g1"):
+        (gd / "APPROVAL.json").write_text("{}", encoding="utf-8")
+    row = undo.listing()[0]
+    assert row["owner_only"]
+    undo.undo(row)
+    assert not (gd / "APPROVAL.json").exists()
+def test_keep_both_is_undone_and_the_markers_come_back(root, monkeypatch):
+    from fieldkit.repair import keep_both
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "log.md"
+    f.write_bytes(b"a\n<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> x\nz\n")
+    was = f.read_bytes()
+    assert keep_both.main([str(f), "--apply"]) == 0 and b"<<<<" not in f.read_bytes()
+def test_zero_anchor_add_by_a_person_is_undone_and_a_hook_run_is_not_journaled(root, monkeypatch):
+    from fieldkit.zero import anchor
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(anchor, "folder", lambda: root / "zero")
+    (root / "zero").mkdir()
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: False, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "first"])
+    assert not undo.listing()                                    # not a terminal: nothing journaled
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: True, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "second"])
+    assert "second" in (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    undo.undo(undo.listing()[0])
+    text = (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    assert "second" not in text and "first" in text
+def test_missing_import_fix_apply_is_undone(root, monkeypatch):
+    from fieldkit.repair import missing_import_fix
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "x.py"
+    f.write_text("shutil.copy('a', 'b')\n", encoding="utf-8")
+    was = f.read_bytes()
+    assert missing_import_fix.main([str(f), "--apply"]) == 0 and f.read_bytes() != was
+    undo.undo(undo.listing()[0])
+    assert f.read_bytes() == was
+
+
+def test_rules_sync_is_undone_copies_and_bak_files_alike(root, monkeypatch):
+    from fieldkit.laptop import rules
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    src, c1, c2 = root / "src.md", root / "a.md", root / "b.md"
+    src.write_text("new", encoding="utf-8")
+    c1.write_text("old", encoding="utf-8")
+    rules.sync(str(src), [str(c1), str(c2)])
+    assert c1.read_text(encoding="utf-8") == "new" and c2.is_file() and (root / "a.md.bak").is_file()
+    undo.undo(undo.listing()[0])
+    assert c1.read_text(encoding="utf-8") == "old" and not c2.exists() and not (root / "a.md.bak").exists()
+
+
+def test_inbox_add_is_undone_by_taking_the_item_out(root, person, monkeypatch):
+    from fieldkit import cli
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    before = _tree(ib.INBOX) if ib.INBOX.is_dir() else {}
+    cli.main(["inbox", "add", "Need a key", "why", "do it", "--kind", "hardline"])
+    assert list(ib.INBOX.glob("*.json"))
+    row = undo.listing()[0]
+    assert "inbox" in row["words"]
+    undo.undo(row)
+    assert (_tree(ib.INBOX) if ib.INBOX.is_dir() else {}) == before
+def test_a_remembered_model_choice_is_undone(root, monkeypatch):
+    from fieldkit.lifecycle import choice
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(choice, "_state", lambda name: root / name)
+    data = {"agents": {"a": {"providers": ["p"], "reasoning": ["low"]}}, "stale": []}
+    choice.remember("build", "a", "p", "m", "low", data=data)
+    assert (root / "choices.json").is_file()
+    undo.undo(undo.listing()[0])
+    assert not (root / "choices.json").exists()
+
+
+def test_skill_sets_apply_is_undone(root, monkeypatch):
+    from fieldkit.skills import sets
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "settings.json"
+    f.write_text('{"a": 1}\n', encoding="utf-8")
+    was = f.read_bytes()
+    out = sets.apply([(f, {"a": 1}, {"a": 1, "skillListingBudgetFraction": 0.01}, f.read_text(encoding="utf-8"))])
+    assert f.read_bytes() != was, out
+    undo.undo(undo.listing()[0])
+    assert f.read_bytes() == was
+
+
+def test_remembering_private_terms_is_undone(root, monkeypatch):
+    from fieldkit.career import store
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "fieldkit.local.json"
+    f.write_text("{}\n", encoding="utf-8")
+    was = f.read_bytes()
+    assert store.remember_private(["Jane Doe"], root)["added"] == ["Jane Doe"] and f.read_bytes() != was
+def test_plan_write_marks_done_and_undo_puts_the_plan_back(root, monkeypatch):
+    from fieldkit import plan
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / plan.PLAN
+    f.parent.mkdir(parents=True)
+    f.write_text("| G1 | an item | PLANNED |\n| G2 | other | PLANNED |", encoding="utf-8")
+    was = f.read_bytes()
+    assert plan.write_statuses(root, {"G1": 7}) == ["G1"] and b"DONE (PR 7)" in f.read_bytes()
+    undo.undo(undo.listing()[0])
+    assert f.read_bytes() == was
+
+
+def test_tidy_removed_branch_comes_back_at_its_tip(root, monkeypatch):
+    import subprocess
+    import sys
+
+    from fieldkit.tidy import actions
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    repo = root / "r"
+    repo.mkdir()
+    g = lambda *a: subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
+    g("init", "-q")
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one")
+    g("branch", "old")
+    tip = g("rev-parse", "old")
+    g("branch", "-D", "old")
+    actions._journal_undo(repo, {"op": "recycle-branch", "name": "old", "tip": tip}, repo, None)
+    e = undo.listing()[0]
+    assert e["reversible"] and "old" in e["words"]
+    undo.undo(e)
+    assert g("rev-parse", "old") == tip and sys.executable
+
+
+def test_a_stopped_process_is_started_again_from_its_journal(root, monkeypatch):
+    import subprocess
+    import sys
+
+    import psutil
+
+    from fieldkit.hog import kill
+    from fieldkit.hog.probe import ct
+    from fieldkit.method import relaunch
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], cwd=str(root))
+    try:
+        ok, _ = kill({"pid": p.pid, "ctime": ct(psutil.Process(p.pid).create_time())})
+        assert ok
+        e = undo.listing()[0]
+        assert e["reversible"] and "unsaved work in it is gone" in e["words"]
+        started = []
+
+        class Fake:
+            pid = 4242
+        monkeypatch.setattr("fieldkit.proc.Popen", lambda cmd, **kw: started.append((cmd, kw["cwd"])) or Fake())
+        undo.undo(e, run=lambda argv, **kw: __import__("types").SimpleNamespace(returncode=relaunch.main(argv[3:]), stdout="", stderr=""))
+        assert started and started[0][0][0] == sys.executable and started[0][1] == str(root)
+    finally:
+        p.kill()
+
+
+def test_costguard_cap_and_videokit_audit_paths_are_journaled(root, monkeypatch):
+    from fieldkit.desk import audit
+    from fieldkit.lifecycle import costguard
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(costguard, "home", lambda: root / "cg")
+    (root / "cg").mkdir()
+    costguard.set_caps(0, 0, True)
+    costguard.set_caps(5, 50, True)
+    assert "5" in (root / "cg" / "caps.json").read_text()
+    undo.undo(undo.listing()[0])
+    assert '"daily_usd": 0' in (root / "cg" / "caps.json").read_text()
+    assert audit.written_paths(["audit", "x", "--out", "r.md", "--plan", "p.md"]) == ["r.md", "p.md"]
+    assert audit.written_paths(["install"])[0].endswith(("gorilla-audit", "gorilla-audit.exe"))

@@ -80,14 +80,17 @@ def test_the_watchdog_ends_a_hung_tick_and_frees_the_lock():
     died = []
     assert d._lock("o/r", time.time()) is not None
     child = _sleeper()
-    d.arm_watchdog("o/r", 0.2, die=died.append)
-    child.wait(timeout=30)                                          # the watchdog killed the child
-    for _ in range(300):
-        if died:
-            break
-        time.sleep(0.1)
-    assert died == [3] and not (d.home("o/r") / "tick.lock").exists()
-    assert os.environ["GIT_TERMINAL_PROMPT"] == "0"
+    dog = d.arm_watchdog("o/r", 0.2, die=died.append)
+    try:
+        child.wait(timeout=30)                                      # the watchdog killed the child
+        for _ in range(300):
+            if died:
+                break
+            time.sleep(0.1)
+        assert died == [3] and not (d.home("o/r") / "tick.lock").exists()
+        assert os.environ["GIT_TERMINAL_PROMPT"] == "0"
+    finally:
+        dog.cancel()                                                # the 15 s backstop timer must not outlive the test
 
 
 def test_every_child_of_a_tick_gets_the_time_left_as_its_timeout():

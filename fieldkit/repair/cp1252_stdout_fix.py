@@ -14,7 +14,7 @@ import argparse
 import ast
 from pathlib import Path
 
-from ._common import emit, write_bytes
+from ._common import emit, write_bytes, write_journaled
 
 STDOUT_LINE = 'import sys; getattr(sys.stdout, "reconfigure", lambda **_: None)(encoding="utf-8", errors="replace")'
 PATH_METHODS = {"read_text": 1, "write_text": 2}     # name -> number of positional args that already reach `encoding`
@@ -142,7 +142,7 @@ def main(argv=None):
         emit(a.json, "PASS", f"{p.name} already names UTF-8 everywhere it matters", "none", {"findings": []})
         return 0
     if a.apply:
-        write_bytes(p, new.encode("utf-8"))
+        write_journaled(p, new.encode("utf-8"), f"of {p.name} (UTF-8 fixes)")
         emit(a.json, "PASS", f"applied {len(findings)} UTF-8 fix(es) to {p.name}", "re-run the script", {"findings": findings})
         return 0
     lines = sorted({f["line"] for f in findings})[:10]

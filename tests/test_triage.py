@@ -153,3 +153,14 @@ def test_a_whole_log_signature_never_matches_a_test_that_passed():
 def test_a_registry_test_that_failed_is_still_named_by_the_whole_log():
     log = "FAILED tests/test_cmdtree.py::test_every_command_has_a_short_name - AssertionError\n"
     assert "ci-registry-drift" in [m["id"] for m in triage.triage_text(log, "ci-gates")["matches"]]
+
+
+# -- 2026-12-12: a leaking test was named "ci-registry-drift" because registry test names stood in the same log --------
+LEAK_LOG = """tests/test_cmdtree.py::test_every_command_has_a_short_name FAILED
+FAILED tests/test_cmdtree.py::test_every_command_is_reachable_from_fk_what - Failed: LEAK: tests/test_cmdtree.py::test_every_command_is_reachable_from_fk_what added environment variable FIELDKIT_WIDTH (use monkeypatch.setenv)
+"""
+
+
+def test_a_leak_line_is_named_a_leftover_from_a_test_before_registry_drift():
+    ids = [m["id"] for m in triage.triage_text(LEAK_LOG, "ci-gates")["matches"]]
+    assert ids[0] == "ci-killed-by-another-tests-leftover"

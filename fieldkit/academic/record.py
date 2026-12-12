@@ -203,10 +203,12 @@ def save(record, where=None, now=None):
     refuse_cloud_save(d, "the record of your marks")
     os.makedirs(d, exist_ok=True)
     record["updated"] = (now or datetime.now()).strftime("%Y-%m-%d %H:%M")
-    with open(os.path.join(d, RECORD_JSON), "w", encoding="utf-8") as f:
-        json.dump(record, f, indent=1, ensure_ascii=False)
-    with open(os.path.join(d, RECORD_MD), "w", encoding="utf-8") as f:
-        f.write("\n".join(markdown(record)) + "\n")
+    from ..method import undo
+    with undo.record("setting", [os.path.join(d, RECORD_JSON), os.path.join(d, RECORD_MD)], what="of your marks record"):
+        with open(os.path.join(d, RECORD_JSON), "w", encoding="utf-8") as f:
+            json.dump(record, f, indent=1, ensure_ascii=False)
+        with open(os.path.join(d, RECORD_MD), "w", encoding="utf-8") as f:
+            f.write("\n".join(markdown(record)) + "\n")
     return os.path.join(d, RECORD_JSON)
 
 

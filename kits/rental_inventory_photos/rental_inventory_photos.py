@@ -345,9 +345,16 @@ def make_server(root, port=0, idle=600):
 
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", int(port)), functools.partial(H, directory=str(root)))
 
+    stopped = threading.Event()
+    stop_server = srv.shutdown
+
+    def shutdown():                      # whoever stops the server also ends the watchdog: it never outlives it
+        stopped.set()
+        stop_server()
+    srv.shutdown = shutdown
+
     def watchdog():
-        while True:
-            time.sleep(5)
+        while not stopped.wait(5):
             if time.time() - state["last"] > idle:
                 srv.shutdown()
                 return

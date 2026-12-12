@@ -64,7 +64,7 @@ def test_smoke_fails_with_stderr_and_status_when_the_browser_dies(tmp_path):
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="runs a shell script as the browser")
 def test_smoke_passes_when_the_page_reports_and_leaves_no_results_behind(tmp_path):
     srv = FakeServer()
-    b = _fake_browser(tmp_path, "sleep 30\n")
+    b = _fake_browser(tmp_path, "exec sleep 30\n")
     import threading
     threading.Timer(1.0, lambda: srv.results.append({"scenario": "smoke", "ok": True})).start()
     r = linux.smoke(b, srv, tmp_path / "w", seconds=20, in_ns=False)
@@ -74,7 +74,7 @@ def test_smoke_passes_when_the_page_reports_and_leaves_no_results_behind(tmp_pat
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="runs a shell script as the browser")
 def test_smoke_names_a_browser_that_runs_but_never_reports(tmp_path):
-    b = _fake_browser(tmp_path, "sleep 30\n")
+    b = _fake_browser(tmp_path, "exec sleep 30\n")
     with pytest.raises(RuntimeError, match="never reported"):
         linux.smoke(b, FakeServer(), tmp_path / "w", seconds=2, in_ns=False)
 

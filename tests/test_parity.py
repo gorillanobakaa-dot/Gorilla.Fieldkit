@@ -25,6 +25,9 @@ def state(tmp_path, monkeypatch):
     monkeypatch.delenv(parity.ENV, raising=False)
     monkeypatch.delenv(parity.ENV_COMPARABLE, raising=False)
     monkeypatch.delenv(parity.ENV_DEFENDER, raising=False)
+    for n in (parity.ENV, parity.ENV_COMPARABLE, parity.ENV_DEFENDER):     # preflight_check sets them: put back after
+        monkeypatch.setenv(n, "")
+        monkeypatch.delenv(n)
     return tmp_path / "state"
 
 

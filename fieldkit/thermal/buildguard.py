@@ -149,6 +149,14 @@ def guard(say=print, label="build", csv_dir=None, check_fan=True, sensor=None, s
 
 @contextmanager
 def _fan_and_governor(say, label, csv_dir, check_fan, sensor, rg):
+    """The fan first (Compile mode for the job, put back by the last one out), the governor second."""
+    from . import fanmode
+    with fanmode.job(label, say):
+        with _governor(say, label, csv_dir, check_fan, sensor, rg) as gov:
+            yield gov
+
+@contextmanager
+def _governor(say, label, csv_dir, check_fan, sensor, rg):
     from . import governor as gv
     if check_fan:
         ok, msg = fan_check()
@@ -224,6 +232,21 @@ def _sayer(env=None):
     return say
 
 
+def rerun_if_paused(fn, ok, say, gov=None, folder=None, clock=time.time):
+    """Paused is not failed (owner, 2026-12-12; idea I-85): a step with a wall-clock timeout that fails while the
+    governor had its jobs paused is run once more, reason "paused by the governor". -> fn()'s last result. The
+    first failure is not counted as a red; the second result stands. A job the governor stopped is not re-run."""
+    from . import brake
+    t0 = clock()
+    res = fn()
+    if ok(res) or (gov is not None and gov.verdict):
+        return res
+    p = brake.paused_seconds(t0, folder)
+    if p <= 0:
+        return res
+    say(f"  failed while paused by the governor for {p:.0f} s: run once more (reason: paused by the governor, not counted as a failure)")
+    return fn()
+
 def is_commit(cmd):
     """True for `git [-C DIR|-c K=V|--opt]... commit ...`: the hook it starts runs the tests under the guard itself
     (2026-11-03 and 2026-11-08, I-18: the slot held here starved the hook's own, 2 held 1.5 h, 14 waiting)."""
@@ -246,7 +269,8 @@ def run(cmd, cwd=None, say=None, check_fan=True):
     try:
         with guard(say, label=Path(cmd[0]).stem, check_fan=check_fan, slot=not is_commit(cmd)) as gov:
             env = {k: v for k, v in os.environ.items() if k != GUARD_LOG}
-            rc = fkproc.run(cmd, cwd=cwd, env=env, **std_handles()).returncode
+            rc = rerun_if_paused(lambda: fkproc.run(cmd, cwd=cwd, env=env, **std_handles()).returncode,
+                                 lambda r: r == 0, say, gov)
             if gov is not None and gov.verdict:
                 say(f"  STOPPED by the governor: {gov.verdict}")
                 return rc or 3

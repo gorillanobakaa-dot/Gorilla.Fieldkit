@@ -12,7 +12,7 @@ import argparse
 import ast
 from pathlib import Path
 
-from ._common import emit, write_bytes
+from ._common import emit, write_bytes, write_journaled
 
 STDLIB = {"argparse", "ast", "base64", "collections", "copy", "csv", "datetime", "difflib", "fnmatch", "functools",
           "glob", "hashlib", "io", "itertools", "json", "logging", "math", "os", "pathlib", "platform", "random",
@@ -98,7 +98,7 @@ def main(argv=None):
         emit(a.json, "PASS", f"no missing stdlib import in {p.name}", "none", {"missing": []})
         return 0
     if a.apply:
-        write_bytes(p, new.encode("utf-8"))
+        write_journaled(p, new.encode("utf-8"), f"of {p.name} (an import added)")
         emit(a.json, "PASS", f"added import {', '.join(missing)} to {p.name}", "re-run the test", {"missing": missing})
         return 0
     emit(a.json, "FAIL", f"{p.name} uses {', '.join(missing)} without importing it", f"fieldkit repair missing-import-fix {p} --apply",

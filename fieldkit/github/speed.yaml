@@ -1,0 +1,373 @@
+# The GitHub speed profile as data (owner order 2026-12-12). One entry per setting that touches throughput or approvals.
+# `fieldkit github audit` reads each setting of a repository and compares it with `wanted` for the chosen profile.
+# A model or a person adds an entry when the audit prints "unknown: analyze"; nothing here is guessed in code.
+#
+# read   one of:  {engine: ID}            the value fieldkit/github/profiles.yaml already reads
+#                 {info: a.b}             a field of GET repos/{repo}
+#                 {rule: TYPE}            true when an active ruleset on the default branch has a rule of this type
+#                 {rule_param: TYPE.KEY}  a parameter of that rule
+#                 {api: PATH, field: a.b} a field of any GET (PATH may use {repo} {default} {owner}); 404 = not set
+# wanted per profile (long-horizon, ai-assisted-auditing); no entry for a profile = no opinion (`keep`).
+# set    how to change it: {method, path, body}; the change engine reads this (never a hard line).
+# verdict  cost: none|low|medium|high|blocks   person: needs a person   unattended: works with nobody present
+#          cap: none | serial (one merge per CI run) | person (nothing merges unattended) | batch (queue batch size)
+#          effect: what it does to a run of 3,000 PRs a day.
+# hard: true  safety, not speed: the profile never turns it off, and the audit never offers to.
+# Rule types and API fields that exist but need no opinion are listed under `neutral`; anything else is "unknown".
+assumptions:
+  ci_minutes: 10          # used only when no recent workflow run can be measured
+  prs_per_day: 3000
+  concurrent_jobs: {free: 20, pro: 40, team: 60, enterprise: 500}   # GitHub plan limits, jobs at one time
+source_limits: "https://docs.github.com/en/actions/reference/limits"
+
+settings:
+  checks_up_to_date:
+    title: "Branch must be up to date before merging"
+    read: {engine: checks_up_to_date}
+    default: false
+    wanted: {long-horizon: false, ai-assisted-auditing: false}
+    set: {note: "ruleset parameter strict_required_status_checks_policy, or classic protection required_status_checks.strict"}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
+    effect: "Every merge moves main, so every other open pull request must be updated and its checks run again."
+    verdict: {cost: blocks, person: false, unattended: true, cap: serial,
+              effect: "Only one pull request merges per CI run; 3,000 queued PRs take months to drain."}
+  approvals:
+    title: "Approvals required before a merge"
+    read: {engine: approvals}
+    default: 0
+    wanted: {long-horizon: 0, ai-assisted-auditing: 1}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "A person must approve each pull request; your own approval does not count."
+    verdict: {cost: blocks, person: true, unattended: false, cap: person,
+              effect: "Nothing merges while nobody is there; a person can approve a few dozen PRs a day, not 3,000."}
+  code_owner_review:
+    title: "Code owners must review"
+    read: {engine: code_owner_review}
+    default: false
+    wanted: {long-horizon: false, ai-assisted-auditing: false}
+    source: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
+    effect: "Pull requests touching a file with an owner wait for that owner."
+    verdict: {cost: blocks, person: true, unattended: false, cap: person,
+              effect: "Every PR that touches an owned file waits for a person."}
+  resolve_conversations:
+    title: "Review conversations must be resolved"
+    read: {engine: resolve_conversations}
+    default: false
+    wanted: {long-horizon: false, ai-assisted-auditing: true}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches"
+    effect: "A pull request with an open comment thread cannot merge."
+    verdict: {cost: high, person: true, unattended: false, cap: person,
+              effect: "A single unanswered thread parks a PR until a person (or a bot) resolves it."}
+  dismiss_stale:
+    title: "New pushes cancel earlier approvals"
+    read: {engine: dismiss_stale}
+    default: false
+    wanted: {long-horizon: false, ai-assisted-auditing: true}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "Each push to a pull request throws the approval away."
+    verdict: {cost: low, person: true, unattended: true, cap: none,
+              effect: "Only matters when approvals are required; then every rebase needs a new approval."}
+  last_push_approval:
+    title: "Latest push needs someone else's approval"
+    read: {engine: last_push_approval}
+    default: false
+    wanted: {long-horizon: false, ai-assisted-auditing: false}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "The newest push must be approved by a second account."
+    verdict: {cost: blocks, person: true, unattended: false, cap: person,
+              effect: "A program's own pushes wait forever for an approval nobody gives."}
+  signed_commits:
+    title: "Commits must be signed"
+    read: {rule: required_signatures}
+    default: false
+    wanted: {long-horizon: false, ai-assisted-auditing: false}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "Every commit needs a verified signature."
+    verdict: {cost: blocks, person: true, unattended: false, cap: person,
+              effect: "Agents commit without a signing key; every PR is refused until each machine has one."}
+  linear_history:
+    title: "Linear history (no merge commits)"
+    read: {engine: linear_history}
+    default: false
+    wanted: {long-horizon: false}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "Merges must be squash or rebase."
+    verdict: {cost: low, person: false, unattended: true, cap: none,
+              effect: "Fine when auto-merge uses squash; a PR set to merge-commit is refused."}
+  merge_queue:
+    title: "Merge queue"
+    read: {rule: merge_queue}
+    default: false
+    wanted: {long-horizon: false}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue"
+    effect: "Pull requests merge through one queue that builds them in groups."
+    verdict: {cost: medium, person: false, unattended: true, cap: batch,
+              effect: "Throughput is the group size per CI run (max_entries_to_merge); with the default of 1 it is as slow as up-to-date."}
+  merge_queue_batch:
+    title: "Merge queue group size (max_entries_to_merge)"
+    read: {rule_param: merge_queue.max_entries_to_merge}
+    default: null
+    wanted: {}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue"
+    effect: "How many pull requests one queue build merges."
+    verdict: {cost: none, person: false, unattended: true, cap: none, effect: "Used to compute the cap of the merge queue."}
+  required_deployments:
+    title: "A deployment must succeed first"
+    read: {rule: required_deployments}
+    default: false
+    wanted: {long-horizon: false}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "A named environment must have a successful deployment before the merge."
+    verdict: {cost: high, person: true, unattended: false, cap: person, effect: "Environments with reviewers wait for a person per PR."}
+  code_scanning_rule:
+    title: "Code scanning results required"
+    read: {rule: code_scanning}
+    default: false
+    wanted: {long-horizon: false}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "A code scanning tool must have run and passed."
+    verdict: {cost: medium, person: false, unattended: true, cap: none, effect: "Adds minutes to every PR; at 3,000 a day this is thousands of extra runner minutes."}
+  workflows_rule:
+    title: "Required workflows (ruleset)"
+    read: {rule: workflows}
+    default: false
+    wanted: {}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "A named workflow must pass on every pull request."
+    verdict: {cost: low, person: false, unattended: true, cap: none, effect: "Safe when the workflow is fast; it is one more job per PR."}
+  copilot_review_rule:
+    title: "Copilot code review on every pull request"
+    read: {rule: copilot_code_review}
+    default: false
+    wanted: {long-horizon: false}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "GitHub's AI reviews each PR."
+    verdict: {cost: medium, person: false, unattended: true, cap: none, effect: "A GitHub-side wait per PR and your code is read by GitHub's model."}
+  commit_pattern_rules:
+    title: "Commit message / email / branch name patterns"
+    read: {rule: commit_message_pattern}
+    default: false
+    wanted: {long-horizon: false}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "Commits or branches whose text does not match are refused."
+    verdict: {cost: high, person: true, unattended: false, cap: person, effect: "An agent's commit text or fieldkit@localhost email is refused and nobody notices for hours."}
+  block_deletion:
+    title: "Main cannot be deleted"
+    read: {engine: block_deletion}
+    default: false
+    wanted: {long-horizon: true, ai-assisted-auditing: true}
+    hard: true
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "Deleting main fails."
+    verdict: {cost: none, person: false, unattended: true, cap: none, effect: "Safety: no speed cost."}
+  block_force_push:
+    title: "Main cannot be force-pushed"
+    read: {engine: block_force_push}
+    default: false
+    wanted: {long-horizon: true, ai-assisted-auditing: true}
+    hard: true
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "History of main cannot be rewritten."
+    verdict: {cost: none, person: false, unattended: true, cap: none, effect: "Safety: no speed cost."}
+  required_checks:
+    title: "CI checks must be green"
+    read: {engine: required_checks}
+    default: []
+    wanted: {long-horizon: ran-on-main, ai-assisted-auditing: ran-on-main}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets"
+    effect: "Without it auto-merge merges at once, before CI."
+    verdict: {cost: none, person: false, unattended: true, cap: none, effect: "This is what keeps main green with no person watching."}
+  classic_approvals:
+    title: "Classic branch protection: approvals"
+    read: {api: "repos/{repo}/branches/{default}/protection", field: required_pull_request_reviews.required_approving_review_count}
+    default: null
+    wanted: {long-horizon: 0, ai-assisted-auditing: 1}
+    source: "https://docs.github.com/en/rest/branches/branch-protection"
+    effect: "The older branch protection can hold its own approval count."
+    verdict: {cost: blocks, person: true, unattended: false, cap: person, effect: "Same as approvals, from the older screen."}
+  classic_code_owners:
+    title: "Classic branch protection: code owners"
+    read: {api: "repos/{repo}/branches/{default}/protection", field: required_pull_request_reviews.require_code_owner_reviews}
+    default: null
+    wanted: {long-horizon: false, ai-assisted-auditing: false}
+    source: "https://docs.github.com/en/rest/branches/branch-protection"
+    effect: "Owners must review."
+    verdict: {cost: blocks, person: true, unattended: false, cap: person, effect: "Same as code owners, from the older screen."}
+  classic_conversations:
+    title: "Classic branch protection: conversations resolved"
+    read: {api: "repos/{repo}/branches/{default}/protection", field: required_conversation_resolution.enabled}
+    default: null
+    wanted: {long-horizon: false}
+    source: "https://docs.github.com/en/rest/branches/branch-protection"
+    effect: "Open threads block the merge."
+    verdict: {cost: high, person: true, unattended: false, cap: person, effect: "Same as resolve conversations."}
+  classic_signatures:
+    title: "Classic branch protection: signed commits"
+    read: {api: "repos/{repo}/branches/{default}/protection/required_signatures", field: enabled}
+    default: null
+    wanted: {long-horizon: false}
+    source: "https://docs.github.com/en/rest/branches/branch-protection"
+    effect: "Commits must be signed."
+    verdict: {cost: blocks, person: true, unattended: false, cap: person, effect: "Same as signed commits."}
+  classic_lock:
+    title: "Classic branch protection: branch locked"
+    read: {api: "repos/{repo}/branches/{default}/protection", field: lock_branch.enabled}
+    default: null
+    wanted: {long-horizon: false}
+    source: "https://docs.github.com/en/rest/branches/branch-protection"
+    effect: "The branch is read-only."
+    verdict: {cost: blocks, person: false, unattended: false, cap: person, effect: "Nothing merges until someone unlocks it."}
+  auto_merge:
+    title: "Auto-merge allowed"
+    read: {engine: auto_merge}
+    default: false
+    wanted: {long-horizon: true, ai-assisted-auditing: true}
+    set: {method: PATCH, path: "repos/{repo}", body: {allow_auto_merge: true}}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-auto-merge-for-pull-requests-in-your-repository"
+    effect: "A pull request merges by itself when its checks pass."
+    verdict: {cost: blocks, person: true, unattended: false, cap: person,
+              effect: "Off, every green PR waits for someone to press merge: 3,000 clicks a day."}
+  delete_branch_on_merge:
+    title: "Delete the branch after merge"
+    read: {engine: delete_branch_on_merge}
+    default: false
+    wanted: {long-horizon: true, ai-assisted-auditing: true}
+    set: {method: PATCH, path: "repos/{repo}", body: {delete_branch_on_merge: true}}
+    source: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-the-automatic-deletion-of-branches"
+    effect: "Merged branches disappear on their own."
+    verdict: {cost: low, person: false, unattended: true, cap: none, effect: "Off, 3,000 dead branches a day pile up and slow every branch listing."}
+  allow_update_branch:
+    title: "'Update branch' button / API allowed"
+    read: {info: allow_update_branch}
+    default: false
+    wanted: {long-horizon: true}
+    set: {method: PATCH, path: "repos/{repo}", body: {allow_update_branch: true}}
+    source: "https://docs.github.com/en/rest/repos/repos#update-a-repository"
+    effect: "A pull request can be brought up to date with main by one call."
+    verdict: {cost: low, person: false, unattended: true, cap: none, effect: "Off, a PR that falls behind must be rebased by hand."}
+  web_commit_signoff:
+    title: "Web commits need a sign-off"
+    read: {info: web_commit_signoff_required}
+    default: false
+    wanted: {long-horizon: false}
+    set: {method: PATCH, path: "repos/{repo}", body: {web_commit_signoff_required: false}}
+    source: "https://docs.github.com/en/rest/repos/repos#update-a-repository"
+    effect: "Commits made on github.com must carry a Signed-off-by line."
+    verdict: {cost: low, person: true, unattended: true, cap: none, effect: "Only web edits; programs are not affected."}
+  secret_scanning:
+    title: "Secret scanning"
+    read: {engine: secret_scanning}
+    default: false
+    wanted: {long-horizon: true, ai-assisted-auditing: true}
+    hard: true
+    set: {method: PATCH, path: "repos/{repo}", body: {security_and_analysis: {secret_scanning: {status: enabled}}}}
+    source: "https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning"
+    effect: "GitHub looks for keys and passwords in what you push."
+    verdict: {cost: none, person: false, unattended: true, cap: none, effect: "Safety, stays ON: no measurable speed cost."}
+  push_protection:
+    title: "Push protection"
+    read: {engine: push_protection}
+    default: false
+    wanted: {long-horizon: true, ai-assisted-auditing: true}
+    hard: true
+    set: {method: PATCH, path: "repos/{repo}", body: {security_and_analysis: {secret_scanning_push_protection: {status: enabled}}}}
+    source: "https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection"
+    effect: "A push that contains a key is refused."
+    verdict: {cost: none, person: false, unattended: true, cap: none, effect: "Safety, stays ON: refuses only pushes holding a secret."}
+  dependabot_alerts:
+    title: "Dependabot alerts"
+    read: {engine: dependabot_alerts}
+    default: false
+    wanted: {}
+    source: "https://docs.github.com/en/code-security/dependabot/dependabot-alerts/about-dependabot-alerts"
+    effect: "GitHub warns about vulnerable dependencies; it opens no pull request."
+    verdict: {cost: none, person: false, unattended: true, cap: none, effect: "Quiet; no PRs."}
+  dependabot_updates:
+    title: "Dependabot security updates (it opens pull requests)"
+    read: {info: security_and_analysis.dependabot_security_updates.status}
+    default: disabled
+    wanted: {}
+    source: "https://docs.github.com/en/code-security/dependabot/dependabot-security-updates/about-dependabot-security-updates"
+    effect: "GitHub opens PRs by itself."
+    verdict: {cost: low, person: false, unattended: true, cap: none, effect: "Adds PRs on GitHub's schedule to a queue that is already long."}
+  dependabot_file:
+    title: "Dependabot version updates (.github/dependabot.yml)"
+    read: {api: "repos/{repo}/contents/.github/dependabot.yml", field: name}
+    default: null
+    wanted: {long-horizon: null}
+    source: "https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/about-dependabot-version-updates"
+    effect: "GitHub opens a pull request per outdated dependency, on its schedule."
+    verdict: {cost: medium, person: false, unattended: true, cap: none, effect: "Can flood a 3,000-PR queue with updates nobody asked for."}
+  actions_enabled:
+    title: "GitHub Actions on"
+    read: {engine: actions_enabled}
+    default: true
+    wanted: {long-horizon: true, ai-assisted-auditing: true}
+    source: "https://docs.github.com/en/rest/actions/permissions"
+    effect: "Workflows run."
+    verdict: {cost: blocks, person: false, unattended: false, cap: person, effect: "Off, required checks never run and nothing merges."}
+  actions_allowed:
+    title: "Which actions workflows may use"
+    read: {api: "repos/{repo}/actions/permissions", field: allowed_actions}
+    default: all
+    wanted: {}
+    source: "https://docs.github.com/en/rest/actions/permissions"
+    effect: "`selected` or `local_only` refuses any action not on the list."
+    verdict: {cost: medium, person: true, unattended: false, cap: none, effect: "A new action fails every run until a person adds it; report only, a safety choice."}
+  workflow_token:
+    title: "Default workflow token permission"
+    read: {api: "repos/{repo}/actions/permissions/workflow", field: default_workflow_permissions}
+    default: read
+    wanted: {}
+    source: "https://docs.github.com/en/rest/actions/permissions#get-default-workflow-permissions-for-a-repository"
+    effect: "`read` is safer; a workflow that writes (labels, comments) must ask for `write` itself."
+    verdict: {cost: none, person: false, unattended: true, cap: none, effect: "Report only: a safety choice, not a speed cost."}
+  workflow_approve_prs:
+    title: "Workflows may approve pull requests"
+    read: {api: "repos/{repo}/actions/permissions/workflow", field: can_approve_pull_request_reviews}
+    default: false
+    wanted: {}
+    source: "https://docs.github.com/en/rest/actions/permissions#get-default-workflow-permissions-for-a-repository"
+    effect: "A workflow can count as a reviewer."
+    verdict: {cost: none, person: false, unattended: true, cap: none, effect: "Report only: a safety choice."}
+  fork_pr_approval:
+    title: "Fork pull requests need approval to run workflows"
+    read: {api: "repos/{repo}/actions/permissions/fork-pr-contributor-approval", field: approval_policy}
+    default: first_time_contributors_new_to_github
+    wanted: {long-horizon: first_time_contributors_new_to_github}
+    set: {method: PUT, path: "repos/{repo}/actions/permissions/fork-pr-contributor-approval", body: {approval_policy: first_time_contributors_new_to_github}}
+    source: "https://docs.github.com/en/rest/actions/permissions#set-fork-pr-contributor-approval-permissions-for-a-repository"
+    effect: "`all_external_contributors` holds every fork run until a person clicks approve."
+    verdict: {cost: high, person: true, unattended: false, cap: none, effect: "Only fork PRs wait; your own branches are unaffected. Secrets are never given to forks."}
+  actions_cache:
+    title: "Actions cache fill (limit 10 GB per repository)"
+    read: {api: "repos/{repo}/actions/cache/usage", field: active_caches_size_in_bytes}
+    default: 0
+    limit_bytes: 10737418240
+    wanted: {}
+    source: "https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows"
+    effect: "Over 10 GB GitHub evicts the oldest caches; every shard then rebuilds from scratch."
+    verdict: {cost: medium, person: false, unattended: true, cap: none, effect: "Measured: above 90% full the cache thrashes and each PR run gets slower."}
+
+# Plan limit on parallel jobs: measured from the account, not a setting you can change.
+limits:
+  concurrent_jobs:
+    title: "Jobs GitHub runs at the same time for this account"
+    source: "https://docs.github.com/en/actions/reference/limits"
+    effect: "Your plan caps how many shards run in parallel; a settings fix cannot raise it, a wasted slot (a PR waiting behind main) can only lower what you get."
+
+neutral:
+  rule_types: [pull_request, required_status_checks, deletion, non_fast_forward, required_linear_history, required_signatures,
+               merge_queue, update, creation, required_deployments, code_scanning, workflows, copilot_code_review,
+               commit_message_pattern, commit_author_email_pattern, committer_email_pattern, branch_name_pattern,
+               tag_name_pattern, file_path_restriction, max_file_path_length, file_extension_restriction, max_file_size]
+  repo_fields: [allow_squash_merge, allow_merge_commit, allow_rebase_merge, allow_forking, allow_auto_merge, allow_update_branch,
+                delete_branch_on_merge, web_commit_signoff_required, has_issues, has_projects, has_wiki, has_pages,
+                has_downloads, has_discussions, has_pull_requests, use_squash_pr_title_as_default,
+                squash_merge_commit_title, squash_merge_commit_message, merge_commit_title, merge_commit_message,
+                allow_rebase_merge, security_and_analysis, pull_request_creation_policy]
+  security_fields: [secret_scanning, secret_scanning_push_protection, dependabot_security_updates,
+                    secret_scanning_non_provider_patterns, secret_scanning_validity_checks, advanced_security,
+                    code_security, secret_scanning_ai_detection, secret_scanning_delegated_bypass]
+  actions_permission_fields: [enabled, allowed_actions, selected_actions_url, sha_pinning_required]
+  workflow_fields: [default_workflow_permissions, can_approve_pull_request_reviews]

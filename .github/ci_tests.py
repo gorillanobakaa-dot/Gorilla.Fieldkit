@@ -67,6 +67,12 @@ def covmap_args():
     return ["--covmap", path] if path and Path(path).is_file() else []
 
 
+# A file that judges EVERY test (the leak guard fails any test that leaves something behind). A change to it is measured on
+# the whole suite in the pull request, never on the tests that happen to import it: PR 1199 merged the leak guard after
+# a subset run and main went red with 29 leaking tests (2026-12-12).
+SUITE_WIDE = {"tests/conftest.py", "fieldkit/method/leakguard.py"}
+
+
 def selection(base, merged=False):
     """-> (tests, why); tests None = the whole suite (only `full`), [] = nothing to run, REFUSED = fail, run nothing."""
     picked = batch_selection() if base != "full" else None
@@ -87,6 +93,9 @@ def selection(base, merged=False):
                          f"{(getattr(r, 'stderr', '') or '').strip()[-300:]}")
     SELECTIONS.clear()
     SELECTIONS.update({k: plan[k] for k in ("import_selection", "coverage_selection", "gate") if k in plan})
+    wide = [p for p in plan.get("changed", []) if p.replace("\\", "/") in SUITE_WIDE]
+    if wide:
+        return None, f"the whole suite: {', '.join(wide)} judges every test (a suite-wide gate is measured on all of them)"
     if plan.get("no_code") or plan.get("docs_only"):
         return [], "no code changed - no tests"
     unmapped = [p for p in plan.get("unmapped", []) if not MUTATION_PLAN.match(p.replace("\\", "/"))]

@@ -76,6 +76,17 @@ def _changes_code(block):
     return block.get("name") in ("Bash", "PowerShell") and bool(permanence.GIT_WORDS.search(str(ti.get("command") or "")))
 
 
+def _injected(content):
+    """True for a user-role line the app or a hook wrote, not a person: the summary that starts a compacted session and
+    system reminders. They are no new turn, so a report shown before them still counts (the drain session 56ee4b59
+    could never archive after a compaction, 2026-12-12)."""
+    if isinstance(content, list):
+        content = " ".join(b.get("text", "") for b in content if b.get("type") == "text")
+    head = str(content or "").lstrip()[:200]
+    return head.startswith(("<system-reminder>", "This session is being continued", "<command-name>",
+                            "<local-command", "Caveat: The messages below"))
+
+
 def read_transcript(path):
     """-> {changed, turn, said}: when the last code change and the current turn started (epoch seconds, 0 if none)
     and all the assistant's chat text of this turn since then (a report printed earlier in the turn counts, item 7)."""
@@ -92,7 +103,7 @@ def read_transcript(path):
             blocks = c if isinstance(c, list) else []
             if d.get("type") == "user":
                 typed = isinstance(c, str) or (blocks and not any(b.get("type") == "tool_result" for b in blocks))
-                if typed and not (d.get("isMeta") or d.get("isCompactSummary")):
+                if typed and not (d.get("isMeta") or d.get("isCompactSummary") or _injected(c)):
                     out["turn"] = _stamp(d) or out["turn"]
                     out["said"] = ""                          # what was shown in an earlier turn does not count
             elif d.get("type") == "assistant":
@@ -142,6 +153,8 @@ def archive_refusal(call, records=None):
             recs = nested.load_records() if records is None else records
             other = (recs.get(target) or {}).get("cliSessionId") or target
             if other != sid:
+                if sid and tp and not verdict(sid, tp):      # the archiving session showed its own checked sitrep
+                    return None
                 sid, tp, other_id = other, permanence.transcript_for(other), target
         from . import costguard
         if sid and costguard.safe_to_archive(sid):            # G11.40: retired, handover on disk, nothing unpushed
@@ -164,7 +177,8 @@ def archive_refusal(call, records=None):
                                                   "woken), then archive it")
     except Exception as e:  # noqa: BLE001 - fail closed: an unproven report is no report
         why = f"the sitrep gate could not read the evidence ({type(e).__name__})"
-    return f"ARCHIVE REFUSED (SITREP): {why}. {HOW}" if why else None
+    from .archive_override import tail
+    return tail(f"ARCHIVE REFUSED (SITREP): {why}. {HOW}") if why else None
 
 
 STOP = "stop_session"

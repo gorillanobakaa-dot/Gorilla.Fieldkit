@@ -871,8 +871,9 @@ def _sitrep(call):
         from ..lifecycle import sitrepgate
         return sitrepgate.archive_refusal(call)
     except Exception as e:  # noqa: BLE001
-        return (f"ARCHIVE REFUSED (SITREP): the sitrep gate is broken ({type(e).__name__}); "
-                "show the report, then the owner archives.")
+        from ..lifecycle.archive_override import tail
+        return tail(f"ARCHIVE REFUSED (SITREP): the sitrep gate is broken ({type(e).__name__}); "
+                    "show the report, then the owner archives.")
 
 
 def _jobstate_stop(call):

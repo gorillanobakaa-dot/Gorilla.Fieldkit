@@ -1,8 +1,20 @@
-problem: A heavy compile can overheat a laptop and make it shut off.
-without_it: Hours of work are lost to a thermal shutdown.
-analogy: An engineer easing off the throttle when the gauge climbs.
-it_term: thermal throttling governor
-protects_against: Overheating during long heavy work.
-how_it_works: It watches the temperature and lowers the processor limit when hot, announcing it. When cool, it restores
-  the limit.
-limits: It slows work down while hot and cannot fix blocked fans or poor cooling.
+problem: A heavy compile can overheat a laptop and make it shut off. A long pause "until it cools down" can also stall a
+  build for many minutes when the fan was never asked for its strongest (Compile) mode.
+without_it: Hours of work are lost to a thermal shutdown, or a build waits 26 minutes and fails a timed test for the
+  wrong reason.
+analogy: An engineer easing off the throttle when the gauge climbs. And a kitchen that turns the extractor fan to full
+  before it turns the burners down.
+it_term: thermal throttling governor, with the fan mode requested first, the CPU slowed second and a job suspended last
+  (reference-counted fan mode, restored by the last job out)
+protects_against: Overheating during long heavy work, long pauses on a laptop that can carry the heat, and builds failed
+  by a timeout that ran while the job was paused.
+how_it_works: It watches the temperature and lowers the processor limit when hot, announcing it; when cool, it restores
+  the limit. A guarded heavy job first asks a healthy Gorilla TPFanControl for Compile mode, and the last job out puts
+  the old mode back. In Compile mode a job is paused only at 90 degrees or more, a pause ends under thermal.build_target,
+  and a step that fails during a pause is run once more, reason "paused by the governor", not counted as a failure.
+limits: It slows work down while hot and cannot fix blocked fans or poor cooling. If TPFanControl is not running or
+  reports a fault, nothing changes and one plain line says so; Fieldkit never starts it, and never leaves Manual mode.
+  On Windows the power plan is never touched, so between the target and 90 degrees the fan does the work.
+owner_words:
+- Compile mode is far more aggressive and cools better; the model and Fieldkit should select it automatically
+  (owner, 2026-12-12)

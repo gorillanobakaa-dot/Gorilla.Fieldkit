@@ -1347,11 +1347,14 @@ def cmd_inbox(a):
             print("inbox add TITLE WHY [COMMAND]")
             return 2
         from .lifecycle import onestart
-        it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
-            inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
-                      what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
-                      covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
-                      options=a.option, recommend=a.recommended, plain=True)
+        from .method import undo
+        with undo.record("setting", [inbox.INBOX], journal=inbox.INBOX.parent / "undo",
+                         what="of the owner inbox (a new item)"):
+            it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
+                inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
+                          what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
+                          covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
+                          options=a.option, recommend=a.recommended, plain=True)
         print(json.dumps(it, indent=1, ensure_ascii=False))
         if it.get("mandate_approved"):
             print(f"APPROVED BY MANDATE ({it['mandate_approved']['why']}): a job for Zero, who does it and closes it "
@@ -1544,8 +1547,12 @@ def cmd_goal(a):
         spec, warns = suitegate.mark_goal(spec)
         for w in warns:
             print(f"GOAL NEW: WARNING {w}")
+        from .method import undo
+        gd = goal.gdir(x[0])
         try:
-            d = goal.new(spec, force=a.force)
+            with undo.record("setting", [gd / n for n in ("goal.json", "state.json", "GOAL.md", "PREAPPROVALS.yaml")],
+                             what=f"of the goal {x[0]}"):
+                d = goal.new(spec, force=a.force)
         except ValueError as e:
             print(f"GOAL NEW: REFUSED - {e}")
             return 2
@@ -1560,18 +1567,28 @@ def cmd_goal(a):
         if not gid and not a.all:
             print("goal stop ID | --all [why]")
             return 2
-        print("STOPPED: " + (", ".join(goal.stop(gid, " ".join(x[1:]) or "the owner said stop")) or "nothing"))
+        from .method import undo
+        with undo.record("setting", [goal.gdir(g) / "STOP" for g in ([gid] if gid else goal.unfinished())],
+                         what=f"of the goal stop ({gid or 'all'})"):
+            stopped = goal.stop(gid, " ".join(x[1:]) or "the owner said stop")
+        print("STOPPED: " + (", ".join(stopped) or "nothing"))
         return 0
     if a.action == "resume":
         if not x:
             print("goal resume ID WHY (only a goal the stall check blocked)")
             return 2
-        ok, text = goal.resume(x[0], " ".join(x[1:]))
+        from .method import undo
+        with undo.record("setting", [goal.gdir(x[0]) / "state.json"], what=f"of the goal {x[0]} (resumed)"):
+            ok, text = goal.resume(x[0], " ".join(x[1:]))
         print(("RESUMED: " if ok else "NOT RESUMED: ") + text)
         print(f"NEXT: fieldkit goal run {x[0]}" if ok else "NEXT: read fieldkit goal status " + x[0])
         return 0 if ok else 3
     if a.action == "approve":
-        return goal.approve(x[0]) if x else 2
+        if not x:
+            return 2
+        from .method import undo
+        with undo.record("bh-approve", [goal.gdir(x[0]) / "APPROVAL.json"], what=f"the pre-approvals of the goal {x[0]}"):
+            return goal.approve(x[0])
     if a.action == "reverify":
         if len(x) < 2:
             print("goal reverify GOAL JOB (re-run one job's checks on a fresh origin/main tree and record the verdict)")

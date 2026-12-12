@@ -89,8 +89,9 @@ def pretool(call):
         if not me:
             return None
         v = verdict(me)
-        return None if v["ok"] else ("ZERO RETIRE: this would archive Zero with nobody in command. "
-                                     + v["reason"] + ". Check: fieldkit zero retire")
+        from ..lifecycle.archive_override import tail
+        return None if v["ok"] else tail("ZERO RETIRE: this would archive Zero with nobody in command. "
+                                         + v["reason"] + ". Check: fieldkit zero retire")
     except Exception:  # noqa: BLE001
         return None
 

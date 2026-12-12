@@ -412,6 +412,11 @@ for name in sys.argv[1:]:
         Push-Location -LiteralPath $Target
         try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Add-Detail "   $_" } } finally { Pop-Location }
     }
+    # GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice (shown, not quiet). Never stops the install.
+    if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\github\standing.py')) {
+        Push-Location -LiteralPath $Target
+        try { & $vpy -m fieldkit github welcome --if-new } catch { Write-Host "   (GitHub settings audit skipped: $_)" } finally { Pop-Location }
+    }
 
     # 6. optional agent rules and the record
     if ($doctor -ne 0) { Stop-Install "doctor --lean exit $doctor (each MISS row above has its install line)" }

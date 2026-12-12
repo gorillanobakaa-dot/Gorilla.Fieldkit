@@ -196,3 +196,32 @@ def test_hook_rewording_keeps_the_way_out(monkeypatch, capsys):
     toolrouter.hook(io.StringIO(json.dumps(ARCHIVE)))
     reason = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["permissionDecisionReason"]
     assert reason.startswith("ARCHIVE REFUSED: ") and "fieldkit override archive-sitrep --why" in reason
+
+
+def test_archive_group_covers_zero_retire_and_is_spent_once(home, monkeypatch):
+    """Zero archiving itself trips zero-retire after the others: the group pass covers it, so no gate is left over."""
+    monkeypatch.setattr(toolrouter, "GATES", tuple((g, lambda c, g=g: f"REFUSED {g}") for g in
+                                                   ("archive-nested", "archive-permanence", "zero-retire",
+                                                    "archive-sitrep", "archive-unread")))
+    monkeypatch.setattr(toolrouter, "_claims", lambda c: None)
+    monkeypatch.setattr(toolrouter, "_checkout", lambda c: None)
+    assert toolrouter.verdict(ARCHIVE) is not None
+    override.grant("archive-gate", "owner ordered this archive; the gate is broken", session="S1")
+    assert toolrouter.verdict(ARCHIVE) is None
+    assert toolrouter.verdict(ARCHIVE) is not None
+
+
+def test_hard_line_never_passed_by_archive_group(home, monkeypatch):
+    ok, msg, _ = override.grant("hardlines", "I am sure this push is right", session="S1")
+    assert not ok and "REFUSED" in msg
+
+
+def test_router_knows_a_verb_the_stale_tree_lacks(monkeypatch):
+    """`fieldkit override --help` is never 'unknown' just because this checkout built its tree before the verb merged."""
+    from fieldkit.core import cmdtree
+    stale = json.loads(json.dumps(cmdtree.tree()))
+    stale["v"].pop("override", None)
+    monkeypatch.setitem(cmdtree._CACHE, str(cmdtree.TREE_FILE), stale)
+    assert cmdtree.verb_refusal("fieldkit override --help") == ""
+    assert cmdtree.verb_refusal("python -m fieldkit override archive-gate --why x") == ""
+    assert cmdtree.verb_refusal("fieldkit nonexistentverb")

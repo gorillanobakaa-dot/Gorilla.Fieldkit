@@ -158,6 +158,7 @@ def read_state(repo):
     st["ran"] = sorted(ran)
     st["ran_readable"] = ok
     cl = _try("GET", f"repos/{repo}/branches/{default}/protection/required_status_checks")
+    st["classic_strict"] = bool(isinstance(cl, dict) and cl.get("strict"))
     st["classic_checks"] = sorted(required_contexts([], cl))
     st["dependabot_alerts"] = _try("GET", f"repos/{repo}/vulnerability-alerts") is not None
     acts = _try("GET", f"repos/{repo}/actions/permissions")
@@ -215,7 +216,7 @@ def values(st):
         "last_push_approval": any(p.get("require_last_push_approval") for p in pr),
         "code_owner_review": any(p.get("require_code_owner_review") for p in pr),
         "required_checks": checks,
-        "checks_up_to_date": any(p.get("strict_required_status_checks_policy") for p in rsc),
+        "checks_up_to_date": any(p.get("strict_required_status_checks_policy") for p in rsc) or bool(st.get("classic_strict")),
         "auto_merge": bool(info.get("allow_auto_merge")),
         "delete_branch_on_merge": bool(info.get("delete_branch_on_merge")),
         "secret_scanning": (sa.get("secret_scanning") or {}).get("status") == "enabled",
@@ -463,11 +464,26 @@ def _edit_ruleset(sid, value, body):
         raise KeyError(sid)
 
 
+def relax_strict(st):
+    """Switch "require branches to be up to date" OFF everywhere it is on: every ruleset that has it and the classic
+    branch protection (owner decision 2026-12-12). Touches nothing else."""
+    repo = st["repo"]
+    for rs in st.get("rulesets") or []:
+        body = _body(rs)
+        r = _rule(body, "required_status_checks")
+        if r and r["parameters"].get("strict_required_status_checks_policy"):
+            r["parameters"]["strict_required_status_checks_policy"] = False
+            api("PUT", f"repos/{repo}/rulesets/{rs['id']}", body)
+    if st.get("classic_strict"):
+        api("PATCH", f"repos/{repo}/branches/{st['default']}/protection/required_status_checks", {"strict": False})
+
 def set_value(st, sid, value):
     """Change one setting on GitHub. `st` is a fresh read. Raises GhError when GitHub refuses."""
     repo, kind = st["repo"], catalogue()["settings"][sid]["kind"]
     if kind == "manual":
         raise GhError("this one is a file you add yourself")
+    if sid == "checks_up_to_date" and not value:
+        return relax_strict(st)
     if kind == "ruleset":
         rs = _managed(st)
         body = _body(rs) if rs else _skeleton()
