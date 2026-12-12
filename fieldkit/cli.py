@@ -1836,6 +1836,7 @@ METHODS = {
     "version-sync": ("versionsync", "every place a project states its version agrees, and the built program says the same (PATH [--expect V] [--binary EXE])"),
     "install": ("installverify", "a program is installed, purged or verified on Linux and Windows: binary, .desktop/.lnk, icons, caches, registry (verify PRODUCT | self-test | app SRC --name APP | purge APP)"),
     "default-terminal": ("default_terminal", "which program opens console windows on Windows: Windows Terminal or the old window (status | set wt|conhost|auto | undo)"),
+    "undo": ("undo", "one action journal and one undo for review, inbox, ideas and more: the last 10 actions in plain words, type a number to reverse one (last | N | --json)"),
     "xzcheck": ("xzcheck", "an xz archive (.xz, .tar.xz, a .deb's members) is as small as xz makes it and unpacks within a memory cap (FILE... [--cap-mib 128])"),
     "escalate": ("escalate", "Low effort first, a fresh high-effort retry only on a failed check (run | cache | ledger)"),
     "recyclebin": ("recyclebin", "Windows Recycle Bin viewer: list, preview, open, copy out, restore chosen items, never delete (list | preview | open | copy | restore | gui | install-explorer | uninstall-explorer)"),

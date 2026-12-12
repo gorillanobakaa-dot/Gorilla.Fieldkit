@@ -1684,3 +1684,4 @@ tool:default-terminal|Opens every command window in Windows Terminal instead of 
 command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi
 command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
+tool:undo|Shows the last things you did and takes one back.|Arată ultimele lucruri făcute și anulează unul.
