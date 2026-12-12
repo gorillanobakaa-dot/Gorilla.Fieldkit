@@ -77,6 +77,7 @@ def forever(target=None, say=None, sensor=None, ticks=None, sleep=time.sleep, fo
     try:
         while gov.is_alive() and (ticks is None or n < ticks):
             brake.lease_write(folder, temp=gov.last_temp)
+            lever.tick(gov.last_temp, target)
             brake.restore_stale_boost(folder, say=say)
             if n % STATUS_EVERY == 0 and gov.last_temp is not None:
                 say(f"thermal watch: {name} {gov.last_temp:.1f} C (peak {gov.peak:.1f}), cap {gov.cap}%, "

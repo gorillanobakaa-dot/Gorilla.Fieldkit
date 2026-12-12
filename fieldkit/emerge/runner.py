@@ -655,6 +655,13 @@ class Emerge:
         return str(v) if v else str(self.recipe.state_dir / "no-source-tree")
 
     def _execute(self, s):
+        """Run one stage here. A stage that fails while the thermal governor had guarded jobs paused is run once more,
+        reason "paused by the governor", and that first failure is not a red (owner, 2026-12-12; idea I-85)."""
+        from ..thermal import buildguard
+        return buildguard.rerun_if_paused(lambda: self._execute_once(s), lambda r: r[0], self.say, None,
+                                          clock=time.time)
+
+    def _execute_once(self, s):
         """Run one stage here through the pipeline engine. -> (passed, seconds, outputs, tail)."""
         t0 = self.clock()
         rep = self.recipe.pipe._run(only=[s["id"]], force=True)
@@ -767,7 +774,8 @@ class Emerge:
         from ..core import preflight
         t = self.clock()
         try:
-            with preflight.guard(f"emerge {r.name}", "build", say=self.say):
+            from ..thermal import fanmode
+            with preflight.guard(f"emerge {r.name}", "build", say=self.say), fanmode.job(f"emerge {r.name}", self.say):
                 b["tools"] += self.clock() - t
                 self._loop(report, b, only)
         except preflight.Refused as e:
