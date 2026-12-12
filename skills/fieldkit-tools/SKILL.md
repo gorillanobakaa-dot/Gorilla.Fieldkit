@@ -244,5 +244,5 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
 - `fk gh` = `fieldkit gh` (card gh): GitHub sitrep, runners and queue
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
-`fieldkit timers` (`fk timers`): every place that stops, cancels or takes over and reads a clock, with the proof or run-time limit behind it; `fk timers check` fails on a new one with no row. Slow is not stuck: a silent worker or a queued CI run is left running (docs/LONG-HORIZON-TIMERS.md).
+- `fieldkit timers` (`fk timers`): every place that stops, cancels or takes over and reads a clock, with the proof or run-time limit behind it; `fk timers check` fails on a new one with no row. Slow is not stuck: a silent worker or a queued CI run is left running (docs/LONG-HORIZON-TIMERS.md).
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
