@@ -126,3 +126,11 @@ signatures:
   source: "analytics clusters tests/test_osparity.py (14 jobs, 8 runs) and the shard-1 parity step (6 jobs, 3 runs)"
   cause: The OS parity inventory or its generated document was not rewritten after a card change.
   fix: "python -m fieldkit parity os --write, commit, push"
+
+- id: ci-killed-by-another-tests-leftover
+  pattern: "LEAK: |exit(?:ed)? (?:code|status) 15\\b|returned non-zero exit status 15|died with <Signals\\.SIGKILL|worker '?gw\\d+'? crashed|JSONDecodeError: Expecting value: line 1 column 1 \\(char 0\\)"
+  whole_log: true
+  gate: tests/test_leakguard.py
+  source: "PRs 1193 1197 (git exit 15, -9, empty child output, worker crashed; owner order 2026-12-12)"
+  cause: A test fails that did not change the failing code. An EARLIER test in the same worker left a timer, a child process, an environment variable, the folder or a signal handler behind, and it killed or changed this test's child.
+  fix: "Find the test before it: the leak guard (tests/conftest.py) names the leaking test and what it left (`LEAK:` line). Fix the leak at the source (cancel the timer, monkeypatch the env, kill only what you started). Never rerun."
