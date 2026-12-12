@@ -444,7 +444,6 @@ tool:peers-wait|Waits for messages from other sessions.|Așteaptă mesaje de la 
 tool:permanence-check|Finds work that could be lost when a session ends.|Găsește munca ce s-ar putea pierde la închidere.
 tool:pfind|Searches files by name or content.|Caută fișiere după nume sau conținut.
 tool:rental-inventory-photos|Does your rental inventory photos for you.|Face pozele pentru inventarul închirierii în locul tău.
-tool:photokit|Old name of rental-inventory-photos.|Numele vechi al lui rental-inventory-photos.
 tool:pid-guarded-stop|Stops exactly the program you meant, nothing else.|Oprește exact programul dorit, nimic altceva.
 tool:pins|Checks that downloaded helpers cannot be swapped.|Verifică dacă ajutoarele descărcate nu pot fi înlocuite.
 tool:pipeline|Runs a long job in steps you can resume.|Rulează o lucrare lungă în pași ce se pot relua.
