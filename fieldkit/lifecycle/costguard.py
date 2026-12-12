@@ -188,7 +188,19 @@ def retired(session):
 
 
 def retire(session, branch="", pr="", left="", why="idle", cwd="", now=None):
-    """Write the handover to disk and mark the session RETIRED. -> the record."""
+    """Write the handover to disk and mark the session RETIRED. -> the record. A person's run is journaled (undo
+    un-retires it); the hooks' quiet runs are not. Retiring only writes files: no process is stopped."""
+    k = key(session)
+    if not k or not sys.stdin.isatty():
+        return _retire(session, branch, pr, left, why, cwd, now)
+    from ..method import undo
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", k)
+    with undo.record("setting", [home() / "retired.json", home() / "handover" / f"{safe}.md"],
+                     what=f"of the session {k} (retired)"):
+        return _retire(session, branch, pr, left, why, cwd, now)
+
+
+def _retire(session, branch="", pr="", left="", why="idle", cwd="", now=None):
     now = time.time() if now is None else now
     k = key(session)
     if not k:
@@ -490,7 +502,9 @@ def set_caps(daily, monthly, tty):
         raise PermissionError("only the owner sets the cap, at a real terminal: fk cap DAILY MONTHLY")
     if (daily, monthly) != (0, 0) and (daily <= 0 or monthly < daily):
         raise ValueError("the daily cap is above 0 and the monthly cap is at least the daily one; 0 0 = no cap")
-    _write(home() / "caps.json", {"caps": {"daily_usd": daily, "monthly_usd": monthly}})
+    from ..method import undo
+    with undo.record("setting", [home() / "caps.json"], what="of the spending cap"):
+        _write(home() / "caps.json", {"caps": {"daily_usd": daily, "monthly_usd": monthly}})
 
 
 def main(argv=None, prog="fieldkit costguard"):

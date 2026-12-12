@@ -149,7 +149,18 @@ def unload_lms(a, facts, run=None):
     if not exe:
         return False, "no lms CLI"
     r = run([exe, "unload", a["id"]], capture_output=True, text=True, timeout=120)
+    if r.returncode == 0:
+        _journal_command(f"you unloaded the model {a['id']} (undo loads it again)", [exe, "load", a["id"]])
     return r.returncode == 0, (r.stdout + r.stderr).strip()[:200]
+
+
+def _journal_command(words, inverse):
+    """The hog is automatic: a failure to journal never stops it."""
+    try:
+        from ..method import undo
+        undo.record_command("setting", words, inverse)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def unload_ollama(a, facts, cfg, opener=None):
@@ -159,7 +170,11 @@ def unload_ollama(a, facts, cfg, opener=None):
                                  data=json.dumps({"model": a["name"], "keep_alive": 0}).encode(),
                                  headers={"Content-Type": "application/json"})
     with (opener or urllib.request.urlopen)(req, timeout=30) as r:
-        return 200 <= r.status < 300, f"HTTP {r.status}"
+        ok = 200 <= r.status < 300
+        if ok:
+            _journal_command(f"you unloaded the model {a['name']} (undo loads it again)",
+                             [sys.executable, "-m", "fieldkit.method.relaunch", "ollama", loopback(cfg["ollama_url"]), a["name"]])
+        return ok, f"HTTP {r.status}"
 
 
 def kill(a):
@@ -171,6 +186,11 @@ def kill(a):
         if ct(p.create_time()) != a["ctime"]:
             return False, "creation time differs: the PID was reused, not ours, left alone"
         procs = p.children(recursive=True) + [p]
+        try:
+            from ..method import relaunch
+            relaunch.journal_stopped("a process", relaunch.capture(p))   # undo starts it again; its unsaved work is gone
+        except Exception:  # noqa: BLE001 - the hog never stops on its journal
+            pass
         for x in procs:
             try:
                 x.terminate()
