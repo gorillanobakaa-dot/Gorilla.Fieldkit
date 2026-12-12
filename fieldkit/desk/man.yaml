@@ -42,7 +42,7 @@ pages:
       - --show
       out: 'gen = rebuild the generated files (never committed) (full command: fieldkit ci generated build)'
     errors:
-    - when: 'generated files are committed'
+    - when: generated files are committed
       next: fk gen
     see:
     - fk mainred
@@ -76,7 +76,8 @@ pages:
     - args:
       - use-terminal
       - --show
-      out: 'use-terminal = open every command window in Windows Terminal (undo: fk old-terminal) (full command: fieldkit default-terminal set wt)'
+      out: 'use-terminal = open every command window in Windows Terminal (undo: fk old-terminal) (full command:
+        fieldkit default-terminal set wt)'
     errors:
     - when: Windows Terminal is not installed
       next: winget install Microsoft.WindowsTerminal
@@ -87,7 +88,8 @@ pages:
     - args:
       - old-terminal
       - --show
-      out: 'old-terminal = put back the command window you had before use-terminal (full command: fieldkit default-terminal undo)'
+      out: 'old-terminal = put back the command window you had before use-terminal (full command: fieldkit default-terminal
+        undo)'
     errors:
     - when: 'nothing to undo: no change was made by fieldkit default-terminal'
       next: fk use-terminal
@@ -150,7 +152,8 @@ pages:
     - args:
       - status
       - --show
-      out: 'status = how far we are: where we started, % done, jobs, problems, what waits for you (full command: fieldkit sitrep gather --render)'
+      out: 'status = how far we are: where we started, % done, jobs, problems, what waits for you (full command:
+        fieldkit sitrep gather --render)'
     errors:
     - when: 'PROGRESS: this clone is shallow'
       next: git fetch --unshallow
@@ -259,7 +262,8 @@ pages:
     - args:
       - flaky
       - --show
-      out: 'flaky = tests that failed once and passed again; batch checks skip them (full command: fieldkit flaky list)'
+      out: 'flaky = tests that failed once and passed again; batch checks skip them (full command: fieldkit flaky
+        list)'
     errors:
     - when: 'FLAKY: not on the list'
       next: run fk flaky and copy the test id exactly
@@ -282,8 +286,12 @@ pages:
   wake-cost:
     folder: any folder
     examples:
-    - args: [wake-cost, 7fa765b3, --show]
-      out: 'wake-cost = what would waking that session cost? is it allowed? (full command: fieldkit costguard estimate 7fa765b3)'
+    - args:
+      - wake-cost
+      - 7fa765b3
+      - --show
+      out: 'wake-cost = what would waking that session cost? is it allowed? (full command: fieldkit costguard estimate
+        7fa765b3)'
     errors:
     - when: 'allow: False'
       next: do not wake it; fieldkit costguard guard SESSION --task TEXT starts a fresh small job instead
@@ -292,8 +300,12 @@ pages:
   retire-session:
     folder: the folder the session worked in
     examples:
-    - args: [retire-session, 7fa765b3, --show]
-      out: 'retire-session = write a session''s handover and never wake it again (full command: fieldkit costguard retire 7fa765b3)'
+    - args:
+      - retire-session
+      - 7fa765b3
+      - --show
+      out: 'retire-session = write a session''s handover and never wake it again (full command: fieldkit costguard
+        retire 7fa765b3)'
     errors:
     - when: no session named
       next: give the session id; fieldkit zero lists them
@@ -302,8 +314,11 @@ pages:
   cap:
     folder: any folder
     examples:
-    - args: [cap, --show]
-      out: 'cap = money spent today and this month, and your limit if you set one (full command: fieldkit costguard cap)'
+    - args:
+      - cap
+      - --show
+      out: 'cap = money spent today and this month, and your limit if you set one (full command: fieldkit costguard
+        cap)'
     errors:
     - when: 'REFUSED: only the owner sets the cap'
       next: type it yourself at a terminal, for example fk cap 20 200
@@ -311,14 +326,16 @@ pages:
     - fk wake-cost
   next:
     examples:
-    - args: [next, --show]
+    - args:
+      - next
+      - --show
       out: 'next = the one next thing to do (full command: fieldkit next)'
     errors:
     - when: 'no session: pass --session ID'
       next: fieldkit next-order --session ID (Claude Code sets CLAUDE_CODE_SESSION_ID)
     - when: 'brake: N orders in the last hour'
       next: nothing; the session may stop, a fresh one takes the next row
-    - when: 'row:ID is held by SESSION'
+    - when: row:ID is held by SESSION
       next: fieldkit next-order leases; the holder gives it back with fieldkit next-order release row:ID --why WHY
     see:
     - fk dispatch
@@ -326,10 +343,12 @@ pages:
   crashed:
     folder: any folder; it reads this computer and writes nothing
     examples:
-    - args: [crashed, --show]
+    - args:
+      - crashed
+      - --show
       out: 'crashed = why a program crashed: crash records and local dumps (full command: fieldkit who crashed)'
     errors:
-    - when: 'no crash record'
+    - when: no crash record
       next: fieldkit who crashed NAME --arm (waits for the next crash; ProcDump license accepted by a person)
     see:
     - fk who
@@ -337,10 +356,13 @@ pages:
   locks:
     folder: any folder; it reads this computer and writes nothing
     examples:
-    - args: [locks, --show, PATH]
+    - args:
+      - locks
+      - --show
+      - PATH
       out: 'locks = which programs hold this file or folder open (full command: fieldkit who locks PATH)'
     errors:
-    - when: 'nothing holds PATH open'
+    - when: nothing holds PATH open
       next: fieldkit size recycle PATH
     see:
     - fk who
@@ -348,10 +370,13 @@ pages:
   memory:
     folder: any folder; it reads this computer and writes nothing
     examples:
-    - args: [memory, --show]
-      out: 'memory = where the memory went: RAM, the biggest programs, local models loaded (full command: fieldkit who memory)'
+    - args:
+      - memory
+      - --show
+      out: 'memory = where the memory went: RAM, the biggest programs, local models loaded (full command: fieldkit
+        who memory)'
     errors:
-    - when: 'RAM is high and a model is loaded'
+    - when: RAM is high and a model is loaded
       next: fieldkit who started PID (who loaded it), then fieldkit hog
     see:
     - fk who
@@ -359,8 +384,11 @@ pages:
   talkers:
     folder: any folder; it reads this computer and writes nothing
     examples:
-    - args: [talkers, --show]
-      out: 'talkers = which programs talk on the network, and who listens on which port (full command: fieldkit who talks)'
+    - args:
+      - talkers
+      - --show
+      out: 'talkers = which programs talk on the network, and who listens on which port (full command: fieldkit
+        who talks)'
     errors:
     - when: 'ERROR: access denied'
       next: run it again as an administrator or root
@@ -370,7 +398,9 @@ pages:
   who:
     folder: any folder; it reads this computer and writes nothing (record writes state/who/ only)
     examples:
-    - args: [who, --show]
+    - args:
+      - who
+      - --show
       out: 'who = who started this program, when and why (a name or a pid) (full command: fieldkit who)'
     errors:
     - when: 'NAME: not running now'
@@ -761,7 +791,8 @@ pages:
       - override
       - archive-gate
       - --show
-      out: 'override = get past a broken gate once, with a reason (logged, the gate gets fixed) (full command: fieldkit override archive-gate)'
+      out: 'override = get past a broken gate once, with a reason (logged, the gate gets fixed) (full command: fieldkit
+        override archive-gate)'
     errors:
     - when: 'REFUSED: ... is a HARD LINE'
       next: fieldkit inbox add TITLE WHY COMMAND --kind hardline
@@ -774,9 +805,10 @@ pages:
     - args:
       - timers
       - --show
-      out: 'timers = show every place that could stop something on a timer, and why it is safe (slow is not stuck) (full command: fieldkit timers)'
+      out: 'timers = show every place that could stop something on a timer, and why it is safe (slow is not stuck)
+        (full command: fieldkit timers)'
     errors:
-    - when: 'stops, cancels or ends something AND reads a clock, but is not in fieldkit/lifecycle/timers.yaml'
+    - when: stops, cancels or ends something AND reads a clock, but is not in fieldkit/lifecycle/timers.yaml
       next: fk timers
     see:
     - fk override
@@ -785,7 +817,8 @@ pages:
     - args:
       - overrides
       - --show
-      out: 'overrides = which gates were overridden and whether they are fixed (full command: fieldkit override report)'
+      out: 'overrides = which gates were overridden and whether they are fixed (full command: fieldkit override
+        report)'
     errors: []
     see:
     - fk override
@@ -850,7 +883,8 @@ pages:
     - args:
       - harness
       - --show
-      out: 'harness = the tools by the job they do (windows, firefox, github, ...); a name lists its tools (full command: fieldkit find --harness)'
+      out: 'harness = the tools by the job they do (windows, firefox, github, ...); a name lists its tools (full
+        command: fieldkit find --harness)'
     errors:
     - when: it says 0 card(s) in NAME
       next: fk harness, then pick a name from that list
@@ -996,7 +1030,8 @@ pages:
     - args:
       - gh
       - --show
-      out: 'gh = GitHub sitrep: runners used and free, the queue, pull requests, the last hour (full command: fieldkit gh)'
+      out: 'gh = GitHub sitrep: runners used and free, the queue, pull requests, the last hour (full command: fieldkit
+        gh)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
@@ -1023,7 +1058,8 @@ pages:
     - args:
       - gh-log
       - --show
-      out: 'gh-log = why a pull request or run failed: first error, failing tests, known cause (full command: fieldkit gh log)'
+      out: 'gh-log = why a pull request or run failed: first error, failing tests, known cause (full command: fieldkit
+        gh log)'
     errors:
     - when: the log is not there
       next: fk gh pr N   (the job may still be queued; wait)
@@ -1034,7 +1070,8 @@ pages:
     - args:
       - gh-runs
       - --show
-      out: 'gh-runs = GitHub runs now: running, waiting, failed, cancelled, with age and system (full command: fieldkit gh runs)'
+      out: 'gh-runs = GitHub runs now: running, waiting, failed, cancelled, with age and system (full command: fieldkit
+        gh runs)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
@@ -1046,7 +1083,8 @@ pages:
     - args:
       - gh-branches
       - --show
-      out: 'gh-branches = GitHub branches left over: merged or closed but not deleted, stale (full command: fieldkit gh branches)'
+      out: 'gh-branches = GitHub branches left over: merged or closed but not deleted, stale (full command: fieldkit
+        gh branches)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
@@ -1057,7 +1095,8 @@ pages:
     - args:
       - gh-since
       - --show
-      out: 'gh-since = what happened on GitHub: merged per day, queue wait, main red to green (full command: fieldkit gh --since 48h)'
+      out: 'gh-since = what happened on GitHub: merged per day, queue wait, main red to green (full command: fieldkit
+        gh --since 48h)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
@@ -1068,7 +1107,8 @@ pages:
     - args:
       - gh-rerun
       - --show
-      out: 'gh-rerun = re-run a failed GitHub run once per commit (only when GitHub says failed) (full command: fieldkit gh rerun)'
+      out: 'gh-rerun = re-run a failed GitHub run once per commit (only when GitHub says failed) (full command:
+        fieldkit gh rerun)'
     errors:
     - when: the run is still waiting or running
       next: fk gh pr N   (waiting is not failing)
@@ -1081,7 +1121,8 @@ pages:
     - args:
       - gh-update
       - --show
-      out: 'gh-update = bring main into a pull request that is behind (GitHub update-branch) (full command: fieldkit gh update)'
+      out: 'gh-update = bring main into a pull request that is behind (GitHub update-branch) (full command: fieldkit
+        gh update)'
     errors:
     - when: the pull request conflicts with main
       next: fieldkit ship update, then fieldkit ship push --auto (in a checkout of the branch)
@@ -1092,7 +1133,8 @@ pages:
     - args:
       - gh-close
       - --show
-      out: 'gh-close = close a pull request another one carries (needs --why and --carried-by) (full command: fieldkit gh close)'
+      out: 'gh-close = close a pull request another one carries (needs --why and --carried-by) (full command: fieldkit
+        gh close)'
     errors:
     - when: --why or --carried-by is missing
       next: fk gh close N --why WORDS --carried-by M
@@ -1103,7 +1145,8 @@ pages:
     - args:
       - gh-cache
       - --show
-      out: 'gh-cache = the GitHub Actions cache against its 10 GB limit; prune what no workflow makes (full command: fieldkit gh cache)'
+      out: 'gh-cache = the GitHub Actions cache against its 10 GB limit; prune what no workflow makes (full command:
+        fieldkit gh cache)'
     errors:
     - when: prune is asked for a repository that is not this checkout
       next: run it inside that repository's folder (prune reads which keys its workflows make)
@@ -2021,8 +2064,8 @@ pages:
     - args:
       - integrate
       - --show
-      out: 'integrate = write the pieces a new tool still lacks: skill, help, alias, platforms (full command: fieldkit integration
-        fix --repo .)'
+      out: 'integrate = write the pieces a new tool still lacks: skill, help, alias, platforms (full command: fieldkit
+        integration fix --repo .)'
     errors:
     - when: it lists gaps that are left
       next: write them by hand, then run fk integrate again
@@ -2033,9 +2076,10 @@ pages:
     - args:
       - inbox-auto
       - --show
-      out: 'inbox-auto = which inbox items your signed mandate approves by itself (full command: fieldkit mandate inbox)'
+      out: 'inbox-auto = which inbox items your signed mandate approves by itself (full command: fieldkit mandate
+        inbox)'
     errors:
-    - when: 'it says NO inbox door in force'
+    - when: it says NO inbox door in force
       next: add an inbox block to your mandate and approve it (fieldkit mandate approve FILE.yaml)
     see:
     - fk inbox-sweep
@@ -2048,7 +2092,7 @@ pages:
       out: 'inbox-sweep = approve now the open inbox items your mandate covers (full command: fieldkit mandate inbox
         sweep)'
     errors:
-    - when: 'it says 0 approved, N kept'
+    - when: it says 0 approved, N kept
       next: fk inbox-why N names what each kept item lacks (a class, a fact, or a hard line)
     see:
     - fk inbox-auto
@@ -2058,10 +2102,10 @@ pages:
       - inbox-why
       - '422'
       - --show
-      out: 'inbox-why = why the mandate would or would not approve inbox item N (full command: fieldkit mandate inbox
-        check 422)'
+      out: 'inbox-why = why the mandate would or would not approve inbox item N (full command: fieldkit mandate
+        inbox check 422)'
     errors:
-    - when: 'it says NO inbox item'
+    - when: it says NO inbox item
       next: fk inbox lists the open items and their numbers
     see:
     - fk inbox-sweep
@@ -2073,7 +2117,7 @@ pages:
       out: 'inbox-auto-off = owner: stop the mandate approving inbox items by itself (full command: fieldkit mandate
         inbox revoke)'
     errors:
-    - when: 'it says the guarded line was not written'
+    - when: it says the guarded line was not written
       next: the local file alone closes it on this computer; run it again at a real terminal to keep it permanent
     see:
     - fk inbox-auto
@@ -2312,7 +2356,8 @@ pages:
     - args:
       - web
       - --show
-      out: 'web = search the internet or read a page with Gorilla Web (direct, no browser opened) (full command: fieldkit web)'
+      out: 'web = search the internet or read a page with Gorilla Web (direct, no browser opened) (full command:
+        fieldkit web)'
     errors:
     - when: No module named
       next: fk installed sync
@@ -2324,7 +2369,8 @@ pages:
     - args:
       - web-search
       - --show
-      out: 'web-search = search the internet with Gorilla Web (DuckDuckGo and others), no browser opened (full command: fieldkit web search)'
+      out: 'web-search = search the internet with Gorilla Web (DuckDuckGo and others), no browser opened (full command:
+        fieldkit web search)'
     errors:
     - when: No module named
       next: fk installed sync
