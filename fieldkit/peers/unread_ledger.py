@@ -479,8 +479,12 @@ def archive_refusal(call, records=None):
     if not rows:
         return None
     what = "ARCHIVE" if name.endswith("archive_session") else "STOP"
-    return (f"{what} REFUSED (UNREAD): {len(rows)} note(s) for {me} are not acked or answered: " +
-            "; ".join(f"{r['id']} from {r['from']}" for r in rows[:5]) + f". Read and answer them first: {ACK_HOW}")
+    msg = (f"{what} REFUSED (UNREAD): {len(rows)} note(s) for {me} are not acked or answered: " +
+           "; ".join(f"{r['id']} from {r['from']}" for r in rows[:5]) + f". Read and answer them first: {ACK_HOW}")
+    if what == "ARCHIVE":
+        from ..lifecycle.archive_override import tail
+        msg = tail(msg)
+    return msg
 
 
 # ---------------------------------------------------------------- CLI
