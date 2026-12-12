@@ -625,6 +625,27 @@ def _run_profiles(ssid: str | None, fix_auto: bool, as_json: bool) -> int:
     return 0
 
 
+def _connected_ssid() -> str:
+    """The Wi-Fi network this computer is on right now ('' when none or unreadable)."""
+    try:
+        return next((r.connected_ssid for r in R.list_radios() if r.connected_ssid), "")
+    except Exception:  # noqa: BLE001 - the journal never breaks the change
+        return ""
+
+
+def _journal_join(rep: dict, was: str) -> None:
+    """One journal line whose inverse joins the network this computer was on before (fk undo)."""
+    try:
+        now = rep.get("ssid") or ""
+        if not rep.get("ok") or not was or not now or was == now:
+            return
+        from ..method import undo
+        undo.record_command("setting", f"you joined the Wi-Fi network {now}",
+                            [sys.executable, "-m", "fieldkit", "connect", "--ssid", was])
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def main(argv: list[str] | None = None, prog: str = "fieldkit network") -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     ap = build_parser(prog=prog)
@@ -929,11 +950,13 @@ def shortcut_main(kind: str, argv: list[str] | None = None, prog: str = "fieldki
         print(HELP_EXAMPLES, end="")
         return 0
     ssid = a.ssid or _clean_ssid_words(a.target, filler=("to", "network", "wifi", "ssid"))
+    was = _connected_ssid()
     rep = R.join_saved(
         ssid=ssid,
         radio_name=a.radio,
         fix_auto=not a.no_fix_auto,
         expect_gateway_mac=a.expect_gateway_mac,
     )
+    _journal_join(rep, was)
     _emit(rep, a.json, lambda d: print(f"VERDICT: {d['verdict']}\nNEXT:    {d['next']}"))
     return rep["exit"]

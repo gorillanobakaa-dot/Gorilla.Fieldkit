@@ -9,9 +9,6 @@
 cannot_undo:
   voice-clean: "it removes voice models that are large and not copied; fieldkit voice install fetches the chosen one again, the others only by choosing them"
   env-bootstrap: "--apply installs programs with the system's own installer; remove them with that installer (winget, apt, brew), Fieldkit keeps no list to undo from"
-  network-connect: "it joins a Wi-Fi network and may leave the earlier one; connect to the earlier network again by name"
-  sync: "it fast-forwards this computer's checkout to what GitHub's CI proved; the earlier commit stays in git's reflog, going back is a git reset by hand"
-  installed: "it fast-forwards the installed copy to origin/main; the earlier commit stays in git's reflog, going back is a git reset by hand"
   bh-release-roundtrip: "it removes the installed browser and installs the published release; the earlier install is gone, only a backup zip (if one was taken) brings it back"
   peers-link: "it pairs with the other computer and sends notes: a note that reached the other computer cannot be called back, and a pairing is ended there by that computer's owner"
   peers-link-setup: "it sets the cable's network address and firewall with administrator rights on this computer and writes a kit for the other one; the other computer keeps what it already took in"
@@ -38,6 +35,9 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  sync: "journaled when a person runs it: fk undo checks the earlier commit out again, only if the checkout is still on the new one and the tree is clean (the session hook's background sync writes no line)"
+  installed: "journaled when a person runs it: fk undo checks the earlier commit out again, only if the installed copy is still on the new one and the tree is clean"
+  network-connect: "journaled: fk undo joins the Wi-Fi network this computer was on before"
   thermal-profile: "journaled: fk undo puts the earlier cooling profile back"
   voice-install: "journaled: fk undo puts the speech wiring files back (the downloaded voice stays on disk and can be recycled with fk size recycle)"
   markdir-ignore: "its own undo: markdir_ignore.py --remove takes the folder out of the ignore list again"

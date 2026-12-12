@@ -394,3 +394,55 @@ def test_the_voice_wiring_and_the_cooling_profile_are_put_back(root, monkeypatch
         conf.write_text("old + piper-generic", encoding="utf-8")
     undo.undo(undo.listing()[0])
     assert not wrapper.exists() and conf.read_text(encoding="utf-8") == "old"
+
+
+def _git(repo, *a):
+    import subprocess
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True,
+                          capture_output=True, text=True).stdout.strip()
+
+
+def test_a_sync_is_undone_by_checking_the_earlier_commit_out_again(root, monkeypatch):
+    from fieldkit.core import sync
+    repo = root / "clone"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    (repo / "f.txt").write_text("one", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", "one")
+    old = _git(repo, "rev-parse", "HEAD")
+    (repo / "f.txt").write_text("two", encoding="utf-8")
+    _git(repo, "commit", "-qam", "two")
+    new = _git(repo, "rev-parse", "HEAD")
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    sync._journal_take(str(repo), old, new)
+    row = undo.listing()[0]
+    assert row["reversible"] and row["words"].startswith("you took ")
+    ok, why = sync.undo_to(repo, old, "0" * 40)                   # the checkout is not on that commit
+    assert not ok and "changed since" in why
+    (repo / "f.txt").write_text("edited", encoding="utf-8")
+    ok, why = sync.undo_to(repo, old, new)                          # a dirty tree is never touched
+    assert not ok and (repo / "f.txt").read_text(encoding="utf-8") == "edited"
+    _git(repo, "checkout", "-q", "--", "f.txt")
+    ok, why = sync.undo_to(repo, old, new)
+    assert ok and _git(repo, "rev-parse", "HEAD") == old and (repo / "f.txt").read_text(encoding="utf-8") == "one"
+    monkeypatch.setattr("sys.stdin.isatty", lambda: False, raising=False)
+    before = len(undo.listing())
+    sync._journal_take(str(repo), old, new)                          # the session hook's background sync: no journal line
+    assert len(undo.listing()) == before
+
+
+def test_joining_a_wifi_network_is_journaled_with_the_earlier_network_as_its_inverse(root, monkeypatch):
+    from fieldkit.network import cli as ncli
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    ncli._journal_join({"ok": True, "ssid": "Cafe"}, "Home")
+    row = undo.listing()[0]
+    assert row["reversible"] and "Cafe" in row["words"]
+    line = json.loads(next((root / "state" / "undo").glob("journal-*.jsonl")).read_text(encoding="utf-8").splitlines()[0])
+    assert line["inverse"][-3:] == ["connect", "--ssid", "Home"]
+    n = len(undo.listing())
+    ncli._journal_join({"ok": False, "ssid": "Cafe"}, "Home")     # a failed join, none before or the same network: nothing
+    ncli._journal_join({"ok": True, "ssid": "Home"}, "Home")
+    ncli._journal_join({"ok": True, "ssid": "Cafe"}, "")
+    assert len(undo.listing()) == n

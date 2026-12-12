@@ -256,6 +256,7 @@ def apply(row, ci=None):
         _git(row["repo"], "checkout", "--detach", "--quiet", target)
     else:
         _git(row["repo"], "merge", "--ff-only", "--quiet", target)
+    _journal_take(row["repo"], old, target)
     pip_ok, pip = reinstall(row["repo"], old, target)
     from ..pycache.core import warm_background
     warm_background(row["repo"])               # P9: new sources after a pull: compile them now, not in the next hook
@@ -271,6 +272,34 @@ def apply(row, ci=None):
         row["why"] += f"; {pip}"
         row["ok"] = row["ok"] and pip_ok
     return row
+
+
+def _journal_take(repo, old, new):
+    """A person's own sync is journaled (fk undo checks the earlier commit out again); the session hook's background
+    sync is the machine's upkeep and has no terminal, so it writes nothing to the journal."""
+    try:
+        if old == new or not sys.stdin.isatty():
+            return
+        from ..method import undo
+        undo.record_command("setting", f"you took {new[:10]} into {Path(repo).name}",
+                            [sys.executable, "-m", "fieldkit.core.sync", "undo-to", str(repo), old, new])
+    except Exception:  # noqa: BLE001 - the journal never breaks the sync
+        pass
+
+
+def undo_to(repo, old, new):
+    """-> (ok, text). Put the checkout back on `old`, only when it is still on `new` and the tree is clean: nothing
+    that was done since is touched (git reset --keep refuses to overwrite a changed file)."""
+    here = _git(repo, "rev-parse", "HEAD")
+    if here != new:
+        return False, f"changed since: the checkout is on {here[:10]}, not on {new[:10]}; nothing was changed"
+    if _git(repo, "status", "--porcelain"):
+        return False, "changed since: the tree has uncommitted changes; nothing was changed"
+    if _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "HEAD":
+        _git(repo, "checkout", "--detach", "--quiet", old)
+    else:
+        _git(repo, "reset", "--keep", "--quiet", old)
+    return True, f"back on {old[:10]}"
 
 
 def primary(repo):
@@ -477,3 +506,11 @@ def lines(rows):
     bad = sum(1 for r in rows if not r["ok"])
     out.append("SYNC: OK" if in_sync(rows) else f"SYNC: DIFFERS ({bad or 'no'} of {len(rows)} rows; exit 3)")
     return out
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["undo-to"] and len(sys.argv) == 5:
+        ok, text = undo_to(*sys.argv[2:5])
+        print(text)
+        raise SystemExit(0 if ok else 3)
+    raise SystemExit("python -m fieldkit.core.sync undo-to REPO OLD NEW (what fk undo runs after fk sync --apply)")
