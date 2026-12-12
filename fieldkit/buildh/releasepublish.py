@@ -184,7 +184,7 @@ def send(tag, runner=fkproc.run, popen=fkproc.Popen, say=print, confirm=None, ow
     if plan.get("supersede"):
         say(f"  then mark {plan['supersede']} as: {plan['supersede_title']}")
     if confirm is None:
-        confirm = input("Send all of this to GitHub? Type yes: ").strip().lower() == "yes"
+        confirm = input(__import__("fieldkit.method.undo", fromlist=["x"]).final_warning("publish") + "\nSend all of this to GitHub? Type yes: ").strip().lower() == "yes"
     if not confirm:
         say("not sent")
         return 1
