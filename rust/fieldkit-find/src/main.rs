@@ -630,7 +630,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
 9
 0
 ");
-        assert!(said.contains("9. Undo something I just did"), "{said}");
+        assert!(said.contains("Type 9 for: Undo something I just did"), "{said}");
         assert_eq!(opened.iter().filter(|x| *x == "undo").count(), 2, "{opened:?}");
     }
 
@@ -682,7 +682,7 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
 
     #[test]
     fn words_search_on_every_screen_and_a_wrong_number_changes_nothing() {
-        let (said, opened) = session("computer hot\n9\n1\nlist --all\n0\n");
+        let (said, opened) = session("computer hot\n7\n1\nlist --all\n0\n");
         assert!(said.contains("Type one of these: 1, ") && opened.is_empty(), "{said}");
         assert!(!said.contains("fieldkit cards"), "a command to copy: {said}");
         assert!(said.contains("nothing close to “list --all”"), "{said}");
