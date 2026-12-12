@@ -252,7 +252,7 @@ def test_a_sentence_for_a_command_this_install_lacks_is_skipped_in_the_menu(monk
     (root / "fieldkit" / "core").mkdir(parents=True)
     (root / "fieldkit" / "core" / "cmdtree.json").write_text(json.dumps(data), encoding="utf-8")
     import shutil
-    for sub in ("desk",):
+    for sub in ("desk", "build/pipelines", "emerge/recipes"):
         shutil.copytree(findlist.ROOT / "fieldkit" / sub, root / "fieldkit" / sub)
     shutil.copytree(findlist.ROOT / "skills", root / "skills")
     out = findlist.fresh(tmp_path / "find.tsv", root)
