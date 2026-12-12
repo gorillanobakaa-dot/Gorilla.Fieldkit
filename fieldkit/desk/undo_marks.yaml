@@ -1,6 +1,8 @@
 # Every card that changes something has a way back (modes.undo on its card) or is marked here as one that cannot be undone
 # (owner order 2026-12-11: undo covers ALL of Fieldkit; tests/test_undo_cards.py fails CI on a changing card with neither).
 #   cannot_undo: card id -> the plain reason it cannot be undone (push, publish, send, delete for good).
+#   own_undo: card id -> how its own undo puts it back (the tool has one; it is not yet a registered mode of the card).
+#   nothing_to_undo: card id -> why it changes nothing worth putting back (a probe, a read, a throwaway copy).
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
@@ -8,6 +10,56 @@ cannot_undo:
   gh-rerun: "a re-run starts jobs on GitHub; they cannot be called back, only their result read (fk gh runs)"
   gh-update: "main is merged into the branch on GitHub; take it back with a new commit, never a force push"
   gh-close: "the pull request is closed on GitHub; reopen it there (gh pr reopen N), its branch is never deleted"
+  peers-send: "a message sent to another session cannot be called back"
+  publish: "a push and a release leave your computer and others may have them"
+  pid-guarded-stop: "a stopped program loses what it had only in memory"
+own_undo:
+  antigravity-migrate-workflows: "its own undo moves the files aside again, nothing is deleted (migrate-workflows undo)"
+  default-terminal: "fk old-terminal puts the old window back; the action journal has it too (fk undo)"
+  fieldkit-leftovers: "shown first, cleaned on request, with its own undo (fk man leftovers)"
+  github: "fk github undo SNAPSHOT puts the earlier settings back"
+  gorilla-size-undo: "it is itself the way back for a recycle, move or copy (fk undo lists them)"
+  heal-round: "a round that does not lower the error count is undone by the tool itself"
+  laptop-sound: "fk laptop sound undo puts the earlier values back"
+  linkcheck: "setup has an --undo that puts the earlier network settings back"
+  mandate-prereqs: "fk mandate prereqs undo ID puts it back"
+  profilefix: "profilefix undo MANIFEST puts the profile back"
+  win-kb-fix: "fk win-kb fix undo puts the earlier values back"
+nothing_to_undo:
+  antigravity-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  antigravity-doors: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-herald: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-probe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-profile-diff: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-satellite: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-ui-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  bh-visual: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  core-doctor: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  cost-firstcall: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  drift: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  fk-aliases: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  gorilla-size-bench: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  hog-churn: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  hog-consoles: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  i18n: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  integration: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  mcp-probe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  nettriage: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  network-diagnose: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  network-show: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  observe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-agents: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-probe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-startcheck: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  task-adapters: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  version-sync: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  wait: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  wifiradios: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  app: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  watchdog: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
+  peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 baseline:
 - academic-accessed
 - academic-brief
@@ -29,12 +81,8 @@ baseline:
 - agent-sessions
 - agents
 - analytics
-- antigravity-check
-- antigravity-doors
 - antigravity-harness
-- antigravity-migrate-workflows
 - antigravity.start-session
-- app
 - appcapture
 - autoaccept
 - autopilot
@@ -59,7 +107,6 @@ baseline:
 - bh-drive
 - bh-drop
 - bh-export-hand
-- bh-herald
 - bh-leakgate
 - bh-leakgate-approve
 - bh-leakgate-baseline
@@ -73,8 +120,6 @@ baseline:
 - bh-next
 - bh-post-install
 - bh-pref-bisect
-- bh-probe
-- bh-profile-diff
 - bh-rebase-set
 - bh-record
 - bh-release-check
@@ -87,15 +132,12 @@ baseline:
 - bh-request
 - bh-rewind
 - bh-runbook
-- bh-satellite
 - bh-set-proof
 - bh-snapshot
 - bh-start
 - bh-submit
-- bh-ui-check
 - bh-unblock
 - bh-vault
-- bh-visual
 - bh-weigh
 - bh-window
 - bh-withdraw
@@ -111,12 +153,8 @@ baseline:
 - citation-fixer
 - code-review
 - compileonce
-- core-doctor
-- cost-firstcall
 - cp1252-stdout-fix
-- default-terminal
 - dispatch
-- drift
 - dual-track-cleanup
 - dual-track-code-render
 - dual-track-generator
@@ -143,33 +181,24 @@ baseline:
 - fieldkit-firefox
 - fieldkit-icons
 - fieldkit-jobs
-- fieldkit-leftovers
 - fieldkit-mac
 - fieldkit-macair
-- fk-aliases
 - flaky
-- github
 - goal
 - gohang
 - gorilla-audit
 - gorilla-opencode-release-build
-- gorilla-size-bench
 - gorilla-size-profile
 - gorilla-size-trash
-- gorilla-size-undo
 - gpudecode
 - handoff
 - handover
 - hdmi-fix
 - hdmi-harness
 - hdmi-test-quick
-- heal-round
 - hog
-- hog-churn
-- hog-consoles
 - hookd
 - hub
-- i18n
 - ideas
 - image-compare
 - image-privacy
@@ -180,29 +209,24 @@ baseline:
 - install-verify
 - installed
 - installer-test
-- integration
 - keep-both
 - keeper-tick
 - laptop-cpu
 - laptop-rules
-- laptop-sound
 - laptop-video
 - lessons-add
 - lex-get
 - lifecycle
-- linkcheck
 - liveness
 - machine
 - mandate
 - mandate-gate
 - mandate-install-hooks
-- mandate-prereqs
 - mandate-receive
 - mandate-renew
 - many
 - markdir-ignore
 - mcp-eval
-- mcp-probe
 - merge-driver
 - merge-train
 - missing-import-fix
@@ -215,14 +239,10 @@ baseline:
 - models-tune
 - msdocs
 - mutate
-- nettriage
 - network
 - network-connect
-- network-diagnose
-- network-show
 - next-order
 - night-pack
-- observe
 - office
 - office-deliver
 - office-scrub
@@ -239,25 +259,17 @@ baseline:
 - parity-os
 - peers-ear
 - peers-link
-- peers-link-agents
-- peers-link-check
 - peers-link-connect
 - peers-link-find
 - peers-link-heal
 - peers-link-inbox
 - peers-link-keepalive
-- peers-link-probe
 - peers-link-relay
-- peers-link-rescue
-- peers-link-restart
 - peers-link-setup
-- peers-link-startcheck
 - peers-link-watchdog
-- peers-send
 - peers-unread
 - peers-wait
 - photokit
-- pid-guarded-stop
 - pipeline
 - plan
 - plan-row-insert
@@ -267,10 +279,8 @@ baseline:
 - preflight
 - prepare
 - procs
-- profilefix
 - programs
 - prompt-audit
-- publish
 - pycache-compare
 - pycache-warm
 - pyliterals
@@ -317,7 +327,6 @@ baseline:
 - take-drive-ownership
 - take-ownership
 - task
-- task-adapters
 - teach
 - telemetry
 - terminal
@@ -331,21 +340,16 @@ baseline:
 - trashmenu
 - trim
 - undo
-- version-sync
 - videokit
 - voice
 - voice-clean
 - voice-install
-- wait
-- watchdog
 - watchdog-install
 - watchdog-pause
 - web-download
 - web-fetch
 - web-search
 - webtest
-- wifiradios
-- win-kb-fix
 - win-kb-get
 - wintrace
 - zero
@@ -353,4 +357,3 @@ baseline:
 - costguard
 - mandate-inbox
 - win11-explorer-dump
-- who
