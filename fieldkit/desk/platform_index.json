@@ -2041,6 +2041,16 @@
    "fieldkit-firefox"
   ]
  },
+ "firefox oneshot": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "firefox-oneshot"
+  ]
+ },
  "firmware check": {
   "platforms": [
    "linux"
@@ -2466,6 +2476,16 @@
   "why": "",
   "ids": [
    "kernel-preflight"
+  ]
+ },
+ "kerneltweak": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "kerneltweak"
   ]
  },
  "kit black-gorilla-theme": {
