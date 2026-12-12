@@ -7,6 +7,16 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  override: "the pass expires by itself in 15 minutes, and the ledger row it writes is the audit trail of your own actions, which is never turned off or removed"
+  merge-train: "it merges pull requests on GitHub; a merge there cannot be called back from this machine"
+  ship-batch-build: "it pushes the batch branch to GitHub; what was pushed cannot be taken back from here"
+  liveness: "--act stops orphaned processes and overdue steps; a stopped process cannot be started again with its state"
+  orchestrate: "it sends work and settings to other devices; what they received and did cannot be called back"
+  orchestrate-session: "it sends a brief to another device that starts a session there; the prompt left this machine"
+  orchestrate-job: "it sends a job to another device that runs it; the result there cannot be called back"
+  orchestrate-place: "it places a test run on another device when this one is busy; the run there cannot be called back"
+  orchestrate-offload: "it sends the pre-commit suite to another device; the run there cannot be called back"
+  handoff: "it launches another provider's session with the transcript as its prompt; the prompt left this machine"
   agents: "it asks an agent on another computer or provider: a prompt or message that left this computer cannot be called back"
   autopilot: "it starts an unattended agent run and sends its prompt to a provider: a prompt or message that left this computer cannot be called back; autopilot stop ends the run, what it already did stays"
   escalate: "it starts new headless sessions that send prompts to a provider: a prompt or message that left this computer cannot be called back; what they did stays"
@@ -53,6 +63,14 @@ own_undo:
   citation-fixer: "journaled: fk undo puts back each file as it was before its citations were rewritten"
   appcapture: "its own undo: `appcapture stop` ends the proxy by PID and starts the app again without it, `recycle` removes the captured flows"
   capture: "its own undo: `capture off` stops recording; what was recorded is new files only"
+  missing-import-fix: "journaled: fk undo puts back the file as it was before the import was added"
+  plan-row-insert: "journaled: fk undo puts back the file as it was before the row was inserted"
+  cp1252-stdout-fix: "journaled: fk undo puts back the file as it was before the UTF-8 fixes"
+  models-remember: "journaled: fk undo puts back the earlier remembered model for that job type"
+  route: "journaled: fk undo puts back the earlier work mode and model ceiling"
+  models-tune: "its own undo: the model was loaded through lms, `lms unload` takes it out again; nothing else changes"
+  models-preset: "its own undo: a preset only loads a model through lms, `lms unload` takes it out; the files it writes are new"
+  tidy-run: "its own undo: every step it applies prints the restore line that puts the branch or worktree back"
   strikes: "unpark is park's inverse: fieldkit strikes unpark IDENT lifts the park again"
   antigravity-harness: "archive is undone by sweep --revive ID, delete only runs with --confirm --backup, skills park is undone by unpark"
   sync: "journaled when a person runs it: fk undo checks the earlier commit out again, only if the checkout is still on the new one and the tree is clean (the session hook's background sync writes no line)"
@@ -241,6 +259,7 @@ writes_new_only:
   cards-distill: "it rewrites a local, git-ignored ledger that is rebuilt from the cards on every run; nothing is moved or published"
   accept: "the acceptance suite writes its reports to new files; the jobs it runs work in their own scratch folders"
   room: "the room is an append-only log written by hooks; naming a session only labels it"
+  many: "it runs the commands you gave it and writes each one's output to new files in a scratch folder; what the commands themselves change is theirs to undo"
   lex-get: "it only adds the legislation index in a new folder and changes nothing that existed; recycling the folder puts things back (fk size recycle)"
   image-privacy: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
   image-squash: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
@@ -299,7 +318,6 @@ baseline:
 - blast-radius
 - board
 - capture-slate
-- cp1252-stdout-fix
 - dual-track-cleanup
 - economy
 - emerge
@@ -310,22 +328,14 @@ baseline:
 - fieldkit-macair
 - gorilla-audit
 - gorilla-opencode-release-build
-- handoff
 - hog
 - inbox
 - install-verify
 - keep-both
 - laptop-rules
-- liveness
 - machine
-- many
 - merge-driver
-- merge-train
-- missing-import-fix
 - models-menu
-- models-preset
-- models-remember
-- models-tune
 - network
 - next-order
 - night-pack
@@ -333,27 +343,17 @@ baseline:
 - office-deliver
 - office-scrub
 - onestart
-- orchestrate
-- orchestrate-job
-- orchestrate-offload
-- orchestrate-place
-- orchestrate-session
-- override
 - pipeline
 - plan
-- plan-row-insert
 - prepare
 - programs
 - refusals
-- route
 - rules-song
 - runbook
-- ship-batch-build
 - sitrep-state
 - skill-sets
 - skills
 - tidy
-- tidy-run
 - videokit
 - voice
 - costguard
