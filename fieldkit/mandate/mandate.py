@@ -38,6 +38,9 @@
                                                   mandate, new doors marked NEW): typed yes + passphrase (upkeep.py)
     fieldkit mandate prereqs [check | apply [--force] | undo ID]   the mandate's machine prerequisites (machine.py):
                                                   approved once with the mandate, applied at a session start
+    fieldkit mandate inbox [status|sweep|check N|revoke|finish]   the inbox door (inboxauto.py): items of the kinds
+                                                  the signed `inbox:` block names are approved by themselves during the
+                                                  run and become Zero's jobs; hard lines never; revoke in one command
 
 The OWNER-WIDE mandate (scope: owner-wide, 2026-10-25, owner: "the approval has to come once, at the beginning ...
 has to cover all our projects"): one file, `defaults:` (branch patterns, tag patterns, merge after green CI, release
@@ -287,6 +290,8 @@ def doors(m):
     for a in m.get("owner_approvals") or []:
         out.append(f"sessions may run, as if you approved it: {a}")
     out += owner_step_doors(m)
+    from . import inboxauto
+    out += inboxauto.door_lines(m)                     # the inbox approves by itself during the run (2026-12-11)
     for role in ("orchestrator", "backup"):
         b = m.get(role)
         if isinstance(b, dict) and b.get("device"):
@@ -867,12 +872,15 @@ def _job_cli(r, argv):
 
 def main(argv=None):
     import argparse
+    if list(argv or sys.argv[1:])[:1] == ["inbox"]:     # the inbox door has its own verbs and flags (inboxauto.py)
+        from . import inboxauto
+        return inboxauto.main(list(argv or sys.argv[1:])[1:])
     ap = argparse.ArgumentParser(prog="fieldkit mandate", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["keygen", "trust", "trust-reviewer", "approve", "verify", "allows", "stop",
                                        "share", "receive", "status", "install", "review-key", "verdict", "job", "boss",
                                        "ledger", "resume", "tasks", "start", "report", "ask", "quiet", "gate",
-                                       "doctor", "install-hooks", "renew", "prereqs"])
+                                       "doctor", "install-hooks", "renew", "prereqs", "inbox"])
     ap.add_argument("rest", nargs="*")
     ap.add_argument("--repo", help="check whether this checkout has a mandate in force (status only)")
     # the flags after the command (--kind, --seconds, --evidence, --since, --lock, --send) are read from argv by each
