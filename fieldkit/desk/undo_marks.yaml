@@ -33,6 +33,19 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  bh-about-pages: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-build-verify: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-calibrate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-clip-check: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-build-gate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  eta: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  flaky: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  gohang: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  gpudecode: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  hdmi-test-quick: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  laptop-cpu: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-awake: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  installer-test: "it installs and removes the program for real and leaves the computer as it was"
   searchfox: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   searchfox-blast-radius: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
   searchfox-deps: "it reads and checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -95,6 +108,16 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  dual-track-generator: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  dual-track-release-prep: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  dual-track-session-prep: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  academic-init: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  academic-setup: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  academic-shortcut: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  academic-local: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  academic-extract: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  compileonce: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  image-compare: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   web-download: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   release-page: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   bh-release-page: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
@@ -115,12 +138,7 @@ writes_new_only:
   lessons-add: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
 baseline:
 - academic-accessed
-- academic-extract
-- academic-init
-- academic-local
 - academic-record
-- academic-setup
-- academic-shortcut
 - accept
 - admit
 - agent-models
@@ -131,20 +149,14 @@ baseline:
 - appcapture
 - autoaccept
 - autopilot
-- bh-about-pages
 - bh-accept
 - bh-approve
-- bh-awake
 - bh-brief
-- bh-build-gate
 - bh-build-run
-- bh-build-verify
-- bh-calibrate
 - bh-capture
 - bh-carry
 - bh-check-change
 - bh-claims
-- bh-clip-check
 - bh-compare
 - bh-decide
 - bh-decode-test
@@ -192,19 +204,14 @@ baseline:
 - ci
 - citation-fixer
 - code-review
-- compileonce
 - cp1252-stdout-fix
 - dispatch
 - dual-track-cleanup
-- dual-track-generator
-- dual-track-release-prep
-- dual-track-session-prep
 - economy
 - elevate
 - emerge
 - env-bootstrap
 - escalate
-- eta
 - evidence-import
 - ff-ftl-repair
 - fieldkit-cv
@@ -213,21 +220,16 @@ baseline:
 - fieldkit-jobs
 - fieldkit-mac
 - fieldkit-macair
-- flaky
 - goal
-- gohang
 - gorilla-audit
 - gorilla-opencode-release-build
-- gpudecode
 - handoff
 - handover
 - hdmi-fix
 - hdmi-harness
-- hdmi-test-quick
 - hog
 - hookd
 - hub
-- image-compare
 - image-privacy
 - image-squash
 - inbox
@@ -235,10 +237,8 @@ baseline:
 - install-sh
 - install-verify
 - installed
-- installer-test
 - keep-both
 - keeper-tick
-- laptop-cpu
 - laptop-rules
 - laptop-video
 - lex-get
