@@ -114,6 +114,7 @@ aliases:
   enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
   next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
   flaky:        {run: "flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}
+  heavy:        {run: "guard", does: "run any heavy command with the fan in Compile mode and the temperature watched"}
   wake-cost:    {run: "costguard estimate {session}", does: "what would waking that session cost? is it allowed?"}
   retire-session: {run: "costguard retire {session}", does: "write a session's handover and never wake it again"}
   cap:          {run: "costguard cap", does: "money spent today and this month, and your limit if you set one"}
