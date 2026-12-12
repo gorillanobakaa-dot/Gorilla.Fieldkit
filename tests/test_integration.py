@@ -96,6 +96,27 @@ def test_changed_sees_a_new_or_edited_card_and_a_new_package(tmp_path):
     assert set(core.run_check(tmp_path, "HEAD")["checked"]) == {"tool:alpha", "package:newpkg"}
 
 
+def test_a_derived_field_alone_is_not_a_changed_card_but_any_other_field_is(tmp_path):
+    """G9.2: `harness` is written from domains.yaml by a tool (surfaces.yaml `derived`); rewriting it is no new tool."""
+    import yaml
+    selftest.build(tmp_path, "fieldkit")
+    tools = tmp_path / "fieldkit/desk/tools.yaml"
+
+    def edit(**fields):
+        data = yaml.safe_load(tools.read_text(encoding="utf-8"))
+        for c in data["tools"]:
+            c.update(fields)
+        tools.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    edit(harness="core")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-qm", "base")
+    edit(harness="fieldkit")
+    assert core.run_check(tmp_path, "HEAD")["checked"] == []
+    edit(harness="fieldkit", title="a new title")
+    assert "tool:alpha" in core.run_check(tmp_path, "HEAD")["checked"]
+
+
 def test_aliases_let_the_arsenal_name_a_helper_differently(tmp_path):
     selftest.build(tmp_path, "opencode", ("helper", "3-arsenal"))
     (tmp_path / "internal/arsenal").mkdir(parents=True)

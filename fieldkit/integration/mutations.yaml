@@ -29,3 +29,5 @@
 - {file: fieldkit/lifecycle/brieflint.py, swap: ['if ports_to_os(text) and not e2e_named(text):', 'if False:'], why: "a port brief must name its e2e job"}
 - {file: fieldkit/lifecycle/tasks.py, swap: ['    if named and named in jobs:\n        return ""', '    if named:\n        return ""'], why: "task report: the brief's job must exist"}
 - {file: fieldkit/lifecycle/tasks.py, swap: ['            raise E2EMissing(why)', '            pass'], why: "task report done refuses a port without its e2e job"}
+- {file: fieldkit/integration/core.py, swap: ['if _own(before.get(cid)) != _own(card):', 'if before.get(cid) != card:'], why: "a derived field alone (harness, G9.2) is not a changed card"}
+- {file: fieldkit/integration/core.py, swap: ['return {k: v for k, v in c.items() if k not in derived} if isinstance(c, dict) else c', 'return {}'], why: "any other field of a card still counts as a change"}

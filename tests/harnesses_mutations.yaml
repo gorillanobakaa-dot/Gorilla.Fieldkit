@@ -1,0 +1,11 @@
+# One harness per card (G9.2): each rule of the gate must be CAUGHT.
+#   fieldkit mutate --plan tests/harnesses_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_desk_harnesses.py
+- file: fieldkit/desk/harnesses.py
+  swap: ['        if want == "other" or t.get("harness") != want:', '        if want == "other":']
+  why: a card whose harness is not its domain (toolbox, a code harness) is reported
+- file: fieldkit/desk/harnesses.py
+  swap: ['        if want == "other" or t.get("harness") != want:', '        if t.get("harness") != want:']
+  why: a card no rule places is reported even when its harness says "other"
+- file: fieldkit/desk/cards.py
+  swap: ['or harness == name', 'or False']
+  why: a written harness (the domain name itself) places the card again
