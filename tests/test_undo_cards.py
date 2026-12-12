@@ -19,7 +19,7 @@ def _marks():
 
 
 def _marked(m):
-    return set(m["cannot_undo"]) | set(m.get("own_undo") or {}) | set(m.get("nothing_to_undo") or {})
+    return set(m["cannot_undo"]) | set(m.get("own_undo") or {}) | set(m.get("nothing_to_undo") or {}) | set(m.get("writes_new_only") or {})
 
 
 def test_a_changing_card_has_an_inverse_or_a_cannot_be_undone_mark():
@@ -39,10 +39,10 @@ def test_the_baseline_only_shrinks():
 
 def test_a_cannot_be_undone_mark_gives_a_reason():
     m = _marks()
-    assert all(str(v).strip() for k in ("cannot_undo", "own_undo", "nothing_to_undo") for v in (m.get(k) or {}).values())
+    assert all(str(v).strip() for k in ("cannot_undo", "own_undo", "nothing_to_undo", "writes_new_only") for v in (m.get(k) or {}).values())
 
 
 def test_a_card_is_in_one_list_only():
     m = _marks()
-    lists = [set(m[k] if k == "baseline" else m.get(k) or {}) for k in ("baseline", "cannot_undo", "own_undo", "nothing_to_undo")]
+    lists = [set(m[k] if k == "baseline" else m.get(k) or {}) for k in ("baseline", "cannot_undo", "own_undo", "nothing_to_undo", "writes_new_only")]
     assert sum(map(len, lists)) == len(set().union(*lists))
