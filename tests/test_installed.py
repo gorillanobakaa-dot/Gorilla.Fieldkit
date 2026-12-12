@@ -200,3 +200,25 @@ def test_sync_also_updates_sibling_fieldkit_installed_and_precompiles_pyc(repos)
     assert "Fieldkit-installed moved" in row["why"]
     assert list((tree / "fieldkit" / "__pycache__").glob("mod.*.pyc"))
     assert list((sib / "fieldkit" / "__pycache__").glob("mod.*.pyc"))
+
+
+def test_keeper_syncs_a_behind_copy_and_the_check_says_behind_without_it(repos, tmp_path):
+    """W3: a merged fix goes live with no person: the keeper rule moves the installed copy; without the step the check says BEHIND."""
+    from fieldkit.lifecycle import keeper
+    _, _, tree, advance = repos
+    advance()
+
+    class P:
+        repo = str(tmp_path)
+
+        def installed_sync(self):
+            row = inst.inspect(tree, fetch=True)
+            return inst.sync(tree, fetch=False, run=FakeRun()) if row["verdict"] == "BEHIND" else row
+
+    row = inst.inspect(tree, fetch=True)                   # the step disabled: the copy is behind, said plainly
+    assert row["verdict"] == "BEHIND" and "1 commit behind main" in inst.plain_line(row)
+    ctx = {"now": 1.0, "retry": []}
+    acts = keeper.rule_installed_sync(P(), {}, {}, ctx)    # the step enabled: one tick moves it
+    assert acts and acts[0]["ok"] and inst.inspect(tree)["verdict"] == "OK"
+    assert keeper.rule_installed_sync(P(), {}, {}, ctx) == [], "level: the next tick says nothing"
+    assert "installed_sync" in keeper.RULES
