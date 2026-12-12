@@ -527,3 +527,16 @@ def test_the_grep_glob_and_read_tools_run_in_a_project_and_refuse_a_sweep_or_a_s
                  {"tool_name": "Glob", "tool_input": {"pattern": "**/*.exe"}, "cwd": "/"},
                  {"tool_name": "Read", "tool_input": {"file_path": str(tmp_path / ".env")}, "cwd": proj}):
         assert tr.verdict(call)["hookSpecificOutput"]["permissionDecision"] == "deny", call
+
+
+def test_gh_state_hint_names_fk_gh_for_hand_made_reads_and_never_denies():
+    from fieldkit.autopilot import toolrouter as tr
+    def call(cmd):
+        return {"tool_name": "Bash", "tool_input": {"command": cmd}}
+    for cmd in ("gh api repos/acme/App/actions/runs?status=queued", "R=$(gh run list --branch main --limit 3)",
+                "gh pr view 12 --json statusCheckRollup", "cd x && gh pr checks 12"):
+        assert "fk gh" in tr.gh_state_hint(call(cmd)), cmd
+    for cmd in ("gh pr create --fill", "gh api -X POST repos/acme/App/issues", "python -m fieldkit gh pr 12",
+                "echo high api", "ghost api"):
+        assert tr.gh_state_hint(call(cmd)) == "", cmd
+    assert tr.gh_state_hint({"tool_name": "Edit", "tool_input": {"command": "gh api user"}}) == ""
