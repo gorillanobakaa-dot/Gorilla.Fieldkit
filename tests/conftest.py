@@ -625,3 +625,4 @@ def _no_real_leaks_sweep(monkeypatch):
     import fieldkit.hog as _hog
     monkeypatch.setattr(_hog, "_leaks_act", lambda cfg=None: None)
     yield
+_os.environ["FIELDKIT_GHNOW_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghnow-")   # no test reads a real cache

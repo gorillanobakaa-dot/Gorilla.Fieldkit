@@ -242,4 +242,5 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk admin-run` = `fieldkit kit elevate`: run an admin script with one Yes from the person (Windows)
 - `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
+- `fk gh` = `fieldkit gh` (card gh): GitHub sitrep, runners and queue
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)

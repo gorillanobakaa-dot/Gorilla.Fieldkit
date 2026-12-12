@@ -1,0 +1,42 @@
+# fieldkit gh: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/ghnow_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghnow.py
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '    for status in ("in_progress", "queued"):'
+  - '    for status in ("in_progress",):'
+  why: queued jobs not counted is a MISS (the whole slowdown was jobs waiting for a runner)
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '            elif j["status"] in ("queued", "waiting", "pending", "requested"):'
+  - '            elif False:'
+  why: a queued job must be counted as waiting
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '"free": max(0, (lim or 0) - run[o])'
+  - '"free": 0'
+  why: free slots are the limit minus busy
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '    if full:'
+  - '    if False:'
+  why: every runner busy with a queue must say BUSY
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '    if r0["core_remaining"] is not None and r0["core_remaining"] < RATE_FLOOR:'
+  - '    if False:'
+  why: a low rate limit must stop with one plain line
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '        if any(w in low for w in ("auth login", "authentication", "401", "not logged", "gh_token")):'
+  - '        if False:'
+  why: not logged in must name gh auth login
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '    if (now or time.time()) - d.get("read_at", 0) <= ttl:'
+  - '    if False:'
+  why: the 30 second cache must answer
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '    if pr.get("mergeable") == "CONFLICTING":'
+  - '    if False:'
+  why: conflicting pull requests must be counted
