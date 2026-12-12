@@ -163,3 +163,20 @@ def test_a_prompt_gets_only_the_commands_it_is_about_inside_the_budget():
     assert len(front.relevant("check computer fan speed", long)) <= front.HIT_CHARS
     assert front.relevant("computer", names) == "" and front.relevant("", names) == ""      # one word is not enough
     assert "FK PRIMER" not in room._primer({"prompt": "push my work to GitHub"}, "UserPromptSubmit", "")
+
+
+def test_the_ranking_is_unchanged_by_the_speed_up_and_a_prefix_still_counts():
+    """`fk what` finds a name by the start of a word ('recyc' -> recycle) and a missing route is still missing."""
+    aliases = {"recycle": {"run": "size recycle", "does": "move files to the recycle bin"},
+               "push": {"run": "ship push", "does": "send this branch to GitHub"}}
+    assert front.rank("recyc", aliases)[0][1] == "recycle"
+    assert front.rank("ship push", aliases)[0][1] == "push"
+    assert not front.rank("zzzz", aliases)
+
+
+def test_man_reads_its_files_once_but_notices_a_change(tmp_path):
+    f = tmp_path / "m.yaml"
+    f.write_text("a: 1\n", encoding="utf-8")
+    assert man.load(f) == {"a": 1} and man.load(f) is man.load(f)
+    f.write_text("a: 2222\n", encoding="utf-8")
+    assert man.load(f) == {"a": 2222}

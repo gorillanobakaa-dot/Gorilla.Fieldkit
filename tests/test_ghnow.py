@@ -123,3 +123,11 @@ def test_page_reads_top_down_and_names_next(fake):
     page = ghnow.render(snap())
     assert page.splitlines()[2].startswith("BUSY") and "20/20 busy, 0 free" in page and "18/21 busy, 3 free" in page
     assert "Slow is not stuck" in page and page.rstrip().splitlines()[-1].startswith("NEXT: fk gh --repo acme/Alpha")
+
+
+def test_the_cache_line_shows_the_busiest_repositories_not_the_first_by_name():
+    per = {"acme/aaa": {"running": 0, "waiting": 0}, "acme/bbb": {"running": 0, "waiting": 0},
+           "acme/ccc": {"running": 0, "waiting": 0}, "acme/tool": {"running": 30, "waiting": 76},
+           "acme/web": {"running": 1, "waiting": 0}}
+    assert ghnow.cache_repos(per) == ["acme/tool", "acme/web", "acme/aaa"]
+    assert ghnow.cache_repos({}) == []
