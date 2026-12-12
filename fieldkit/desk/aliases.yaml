@@ -12,6 +12,10 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  # rental inventory for people who cannot type long text (I-81..I-83)
+  inventory: {run: "rental-inventory-photos steps {n=1}", does: "do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the next step)"}
+  rental-inventory: {run: "rental-inventory-photos steps {n=1}", does: "the same as fk inventory, under its full name"}
+  code-count: {run: "inventory", does: "count code, tests, config and skills per project folder (was fk inventory)"}
   undo: {run: "undo", does: "undo something I just did: the last 10 actions, type a number"}
   anuleaza: {run: "undo", does: "undo, under its Romanian name: take back what I just did"}
   # the GitHub fast path (G11.44)

@@ -1586,3 +1586,29 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e .
       - run: python .github/e2e/worktree_delete.py
+  e2e-rental-inventory-photos-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-rental-inventory-photos-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -I kits/rental_inventory_photos/rental_inventory_photos.py
+      - run: python -I kits/rental_inventory_photos/rental_inventory_photos.py steps 7
+      - run: python -m fieldkit explain rental-inventory-photos
+  e2e-rental-inventory-photos-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-rental-inventory-photos-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -I kits/rental_inventory_photos/rental_inventory_photos.py
+      - run: python -I kits/rental_inventory_photos/rental_inventory_photos.py steps 7
+      - run: python -m fieldkit explain rental-inventory-photos
