@@ -1786,6 +1786,16 @@
    "cost-firstcall"
   ]
  },
+ "costguard": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "costguard"
+  ]
+ },
  "cv": {
   "platforms": [
    "linux",
@@ -2029,6 +2039,16 @@
   "why": "",
   "ids": [
    "fieldkit-firefox"
+  ]
+ },
+ "firefox oneshot": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "firefox-oneshot"
   ]
  },
  "firmware check": {
@@ -2456,6 +2476,16 @@
   "why": "",
   "ids": [
    "kernel-preflight"
+  ]
+ },
+ "kerneltweak": {
+  "platforms": [
+   "linux",
+   "windows"
+  ],
+  "why": "",
+  "ids": [
+   "kerneltweak"
   ]
  },
  "kit black-gorilla-theme": {

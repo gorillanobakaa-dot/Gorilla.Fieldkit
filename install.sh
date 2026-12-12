@@ -48,6 +48,8 @@ ask() {   # ask "question": 0 = yes
   case "$a" in y|Y|yes|YES|da|DA) return 0 ;; *) return 1 ;; esac
 }
 say() { printf '%s\n' "$*"; }
+BULK=0
+ask_step() { [ "$BULK" = 1 ] && return 0; ask "$@"; }   # the one summary question said yes to the steps (E10 fault 7)
 LOG=""
 note() { LOG="$LOG$*
 "; }
@@ -73,6 +75,28 @@ say "At the end you will have that menu, one command away. It takes about 5 minu
 say "Everything goes into one folder; nothing outside it changes unless you say yes. Each download is asked first."
 say "Python: $PY ($("$PY" -c 'import sys; print(sys.version.split()[0])'))"
 
+# the one summary: check first, download nothing; ONE question (Y yes / n no / d step by step)
+say ""
+say "ALREADY ON THIS COMPUTER (not downloaded again)"
+say "  ok  Python $("$PY" -c 'import sys; print(sys.version.split()[0])') ($PY)"
+command -v git >/dev/null 2>&1 && say "  ok  Git ($(command -v git))"
+say "WILL DOWNLOAD"
+say "  Fieldkit, about 4 MB, from GitHub (GitHub sees this computer's address)"
+say "  A few small Python packages from PyPI (PyPI sees the address and the package names)"
+say "  They go into a private environment in the folder, so they never clash with your own Python packages."
+if [ "$YES" = 1 ] || [ "${FIELDKIT_SUMMARY:-0}" = 1 ] || ( : </dev/tty ) 2>/dev/null; then
+  if [ "$YES" = 1 ]; then A=y; echo "Install everything? [Y = yes / n = no / d = ask me step by step] y (--yes)"
+  else
+    printf 'Install everything? [Y = yes / n = no / d = ask me step by step] '
+    A=""; { read -r A </dev/tty; } 2>/dev/null || read -r A || true
+  fi
+  case "$A" in
+    ""|y|Y|yes|YES|da|DA) BULK=1 ;;
+    d|D) BULK=0 ;;
+    *) say "Nothing was changed."; exit 3 ;;
+  esac
+fi
+
 # 2 the code: here already, or GitHub's zip
 HERE=$(cd "$(dirname "$0")" && pwd)
 if [ -f "$HERE/fieldkit/core/doctor.py" ] && [ -z "$DEST" ]; then
@@ -93,7 +117,7 @@ else
     say "  3. in the unzipped folder run: sh install.sh"
     exit 3
   fi
-  ask "Download Fieldkit (about 4 MB, branch $BRANCH) into $DEST?" || { say "Nothing downloaded."; exit 3; }
+  ask_step "Download Fieldkit (about 4 MB, branch $BRANCH) into $DEST?" || { say "Nothing downloaded."; exit 3; }
   TMP=$(mktemp -d 2>/dev/null || mktemp -d -t fieldkit)
   # A dropped connection resumes from where it stopped, not from zero (the people this is for are on single-digit
   # KB/s). Stops when a try makes no progress, after 6 tries, or when the server cannot resume twice in a row.
@@ -144,7 +168,7 @@ cd "$SRC" || exit 3
 
 # 4 a private environment in the folder
 if [ "$FULL" = 1 ]; then WHAT="every dependency (about 150 MB; needs a fast connection)"; else WHAT="the lean set: PyYAML and psutil (about 2 MB)"; fi
-if ask "Make a private Python environment in $SRC/.venv and install $WHAT?"; then
+if ask_step "Make a private Python environment in $SRC/.venv and install $WHAT?"; then
   "$PY" -m venv "$SRC/.venv" || { say "Could not make the environment ($PY -m venv)."; exit 3; }
   VPY="$SRC/.venv/bin/python"
   note "created     $SRC/.venv  (a private Python environment; nothing outside the folder)        remove: delete $SRC/.venv"

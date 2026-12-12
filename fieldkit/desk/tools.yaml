@@ -1486,6 +1486,26 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_macair.py"]
   notes: "Born 2026-10-22 when the owner made the MacBook Air a maintained target. Drives gorilla-firefox/macos-legacy/recreate-mac.sh (the public recipe, never copied here). preflight reads 17 Mac decisions from the source before a two-hour build (Sandy Bridge not native, fonts bundled, Segoe UI + Consolas, Segoe UI interface, thin greyscale text, About window and add-ons logo inside the 11-inch budget 669/459 px). verify on the Air: fonts held open, stroke of a known sentence on a neutral grey page (2.11 px, Linux 2.12), LCD colour 0 %."
 
+- id: firefox-oneshot
+  title: "The one-shot Firefox source patches as one tool: preview, apply, undo, verify a patch from its captured values; the old script ids as aliases"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, firefox, oneshot]
+  path: ${FIELDKIT}/fieldkit/firefox/oneshot.py
+  inputs:
+  - {name: what, type: str, required: true, help: "list, show ID, capture [DIR], or an old card id / script name"}
+  - {name: id, type: str, required: false, help: "show: the id; capture: the scripts folder"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  modes:
+    preview: [+, --preview]
+    undo: [+, --undo]
+    verify: [+, --verify]
+  output: own
+  exits: {3: "verify: a patch is not (or no longer) in the tree; apply: a text it needs is not there, nothing changed", 2: unknown id}
+  platforms: [windows, linux]
+  e2e: {windows: e2e-firefox-oneshot-windows, linux: e2e-firefox-oneshot-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_firefox_oneshot.py"]
+  notes: "G9.3 (Firefox harness). The values are the owner's private Firefox source: captured into local/firefox/oneshot.yaml, never published"
 - id: fieldkit-firefox
   title: 'The one Firefox cookbook for Linux (.deb), Windows and macOS 10.13: where each system stands, the one next step, the whole release chain, the handover package to Windows or the Mac (checked, SHA-256, sent over the cable or SSH), every port lesson and its rule'
   harness: fieldkit
@@ -9264,6 +9284,27 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
   notes: "G9.15, from SECOND.BRAIN ERROR_DATABASE, Lessons.Dual.Track and Telemetry.Forensics. The prefs list is data: fieldkit/firefox/telemetry_prefs.yaml."
 
+- id: kerneltweak
+  title: "The kernel scripts that set values as one tool: the audited .config change-set and the patched driver files, preview, apply, undo, verify on a source tree; the old script ids as aliases"
+  harness: build
+  entry: [python, -m, fieldkit, kerneltweak]
+  path: ${FIELDKIT}/fieldkit/kerneltweak/cli.py
+  inputs:
+  - {name: what, type: str, required: true, help: "list, show, config, install-files, or an old card id"}
+  - {name: tree, type: str, required: false, help: "the kernel source tree (show: the id)"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  modes:
+    preview: [+, --preview]
+    undo: [+, --undo]
+    verify: [+, --verify]
+  output: own
+  exits: {3: "verify: a value is not set; undo: nothing to undo", 2: "bad usage or unknown id", 1: no .config in the tree}
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kerneltweak-windows, linux: e2e-kerneltweak-linux}
+  skill: skills/fieldkit-tools/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kerneltweak.py"]
+  notes: "G9.3 (kernel harness). Values from gorillanobakaa-dot/debian-kernel (public): 249 .config flags, 12 patched files"
 - id: kernel-preflight
   title: A kernel build script and patch registry checked before the 25-minute build - .deb names without the doubled version, every patched file named in the registry, the read-only vault never written
   harness: build
@@ -9529,6 +9570,25 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_distill.py"]
   e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
   notes: "G11.36: the 829 local tools of the owner sorted into publish, local and merge. Public rules: fieldkit/desk/distill.yaml; the owner's own rules: local/distill.yaml, tried first and never published. A tool no rule matches stays local. A duplicate of a public card is merged whatever the rules say; a publish with any privacy finding is kept local. Nothing is moved or deleted; merges into `recycle` are listed for fieldkit size recycle."
+
+- id: costguard
+  title: "Never pay for a cold wake: what waking a session costs, refuse the costly ones and start a fresh small job, retire idle sessions, optional spend caps (off by default)"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, costguard]
+  path: ${FIELDKIT}/fieldkit/lifecycle/costguard.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "estimate | guard | retire | sweep | cap"}
+    - {name: values, flag: null, type: list, required: false, help: "the session, or for cap: DAILY MONTHLY (a person at a terminal)"}
+    - {name: task, flag: --task, type: str, required: false, help: "guard: what the session was to be woken for"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "the wake is refused, or spend is over a cap"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_costguard.py"]
+  e2e: {linux: e2e-costguard-linux, windows: e2e-costguard-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Plan G11.40 (owner 2026-12-11): 60 sessions x 200k tokens = 12M tokens per cold round. Rules in fieldkit/lifecycle/costguard.yaml; sends no data anywhere."
 
 - id: next-order
   title: "No worker sits idle with work left: at the end of every worker turn the Stop hook gives the next order from disk - its own PR held by the dispatcher, Zero's unread order, an orphaned order of an archived session, the oldest free plan row (taken with a lease, never twice) - or lets it stop and lists it free to archive; dispatcher holds, reds and merges reach the PR's owner once (a warm session told, else a Sonnet fix job) and Zero gets a heartbeat on a 45-minute merge stall and on finished jobs"
