@@ -34,6 +34,29 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  bh-decode-test: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-netbench: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-post-install: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-release-check: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-weigh: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  mcp-eval: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  mutate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  models-bench: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  models-gguf: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  parity: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  parity-os: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  power-audit: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  power-drift: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  power-incidents: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  peers-link-find: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  peers-link-heal: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  peers-unread: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  procs: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  preflight: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  once: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  orchestrate-split: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-leakgate-ci: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-leakgate-rejudge: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-about-pages: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-build-verify: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-calibrate: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -109,6 +132,11 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  bh-release-shots: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  photokit: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  msdocs: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  bh-leakgate-proposal: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  bh-leakgate-propose: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   dual-track-generator: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   dual-track-release-prep: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   dual-track-session-prep: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
@@ -160,7 +188,6 @@ baseline:
 - bh-claims
 - bh-compare
 - bh-decide
-- bh-decode-test
 - bh-deferred
 - bh-drive
 - bh-drop
@@ -168,21 +195,13 @@ baseline:
 - bh-leakgate
 - bh-leakgate-approve
 - bh-leakgate-baseline
-- bh-leakgate-ci
 - bh-leakgate-dispositions
-- bh-leakgate-proposal
-- bh-leakgate-propose
-- bh-leakgate-rejudge
 - bh-migrate
-- bh-netbench
 - bh-next
-- bh-post-install
 - bh-pref-bisect
 - bh-rebase-set
 - bh-record
-- bh-release-check
 - bh-release-roundtrip
-- bh-release-shots
 - bh-repair
 - bh-request
 - bh-rewind
@@ -192,7 +211,6 @@ baseline:
 - bh-submit
 - bh-unblock
 - bh-vault
-- bh-weigh
 - bh-window
 - bh-withdraw
 - blast-radius
@@ -253,19 +271,14 @@ baseline:
 - mandate-renew
 - many
 - markdir-ignore
-- mcp-eval
 - merge-driver
 - merge-train
 - missing-import-fix
 - model-eval
-- models-bench
-- models-gguf
 - models-menu
 - models-preset
 - models-remember
 - models-tune
-- msdocs
-- mutate
 - network
 - network-connect
 - next-order
@@ -273,39 +286,26 @@ baseline:
 - office
 - office-deliver
 - office-scrub
-- once
 - onestart
 - orchestrate
 - orchestrate-job
 - orchestrate-offload
 - orchestrate-place
 - orchestrate-session
-- orchestrate-split
 - override
-- parity
-- parity-os
 - peers-ear
 - peers-link
 - peers-link-connect
-- peers-link-find
-- peers-link-heal
 - peers-link-inbox
 - peers-link-keepalive
 - peers-link-relay
 - peers-link-setup
 - peers-link-watchdog
-- peers-unread
 - peers-wait
-- photokit
 - pipeline
 - plan
 - plan-row-insert
-- power-audit
-- power-drift
-- power-incidents
-- preflight
 - prepare
-- procs
 - programs
 - prompt-audit
 - pycache-compare
