@@ -87,6 +87,7 @@ def test_sweep_retires_only_the_idle(tmp_path):
 
 def test_send_message_to_a_cold_session_is_refused(tmp_path):
     sid = session(tmp_path, idle=10 ** 8)
+    cg.retire(sid, now=NOW)                                  # retired: its follow-up may go to a fresh job
     call = {"tool_name": "SendMessage", "tool_input": {"to": f"claude:{sid[:8]}@H", "message": "status?"}}
     why = cg.send_refusal(call, start=lambda *a: {"id": "T-9"})
     assert "COST GUARD" in why and "T-9" in why
@@ -261,3 +262,35 @@ def test_the_command_is_on_the_command_line(monkeypatch):
     from fieldkit import cli
     monkeypatch.setattr(cg, "main", lambda argv: 42 if argv == ["sweep"] else 0)
     assert cli.main(["costguard", "sweep"]) == 42
+
+
+# -- I-75: a wake never forks a second worker on work a live session holds ------------------------------------------
+def test_a_busy_session_gets_its_note_queued_and_no_job_starts(tmp_path):
+    sid = session(tmp_path, tokens=300_000, idle=1800)        # over 100k, not retired: alive and holding its branch
+    started = []
+    g = cg.guard(f"claude:{sid[:8]}@H", "check PR 7", now=NOW, start=lambda *a: started.append(a) or {"id": "T-1"},
+                 stations={})
+    assert not g["allow"] and g["queued"] == f"claude:{sid[:8]}@H" and "fresh" not in g and not started
+    why = cg.send_refusal({"tool_name": "SendMessage", "tool_input": {"to": f"claude:{sid[:8]}@H", "message": "x"}},
+                          start=lambda *a: started.append(a) or {"id": "T-2"})
+    assert "no second worker" in why and "fieldkit zero send --to" in why and not started
+
+
+def test_a_retired_session_whose_folder_a_live_station_works_in_queues_for_that_station(tmp_path):
+    sid = session(tmp_path)
+    cg.retire(sid, branch="feat/x", cwd=str(tmp_path / "wt"), now=NOW)
+    live = {"claude:bbbbbbbb@H": {"cwd": str(tmp_path / "wt")}, f"claude:{sid[:8]}@H": {"cwd": str(tmp_path / "wt")}}
+    started = []
+    g = cg.guard(sid, "fix it", now=NOW, start=lambda *a: started.append(a) or {"id": "T-3"}, stations=live)
+    assert g["queued"] == "claude:bbbbbbbb@H" and not started
+    g = cg.guard(sid, "fix it", now=NOW, start=lambda *a: started.append(a) or {"id": "T-3"},
+                 stations={"claude:bbbbbbbb@H": {"cwd": str(tmp_path / "other")}})
+    assert g["fresh"]["started"] and len(started) == 1        # nobody holds the folder: the fresh job may take it
+
+
+def test_zero_send_to_a_busy_session_says_queued(monkeypatch):
+    from fieldkit.zero import net
+    monkeypatch.setattr(net, "zero_of", lambda n: "claude:zzzzzzzz@H")
+    monkeypatch.setattr(cg, "guard", lambda *a, **k: {"allow": False, "why": "300k tokens", "queued": "claude:abcdef12@H"})
+    res = net.wake_claude_session({"to": "claude:abcdef12@H", "text": "hi"}, {})
+    assert res["ok"] is False and res["queued"] == "claude:abcdef12@H" and "queued for a busy session" in res["detail"]
