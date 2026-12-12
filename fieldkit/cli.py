@@ -1347,11 +1347,14 @@ def cmd_inbox(a):
             print("inbox add TITLE WHY [COMMAND]")
             return 2
         from .lifecycle import onestart
-        it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
-            inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
-                      what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
-                      covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
-                      options=a.option, recommend=a.recommended, plain=True)
+        from .method import undo
+        with undo.record("setting", [inbox.INBOX], journal=inbox.INBOX.parent / "undo",
+                         what="of the owner inbox (a new item)"):
+            it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
+                inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
+                          what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
+                          covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
+                          options=a.option, recommend=a.recommended, plain=True)
         print(json.dumps(it, indent=1, ensure_ascii=False))
         if it.get("mandate_approved"):
             print(f"APPROVED BY MANDATE ({it['mandate_approved']['why']}): a job for Zero, who does it and closes it "

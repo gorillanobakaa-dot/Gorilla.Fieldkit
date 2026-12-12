@@ -55,6 +55,14 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  inbox: "journaled: fk undo takes a new inbox item back out (inbox add); done is journaled too"
+  keep-both: "journaled: fk undo puts back the conflict markers it removed"
+  blast-radius: "journaled: fk undo puts back the file that was replaced"
+  board: "journaled: fk undo takes the added Board rows out again (board add), unless the Board changed since"
+  laptop-rules: "journaled: fk undo puts back each rule file and removes the .bak copies the sync made"
+  economy: "its own undo: economy restore puts back the backup every apply and strip made first"
+  capture-slate: "its own undo: the wipe goes to the Recycle Bin, restore it from there"
+  dual-track-cleanup: "its own undo: the files are moved to a trash folder, not deleted; move them back"
   zero-anchor: "journaled: fk undo puts back Zero's ledger and anchor file as they were (a person's add, drop or job; the hooks that call it every turn are not journaled)"
   rotate: "journaled: fk undo puts back the instruction file as it was before the rule was added; handover and takeover only write a new plan file or an acknowledgement"
   sessions: "journaled: fk undo puts back the instruction file as it was before the rule was added; the sweep only lists sessions"
@@ -255,6 +263,7 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  machine: "the machine tag is made once from the hardware and stored in the household registry; the other verbs read"
   autoaccept: "`seen` appends one row to the append-only ledger of harness decisions; the ledger is an audit trail and only grows"
   cards-distill: "it rewrites a local, git-ignored ledger that is rebuilt from the cards on every run; nothing is moved or published"
   accept: "the acceptance suite writes its reports to new files; the jobs it runs work in their own scratch folders"
@@ -315,11 +324,6 @@ writes_new_only:
   lessons-add: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   timers: "it only rewrites the inventory document docs/LONG-HORIZON-TIMERS.md, which git restores"
 baseline:
-- blast-radius
-- board
-- capture-slate
-- dual-track-cleanup
-- economy
 - emerge
 - ff-ftl-repair
 - fieldkit-cv
@@ -329,11 +333,7 @@ baseline:
 - gorilla-audit
 - gorilla-opencode-release-build
 - hog
-- inbox
 - install-verify
-- keep-both
-- laptop-rules
-- machine
 - merge-driver
 - models-menu
 - network
