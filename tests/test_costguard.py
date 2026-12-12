@@ -265,12 +265,14 @@ def test_the_command_is_on_the_command_line(monkeypatch):
 
 
 # -- I-75: a wake never forks a second worker on work a live session holds ------------------------------------------
-def test_a_busy_session_gets_its_note_queued_and_no_job_starts(tmp_path):
+def test_a_busy_session_gets_its_note_queued_and_no_job_starts(tmp_path, monkeypatch):
     sid = session(tmp_path, tokens=300_000, idle=1800)        # over 100k, not retired: alive and holding its branch
     started = []
     g = cg.guard(f"claude:{sid[:8]}@H", "check PR 7", now=NOW, start=lambda *a: started.append(a) or {"id": "T-1"},
                  stations={})
     assert not g["allow"] and g["queued"] == f"claude:{sid[:8]}@H" and "fresh" not in g and not started
+    real = cg.guard
+    monkeypatch.setattr(cg, "guard", lambda to, task, start=None: real(to, task, now=NOW, start=start, stations={}))
     why = cg.send_refusal({"tool_name": "SendMessage", "tool_input": {"to": f"claude:{sid[:8]}@H", "message": "x"}},
                           start=lambda *a: started.append(a) or {"id": "T-2"})
     assert "no second worker" in why and "fieldkit zero send --to" in why and not started
