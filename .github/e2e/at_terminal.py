@@ -79,3 +79,9 @@ def _windows_console(out, typed, args):
 
 if __name__ == "__main__":
     _windows_console(sys.argv[1], sys.argv[2], sys.argv[3:])
+
+
+def has_row(seen, number, label):
+    """A menu row, in either wording: `1. Label` or `Type 1 for: Label`. Match the label, never the lead-in."""
+    import re
+    return re.search(rf"(?m)^\s*(?:{number}\. |Type {number} for: ){re.escape(label)}\s*$", seen) is not None

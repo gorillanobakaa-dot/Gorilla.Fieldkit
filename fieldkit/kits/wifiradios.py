@@ -30,7 +30,7 @@ WHAT IT DOES (Windows, standard library only, PowerShell and netsh underneath)
             Enable-PnpDevice). One UAC prompt through the elevate kit; the result is read back from Windows.
   disable R   switch R off (Disable-NetAdapter), same path.
   join [R] [--profile P]  join a network Windows ALREADY has a profile for (the saved one heard strongest, or P);
-            never handles a password. Then: fieldkit nettriage check.
+            never handles a password. Then: fieldkit kit nettriage check.
   doctor    what this machine has for the tool.
   --json    machine output for check and scan.
   Linux (1.2.0, unproven on a real box): check, enable, disable, join, doctor through /sys/class/net,
@@ -651,7 +651,7 @@ def switch(names, on: bool, run=fkproc.run, read=None, sleep=None) -> int:
         return 3
     print(f"VERDICT  {'ON' if on else 'OFF'}: " + ", ".join(f"{n} {now[n]}" for n in plans))
     if on:
-        print("NEXT     python wifiradios.py join   (a saved network; then: fieldkit nettriage check)")
+        print("NEXT     python wifiradios.py join   (a saved network; then: fieldkit kit nettriage check)")
     return 0
 
 
@@ -708,7 +708,7 @@ def join(radio_name=None, profile=None, run_netsh=None, read=None, sleep=None, s
         st = parse_netsh_interfaces(run_netsh("show", "interfaces")).get(r.name, {})
         if (st.get("State") or "").lower() == "connected":
             print(f"VERDICT  JOINED {prof!r} on {r.name}: signal {st.get('Signal', '?')}")
-            print("NEXT     fieldkit nettriage check   (internet over this radio, before anything moves the Ethernet cable)")
+            print("NEXT     fieldkit kit nettriage check   (internet over this radio, before anything moves the Ethernet cable)")
             return 0
         if _t.time() >= deadline:
             print(f"VERDICT  NOT JOINED: {r.name} is {st.get('State') or 'not connected'} after {seconds} s")
@@ -748,16 +748,16 @@ def ensure_decide(f: dict) -> tuple[int, str, str]:
     if f.get("connected_ssid") != ssid:
         return 3, f"NOT CONNECTED to {ssid!r} (the radio is on {f.get('connected_ssid')!r})", "run again; if it repeats: python wifiradios.py join " + radio + f" --profile {ssid!r}"
     if not f.get("internet"):
-        return 3, f"NO INTERNET: connected to {ssid!r}, but nothing gets out over it", "fieldkit nettriage check (the router's own status)"
+        return 3, f"NO INTERNET: connected to {ssid!r}, but nothing gets out over it", "fieldkit kit nettriage check (the router's own status)"
     want = norm_mac(f.get("expect_gateway_mac") or "")
     gw_mac = norm_mac(f.get("route_gateway_mac"))
     if gw_mac in ("", "00:00:00:00:00:00") and want:
         return 3, (f"GATEWAY UNKNOWN: the route leaves via {f.get('route_iface')} to {f.get('route_gateway')}, whose "
-                   "MAC could not be read (no live neighbor entry)"), "run again; if it repeats: fieldkit nettriage check"
+                   "MAC could not be read (no live neighbor entry)"), "run again; if it repeats: fieldkit kit nettriage check"
     if want and not gw_mac.startswith(want):
         return 3, (f"WRONG ROUTE: internet leaves via {f.get('route_iface')} to {f.get('route_gateway')} "
                    f"({gw_mac or 'unknown MAC'}), not the router {want}*"), \
-            f"fieldkit nettriage demote {f.get('route_iface')} (admin), or disconnect that network; then run again"
+            f"fieldkit kit nettriage demote {f.get('route_iface')} (admin), or disconnect that network; then run again"
     where = f"{f.get('route_iface')} -> {f.get('route_gateway')} ({gw_mac or '?'})"
     return 0, f"OK: {radio} on {ssid!r}; internet leaves via {where}" + (" = the expected router" if want else ""), "nothing"
 
@@ -1034,7 +1034,7 @@ def linux_join(radio_name=None, profile=None, run=fkproc.run) -> int:
     if res.returncode != 0:
         print(f"VERDICT  NOT JOINED: {(res.stderr or res.stdout).strip()[:200]}")
         return 3
-    print(f"VERDICT  JOINED {prof!r} ({why})\nNEXT     fieldkit nettriage check")
+    print(f"VERDICT  JOINED {prof!r} ({why})\nNEXT     fieldkit kit nettriage check")
     return 0
 
 
