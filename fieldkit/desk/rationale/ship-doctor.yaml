@@ -17,8 +17,8 @@ limits: A run with no GitHub login (an unattended autopilot job, a fresh install
   The daily run needs the keeper timer, which rests when nothing is open. Private repositories on GitHub's free plan
   may refuse rulesets; that is reported, not fixed.
 owner_words:
-- "For every project, past, current and future ... you shouldn't even ask me anymore. Fieldkit works in a long-horizon,
-  fully autonomous environment; by default, logic dictates that is a setting you don't want. Logic 101." (owner, 2026-12-12;
-  with it on only about 4 PRs merged a day)
+- 'For every project, past, current and future ... you shouldn''t even ask me anymore. Fieldkit works in a long-horizon,
+  fully autonomous environment; by default, logic dictates that is a setting you don''t want. Logic 101. (owner, 2026-12-12;
+  with it on only about 4 PRs merged a day)'
 - GitHub does the merging; settings as data, checked by the harness; a setting that removes protection is never applied
   by an agent (Zero's order, 2026-12-11)
