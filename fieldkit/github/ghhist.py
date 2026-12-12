@@ -42,6 +42,8 @@ def human(s):
     if s is None:
         return NM
     s = int(s)
+    if s < 60:
+        return f"{s} s"
     if s < 3600:
         return f"{s // 60} min"
     if s < 86400 * 2:

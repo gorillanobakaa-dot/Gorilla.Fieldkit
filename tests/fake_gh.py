@@ -35,6 +35,17 @@ def main(argv):
                      for r in sc.get("repos", [])]
             return out({"data": {"viewer": {"login": sc.get("user", "acme"), "repositories": {
                 "pageInfo": {"hasNextPage": False}, "nodes": nodes}}}})
+        if any("refs(refPrefix" in a for a in argv):              # fk gh branches: one repository's branches
+            kv = dict(a.split("=", 1) for a in argv if "=" in a and not a.startswith("query="))
+            repo = f"{kv.get('o')}/{kv.get('n')}"
+            nodes = [{"name": b["name"], "target": {"committedDate": b.get("date")},
+                      "associatedPullRequests": {"nodes": [b["pr"]] if b.get("pr") else []}}
+                     for b in sc.get("branches", {}).get(repo, [])]
+            return out({"data": {"repository": {"defaultBranchRef": {"name": "main"},
+                                                "refs": {"pageInfo": {"hasNextPage": False}, "nodes": nodes}}}})
+        if any("c:search" in a for a in argv):                    # fk gh --since: merged, opened, closed counts
+            c = sc.get("counts", {})
+            return out({"data": {k: {"issueCount": c.get(k, 0)} for k in ("m", "o", "c")}})
         if any("mergeStateStatus" in a for a in argv):          # the detailed pull request query (fk gh pr)
             nodes = sc.get("pr_detail", [])
             return out({"data": {"search": {"issueCount": len(nodes), "pageInfo": {"hasNextPage": False}, "nodes": nodes}}})
@@ -51,6 +62,8 @@ def main(argv):
             return 1
         sys.stdout.write(log)
         return 0
+    if path.endswith("/releases") or "/releases?" in path:
+        return out(sc.get("releases", {}).get(repo, []))
     if "/jobs" in path:
         rid = path.split("/runs/")[1].split("/")[0]
         return out({"jobs": sc.get("jobs", {}).get(rid, [])})
@@ -128,6 +141,42 @@ def detail_scenario(now):
                                {"id": 79, "name": "lint", "conclusion": "success"}]},
         "logs": {"77": "2026-12-12T01:00:00.1Z \x1b[31mcollected 3 items\x1b[0m\n2026-12-12T01:00:01Z FAILED tests/test_a.py::test_one - assert 1 == 2\n"
                        "2026-12-12T01:00:02Z FAILED tests/test_b.py::test_two\n2026-12-12T01:00:03Z ===== 2 failed, 1 passed =====\n"}}
+
+
+def history_scenario(now):
+    """fk gh runs/branches/--since: acme/App with a red main that turned green, a re-run that passed, a queued run,
+    jobs with known queue waits (one skipped), five kinds of branch, one draft release."""
+    def run(i, br, ev, status, concl, ago, attempt=1):
+        return {"id": i, "name": "ci", "head_branch": br, "event": ev, "status": status, "conclusion": concl,
+                "run_attempt": attempt, "created_at": t(now - ago), "run_started_at": t(now - ago + 30),
+                "updated_at": t(now - ago + 600), "html_url": f"https://github.com/acme/App/actions/runs/{i}"}
+
+    def jb(os_label, created_ago, wait, dur, concl="success"):
+        return {"status": "completed", "conclusion": concl, "labels": [os_label], "name": "t",
+                "created_at": t(now - created_ago), "started_at": t(now - created_ago + wait),
+                "completed_at": t(now - created_ago + wait + dur)}
+    recent = [run(1, "main", "push", "completed", "failure", 7200), run(2, "main", "push", "completed", "success", 3600),
+              run(3, "fix/a", "pull_request", "completed", "success", 3000, attempt=2),
+              run(4, "fix/b", "pull_request", "completed", "cancelled", 2000),
+              run(5, "fix/c", "pull_request", "completed", "failure", 1000),
+              run(6, "fix/d", "pull_request", "queued", None, 300)]
+    return {"auth": True, "user": "acme", "counts": {"m": 4, "o": 6, "c": 1},
+            "repos": [{"nameWithOwner": "acme/App", "pushedAt": t(now - 60)}],
+            "runs": {"acme/App": {"recent": recent}},
+            "jobs": {"1": [jb("ubuntu-latest", 7200, 120, 300)], "2": [jb("ubuntu-latest", 3600, 600, 300)],
+                     "3": [jb("windows-latest", 3000, 60, 900), jb("windows-latest", 3000, 0, 0, "skipped")],
+                     "4": [], "5": [jb("ubuntu-latest", 1000, 0, 60, "failure")],
+                     "6": [{"status": "queued", "conclusion": None, "labels": ["windows-latest"],
+                            "created_at": t(now - 300), "started_at": None, "completed_at": None}]},
+            "branches": {"acme/App": [
+                {"name": "main", "date": t(now)},
+                {"name": "done", "date": t(now - 86400 * 9), "pr": {"number": 7, "state": "MERGED"}},
+                {"name": "dropped", "date": t(now - 86400 * 2), "pr": {"number": 8, "state": "CLOSED"}},
+                {"name": "old", "date": t(now - 86400 * 20)},
+                {"name": "fresh", "date": t(now - 3600)},
+                {"name": "live", "date": t(now - 600), "pr": {"number": 9, "state": "OPEN"}}]},
+            "releases": {"acme/App": [{"tag_name": "v2", "draft": True, "created_at": t(now - 100)},
+                                      {"tag_name": "v1", "draft": False, "published_at": t(now - 86400 * 30)}]}}
 
 
 if __name__ == "__main__":
