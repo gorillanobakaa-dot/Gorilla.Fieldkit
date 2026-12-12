@@ -88,9 +88,11 @@ def load_state(folder):
 
 
 def _save_state(folder, st):
-    with open(state_path(folder), "w", encoding="utf-8") as f:
-        json.dump(st, f, indent=1, ensure_ascii=False)
-        f.write("\n")
+    from ..method import undo
+    with undo.record("setting", [state_path(folder)], what="of the assignment folder (its saved state)"):
+        with open(state_path(folder), "w", encoding="utf-8") as f:
+            json.dump(st, f, indent=1, ensure_ascii=False)
+            f.write("\n")
 
 
 def _brief_date(folder):

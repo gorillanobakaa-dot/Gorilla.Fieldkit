@@ -465,6 +465,20 @@ def test_a_goal_stop_and_its_approval_are_put_back(root, person, monkeypatch):
     assert row["owner_only"]
     undo.undo(row)
     assert not (gd / "APPROVAL.json").exists()
+def test_zero_anchor_add_by_a_person_is_undone_and_a_hook_run_is_not_journaled(root, monkeypatch):
+    from fieldkit.zero import anchor
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(anchor, "folder", lambda: root / "zero")
+    (root / "zero").mkdir()
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: False, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "first"])
+    assert not undo.listing()                                    # not a terminal: nothing journaled
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: True, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "second"])
+    assert "second" in (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    undo.undo(undo.listing()[0])
+    text = (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    assert "second" not in text and "first" in text
 def test_missing_import_fix_apply_is_undone(root, monkeypatch):
     from fieldkit.repair import missing_import_fix
     monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
