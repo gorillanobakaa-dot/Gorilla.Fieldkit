@@ -1267,6 +1267,19 @@ tools:
   platforms: [windows, linux]
   platforms_why: "macOS (the MacBook Air) runs no heavy work and cools in firmware"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_keeper.py"]
+
+- id: thermal-budget
+  title: "Is the computer cool and idle enough to start a new job? GO or WAIT with the reason; task start, the keeper's queue and every job start wait while it is hot or busy (Windows and Linux)"
+  harness: thermal
+  entry: [python, -m, fieldkit, thermal, budget]
+  path: ${FIELDKIT}/fieldkit/thermal/budget.py
+  inputs: []
+  effects: [reads-files, writes-files]
+  safety: reversible
+  headline: "GO or WAIT, the temperature, the CPU load over the last minute, and the limits (fk heat)."
+  platforms: [windows, linux]
+  platforms_why: "macOS (the MacBook Air) runs no jobs of its own"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_budget.py"]
   notes: "2026-11-02: the laptop went down at 03:29 and the governor was found not running (its logon line commented out since 10-28) and, when running, braking nothing (watch only). Its lever now pauses guarded jobs' processes instead of the power plan."
 
 - id: power-incidents
@@ -6942,6 +6955,8 @@ tools:
   harness: desk
   entry: [python, -m, fieldkit, who]
   path: ${FIELDKIT}/fieldkit/who/__init__.py
+  modes:
+    undo: [python, -m, fieldkit, who, setup, --undo]
   inputs:
     - {name: question, flag: null, type: str, required: true, help: "NAME or PID (who started it), or one of: started, crashed, locks, memory, talks, record, tools, setup"}
     - {name: arg, flag: null, type: str, required: false, help: "started: NAME|PID; crashed: NAME [--arm: wait for its next crash with ProcDump, license accepted by a person]; locks: PATH; talks: PID; setup: [--write|--run] [--undo] grows the Security log to 1 GB"}
@@ -7304,6 +7319,84 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghhist.py"]
   notes: "Owner 2026-12-12 (W3 fk gh branches). Hard line kept: no branch delete outside ship prune. Rationale: fieldkit/desk/rationale/gh-branches.yaml."
+
+- id: gh-rerun
+  title: "Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed; a waiting or running run is refused; logged with its reason"
+  harness: core
+  entry: [python, -m, fieldkit, gh, rerun]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network, git]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh rerun). Writes through the ship train actor (train.GH.rerun_failed). LONG HORIZON: never on time alone. Rationale: fieldkit/desk/rationale/gh-rerun.yaml."
+
+- id: gh-update
+  title: "Bring main into a pull request with GitHub's update-branch, once per head, only when GitHub says it is BEHIND; a conflict is refused with the local ship path; logged"
+  harness: core
+  entry: [python, -m, fieldkit, gh, update]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network, git]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh update). Writes through train.GH.update_branch. Rationale: fieldkit/desk/rationale/gh-update.yaml."
+
+- id: gh-close
+  title: "Close a pull request whose work another one carries: needs --why and --carried-by N, N must be open or merged in the same repository; comments first, keeps the branch; logged"
+  harness: core
+  entry: [python, -m, fieldkit, gh, close]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number (or a run id for rerun)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: why, flag: --why, type: str, required: true, help: "why it is closed, in plain words"}
+    - {name: carried_by, flag: --carried-by, type: int, required: true, help: "the pull request that carries this work"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network, git]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the change, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (waiting is not failing; not behind; carrier missing; done once already)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh close). Branch delete stays ship prune. Rationale: fieldkit/desk/rationale/gh-close.yaml."
+
+- id: gh-cache
+  title: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged"
+  harness: core
+  entry: [python, -m, fieldkit, gh, cache]
+  path: ${FIELDKIT}/fieldkit/github/ghcache.py
+  inputs:
+    - {name: verb, flag: null, type: str, required: false, choices: [prune], help: "LEAVE EMPTY to read; prune removes what no workflow makes any more"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would go, remove nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network]
+  safety: reversible
+  output: own
+  exits: {0: "read, done or dry-run", 1: "GitHub refused a removal, or gh is missing or not logged in", 2: "bad usage, or prune for a repository that is not this checkout"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghcache.py"]
+  notes: "Owner 2026-12-12 (GitHub harness overhaul part 2): 10.8 GB against the 10 GB limit, all setup-python pip caches keyed on the whole pyproject.toml and saved per pull request. .github/actions/pip-cache replaced them. Removals go through the ship train actor and state/ghnow/actions.jsonl. Rationale: fieldkit/desk/rationale/gh-cache.yaml."
 
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"

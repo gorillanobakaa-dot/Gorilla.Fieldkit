@@ -44,6 +44,7 @@ say:
   sure: "Per fer-ho, escriu: {typed}. Prem Retorn per no canviar res."
   kept: "No s’ha canviat res."
   done: "Fet."
+  final: "Això no es pot desfer."
   undo: "Desfer el que acabo de fer"
   undohint: "Has canviat d'idea? Escriu 9 per desfer."
   failed: "No ha funcionat."

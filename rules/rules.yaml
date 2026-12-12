@@ -133,9 +133,11 @@ core:
   enforced_by:
   - fieldkit task watch (UNHANDLED; STALLED; DIED; ENDED)
   - fieldkit ship ci-wait
-  owner: 2026-10-30
+  - fieldkit/autopilot/toolrouter.py (gh_state_hint, a hand-made gh read gets the fk gh line, never a refusal)
+  owner: 2026-10-30; GitHub state via fk gh 2026-12-12
   text: |-
     WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
+    GitHub state: `fk gh` (never a hand-made script).
 - id: ROUNDUP
   subject: roundup
   audience: all

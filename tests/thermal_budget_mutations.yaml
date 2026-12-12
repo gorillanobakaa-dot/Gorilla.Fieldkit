@@ -1,0 +1,18 @@
+# Heat budget: each rule broken once; all must be CAUGHT by tests/test_thermal_budget.py
+#   python -m fieldkit mutate --plan tests/thermal_budget_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_thermal_budget.py
+- file: fieldkit/thermal/budget.py
+  swap: ['    if temp_c is not None and temp_c > hot:', '    if False:']
+- file: fieldkit/thermal/budget.py
+  swap: ['    if load is not None and load > busy:', '    if False:']
+- file: fieldkit/thermal/budget.py
+  swap: ['    hot = cfg["resume_below_c"] if waiting else cfg["defer_above_c"]', '    hot = cfg["defer_above_c"]']
+- file: fieldkit/thermal/budget.py
+  swap: ['rows = [r for r in json.loads(f.read_text(encoding="utf-8")) if now - r[0] <= window_s]', 'rows = []']
+- file: fieldkit/thermal/budget.py
+  swap: ['if "temp_c" in lease and now - float(lease["t"]) <= max_age_s:', 'if "temp_c" in lease:']
+- file: fieldkit/thermal/budget.py
+  swap: ['    note = "" if t is not None else "no temperature sensor is readable here: the CPU load alone decides"', '    note = ""']
+- file: fieldkit/lifecycle/tasks.py
+  swap: ['        waits = heat.gate(plain)', '        waits = ""']
+- file: fieldkit/lifecycle/keeper.py
+  swap: ['        if "starts when it cools" in str(e):', '        if False:']

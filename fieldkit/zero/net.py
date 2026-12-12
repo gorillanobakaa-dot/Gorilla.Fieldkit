@@ -816,6 +816,9 @@ def wake_claude_session(entry, net, stations=None, now=None):
         from ..peers import ear_wake
         g = costguard.guard(to, str(entry.get("text") or ""), now=now)
         if not g["allow"]:
+            if g.get("queued"):                # I-75: the note is in the log and the ledger; it reads it at its next step
+                return {"ok": False, "queued": g["queued"], "guard": g,
+                        "detail": f"cost guard: not woken ({g['why']}); queued for a busy session, no second worker"}
             return {"ok": False, "detail": f"cost guard: not woken, {g['why']}", "guard": g}
         st = stations if stations is not None else load_stations().get("stations", {})
         rec = st.get(to) or {}

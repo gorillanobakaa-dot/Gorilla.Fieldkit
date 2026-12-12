@@ -44,6 +44,7 @@ say:
   sure: "Per farlo, scrivi: {typed}. Premi Invio per non cambiare niente."
   kept: "Non è cambiato niente."
   done: "Fatto."
+  final: "Questo non si può annullare."
   undo: "Annulla quello che ho appena fatto"
   undohint: "Hai cambiato idea? Scrivi 9 per annullare."
   failed: "Non ha funzionato."

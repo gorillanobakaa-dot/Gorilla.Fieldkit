@@ -88,6 +88,24 @@ def main_only_jobs(path=None):
     return set((data.get("main_red") or {}).get("advisory_jobs") or [])
 
 
+def main_runs_cached(slug, reader=None):
+    """main's newest 20 runs through the one cached door (fieldkit/github/ghcore.py, W3): an unchanged list answers 304,
+    which GitHub does not count. -> rows shaped like `gh run list --json`, or None (then the caller asks gh as before:
+    a test's fake, no token, an autopilot run whose credential only ship's own gh call may use)."""
+    if os.environ.get("FIELDKIT_GH"):
+        return None
+    try:
+        from ..github import ghcore
+        d, _ = (reader or ghcore.ApiReader()).json("api", f"repos/{slug}/actions/runs?branch=main&per_page=20")
+    except Exception:  # noqa: BLE001 - the gh path below still answers
+        return None
+    if not isinstance(d, dict) or "workflow_runs" not in d:
+        return None
+    return [{"headSha": r.get("head_sha"), "status": r.get("status"), "conclusion": r.get("conclusion"),
+             "workflowName": r.get("name"), "event": r.get("event"), "databaseId": r.get("id")}
+            for r in d["workflow_runs"]]
+
+
 def fetch(slug, run=fkproc.run):
     """The ONE poll: 2 gh calls. -> board dict, or None when gh cannot answer."""
     from .ship import ship_env
@@ -100,8 +118,10 @@ def fetch(slug, run=fkproc.run):
     try:
         prs = gh("pr", "list", "-R", slug, "--state", "open", "--limit", "100", "--json",
                  "number,headRefName,headRefOid,mergeStateStatus,autoMergeRequest,isDraft,statusCheckRollup")
-        runs = gh("run", "list", "-R", slug, "--branch", "main", "--limit", "20", "--json",
-                  "headSha,status,conclusion,workflowName,event,databaseId")
+        runs = main_runs_cached(slug) if run is fkproc.run else None
+        if runs is None:
+            runs = gh("run", "list", "-R", slug, "--branch", "main", "--limit", "20", "--json",
+                      "headSha,status,conclusion,workflowName,event,databaseId")
     except (RuntimeError, ValueError, OSError) as e:
         return {"error": str(e)[:200]}
     board = {"slug": slug, "prs": {}, "main": main_state(runs)}

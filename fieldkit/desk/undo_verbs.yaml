@@ -10,6 +10,7 @@ verbs:
   inbox-keep:    {reversible: true,  owner_only: true,  words: "you approved inbox {n} and kept it open"}
   inbox-deny:    {reversible: true,  owner_only: true,  words: "you dismissed inbox {n}"}
   inbox-done:    {reversible: true,  owner_only: true,  words: "you marked inbox {n} done"}
+  brief-decide:  {reversible: true,  owner_only: true,  words: "you decided brief {what}"}
   recycle:       {reversible: true,  owner_only: false, words: "you recycled {what}"}
   setting:       {reversible: true,  owner_only: false, words: "you changed the setting {what}"}
   tool-run:      {reversible: true,  owner_only: false, words: "you ran {what}"}

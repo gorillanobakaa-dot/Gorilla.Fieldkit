@@ -18,9 +18,13 @@ def _marks():
     return yaml.safe_load(MARKS.read_text(encoding="utf-8"))
 
 
+def _marked(m):
+    return set(m["cannot_undo"]) | set(m.get("own_undo") or {}) | set(m.get("nothing_to_undo") or {}) | set(m.get("writes_new_only") or {})
+
+
 def test_a_changing_card_has_an_inverse_or_a_cannot_be_undone_mark():
     m = _marks()
-    free = set(m["baseline"]) | set(m["cannot_undo"])
+    free = set(m["baseline"]) | _marked(m)
     bad = sorted(i for i, c in _changing().items() if not (c.get("modes") or {}).get("undo") and i not in free)
     assert not bad, ("these cards change things but have no `modes: undo` and no mark in fieldkit/desk/undo_marks.yaml "
                      f"(add the inverse, or a plain reason under cannot_undo): {bad}")
@@ -29,9 +33,16 @@ def test_a_changing_card_has_an_inverse_or_a_cannot_be_undone_mark():
 def test_the_baseline_only_shrinks():
     m = _marks()
     ch = _changing()
-    stale = sorted(i for i in m["baseline"] if i not in ch or (ch[i].get("modes") or {}).get("undo") or i in m["cannot_undo"])
+    stale = sorted(i for i in m["baseline"] if i not in ch or (ch[i].get("modes") or {}).get("undo") or i in _marked(m))
     assert not stale, f"remove from the baseline in undo_marks.yaml (fixed, marked or gone): {stale}"
 
 
 def test_a_cannot_be_undone_mark_gives_a_reason():
-    assert all(str(v).strip() for v in _marks()["cannot_undo"].values())
+    m = _marks()
+    assert all(str(v).strip() for k in ("cannot_undo", "own_undo", "nothing_to_undo", "writes_new_only") for v in (m.get(k) or {}).values())
+
+
+def test_a_card_is_in_one_list_only():
+    m = _marks()
+    lists = [set(m[k] if k == "baseline" else m.get(k) or {}) for k in ("baseline", "cannot_undo", "own_undo", "nothing_to_undo", "writes_new_only")]
+    assert sum(map(len, lists)) == len(set().union(*lists))

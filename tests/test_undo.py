@@ -235,3 +235,57 @@ def test_a_change_typed_in_a_terminal_ends_with_the_way_back(root, capsys):
     assert "Done: you parked idea I-01: A. Type: fk undo 1 to put it back." in capsys.readouterr().err
     undo.say_done("x", quiet=True)
     assert capsys.readouterr().err == ""
+
+
+def test_inbox_done_typed_in_the_shell_is_journaled_and_owner_only(root, person, monkeypatch, capsys):
+    from fieldkit import cli
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    n = ib.add("Check this", "because", kind="hardline")["n"]
+    before = _tree(ib.INBOX)
+    cli.main(["inbox", "done", str(n)])
+    row = undo.listing()[0]
+    assert "marked inbox" in row["words"] and row["owner_only"]
+    undo.undo(row)
+    assert _tree(ib.INBOX) == before
+
+
+def test_a_recorded_brief_decision_is_journaled_and_undone(root, person, monkeypatch):
+    from types import SimpleNamespace
+
+    from fieldkit.briefs import producers, record, schema
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    reg = root / "decisions" / "PRODUCT-DECISIONS.yaml"
+    reg.parent.mkdir()
+    reg.write_text("decisions: []\n", encoding="utf-8")
+    ctx = SimpleNamespace(owner=str(root))
+    monkeypatch.setattr(producers, "find", lambda c, i: {"id": "B1"})
+    monkeypatch.setattr(schema, "option", lambda b, i: {"id": "yes", "records": "register"})
+    monkeypatch.setattr(schema, "sha256", lambda b: "ab" * 32)
+    monkeypatch.setattr(record, "was_shown", lambda *a: True)
+    monkeypatch.setattr(record, "_dir", lambda t: root / "snaps")
+
+    def fake_register(*a, **k):
+        reg.write_text("decisions: [x]\n", encoding="utf-8")
+        return "D-1-01"
+    monkeypatch.setattr(record, "append_register", fake_register)
+    from fieldkit.buildh import task
+    monkeypatch.setattr(task, "load", lambda t: {})
+    monkeypatch.setattr(task, "journal", lambda *a, **k: None)
+    out = record.decide("T", "B1", "yes", "I chose yes", ctx=ctx)
+    assert out["recorded"].endswith("D-1-01") and (root / "snaps").is_dir()
+    row = undo.listing()[0]
+    assert row["owner_only"] and "you decided brief B1 (yes)" in row["words"]
+    undo.undo(row)
+    assert reg.read_text(encoding="utf-8") == "decisions: []\n"
+def test_a_card_marked_cannot_be_undone_is_known_and_the_menu_says_so_before_the_yes():
+    from fieldkit.desk import findstart
+    assert undo.cannot_undo("ship") and not undo.cannot_undo("undo")
+    assert findstart.SAY["final"] == "This cannot be undone."
+
+
+def test_the_publish_prompts_say_it_cannot_be_undone_before_the_yes(monkeypatch):
+    from fieldkit.autopilot import inbox
+    asked = []
+    monkeypatch.setattr("builtins.input", lambda p="": asked.append(p) or "no")
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    assert inbox._final() == "This cannot be undone.\n"

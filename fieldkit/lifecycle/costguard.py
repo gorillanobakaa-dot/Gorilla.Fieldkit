@@ -309,8 +309,35 @@ def fresh_job(session, task, why, now=None, pol=None, start=None):
     return {"started": True, "brief": str(brief), "job": (job or {}).get("id", "")}
 
 
-def guard(session, task="", now=None, pol=None, start=None, path=None):
-    """The one question before any wake. Refused with a task: a fresh small job takes it. -> dict(allow, why, ...)."""
+def _norm(p):
+    return os.path.normcase(os.path.normpath(str(p))) if p else ""
+
+
+def live_holder(session, stations=None):
+    """-> the live station that holds this session's work, or "" when none does (I-75, 2026-12-12: a refused wake of a
+    busy session started a headless Follow-up job that worked the same branch in parallel, two writers).
+    A session that is not retired is alive and holds its own branch (retiring is the only way a session ends here;
+    idle is not dead). A retired one holds nothing, unless another live station works in the same folder."""
+    if not retired(session):
+        return str(session)
+    cwd = _norm(retired(session).get("cwd"))
+    if not cwd:
+        return ""
+    if stations is None:
+        try:
+            from ..zero import net
+            stations = net.load_stations().get("stations", {})
+        except Exception:  # noqa: BLE001 - no registry: nothing proves a holder
+            stations = {}
+    for sid, rec in stations.items():
+        if key(sid) != key(session) and not retired(sid) and _norm(rec.get("cwd")) == cwd:
+            return str(sid)
+    return ""
+
+
+def guard(session, task="", now=None, pol=None, start=None, path=None, stations=None):
+    """The one question before any wake. Refused with a task: a fresh small job takes it, unless a live session holds
+    the work: then the note stays queued for it and nothing starts (I-75). -> dict(allow, why, queued|fresh, ...)."""
     pol = pol or policy()
     if is_zero(session):
         return {"allow": True, "why": "Zero: it compacts instead of retiring"}
@@ -321,7 +348,12 @@ def guard(session, task="", now=None, pol=None, start=None, path=None):
     if ok:
         return out
     if task:
-        out["fresh"] = fresh_job(session, task, why, now, pol, start)
+        busy = live_holder(session, stations)
+        if busy:                            # I-75: never a second worker on a branch a live session holds
+            out["queued"] = busy
+            log("queued", now, session=str(session), holder=busy, why=why)
+        else:
+            out["fresh"] = fresh_job(session, task, why, now, pol, start)
     f = pol["fresh"]
     out["saved_usd"] = round(max(0.0, out["usd"] - price(int(f["tokens"]), f["price_as"], pol)), 3)
     log("refused", now, session=str(session), why=why, tokens=out["tokens"], saved_usd=out["saved_usd"])
@@ -344,8 +376,13 @@ def send_refusal(call, start=None):
     if g["allow"]:
         return None
     f = g.get("fresh") or {}
-    did = f"a fresh job took the message ({f.get('job') or 'started'})" if f.get("started") else \
-        f"the message is saved for a fresh job ({f.get('detail', 'no text')}): {f.get('brief', '')}"
+    if g.get("queued"):
+        did = (f"{g['queued']} is busy and holds its branch, so no second worker starts; queue the note for its next "
+               f"step with: fieldkit zero send --to {g['queued']} TEXT")
+    elif f.get("started"):
+        did = f"a fresh job took the message ({f.get('job') or 'started'})"
+    else:
+        did = f"the message is saved for a fresh job ({f.get('detail', 'no text')}): {f.get('brief', '')}"
     return (f"COST GUARD: not waking {to}: {g['why']}; it would cost about ${g['usd']:.2f}. Do not send again: {did}. "
             "NEXT: continue your own work.")
 

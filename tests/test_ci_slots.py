@@ -49,3 +49,13 @@ def test_every_workflow_cancels_superseded_pull_request_runs_and_never_others():
         assert c, f"{f.name} has no concurrency block"
         assert "pull_request" in str(c["cancel-in-progress"]), f.name
         assert "== 'pull_request'" in str(c["cancel-in-progress"]), f.name
+
+
+def test_a_run_that_is_not_a_pull_request_is_never_replaced_by_a_newer_one():
+    """GitHub keeps ONE pending run per concurrency group and cancels the older pending one, even with
+    cancel-in-progress off: on main, three quick merges cancelled the middle run (cecaf4a0, 2026-12-12), and sync and
+    mainred went blind to it. Only a pull request shares a group (its own number); every other run has its own."""
+    for f in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        group = str(yaml.safe_load(f.read_text(encoding="utf-8"))["concurrency"]["group"])
+        assert "github.run_id" in group, f"{f.name}: a main, tag or schedule run must get its own group: {group}"
+        assert "github.ref }}" not in group and "github.sha" not in group, f"{f.name}: {group}"
