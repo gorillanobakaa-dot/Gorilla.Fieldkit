@@ -201,9 +201,41 @@ def status_report(now=None, platform=sys.platform, run=fkproc.run, alive=None):
     return 3, lines + [f"EAR DOWN: notes arrive but nobody takes them in or escalates them. FIX: {fix}"]
 
 
+def uninstall(platform=sys.platform, run=fkproc.run, home=None):
+    """-> (code, lines). The way back from `install`: stop and remove the user unit / the user task (what fk undo runs)."""
+    lines = []
+    if platform.startswith("linux"):
+        steps = (["systemctl", "--user", "disable", "--now", SERVICE],)
+        p = unit_dir(home) / SERVICE
+    elif platform.startswith("win"):
+        steps, p = (["schtasks", "/End", "/TN", TASK], ["schtasks", "/Delete", "/F", "/TN", TASK]), None
+    else:
+        return 3, [f"not-this-platform: {platform} has no service manager recipe here"]
+    for argv in steps:
+        ok, out = _ok(run, argv)
+        lines.append(f"{'ok  ' if ok else 'FAIL'} {' '.join(argv)}" + ("" if ok else f": {out[:200]}"))
+    if p is not None and p.is_file():
+        p.unlink()
+        lines.append(f"removed {p}")
+        ok, out = _ok(run, ["systemctl", "--user", "daemon-reload"])
+    return (3 if any(x.startswith("FAIL") for x in lines) else 0), lines
+
+
+def _journal_install(code):
+    """After a good install: one journal line whose inverse is `uninstall` (the journal never breaks the change)."""
+    if code:
+        return
+    try:
+        from ..method import undo
+        undo.record_command("setting", "you installed the always-on ear",
+                            [sys.executable, "-m", "fieldkit", "peers", "ear", "uninstall"])
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def main(argv=None, out=print):
     ap = argparse.ArgumentParser(prog="fieldkit peers ear", description=__doc__.split("\n")[0])
-    ap.add_argument("action", nargs="?", default="status", choices=["status", "run", "install", "units"])
+    ap.add_argument("action", nargs="?", default="status", choices=["status", "run", "install", "uninstall", "units"])
     ap.add_argument("dir", nargs="?", help="units: the directory to write the unit into")
     ap.add_argument("--once", action="store_true", help="run: one round, then exit")
     ap.add_argument("--json", action="store_true")
@@ -217,6 +249,9 @@ def main(argv=None, out=print):
         return 0
     if a.action == "install":
         code, lines = install()
+        _journal_install(code)
+    elif a.action == "uninstall":
+        code, lines = uninstall()
     else:
         code, lines = status_report()
     out(json.dumps({"code": code, "lines": lines}) if a.json else "\n".join(lines))

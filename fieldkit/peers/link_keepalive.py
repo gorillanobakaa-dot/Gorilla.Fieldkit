@@ -185,6 +185,24 @@ def install(platform=sys.platform, run=fkproc.run, home=None):
     return (3 if bad else 0), lines
 
 
+def uninstall(platform=sys.platform, run=fkproc.run, home=None):
+    """-> (code, lines). The way back from `install` (Linux): stop and remove the two units and the watchdog timer."""
+    if not platform.startswith("linux"):
+        return 3, ["Windows: the logon task belongs to the mandate prerequisite link-keepalive-windows "
+                   "(fieldkit mandate prereqs undo); nothing is done here"]
+    lines = []
+    for argv in (["systemctl", "--user", "disable", "--now", SERVICE, RESCUE, WATCHDOG],):
+        ok, out = _ok(run, argv)
+        lines.append(f"{'ok  ' if ok else 'FAIL'} {' '.join(argv)}" + ("" if ok else f": {out[:200]}"))
+    d = unit_dir(home)
+    for n in (SERVICE, RESCUE, WATCHDOG, "fieldkit-link-watchdog.service"):
+        if (d / n).is_file():
+            (d / n).unlink()
+            lines.append(f"removed {d / n}")
+    _ok(run, ["systemctl", "--user", "daemon-reload"])
+    return (3 if any(x.startswith("FAIL") for x in lines) else 0), lines
+
+
 FIREWALL_SH = Path(__file__).resolve().parent / "keepalive" / "link-rescue-firewall.sh"
 
 
@@ -237,7 +255,7 @@ def main(argv):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit peers link keepalive", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", nargs="?", default="status", choices=["status", "install", "units"])
+    ap.add_argument("action", nargs="?", default="status", choices=["status", "install", "uninstall", "units"])
     ap.add_argument("dir", nargs="?", help="units: where to write the Linux units")
     a = ap.parse_args(argv)
     if a.action == "units":
@@ -247,9 +265,16 @@ def main(argv):
         for p in write_units(a.dir):
             print(f"wrote {p}")
         return 0
-    if a.action == "install":
-        code, lines = install()
+    if a.action in ("install", "uninstall"):
+        code, lines = (install if a.action == "install" else uninstall)()
         print("\n".join(lines))
+        if a.action == "install" and code == 0:
+            try:
+                from ..method import undo
+                undo.record_command("setting", "you installed the keep-alive units for the cable listener",
+                                    [sys.executable, "-m", "fieldkit", "peers", "link", "keepalive", "uninstall"])
+            except Exception:  # noqa: BLE001 - the journal never breaks the change
+                pass
         return code
     rows = status()
     for r in rows:

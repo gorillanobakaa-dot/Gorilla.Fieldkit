@@ -116,16 +116,45 @@ def install(run=None, home=None):
                               "enabled: every 2 minutes" if ok else f"not enabled: {(r2.stderr or '').strip()[:200]}"]
 
 
+def uninstall(run=None, home=None, platform=sys.platform):
+    """Linux: the way back from `install`: stop and remove the timer and its service. -> (code, lines)."""
+    if not platform.startswith("linux"):
+        return 3, ["the watchdog timer is removed this way on Linux only"]
+    from fieldkit import proc as fkproc
+    run = run or fkproc.run
+    d = Path(home or Path.home()) / ".config" / "systemd" / "user"
+    r = run(["systemctl", "--user", "disable", "--now", "fieldkit-link-watchdog.timer"], capture_output=True, text=True)
+    lines = []
+    for n in ("fieldkit-link-watchdog.timer", "fieldkit-link-watchdog.service"):
+        if (d / n).is_file():
+            (d / n).unlink()
+            lines.append(f"removed {d / n}")
+    run(["systemctl", "--user", "daemon-reload"], capture_output=True, text=True)
+    return (0 if r.returncode == 0 else 3), lines
+
+
 def main(argv):
     import argparse
     ap = argparse.ArgumentParser(prog="fieldkit peers link watchdog")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--every", type=int, default=120)
     ap.add_argument("--install", action="store_true")
+    ap.add_argument("--uninstall", action="store_true", help="remove the timer --install made")
     a = ap.parse_args(argv)
+    if a.uninstall:
+        code, lines = uninstall()
+        print("\n".join(lines))
+        return code
     if a.install:
         code, lines = install()
         print("\n".join(lines))
+        if code == 0:
+            try:
+                from ..method import undo
+                undo.record_command("setting", "you installed the watchdog timer",
+                                    [sys.executable, "-m", "fieldkit", "peers", "link", "watchdog", "--uninstall"])
+            except Exception:  # noqa: BLE001
+                pass
         return code
     from ..mandate import jobs
     sup = jobs.supervise_lines

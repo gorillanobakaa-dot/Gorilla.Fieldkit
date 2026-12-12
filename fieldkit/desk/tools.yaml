@@ -2455,9 +2455,11 @@ tools:
   title: "Keep the cable listener alive without a person: Linux systemd user units (fieldkit-link.service + fieldkit-link-rescue.service, Restart=always, RestartSec=5, no start limit) + loginctl enable-linger + the watchdog timer (KillMode=process, restarts through systemctl); Windows a scheduled task at logon and every 5 minutes (IgnoreNew, RestartCount 999, not elevated); status says what is missing, peers link doctor shows both ends"
   harness: peers
   entry: [python, -m, fieldkit, peers, link, keepalive]
+  modes:
+    undo: [python, -m, fieldkit, peers, link, keepalive, uninstall]
   path: ${FIELDKIT}/fieldkit/peers/link_keepalive.py
   inputs:
-    - {name: action, flag: null, type: str, required: false, choices: [status, install, units], help: "status (default) | install (Linux) | units DIR (write the Linux units only, for review)"}
+    - {name: action, flag: null, type: str, required: false, choices: [status, install, uninstall, units], help: "status (default) | install (Linux) | units DIR (write the Linux units only, for review)"}
   effects: [processes, writes-files]   # systemctl --user, loginctl, schtasks /Query; install writes ~/.config/systemd/user units
   safety: reversible             # undo: systemctl --user disable --now ...; the Windows task: fieldkit mandate prereqs undo link-keepalive-windows
   output: own
@@ -2757,11 +2759,14 @@ tools:
   title: "The cable listener on a heartbeat: restarted with no person involved, every step logged; two failed restarts in a row stop the restarts and go to the owner's inbox; on the boss it also looks after open jobs"
   harness: peers
   entry: [python, -m, fieldkit, peers, link, watchdog]
+  modes:
+    undo: [python, -m, fieldkit, peers, link, watchdog, --uninstall]
   path: ${FIELDKIT}/fieldkit/peers/link_watchdog.py
   inputs:
     - {name: once, flag: --once, type: bool, required: false, help: "one check (what the timer runs)"}
     - {name: every, flag: --every, type: int, required: false, help: "seconds between checks in a loop (default 120)"}
     - {name: install, flag: --install, type: bool, required: false, help: "Linux: a systemd user timer, every 2 minutes"}
+    - {name: uninstall, flag: --uninstall, type: bool, required: false, help: "Linux: remove the timer --install made (what fk undo runs)"}
   effects: [processes, network, writes-files]
   safety: reversible             # a restart starts the listener again; --install writes two user unit files
   scope: [process]
@@ -9843,9 +9848,11 @@ tools:
   title: "The always-on ear: a service per computer (systemd user unit / Windows user task every 5 min, no window) that takes every cable and net note into the unread ledger and escalates past deadlines; exit 3 when the ear is down (Windows and Linux)"
   harness: peers
   entry: [python, -m, fieldkit, peers, ear]
+  modes:
+    undo: [python, -m, fieldkit, peers, ear, uninstall]
   path: ${FIELDKIT}/fieldkit/peers/ear_keep.py
   inputs:
-    - {name: action, flag: null, type: str, required: false, help: "status (default), run, install, units"}
+    - {name: action, flag: null, type: str, required: false, help: "status (default), run, install, uninstall, units"}
     - {name: once, flag: --once, type: bool, required: false, help: "run: one round, then exit"}
   effects: [reads-files, writes-files, processes]
   safety: safe
