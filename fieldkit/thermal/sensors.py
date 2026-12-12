@@ -113,6 +113,29 @@ def tpfan_status(path=None, max_age_s=30):
         return None
 
 
+def fan_speed(path=None, hwmon="/sys/class/hwmon"):
+    """The fan speed in RPM: TPFanControl's status file (`rpm=`), else the first non-zero Linux hwmon `fan*_input`.
+    None when this computer does not report it (never a made-up number)."""
+    import time as _t
+    p = Path(path) if path else STATUS_FILE
+    try:
+        if _t.time() - p.stat().st_mtime <= 30:
+            fields = dict(kv.split("=", 1) for kv in p.read_text(encoding="utf-8", errors="replace").strip().split(";") if "=" in kv)
+            rpm = int(float(fields.get("rpm", 0)))
+            if rpm > 0:
+                return rpm
+    except (OSError, ValueError):
+        pass
+    try:
+        for f in sorted(Path(hwmon).glob("hwmon*/fan*_input")):
+            rpm = int(f.read_text().strip())
+            if rpm > 0:
+                return rpm
+    except (OSError, ValueError):
+        pass
+    return None
+
+
 def tpfan_csv(path=None):
     """Last row of TPFanControl_csv.txt (Log2csv=1): the max of the sensor columns below DUMMY_SENSOR, or None."""
     p = Path(path) if path else TPFAN_DIR / "TPFanControl_csv.txt"

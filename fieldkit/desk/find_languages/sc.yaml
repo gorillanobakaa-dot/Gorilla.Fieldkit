@@ -48,6 +48,8 @@ say:
   done: Fatu.
   failed: No at funtzionadu.
   heat: Su protzessore est a {found} grados.
+  fan: "Su ventiladore girat a {found} giros/min."
+  nofan: "Lestresa de su ventiladore: custu elaboradore no la narat."
   cool: Est normale.
   hot: Est caente. Serra sos programmas mannos e abbàida chi s'àera potzat colare.
   busy: 'Custos programmas sunt sos chi impreant de prus immoe. S''ùrtimu nùmeru est sa memòria:'

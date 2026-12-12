@@ -48,6 +48,8 @@ say:
   done: Fat.
   failed: No à funzionât.
   heat: Il processôr al è a {found} grâts.
+  fan: "Il ventiladôr al zire a {found} zîrs/min."
+  nofan: "Svelteçât dal ventiladôr: chest computer nol le dîs."
   cool: Al è normâl.
   hot: Al è cjalt. Siere i programs grancj e controle che l'aiar al puedi passâ.
   busy: 'Chescj programs a son chei che a doprin di plui cumò. L''ultin numar e je la memorie:'

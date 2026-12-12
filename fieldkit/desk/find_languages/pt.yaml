@@ -48,6 +48,8 @@ say:
   done: "Pronto."
   failed: "Não funcionou."
   heat: "O processador está a {found} graus."
+  fan: "A ventoinha gira a {found} rpm."
+  nofan: "Velocidade da ventoinha: este computador não a indica."
   cool: "É normal."
   hot: "Está quente. Feche os programas grandes e veja se o ar pode entrar e sair."
   busy: "Estes programas são os que mais usam agora. O último número é a memória:"

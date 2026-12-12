@@ -48,6 +48,8 @@ say:
   done: Es fait.
   failed: A pas foncionat.
   heat: Lo processor es a {found} gras.
+  fan: "Lo ventilador tòrna a {found} t/min."
+  nofan: "Velocitat del ventilador: aqueste ordenador la ditz pas."
   cool: Es normal.
   hot: Es caud. Tampatz los programas grands e verificatz que l'aire pòsca passar.
   busy: 'Aqueles programas son los que mai utilizan ara. Lo darrièr nombre es la memòria:'

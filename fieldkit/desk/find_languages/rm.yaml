@@ -48,6 +48,8 @@ say:
   done: Fatg.
   failed: Quai n'ha betg funcziunà.
   heat: Il processur ha {found} grads.
+  fan: "Il ventilatur sa turna cun {found} g/min."
+  nofan: "Sveltezza dal ventilatur: quest computer na la renda betg."
   cool: Quai è normal.
   hot: El è chaud. Serrai ils programs gronds e controllai che l'aria possia circular.
   busy: 'Quests programs dovran ussa il pli bler. L''ultim numer è la memoria:'

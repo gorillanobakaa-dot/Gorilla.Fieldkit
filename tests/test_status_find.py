@@ -195,3 +195,24 @@ def test_a_web_search_names_what_ran_and_why_fewer_results():
     said = cli.searched_with({"via": "gorilla-web", "engine": "DuckDuckGo"})
     assert "no browser opened" in said and "Gorilla Web" in said and "DuckDuckGo" in said
     assert "no browser" not in cli.searched_with({"via": "http", "engine": "brave"})
+
+
+def test_the_hot_card_says_both_halves_the_temperature_and_the_fan(tmp_path, capsys, monkeypatch):
+    """E10 test 2, finding 18: the card promised the fan and showed only the temperature."""
+    from fieldkit.desk import findstart
+    from fieldkit.thermal import sensors
+    status = tmp_path / "status.txt"
+    status.write_text("ts=1;mode=auto;cpu=70;max=72;load=10;fan=0x40;rpm=4760", encoding="utf-8")
+    assert sensors.fan_speed(path=status, hwmon=str(tmp_path / "none")) == 4760
+    hw = tmp_path / "hwmon" / "hwmon0"
+    hw.mkdir(parents=True)
+    (hw / "fan1_input").write_text("1200\n", encoding="utf-8")
+    assert sensors.fan_speed(path=tmp_path / "absent.txt", hwmon=str(tmp_path / "hwmon")) == 1200
+    assert sensors.fan_speed(path=tmp_path / "absent.txt", hwmon=str(tmp_path / "none")) is None
+    from fieldkit import admission
+    monkeypatch.setattr(admission, "temperature", lambda: 73.0)
+    for rpm, line in ((4760, "The fan turns at 4,760 RPM."), (None, "this computer does not report it")):
+        monkeypatch.setattr(findstart, "fan_rpm", lambda rpm=rpm: rpm)
+        assert findstart.heat(findstart.SAY) == 0
+        said = capsys.readouterr().out
+        assert "73 degrees" in said and line in said

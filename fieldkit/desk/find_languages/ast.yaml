@@ -48,6 +48,8 @@ say:
   done: Fecho.
   failed: Nun funcionó.
   heat: El procesador ta a {found} graos.
+  fan: "El ventilador xira a {found} rpm."
+  nofan: "Velocidá del ventilador: esti ordenador nun la indica."
   cool: Ye normal.
   hot: Ta caliente. Zarra los programes grandes y mira que l'aire pueda pasar.
   busy: 'Estos programes son los que más usen agora. L''últimu númberu ye la memoria:'

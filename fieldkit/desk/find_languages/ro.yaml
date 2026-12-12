@@ -48,6 +48,8 @@ say:
   done: "Gata."
   failed: "Nu a mers."
   heat: "Procesorul are {found} grade."
+  fan: "Ventilatorul se învârte cu {found} rot/min."
+  nofan: "Viteza ventilatorului: acest calculator nu o raportează."
   cool: "Este normal."
   hot: "Este fierbinte. Închide programele mari și verifică dacă aerul poate intra și ieși."
   busy: "Programele acestea folosesc acum cel mai mult. Ultimul număr este memoria:"

@@ -48,6 +48,8 @@ say:
   done: Fattu.
   failed: Ùn hà micca funziunatu.
   heat: U prucessore hè à {found} gradi.
+  fan: "U ventilatore gira à {found} giri/min."
+  nofan: "Vitezza di u ventilatore: stu urdinatore ùn a dice."
   cool: Hè nurmale.
   hot: Hè caldu. Chjudite i prugrammi maiò è verificate chì l'aria possi passà.
   busy: 'Sti prugrammi sò quelli chì adupranu di più avà. L''ultimu numeru hè a memoria:'

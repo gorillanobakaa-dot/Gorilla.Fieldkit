@@ -21,7 +21,8 @@ SAY = {"file": "Which file? Write where it is, or drag it into this window. Ente
        "would": "This is what would happen. Nothing has changed yet.", "yesword": "yes",
        "sure": "To do it, write: {typed}. Press Enter to change nothing.", "kept": "Nothing was changed.",
        "done": "Done.", "failed": "It did not work.", "heat": "The processor is at {found} degrees.",
-       "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
+       "fan": "The fan turns at {found} RPM.",
+       "nofan": "Fan speed: this computer does not report it.", "cool": "That is normal.", "hot": "That is hot. Close big programs, and check that the air can get in and out.",
        "busy": "These programs use the most now. The last number is memory:",
        "bin": "This would go to the recycle bin. You can bring it back from there:",
        "wnone": "I could not find a Wi-Fi card in this computer.", "woff": "Wi-Fi is switched off. Switch it on.",
@@ -81,13 +82,21 @@ def show(said: str, say: dict) -> None:
         tell(f"... +{len(lines) - LINES}")
 
 
+def fan_rpm() -> int | None:
+    """How fast the fan turns, or None where this computer does not say (ThinkPad: TPFanControl's file; Linux: hwmon)."""
+    from fieldkit.thermal import sensors
+    return sensors.fan_speed()
+
+
 def heat(say: dict) -> int:
     from fieldkit import admission
     degrees = admission.temperature()
     if degrees is None:
         tell(say["failed"])
         return 1
-    tell(say["heat"].replace("{found}", str(round(degrees))), say["hot" if degrees >= HOT else "cool"])
+    rpm = fan_rpm()
+    fan = say["fan"].replace("{found}", f"{rpm:,}") if rpm else say["nofan"]       # both halves of the promise (finding 18)
+    tell(say["heat"].replace("{found}", str(round(degrees))), fan, say["hot" if degrees >= HOT else "cool"])
     return 0
 
 

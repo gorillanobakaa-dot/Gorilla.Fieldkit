@@ -48,6 +48,8 @@ say:
   done: "Fet."
   failed: "No ha funcionat."
   heat: "El processador és a {found} graus."
+  fan: "El ventilador gira a {found} rpm."
+  nofan: "Velocitat del ventilador: aquest ordinador no la indica."
   cool: "És normal."
   hot: "És calent. Tanca els programes grans i mira que l’aire pugui entrar i sortir."
   busy: "Aquests programes són els que més fan servir ara. L’últim número és la memòria:"
