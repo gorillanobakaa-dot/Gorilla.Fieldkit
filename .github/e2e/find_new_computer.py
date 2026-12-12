@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory(prefix="new computer ", ignore_cleanup_errors=T
     os.chdir(alone)                                                      # outside Fieldkit's folder
     for command in ("fieldkit", "fieldkit.aliases"):                     # fieldkit and fk
         seen = at_terminal.screen([str(python), "-m", command], "my computer is slow\n0\n")
-        assert "1. My computer is slow" in seen, (command, seen)
+        assert "Type 1 for: My computer is slow" in seen, (command, seen)
     os.chdir(ROOT)
 
     if sys.platform.startswith("linux"):
@@ -70,6 +70,6 @@ with tempfile.TemporaryDirectory(prefix="new computer ", ignore_cleanup_errors=T
         said = subprocess.run(["docker", "run", "--rm", "-i", "--network", "none", "-v", f"{bare}:/find:ro",
                                "debian:stable-slim", "/find/fieldkit-find"], input="my computer is slow\n0\n",
                               capture_output=True, text=True, timeout=600)
-        assert said.returncode == 0 and "1. My computer is slow" in said.stdout, (said.stdout, said.stderr)
+        assert said.returncode == 0 and "Type 1 for: My computer is slow" in said.stdout, (said.stdout, said.stderr)
         print("bare Debian: PASS")
 print("E2E find on a new computer: PASS")
