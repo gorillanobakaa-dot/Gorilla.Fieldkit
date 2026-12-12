@@ -7,6 +7,10 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  runbook: "a runbook runs arbitrary steps that may build, push or send; what a step changed or sent is that step's own to undo or not"
+  fieldkit-mac: "it runs commands on the old Mac over SSH; what ran there cannot be called back from this machine"
+  fieldkit-macair: "it runs commands and installs on the old Mac over SSH; what ran there cannot be called back from this machine"
+  install-verify: "purge removes an installed program with its caches and registry entries, and an app install can replace an old install; the removed files are not kept"
   override: "the pass expires by itself in 15 minutes, and the ledger row it writes is the audit trail of your own actions, which is never turned off or removed"
   merge-train: "it merges pull requests on GitHub; a merge there cannot be called back from this machine"
   ship-batch-build: "it pushes the batch branch to GitHub; what was pushed cannot be taken back from here"
@@ -54,6 +58,20 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  night-pack: "journaled: `arm` is undone by `disarm` (the timer and the arming file go); a step the night already ran and sent (a release) has left this machine and cannot be called back"
+  hog: "journaled: a stopped process is started again from its program, arguments and folder (starts it again; unsaved work in it is gone); an unloaded model is loaded again"
+  costguard: "journaled: `retire` and `cap` put the files back (the session is no longer retired, the cap is as it was); sweep and hooks run unjournaled and stop no process"
+  tidy: "journaled: a recycled worktree is made again from the recovery ref, a removed branch is made again at its tip, a fast-forwarded main is moved back; pushes and GitHub branch deletes left this machine and are not undone"
+  videokit: "journaled: the --out and plan files it wrote are taken aside, and one it replaced is put back; the source video is only read"
+  gorilla-audit: "journaled: the --out and --plan files it wrote or replaced and the installed copies in the bin folder; `deps install` runs the package manager and is listed as final; the rest are new files in its own state folder"
+  skills: "journaled: fk undo puts back each skill file `align --apply` changed and the vendored third-party skills `vendor --apply` rebuilt; `sets` is its own card with its own undo"
+  voice: "journaled: fk undo puts back the wrapper and speech-dispatcher files `voice install --apply` wrote; doctor only reads"
+  fieldkit-cv: "journaled: the one existing file it edits (the private terms in fieldkit.local.json) is put back by fk undo; everything else is new files (the data folder, a read-only CV copy, a pack folder, reports)"
+  fieldkit-jobs: "journaled: the one existing file it edits (the private terms in fieldkit.local.json) is put back by fk undo; everything else is new files (the data folder, a read-only CV copy, a pack folder, reports)"
+  plan: "journaled: fk undo puts back the plan file as it was before `plan next --write` marked items DONE; `plan progress --write` only regenerates state files"
+  merge-driver: "journaled: fk undo puts back the clone's git config, info/attributes and driver copy as they were before install (a person's run; the quiet hook run is not journaled)"
+  next-order: "its own undo: `next-order release KEY` gives a taken lease back, and a lease frees itself when it expires"
+  network: "its own undo: on/off, prefer-route/restore-route and demote/restore-route are pairs, connect is journaled as its own card"
   goal: "journaled: fk undo puts back what goal new, stop, resume and approve changed (the goal files, the STOP file, the approval); goal run starts workers that send prompts to providers and what they did stays"
   office-scrub: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
   office-deliver: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
@@ -267,6 +285,13 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  prepare: "it only adds missing tools (a new venv, a sha256-checked download, a link) and writes a root script for you to read; nothing that exists is changed"
+  emerge: "a build writes new output folders from a recipe and can be run again; nothing the recipe did not make is changed"
+  pipeline: "a staged pipeline writes new, resumable stage outputs and can be run again; nothing outside them is changed"
+  gorilla-opencode-release-build: "it builds the release files into new output folders; publishing is the separate ship command with its own rules"
+  onestart: "it lists what is missing and appends one line to its own ask log; each approval is its own command"
+  models-menu: "it reads what works now; --refresh measures again and replaces a cache that is rebuilt on every run"
+  win11-explorer-dump: "it only waits for Explorer to crash and then writes the dump to a new file in a folder of its own"
   office: "reading, creating and checking write new files; a scrub is its own card with its own undo"
   sitrep-state: "it regenerates the job's own state file from the job's facts on every call"
   refusals: "it appends to the append-only refusals ledger, an audit trail that only grows"
@@ -333,28 +358,3 @@ writes_new_only:
   lessons-add: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   timers: "it only rewrites the inventory document docs/LONG-HORIZON-TIMERS.md, which git restores"
 baseline:
-- emerge
-- fieldkit-cv
-- fieldkit-jobs
-- fieldkit-mac
-- fieldkit-macair
-- gorilla-audit
-- gorilla-opencode-release-build
-- hog
-- install-verify
-- merge-driver
-- models-menu
-- network
-- next-order
-- night-pack
-- onestart
-- pipeline
-- plan
-- prepare
-- runbook
-- skills
-- tidy
-- videokit
-- voice
-- costguard
-- win11-explorer-dump

@@ -83,7 +83,9 @@ def remember_private(terms, root=None):
     added = [t for t in terms if t and len(t) > 2 and t not in have]
     if added:
         have.extend(added)
-        f.write_text(_json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        from ..method import undo
+        with undo.record("setting", [f], what="of the private terms in fieldkit.local.json"):
+            f.write_text(_json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return {"added": added, "file": str(f)}
 
 

@@ -206,7 +206,9 @@ def cmd_align(a):
                 continue
             todo += not a.apply
             if a.apply:
-                md.write_bytes(new.encode("utf-8"))
+                from ..method import undo
+                with undo.record("setting", [md], what=f"of the skill {d.name} (aligned)"):
+                    md.write_bytes(new.encode("utf-8"))
             print(f"{'aligned' if a.apply else 'would align'} {d.name}")
     return 1 if todo else 0
 
@@ -252,17 +254,19 @@ def cmd_vendor(a):
         print(f"would apply {len(m.get('strip') or [])} strip(s); run again with --apply")
         return 1
     target = THIRD / "skills"
-    if target.exists():
-        shutil.rmtree(target)
-    for n in names:
-        shutil.copytree(up / "skills" / n, target / n)
-    for f in m.get("keep_files") or []:
-        shutil.copy2(up / f, THIRD / f)
-    log = [apply_strip(THIRD, r) + f" -- {r['why']}" for r in m.get("strip") or []]
-    (THIRD / "CHANGES.md").write_bytes((                # bytes: LF on every OS (write_text makes CRLF on Windows)
-        "# Changes from upstream (Apache-2.0 section 4(b))\n\n"
-        f"Upstream {m.get('upstream')} at commit {m.get('commit')}. Files changed by `fieldkit skills vendor` "
-        "from the strips in ADOPTION.yaml:\n\n" + "".join(f"- {x}\n" for x in log)).encode("utf-8"))
+    from ..method import undo
+    with undo.record("setting", [THIRD], what="of the vendored third-party skills"):
+        if target.exists():
+            shutil.rmtree(target)
+        for n in names:
+            shutil.copytree(up / "skills" / n, target / n)
+        for f in m.get("keep_files") or []:
+            shutil.copy2(up / f, THIRD / f)
+        log = [apply_strip(THIRD, r) + f" -- {r['why']}" for r in m.get("strip") or []]
+        (THIRD / "CHANGES.md").write_bytes((                # bytes: LF on every OS (write_text makes CRLF on Windows)
+            "# Changes from upstream (Apache-2.0 section 4(b))\n\n"
+            f"Upstream {m.get('upstream')} at commit {m.get('commit')}. Files changed by `fieldkit skills vendor` "
+            "from the strips in ADOPTION.yaml:\n\n" + "".join(f"- {x}\n" for x in log)).encode("utf-8"))
     for x in log:
         print(x)
     return cmd_doors(argparse.Namespace(path=None, json=False))
