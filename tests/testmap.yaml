@@ -9,6 +9,7 @@
 - {glob: "tests/fixtures/session-review.json", tests: [tests/test_session_review.py]}
 - {glob: "tests/agent_sessions_fixtures.py", tests: [tests/test_agent_sessions.py]}
 - {glob: "fieldkit/session_selection.py", tests: [tests/test_session_review.py]}
+- {glob: "fieldkit/desk/flaky.yaml", tests: [tests/test_flaky_auto.py]}
 - {glob: "fieldkit/loop_allow.yaml", tests: [tests/test_loop_gate.py]}
 - {glob: ".gitattributes", tests: [tests/test_mergedriver.py]}
 - {glob: ".gitignore", tests: [tests/test_privacy_scan_checkout.py]}

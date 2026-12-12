@@ -38,6 +38,9 @@ The list shows each tool's purpose, the systems it runs on, whether it changes t
 and whether it has a test. If a tool already does the job, use it. Tools marked
 `changes` modify files or system state, so ask the owner before running one.
 
+A test that fails sometimes: `fieldkit flaky repeat TEST`. `fk flaky` lists the tests that batch CI skips because they
+passed on a re-run; `fieldkit flaky drop NODE` takes a fixed one off.
+
 ## When you build a tool during a job (the owner's standing rule)
 
 Anything written on the fly becomes a harness tool in the same session. It is never left as a loose script.

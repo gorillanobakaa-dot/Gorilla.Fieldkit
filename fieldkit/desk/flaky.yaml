@@ -1,0 +1,4 @@
+# Tests that failed in a dispatcher batch and passed when only the failed jobs ran again (fieldkit/method/flaky.py).
+# The dispatcher writes this file inside the next batch it builds. CI skips a listed test in batch runs only and
+# reports it as `quarantined`; a pull request's own CI still runs it. Fix the cause, then: fieldkit flaky drop NODE
+tests: {}

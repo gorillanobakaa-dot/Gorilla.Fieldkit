@@ -43,7 +43,8 @@ aliases:
   black-theme: {run: "kit black-gorilla-theme", does: "a pure black, high-contrast desktop theme (Linux)"}
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
-  rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  rm:           {run: "size recycle", does: "trash files; delete a worktree that is on GitHub"}
+  explorer-dump: {run: "win11 explorer-dump", does: "save the proof when Windows Explorer next crashes"}
   inbox-auto:   {run: "mandate inbox", does: "which inbox items your signed mandate approves by itself"}
   inbox-sweep:  {run: "mandate inbox sweep", does: "approve now the open inbox items your mandate covers"}
   inbox-why:    {run: "mandate inbox check {n}", does: "why the mandate would or would not approve inbox item N"}
@@ -90,6 +91,7 @@ aliases:
   dispatch:     {run: "dispatch {action=status}", does: "the old merge dispatcher (off: GitHub merges by itself); shows what is left in it"}
   enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
   next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
+  flaky:        {run: "flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}
   wake-cost:    {run: "costguard estimate {session}", does: "what would waking that session cost? is it allowed?"}
   retire-session: {run: "costguard retire {session}", does: "write a session's handover and never wake it again"}
   cap:          {run: "costguard cap", does: "money spent today and this month, and your limit if you set one"}

@@ -1,0 +1,8 @@
+problem: With crash reporting off (telemetry cut), an Explorer crash leaves no trace, so its cause can only be guessed.
+without_it: The same crash is argued about again and again.
+analogy: A camera in your own hallway instead of one that films for someone else.
+it_term: local crash dump (Sysinternals ProcDump)
+protects_against: Fixing the wrong cause; turning vendor crash reporting back on.
+how_it_works: ProcDump waits and, when Explorer crashes, writes its memory into the git-ignored state folder.
+limits: Only crashes that happen while it runs. The dump can hold file names and window titles; keep it local. The owner
+  accepts the Sysinternals license once. Windows only.
