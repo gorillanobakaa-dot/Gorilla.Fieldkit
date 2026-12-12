@@ -1,0 +1,13 @@
+problem: Separate scripts wrote settings and changed driver files into the kernel source (the core of Linux), with
+  no common way to look first, take the change back or check it is still there.
+without_it: A kernel is built for hours with a setting missing or a file half replaced, and the mistake shows up only
+  after the computer boots it.
+analogy: 'A pre-flight checklist: every switch is written down, shown before it is moved and checked again
+  afterwards.'
+it_term: declarative configuration management for a kernel source tree (.config change-sets)
+protects_against: Wrong or forgotten build settings, patched files overwritten with no way back, and old script
+  names that stop working after a cleanup.
+how_it_works: The settings and file list are kept as data, and the tool shows what would change in the source tree
+  before it changes anything. It can then apply the change, undo it or check that every value is still in place.
+limits: It checks that the values are set, not that the built kernel boots or behaves well, and scripts that do more
+  than set values still run as before.

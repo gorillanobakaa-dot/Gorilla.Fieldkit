@@ -1,0 +1,14 @@
+problem: Many small scripts each changed one thing in the Firefox source, so nobody could see what a script would
+  do, or take its change back, without running it and hoping.
+without_it: A change gets applied twice or half applied, an update silently drops it, and the only way back is to
+  repair the files by hand.
+analogy: 'A recipe box in place of a drawer of sticky notes: every card has the same layout, and one cook can follow,
+  check or reverse any of them.'
+it_term: data-driven source patching with preview, undo and verification
+protects_against: Blind edits to source files, changes lost without anyone noticing after an update, and old scripts
+  being forgotten when they are replaced.
+how_it_works: It reads each old script without running it and saves the text it looks for and the text it puts in
+  as private local data. From that data it can preview, apply, undo or check a change, and the old script names still
+  work. A script that does more than swap text is kept and runs its own file as before.
+limits: It cannot tell whether a change is a good one, and a script that does more than swap text gets no extra
+  safety from being listed here.
