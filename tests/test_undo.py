@@ -446,3 +446,25 @@ def test_joining_a_wifi_network_is_journaled_with_the_earlier_network_as_its_inv
     ncli._journal_join({"ok": True, "ssid": "Home"}, "Home")
     ncli._journal_join({"ok": True, "ssid": "Cafe"}, "")
     assert len(undo.listing()) == n
+
+
+def test_missing_import_fix_apply_is_undone(root, monkeypatch):
+    from fieldkit.repair import missing_import_fix
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "x.py"
+    f.write_text("shutil.copy('a', 'b')\n", encoding="utf-8")
+    was = f.read_bytes()
+    assert missing_import_fix.main([str(f), "--apply"]) == 0 and f.read_bytes() != was
+    undo.undo(undo.listing()[0])
+    assert f.read_bytes() == was
+
+
+def test_a_remembered_model_choice_is_undone(root, monkeypatch):
+    from fieldkit.lifecycle import choice
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(choice, "_state", lambda name: root / name)
+    data = {"agents": {"a": {"providers": ["p"], "reasoning": ["low"]}}, "stale": []}
+    choice.remember("build", "a", "p", "m", "low", data=data)
+    assert (root / "choices.json").is_file()
+    undo.undo(undo.listing()[0])
+    assert not (root / "choices.json").exists()
