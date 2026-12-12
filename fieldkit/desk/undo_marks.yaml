@@ -7,6 +7,13 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  runbook: "a runbook runs arbitrary steps that may build, push or send; what a step changed or sent is that step's own to undo or not"
+  night-pack: "it runs pre-approved owner steps unattended, including sending a release; a send cannot be called back"
+  hog: "act stops orphaned processes and unloads idle local models; a stopped process cannot be started again with its state"
+  costguard: "retire ends an idle session and a refused wake is not retried; a retired session cannot be brought back as it was"
+  tidy: "it reconciles drift by pruning stale branches and worktrees after proof; tidy-run prints the restore line for each step it applies"
+  fieldkit-mac: "it runs commands on the old Mac over SSH; what ran there cannot be called back from this machine"
+  fieldkit-macair: "it runs commands and installs on the old Mac over SSH; what ran there cannot be called back from this machine"
   override: "the pass expires by itself in 15 minutes, and the ledger row it writes is the audit trail of your own actions, which is never turned off or removed"
   merge-train: "it merges pull requests on GitHub; a merge there cannot be called back from this machine"
   ship-batch-build: "it pushes the batch branch to GitHub; what was pushed cannot be taken back from here"
@@ -267,6 +274,10 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  emerge: "a build writes new output folders from a recipe and can be run again; nothing the recipe did not make is changed"
+  pipeline: "a staged pipeline writes new, resumable stage outputs and can be run again; nothing outside them is changed"
+  gorilla-opencode-release-build: "it builds the release files into new output folders; publishing is the separate ship command with its own rules"
+  onestart: "it lists what is missing and appends one line to its own ask log; each approval is its own command"
   office: "reading, creating and checking write new files; a scrub is its own card with its own undo"
   sitrep-state: "it regenerates the job's own state file from the job's facts on every call"
   refusals: "it appends to the append-only refusals ledger, an audit trail that only grows"
@@ -333,28 +344,17 @@ writes_new_only:
   lessons-add: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   timers: "it only rewrites the inventory document docs/LONG-HORIZON-TIMERS.md, which git restores"
 baseline:
-- emerge
 - fieldkit-cv
 - fieldkit-jobs
-- fieldkit-mac
-- fieldkit-macair
 - gorilla-audit
-- gorilla-opencode-release-build
-- hog
 - install-verify
 - merge-driver
 - models-menu
 - network
 - next-order
-- night-pack
-- onestart
-- pipeline
 - plan
 - prepare
-- runbook
 - skills
-- tidy
 - videokit
 - voice
-- costguard
 - win11-explorer-dump
