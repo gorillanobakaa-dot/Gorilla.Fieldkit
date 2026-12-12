@@ -1678,7 +1678,7 @@ command:who locks|Says which program locks a file or folder so it cannot be dele
 command:who memory|Says where the memory went: the memory hog programs and loaded models.|Spune unde s-a dus memoria: programele care mănâncă memoria și modelele încărcate.
 command:who talks|Says which programs talk on the network.|Spune ce programe vorbesc pe rețea.
 command:who record|Keeps a record of program starts, so you can see later who started what.|Ține evidența programelor pornite, ca să vezi mai târziu cine a pornit ce.
-command:who setup|Keeps more history of program starts: grows the Windows Security log to 1 GB with one UAC prompt, with preview and undo.|Păstrează mai mult istoric al programelor pornite: mărește jurnalul Security din Windows la 1 GB cu o singură confirmare UAC, cu previzualizare și anulare.
+command:who setup|Keeps more history of program starts: grows the Windows Security log to 1 GB, with preview and undo.|Păstrează mai mult istoric al programelor pornite: mărește jurnalul Security la 1 GB, cu previzualizare și anulare.
 command:who tools|Shows which free admin tools are here and if their license is accepted.|Arată ce unelte de administrare gratuite sunt aici și dacă licența lor e acceptată.
 tool:default-terminal|Opens every command window in Windows Terminal instead of the old console, or puts the old one back.|Deschide fiecare fereastră de comenzi în Windows Terminal în loc de consola veche, sau o pune pe cea veche înapoi.
 command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi

@@ -294,8 +294,7 @@ pages:
   next:
     examples:
     - args: [next, --show]
-      out: 'next = what this session does next: its held PR, Zero''s order, the oldest free plan row (full command: fieldkit
-        next-order)'
+      out: 'next = the one next thing to do (full command: fieldkit next)'
     errors:
     - when: 'no session: pass --session ID'
       next: fieldkit next-order --session ID (Claude Code sets CLAUDE_CODE_SESSION_ID)
