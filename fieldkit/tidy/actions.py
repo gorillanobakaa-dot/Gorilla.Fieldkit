@@ -206,6 +206,39 @@ def tree_paths(repo, branch):
 
 
 def execute(repo, a):
+    """Run one action, then write its way back in the action journal (fk undo)."""
+    path = Path(a.get("path") or repo)
+    before = None
+    if a["op"] == "ff-main":
+        try:
+            before = current(path, "HEAD")
+        except Unverified:
+            before = None
+    out = _execute(repo, a)
+    _journal_undo(repo, a, path, before)
+    return out
+
+
+def _journal_undo(repo, a, path, before):
+    """recycle-tree and recycle-branch left a recovery ref, so the branch or checkout can be made again; ff-main goes
+    back to the commit it was on. ship and prune-remote acted on GitHub: not journaled."""
+    op, py = a["op"], sys.executable
+    try:
+        from fieldkit.method import undo
+        if op == "recycle-branch":
+            undo.record_command("setting", f"tidy removed the branch {a['name']}",
+                                ["git", "-C", str(repo), "branch", a["name"], a["tip"]])
+        elif op == "recycle-tree":
+            undo.record_command("setting", f"tidy removed the checkout {path.name}",
+                                ["git", "-C", str(repo), "worktree", "add", str(path), a["branch"]])
+        elif op == "ff-main" and before and before != a.get("base"):
+            undo.record_command("setting", f"tidy moved main forward in {Path(repo).name}",
+                                [py, "-m", "fieldkit.core.sync", "undo-to", str(path), before, a["base"]])
+    except Exception:  # noqa: BLE001 - the journal never breaks what it watches
+        pass
+
+
+def _execute(repo, a):
     op, tip = a["op"], a["tip"]
     path = Path(a.get("path") or repo)
     if op == "brief":

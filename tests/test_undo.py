@@ -542,6 +542,13 @@ def test_skill_sets_apply_is_undone(root, monkeypatch):
     assert f.read_bytes() == was
 
 
+def test_remembering_private_terms_is_undone(root, monkeypatch):
+    from fieldkit.career import store
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "fieldkit.local.json"
+    f.write_text("{}\n", encoding="utf-8")
+    was = f.read_bytes()
+    assert store.remember_private(["Jane Doe"], root)["added"] == ["Jane Doe"] and f.read_bytes() != was
 def test_plan_write_marks_done_and_undo_puts_the_plan_back(root, monkeypatch):
     from fieldkit import plan
     monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
@@ -552,3 +559,66 @@ def test_plan_write_marks_done_and_undo_puts_the_plan_back(root, monkeypatch):
     assert plan.write_statuses(root, {"G1": 7}) == ["G1"] and b"DONE (PR 7)" in f.read_bytes()
     undo.undo(undo.listing()[0])
     assert f.read_bytes() == was
+
+
+def test_tidy_removed_branch_comes_back_at_its_tip(root, monkeypatch):
+    import subprocess
+    import sys
+
+    from fieldkit.tidy import actions
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    repo = root / "r"
+    repo.mkdir()
+    g = lambda *a: subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
+    g("init", "-q")
+    g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one")
+    g("branch", "old")
+    tip = g("rev-parse", "old")
+    g("branch", "-D", "old")
+    actions._journal_undo(repo, {"op": "recycle-branch", "name": "old", "tip": tip}, repo, None)
+    e = undo.listing()[0]
+    assert e["reversible"] and "old" in e["words"]
+    undo.undo(e)
+    assert g("rev-parse", "old") == tip and sys.executable
+
+
+def test_a_stopped_process_is_started_again_from_its_journal(root, monkeypatch):
+    import subprocess
+    import sys
+
+    import psutil
+
+    from fieldkit.hog import kill
+    from fieldkit.hog.probe import ct
+    from fieldkit.method import relaunch
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], cwd=str(root))
+    try:
+        ok, _ = kill({"pid": p.pid, "ctime": ct(psutil.Process(p.pid).create_time())})
+        assert ok
+        e = undo.listing()[0]
+        assert e["reversible"] and "unsaved work in it is gone" in e["words"]
+        started = []
+
+        class Fake:
+            pid = 4242
+        monkeypatch.setattr("fieldkit.proc.Popen", lambda cmd, **kw: started.append((cmd, kw["cwd"])) or Fake())
+        undo.undo(e, run=lambda argv, **kw: __import__("types").SimpleNamespace(returncode=relaunch.main(argv[3:]), stdout="", stderr=""))
+        assert started and started[0][0][0] == sys.executable and started[0][1] == str(root)
+    finally:
+        p.kill()
+
+
+def test_costguard_cap_and_videokit_audit_paths_are_journaled(root, monkeypatch):
+    from fieldkit.desk import audit
+    from fieldkit.lifecycle import costguard
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(costguard, "home", lambda: root / "cg")
+    (root / "cg").mkdir()
+    costguard.set_caps(0, 0, True)
+    costguard.set_caps(5, 50, True)
+    assert "5" in (root / "cg" / "caps.json").read_text()
+    undo.undo(undo.listing()[0])
+    assert '"daily_usd": 0' in (root / "cg" / "caps.json").read_text()
+    assert audit.written_paths(["audit", "x", "--out", "r.md", "--plan", "p.md"]) == ["r.md", "p.md"]
+    assert audit.written_paths(["install"])[0].endswith(("gorilla-audit", "gorilla-audit.exe"))

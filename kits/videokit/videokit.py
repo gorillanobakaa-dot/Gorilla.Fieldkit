@@ -1429,7 +1429,21 @@ def main(argv=None):
     p.add_argument("--xfade", type=float, default=0.3, help="cross-dissolve seconds at every join (0 = hard cuts)")
     p.set_defaults(fn=cmd_render)
     a = ap.parse_args(argv)
-    return a.fn(a)
+    return _journaled(a)
+
+
+def _journaled(a):
+    """The files a command writes (--out, the plan) are journaled when Fieldkit is importable: `fk undo` takes the new
+    ones aside and puts back one it replaced. The source video is only read. Standalone, it just runs."""
+    paths = [str(getattr(a, k)) for k in ("out", "plan") if isinstance(getattr(a, k, None), str) and getattr(a, k)]
+    if getattr(a, "cmd", "") in ("doctor", "probe", "analyse", "compare", "check") or not paths:
+        return a.fn(a)
+    try:
+        from fieldkit.method import undo
+    except Exception:                                    # not run from a Fieldkit checkout: no journal, same work
+        return a.fn(a)
+    with undo.record("tool-run", paths, what="videokit (the files it wrote or replaced)"):
+        return a.fn(a)
 
 
 if __name__ == "__main__":
