@@ -63,6 +63,13 @@ def final_warning(verb):
     return "" if v.get("reversible", True) else "This cannot be undone."
 
 
+def cannot_undo(card_id):
+    """True when the card is marked in fieldkit/desk/undo_marks.yaml as one that cannot be undone (push, publish, send)."""
+    marks = (yaml.safe_load((Path(__file__).resolve().parent.parent / "desk" / "undo_marks.yaml").read_text(encoding="utf-8"))
+             or {}).get("cannot_undo") or {}
+    return card_id in marks
+
+
 def _sha(p):
     h = hashlib.sha256()
     with open(p, "rb") as f:

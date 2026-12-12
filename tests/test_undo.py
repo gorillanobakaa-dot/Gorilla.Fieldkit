@@ -235,3 +235,17 @@ def test_a_change_typed_in_a_terminal_ends_with_the_way_back(root, capsys):
     assert "Done: you parked idea I-01: A. Type: fk undo 1 to put it back." in capsys.readouterr().err
     undo.say_done("x", quiet=True)
     assert capsys.readouterr().err == ""
+
+
+def test_a_card_marked_cannot_be_undone_is_known_and_the_menu_says_so_before_the_yes():
+    from fieldkit.desk import findstart
+    assert undo.cannot_undo("ship") and not undo.cannot_undo("undo")
+    assert findstart.SAY["final"] == "This cannot be undone."
+
+
+def test_the_publish_prompts_say_it_cannot_be_undone_before_the_yes(monkeypatch):
+    from fieldkit.autopilot import inbox
+    asked = []
+    monkeypatch.setattr("builtins.input", lambda p="": asked.append(p) or "no")
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    assert inbox._final() == "This cannot be undone.\n"
