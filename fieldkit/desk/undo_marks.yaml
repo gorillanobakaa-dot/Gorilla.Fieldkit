@@ -39,6 +39,14 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  admit: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  bh-compare: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  pycache-compare: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  pyliterals: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  prompt-audit: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  peers-wait: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  webtest: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
+  terminal: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   canary: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   code-review: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   regress: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -148,6 +156,9 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  agent-sessions: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  pycache-warm: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
+  stranger: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   ci: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   handover: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   win-kb-get: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
@@ -189,9 +200,7 @@ baseline:
 - academic-accessed
 - academic-record
 - accept
-- admit
 - agent-models
-- agent-sessions
 - agents
 - antigravity-harness
 - antigravity.start-session
@@ -206,7 +215,6 @@ baseline:
 - bh-carry
 - bh-check-change
 - bh-claims
-- bh-compare
 - bh-decide
 - bh-deferred
 - bh-drive
@@ -316,16 +324,11 @@ baseline:
 - peers-link-relay
 - peers-link-setup
 - peers-link-watchdog
-- peers-wait
 - pipeline
 - plan
 - plan-row-insert
 - prepare
 - programs
-- prompt-audit
-- pycache-compare
-- pycache-warm
-- pyliterals
 - refusals
 - room
 - rotate
@@ -340,11 +343,9 @@ baseline:
 - sitrep-state
 - skill-sets
 - skills
-- stranger
 - strikes
 - sync
 - task
-- terminal
 - thermal-profile
 - tidy
 - tidy-run
@@ -355,7 +356,6 @@ baseline:
 - voice-install
 - watchdog-install
 - watchdog-pause
-- webtest
 - zero
 - zero-anchor
 - costguard
