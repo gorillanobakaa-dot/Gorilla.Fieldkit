@@ -181,6 +181,7 @@ groups:
       - parity_goal.py
       - plan.py
       - plan_progress.py
+      - planrows.py
       - proc.py
       - review_verdict.py
       - rules.py

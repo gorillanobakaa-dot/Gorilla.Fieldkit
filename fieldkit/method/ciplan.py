@@ -313,6 +313,14 @@ def _adapter_plan(a):
 
 
 def main(argv=None):
+    if argv and argv[0] == "generated":               # G4: cmdtree.json and friends are built, not committed
+        from ..core import generated
+
+        return generated.main(argv[1:])
+    if argv and argv[0] == "mainred":                 # G3: is main green; which merge broke it
+        from . import mainred
+
+        return mainred.main(argv[1:])
     if argv and argv[0] == "quarantine":              # C6: .github/quarantine.yaml, see cihang.py
         from . import cihang
 
@@ -327,6 +335,9 @@ def main(argv=None):
         return covmap.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit ci", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    # dispatched above to their own mains; named here so the command tree, completion and the finder know them
+    sub.add_parser("mainred").add_argument("--json", action="store_true")
+    sub.add_parser("generated").add_argument("action", choices=["build", "check", "heal"])
     dur = sub.add_parser("durations")
     dur.add_argument("verb", choices=["merge", "fetch"])
     dur.add_argument("junit", nargs="*")

@@ -1,0 +1,5 @@
+- file: hooks/post-merge
+  swap:
+  - '"$c" -m fieldkit.core.generated build '
+  - '"$c" -m fieldkit.core.generated check '
+  why: a pull no longer rebuilds the generated files

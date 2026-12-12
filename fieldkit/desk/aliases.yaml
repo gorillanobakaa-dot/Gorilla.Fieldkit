@@ -12,6 +12,11 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  # the GitHub fast path (G11.44)
+  mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
+  gen:          {run: "ci generated build", does: "rebuild the generated files (never committed)"}
+  row:          {run: "plan row {id}", does: "read or set one plan row (add --state S)"}
+  rows:         {run: "plan rows", does: "the plan rows kept as one file each"}
   use-terminal: {run: "default-terminal set wt", does: "open every command window in Windows Terminal (undo: fk old-terminal)"}
   old-terminal: {run: "default-terminal undo", does: "put back the command window you had before use-terminal"}
   # publish batch 1 (G11.36): the kits

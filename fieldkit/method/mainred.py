@@ -1,0 +1,116 @@
+"""A red main opens a fix job and names the merge that broke it (plan G11.44, GitHub fast path G3, 2026-12-11).
+
+    fieldkit ci mainred [--json]  is main green? exit 3 when it is red, with the merges since the last green (fk mainred)
+
+A pull request now runs only the tests covering its change; the whole suite and every end-to-end job run on main after
+the merge and every night. So something has to watch main. The keeper rule `main_red` (keeper.yaml, no model) reads the
+runs of tests.yml on main and, when the newest finished one failed, starts ONE fix job whose brief names the merges
+between the last green run and the first red one.
+
+Long horizon: one job per red streak; if main is still red `again_h` hours later, one more. A cancelled run (a newer
+merge replaced it in the queue) is not a result. Nothing is reverted, closed or blocked: merging goes on.
+"""
+import argparse
+import json
+import re
+
+WORKFLOW = "tests.yml"
+RED = ("failure", "timed_out", "startup_failure")
+MERGE = re.compile(r"Merge pull request #(\d+)")
+
+
+def judge(runs):
+    """Pure. `runs`: gh run list rows of main, newest first. -> {state: green|red|unknown, pending, first_red, last_green,
+    url}. Only success and failure are results."""
+    pending = any(r.get("status") != "completed" for r in runs)
+    done = [r for r in runs if r.get("status") == "completed" and r.get("conclusion") in ("success", *RED)]
+    out = {"state": "unknown", "pending": pending, "first_red": "", "last_green": "", "url": ""}
+    if not done:
+        return out
+    if done[0]["conclusion"] == "success":
+        return dict(out, state="green", last_green=done[0]["headSha"])
+    for r in done:
+        if r["conclusion"] == "success":
+            out["last_green"] = r["headSha"]
+            break
+        out["first_red"], out["url"] = r["headSha"], r.get("url", "")
+    return dict(out, state="red")
+
+
+def read(gh):
+    """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
+    runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "40", "--json",
+                    "status,conclusion,headSha,url,event") or []
+    out = judge([r for r in runs if r.get("event") != "pull_request"])
+    out["merges"] = []
+    if out["state"] == "red" and out["last_green"]:
+        cmp_ = gh._json("api", f"repos/{gh.slug}/compare/{out['last_green']}...{out['first_red']}") or {}
+        for c in cmp_.get("commits") or []:
+            title = (c.get("commit") or {}).get("message", "").split("\n")[0]
+            m = MERGE.search(title)
+            if m:
+                out["merges"].append({"pr": int(m.group(1)), "sha": c.get("sha", "")[:8]})
+    return out
+
+
+def describe(r):
+    if r["state"] != "red":
+        return [f"main: {r['state'].upper()}" + (" (a run is in progress)" if r["pending"] else "")]
+    who = ", ".join(f"#{m['pr']} ({m['sha']})" for m in r.get("merges") or []) or "no pull request merge in the range"
+    return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 40 runs'})",
+            f"broken by one of: {who}", r["url"]]
+
+
+def brief(r, plan):
+    return ("# main is red: fix it\n\n" + "\n".join(describe(r)) + "\n\n"
+            "The pull requests ran only their own tests; the whole suite and e2e run on main. Read the failed jobs "
+            "(`gh run view` on the address above, --log-failed), find which of the merges listed broke it, fix that in a "
+            "branch named `fix/main-" + r["first_red"][:8] + "` (only fix/main-* may push while main is red) with a test, and push (`fieldkit ship push --auto`). If the fix is not clear, revert that one "
+            "merge in a pull request instead. Check with `fk mainred`.\n"
+            f"PLAN ITEM: {plan}\n")
+
+
+def due(r, seen, now, again_h):
+    """Pure: is a (new) fix job due for this red? `seen`: {key: when started}. -> the key, or ''."""
+    if r["state"] != "red":
+        return ""
+    key = f"mainred:{r['last_green'][:12] or r['first_red'][:12]}"
+    return "" if key in seen and now - seen[key] < again_h * 3600 else key
+
+
+def rule_main_red(p, cfg, st, ctx):
+    """Keeper rule: one fix job per red streak of main."""
+    from ..lifecycle import keeper
+    if not hasattr(p, "main_state"):
+        return []
+    r = p.main_state()
+    st["main"] = {"state": r["state"], "pending": r["pending"]}      # keeper.is_open: the timer stays on while main is open
+    seen = st.setdefault("mainred", {})
+    key = due(r, seen, ctx["now"], float(cfg.get("again_h", 24)))
+    if not key:
+        return []
+    bp = keeper._brief_dir() / f"{key.replace(':', '-')}.md"
+    bp.write_text(brief(r, cfg.get("plan", "G11.44")), encoding="utf-8")
+    seen[key] = ctx["now"]
+    kw = {"model": cfg["model"]} if cfg.get("model") else {}
+    act = keeper._start(p, "main_red", key, bp, f"fix job for red main: {describe(r)[1]}", ctx, again=True, **kw)
+    if key in ctx["retry"]:
+        seen.pop(key, None)                                # no free slot: the next pass tries again
+    return [act]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="fieldkit ci mainred", description=__doc__.split("\n\n")[0])
+    ap.add_argument("--repo", default=".", help="a checkout of the repository to ask about")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    from . import train
+    try:
+        r = read(train.GH(a.repo))
+    except Exception as e:  # noqa: BLE001 - gh missing or signed out
+        print(f"main: NOT READ ({str(e)[:200]})")
+        return 1
+    print(json.dumps(r, indent=1) if a.json else "\n".join(describe(r)))
+    if r["state"] == "red" and not a.json:
+        print("NEXT: the keeper starts one fix job (fieldkit keeper tick); or fix it now")
+    return 3 if r["state"] == "red" else 0
