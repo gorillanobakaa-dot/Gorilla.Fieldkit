@@ -75,3 +75,12 @@ The queue label `fk-queue` is on GitHub, so every computer sees the same queue. 
 - The tree-reuse proof (`.github/ci_merge_proof.py`) runs only on pushes to main. Extending it to pull requests would
   make a rebuilt batch whose tree did not change free; that is a CI change of its own (follow-up).
 - The prediction is arithmetic on past times. The ledger improves it with every batch.
+
+## A flaky test and a stalled queue (G11.41)
+
+- A red batch runs only its failed jobs once more. A test that failed and then passed is listed in
+  `fieldkit/desk/flaky.yaml` (date, run link, count) inside the next batch; the batch counts as green.
+- CI skips a listed test in batch runs only and says `quarantined`; a pull request's own CI still runs it.
+  `fk flaky` shows the list; `fieldkit flaky drop NODE` takes a fixed test off.
+- No merge into main for 45 minutes with a queued PR: the keeper posts one room line, files one agent-ledger item and
+  starts one diagnosis job, once per stall. `fk dispatch status` shows `last merge N min ago`.

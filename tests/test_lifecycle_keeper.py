@@ -114,7 +114,7 @@ def test_died_with_work_restarts_once_in_its_own_worktree_then_parks(env, tmp_pa
     keeper.tick(env, CFG, NOW)
     assert len(env.started) == 1
     bp, kw = env.started[0]
-    assert kw["again"] is True and kw["worktree"](None, "x")[0] == wt, "the restart runs in the dead job's worktree"
+    assert kw["again"] == "keeper resume of T-a (died)" and kw["worktree"](None, "x")[0] == wt, "the restart runs in the dead job's worktree"
     assert "RESUME" in bp.read_text(encoding="utf-8") and str(wt) in bp.read_text(encoding="utf-8")
     env.led["T-new1"] = ledger_row("T-new1", "died", bp, wt, title="other", hash="h-new")
     env.work["T-new1"] = "uncommitted work in the worktree"
@@ -393,7 +393,7 @@ class BFake(Fake):
     def batch_alive(self, pid): return pid in self.alive_pids
     def batch_start(self): self.batches.append(1); return {"ok": True, "pid": 4242}
     def comment(self, n, body): self.comments.append((n, body)); return True, ""
-    def stuck_runs(self, pr): return self.stuck.get(pr["number"], [])
+    def stuck_runs(self, pr, after_min=None): return self.stuck.get(pr["number"], [])
     def rerun(self, ids): self.reran.append(list(ids)); return True, ""
 
 
@@ -474,13 +474,35 @@ def test_red_pr_is_told_its_failing_tests_once_and_never_batched(benv):
     assert len(benv.comments) == 1 and benv.comments[0][0] == 840 and "tests/test_a.py::test_one" in benv.comments[0][1]
 
 
-def test_stuck_run_is_rerun_once_per_head(benv):
+def test_a_long_run_is_said_once_per_head_and_never_cancelled(benv):
+    """Long horizon (owner 2026-12-11): hundreds of PRs in the queue make every run slow; cancelling on time alone
+    sent each run to the back of the queue and read as red. The keeper only reports it, once per head."""
     benv.pr_list = [pr(840, "a1"), pr(845, "b1")]
     benv.ci = {"a1": ("pending", ""), "b1": ("pending", "")}
     benv.stuck = {840: [11, 12]}
-    keeper.tick(benv, BCFG, NOW)
-    keeper.tick(benv, BCFG, NOW + 300)
-    assert benv.reran == [[11, 12]]
+    r1 = keeper.tick(benv, BCFG, NOW)
+    r2 = keeper.tick(benv, BCFG, NOW + 300)
+    assert benv.reran == []
+    said = [a["what"] for a in r1["actions"] + r2["actions"] if "left running" in a["what"]]
+    assert len(said) == 1 and "840" in said[0]
+
+
+def test_the_keeper_never_cancels_a_ci_run():
+    """No `gh run cancel` in the keeper: a time limit alone is never proof that a run is dead (long horizon)."""
+    src = Path(keeper.__file__).read_text(encoding="utf-8")
+    assert '"run", "cancel"' not in src
+
+
+def test_a_queued_run_is_never_stuck_and_in_progress_waits_ninety_minutes():
+    """2026-12-11: runs queued over 30 min (20 PRs sharing the runners) were cancelled and read as red. Queued waits;
+    a run in progress is stuck only after STUCK_AFTER_MIN (90), the keeper.yaml value."""
+    import time as _t
+    def row(i, status, mins):
+        return {"databaseId": i, "status": status, "createdAt": _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime(NOW - mins * 60))}
+    runs = [row(1, "queued", 200), row(2, "in_progress", 45), row(3, "in_progress", 120), row(4, "completed", 300)]
+    assert batchwatch.STUCK_AFTER_MIN >= 90
+    assert batchwatch.stuck(runs, now=NOW) == [3]
+    assert batchwatch.stuck(runs, now=NOW, after_min=30) == [2, 3]
 
 
 def test_dry_run_says_what_the_batch_rule_would_do(benv):

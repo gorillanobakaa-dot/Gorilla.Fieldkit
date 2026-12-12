@@ -4,6 +4,10 @@ __pycache__/
 _sources/
 inventory-*/
 state/
+# generated from the code, built on each machine (fieldkit/core/generated.py; fk gen)
+/fieldkit/core/cmdtree.json
+/fieldkit/desk/aliases_generated.yaml
+/fieldkit/desk/platform_index.json
 logs/
 fieldkit.local.json
 fieldkit.local.yaml

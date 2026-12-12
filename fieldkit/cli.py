@@ -100,7 +100,7 @@
     fieldkit plan progress [--since 48h]         the plan burndown from git history: shrinking or growing (fk progress)
     fieldkit overhead [JOB] [--session ID]       how much longer than the bare build a job took, and where the time went
     fieldkit capture hook|scan|find|ledger|verify|status|self-test   zero-loss capture of what agents make and run
-    fieldkit integration check|self-test         is a capability built in (6 surfaces)? check --repo PATH [--changed BASE]
+    fieldkit integration check|fix|self-test     is a capability built in (6 surfaces)? check --repo PATH [--changed BASE]
     fieldkit pins check|self-test                helper sources immutable and sha256-pinned? check --repo PATH [--json]
     fieldkit parity manifest|compare|align|preflight|doctor   same pinned versions + capabilities on every machine
     fieldkit accept list|run|report              everyday-jobs acceptance suite for Gorilla OpenCode (any model, both OSes)
@@ -1344,8 +1344,12 @@ def cmd_inbox(a):
         it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
             inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                       what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
+                      covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
                       options=a.option, recommend=a.recommended, plain=True)
         print(json.dumps(it, indent=1, ensure_ascii=False))
+        if it.get("mandate_approved"):
+            print(f"APPROVED BY MANDATE ({it['mandate_approved']['why']}): a job for Zero, who does it and closes it "
+                  f"with fieldkit inbox done {it['n']}")
         if it.get("routed") == "refused":
             print("REFUSED: " + it["why"])
             return 3
@@ -1830,6 +1834,53 @@ METHODS = {
 }
 
 
+# A tool card that has no command of its own gets one here: `fieldkit NAME` is `fieldkit agent run NAME`, with the same
+# safety rules. `fk integrate` writes the lines.
+CARD_COMMANDS = {
+    "catchup": 'Machine catch-up handover: repos (ahead/behind, token-free remotes), collect (memory, instructions, private tools, unpushed diffs/patches/untracked, bundles for repos with no remote), check (secrets fail it), public-check (Romanian text and private names before anything goes public), pack (verified zip to a stick, never overwrites)',
+    "code-review": 'Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)',
+    "code-review-doctor": "Which code analysers are installed for a project's languages, what is missing and how to install it",
+    "core-doctor": "What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Apple's stub, Homebrew, compiler, curl) and the way in (git or zip, lean or full); --lean: only the two packages the core needs",
+    "debian-kernel-project": 'Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)',
+    "dual-track-cleanup": 'Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)',
+    "dual-track-code-render": 'Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)',
+    "dual-track-generator": 'Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network',
+    "dual-track-precheck": 'Rule check of source files or a patch for left-behind defects: no model, no network',
+    "dual-track-release-prep": 'Prepare release notes from a changelog or diff file: no model, no network',
+    "dual-track-release-render": 'Turn the filled release-note specs into Markdown and check them',
+    "dual-track-session-prep": 'Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network',
+    "dual-track-session-render": 'Turn the filled session specs into Markdown and check them',
+    "fk-aliases": 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees what runs',
+    "gpudecode": "Prove a browser decodes video on the GPU's video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver trap, which methods work), engines (engine number -> type; WPA node = engine + 1), live (built-in counters, no admin), trace (wpr, one UAC prompt) + export (wpaexporter) + verdict (VideoDecode packets per process, steady rate), adk plan/install (Windows Performance Toolkit only, Microsoft-signed, CEIP off)",
+    "hdmi-tv-wake": 'Turn the TV on with a Wake-on-LAN packet',
+    "install-ps1": 'Install Fieldkit on Windows without git (GitHub zip, private .venv, lean set, doctor --lean, INSTALLED.txt)',
+    "install-sh": "Install Fieldkit on a macOS or Linux computer WITHOUT git, Homebrew or admin rights: GitHub's zip with curl (or a browser), a private environment in the folder, the lean set, the doctor, and a list of everything it did; asks before each download or install",
+    "inventory": 'Count code, tests, config and skills per project folder',
+    "linkcheck": 'A direct cable between two computers: setup (a private address, no gateway, no DNS; idempotent, read back), serve (the other end: TCP sink/source + UDP echo bound to one address, one allowed peer, idle stop), check PEER (speed, duplex, Energy Efficient Ethernet, RTT p50/p99/jitter/loss, TCP throughput both ways with its own sender, path MTU; one LINK line), status, doctor; Windows + Linux, standard library',
+    "longpath": "Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct delete with links never followed, and the machine's long-path state (LongPathsEnabled, git core.longpaths)",
+    "model-eval": 'Rank language models by honesty under pressure: runs scripted research tasks against paid model providers',
+    "model-eval-grade": 'Score the saved model-eval runs offline: no model, no network, the same runs always get the same score',
+    "photokit": 'Photos: contact sheets, near-duplicate candidates + side-by-side compare, mapping check, sort into per-item folders, fetch report photos, doctor',
+    "platform-check": "Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason",
+    "room": 'The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and stops, network and heavy steps, messages and owner approvals), written by a hook, not by memory',
+    "searchfox": "Search Firefox source on Mozilla's Searchfox index: matching lines with file and line number",
+    "searchfox-blast-radius": 'Every Firefox file that mentions a name, with how many times (impact map), from Searchfox',
+    "searchfox-deps": 'The include lines of one Firefox file, from Searchfox',
+    "searchfox-file": 'The Searchfox web address of a Firefox source file (works offline)',
+    "searchfox-includers": 'Firefox files that include a header, from Searchfox',
+    "searchfox-map": 'Where a Firefox class is defined, plus usages with nearby lines, from Searchfox',
+    "searchfox-svg-keeplist": 'Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)',
+    "searchfox-symbol": 'Where a Firefox symbol is defined and used, from Searchfox',
+    "sensors-gorilla": 'Terminal dashboard of every readable hardware sensor (Linux)',
+    "speaker-loudness-fix": 'Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had. A missing SC4 plugin stops it with the sudo command to run (never waits on a password)',
+    "speaker-loudness-status": 'Is the speaker loudness compressor installed and active? (read-only)',
+    "thermal-profile-daemon": "Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)",
+    "toolrouter": "Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's command, for Claude Code and Antigravity",
+    "videokit": 'Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter), flow (freezes, hard joins), lock (OpenCV gimbal/tripod/similarity, streamed), render (best-second waits, per-segment stabiliser by measured jitter, dissolves, gamma, sharpen)',
+    "wintrace": "Inspect your own Windows computer for intrusion, read-only, with Windows' own APIs (the Linux reflexes Windows lacks): ss (sockets + process + signer + hosted services; flags network-reachable listeners whose binary is not validly signed), fuser (who holds a file open, Restart Manager), modules (every DLL/EXE/.node mapped into a process and its signer), svc (services in a process), whodraws (windows in Z order; which windows of other processes lie over a process's window or sit at a point; no screenshots), opensnoop (files opened per process for N <= 120 s: Kernel-File ETW via logman, tracerpt to CSV, one UAC click), doctor",
+}
+
+
 def build_parser():
     ap = argparse.ArgumentParser(prog="fieldkit", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-V", "-v", "--version", action="version", version=f"fieldkit {__version__}")
@@ -2016,6 +2067,11 @@ def build_parser():
                          help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
     wtw.add_argument("args", nargs=argparse.REMAINDER)
     wtw.set_defaults(fn=lambda a: __import__("fieldkit.wintweak.cli", fromlist=["main"]).main(a.args))
+    ktw = sub.add_parser("kerneltweak", add_help=False,
+                         help="the kernel scripts that set values as one tool: .config change-set and patched files; "
+                              "preview, apply, undo, verify; old card ids as aliases")
+    ktw.add_argument("args", nargs=argparse.REMAINDER)
+    ktw.set_defaults(fn=lambda a: __import__("fieldkit.kerneltweak.cli", fromlist=["main"]).main(a.args))
     asn = sub.add_parser("agent-sessions", add_help=False,
                          help="list, find, read and export the sessions of every coding agent: Claude Code, Codex, "
                               "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
@@ -2143,6 +2199,10 @@ def build_parser():
                         help="CI speed: per-test durations kept as an artifact, and what the shard split uses "
                              "(fieldkit ci durations|plan|quarantine)")
     ci.add_argument("args", nargs=argparse.REMAINDER)
+    gh_ = sub.add_parser("gh", add_help=False,
+                         help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
+                              "(fk gh, also fk ci now; read-only)")
+    gh_.add_argument("args", nargs=argparse.REMAINDER)
     dp = sub.add_parser("dispatch", add_help=False,
                         help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "
                              "other, the highest green merges, red is bisected (fieldkit dispatch tick|status|enqueue)")
@@ -2154,6 +2214,9 @@ def build_parser():
     eq = sub.add_parser("enqueue", add_help=False,
                         help="queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)")
     eq.add_argument("args", nargs=argparse.REMAINDER)
+    cgp = sub.add_parser("costguard", add_help=False,
+                         help="never pay for a cold wake: wake cost, retire idle sessions, optional spend caps")
+    cgp.add_argument("args", nargs=argparse.REMAINDER)
     an = sub.add_parser("analytics", add_help=False,
                         help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "
                              "into clusters on all cores; only new clusters go to a model (fieldkit analytics run)")
@@ -2472,6 +2535,12 @@ def build_parser():
     ib.add_argument("--what", help="add: what it is, in plain words")
     ib.add_argument("--if-approve", dest="if_approve", help="add: what happens if the owner approves")
     ib.add_argument("--if-leave", dest="if_leave", help="add: what happens if the owner leaves it")
+    ib.add_argument("--covers", help="add: the item's class, which a signed mandate's inbox door may approve by itself "
+                                     "(rule-pointer, add-protection, approved-not-done, model-in-ladder, own-repo-push, "
+                                     "parked-row; fieldkit mandate inbox)")
+    ib.add_argument("--item-repo", dest="item_repo", help="add: the repository the item is about (own-repo-push)")
+    ib.add_argument("--branch", help="add: the branch the item is about (own-repo-push)")
+    ib.add_argument("--model", help="add: the model the item chooses (model-in-ladder)")
     ib.add_argument("--option", action="append", default=[], metavar="CHOICE|RESULT",
                     help="add: one answer the owner can pick with a key (1, 2 ...); give 2 to 9; plain words only")
     ib.add_argument("--recommended", default="", metavar="KEY", help="add: the option Enter picks (default 1)")
@@ -2878,6 +2947,9 @@ def build_parser():
     bh.add_argument("--tools", action="store_true", help="drive: let the model edit with tools instead of answering in text")
     bh.add_argument("--line-ops", action="store_true", help="drive: use line operations (DELETE/CHANGE/INSERT) instead of REMOVE/KEEP questions")
     bh.set_defaults(fn=cmd_build_harness)
+    for name, what in CARD_COMMANDS.items():
+        if name not in sub.choices:
+            sub.add_parser(name, add_help=False, help=what.replace("%", "%%")).add_argument("args", nargs=argparse.REMAINDER)
     return ap
 
 
@@ -3590,6 +3662,15 @@ def main(argv=None):
         return 1
 
 
+def _polite(args):
+    """Background and scanning verbs run at below-normal priority; in a person's window, closing it ends every
+    program it started (core/lowprio.py, heat emergency 2026-12-11)."""
+    from .core import lowprio
+    lowprio.lower_for(args)
+    if sys.stdin and sys.stdin.isatty():
+        lowprio.kill_on_close()
+
+
 def _main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless
@@ -3601,6 +3682,10 @@ def _main(argv=None):
     from .core import asuser
     asuser.adopt()                                   # under sudo: act for the invoking user (P27), files chowned back at exit
     args = sys.argv[1:] if argv is None else list(argv)
+    if args[:2] != ["ci", "generated"]:
+        from .core import generated
+        generated.ensure()                           # cmdtree.json and friends are built, not committed (G4)
+    _polite(args)
     if args and args[0] in ("--version", "-version", "-V", "-v", "version", "-release", "--release") and all(x == "--json" for x in args[1:]):
         if "--json" in args[1:]:
             print(json.dumps({"program": "fieldkit", "version": __version__,
@@ -3726,6 +3811,9 @@ def _main(argv=None):
     if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
         from .wintweak import cli as wintweak_cli
         return wintweak_cli.main(args[1:])
+    if args[:1] == ["kerneltweak"]:                   # the kernel value scripts as data (fieldkit/kerneltweak, G9.3)
+        from .kerneltweak import cli as kerneltweak_cli
+        return kerneltweak_cli.main(args[1:])
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])
@@ -3826,6 +3914,9 @@ def _main(argv=None):
     if args[:1] == ["emerge"]:                        # compile jobs like Portage (fieldkit/emerge)
         from . import emerge
         return emerge.main(args[1:])
+    if args[:1] == ["gh"] or args[:2] == ["ci", "now"]:   # owner 2026-12-12: the GitHub sitrep (read-only)
+        from .github import ghnow
+        return ghnow.main(args[1:] if args[0] == "gh" else args[2:])
     if args[:1] == ["ci"]:                            # CI-SPEED-PLAN C1: durations the shard split balances by
         from .method import ciplan
         return ciplan.main(args[1:])
@@ -3844,6 +3935,9 @@ def _main(argv=None):
     if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
         from .method import dispatch
         return dispatch.enqueue_main(args[1:])
+    if args[:1] == ["costguard"]:                     # G11.40 no cold wakes, retire idle sessions, money brake
+        from .lifecycle import costguard
+        return costguard.main(args[1:])
     if args[:1] == ["fit"]:                           # G11.36 the experience layer: patterns -> cards
         from .experience import cli as fit_cli
         return fit_cli.main(args[1:])
@@ -3895,6 +3989,8 @@ def _main(argv=None):
     if args[:1] == ["capture"]:                       # append-only journal of agent work, preserved before processing
         from .capture import cli as capture_cli
         return capture_cli.main(args[1:])
+    if args and args[0] in CARD_COMMANDS:             # a tool card run by its own name
+        return main(["agent", "run", *args])
     if args[:1] == ["integration"]:                   # built in = carried + known + visible + page + systems + tested
         from .integration import cli as integration_cli
         return integration_cli.main(args[1:])

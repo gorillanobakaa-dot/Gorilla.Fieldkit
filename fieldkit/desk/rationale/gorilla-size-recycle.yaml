@@ -1,11 +1,15 @@
-problem: Deleting files is permanent, and an automated helper that deletes the wrong folder can destroy work that
-  cannot be recovered.
-without_it: A clean-up job removes what it thinks is a leftover folder; it was the only copy of a week's work, and
-  there is no undo.
-analogy: Nothing is burned on site; it goes to the holding store first, where it can be signed back out if it was
-  needed after all.
-it_term: soft delete (move to the recycle bin or trash instead of unlink)
-protects_against: Permanent loss of files through a mistaken or automated delete.
-how_it_works: Instead of deleting, it moves the files to the system's recycle bin or trash, where they can be restored.
-  Every move is logged with what was moved and from where.
-limits: It does not free disk space until the bin is emptied, and it cannot help once the bin itself has been emptied.
+problem: Deleting is permanent, but moving a folder into a bin frees no space, so small computers fill up on long runs.
+  Owner, 2026-12-11, on a git worktree whose work is safe on GitHub - "Yes, delete directly".
+without_it: Either a clean-up job destroys the only copy of a week's work, or every finished job leaves gigabytes in the
+  Recycle Bin until the disk is full.
+analogy: Shredding a photocopy when the original is in the archive, but never the only copy. Everything else goes to the
+  holding store first, where it can be signed back out.
+it_term: soft delete (recycle bin), and a direct delete only for a git worktree whose commit is on the remote
+protects_against: Permanent loss of files through a mistaken or automated delete; full disks on small machines; two jobs
+  flooding Windows Explorer at once; Windows silently destroying an item too big for the bin.
+how_it_works: A git worktree is deleted (git worktree remove, prune) only when it is registered, is not the main
+  checkout, has no change or untracked file, its commit is on origin and no stash belongs to it; one line says what went,
+  how much space came back and how to get it back. Anything else moves to the bin, with the failed condition said. One
+  removal at a time on the computer; if Explorer restarts meanwhile, a plain note says nothing was lost.
+limits: It trusts origin (GitHub) as the archive. Ignored files inside the worktree (build output) are lost, which is the
+  intent. The bin frees no space until emptied, and cannot help once it has been emptied.

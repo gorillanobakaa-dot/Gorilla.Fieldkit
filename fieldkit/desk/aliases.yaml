@@ -14,6 +14,11 @@
 aliases:
   undo: {run: "undo", does: "undo something I just did: the last 10 actions, type a number"}
   anuleaza: {run: "undo", does: "undo, under its Romanian name: take back what I just did"}
+  # the GitHub fast path (G11.44)
+  mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
+  gen:          {run: "ci generated build", does: "rebuild the generated files (never committed)"}
+  row:          {run: "plan row {id}", does: "read or set one plan row (add --state S)"}
+  rows:         {run: "plan rows", does: "the plan rows kept as one file each"}
   use-terminal: {run: "default-terminal set wt", does: "open every command window in Windows Terminal (undo: fk old-terminal)"}
   old-terminal: {run: "default-terminal undo", does: "put back the command window you had before use-terminal"}
   # publish batch 1 (G11.36): the kits
@@ -37,8 +42,14 @@ aliases:
   tv: {run: "kit hdmi-harness", does: "diagnose and connect an HDMI TV (Windows)"}
   black-theme: {run: "kit black-gorilla-theme", does: "a pure black, high-contrast desktop theme (Linux)"}
   # everyday work (I-41)
+  integrate:    {run: "integration fix --repo {path=.}", does: "write the pieces a new tool still lacks: skill, help, alias, platforms"}
   push:         {run: "ship push", does: "send this branch through the checks"}
-  rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  rm:           {run: "size recycle", does: "trash files; delete a worktree that is on GitHub"}
+  explorer-dump: {run: "win11 explorer-dump", does: "save the proof when Windows Explorer next crashes"}
+  inbox-auto:   {run: "mandate inbox", does: "which inbox items your signed mandate approves by itself"}
+  inbox-sweep:  {run: "mandate inbox sweep", does: "approve now the open inbox items your mandate covers"}
+  inbox-why:    {run: "mandate inbox check {n}", does: "why the mandate would or would not approve inbox item N"}
+  inbox-auto-off: {run: "mandate inbox revoke", does: "owner: stop the mandate approving inbox items by itself"}
   hub:          {run: "hub", does: "the agents' live net: start, join, say, read, who, check, answer"}
   hub-read:     {run: "hub read --wait 25", does: "new #main lines after your cursor, waiting up to 25 s"}
   stop-job:     {run: "task stop {id}", does: "stop one job by its id (add --on PEER for the other computer)"}
@@ -60,6 +71,8 @@ aliases:
   model-sign:   {run: "models policy sign", does: "sign the model ladder once (owner, your passphrase)"}
   model-revoke: {run: "models policy revoke", does: "stop the signed model ladder now"}
   model-wishes: {run: "models policy wishes", does: "stronger models workers asked for and did not get"}
+  gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
+  ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
@@ -81,6 +94,10 @@ aliases:
   dispatch:     {run: "dispatch {action=status}", does: "the old merge dispatcher (off: GitHub merges by itself); shows what is left in it"}
   enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
   next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
+  flaky:        {run: "flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}
+  wake-cost:    {run: "costguard estimate {session}", does: "what would waking that session cost? is it allowed?"}
+  retire-session: {run: "costguard retire {session}", does: "write a session's handover and never wake it again"}
+  cap:          {run: "costguard cap", does: "money spent today and this month, and your limit if you set one"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
   fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}
   setup:        {run: "fit setup {pattern}", does: "the steps that set this machine up for one kind of work (fk fit names it)"}

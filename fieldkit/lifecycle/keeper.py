@@ -31,6 +31,8 @@ of each one:
     approved_stale  an inbox item the owner APPROVED, not done after after_h (1) -> a job in Zero's anchor ledger with a
                     brief, and one net note to Zero; closed there when the item is done
     progress        the plan's burndown line (`fieldkit plan progress`), in the room when it changes (hourly at most)
+    throughput      main had no merge for after_min while the dispatcher queue is not empty -> once per stall: a room
+                    line, an item in the agent ledger, one headless diagnosis job (method/throughput.py)
     wake            only a model can decide (a blocked task without a handoff, a red nobody can attribute, a stalled
                     job): said in the room and in Zero's hook file now; a headless Sonnet job with the situation as its
                     brief once the finding is headless_after_min old. Never waits silently.
@@ -207,28 +209,25 @@ class Ports(HookPorts):
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
 
+    def main_state(self):                                # rule main_red
+        from ..method import mainred
+        return mainred.read(self.gh())
+
     # the batch (rule batch_join)
-    def stuck_runs(self, pr):
-        """-> ids of runs of this PR's CURRENT head in progress or queued for over 30 min."""
+    def stuck_runs(self, pr, after_min=None):
+        """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml)."""
         from ..method import batchwatch
         g = self.gh()
         runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
                        "databaseId,status,createdAt,headSha") or []
-        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]])
+        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
+                                after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
 
     def rerun(self, ids):
-        """Cancel the stuck runs, then re-run their failed (cancelled) jobs. -> (ok, text)."""
-        g, bad = self.gh(), []
-        for i in ids:
-            g._gh("run", "cancel", str(i), "-R", g.slug)
-            for _ in range(6):                            # a cancel takes a moment to land
-                if (g._json("run", "view", str(i), "-R", g.slug, "--json", "status") or {}).get("status") == "completed":
-                    break
-                time.sleep(5)
-            rc, _, err = g._gh("run", "rerun", str(i), "-R", g.slug, "--failed")
-            if rc:
-                bad.append(f"{i}: {err.strip()[:100]}")
-        return not bad, "; ".join(bad)
+        """Never cancels (long horizon, owner 2026-12-11): a run is not stuck because it is slow or queued behind
+        hundreds of others. A job that truly hangs is ended by its own `timeout-minutes` in the workflow, which
+        counts only while it runs; the infrastructure rule then re-runs its failed jobs. -> (ok, text)."""
+        return True, "not cancelled: GitHub's per-job time limit ends a hung job"
 
     def comment(self, n, body):
         return self.gh().comment(n, body)
@@ -257,8 +256,35 @@ class Ports(HookPorts):
         r = dispatch.start_detached(self.repo, slug=slug)
         return None if r.get("skipped") else r
 
+    # the throughput alarm (rule throughput)
+    def _slug(self):
+        from ..core import sync
+        return sync._slug(self.repo)
+
+    def throughput(self, now, after_min):
+        from ..method import dispatch, throughput
+        slug = self._slug()
+        if not dispatch.live(slug) or not dispatch.load_queue(slug)["prs"]:
+            return None
+        with contextlib.suppress(Exception):                 # gh down: the dispatcher's own journal still says
+            head = self.gh()._json("api", f"repos/{slug}/commits/main")
+            throughput.note_merge(slug, head["commit"]["committer"]["date"])
+        return throughput.stall(slug, now, after_min)
+
+    def stall_brief(self, found, plan, title):
+        from ..method import throughput
+        return throughput.brief(self._slug(), found, plan, title)
+
+    def stall_inbox(self, title, why):
+        from ..autopilot import inbox
+        return inbox.add(title, why, "fk dispatch status", kind="failed")
+
     def failed_log(self, sha):
         return self.gh().failed_log(sha)
+
+    def retire_idle(self):
+        from . import costguard
+        return costguard.sweep()
 
     # strikes
     def parked(self, branch):
@@ -281,9 +307,10 @@ class Ports(HookPorts):
     def zero_job(self, n, brief, line):
         """Record the job in Zero's anchor ledger and send Zero the note. -> (sent, why not)."""
         from ..zero import anchor, net
-        data = anchor.load()
-        data["job"][f"inbox-{n}"] = {"brief": brief, "state": "ordered (approved, not done)"}
-        anchor.save(data)
+        with anchor.Lock():                              # waits 10 s at most, takes a dead holder's lock over
+            data = anchor.load()
+            data["job"][f"inbox-{n}"] = {"brief": brief, "state": "ordered (approved, not done)"}
+            anchor.save(data)
         seat = net.zero_of(net.load_net())
         if not seat:
             return False, "no Zero on the net"
@@ -295,11 +322,12 @@ class Ports(HookPorts):
 
     def zero_job_done(self, n):
         from ..zero import anchor
-        data = anchor.load()
-        job = data["job"].get(f"inbox-{n}")
-        if job:
-            job["state"] = "done"
-            anchor.save(data)
+        with anchor.Lock():
+            data = anchor.load()
+            job = data["job"].get(f"inbox-{n}")
+            if job:
+                job["state"] = "done"
+                anchor.save(data)
 
     # the queue
     def queue(self, rel):
@@ -443,17 +471,16 @@ def rule_batch_join(p, cfg, st, ctx):
         ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
                             "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
                             "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
-    for pr in waiting if hasattr(p, "stuck_runs") else []:   # a stuck run is re-run once per head
+    for pr in waiting if hasattr(p, "stuck_runs") else []:   # a long run is SAID once per head, never cancelled
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
             continue
-        ids = p.stuck_runs(pr)
+        ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
         if ids:
             st["done"][key] = ctx["stamp"]
-            ok, msg = p.rerun(ids)
-            out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} stuck over "
-                            f"{int(cfg.get('stuck_after_min', batchwatch.STUCK_AFTER_MIN))} min: cancelled and re-run once" +
-                            ("" if ok else f" (FAILED {msg[:80]})"), ok))
+            out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} in progress over "
+                            f"{int(cfg.get('stuck_after_min', batchwatch.STUCK_AFTER_MIN))} min: left running (a queue of "
+                            "hundreds of PRs is slow, not stuck; each job's own time limit ends a real hang)", True))
     if not batching:
         _green_unmerged(cfg, st, ctx, waiting)
         return out
@@ -505,6 +532,44 @@ def rule_dispatch(p, cfg, st, ctx):
                 for n in r["released"]]
     return [_act("dispatch", f"dispatch:{int(ctx['now']) // 60}", "fieldkit dispatch tick started" +
                  (f" (pid {r.get('pid')})" if r.get("ok") else f" NOT started: {r.get('error')}"), r.get("ok", False))]
+
+
+def rule_throughput(p, cfg, st, ctx):
+    """No merge for after_min while the dispatcher queue is not empty (method/throughput.py): once per stall, one room
+    line, one item in the agent ledger and one headless diagnosis job."""
+    read = getattr(p, "throughput", None)
+    found = read(ctx["now"], float(cfg.get("after_min", 45))) if read else None
+    if not found:
+        return []
+    seen = st.setdefault("stall", {})
+    if seen.get("id") != found["id"]:
+        seen.clear()
+        seen["id"] = found["id"]
+    key, out = f"stall:{found['id']}", []
+    line = f"THROUGHPUT ALARM: no merge for {found['min']} min with {len(found['queue'])} PR(s) queued"
+    if not seen.get("said"):
+        seen["said"] = True
+        p.stall_inbox("Merges stalled: the dispatcher queue does not move", line + " (fk dispatch status)")
+        out.append(_act("throughput", key, line))
+    if not seen.get("job"):
+        bp = _brief_dir() / f"stall-{found['id']}.md"
+        bp.write_text(p.stall_brief(found, cfg.get("plan", "G11"), OWN_TITLE), encoding="utf-8")
+        a = _start(p, "throughput", key, bp, "diagnosis job for the stalled merges", ctx,
+                   model=cfg.get("model", "sonnet"))
+        if "no free slot" not in a["what"]:              # a full house tries again; a refusal is said once
+            seen["job"] = True
+        out.append(a)
+    return out
+
+
+def rule_retire_idle(p, cfg, st, ctx):
+    """G11.40: a session idle longer than the prompt cache lives gets its handover written and is never woken again."""
+    sweep = getattr(p, "retire_idle", None)
+    done = sweep() if sweep else []
+    if not done:
+        return []
+    return [_act("retire_idle", f"retire:{int(ctx['now']) // 60}", f"retired {len(done)} idle session(s): "
+                 + ", ".join(done[:6]))]
 
 
 def rule_behind_update(p, cfg, st, ctx):
@@ -611,7 +676,7 @@ def rule_red_fix(p, cfg, st, ctx):
 
 MODEL_JOBS_PER_DAY = 4
 OWN_TITLE = "Decide what only a model can:"                # the title of a wake job, also of one started before `own` was kept
-UNASKED = ("red_fix", "died_restart", "wake", "pr_events")  # model jobs nobody asked for; queue_start is work the owner queued
+UNASKED = ("red_fix", "died_restart", "wake", "pr_events", "throughput")  # model jobs nobody asked for; queue_start is work the owner queued
 
 
 def own_job(st, t):
@@ -645,6 +710,16 @@ def _root(st, t):
     return st["roots"].get(t["id"]) or t.get("hash") or t["id"]
 
 
+OWNER_WAIT = re.compile(r"\binbox \[?\d+|\bPARKED\b|\bwaits? (?:on|for) (?:the )?owner|\bowner['’]s (?:command|word|choice)",
+                        re.I)
+
+
+def waits_on_owner(t):
+    """A blocked job whose report says it waits on the owner (an inbox line, PARKED) has nothing a second run can do:
+    a restart only redoes its steps (I-59, 2026-12-11: Stage D blocked on inbox 423 was resumed and ran again)."""
+    return t.get("status") == "blocked" and bool(OWNER_WAIT.search(t.get("note") or ""))
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     for t in ctx["led"].values():
@@ -657,6 +732,11 @@ def rule_died_restart(p, cfg, st, ctx):
             continue                                     # a wake job gets one try
         key = f"restart:{t['id']}"
         if key in st["done"]:
+            continue
+        if waits_on_owner(t):                            # I-59: its next step is the owner's, not a second runner
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
+                            False))
             continue
         why = p.work_left(t)
         if not why:
@@ -683,7 +763,7 @@ def rule_died_restart(p, cfg, st, ctx):
         wt = Path(t["worktree"])
         st["done"][key] = ctx["stamp"]
         title = jobcard.plain_title(text, t.get("title"))[0] or f"Resume the job {t['id']} that stopped early"
-        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=True, title=title,
+        a = _start(p, "died_restart", key, bp, f"restarted {t['id']} ({t['status']}, {why})", ctx, again=f"keeper resume of {t['id']} ({t['status']})", title=title,
                    worktree=lambda repo, tid, _w=wt: (_w, f"resumed worktree of {t['id']}"))
         if a["ok"]:
             st["restarts"][root] = st["restarts"].get(root, 0) + 1
@@ -914,10 +994,16 @@ def rule_zero_heartbeat(p, cfg, st, ctx):
     return prwake.rule_zero_heartbeat(p, cfg, st, ctx)
 
 
+def rule_main_red(p, cfg, st, ctx):
+    """G3: a red main gets one fix job that names the merges (method/mainred.py)."""
+    from ..method import mainred
+    return mainred.rule_main_red(p, cfg, st, ctx)
+
+
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"dispatch": rule_dispatch, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
-         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
+         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat, "main_red": rule_main_red,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 
@@ -936,6 +1022,9 @@ def is_open(p, cfg, led, prs, st):
         with contextlib.suppress(Exception):
             if p.approved_inbox():
                 return True                                # approved, not done: the clock is running
+    main = st.get("main") or {}
+    if (cfg["rules"].get("main_red") or {}).get("enabled") and (main.get("pending") or main.get("state") == "red"):
+        return True                                        # the full suite runs on main after the merge: watch it end
     q = cfg["rules"].get("queue_start") or {}
     if q.get("enabled"):
         items = p.queue(q.get("file", "state/coordination/queue.yaml"))

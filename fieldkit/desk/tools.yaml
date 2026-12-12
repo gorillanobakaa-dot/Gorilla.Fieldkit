@@ -943,7 +943,7 @@ tools:
   notes: "deletes-files means the source goes to the Recycle Bin after a verified copy (across drives), never a permanent delete. Undo puts it back only to a free original path (0.3.0)."
 
 - id: gorilla-size-recycle
-  title: To the Recycle Bin / trash, verified in the bin's own records; refused where Windows would destroy instead
+  title: To the Recycle Bin / trash, verified in the bin's own records; a git worktree already on GitHub is deleted to free its space
   harness: desk
   entry: [python, -m, fieldkit, size, recycle, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
@@ -959,8 +959,9 @@ tools:
     undo: [python, -m, fieldkit, size, undo]
   exits: {3: "refused or failed (a pattern that matched nothing; a folder holding files without whole_folder: the answer says how many files and which; a folder in use)", 4: "held for a plan"}
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_desk_size.py"]
-  notes: "Never a permanent delete; emptying the bin is gorilla-trash empty, which asks the person."
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_desk_size.py", "${FIELDKIT}/tests/test_saferemove.py"]
+  e2e: [e2e-worktree-delete-linux, e2e-worktree-delete-windows]
+  notes: "One direct delete only (owner, 2026-12-11): with --whole-folder, a git worktree that is clean, pushed and without a stash (fieldkit/desk/saferemove.py; get it back with git worktree add). Everything else goes to the bin; emptying it is gorilla-trash empty, which asks the person."
 
 - id: gorilla-size-undo
   title: Reverse a journal - copies recycled, moves and recycled items put back - refusing anything that changed since
@@ -1095,6 +1096,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_sensors_gorilla.py"]
   notes: "Commands: run | check | install | uninstall | status (default) | watch; no --help (an unknown word prints the doc, exit 2), so the card is not probed on Windows. Carded 2026-10-19 (it had none; its effects had leaked into the sensors-gorilla card). On exit it restores balanced and releases the fan (tested). Built for the owner's Sony VAIO SVE14A3AJ."
 - id: fieldkit-audio
+  platforms_why: "Uses the Linux sound system; on Windows `fieldkit laptop sound` does this job"
   title: Linux sound chain - every stage the sound passes through, what is done twice, and the fix (read-only)
   harness: fieldkit
   entry: [python, -m, fieldkit, audio]
@@ -1188,6 +1190,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_laptop.py", -k, hook or watcher or hooks]
 
 - id: laptop-sound
+  platforms_why: "Uses the Windows laptop drivers; Linux uses `fieldkit audio` and its own video drivers"
   title: "Low sound on Windows: diagnose (read-only), the safe fix with its undo, the driver listed for the exact chip"
   harness: laptop
   entry: [python, -m, fieldkit, laptop, sound]
@@ -1213,6 +1216,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_laptop.py", -k, volume]
 
 - id: laptop-video
+  platforms_why: "Uses the Windows laptop drivers; Linux uses `fieldkit audio` and its own video drivers"
   title: "An NVIDIA card without its Control Panel app (DCH drivers): found; --apply installs it from the Store"
   harness: laptop
   entry: [python, -m, fieldkit, laptop, video]
@@ -1486,6 +1490,26 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_macair.py"]
   notes: "Born 2026-10-22 when the owner made the MacBook Air a maintained target. Drives gorilla-firefox/macos-legacy/recreate-mac.sh (the public recipe, never copied here). preflight reads 17 Mac decisions from the source before a two-hour build (Sandy Bridge not native, fonts bundled, Segoe UI + Consolas, Segoe UI interface, thin greyscale text, About window and add-ons logo inside the 11-inch budget 669/459 px). verify on the Air: fonts held open, stroke of a known sentence on a neutral grey page (2.11 px, Linux 2.12), LCD colour 0 %."
 
+- id: firefox-oneshot
+  title: "The one-shot Firefox source patches as one tool: preview, apply, undo, verify a patch from its captured values; the old script ids as aliases"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, firefox, oneshot]
+  path: ${FIELDKIT}/fieldkit/firefox/oneshot.py
+  inputs:
+  - {name: what, type: str, required: true, help: "list, show ID, capture [DIR], or an old card id / script name"}
+  - {name: id, type: str, required: false, help: "show: the id; capture: the scripts folder"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  modes:
+    preview: [+, --preview]
+    undo: [+, --undo]
+    verify: [+, --verify]
+  output: own
+  exits: {3: "verify: a patch is not (or no longer) in the tree; apply: a text it needs is not there, nothing changed", 2: unknown id}
+  platforms: [windows, linux]
+  e2e: {windows: e2e-firefox-oneshot-windows, linux: e2e-firefox-oneshot-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_firefox_oneshot.py"]
+  notes: "G9.3 (Firefox harness). The values are the owner's private Firefox source: captured into local/firefox/oneshot.yaml, never published"
 - id: fieldkit-firefox
   title: 'The one Firefox cookbook for Linux (.deb), Windows and macOS 10.13: where each system stands, the one next step, the whole release chain, the handover package to Windows or the Mac (checked, SHA-256, sent over the cable or SSH), every port lesson and its rule'
   harness: fieldkit
@@ -2499,6 +2523,26 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Born 2026-10-26 (owner: 'fa permanent 1,2,3,4'). Clones found by catchup's walk (Documents and the Antigravity scratch, its exclusions; worktrees left out, they share the main clone's hooks). Covered = every mandate here plus the packaged owner-wide.yaml list. A hook is read as text: the pre-push file and the .py it runs; GORILLA_OWNER_APPROVED without a `mandate gate` call = NEEDS-GATE, except BY_DESIGN (gorilla-firefox: the flag only for the decision register). A repository with a template must match it byte for byte (LF). 'VAIO pinned' = the other computer's review key pinned HERE; whether the VAIO trusts the owner key is its own doctor's row."
 
+- id: mandate-inbox
+  title: "The signed mandate approves owner inbox items by itself during a long-horizon run: items of the kinds its inbox: block names (rule pointers, settings that only add protection, items already approved, models in the signed ladder, pushes to the owner's own repos, the run's parked rows) become jobs for Zero, logged and listed in the review; hard lines never; revoke in one command"
+  harness: core
+  entry: [python, -m, fieldkit, mandate, inbox]
+  path: ${FIELDKIT}/fieldkit/mandate/inboxauto.py
+  inputs:
+    - {name: action, type: choice, choices: [status, sweep, check, revoke, finish], required: false, help: "status (default): the open doors; sweep: approve the open items a door covers; check N: why item N would or would not be; revoke / finish: close the door"}
+    - {name: n, type: string, required: false, help: "check: the inbox item number"}
+    - {name: why, flag: --why, type: string, required: false, help: "revoke: the reason, kept in the log"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the facts as JSON"}
+  effects: [reads-files, writes-files]
+  safety: reversible             # an approval only marks the item and files a job; `fieldkit inbox done N` or the item file undoes it; revoke closes
+  output: own
+  exits: {2: "unknown action or check without a number", 3: "check: no such inbox item"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_mandate_inbox.py"]
+  e2e: {linux: e2e-mandate-inbox-linux, windows: e2e-mandate-inbox-windows}
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Born 2026-12-11 (owner, 02:00: the owner is never needed at night). A class is never guessed: the filer names it (fieldkit inbox add --covers CLASS [--item-repo R --branch B --model M --plan ROW]) or the owner already approved the item. A hard line (guard, hook, check or rules file weakened, a secret, the passphrase, GORILLA_OWNER_APPROVED, the mandate, a tag moved, GitHub runs deleted, a force-push, money, a protection removed) is checked first and keeps the item for the owner whatever the class. The door is part of the signed file, so a new inbox: block needs the owner's approve (typed yes + passphrase); without one nothing is approved."
+
 - id: mandate-receive
   title: "Install a mandate received from the other computer ONLY when its seal verifies against the owner key already pinned here (not stopped, not expired, never an older approval over a newer one); the replaced pair to ~/Agents.Work.Trash; `mandate share` asks the far listener to run it"
   harness: core
@@ -3181,6 +3225,7 @@ tools:
 
 # HDMI Harness, through fieldkit hdmi (fieldkit/hdmi/run.py says why it needs a launcher)
 - id: hdmi-status
+  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "Is the TV connected over HDMI right now: on the cable, active as a screen, the helper and the mode (Windows, offline, quick)"
   harness: desk
   entry: [python, -m, fieldkit, hdmi, status]
@@ -3195,6 +3240,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
 
 - id: hdmi-doctor
+  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "Does this computer have what the HDMI Harness needs (Python, packages, the helper task)? Installs nothing"
   harness: desk
   entry: [python, -m, fieldkit, hdmi, doctor]
@@ -3208,6 +3254,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
 
 - id: hdmi-diag
+  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "Check the laptop and the TV: about 25 checks, each with what it measured and advice, changing nothing (about a minute)"
   harness: desk
   entry: [python, -m, fieldkit, hdmi, diag]
@@ -3222,6 +3269,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
 
 - id: hdmi-profile-list
+  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "The TV's EDID: the best HDMI mode for each profile and every mode with its score (the TV must be active)"
   harness: desk
   entry: [python, -m, fieldkit, hdmi, profile-list]
@@ -3236,6 +3284,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
 
 - id: hdmi-tv-info
+  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "Find the Samsung TV on the local network and show its device info (model, power, network)"
   harness: desk
   entry: [python, -m, fieldkit, hdmi, tv-info]
@@ -3249,6 +3298,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
 
 - id: hdmi-tv-wifi-report
+  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "What would stop the TV joining a Wi-Fi network (hidden, WPA3-only, 6 GHz)"
   harness: desk
   entry: [python, -m, fieldkit, hdmi, tv-wifi-report]
@@ -3263,6 +3313,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
 
 - id: hdmi-fix
+  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "Connect the TV now: activate it in the configured topology; if the driver is stuck (TV seen, 0 modes), restart the GPU driver - the repair the harness exists for. Elevated (Windows asks)"
   harness: desk
   entry: [python, -m, fieldkit, hdmi, fix]
@@ -3279,6 +3330,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_hdmi.py"]
 
 - id: hdmi-test-quick
+  platforms_why: "Reads and sets the Windows display system; Linux has its own display tools"
   title: "Live HDMI checks H01-H08 (read-only), then the TV back in the configured topology; on a stuck driver that is the same repair as fix. Elevated (Windows asks)"
   harness: desk
   entry: [python, -m, fieldkit, hdmi, test-quick]
@@ -3543,6 +3595,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-fit
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Which service-profile entries would be WRONG on this PC (no SIM, WSL, shares, printers...): run before a services profile"
   harness: win11
   entry: [python, -m, fieldkit, win11, fit]
@@ -3558,6 +3611,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-oem
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Who made this PC, and are the maker's hardware-button services present (protected on Lenovo)?"
   harness: win11
   entry: [python, -m, fieldkit, win11, oem]
@@ -3572,6 +3626,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-visual-effects-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Turn off Windows animation and transparency effects: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, visual-effects, check]
@@ -3584,6 +3639,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-visual-effects
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Turn off Windows animation and transparency effects (per user)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, visual-effects, apply]
@@ -3601,6 +3657,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-update-distribution-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Stop Windows Update sharing downloads with other PCs: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, update-distribution, check]
@@ -3613,6 +3670,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-update-distribution
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Stop Windows Update sharing downloads with other PCs (Delivery Optimization peering)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, update-distribution, apply]
@@ -3630,6 +3688,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-copilot-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Turn Copilot off: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, copilot, check]
@@ -3642,6 +3701,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-copilot
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Turn Copilot off (settings; optionally remove the app)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, copilot, apply]
@@ -3659,6 +3719,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-recommendations-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Turn off Start menu recommendations, tips and suggestions: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, recommendations, check]
@@ -3671,6 +3732,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-recommendations
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Turn off Start menu recommendations, tips and suggestions (per user)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, recommendations, apply]
@@ -3688,6 +3750,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-xbox-services-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Disable the Xbox background services: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, xbox-services, check]
@@ -3700,6 +3763,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-xbox-services
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Disable the Xbox background services"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, xbox-services, apply]
@@ -3716,6 +3780,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-services-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Disable background services by profile: light, moderate or super: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, services, check]
@@ -3728,6 +3793,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-services
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Disable background services by profile: light, moderate or super (cumulative)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, services, apply]
@@ -3745,6 +3811,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-update-deferral-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Hold Windows feature updates for 3, 6 or 12 months: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, update-deferral, check]
@@ -3757,6 +3824,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-update-deferral
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Hold Windows feature updates for 3, 6 or 12 months (security updates still install)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, update-deferral, apply]
@@ -3774,6 +3842,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-app-debloat-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Remove preinstalled apps by tier: light, moderate or super: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, app-debloat, check]
@@ -3786,6 +3855,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-app-debloat
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Remove preinstalled apps by tier: light, moderate or super"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, app-debloat, apply]
@@ -3803,6 +3873,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-onedrive-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Block OneDrive on this machine: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, onedrive, check]
@@ -3815,6 +3886,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-onedrive
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Block OneDrive on this machine (policy and scheduled tasks)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, onedrive, apply]
@@ -3831,7 +3903,56 @@ tools:
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
+- id: win11-explorer-separate-check
+  title: "Folder windows in their own process: is it on now (read-only)"
+  harness: win11
+  entry: [python, -m, fieldkit, win11, run, explorer-separate, check]
+  path: ${FIELDKIT}/fieldkit/win11/run.py
+  inputs: []
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows]
+  platforms_why: Windows Explorer exists only on Windows
+  e2e: [e2e-worktree-delete-windows]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+
+- id: win11-explorer-separate
+  title: "Open folder windows in their own process, so one crash does not take the desktop (per user)"
+  harness: win11
+  entry: [python, -m, fieldkit, win11, run, explorer-separate, apply]
+  path: ${FIELDKIT}/fieldkit/win11/run.py
+  inputs: []
+  effects: [registry]
+  safety: reversible
+  output: own
+  exits: {3: findings}
+  modes:
+    preview: ["+", --preview]
+    undo: [python, -m, fieldkit, win11, run, explorer-separate, undo]
+  platforms: [windows]
+  platforms_why: Windows Explorer exists only on Windows
+  e2e: [e2e-worktree-delete-windows]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+
+- id: win11-explorer-dump
+  title: "Save the proof when Windows Explorer next crashes (a local dump, nothing sent)"
+  harness: win11
+  entry: [python, -m, fieldkit, win11, explorer-dump]
+  path: ${FIELDKIT}/fieldkit/win11/dump.py
+  inputs:
+    - {name: print_only, flag: --print, type: flag, required: false, help: "show the command, start nothing"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {3: "the Sysinternals license is not accepted yet (the owner's step)"}
+  platforms: [windows]
+  platforms_why: Windows Explorer exists only on Windows
+  e2e: [e2e-worktree-delete-windows]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_saferemove.py"]
+
 - id: win11-text-input-guard-check
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Install a guard that ends a stuck TextInputHost: what is on now (read-only)"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, text-input-guard, check]
@@ -3844,6 +3965,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 - id: win11-text-input-guard
+  platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Install a guard that ends a stuck TextInputHost (the touch-keyboard host) when it eats the CPU"
   harness: win11
   entry: [python, -m, fieldkit, win11, run, text-input-guard, apply]
@@ -3963,6 +4085,7 @@ tools:
   notes: "collect writes only into a NEW folder; pack writes DEST/<name>.zip via .part and never overwrites. The config (which folders to carry) is private: local/catchup.json. The bundle is internal documentation: hand-carried, never uploaded. verify is the receiver's check (zip vs .sha256, files vs MANIFEST.json; exit 3); ask/answer/questions keep the question ledger (local/catchup-questions.json), whose open questions ride in every bundle as QUESTIONS-OPEN.md. Procedure: skill fieldkit-machine-catchup."
 
 - id: voice
+  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
   title: A voice worth listening to on Linux (Windows is untouched)
   harness: voice
   entry: [python, -m, fieldkit, voice]
@@ -3974,6 +4097,7 @@ tools:
   skill: skills/fieldkit-voice/SKILL.md
 
 - id: voice-doctor
+  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
   title: What this machine has for speech, what it needs, and how it will SOUND
   harness: voice
   entry: [python, -m, fieldkit, voice, doctor]
@@ -3985,6 +4109,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
 
 - id: voice-install
+  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
   title: Fetch and wire up the neural voice, system-wide, user-level only
   harness: voice
   entry: [python, -m, fieldkit, voice, install]
@@ -3997,6 +4122,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
 
 - id: voice-say
+  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
   title: Speak one sentence through whatever this machine is configured to use
   harness: voice
   entry: [python, -m, fieldkit, voice, say]
@@ -4009,6 +4135,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_voice.py"]
 
 - id: voice-clean
+  platforms_why: "Linux speech (piper and speech-dispatcher); Windows speech is not wired yet"
   title: Remove voice models that are not the chosen one, only once it works
   harness: voice
   entry: [python, -m, fieldkit, voice, clean]
@@ -4065,6 +4192,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
 
 - id: watchdog-install
+  platforms_why: "Starts the watchdog at Linux login; Windows already has a scheduled task"
   title: Start the watchdog at login (Linux only; Windows already has a scheduled task)
   harness: watchdog
   entry: [python, -m, fieldkit, watchdog, install]
@@ -4077,6 +4205,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
 
 - id: wifi
+  platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Why the wifi is slow, answered from the hardware rather than from guesses
   harness: wifi
   entry: [python, -m, fieldkit, wifi]
@@ -4102,6 +4231,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_net_cellular.py"]
 
 - id: net-route
+  platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Which interface the internet actually goes out of, before you measure anything
   harness: net
   entry: [python, -m, fieldkit, net, route]
@@ -4209,6 +4339,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_wifi_channelsurvey.py"]
 
 - id: wifi-card
+  platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: What this machine's radio can really tune, read from the card not guessed
   harness: wifi
   entry: [python, -m, fieldkit, wifi, card]
@@ -4221,6 +4352,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_wifi_channelsurvey.py"]
 
 - id: wifi-doctor
+  platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: The link, the card's real limits, and which layer is the bottleneck
   harness: wifi
   entry: [python, -m, fieldkit, wifi, doctor]
@@ -4232,6 +4364,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_wifi.py"]
 
 - id: wifi-scan
+  platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Every network in range, with the band named honestly rather than from the SSID
   harness: wifi
   entry: [python, -m, fieldkit, wifi, scan]
@@ -4243,6 +4376,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_wifi.py"]
 
 - id: wifi-upgrade
+  platforms_why: "Reads Linux network tools; on Windows and macOS `fieldkit network` does this job"
   title: Can this machine's wifi card be replaced, and what cannot be known from software
   harness: wifi
   entry: [python, -m, fieldkit, wifi, upgrade]
@@ -6342,13 +6476,13 @@ tools:
   notes: "Runs read-only git commands (remote, branch, last commit). The privacy scan uses the owner's private word list (fieldkit privacy): its findings may quote private words - keep the output out of public places. Exit 0; 2 when a path is missing."
 
 - id: flaky
-  title: A flaky test measured and explained - failure rate over fresh runs, swallowed thread exceptions, OS-wide name collisions
+  title: A flaky test measured and explained - failure rate over fresh runs, swallowed thread exceptions, OS-wide name collisions, and the list batch CI skips
   harness: method
   entry: [python, -m, fieldkit, flaky]
   path: ${FIELDKIT}/fieldkit/method/flaky.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [repeat, log, scan], help: "repeat TEST...; log: re-measure state/flaky-tests.log; scan [PATH...]"}
-    - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths"}
+    - {name: action, flag: null, type: str, required: true, choices: [repeat, log, scan, list, drop], help: "repeat TEST...; log: re-measure state/flaky-tests.log; scan [PATH...]; list: tests batch CI skips; drop NODE: fixed, take it off"}
+    - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths; drop: listed test ids"}
     - {name: "n", flag: -n, type: int, required: false, help: "runs per test (repeat 10, log 5)"}
   effects: [reads-files, processes, writes-files]
   safety: unknown
@@ -7053,6 +7187,27 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ciplan.py", "${FIELDKIT}/tests/test_ciadapters.py"]
   skill: skills/fieldkit-methods/SKILL.md
   notes: "CI-SPEED-PLAN C1 (2026-11-22). Every main run merges each shard's junit into the ci-durations artifact; the selection step fetches it and fails closed when it is older than 7 days or covers under 90% of the selected files (ci_tests.py --durations). No artifact yet or no whole-suite run yet = degraded split by file count, said loudly. Weekly full run in tests.yml keeps it complete. C2: `ci plan --check --github-output` sizes the shard matrix per OS from the selected work (N=0 starts no runner; budget in .github/ci.yaml); file-level split, node-level is later. C8: `ci plan --adapter` plans Go, Firefox and kernel units through the same C2 checks and C3 slot budget (fieldkit/method/ciadapters.py, docs/ci-plan-adapters.md)."
+
+- id: gh
+  title: "A GitHub sitrep in one screen: runners used and free per system (Linux, Windows, macOS), the queue and how long the oldest job waits, pull requests by state, the last hour (merged, failed, cancelled), one verdict line; read-only"
+  harness: core
+  entry: [python, -m, fieldkit, gh]
+  path: ${FIELDKIT}/fieldkit/github/ghnow.py
+  inputs:
+    - {name: owner, flag: null, type: str, required: false, help: "the GitHub user or organization (default: the logged-in gh user)"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "one repo in detail, OWNER/NAME (repeat for more)"}
+    - {name: all, flag: --all, type: flag, required: false, help: "also show quiet repos"}
+    - {name: watch, flag: --watch, type: int, required: false, help: "refresh every N seconds (default 60); it only displays, Ctrl+C stops it"}
+    - {name: limits, flag: --limits, type: str, required: false, help: "plan limits for this call, e.g. linux=21,windows=20,macos=5 (default: fieldkit/github/ghnow.yaml)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data, with the API calls used and the rate limit left"}
+  effects: [network]
+  safety: safe
+  output: own
+  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghnow.py"]
+  notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Plan limits are data (fieldkit/github/ghnow.yaml: 21 Linux, 20 Windows, 5 macOS). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
 
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"
@@ -7789,7 +7944,7 @@ tools:
   entry: [python, -m, fieldkit, task]
   path: ${FIELDKIT}/fieldkit/lifecycle/tasks.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [start, status, report], help: "start BRIEF.md [--agent AGENT --model MODEL --thinking LEVEL] [--on DEVICE] | status | report ID --status done|failed|blocked"}
+    - {name: action, flag: null, type: str, required: true, choices: [start, status, report, lease], help: "start BRIEF.md [--agent AGENT --model MODEL --thinking LEVEL] [--on DEVICE] [--again WHY] | status | report ID --status done|failed|blocked | lease (who holds which job and worktree)"}
     - {name: arg, flag: null, type: str, required: false, help: "start: the brief file; report: the task id"}
     - {name: agent, flag: --agent, type: str, required: false, help: "start: coding agent (antigravity, agy, codex, gorilla-opencode, claude)"}
     - {name: model, flag: --model, type: str, required: false, help: "start: specific model (hydrogen, argon, carbon, codex-mini, o4-mini, o3, gpt-5-codex, qwen3-coder, haiku, sonnet, opus, fable)"}
@@ -7797,6 +7952,7 @@ tools:
     - {name: "on", flag: --on, type: str, required: false, help: "start: a household device; the job runs there"}
     - {name: cwd, flag: --cwd, type: str, required: false, help: "start here: the job's folder"}
     - {name: wall, flag: --wall, type: int, required: false, help: "start here: wall budget in minutes (120)"}
+    - {name: again, flag: --again, type: str, required: false, help: "start: WHY (8+ characters, logged) to run a brief or plan row that already has a finished job; bare: one that is started and unfinished"}
     - {name: status, flag: --status, type: str, required: false, help: "report: done, failed or blocked"}
     - {name: branch, flag: --branch, type: str, required: false, help: "report: the pushed branch"}
     - {name: pr, flag: --pr, type: str, required: false, help: "report: the PR URL"}
@@ -7806,9 +7962,9 @@ tools:
   output: own
   exits: {2: "no brief / bad arguments / agent+model+thinking choice required", 3: "not started (the answer says why)"}
   platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_friction.py", "${FIELDKIT}/tests/test_multi_agent_models.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_friction.py", "${FIELDKIT}/tests/test_multi_agent_models.py", "${FIELDKIT}/tests/test_no_double_jobs.py"]
   skill: skills/fieldkit-lifecycle/SKILL.md
-  notes: "Replaces desktop session cards for relief and side jobs (2026-10-26: a session-started turn cannot start a desktop session, so jobs became cards the owner had to click, on the VAIO and on Windows). Proven 2026-10-26 18:57: Windows started a claude job on the VAIO over the cable; it reported back in 40 s, no click. Ledger: state/lifecycle/tasks.jsonl; runbooks: state/lifecycle/tasks/<id>/. The peer side needs allow_start: [claude] + cwd in its approved link.yaml (fieldkit friction says so when missing)."
+  notes: "I-59 (owner 2026-12-11, 'we can't afford to run some steps twice'): every job holds a lease (state/lifecycle/leases/, fieldkit/lifecycle/joblease.py); a second runner of the job, its worktree or its brief is refused while it lives, a stale one is taken over and logged, a finished brief or plan row needs --again WHY, and the tool router refuses a second session writing in a held worktree. Replaces desktop session cards for relief and side jobs (2026-10-26: a session-started turn cannot start a desktop session, so jobs became cards the owner had to click, on the VAIO and on Windows). Proven 2026-10-26 18:57: Windows started a claude job on the VAIO over the cable; it reported back in 40 s, no click. Ledger: state/lifecycle/tasks.jsonl; runbooks: state/lifecycle/tasks/<id>/. The peer side needs allow_start: [claude] + cwd in its approved link.yaml (fieldkit friction says so when missing)."
 
 - id: sessions
   title: "Session lifecycle - finished and idle Claude desktop sessions with the RAM and CPU their process trees hold (finished: no open PR and idle; idle: waiting on an open PR; held: working now, the command post in NET.yaml, a parent of live sessions, exempt), for the command post to archive; the done protocol every brief ends with; the standing rule block for CLAUDE.md, GEMINI.md, AGENTS.md"
@@ -9261,6 +9417,27 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_second_brain_lessons.py"]
   notes: "G9.15, from SECOND.BRAIN ERROR_DATABASE, Lessons.Dual.Track and Telemetry.Forensics. The prefs list is data: fieldkit/firefox/telemetry_prefs.yaml."
 
+- id: kerneltweak
+  title: "The kernel scripts that set values as one tool: the audited .config change-set and the patched driver files, preview, apply, undo, verify on a source tree; the old script ids as aliases"
+  harness: build
+  entry: [python, -m, fieldkit, kerneltweak]
+  path: ${FIELDKIT}/fieldkit/kerneltweak/cli.py
+  inputs:
+  - {name: what, type: str, required: true, help: "list, show, config, install-files, or an old card id"}
+  - {name: tree, type: str, required: false, help: "the kernel source tree (show: the id)"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  modes:
+    preview: [+, --preview]
+    undo: [+, --undo]
+    verify: [+, --verify]
+  output: own
+  exits: {3: "verify: a value is not set; undo: nothing to undo", 2: "bad usage or unknown id", 1: no .config in the tree}
+  platforms: [windows, linux]
+  e2e: {windows: e2e-kerneltweak-windows, linux: e2e-kerneltweak-linux}
+  skill: skills/fieldkit-tools/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kerneltweak.py"]
+  notes: "G9.3 (kernel harness). Values from gorillanobakaa-dot/debian-kernel (public): 249 .config flags, 12 patched files"
 - id: kernel-preflight
   title: A kernel build script and patch registry checked before the 25-minute build - .deb names without the doubled version, every patched file named in the registry, the read-only vault never written
   harness: build
@@ -9523,9 +9700,28 @@ tools:
   output: own
   exits: {2: "bad usage"}
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_distill.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_cards_distill.py"]
   e2e: {linux: e2e-experience-linux, windows: e2e-experience-windows}
   notes: "G11.36: the 829 local tools of the owner sorted into publish, local and merge. Public rules: fieldkit/desk/distill.yaml; the owner's own rules: local/distill.yaml, tried first and never published. A tool no rule matches stays local. A duplicate of a public card is merged whatever the rules say; a publish with any privacy finding is kept local. Nothing is moved or deleted; merges into `recycle` are listed for fieldkit size recycle."
+
+- id: costguard
+  title: "Never pay for a cold wake: what waking a session costs, refuse the costly ones and start a fresh small job, retire idle sessions, optional spend caps (off by default)"
+  harness: lifecycle
+  entry: [python, -m, fieldkit, costguard]
+  path: ${FIELDKIT}/fieldkit/lifecycle/costguard.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "estimate | guard | retire | sweep | cap"}
+    - {name: values, flag: null, type: list, required: false, help: "the session, or for cap: DAILY MONTHLY (a person at a terminal)"}
+    - {name: task, flag: --task, type: str, required: false, help: "guard: what the session was to be woken for"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "bad usage", 3: "the wake is refused, or spend is over a cap"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_costguard.py"]
+  e2e: {linux: e2e-costguard-linux, windows: e2e-costguard-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  notes: "Plan G11.40 (owner 2026-12-11): 60 sessions x 200k tokens = 12M tokens per cold round. Rules in fieldkit/lifecycle/costguard.yaml; sends no data anywhere."
 
 - id: next-order
   title: "No worker sits idle with work left: at the end of every worker turn the Stop hook gives the next order from disk - its own PR held by the dispatcher, Zero's unread order, an orphaned order of an archived session, the oldest free plan row (taken with a lease, never twice) - or lets it stop and lists it free to archive; dispatcher holds, reds and merges reach the PR's owner once (a warm session told, else a Sonnet fix job) and Zero gets a heartbeat on a 45-minute merge stall and on finished jobs"

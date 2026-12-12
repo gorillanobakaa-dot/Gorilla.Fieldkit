@@ -39,6 +39,7 @@ import time
 from pathlib import Path
 
 from . import duration as dur
+from . import flaky, throughput
 
 POLICY = Path(__file__).with_name("dispatch.yaml")
 GREEN = {"success", "neutral", "skipped"}
@@ -154,6 +155,12 @@ def enqueue(slug, prs, gh=None, who="", now=None):
         if gh is not None:
             gh.queue_label(n, True)
         journal(slug, "enqueued", pr=n, by=q["prs"][str(n)]["by"])
+    if added and gh is not None:
+        try:
+            from ..lifecycle import costguard
+            costguard.retire_current(added, now)
+        except Exception:  # noqa: BLE001 - retiring never stops a queue
+            pass
     return {"ok": True, "added": added, "queued": sorted(int(k) for k in q["prs"])}
 
 
@@ -169,7 +176,7 @@ def dequeue(slug, prs, gh=None):
 
 
 # -- 3 and 5. grouping: overlap units, then batches by predicted duration ----------------------------------------------
-def overlap_units(prs):
+def overlap_units(prs, mergeable=()):
     """PRs that share a file are one unit (union-find): they go into the same batch or wait for each other.
     prs: [{"pr", "files", "pred_s", "at"}] -> [[pr rows]] each unit sorted by enqueue time."""
     parent = {p["pr"]: p["pr"] for p in prs}
@@ -182,6 +189,8 @@ def overlap_units(prs):
     owner = {}
     for p in sorted(prs, key=lambda r: (r.get("at", 0), r["pr"])):
         for f in p.get("files") or []:
+            if f in mergeable:                      # plan rows and generated files tie nobody together
+                continue
             if f in owner:
                 parent[find(p["pr"])] = find(owner[f])
             else:
@@ -546,11 +555,11 @@ def candidates(q, open_prs, st, label):
     return out
 
 
-def next_batch(rows, used, pol, now):
+def next_batch(rows, used, pol, now, mergeable=()):
     """-> the members of the next batch (shortest group first) and its prediction, or (None, why)."""
     if not rows:
         return None, "the queue is empty"
-    groups = group_by_duration(overlap_units(rows), pol)
+    groups = group_by_duration(overlap_units(rows, mergeable), pol)
     for g in groups:
         need = {o: max(r["pred"]["slots"][o] for r in g) for o in dur.OSES}
         lone_ok = now - min(r.get("at", now) for r in g) > float(pol.get("lone_after_min", 45)) * 60
@@ -611,7 +620,8 @@ def _tick(repo, gh, pol, now, st, rep, builder, predictor, conflicts, culprit_fi
     # 1. read every batch in flight
     for b in st["stack"]:
         if b["ci"] in ("pending", "green"):
-            v = verdict(gh.check_runs(b["head"]), required)
+            runs = gh.check_runs(b["head"])               # a first red is re-run once before it counts (flaky.judge)
+            v = flaky.judge(repo, gh, b, runs, verdict(runs, required), now, rep, dry_run)
             if v == "green" and b["ci"] != "green":
                 b["green_at"] = now
                 if b.get("bisect") and not b.get("stepped"):     # a green probe: its half is good, and it merges
@@ -680,11 +690,18 @@ def _red(repo, gh, pol, st, b, rep, culprit_finder, notify, dry_run, now):
         return _after_probe(gh, pol, st, b, nxt, rep, notify, dry_run, now)
     found = (culprit_finder or _find_culprit)(repo, gh, b)
     rep["culprit"] = found
+    st["excerpt"] = found.get("excerpt", "")
     if found.get("state") == "infra":
-        if not dry_run and found.get("run_id"):
-            gh.rerun_failed(found["run_id"])
-        b["ci"] = "pending"
-        rep["notes"].append(f"#{b['pr']} red on runner infrastructure: failed jobs re-run, no bisect")
+        if not b.get("rerun"):                            # G11.40: ONE automatic re-run, no model
+            if not dry_run and found.get("run_id"):
+                gh.rerun_failed(found["run_id"])
+            b["ci"], b["rerun"] = "pending", 1
+            rep["notes"].append(f"#{b['pr']} red on runner infrastructure: failed jobs re-run once, no bisect")
+            return
+        st["stack"].remove(b)
+        if not dry_run:
+            gh.close(b["pr"], "Batch CI red twice on runner infrastructure: its PRs stay queued and are rebuilt")
+        rep["notes"].append(f"#{b['pr']} red twice on runner infrastructure: batch dropped, rebuilt, no model")
         return
     st["stack"].remove(b)
     if not dry_run:
@@ -723,7 +740,11 @@ def _hold_culprit(gh, st, b, pr, how, rep, notify, dry_run, now):
     if not dry_run:
         gh.comment(pr, msg)
         gh.queue_label(pr, True, name=CULPRIT_LABEL)
-        (notify or _notify)(msg)
+        if notify:
+            notify(msg)
+        else:
+            _notify(msg)
+            _fix_job(pr, st["held"][str(pr)]["head"], msg, st.get("excerpt", ""))
         journal(gh.slug, "culprit", pr=pr, batch=b["pr"], how=how)
 
 
@@ -747,6 +768,16 @@ def _notify(msg):
         pass
 
 
+def _fix_job(pr, head, msg, excerpt, start=None):
+    """A failure proven to be the PR's own goes to a fresh small job with the log, never to the old session."""
+    try:
+        from ..lifecycle import costguard
+        return costguard.fresh_job(f"pr{pr}-{head[:8]}", f"{msg}\nHead: {head}\n\n```\n{excerpt}\n```",
+                                   "its own CI failure", start=start)
+    except Exception as e:  # noqa: BLE001 - the PR comment already says what is wrong
+        return {"started": False, "detail": str(e)[:200]}
+
+
 def _find_culprit(repo, gh, b):
     """Failing test names -> the member whose tests they are (batch.find_culprit), else unexplained."""
     from . import batch
@@ -764,6 +795,7 @@ def _find_culprit(repo, gh, b):
     if found.get("state") == "infra":
         ids = sorted({str(c.get("details_url", "")).split("/runs/")[-1].split("/")[0] for c in failed} - {""})
         found["run_id"] = ids[0] if ids else ""
+    found["excerpt"] = "\n".join(str(x)[:300] for x in log[-40:])
     return found
 
 
@@ -827,10 +859,10 @@ def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, con
             return
         rows = _predict_rows(repo, gh, st, rows, predictor)
         used = {o: sum(b.get("slots", {}).get(o, 0) for b in st["stack"] if b["ci"] == "pending") for o in dur.OSES}
-        group, why = next_batch(rows, used, pol, now)
+        from . import batch
+        gen = {g["path"] for g in batch.policy().get("generated") or []}
+        group, why = next_batch(rows, used, pol, now, gen)
         if group:
-            from . import batch
-            gen = {g["path"] for g in batch.policy().get("generated") or []}
             clash = (conflicts or (lambda ms: pairwise_conflicts(repo, ms, gen)))(group)
             later = set()
             for a, b in sorted(clash, key=lambda k: [m["pr"] for m in group].index(k[1])):
@@ -1017,7 +1049,8 @@ def write_board(slug, st, rep, gh=None, pol=None):
 def status(slug, pr=None):
     b = _read(home(slug) / "board.json", {})
     if pr is None:
-        return b
+        age = throughput.merge_age_min(slug)
+        return b if age is None else dict(b, last_merge_min=age)   # nothing known: an empty board stays {}
     pr = int(pr)
     where = "not queued"
     if pr in b.get("queue", []):
@@ -1034,6 +1067,8 @@ def lines(d):
     if "where" in d:
         return [f"PR #{d['pr']}: {d['where']} (board {d.get('at') or 'never written'})"]
     out = [f"board {d.get('at', 'never written')}: queue {d.get('queue', [])}"]
+    age = d.get("last_merge_min")
+    out.append("  last merge " + ("not seen yet" if age is None else f"{age} min ago"))
     for x in d.get("stack", []):
         out.append(f"  batch #{x['pr']} {x['ci']}: {x['members']} on {x['base']}, predicted {x.get('pred_s', 0) / 60:.1f} min")
     for k, v in (d.get("held") or {}).items():

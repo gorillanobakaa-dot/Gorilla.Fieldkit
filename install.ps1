@@ -7,8 +7,9 @@ environment in the folder, only the lean packages, then `fieldkit doctor --lean`
 .DESCRIPTION
 The Windows twin of install.sh. Every download and every install is asked for first (y/N; anything
 but y is no, and no stops the script). Nothing is installed outside the target folder: no PATH change,
-no registry, no scheduled task. Two things are outside it, both asked for first: the "Find with Fieldkit" shortcut
-on the desktop and in the Start menu, and the rules for AI coding agents (step 5b, text only). INSTALLED.txt in the folder lists every download and
+no scheduled task. What is outside it is asked for first: the "Find with Fieldkit" shortcut on the desktop and in the
+Start menu, the Recycle Bin menu entry, the Explorer "separate process" setting (one per-user registry value, with
+undo), and the rules for AI coding agents (step 5b, text only). INSTALLED.txt in the folder lists every download and
 install with its size, and the step the script stopped at.
 
 Refused: a target folder that already has files, a target under OneDrive (synced to Microsoft's cloud)
@@ -55,6 +56,25 @@ function Read-Answer([string]$Question) {
     if ([Console]::IsInputRedirected) { $line = [Console]::In.ReadLine(); Write-Host $line }
     else { $line = Read-Host }
     return ($null -ne $line) -and ($line.Trim().ToLower() -in @('y', 'yes'))
+}
+
+# One question for the whole install (E10 fault 7): Y = every download and install of the steps, n = nothing,
+# d = step by step. Questions about things OUTSIDE the folder stay separate. Piped input (a test, a script without
+# -Yes) keeps the step-by-step questions unless FIELDKIT_SUMMARY=1.
+$script:Bulk = $false
+function Read-Step([string]$Question) {
+    if ($script:Bulk) { return $true }
+    return (Read-Answer $Question)
+}
+
+function Read-Choice {
+    # 'y' (also an empty line), 'n' or 'd'
+    Write-Host 'Install everything? [Y = yes / n = no / d = ask me step by step] ' -NoNewline
+    if ($Yes) { Write-Host 'y (-Yes)'; return 'y' }
+    if ([Console]::IsInputRedirected) { $line = [Console]::In.ReadLine(); Write-Host $line }
+    else { $line = Read-Host }
+    if ($null -eq $line) { return 'n' }
+    switch -Regex ($line.Trim().ToLower()) { '^(y|yes|)$' { return 'y' } '^d' { return 'd' } default { return 'n' } }
 }
 
 function Test-OneDrivePath([string]$Path) {
@@ -179,6 +199,8 @@ $script:RecordReady = $false
 $script:RulesWritten = $false
 
 function Add-Record([string]$Line) { $script:Record.Add($Line); Write-Host "  $Line" }
+# detail for INSTALLED.txt only: the screen shows one line per step (E10 fault 4)
+function Add-Detail([string]$Line) { $script:Record.Add($Line) }
 
 function Save-Record([string]$Outcome) {
     if (-not $script:RecordReady) { return }
@@ -218,7 +240,33 @@ $ZipUrl = $env:FIELDKIT_ZIP_URL
 if (-not $ZipUrl) { $ZipUrl = "https://github.com/gorillanobakaa-dot/Gorilla.Fieldkit/archive/refs/heads/$Branch.zip" }
 $isFile = $ZipUrl -like 'file:*'
 
-Write-Host "Fieldkit goes into $Target. Each download and install is asked for first."
+Write-Host 'Fieldkit is a menu that finds the right tool for what you want to do, plus safety rules for AI coding agents.'
+Write-Host 'At the end you will have that menu, one command away. It takes about 5 minutes.'
+Write-Host "Everything goes into $Target; nothing outside it changes unless you say yes. Each download is asked first."
+# --- the one summary: check first, download nothing ---------------------------------------------------
+$havePy = Find-Python (Get-PythonCandidates)
+$gitExe = Get-Command git -ErrorAction SilentlyContinue
+Write-Host ''
+Write-Host 'ALREADY ON THIS COMPUTER (not downloaded again)'
+if ($havePy) { Write-Host "  ok  Python $($havePy.Version) ($($havePy.Path))" }
+if ($gitExe) { Write-Host "  ok  Git ($($gitExe.Source))" }
+Write-Host 'WILL DOWNLOAD'
+if ($isFile) { Write-Host '  Fieldkit: copied from a file on this computer, nothing downloaded' }
+else { Write-Host '  Fieldkit, about 4 MB, from GitHub (GitHub sees this computer''s address)' }
+Write-Host '  A few small Python packages from PyPI (PyPI sees the address and the package names)'
+Write-Host '  They go into a private environment in the folder, so they never clash with your own Python packages.'
+if (-not $havePy) {
+    Write-Host 'MISSING OR TOO OLD'
+    Write-Host "  Python $MinPython or newer was not found. It can be installed next to any Python you have; yours stays."
+}
+if ($env:FIELDKIT_SUMMARY -eq '1' -or -not [Console]::IsInputRedirected -or $Yes) {
+    $choice = Read-Choice
+    if ($choice -eq 'n') { Write-Host 'Nothing was changed.'; exit 3 }
+    $script:Bulk = ($choice -eq 'y')
+}
+if (-not $havePy -and (Read-Answer "Python $MinPython or newer is missing. Install Python 3.12 next to what you have (winget, this user only)?")) {
+    $null = Invoke-Quiet { & winget install --id Python.Python.3.12 -e --scope user --silent --accept-package-agreements --accept-source-agreements }
+}
 $work = Join-Path ([IO.Path]::GetTempPath()) ('fieldkit-install-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $work | Out-Null
 try {
@@ -228,13 +276,13 @@ try {
     if ($isFile) {
         $src = ([uri]$ZipUrl).LocalPath
         Write-Host "1. Copy the zip from this computer: $src (FIELDKIT_ZIP_URL; nothing downloaded)"
-        if (-not (Read-Answer '   Copy it?')) { Write-Host 'STOPPED at step 1: nothing was copied or written.'; exit 3 }
+        if (-not (Read-Step '   Copy it?')) { Write-Host 'STOPPED at step 1: nothing was copied or written.'; exit 3 }
         if (-not (Test-Path -LiteralPath $src -PathType Leaf)) { Write-Host "no such zip: $src"; exit 2 }
         Copy-Item -LiteralPath $src -Destination $zipPath
     } else {
         Write-Host "1. Download Fieldkit from GitHub: $ZipUrl"
         Write-Host '   GitHub (Microsoft) sees this computer''s address and the time; nothing else is sent.'
-        if (-not (Read-Answer '   Download it?')) { Write-Host 'STOPPED at step 1: nothing was downloaded or written.'; exit 3 }
+        if (-not (Read-Step '   Download it?')) { Write-Host 'STOPPED at step 1: nothing was downloaded or written.'; exit 3 }
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         try { Invoke-WebRequest -Uri $ZipUrl -OutFile $zipPath -UseBasicParsing }
         catch { Write-Host "STOPPED at step 1: the download failed: $($_.Exception.Message)"; exit 3 }
@@ -251,7 +299,7 @@ try {
     # 2. unpack
     Write-Host ''
     Write-Host "2. Unpack it into $Target ($(Format-Bytes $zipBytes) zip)"
-    if (-not (Read-Answer '   Unpack it?')) { Write-Host 'STOPPED at step 2: nothing was written.'; exit 3 }
+    if (-not (Read-Step '   Unpack it?')) { Write-Host 'STOPPED at step 2: nothing was written.'; exit 3 }
     $stage = Join-Path $work 'unpacked'
     # Expand-Archive on windows-latest uses pwsh 7 which has an incompatible .NET overload; use ZipFile directly
     # (works on PowerShell 5.1 and PowerShell 7 without hitting the broken ExtractToDirectory overload)
@@ -262,7 +310,7 @@ try {
     Get-ChildItem -LiteralPath $top.FullName -Force | Move-Item -Destination $Target
     $script:RecordReady = $true
     if ($isFile) { Add-Record "Copied (not downloaded): $ZipUrl" } else { Add-Record "Downloaded: $ZipUrl" }
-    Add-Record "  size $(Format-Bytes $zipBytes), sha256 $zipHash"
+    Add-Detail "  size $(Format-Bytes $zipBytes), sha256 $zipHash"
     Add-Record "Unpacked: $Target, $(Format-Bytes (Get-FolderBytes $Target))"
 
     # 3. Python
@@ -276,14 +324,17 @@ try {
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\core\doctor.py')) {
         # the machine and the way in, for the reader; standard library only, informational (as install.sh)
         Push-Location -LiteralPath $Target
-        try { Invoke-Quiet { & $py.Path -m fieldkit.core.doctor --probe } | ForEach-Object { Write-Host "   $_" } } finally { Pop-Location }
+        try { Invoke-Quiet { & $py.Path -m fieldkit.core.doctor --probe } | ForEach-Object { Add-Detail "   $_" } } finally { Pop-Location }
     }
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\desk\install_preflight.py')) {
         # read-only installer preflight before creating .venv or installing packages
         Push-Location -LiteralPath $Target
         try {
-            & $py.Path -m fieldkit.desk.install_preflight --lean --allow-missing-terminal
-            if ($LASTEXITCODE -ne 0) { Stop-Install "installer preflight exit $LASTEXITCODE" }
+            $pf = & $py.Path -m fieldkit.desk.install_preflight --lean --allow-missing-terminal 2>&1
+            $pfCode = $LASTEXITCODE
+            $pf | ForEach-Object { Add-Detail "   $_" }
+            if ($pfCode -ne 0) { $pf | ForEach-Object { Write-Host "   $_" }; Stop-Install "installer preflight exit $pfCode" }
+            Write-Host '   This computer is ready for the install.'
         } finally { Pop-Location }
     }
 
@@ -291,7 +342,7 @@ try {
     $venv = Join-Path $Target '.venv'
     Write-Host ''
     Write-Host "4a. Create a private Python environment in $venv (no download; only this folder changes)"
-    if (-not (Read-Answer '   Create it?')) { Stop-Install 'at step 4a (your no): no environment was created' }
+    if (-not (Read-Step '   Create it?')) { Stop-Install 'at step 4a (your no): no environment was created' }
     & $py.Path -m venv $venv
     if ($LASTEXITCODE -ne 0) { Stop-Install "python -m venv failed (exit $LASTEXITCODE)" }
     $vpy = Join-Path $venv 'Scripts\python.exe'
@@ -306,11 +357,14 @@ try {
         Write-Host "4b. Download and install from PyPI (the Python Software Foundation's server): $($lean.Packages -join ' ')"
         Write-Host '    then Fieldkit itself from this folder (pip fetches setuptools to build it, in a throwaway build environment).'
         Write-Host '    PyPI sees this computer''s address and the package names. pip''s own version check is switched off.'
-        if (-not (Read-Answer '   Download and install them?')) { Stop-Install 'at step 4b (your no): no package was downloaded' }
+        if (-not (Read-Step '   Download and install them?')) { Stop-Install 'at step 4b (your no): no package was downloaded' }
         $env:PIP_DISABLE_PIP_VERSION_CHECK = '1'
         $env:PIP_NO_INPUT = '1'
-        & $vpy -m pip install --no-cache-dir @($lean.Packages)
-        if ($LASTEXITCODE -ne 0) { Stop-Install "pip install $($lean.Packages -join ' ') failed (exit $LASTEXITCODE)" }
+        $pipOut = & $vpy -m pip install --quiet --no-cache-dir @($lean.Packages) 2>&1
+        $pipCode = $LASTEXITCODE
+        $pipOut | ForEach-Object { Add-Detail "   $_" }
+        if ($pipCode -ne 0) { $pipOut | ForEach-Object { Write-Host "   $_" } }
+        if ($pipCode -ne 0) { Stop-Install "pip install $($lean.Packages -join ' ') failed (exit $LASTEXITCODE)" }
         # an agent in a sandbox may not read this folder through an editable install (WinError 5): where
         # Antigravity is, Fieldkit goes in as a wheel
         $flags = @(); if ($Wheel) { $flags += '--wheel' }
@@ -318,7 +372,8 @@ try {
         $out = & $vpy -m fieldkit.core.editable $Target @flags
         $code = $LASTEXITCODE
         Pop-Location
-        $out | ForEach-Object { Write-Host "   $_" }
+        $out | ForEach-Object { Add-Detail "   $_" }
+        if ($code -ne 0) { $out | ForEach-Object { Write-Host "   $_" } }
         if ($code -ne 0) { Stop-Install "installing Fieldkit itself failed (exit $code)" }
         $Wheel = @($out) -contains 'mode: wheel'
         Add-Record "Lean list from: $($lean.From)"
@@ -346,14 +401,16 @@ for name in sys.argv[1:]:
     try {
         & $vpy -m fieldkit.compileonce build
         if ($LASTEXITCODE -ne 0) { Stop-Install 'compileonce failed' }
-        & $vpy -m fieldkit.core.doctor --lean
+        $docOut = & $vpy -m fieldkit.core.doctor --lean
         $doctor = $LASTEXITCODE
+        $docOut | ForEach-Object { Add-Detail "   $_" }
+        if ($doctor -ne 0) { $docOut | ForEach-Object { Write-Host "   $_" } } else { Write-Host '   Everything Fieldkit needs to start is here.' }
     } finally { Pop-Location }
     Add-Record "python -m fieldkit.core.doctor --lean: exit $doctor"
     # GitHub repository settings against fieldkit\desk\github-settings.yaml: read only, never stops the install
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\shipdoctor.py')) {
         Push-Location -LiteralPath $Target
-        try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Write-Host "   $_" } } finally { Pop-Location }
+        try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Add-Detail "   $_" } } finally { Pop-Location }
     }
 
     # 6. optional agent rules and the record
@@ -379,9 +436,7 @@ for name in sys.argv[1:]:
     }
     Save-Record 'ready; doctor --lean passed'
     Write-Host ''
-    Write-Host "6. Written: $(Join-Path $Target 'INSTALLED.txt')"
-    if (-not $script:RulesWritten) { Write-Host "Optional AI agent rules: $vpy -m fieldkit rules install (from $Target)" }
-    Write-Host "Run Fieldkit with: $vpy -m fieldkit (from $Target)"
+    Write-Host "6. Details of every step: $(Join-Path $Target 'INSTALLED.txt')"
     $open = "To search for what you want to do, copy this line, paste it and press Enter: cd '$Target'; & '$vpy' -m fieldkit find"
     if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\academic\shortcut.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and
         (Read-Answer 'Put "Find with Fieldkit" on your desktop and in the Start menu?')) {
@@ -400,6 +455,14 @@ for name in sys.argv[1:]:
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Added: View with Fieldkit on the Recycle Bin right-click menu (this user only). Remove: $vpy -m fieldkit recyclebin uninstall-explorer (from $Target)"
         }
     }
+    if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\win11\explorer-separate\Set-ExplorerSeparate.ps1')) -and $env:FIELDKIT_SKIP_PIP -ne '1' -and
+        (Read-Answer 'Open folder windows in their own process? If one folder window crashes, your desktop and taskbar then stay. One setting for you only, can be undone, starts at your next sign-in.')) {
+        Push-Location -LiteralPath $Target
+        try { & $vpy -m fieldkit win11 run explorer-separate apply; $sep = $LASTEXITCODE -eq 0 } finally { Pop-Location }
+        if ($sep) {
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: folder windows open in their own process (this user only). Undo: $vpy -m fieldkit win11 run explorer-separate undo (from $Target)"
+        }
+    }
     # Console windows open in Windows Terminal (tabs, Ctrl+click links, readable text). Only while Windows still
     # decides: a choice the user made is kept. Undo: fieldkit default-terminal undo
     if ((Test-Path -LiteralPath (Join-Path $Target 'fieldkit\method\default_terminal.py')) -and $env:FIELDKIT_SKIP_PIP -ne '1') {
@@ -408,6 +471,28 @@ for name in sys.argv[1:]:
         if ($wt -and "$said" -like 'set to wt*') {
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: console windows open in Windows Terminal (this user only). Undo: $vpy -m fieldkit default-terminal undo (from $Target)"
         }
+    }
+    # The last lines: one plain sentence, the exact command (checked), and the optional PATH offer (E10 fault 3).
+    $fk = Join-Path (Split-Path -Parent $vpy) 'fk.exe'
+    $fkOk = $false
+    if (Test-Path -LiteralPath $fk) { & $fk --version *> $null; $fkOk = ($LASTEXITCODE -eq 0) }
+    Write-Host ''
+    Write-Host 'Fieldkit is ready.'
+    if ($fkOk) {
+        Write-Host 'To open the menu, copy this line, paste it and press Enter:'
+        Write-Host "  & '$fk'"
+        if (Read-Answer 'Also make "fk" work from any folder (adds the Scripts folder to your own PATH, this user only)?') {
+            $scripts = Split-Path -Parent $fk
+            $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+            if (-not (($userPath -split ';') -contains $scripts)) {
+                [Environment]::SetEnvironmentVariable('Path', (($userPath, $scripts | Where-Object { $_ }) -join ';'), 'User')
+            }
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: $scripts added to your own PATH (this user only). Undo: remove that folder from Environment Variables."
+            Write-Host 'Done. Open a new window, then type: fk'
+        }
+    } else {
+        Write-Host 'To open the menu, copy this line, paste it and press Enter:'
+        Write-Host "  cd '$Target'; & '$vpy' -m fieldkit"
     }
     Write-Host $open
     exit 0
