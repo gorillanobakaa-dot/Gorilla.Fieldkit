@@ -295,7 +295,9 @@ def remember(job_type, agent, provider, model, reasoning, data=None):
     cur = remembered() or {}
     cur[job_type] = {"agent": agent, "provider": provider, "model": model, "reasoning": reasoning,
                      "at": time.strftime("%Y-%m-%d %H:%M:%S")}
-    _state("choices.json").write_text(json.dumps(cur, indent=1), encoding="utf-8")
+    from ..method import undo
+    with undo.record("setting", [_state("choices.json")], what=f"of the remembered model for {job_type} jobs"):
+        _state("choices.json").write_text(json.dumps(cur, indent=1), encoding="utf-8")
     return cur[job_type]
 
 
