@@ -147,7 +147,8 @@ def test_the_newest_green_commit_is_taken_however_deep(tmp_path, monkeypatch):
     shas = []
     for i in range(45):
         (lin / "n.txt").write_text(f"{i}\n")
-        _g(lin, "commit", "-qam", f"merge {i}")
+        _g(lin, "add", "-A")
+        _g(lin, "commit", "-qm", f"merge {i}")
         shas.append(_g(lin, "rev-parse", "HEAD"))
     _g(lin, "push", "-q", "origin", "HEAD:main")
     deep = shas[2]                                     # 42 below the tip: past the old 40-commit window
