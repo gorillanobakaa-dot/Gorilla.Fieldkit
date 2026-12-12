@@ -6789,7 +6789,7 @@ tools:
   notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset. On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
 - id: undo
   title: One list of the last things you did, in plain words, and one command that reverses them (review, inbox, ideas, and the tools' own undos)
-  harness: method
+  harness: fieldkit
   entry: [python, -m, fieldkit, undo]
   path: ${FIELDKIT}/fieldkit/method/undo.py
   inputs:
@@ -6939,7 +6939,7 @@ tools:
 
 - id: who
   title: "One command per question about this computer, the answer first in one line - who started this program, when and why (parent chain up to the agent session, the model server's API call that loaded a model, autostart entries, then history: Fieldkit's start journal, Sysmon, Security 4688); why a program crashed (crash records, local dumps, ProcDump armed for the next one); who locks a file (Restart Manager, Sysinternals Handle); where the memory went (RAM, biggest programs, local models loaded); who talks on the network; an event-driven start recorder; which admin programs are here and whether their license is accepted"
-  harness: desk
+  harness: fieldkit
   entry: [python, -m, fieldkit, who]
   path: ${FIELDKIT}/fieldkit/who/__init__.py
   inputs:
@@ -7209,7 +7209,7 @@ tools:
 
 - id: gh
   title: "A GitHub sitrep in one screen: runners used and free per system (Linux, Windows, macOS), the queue and how long the oldest job waits, pull requests by state, the last hour (merged, failed, cancelled), one verdict line; read-only"
-  harness: core
+  harness: github
   entry: [python, -m, fieldkit, gh]
   path: ${FIELDKIT}/fieldkit/github/ghnow.py
   inputs:
@@ -7230,7 +7230,7 @@ tools:
 
 - id: gh-pr
   title: "Every open pull request with one fixed verdict (MOVING, WAITING FOR RUNNERS, STUCK WITH PROOF, RED: own fault, RED: not proven, STALE n days, CONFLICTING, BEHIND MAIN, GREEN), its checks with ages, and the one next step; read-only"
-  harness: core
+  harness: github
   entry: [python, -m, fieldkit, gh, pr]
   path: ${FIELDKIT}/fieldkit/github/ghpr.py
   inputs:
@@ -7249,7 +7249,7 @@ tools:
 
 - id: gh-log
   title: "Why a pull request or run failed: the failed job's first error, failing test ids, the known cause from the triage signatures or UNRECOGNIZED, with one plain line for unreadable or queued logs; read-only"
-  harness: core
+  harness: github
   entry: [python, -m, fieldkit, gh, log]
   path: ${FIELDKIT}/fieldkit/github/ghpr.py
   inputs:
@@ -7268,7 +7268,7 @@ tools:
 
 - id: gh-runs
   title: "GitHub runs across every repository you can push to: running and waiting with age and system, failed and cancelled in the window (who cancelled is NOT MEASURED: GitHub does not say); read-only"
-  harness: core
+  harness: github
   entry: [python, -m, fieldkit, gh, runs]
   path: ${FIELDKIT}/fieldkit/github/ghhist.py
   inputs:
@@ -7288,7 +7288,7 @@ tools:
 
 - id: gh-branches
   title: "GitHub branches left over across every repository you can push to: merged but not deleted, closed but not deleted, stale without a pull request; one GraphQL query per repository; lists only, deleting stays fieldkit ship prune"
-  harness: core
+  harness: github
   entry: [python, -m, fieldkit, gh, branches]
   path: ${FIELDKIT}/fieldkit/github/ghhist.py
   inputs:
