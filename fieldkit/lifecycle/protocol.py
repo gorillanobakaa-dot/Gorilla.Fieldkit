@@ -89,5 +89,7 @@ def install_rule(path):
         how = "added"
     if how != "same":
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(new.replace("\n", nl).encode("utf-8"))
+        from ..method import undo
+        with undo.record("setting", [path], what="of the instruction file (the session rule)"):
+            path.write_bytes(new.replace("\n", nl).encode("utf-8"))
     return how

@@ -446,3 +446,19 @@ def test_joining_a_wifi_network_is_journaled_with_the_earlier_network_as_its_inv
     ncli._journal_join({"ok": True, "ssid": "Home"}, "Home")
     ncli._journal_join({"ok": True, "ssid": "Cafe"}, "")
     assert len(undo.listing()) == n
+
+
+def test_zero_anchor_add_by_a_person_is_undone_and_a_hook_run_is_not_journaled(root, monkeypatch):
+    from fieldkit.zero import anchor
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    monkeypatch.setattr(anchor, "folder", lambda: root / "zero")
+    (root / "zero").mkdir()
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: False, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "first"])
+    assert not undo.listing()                                    # not a terminal: nothing journaled
+    monkeypatch.setattr("sys.stdin", type("T", (), {"isatty": lambda s: True, "read": lambda s: ""})())
+    anchor.main(["add", "plan", "second"])
+    assert "second" in (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    undo.undo(undo.listing()[0])
+    text = (root / "zero" / "ledger.json").read_text(encoding="utf-8")
+    assert "second" not in text and "first" in text
