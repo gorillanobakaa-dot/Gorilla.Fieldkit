@@ -31,8 +31,28 @@ FOLDER = "any folder"
 HERE = "~/project"
 
 
+_READ = {}
+
+
+def _cached(kind, path, read):
+    """-> read(path), kept per process while the file's stamp is unchanged."""
+    st = Path(path).stat()
+    stamp = (str(path), st.st_mtime_ns, st.st_size)
+    got = _READ.get(kind)
+    if not got or got[0] != stamp:
+        got = _READ[kind] = (stamp, read())
+    return got[1]
+
+
 def load(path=DATA):
-    return yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    """-> man.yaml. Read once per process while the file is unchanged: a page asks for it, and the reachability
+    check asks for every command's page (a read per page ran that test past 2 minutes). Do not change the result."""
+    return _cached("yaml", path, lambda: yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {})
+
+
+def tree():
+    """-> the command tree (cmdtree.json), read once while the file is unchanged."""
+    return _cached("tree", TREE, lambda: json.loads(TREE.read_text(encoding="utf-8")))
 
 
 def node_of(words, tree):
@@ -83,7 +103,7 @@ def page(name, data=None, aliases=None):
     aliases = A.load_all()[0] if aliases is None else aliases
     entry = aliases.get(name)
     words = entry["run"].split() if entry else [name]
-    used, node = node_of(words, json.loads(TREE.read_text(encoding="utf-8")))
+    used, node = node_of(words, tree())
     if not entry and not used:
         return None
     own = (data.get("pages") or {}).get(name) or {}
