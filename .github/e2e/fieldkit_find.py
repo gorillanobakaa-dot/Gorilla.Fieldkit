@@ -56,11 +56,11 @@ assert "did you mean" in find("lmstudoi"), find("lmstudoi")
 assert "fieldkit cards show lmstudio-log" in find("--show", "tool:lmstudio-log")
 assert ids("bake", "a", "chocolate", "cake", "tomorrow") == [], ids("bake", "a", "chocolate", "cake", "tomorrow")
 guided = find(typed="my computer gets too hot\n1\n1\n0\n")
-assert "What do you want to do?" in guided and "1. My computer gets too hot" in guided, guided
-offers = "1. Read how to use it" if sys.platform == "darwin" else "1. Do it now\n2. Read how to use it"   # no heat check on macOS
+assert "What do you want to do?" in guided and "Type 1 for: My computer gets too hot" in guided, guided
+offers = "Type 1 for: Read how to use it" if sys.platform == "darwin" else "Type 1 for: Do it now\nType 2 for: Read how to use it"   # no heat check on macOS
 assert offers in guided and "fieldkit cards show" not in guided, guided
 shelf = find(typed="1\n2\n1\n0\n")                # numbers only: things I can do, My computer, the first one
-assert "2. My computer" in shelf and "1. Do it now" in shelf and "fieldkit cards show" not in shelf, shelf
+assert "Type 2 for: My computer" in shelf and "Type 1 for: Do it now" in shelf and "fieldkit cards show" not in shelf, shelf
 assert "Which" not in find(typed="LLM\n0\n") and "AI models on this computer:" in find(typed="LLM\n0\n")
 # Started from its screen: the question, the answer, and no change without a person who writes yes.
 with tempfile.TemporaryDirectory() as home:
@@ -76,11 +76,11 @@ with tempfile.TemporaryDirectory() as home:
 sys.path.insert(0, str(Path(__file__).parent))
 import at_terminal  # noqa: E402
 seen = at_terminal.screen([sys.executable, "-m", "fieldkit", "my", "computer", "is", "slow"], "1\n1\n0\n")
-assert "1. My computer is slow" in seen and "1. Do it now" in seen and "These programs use the most now" in seen, seen
+assert "Type 1 for: My computer is slow" in seen and "Type 1 for: Do it now" in seen and "These programs use the most now" in seen, seen
 seen = at_terminal.screen([sys.executable, "-m", "fieldkit"], "0\n")
 assert "What do you want to do?" in seen, seen
 seen = at_terminal.screen([sys.executable, "-m", "fieldkit.aliases"], "my computer is slow\n0\n")
-assert "1. Find what I can do" in seen and "1. My computer is slow" in seen, seen
+assert "Type 1 for: Find what I can do" in seen and "Type 1 for: My computer is slow" in seen, seen
 # Everyday sentences: nearly all of those the words were written for, and most of those they were not.
 import yaml  # noqa: E402
 os.environ["FIELDKIT_LANG"] = "en"
