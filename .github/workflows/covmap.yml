@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:                 # C3: a new push to a pull request cancels its old run; main, tags and schedules queue
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+concurrency:                 # C3: a new push to a pull request cancels its old run; every other run has its own group (a main run is never replaced)
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
