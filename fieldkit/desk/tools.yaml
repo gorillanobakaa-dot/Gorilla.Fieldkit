@@ -943,7 +943,7 @@ tools:
   notes: "deletes-files means the source goes to the Recycle Bin after a verified copy (across drives), never a permanent delete. Undo puts it back only to a free original path (0.3.0)."
 
 - id: gorilla-size-recycle
-  title: To the Recycle Bin / trash, verified in the bin's own records; refused where Windows would destroy instead
+  title: To the Recycle Bin / trash, verified in the bin's own records; a git worktree already on GitHub is deleted to free its space
   harness: files
   entry: [python, -m, fieldkit, size, recycle, --json]
   path: ${FIELDKIT}/fieldkit/desk/size.py
@@ -959,8 +959,9 @@ tools:
     undo: [python, -m, fieldkit, size, undo]
   exits: {3: "refused or failed (a pattern that matched nothing; a folder holding files without whole_folder: the answer says how many files and which; a folder in use)", 4: "held for a plan"}
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_desk_size.py"]
-  notes: "Never a permanent delete; emptying the bin is gorilla-trash empty, which asks the person."
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_desk_size.py", "${FIELDKIT}/tests/test_saferemove.py"]
+  e2e: [e2e-worktree-delete-linux, e2e-worktree-delete-windows]
+  notes: "One direct delete only (owner, 2026-12-11): with --whole-folder, a git worktree that is clean, pushed and without a stash (fieldkit/desk/saferemove.py; get it back with git worktree add). Everything else goes to the bin; emptying it is gorilla-trash empty, which asks the person."
 
 - id: gorilla-size-undo
   title: Reverse a journal - copies recycled, moves and recycled items put back - refusing anything that changed since
@@ -2521,7 +2522,7 @@ tools:
 
 - id: mandate-inbox
   title: "The signed mandate approves owner inbox items by itself during a long-horizon run: items of the kinds its inbox: block names (rule pointers, settings that only add protection, items already approved, models in the signed ladder, pushes to the owner's own repos, the run's parked rows) become jobs for Zero, logged and listed in the review; hard lines never; revoke in one command"
-  harness: core
+  harness: fieldkit
   entry: [python, -m, fieldkit, mandate, inbox]
   path: ${FIELDKIT}/fieldkit/mandate/inboxauto.py
   inputs:
@@ -3870,6 +3871,54 @@ tools:
     undo: [python, -m, fieldkit, win11, run, onedrive, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+
+- id: win11-explorer-separate-check
+  title: "Folder windows in their own process: is it on now (read-only)"
+  harness: windows
+  entry: [python, -m, fieldkit, win11, run, explorer-separate, check]
+  path: ${FIELDKIT}/fieldkit/win11/run.py
+  inputs: []
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  platforms: [windows]
+  platforms_why: Windows Explorer exists only on Windows
+  e2e: [e2e-worktree-delete-windows]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+
+- id: win11-explorer-separate
+  title: "Open folder windows in their own process, so one crash does not take the desktop (per user)"
+  harness: windows
+  entry: [python, -m, fieldkit, win11, run, explorer-separate, apply]
+  path: ${FIELDKIT}/fieldkit/win11/run.py
+  inputs: []
+  effects: [registry]
+  safety: reversible
+  output: own
+  exits: {3: findings}
+  modes:
+    preview: ["+", --preview]
+    undo: [python, -m, fieldkit, win11, run, explorer-separate, undo]
+  platforms: [windows]
+  platforms_why: Windows Explorer exists only on Windows
+  e2e: [e2e-worktree-delete-windows]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+
+- id: win11-explorer-dump
+  title: "Save the proof when Windows Explorer next crashes (a local dump, nothing sent)"
+  harness: windows
+  entry: [python, -m, fieldkit, win11, explorer-dump]
+  path: ${FIELDKIT}/fieldkit/win11/dump.py
+  inputs:
+    - {name: print_only, flag: --print, type: flag, required: false, help: "show the command, start nothing"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {3: "the Sysinternals license is not accepted yet (the owner's step)"}
+  platforms: [windows]
+  platforms_why: Windows Explorer exists only on Windows
+  e2e: [e2e-worktree-delete-windows]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_saferemove.py"]
 
 - id: win11-text-input-guard-check
   title: "Install a guard that ends a stuck TextInputHost: what is on now (read-only)"
@@ -6382,13 +6431,13 @@ tools:
   notes: "Runs read-only git commands (remote, branch, last commit). The privacy scan uses the owner's private word list (fieldkit privacy): its findings may quote private words - keep the output out of public places. Exit 0; 2 when a path is missing."
 
 - id: flaky
-  title: A flaky test measured and explained - failure rate over fresh runs, swallowed thread exceptions, OS-wide name collisions
+  title: A flaky test measured and explained - failure rate over fresh runs, swallowed thread exceptions, OS-wide name collisions, and the list batch CI skips
   harness: fieldkit
   entry: [python, -m, fieldkit, flaky]
   path: ${FIELDKIT}/fieldkit/method/flaky.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [repeat, log, scan], help: "repeat TEST...; log: re-measure state/flaky-tests.log; scan [PATH...]"}
-    - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths"}
+    - {name: action, flag: null, type: str, required: true, choices: [repeat, log, scan, list, drop], help: "repeat TEST...; log: re-measure state/flaky-tests.log; scan [PATH...]; list: tests batch CI skips; drop NODE: fixed, take it off"}
+    - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths; drop: listed test ids"}
     - {name: "n", flag: -n, type: int, required: false, help: "runs per test (repeat 10, log 5)"}
   effects: [reads-files, processes, writes-files]
   safety: unknown

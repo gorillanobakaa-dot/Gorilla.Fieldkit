@@ -216,8 +216,10 @@ def recycle_dir(path, ask=input, run=None, size=None) -> int:
     if size is not None:
         # gorilla-size (Rust): every item in one call per batch, each checked in the bin's own records. The old way
         # below started PowerShell and moved the items one at a time (owner, 2026-12-11: the menu was slow).
-        for batch in _batches([str(x) for x in items]):
-            size(["recycle", "--whole-folder", *batch])
+        from .saferemove import one_at_a_time
+        with one_at_a_time(str(d)):
+            for batch in _batches([str(x) for x in items]):
+                size(["recycle", "--whole-folder", *batch])
         left = len([x for x in d.iterdir() if x.name.lower() not in KEEP_NAMES])
         print("done" if not left else f"{left} item(s) could not be moved")
         return 0 if not left else 3

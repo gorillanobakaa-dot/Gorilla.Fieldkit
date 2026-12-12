@@ -10,8 +10,8 @@ them from switching branches under each other).
     reap(repo)         removes each job worktree whose process is gone, whose tree is clean and whose HEAD origin has
                        (the branch was shipped, or nothing was committed); a tree with unshipped work stays, said
 
-Only folders named wt-job-* directly in the scratch root that git lists as worktrees of `repo` are ever removed, and
-only with `git worktree remove` (no --force): a tree with changes is refused by git as well.
+Only folders named wt-job-* directly in the scratch root that git lists as worktrees of `repo` are ever reaped, and
+only when desk/saferemove.py approves (`git worktree remove`, no --force: a tree with changes is refused by git too).
 """
 import json
 import re
@@ -105,15 +105,16 @@ def _keep_captures(path):
 
 
 def reap(repo, run=fkproc.run, root=None, alive=None):
-    """-> {"removed": [paths], "kept": [(path, why)]}."""
+    """-> {"removed": [paths], "kept": [(path, why)], "told": [one plain line per removed tree]}."""
     if alive is None:
         from ..peers.peers import pid_alive as alive
-    out = {"removed": [], "kept": []}
+    from ..desk import saferemove
+    out = {"removed": [], "kept": [], "told": []}
     main = top(repo, run=run)
     if main is None:
         return out
     root = Path(root or scratch_root()).resolve()
-    for path, sha in listed(main, run=run):
+    for path, _sha in listed(main, run=run):
         if path.parent.resolve() != root or not path.name.startswith(PREFIX):
             continue
         pid = _owner(path).get("pid")
@@ -127,19 +128,15 @@ def reap(repo, run=fkproc.run, root=None, alive=None):
         if running:
             out["kept"].append((str(path), f"its job (PID {pid}) is running"))
             continue
-        rc, dirty = _git(path, "status", "--porcelain", run=run)
-        if rc != 0 or dirty:
-            out["kept"].append((str(path), "uncommitted changes in it"))
+        facts, why = saferemove.assess(path, run=run)     # the one set of conditions for a direct delete
+        if facts is None:
+            out["kept"].append((str(path), why or "not a git worktree"))
             continue
-        rc, on = _git(main, "branch", "-r", "--contains", sha, run=run)
-        if rc != 0 or not on.strip():
-            out["kept"].append((str(path), f"HEAD {sha[:10]} is not on origin yet (not shipped)"))
-            continue
-        _keep_captures(path)                              # before the folder goes: what the job learned stays
-        rc, why = _git(main, "worktree", "remove", str(path), run=run)
-        if rc == 0:
-            Path(str(path) + ".json").unlink(missing_ok=True)
+        with saferemove.one_at_a_time(str(path)):
+            ok, line = saferemove.delete(facts, run=run)
+        if ok:
             out["removed"].append(str(path))
+            out["told"].append(line)
         else:
-            out["kept"].append((str(path), why[:200]))
+            out["kept"].append((str(path), line))
     return out

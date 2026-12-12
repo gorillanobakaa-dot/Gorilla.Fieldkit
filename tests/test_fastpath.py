@@ -186,3 +186,15 @@ def test_a_build_lets_no_child_text_reach_the_terminal(tmp_path, monkeypatch, ca
     assert len(generated.build_here()) == 3
     seen = capfd.readouterr()
     assert "HELP-LEAK" not in seen.out + seen.err
+
+
+def test_a_first_build_prints_no_notice_into_a_pipe(tmp_path, capfd):
+    """A fresh clone: a command's combined output must stay pure JSON (e2e readers parse stdout+stderr)."""
+    from fieldkit.core import generated
+
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+
+    assert generated.ensure(run=lambda *a, **k: R(), root=tmp_path) is True
+    out = capfd.readouterr()
+    assert "building the generated files" not in out.out + out.err

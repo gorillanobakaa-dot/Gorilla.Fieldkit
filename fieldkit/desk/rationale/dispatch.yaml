@@ -14,7 +14,8 @@ how_it_works: Sessions run `fk enqueue PR`; each keeper pass runs one `fieldkit 
   merges, landing every batch below it; a red batch names its culprit from the failing tests or is split in halves
   until it is found, and only that PR is sent back. Every GitHub call is counted against an hourly budget with a
   reserve for everyone else, and a batch starts only when its runners fit the free slots.
-limits: GitHub never fast-forwards a merge, so a merge still makes the batches above it out of date; they are rebuilt
+limits: A batch that goes red runs its failed jobs once more before anyone is blamed, which costs a few minutes when
+  the red is real. GitHub never fast-forwards a merge, so a merge still makes the batches above it out of date; they are rebuilt
   once per merge, not once per PR. The prediction is arithmetic on past times, not a promise. One dispatcher per
   repository at a time; a second one only watches.
 owner_words:
