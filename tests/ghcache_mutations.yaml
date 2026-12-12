@@ -1,0 +1,32 @@
+# fk gh cache: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/ghcache_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghcache.py
+- file: fieldkit/github/ghcache.py
+  swap:
+  - '        return not setup_pip'
+  - '        return True'
+  why: setup-python entries removed while a workflow still uses cache pip is a MISS
+- file: fieldkit/github/ghcache.py
+  swap:
+  - '    return not any(k.startswith(p) for p in prefixes)     # "" in prefixes matches every key: nothing is proven orphan'
+  - '    return not any(k.startswith(p) for p in prefixes if p)'
+  why: a dynamic key must protect every entry; ignoring it is a MISS
+- file: fieldkit/github/ghcache.py
+  swap:
+  - '    if dry:'
+  - '    if False:'
+  why: a dry run that removes is a MISS
+- file: fieldkit/github/ghcache.py
+  swap:
+  - '        ghact.record(row)'
+  - '        pass'
+  why: a removal that is not logged is a MISS
+- file: fieldkit/github/ghcache.py
+  swap:
+  - '    if repo != ghact.default_repo() and root == ".":'
+  - '    if False:'
+  why: prune for another repository with this checkout's workflows is a MISS
+- file: fieldkit/github/ghcache.py
+  swap:
+  - '    return {"entries": len(entries), "bytes": total, "limit_bytes": LIMIT_BYTES, "over": total > LIMIT_BYTES,'
+  - '    return {"entries": len(entries), "bytes": total, "limit_bytes": LIMIT_BYTES, "over": False,'
+  why: hiding that the cache is over the limit is a MISS

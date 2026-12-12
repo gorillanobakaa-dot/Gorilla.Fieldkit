@@ -1267,6 +1267,19 @@ tools:
   platforms: [windows, linux]
   platforms_why: "macOS (the MacBook Air) runs no heavy work and cools in firmware"
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_keeper.py"]
+
+- id: thermal-budget
+  title: "Is the computer cool and idle enough to start a new job? GO or WAIT with the reason; task start, the keeper's queue and every job start wait while it is hot or busy (Windows and Linux)"
+  harness: thermal
+  entry: [python, -m, fieldkit, thermal, budget]
+  path: ${FIELDKIT}/fieldkit/thermal/budget.py
+  inputs: []
+  effects: [reads-files, writes-files]
+  safety: reversible
+  headline: "GO or WAIT, the temperature, the CPU load over the last minute, and the limits (fk heat)."
+  platforms: [windows, linux]
+  platforms_why: "macOS (the MacBook Air) runs no jobs of its own"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_thermal_budget.py"]
   notes: "2026-11-02: the laptop went down at 03:29 and the governor was found not running (its logon line commented out since 10-28) and, when running, braking nothing (watch only). Its lever now pauses guarded jobs' processes instead of the power plan."
 
 - id: power-incidents
@@ -7365,6 +7378,25 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
   notes: "Owner 2026-12-12 (W3 fk gh close). Branch delete stays ship prune. Rationale: fieldkit/desk/rationale/gh-close.yaml."
+
+- id: gh-cache
+  title: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged"
+  harness: core
+  entry: [python, -m, fieldkit, gh, cache]
+  path: ${FIELDKIT}/fieldkit/github/ghcache.py
+  inputs:
+    - {name: verb, flag: null, type: str, required: false, choices: [prune], help: "LEAVE EMPTY to read; prune removes what no workflow makes any more"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would go, remove nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network]
+  safety: reversible
+  output: own
+  exits: {0: "read, done or dry-run", 1: "GitHub refused a removal, or gh is missing or not logged in", 2: "bad usage, or prune for a repository that is not this checkout"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghcache.py"]
+  notes: "Owner 2026-12-12 (GitHub harness overhaul part 2): 10.8 GB against the 10 GB limit, all setup-python pip caches keyed on the whole pyproject.toml and saved per pull request. .github/actions/pip-cache replaced them. Removals go through the ship train actor and state/ghnow/actions.jsonl. Rationale: fieldkit/desk/rationale/gh-cache.yaml."
 
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"

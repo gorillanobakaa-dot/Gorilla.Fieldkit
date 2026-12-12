@@ -1379,7 +1379,10 @@ def cmd_inbox(a):
         print(f"agent ledger: {len(rows)} row(s) in {inbox.ledger_file()} (never shown to the owner)")
         return 0
     if a.action == "done":
-        print(json.dumps(inbox.done(int(a.rest[0]), " ".join(a.rest[1:])), indent=1))
+        from . import review
+        with review._journal("inbox-done", int(a.rest[0])):
+            r = inbox.done(int(a.rest[0]), " ".join(a.rest[1:]))
+        print(json.dumps(r, indent=1))
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
@@ -2870,7 +2873,7 @@ def build_parser():
     rp.set_defaults(fn=cmd_repro)
 
     th = sub.add_parser("thermal", parents=[common], help="CPU temperature: proven sources, a thermald-like governor for builds")
-    th.add_argument("action", choices=["status", "prove", "watch", "profile", "monitor", "autostart", "log", "journal", "ensure"])
+    th.add_argument("action", choices=["status", "prove", "watch", "profile", "monitor", "autostart", "log", "journal", "ensure", "budget"])
     th.add_argument("--install", action="store_true", help="ensure: also install the keeper (Task Scheduler / systemd user timer) that runs ensure at logon, every 5 min and on resume")
     th.add_argument("value", nargs="?", help="profile: quiet|balanced|performance|off; autostart: on|off")
     th.add_argument("--stop", action="store_true", help="monitor: stop the running monitor (the cap goes back to 100%%)")
@@ -3569,6 +3572,9 @@ def cmd_power(a):
 
 
 def cmd_thermal(a):
+    if a.action == "budget":                              # GO or WAIT for a new job (fk heat)
+        from .thermal import budget
+        return budget.main(["--json"] if a.json else [])
     if a.action == "ensure":
         from .thermal import keeper
         inst = keeper.install() if a.install else None
@@ -3941,6 +3947,9 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "cache"]:                  # the Actions cache against the 10 GB limit; prune what no workflow makes
+            from .github import ghcache
+            return ghcache.main(args[2:])
         return ghnow.main(args[1:] if args[0] == "gh" else args[2:])
     if args[:1] == ["ci"]:                            # CI-SPEED-PLAN C1: durations the shard split balances by
         from .method import ciplan

@@ -1,0 +1,9 @@
+problem: The GitHub Actions cache of a repository may hold 10 GB. Past that GitHub throws the oldest entries away, and every run downloads its packages again. On 12 Dec it held 10.8 GB, all pip caches that no run could share.
+without_it: Runs slow down for a reason nobody sees, and the only way to clear the cache is a hand-made script that deletes entries with no record of what went.
+analogy: 'A shared fridge with a fixed size: you see what fills it, and the only things thrown out are leftovers nobody cooks any more, written in the fridge log.'
+it_term: a GitHub Actions cache inventory by key family, with a proof-gated, logged cleanup of orphaned cache keys
+protects_against: silent cache eviction slowing every run, and a cleanup that removes caches a workflow still uses
+how_it_works: 'It reads the cache list of the repository through the cached GitHub reader and groups the entries by key with the hashes taken out. Prune reads the workflows of this checkout, lists the key prefixes they still write, and removes only entries whose key matches none of them (--dry-run shows the list first). Each removal goes through the ship train''s GitHub actor and is one line in state/ghnow/actions.jsonl.'
+limits: 'A key that starts with an expression could be anything, so then only the old setup-python entries may go. It never touches a branch, a run, a tag or an artifact. Entries a workflow still makes are left for GitHub, which evicts them after 7 days unused.'
+owner_words:
+- "Clean old entries only through a fieldkit command that logs what it removed. (owner brief, 2026-12-12)"

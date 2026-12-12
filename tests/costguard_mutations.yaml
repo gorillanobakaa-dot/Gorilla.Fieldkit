@@ -69,3 +69,13 @@
   - return costguard.main(args[1:])
   - return 0
   why: the command reaches the guard
+- file: fieldkit/lifecycle/costguard.py
+  swap:
+  - '        if busy:                            # I-75: never a second worker on a branch a live session holds'
+  - '        if False:'
+  why: a busy session's note must be queued, never forked to a second worker (I-75)
+- file: fieldkit/lifecycle/costguard.py
+  swap:
+  - '        if key(sid) != key(session) and not retired(sid) and _norm(rec.get("cwd")) == cwd:'
+  - '        if False:'
+  why: a live station working in a retired session's folder holds that work

@@ -1,0 +1,17 @@
+# fieldkit sync: the deep walk and the required-checks rule must each be CAUGHT.
+#   fieldkit mutate --plan tests/sync_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_sync_and_platforms.py
+- file: fieldkit/core/sync.py
+  swap:
+  - '    line = _git(row["repo"], "rev-list", "--first-parent", f"HEAD..{row[''upstream'']}").split()'
+  - '    line = _git(row["repo"], "rev-list", "--first-parent", "--max-count=40", f"HEAD..{row[''upstream'']}").split()'
+  why: a green commit deeper than 40 must still be taken (I-76)
+- file: fieldkit/core/sync.py
+  swap:
+  - '        last = runs[-1]'
+  - '        last = runs[0]'
+  why: the newest run of a required check counts, not an older failed one
+- file: fieldkit/core/sync.py
+  swap:
+  - '        if last.get("status") != "completed":'
+  - '        if False:'
+  why: a required check still running is not green
