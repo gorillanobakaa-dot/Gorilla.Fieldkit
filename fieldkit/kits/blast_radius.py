@@ -81,7 +81,14 @@ def main():
         print("[+] No safety tripwires crossed. Modification is safe.")
 
     print(f"[*] Overwriting {args.original} with proposed changes...")
-    shutil.copy2(args.proposed, args.original)
+    try:                                               # the kit also runs as one file: the journal is optional there
+        from fieldkit.method import undo
+        rec = undo.record("setting", [args.original], what="of the replaced file")
+    except ImportError:
+        import contextlib
+        rec = contextlib.nullcontext()
+    with rec:
+        shutil.copy2(args.proposed, args.original)
     print("[+] Success.")
 
 if __name__ == "__main__":

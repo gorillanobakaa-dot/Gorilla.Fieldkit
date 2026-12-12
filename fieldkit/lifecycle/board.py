@@ -321,7 +321,9 @@ def main(argv=None):
     else:
         print("board add SESSION [SESSION ...] | --missing")
         return 2
-    written = add(todo, plan)
+    from ..method import undo
+    with undo.record("setting", [plan], what="of the Board (new rows)"):
+        written = add(todo, plan)
     print(json.dumps({"written": written}) if a.json else
           f"BOARD rows written: {len(written)} ({' '.join(s[:8] for s in written) or 'none needed'}) in {plan}")
     return 0
