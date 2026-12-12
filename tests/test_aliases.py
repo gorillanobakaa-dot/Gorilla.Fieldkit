@@ -46,6 +46,7 @@ def test_a_local_name_wins_and_brings_defaults(tmp_path):
 
 
 def test_fk_prints_the_full_command_before_running_it(monkeypatch, capsys):
+    monkeypatch.setenv("FIELDKIT_PLAIN_USAGE", "")      # main() sets it for the child; monkeypatch removes it again
     monkeypatch.setattr(A, "load", lambda *a: ({"ready": {"run": "doctor --lean", "does": "d"}}, {}))
     seen = []
     rc = A.main(["ready"], run=lambda argv: seen.append(argv) or type("R", (), {"returncode": 0})())
