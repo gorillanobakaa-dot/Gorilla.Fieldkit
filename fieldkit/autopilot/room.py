@@ -438,12 +438,15 @@ def _agentmodels(call, event, ctx):
 
 
 def _primer(call, event, ctx):
-    """The fk primer (fieldkit/front.py, 1,500 tokens or fewer): how to find a command by asking, once per session, at
-    its start (only_new keeps a second event from saying it again). Never fails the hook."""
+    """The fk primer (fieldkit/front.py) at a session's start; on a prompt only the commands that prompt is about (G3.8:
+    the static text left the per-prompt context). What is injected is counted by _context (rules_song.record).
+    Never fails the hook."""
     try:
         if event in ("SessionStart", "UserPromptSubmit"):
             from .. import aliases, front
-            line = front.primer(aliases.load_all()[0], every=False)
+            names = aliases.load_all()[0]
+            line = (front.primer(names, every=False) if event == "SessionStart"
+                    else front.relevant(str(call.get("prompt") or ""), names))
             if line:
                 return (ctx + "\n" if ctx else "") + line
     except Exception:

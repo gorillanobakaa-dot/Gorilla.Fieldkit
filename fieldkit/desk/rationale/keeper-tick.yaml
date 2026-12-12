@@ -5,5 +5,6 @@ it_term: deterministic scheduler for pull request and job upkeep
 protects_against: Stalled queues, dead background jobs and wasted model usage on routine chores.
 how_it_works: A timer runs one pass that updates lagging pull requests, restarts dead jobs and starts queued ones. It also turns
   an inbox item the owner approved and nobody finished within an hour into a job for the coordinator, with a note. Each
-  action is written down, and a model is woken only when a decision is needed.
+  action is written down, and a model is woken only when a decision is needed, or once when nothing has merged for 45
+  minutes while pull requests wait (a smoke alarm for the merge queue).
 limits: It follows fixed rules and cannot solve a problem that needs judgment.

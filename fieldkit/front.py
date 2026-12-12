@@ -144,6 +144,28 @@ def what(query, aliases, n=5):
     return out
 
 
+#: G3.8: what a prompt may be given about Fieldkit: at most HITS commands, HIT_CHARS characters in all
+HITS, HIT_CHARS, HIT_WORDS = 3, 300, 40
+
+
+def relevant(prompt, aliases):
+    """-> "FK: ..." lines for the commands the prompt is about, or "". A command counts only when two different words of
+    the prompt are in its name or its description: one shared word suggested commands that had nothing to do with the
+    job (owner, qwen.4 trial). The first HIT_WORDS words of a long brief decide."""
+    asked = " ".join(list(dict.fromkeys(words(prompt)))[:HIT_WORDS])
+    q = set(asked.split())
+    out = ""
+    for _, name in rank(asked, aliases, cards={}):
+        does = aliases[name].get("does", "")
+        if len(q & set(words(name + " " + does))) < 2:
+            continue
+        line = f"FK: fk {name} = {does[:70]}"
+        if len(out) + len(line) + 1 > HIT_CHARS or out.count("\n") >= HITS:
+            break
+        out += line + "\n"
+    return out.rstrip("\n")
+
+
 def primer(aliases, every=True):
     """-> the agent map: how to find a command, the groups, every top-level command. At most TOKEN_BUDGET tokens.
     every=False (the session hook): without the list of all commands, 1.4 KB that `fk what WORDS` searches anyway."""

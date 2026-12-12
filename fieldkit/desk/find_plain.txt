@@ -1655,6 +1655,8 @@ command:toolrouter|Sends a risky command to the safe tool.|Trimite o comandă ri
 command:videokit|Works with your videos.|Lucrează cu filmele tale.
 command:wintrace|Records what Windows is doing, to find a fault.|Înregistrează ce face Windows, ca să găsească o defecțiune.
 command:integration fix|Writes the pieces a new tool still lacks.|Scrie ce mai lipsește unei unelte noi.
+command:flaky list|show the tests that sometimes fail and are skipped in batch checks|arata testele care pica uneori si sunt sarite in verificarile de grup
+command:flaky drop|a flaky test is fixed, take it off the skip list|un test nesigur a fost reparat, scoate-l de pe lista celor sarite
 command:plan row|Reads or sets one line of the project plan, kept in its own file.|Citește sau schimbă un rând din plan, ținut în fișierul lui.
 command:plan rows|Lists the plan lines kept as one file each.|Arată rândurile de plan ținute câte unul pe fișier.
 command:ci mainred|Says whether the main version is broken and which change broke it.|Spune dacă versiunea principală e stricată și ce schimbare a stricat-o.

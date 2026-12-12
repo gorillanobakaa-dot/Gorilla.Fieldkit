@@ -1,0 +1,8 @@
+# P53 G8.9:
+#   fieldkit mutate --plan tests/stage_g_catalogue_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_stage_g_catalogue.py
+- file: fieldkit/desk/finder.py
+  swap: ['and (row[1] != "tool" or key in reviewed)}', '}']
+  why: find never offers a tool the catalogue cannot describe
+- file: fieldkit/desk/cards.py
+  swap: ['"inputs": [{"name": i["name"], "required": bool(i.get("required"))} for i in c.get("inputs") or []]})', '"inputs": []})']
+  why: the described inputs are the inputs run takes

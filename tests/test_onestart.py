@@ -152,6 +152,7 @@ ENTRY_POINTS = {"fieldkit/cli.py": 'onestart.at_start("goal"', "fieldkit/emerge/
 # every `inbox.add(` call outside inbox.py, with why it is not a mid-job owner command (the CLI guards a registry action inside a job; a NEW file here must be justified)
 INBOX_CALLERS = {
     "fieldkit/cli.py": "the `fieldkit inbox add` command; refused mid-job for a registry action by onestart.guard_inbox",
+    "fieldkit/lifecycle/keeper.py": "kind=failed: the throughput alarm, in the agent ledger, never the owner",
     "fieldkit/zero/net.py": "kind=net: the agent ledger, never the owner",
     "fieldkit/peers/unread_ledger.py": "a note left unread past its deadline is told to the owner once (owner order "
                                        "2026-12-10, rule UNREAD); a report, not an owner command asked mid-job",
