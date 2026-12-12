@@ -45,6 +45,14 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  inbox: "journaled: fk undo takes a new inbox item back out (inbox add); done is journaled too"
+  keep-both: "journaled: fk undo puts back the conflict markers it removed"
+  blast-radius: "journaled: fk undo puts back the file that was replaced"
+  board: "journaled: fk undo takes the added Board rows out again (board add), unless the Board changed since"
+  laptop-rules: "journaled: fk undo puts back each rule file and removes the .bak copies the sync made"
+  economy: "its own undo: economy restore puts back the backup every apply and strip made first"
+  capture-slate: "its own undo: the wipe goes to the Recycle Bin, restore it from there"
+  dual-track-cleanup: "its own undo: the files are moved to a trash folder, not deleted; move them back"
   strikes: "unpark is park's inverse: fieldkit strikes unpark IDENT lifts the park again"
   antigravity-harness: "archive is undone by sweep --revive ID, delete only runs with --confirm --backup, skills park is undone by unpark"
   sync: "journaled when a person runs it: fk undo checks the earlier commit out again, only if the checkout is still on the new one and the tree is clean (the session hook's background sync writes no line)"
@@ -229,6 +237,7 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  machine: "the machine tag is made once from the hardware and stored in the household registry; the other verbs read"
   lex-get: "it only adds the legislation index in a new folder and changes nothing that existed; recycling the folder puts things back (fk size recycle)"
   image-privacy: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
   image-squash: "it only adds a new output (a copy, a report or a ranking) and never overwrites the original; recycling the new file puts things back (fk size recycle)"
@@ -289,15 +298,10 @@ baseline:
 - accept
 - appcapture
 - autoaccept
-- blast-radius
-- board
 - capture
-- capture-slate
 - cards-distill
 - citation-fixer
 - cp1252-stdout-fix
-- dual-track-cleanup
-- economy
 - emerge
 - ff-ftl-repair
 - fieldkit-cv
@@ -308,12 +312,8 @@ baseline:
 - gorilla-opencode-release-build
 - handoff
 - hog
-- inbox
 - install-verify
-- keep-both
-- laptop-rules
 - liveness
-- machine
 - many
 - merge-driver
 - merge-train
