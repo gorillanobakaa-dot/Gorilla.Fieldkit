@@ -996,6 +996,40 @@ pages:
       next: fk gh pr N   (the job may still be queued; wait)
     see:
     - fk gh pr
+  gh-runs:
+    examples:
+    - args:
+      - gh-runs
+      - --show
+      out: 'gh-runs = GitHub runs now: running, waiting, failed, cancelled, with age and system (full command: fieldkit gh runs)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk gh runs --since 48h
+    - fk gh log RUN --repo OWNER/NAME
+  gh-branches:
+    examples:
+    - args:
+      - gh-branches
+      - --show
+      out: 'gh-branches = GitHub branches left over: merged or closed but not deleted, stale (full command: fieldkit gh branches)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fieldkit ship prune
+  gh-since:
+    examples:
+    - args:
+      - gh-since
+      - --show
+      out: 'gh-since = what happened on GitHub: merged per day, queue wait, main red to green (full command: fieldkit gh --since 48h)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk gh --since 7d --json
   ci-now:
     examples:
     - args:

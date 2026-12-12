@@ -1,0 +1,32 @@
+# fk gh runs / branches / --since: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/ghhist_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghhist.py
+- file: fieldkit/github/ghhist.py
+  swap:
+  - '        if j.get("conclusion") == "skipped":'
+  - '        if False:'
+  why: a skipped job never took a runner; counting it drags the queue wait to zero
+- file: fieldkit/github/ghhist.py
+  swap:
+  - '    if pr and pr["state"] == "MERGED":'
+  - '    if False:'
+  why: merged-not-deleted branches must be named
+- file: fieldkit/github/ghhist.py
+  swap:
+  - '    if idle is not None and idle >= stale_days:'
+  - '    if False:'
+  why: a branch idle past the stale days without a pull request is stale
+- file: fieldkit/github/ghhist.py
+  swap:
+  - '            if not red and red_from is not None:'
+  - '            if False:'
+  why: the time from red to green on main must be measured
+- file: fieldkit/github/ghhist.py
+  swap:
+  - '    if run["status"] == "completed":'
+  - '    if False:'
+  why: a finished run is read once and kept on disk; reading it again wastes the API limit
+- file: fieldkit/github/ghhist.py
+  swap:
+  - '    flaky = [r for r in reruns if r["conclusion"] == "success"]'
+  - '    flaky = []'
+  why: a re-run that passed is the flaky signal
