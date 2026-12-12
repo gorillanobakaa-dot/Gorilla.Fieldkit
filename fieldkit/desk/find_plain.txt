@@ -1213,6 +1213,7 @@ command:rotate log|Shows the latest judgments about session length.|Arată ultim
 command:rotate rule|Gives the session length rule to AI tools that cannot check themselves.|Dă regula despre sesiuni uneltelor AI care nu se pot verifica singure.
 command:rotate successor|Starts a new visible session that continues the work.|Pornește o sesiune nouă, vizibilă, care continuă munca.
 command:rotate takeover|The new session picks up the work left for it.|Sesiunea nouă preia munca lăsată pentru ea.
+command:github audit|Checks every GitHub setting that slows you or needs a person, and says how many merges a day it costs.|Verifică fiecare setare GitHub care te încetinește sau cere un om și spune câte îmbinări pe zi costă.
 command:github apply|Changes GitHub settings to a chosen profile, asking before each one.|Schimbă setările GitHub după un profil ales, întrebând la fiecare.
 command:github check|Looks for wrong or risky GitHub settings, without changing them.|Caută setări GitHub greșite sau riscante, fără să le schimbe.
 command:github doctor|Says what is missing before GitHub can be set up.|Spune ce lipsește înainte de a pregăti GitHub.
