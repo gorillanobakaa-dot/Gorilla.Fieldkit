@@ -50,3 +50,8 @@
   - '  ship: "a push or a release leaves your computer and others may have it"'
   - '  ship: ""'
   why: a cannot-be-undone mark states its reason
+- file: fieldkit/method/undo.py
+  swap:
+  - '    return card_id in marks'
+  - '    return False'
+  why: the menu warns before the yes only when the card is marked

@@ -44,6 +44,7 @@ say:
   sure: 'Ta fer-lo, escribe: {typed}. Preta Intro ta no cambiar cosa.'
   kept: No ha cambiau cosa.
   done: Feito.
+  final: "Esto no se puede desfer."
   undo: "Desfer o que acabo de fer"
   undohint: "Has cambiato d'idea? Escribe 9 pa desfer."
   failed: No ha funcionau.

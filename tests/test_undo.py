@@ -273,3 +273,15 @@ def test_a_recorded_brief_decision_is_journaled_and_undone(root, person, monkeyp
     assert row["owner_only"] and "you decided brief B1 (yes)" in row["words"]
     undo.undo(row)
     assert reg.read_text(encoding="utf-8") == "decisions: []\n"
+def test_a_card_marked_cannot_be_undone_is_known_and_the_menu_says_so_before_the_yes():
+    from fieldkit.desk import findstart
+    assert undo.cannot_undo("ship") and not undo.cannot_undo("undo")
+    assert findstart.SAY["final"] == "This cannot be undone."
+
+
+def test_the_publish_prompts_say_it_cannot_be_undone_before_the_yes(monkeypatch):
+    from fieldkit.autopilot import inbox
+    asked = []
+    monkeypatch.setattr("builtins.input", lambda p="": asked.append(p) or "no")
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True, raising=False)
+    assert inbox._final() == "This cannot be undone.\n"
