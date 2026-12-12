@@ -3915,6 +3915,9 @@ def _main(argv=None):
         return emerge.main(args[1:])
     if args[:1] == ["gh"] or args[:2] == ["ci", "now"]:   # owner 2026-12-12: the GitHub sitrep (read-only)
         from .github import ghnow
+        if args[:2] in (["gh", "pr"], ["gh", "log"]):
+            from .github import ghpr
+            return ghpr.main(args[1], args[2:])
         return ghnow.main(args[1:] if args[0] == "gh" else args[2:])
     if args[:1] == ["ci"]:                            # CI-SPEED-PLAN C1: durations the shard split balances by
         from .method import ciplan
