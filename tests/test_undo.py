@@ -320,7 +320,11 @@ def test_installing_hooks_and_receiving_a_mandate_are_journaled_and_owner_only(r
     hook.parent.mkdir()
     hook.write_text("old hook", encoding="utf-8")
     monkeypatch.setattr(upkeep, "hook_roots", lambda: [hook])
-    monkeypatch.setattr(upkeep, "install_hooks", lambda apply=False: hook.write_text("new hook", encoding="utf-8") or 0)
+
+    def fake_install(apply=False):
+        hook.write_text("new hook", encoding="utf-8")
+        return 0
+    monkeypatch.setattr(upkeep, "install_hooks", fake_install)
     assert upkeep.main("install-hooks", [], ["--yes"]) == 0
     row = undo.listing()[0]
     assert row["owner_only"] and "installing the push hooks" in row["words"]
