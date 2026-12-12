@@ -242,7 +242,7 @@ def calls_per_hour(since_s, now=None, base=None):
         rows = [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines() if x.strip()]
     except (OSError, ValueError):
         return None
-    rows = [r for r in rows if r.get("at", 0) >= now - since_s]
+    rows = [r for r in rows if now - since_s <= r.get("at", 0) <= now]
     if not rows:
         return None
     out = {}
