@@ -74,6 +74,8 @@ aliases:
   model-sign:   {run: "models policy sign", does: "sign the model ladder once (owner, your passphrase)"}
   model-revoke: {run: "models policy revoke", does: "stop the signed model ladder now"}
   model-wishes: {run: "models policy wishes", does: "stronger models workers asked for and did not get"}
+  gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
+  ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}
