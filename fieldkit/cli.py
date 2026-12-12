@@ -1378,7 +1378,10 @@ def cmd_inbox(a):
         print(f"agent ledger: {len(rows)} row(s) in {inbox.ledger_file()} (never shown to the owner)")
         return 0
     if a.action == "done":
-        print(json.dumps(inbox.done(int(a.rest[0]), " ".join(a.rest[1:])), indent=1))
+        from . import review
+        with review._journal("inbox-done", int(a.rest[0])):
+            r = inbox.done(int(a.rest[0]), " ".join(a.rest[1:]))
+        print(json.dumps(r, indent=1))
         return 0
     its = inbox.items(None if a.all else "open")
     if a.action == "show" and a.rest:
