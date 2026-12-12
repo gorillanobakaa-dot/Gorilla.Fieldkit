@@ -1110,7 +1110,14 @@ def main(argv=None):
         if len(r) < 2:
             print("receive FILE.yaml FILE.seal  (the received copies: link.log says where they landed)")
             return 2
-        code, msg = receive(path, r[1])
+        from ..method import undo
+        try:
+            tgt = _target(load(path))
+            roots = [tgt, _seal_path(tgt)]
+        except (OSError, ValueError, yaml.YAMLError, KeyError):
+            roots = []
+        with undo.record("mandate-act", roots, what="by receiving the other computer's copy"):
+            code, msg = receive(path, r[1])
         print(msg)
         return code
     return 2

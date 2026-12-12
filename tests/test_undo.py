@@ -310,3 +310,44 @@ def test_a_build_harness_approval_is_journaled_owner_only_and_put_back(root, per
         (d / "task.json").write_text('{"approved": true}', encoding="utf-8")
     with pytest.raises(undo.Refused, match="only the owner"):
         undo.undo(undo.listing()[0])
+
+
+def test_installing_hooks_and_receiving_a_mandate_are_journaled_and_owner_only(root, person, monkeypatch):
+    from fieldkit.mandate import mandate as M
+    from fieldkit.mandate import upkeep
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    hook = root / "clone" / "pre-push"
+    hook.parent.mkdir()
+    hook.write_text("old hook", encoding="utf-8")
+    monkeypatch.setattr(upkeep, "hook_roots", lambda: [hook])
+    monkeypatch.setattr(upkeep, "install_hooks", lambda apply=False: hook.write_text("new hook", encoding="utf-8") or 0)
+    assert upkeep.main("install-hooks", [], ["--yes"]) == 0
+    row = undo.listing()[0]
+    assert row["owner_only"] and "installing the push hooks" in row["words"]
+    undo.undo(row)
+    assert hook.read_text(encoding="utf-8") == "old hook"
+    # a preview (no --yes) changes nothing and journals nothing
+    before = len(undo.listing())
+    assert upkeep.main("install-hooks", [], []) == 0
+    assert len(undo.listing()) == before
+    # receive: the installed pair is what comes back
+    yml = root / "mandates" / "p.yaml"
+    yml.parent.mkdir()
+    yml.write_text("project: p\n", encoding="utf-8")
+    yml.with_suffix(".seal").write_text("old seal", encoding="utf-8")
+    monkeypatch.setattr(M, "load", lambda p: {"project": "p"})
+    monkeypatch.setattr(M, "_target", lambda m: yml)
+
+    def fake_receive(path, seal):
+        yml.write_text("project: p\nexpires: later\n", encoding="utf-8")
+        yml.with_suffix(".seal").write_text("new seal", encoding="utf-8")
+        return 0, "INSTALLED"
+    monkeypatch.setattr(M, "receive", fake_receive)
+    got = root / "got.yaml"
+    got.write_text("x", encoding="utf-8")
+    assert M.main(["receive", str(got), str(root / "got.seal")]) == 0
+    row = undo.listing()[0]
+    assert row["owner_only"] and "receiving" in row["words"]
+    undo.undo(row)
+    assert yml.read_text(encoding="utf-8") == "project: p\n"
+    assert yml.with_suffix(".seal").read_text(encoding="utf-8") == "old seal"

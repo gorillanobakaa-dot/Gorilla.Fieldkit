@@ -25,6 +25,9 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  mandate-install-hooks: "journaled: fk undo puts the earlier hook files back (owner only); the .bak-<date> copies stay"
+  mandate-receive: "journaled: fk undo puts the earlier mandate files back on this computer (owner only); the other computer keeps what was shared"
+  mandate-renew: "journaled: fk undo puts the earlier mandate files back on this computer (owner only); the other computer keeps what was shared"
   bh-approve: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
   bh-request: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
   bh-withdraw: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
@@ -55,6 +58,7 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  mandate-gate: "it only answers allow or refuse for a push; it changes nothing"
   bh-rewind: "it is the way back for a step itself: what it resets is the working copy to its earlier checkpoint"
   hdmi-fix: "it activates the TV and, only when the driver is stuck, restarts the GPU driver; no setting is left changed, a reboot gives the same state"
   hdmi-harness: "it diagnoses, connects the TV and restarts a stuck GPU driver; no setting is left changed, a reboot gives the same state"
@@ -289,10 +293,6 @@ baseline:
 - liveness
 - machine
 - mandate
-- mandate-gate
-- mandate-install-hooks
-- mandate-receive
-- mandate-renew
 - many
 - markdir-ignore
 - merge-driver
