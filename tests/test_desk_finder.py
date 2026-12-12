@@ -233,6 +233,53 @@ def test_everything_on_a_shelf_is_explained_in_short_plain_sentences():
         findlist.explain({}, "en", {"tool:no-such": "x"})
 
 
+def test_a_sentence_for_a_command_this_install_lacks_is_skipped_in_the_menu(monkeypatch, tmp_path):
+    """Emergency 2026-12-12: the wheel's tree lacked `icons build`, and the menu showed a traceback."""
+    records = {"command:a": ["command:a", "command", "a", "", set(), ""]}
+    findlist.explain(records, "en", {"command:icons build": "Makes icons.", "command:a": "Does a."}, strict=False)
+    assert records["command:a"][6]["does.en"] == ["Does a."] and "command:icons build" not in records
+    with pytest.raises(ValueError, match="icons build"):
+        findlist.explain(records, "en", {"command:icons build": "Makes icons."})
+    findlist.explain(records, "en", {"command:a": "x; y"}, strict=False)          # skipped, no traceback
+    with pytest.raises(ValueError, match="command:a"):
+        findlist.explain(records, "en", {"command:a": "x; y"})                    # CI still fails on a ;
+    # the whole path: a tree without a command that find_plain.txt names, and `fresh` still writes the list
+    tree = findlist.ROOT / "fieldkit" / "core" / "cmdtree.json"
+    import json
+    data = json.loads(tree.read_text(encoding="utf-8-sig"))
+    data["v"].pop("icons", None)
+    root = tmp_path / "root"
+    (root / "fieldkit" / "core").mkdir(parents=True)
+    (root / "fieldkit" / "core" / "cmdtree.json").write_text(json.dumps(data), encoding="utf-8")
+    import shutil
+    for sub in ("desk",):
+        shutil.copytree(findlist.ROOT / "fieldkit" / sub, root / "fieldkit" / sub)
+    shutil.copytree(findlist.ROOT / "skills", root / "skills")
+    out = findlist.fresh(tmp_path / "find.tsv", root)
+    assert out.is_file() and "command:icons build" not in out.read_text(encoding="utf-8")
+    with pytest.raises(ValueError, match="icons build"):
+        findlist.export(root, strict=True)
+
+
+def test_the_command_tree_is_built_without_pillow(monkeypatch):
+    """The wheel install has no Pillow: `icons` must still import, so its subcommands are in the generated tree."""
+    import builtins
+    import importlib
+    import sys
+    real = builtins.__import__
+
+    def no_pil(name, *a, **k):
+        if name == "PIL" or name.startswith("PIL."):
+            raise ImportError(name)
+        return real(name, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", no_pil)
+    monkeypatch.delitem(sys.modules, "fieldkit.icons.iconkit", raising=False)
+    mod = importlib.import_module("fieldkit.icons.iconkit")
+    assert mod.Image is None and "build" in mod.build_parser()._subparsers._group_actions[0].choices
+    assert mod.main(["desktop-size"]) == 2
+    monkeypatch.delitem(sys.modules, "fieldkit.icons.iconkit", raising=False)
+
+
 def test_tab_completes_a_person_s_words_only_after_find(monkeypatch):
     from fieldkit import completion
     monkeypatch.setattr(finder, "complete", lambda words: [words[-1] + "!"])
