@@ -6,6 +6,53 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  mainred:
+    examples:
+    - args:
+      - mainred
+      - --show
+      out: 'mainred = is main green, and which merge broke it (full command: fieldkit ci mainred)'
+    errors:
+    - when: 'main: NOT READ'
+      next: fk mainred
+    see:
+    - fk ci
+  gen:
+    examples:
+    - args:
+      - gen
+      - --show
+      out: 'gen = rebuild the generated files (never committed) (full command: fieldkit ci generated build)'
+    errors:
+    - when: 'generated files are committed'
+      next: fk gen
+    see:
+    - fk mainred
+  row:
+    examples:
+    - args:
+      - row
+      - G11.44
+      - --show
+      out: 'row = read or set one plan row (add --state S) (full command: fieldkit plan row G11.44)'
+    errors:
+    - when: 'plan rows: no row'
+      next: fk rows
+    see:
+    - fk rows
+    - fk progress
+  rows:
+    examples:
+    - args:
+      - rows
+      - --show
+      out: 'rows = the plan rows kept as one file each (full command: fieldkit plan rows)'
+    errors:
+    - when: 'plan rows: G1.1 edited inside a plan table'
+      next: fk man rows
+    see:
+    - fk row
+    - fk progress
   use-terminal:
     examples:
     - args:
@@ -199,6 +246,36 @@ pages:
       next: fix the failing tests on your branch and push; the dispatcher takes it back when the head changes
     see:
     - fk dispatch
+  wake-cost:
+    folder: any folder
+    examples:
+    - args: [wake-cost, 7fa765b3, --show]
+      out: 'wake-cost = what would waking that session cost? is it allowed? (full command: fieldkit costguard estimate 7fa765b3)'
+    errors:
+    - when: 'allow: False'
+      next: do not wake it; fieldkit costguard guard SESSION --task TEXT starts a fresh small job instead
+    see:
+    - fk cap
+  retire-session:
+    folder: the folder the session worked in
+    examples:
+    - args: [retire-session, 7fa765b3, --show]
+      out: 'retire-session = write a session''s handover and never wake it again (full command: fieldkit costguard retire 7fa765b3)'
+    errors:
+    - when: no session named
+      next: give the session id; fieldkit zero lists them
+    see:
+    - fk wake-cost
+  cap:
+    folder: any folder
+    examples:
+    - args: [cap, --show]
+      out: 'cap = money spent today and this month, and your limit if you set one (full command: fieldkit costguard cap)'
+    errors:
+    - when: 'REFUSED: only the owner sets the cap'
+      next: type it yourself at a terminal, for example fk cap 20 200
+    see:
+    - fk wake-cost
   next:
     folder: any folder; it reads the plan of the clone you are in, else Fieldkit's own
     examples:

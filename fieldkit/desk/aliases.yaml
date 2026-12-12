@@ -12,6 +12,11 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  # the GitHub fast path (G11.44)
+  mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
+  gen:          {run: "ci generated build", does: "rebuild the generated files (never committed)"}
+  row:          {run: "plan row {id}", does: "read or set one plan row (add --state S)"}
+  rows:         {run: "plan rows", does: "the plan rows kept as one file each"}
   use-terminal: {run: "default-terminal set wt", does: "open every command window in Windows Terminal (undo: fk old-terminal)"}
   old-terminal: {run: "default-terminal undo", does: "put back the command window you had before use-terminal"}
   # publish batch 1 (G11.36): the kits
@@ -79,6 +84,9 @@ aliases:
   dispatch:     {run: "dispatch {action=status}", does: "the old merge dispatcher (off: GitHub merges by itself); shows what is left in it"}
   enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
   next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
+  wake-cost:    {run: "costguard estimate {session}", does: "what would waking that session cost? is it allowed?"}
+  retire-session: {run: "costguard retire {session}", does: "write a session's handover and never wake it again"}
+  cap:          {run: "costguard cap", does: "money spent today and this month, and your limit if you set one"}
   gh-lessons:   {run: "analytics run", does: "learn from every failed check on GitHub: read, group, show what is new"}
   fit:          {run: "fit", does: "what kind of developer machine this is, and which tools apply to it"}
   setup:        {run: "fit setup {pattern}", does: "the steps that set this machine up for one kind of work (fk fit names it)"}

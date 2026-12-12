@@ -98,8 +98,7 @@ def fix(cls, repo, env, run=fkproc.run):
         py = Path(env.get("VIRTUAL_ENV", "")) / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
         run([str(py) if py.is_file() else sys.executable, "-m", "fieldkit.core.platform_gate", "--write"],
             cwd=str(repo), env=env, capture_output=True, text=True)
-        run(["git", "-C", str(repo), "add", "fieldkit/desk/platform_index.json"], capture_output=True, text=True)
-        return env, "platform_index.json regenerated and staged"
+        return env, "platform_index.json rebuilt (it is not committed)"
     return env, ""
 
 

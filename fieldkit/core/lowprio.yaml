@@ -1,0 +1,23 @@
+# Commands that run in the background or scan a lot start at below-normal priority (fieldkit/core/lowprio.py).
+# Data, not code: add a verb here to make it polite. The person's own windows stay responsive and bursts are shorter.
+verbs:
+  - privacy
+  - capture
+  - keeper
+  - dispatch
+  - thermal
+  - size
+  - hog
+  - scratch
+  - testcost
+  - trim
+  - many
+  - find
+  - peers
+  - hookd
+  - sitrep
+  - overhead
+  - audit
+  - tidy
+  - sync
+  - parity

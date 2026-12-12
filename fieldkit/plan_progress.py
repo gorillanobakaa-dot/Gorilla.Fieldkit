@@ -23,6 +23,7 @@ import sys
 import time
 from pathlib import Path
 
+from fieldkit import planrows
 from fieldkit import proc as fkproc
 
 from .core.settings import state_root
@@ -105,21 +106,47 @@ def history(root, plan=PLAN, run=fkproc.run):
     ref, _ = tip_of(root, run)
     if _git(root, ["rev-parse", "--is-shallow-repository"], run).decode().strip() == "true":
         raise ProgressError("this clone is shallow: the start of the plan is not here (git fetch --unshallow)")
-    log = _git(root, ["log", "--first-parent", "--reverse", "--format=%ct %H", ref, "--", plan], run).decode().split("\n")
-    commits = [(int(a), b) for a, b in (x.split() for x in log if x.strip())]
+    key = str(plan).replace("\\", "/")
+    folder = planrows.FOLDER if key in planrows.PLANS else None
+    log = _git(root, ["log", "--first-parent", "--reverse", "--raw", "--no-abbrev", "--no-renames", "--format=@%ct %H",
+                      ref, "--", plan, *([folder] if folder else [])], run).decode("utf-8", "replace").split("\n")
+    commits = []                                      # [(epoch, sha, {row file path: new blob or None})]
+    for line in log:
+        if line.startswith("@"):
+            at, sha = line[1:].split()
+            commits.append((int(at), sha, {}))
+        elif line.startswith(":") and folder and commits:
+            meta, path = line.split("\t", 1)
+            if path.startswith(folder + "/") and path.endswith(".md"):
+                commits[-1][2][path] = None if meta.split()[4] == "D" else meta.split()[3]
     if not commits:
         raise ProgressError(f"{plan} has no history on {ref}")
-    # one git process for every version of the file
-    blob = _git(root, ["cat-file", "--batch"], run, "".join(f"{s}:{plan}\n" for _, s in commits).encode())
-    out, pos = [], 0
-    for at, sha in commits:
-        end = blob.index(b"\n", pos)
-        head, pos = blob[pos:end].split(), end + 1
+    # one git process for every version of the plan file and every version of a row file
+    blobs = sorted({b for _, _, ch in commits for b in ch.values() if b})
+    data = _git(root, ["cat-file", "--batch"], run,
+                "".join([f"{s}:{plan}\n" for _, s, _ in commits] + [b + "\n" for b in blobs]).encode())
+    got, pos = [], 0
+    for _ in range(len(commits) + len(blobs)):
+        end = data.index(b"\n", pos)
+        head, pos = data[pos:end].split(), end + 1
         if head[-1] == b"missing":                    # the commit that removed or moved the file
+            got.append(None)
             continue
         size = int(head[-1])
-        found = rows(blob[pos:pos + size].decode("utf-8", "replace"))
+        got.append(data[pos:pos + size].decode("utf-8", "replace"))
         pos += size + 1
+    text_of = dict(zip(blobs, got[len(commits):]))
+    out, files = [], {}
+    for (at, sha, changed), text in zip(commits, got):
+        for path, blob in changed.items():
+            ident = path.rsplit("/", 1)[1][:-3]
+            try:
+                files[ident] = planrows.parse(text_of[blob]) if blob else None
+            except (planrows.RowError, KeyError, TypeError):
+                files.pop(ident, None)
+        if text is None:
+            continue
+        found = rows(planrows.overlay(text, key, {i: r for i, r in files.items() if r}))
         if found or out:                              # versions before the first table do not set the start
             out.append((at, sha, found))
     if not out:

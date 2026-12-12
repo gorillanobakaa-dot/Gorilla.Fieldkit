@@ -7,6 +7,7 @@ import sys
 
 from fieldkit.core import platform_gate as pg
 
+subprocess.run([sys.executable, "-m", "fieldkit", "ci", "generated", "build"], check=True, timeout=300)
 want = pg.build_index(pg.public_tools())
 have = json.loads(pg.INDEX.read_text(encoding="utf-8"))
 assert have == want, ("platform_index.json is stale: run `python -m fieldkit.core.platform_gate --write`",
