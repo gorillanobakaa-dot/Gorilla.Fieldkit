@@ -2519,6 +2519,26 @@ tools:
   skill: skills/fieldkit-ship/SKILL.md
   notes: "Born 2026-10-26 (owner: 'fa permanent 1,2,3,4'). Clones found by catchup's walk (Documents and the Antigravity scratch, its exclusions; worktrees left out, they share the main clone's hooks). Covered = every mandate here plus the packaged owner-wide.yaml list. A hook is read as text: the pre-push file and the .py it runs; GORILLA_OWNER_APPROVED without a `mandate gate` call = NEEDS-GATE, except BY_DESIGN (gorilla-firefox: the flag only for the decision register). A repository with a template must match it byte for byte (LF). 'VAIO pinned' = the other computer's review key pinned HERE; whether the VAIO trusts the owner key is its own doctor's row."
 
+- id: mandate-inbox
+  title: "The signed mandate approves owner inbox items by itself during a long-horizon run: items of the kinds its inbox: block names (rule pointers, settings that only add protection, items already approved, models in the signed ladder, pushes to the owner's own repos, the run's parked rows) become jobs for Zero, logged and listed in the review; hard lines never; revoke in one command"
+  harness: core
+  entry: [python, -m, fieldkit, mandate, inbox]
+  path: ${FIELDKIT}/fieldkit/mandate/inboxauto.py
+  inputs:
+    - {name: action, type: choice, choices: [status, sweep, check, revoke, finish], required: false, help: "status (default): the open doors; sweep: approve the open items a door covers; check N: why item N would or would not be; revoke / finish: close the door"}
+    - {name: n, type: string, required: false, help: "check: the inbox item number"}
+    - {name: why, flag: --why, type: string, required: false, help: "revoke: the reason, kept in the log"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the facts as JSON"}
+  effects: [reads-files, writes-files]
+  safety: reversible             # an approval only marks the item and files a job; `fieldkit inbox done N` or the item file undoes it; revoke closes
+  output: own
+  exits: {2: "unknown action or check without a number", 3: "check: no such inbox item"}
+  platforms: [windows, linux, darwin]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_mandate_inbox.py"]
+  e2e: {linux: e2e-mandate-inbox-linux, windows: e2e-mandate-inbox-windows}
+  skill: skills/fieldkit-ship/SKILL.md
+  notes: "Born 2026-12-11 (owner, 02:00: the owner is never needed at night). A class is never guessed: the filer names it (fieldkit inbox add --covers CLASS [--item-repo R --branch B --model M --plan ROW]) or the owner already approved the item. A hard line (guard, hook, check or rules file weakened, a secret, the passphrase, GORILLA_OWNER_APPROVED, the mandate, a tag moved, GitHub runs deleted, a force-push, money, a protection removed) is checked first and keeps the item for the owner whatever the class. The door is part of the signed file, so a new inbox: block needs the owner's approve (typed yes + passphrase); without one nothing is approved."
+
 - id: mandate-receive
   title: "Install a mandate received from the other computer ONLY when its seal verifies against the owner key already pinned here (not stopped, not expired, never an older approval over a newer one); the replaced pair to ~/Agents.Work.Trash; `mandate share` asks the far listener to run it"
   harness: fieldkit

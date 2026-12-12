@@ -1757,6 +1757,55 @@ pages:
     see:
     - fk law
     - fk law-sources
+  inbox-auto:
+    examples:
+    - args:
+      - inbox-auto
+      - --show
+      out: 'inbox-auto = which inbox items your signed mandate approves by itself (full command: fieldkit mandate inbox)'
+    errors:
+    - when: 'it says NO inbox door in force'
+      next: add an inbox block to your mandate and approve it (fieldkit mandate approve FILE.yaml)
+    see:
+    - fk inbox-sweep
+    - fk inbox-auto-off
+  inbox-sweep:
+    examples:
+    - args:
+      - inbox-sweep
+      - --show
+      out: 'inbox-sweep = approve now the open inbox items your mandate covers (full command: fieldkit mandate inbox
+        sweep)'
+    errors:
+    - when: 'it says 0 approved, N kept'
+      next: fk inbox-why N names what each kept item lacks (a class, a fact, or a hard line)
+    see:
+    - fk inbox-auto
+  inbox-why:
+    examples:
+    - args:
+      - inbox-why
+      - '422'
+      - --show
+      out: 'inbox-why = why the mandate would or would not approve inbox item N (full command: fieldkit mandate inbox
+        check 422)'
+    errors:
+    - when: 'it says NO inbox item'
+      next: fk inbox lists the open items and their numbers
+    see:
+    - fk inbox-sweep
+  inbox-auto-off:
+    examples:
+    - args:
+      - inbox-auto-off
+      - --show
+      out: 'inbox-auto-off = owner: stop the mandate approving inbox items by itself (full command: fieldkit mandate
+        inbox revoke)'
+    errors:
+    - when: 'it says the guarded line was not written'
+      next: the local file alone closes it on this computer; run it again at a real terminal to keep it permanent
+    see:
+    - fk inbox-auto
   json-check:
     folder: any
     examples:
