@@ -36,7 +36,8 @@ say:
   start: Far quai ussa
   show: "Mussar quai ussa"
   file: 'Tge datoteca? Scrivai nua ch''ella è u tirai ella en questa fanestra. Enter: enavos.'
-  folder: 'Tge ordinatur? Scrivai nua ch''el è u tirai el en questa fanestra. Enter: Voss ordinatur.'
+  folder: 'Tge ordinatur? Scrivai nua ch''el è u tirai el en questa fanestra. Enter: enavos.'
+  where: "Nua tschertgar?\n  1. Telechargiadas\n  2. Documents\n  3. Maletgs\n  4. Ina cartella che jau scriv\n  5. Tut il disc (lung, e l'ordinatur vegn chaud)\nScrivai in numer. Enter: enavos."
   words: 'Tge pleds? Enter: enavos.'
   address: 'Tge adressa web? Enter: enavos.'
   gone: Jau na chat betg quai. Controllai anc ina giada il num.

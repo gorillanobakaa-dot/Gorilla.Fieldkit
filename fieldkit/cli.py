@@ -1347,8 +1347,12 @@ def cmd_inbox(a):
         it = onestart.guard_inbox(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "") or \
             inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                       what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
+                      covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
                       options=a.option, recommend=a.recommended, plain=True)
         print(json.dumps(it, indent=1, ensure_ascii=False))
+        if it.get("mandate_approved"):
+            print(f"APPROVED BY MANDATE ({it['mandate_approved']['why']}): a job for Zero, who does it and closes it "
+                  f"with fieldkit inbox done {it['n']}")
         if it.get("routed") == "refused":
             print("REFUSED: " + it["why"])
             return 3
@@ -2018,6 +2022,11 @@ def build_parser():
                          help="every Windows tweak as one tool: preview, apply, undo, verify; old card ids as aliases")
     wtw.add_argument("args", nargs=argparse.REMAINDER)
     wtw.set_defaults(fn=lambda a: __import__("fieldkit.wintweak.cli", fromlist=["main"]).main(a.args))
+    ktw = sub.add_parser("kerneltweak", add_help=False,
+                         help="the kernel scripts that set values as one tool: .config change-set and patched files; "
+                              "preview, apply, undo, verify; old card ids as aliases")
+    ktw.add_argument("args", nargs=argparse.REMAINDER)
+    ktw.set_defaults(fn=lambda a: __import__("fieldkit.kerneltweak.cli", fromlist=["main"]).main(a.args))
     asn = sub.add_parser("agent-sessions", add_help=False,
                          help="list, find, read and export the sessions of every coding agent: Claude Code, Codex, "
                               "Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT (fieldkit agent-sessions)")
@@ -2156,6 +2165,9 @@ def build_parser():
     eq = sub.add_parser("enqueue", add_help=False,
                         help="queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)")
     eq.add_argument("args", nargs=argparse.REMAINDER)
+    cgp = sub.add_parser("costguard", add_help=False,
+                         help="never pay for a cold wake: wake cost, retire idle sessions, optional spend caps")
+    cgp.add_argument("args", nargs=argparse.REMAINDER)
     an = sub.add_parser("analytics", add_help=False,
                         help="Gorilla.Analytics: every failed CI run of every repository, paced and cached, classified "
                              "into clusters on all cores; only new clusters go to a model (fieldkit analytics run)")
@@ -2475,6 +2487,12 @@ def build_parser():
     ib.add_argument("--what", help="add: what it is, in plain words")
     ib.add_argument("--if-approve", dest="if_approve", help="add: what happens if the owner approves")
     ib.add_argument("--if-leave", dest="if_leave", help="add: what happens if the owner leaves it")
+    ib.add_argument("--covers", help="add: the item's class, which a signed mandate's inbox door may approve by itself "
+                                     "(rule-pointer, add-protection, approved-not-done, model-in-ladder, own-repo-push, "
+                                     "parked-row; fieldkit mandate inbox)")
+    ib.add_argument("--item-repo", dest="item_repo", help="add: the repository the item is about (own-repo-push)")
+    ib.add_argument("--branch", help="add: the branch the item is about (own-repo-push)")
+    ib.add_argument("--model", help="add: the model the item chooses (model-in-ladder)")
     ib.add_argument("--option", action="append", default=[], metavar="CHOICE|RESULT",
                     help="add: one answer the owner can pick with a key (1, 2 ...); give 2 to 9; plain words only")
     ib.add_argument("--recommended", default="", metavar="KEY", help="add: the option Enter picks (default 1)")
@@ -3580,6 +3598,29 @@ LESSON_TOOLS = {
 
 @pager.limited                                      # one page of output, never --json
 def main(argv=None):
+    """The entry point. A file of the package itself that is missing means a broken install: say so in one plain line
+    and the next step, never a traceback (E10 test 1, 2026-12-11)."""
+    try:
+        return _main(argv)
+    except (FileNotFoundError, ModuleNotFoundError) as e:
+        pkg = str(Path(__file__).resolve().parent).lower()
+        if os.environ.get("FIELDKIT_DEBUG") or pkg not in str(getattr(e, "filename", "") or e).lower().replace("/", os.sep):
+            raise
+        print(f"Fieldkit is missing one of its own files ({Path(str(e.filename or e)).name}): the install is damaged.\n"
+              "NEXT: install it again with the installer, or run: python -m pip install --force-reinstall fieldkit", file=sys.stderr)
+        return 1
+
+
+def _polite(args):
+    """Background and scanning verbs run at below-normal priority; in a person's window, closing it ends every
+    program it started (core/lowprio.py, heat emergency 2026-12-11)."""
+    from .core import lowprio
+    lowprio.lower_for(args)
+    if sys.stdin and sys.stdin.isatty():
+        lowprio.kill_on_close()
+
+
+def _main(argv=None):
     from .core import nowindow
     nowindow.prepare()                               # no console of its own (pythonw): children start windowless
     for stream in (sys.stdout, sys.stderr):          # Windows consoles default to cp1252
@@ -3590,6 +3631,10 @@ def main(argv=None):
     from .core import asuser
     asuser.adopt()                                   # under sudo: act for the invoking user (P27), files chowned back at exit
     args = sys.argv[1:] if argv is None else list(argv)
+    if args[:2] != ["ci", "generated"]:
+        from .core import generated
+        generated.ensure()                           # cmdtree.json and friends are built, not committed (G4)
+    _polite(args)
     if args and args[0] in ("--version", "-version", "-V", "-v", "version", "-release", "--release") and all(x == "--json" for x in args[1:]):
         if "--json" in args[1:]:
             print(json.dumps({"program": "fieldkit", "version": __version__,
@@ -3715,6 +3760,9 @@ def main(argv=None):
     if args[:1] == ["wintweak"]:                      # the Windows tweaks as data (fieldkit/wintweak, G9.3)
         from .wintweak import cli as wintweak_cli
         return wintweak_cli.main(args[1:])
+    if args[:1] == ["kerneltweak"]:                   # the kernel value scripts as data (fieldkit/kerneltweak, G9.3)
+        from .kerneltweak import cli as kerneltweak_cli
+        return kerneltweak_cli.main(args[1:])
     if args[:1] == ["scratch"]:                       # the scratch root has its own parser (fieldkit/scratch)
         from . import scratch
         return scratch.main(args[1:])
@@ -3833,6 +3881,9 @@ def main(argv=None):
     if args[:1] == ["enqueue"]:                       # G11.31 a session queues its PR and keeps working
         from .method import dispatch
         return dispatch.enqueue_main(args[1:])
+    if args[:1] == ["costguard"]:                     # G11.40 no cold wakes, retire idle sessions, money brake
+        from .lifecycle import costguard
+        return costguard.main(args[1:])
     if args[:1] == ["fit"]:                           # G11.36 the experience layer: patterns -> cards
         from .experience import cli as fit_cli
         return fit_cli.main(args[1:])

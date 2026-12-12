@@ -150,7 +150,7 @@ def test_zero_send_is_bridged_to_the_hub_privately_or_on_main(hub):
 
 def test_zero_send_wakes_nobody_when_the_hub_carried_it(monkeypatch):
     from fieldkit.zero import net as zn
-    monkeypatch.setattr(zn, "load_net", lambda: {"zero": "claude:zzzz0000@L15", "open": True})
+    monkeypatch.setattr(zn, "load_net", lambda: {"zero": {"station": "claude:zzzz0000@L15"}, "open": True})
     monkeypatch.setattr(zn, "is_open", lambda net: True)
     monkeypatch.setattr(zn, "entries", lambda off=0: [])
     monkeypatch.setattr(zn, "log_size", lambda: 0)

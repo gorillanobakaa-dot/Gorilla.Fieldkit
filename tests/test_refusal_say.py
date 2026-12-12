@@ -9,7 +9,7 @@ from fieldkit.autopilot import say, toolrouter as tr
 
 @pytest.mark.parametrize("cmd,want", [
     ("du -sh logs", "python -m fieldkit size logs"),
-    ("find . -name '*.py'", 'python -m fieldkit size find --name "*.py" --paths .'),
+    ("find . -name '*.py'", 'fieldkit size find --name "*.py" --paths .'),
     ("gh pr checks 12 --watch", "python -m fieldkit ship ci-wait 12"),
 ])
 def test_a_refusal_is_one_line_and_the_command_from_what_was_typed(cmd, want):

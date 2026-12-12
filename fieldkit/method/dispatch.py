@@ -154,6 +154,12 @@ def enqueue(slug, prs, gh=None, who="", now=None):
         if gh is not None:
             gh.queue_label(n, True)
         journal(slug, "enqueued", pr=n, by=q["prs"][str(n)]["by"])
+    if added and gh is not None:
+        try:
+            from ..lifecycle import costguard
+            costguard.retire_current(added, now)
+        except Exception:  # noqa: BLE001 - retiring never stops a queue
+            pass
     return {"ok": True, "added": added, "queued": sorted(int(k) for k in q["prs"])}
 
 
@@ -424,7 +430,7 @@ def holder(slug, now, wall_s):
             "ours": alive and d.get("born") is not None and not dead, "stale": dead or old}
 
 
-def _lock(slug, now, wall_s=480, kill=None):
+def _lock(slug, now, wall_s=120, kill=None):
     p = home(slug) / "tick.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
     for _ in range(2):
@@ -447,7 +453,7 @@ def _lock(slug, now, wall_s=480, kill=None):
 
 
 def wall_s(pol=None):
-    return float((pol or policy()).get("tick_wall_s", 480))
+    return float((pol or policy()).get("tick_wall_s", 120))
 
 
 def arm_watchdog(slug, seconds, die=None):
@@ -457,6 +463,8 @@ def arm_watchdog(slug, seconds, die=None):
     from fieldkit import proc as fkproc
     os.environ.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GH_PROMPT_DISABLED="1")
     fkproc.set_deadline(time.monotonic() + seconds)
+
+    state = {"done": False}
 
     def end():
         try:
@@ -469,11 +477,60 @@ def arm_watchdog(slug, seconds, die=None):
                     pass
             (home(slug) / "tick.lock").unlink(missing_ok=True)
         finally:
+            state["done"] = True
+            (die or os._exit)(3)
+
+    def hard():
+        """The clean stop above can itself block (a journal write, a child that will not die): 7.5 hours of a hung tick on
+        2026-12-11. Fifteen seconds later the process ends with nothing in between."""
+        if not state["done"]:
             (die or os._exit)(3)
     timer = threading.Timer(seconds, end)
-    timer.daemon = True
-    timer.start()
-    return timer
+    backstop = threading.Timer(seconds + HARD_AFTER_S, hard)
+    for t in (timer, backstop):
+        t.daemon = True
+        t.start()
+    return _Dog(timer, backstop)
+
+
+HARD_AFTER_S = 15
+
+
+class _Dog:
+    def __init__(self, *timers):
+        self.timers = timers
+
+    def cancel(self):
+        for t in self.timers:
+            t.cancel()
+
+
+def tick_processes():
+    """Every running `fieldkit dispatch tick` -> [(pid, create_time)] (identified by its command line, never by name alone)."""
+    import psutil
+    found = []
+    for p in psutil.process_iter(["pid", "cmdline", "create_time"]):
+        c = [str(x) for x in (p.info.get("cmdline") or [])]
+        if "fieldkit" in c and c[c.index("fieldkit"):][1:3] == ["dispatch", "tick"] and p.info["pid"] != os.getpid():
+            found.append((p.info["pid"], p.info["create_time"]))
+    return found
+
+
+def sweep_overdue(slug, now=None, wall=None, kill=None, procs=None):
+    """A tick older than twice its own wall clock has outlived its watchdog: the proof is its age and its command line.
+    Stopped by PID, journaled, and the lock it may still hold is freed. -> the PIDs stopped."""
+    from fieldkit import proc as fkproc
+    now = time.time() if now is None else now
+    limit = 2 * (wall if wall is not None else wall_s())
+    stopped = []
+    for pid, born in (procs if procs is not None else tick_processes()):
+        if now - born > limit:
+            (kill or fkproc.kill_tree)(pid)
+            journal(slug, "tick-orphan-stopped", pid=pid, age_s=round(now - born))
+            stopped.append(pid)
+    if stopped:
+        (home(slug) / "tick.lock").unlink(missing_ok=True)
+    return stopped
 
 
 def candidates(q, open_prs, st, label):
@@ -629,11 +686,18 @@ def _red(repo, gh, pol, st, b, rep, culprit_finder, notify, dry_run, now):
         return _after_probe(gh, pol, st, b, nxt, rep, notify, dry_run, now)
     found = (culprit_finder or _find_culprit)(repo, gh, b)
     rep["culprit"] = found
+    st["excerpt"] = found.get("excerpt", "")
     if found.get("state") == "infra":
-        if not dry_run and found.get("run_id"):
-            gh.rerun_failed(found["run_id"])
-        b["ci"] = "pending"
-        rep["notes"].append(f"#{b['pr']} red on runner infrastructure: failed jobs re-run, no bisect")
+        if not b.get("rerun"):                            # G11.40: ONE automatic re-run, no model
+            if not dry_run and found.get("run_id"):
+                gh.rerun_failed(found["run_id"])
+            b["ci"], b["rerun"] = "pending", 1
+            rep["notes"].append(f"#{b['pr']} red on runner infrastructure: failed jobs re-run once, no bisect")
+            return
+        st["stack"].remove(b)
+        if not dry_run:
+            gh.close(b["pr"], "Batch CI red twice on runner infrastructure: its PRs stay queued and are rebuilt")
+        rep["notes"].append(f"#{b['pr']} red twice on runner infrastructure: batch dropped, rebuilt, no model")
         return
     st["stack"].remove(b)
     if not dry_run:
@@ -672,7 +736,11 @@ def _hold_culprit(gh, st, b, pr, how, rep, notify, dry_run, now):
     if not dry_run:
         gh.comment(pr, msg)
         gh.queue_label(pr, True, name=CULPRIT_LABEL)
-        (notify or _notify)(msg)
+        if notify:
+            notify(msg)
+        else:
+            _notify(msg)
+            _fix_job(pr, st["held"][str(pr)]["head"], msg, st.get("excerpt", ""))
         journal(gh.slug, "culprit", pr=pr, batch=b["pr"], how=how)
 
 
@@ -696,6 +764,16 @@ def _notify(msg):
         pass
 
 
+def _fix_job(pr, head, msg, excerpt, start=None):
+    """A failure proven to be the PR's own goes to a fresh small job with the log, never to the old session."""
+    try:
+        from ..lifecycle import costguard
+        return costguard.fresh_job(f"pr{pr}-{head[:8]}", f"{msg}\nHead: {head}\n\n```\n{excerpt}\n```",
+                                   "its own CI failure", start=start)
+    except Exception as e:  # noqa: BLE001 - the PR comment already says what is wrong
+        return {"started": False, "detail": str(e)[:200]}
+
+
 def _find_culprit(repo, gh, b):
     """Failing test names -> the member whose tests they are (batch.find_culprit), else unexplained."""
     from . import batch
@@ -713,6 +791,7 @@ def _find_culprit(repo, gh, b):
     if found.get("state") == "infra":
         ids = sorted({str(c.get("details_url", "")).split("/runs/")[-1].split("/")[0] for c in failed} - {""})
         found["run_id"] = ids[0] if ids else ""
+    found["excerpt"] = "\n".join(str(x)[:300] for x in log[-40:])
     return found
 
 
@@ -935,6 +1014,8 @@ def start_detached(repo, spawn=None, slug=None, now=None):
     from fieldkit import proc as fkproc
     argv = [sys.executable, "-m", "fieldkit", "dispatch", "tick", "--repo", str(repo)]
     try:
+        if spawn is None and slug and not live(slug):
+            return {"ok": True, "skipped": True, "off": True}   # the dispatcher is off: nothing starts a tick
         h = holder(slug, now or time.time(), wall_s()) if slug else None
         if h and not h["stale"]:
             return {"ok": True, "skipped": True, "pid": h["pid"]}
@@ -1019,6 +1100,8 @@ def main(argv=None, prog="fieldkit dispatch"):
     if not slug:
         print("not a GitHub clone: run it inside the repository", file=sys.stderr)
         return 2
+    if a.action in ("enqueue", "tick", "plan"):
+        sweep_overdue(slug)                                     # a tick that outlived its watchdog is stopped, not left to burn CPU
     if a.action in ("enqueue", "tick", "plan") and not live(slug) and not os.environ.get("FIELDKIT_DISPATCH_OFF"):
         # G11.45: `fk dispatch` points to the new path; what is still queued is handed to GitHub's auto-merge
         r = (None if a.action == "plan" else

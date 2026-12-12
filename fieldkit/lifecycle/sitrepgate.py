@@ -143,6 +143,9 @@ def archive_refusal(call, records=None):
             other = (recs.get(target) or {}).get("cliSessionId") or target
             if other != sid:
                 sid, tp, other_id = other, permanence.transcript_for(other), target
+        from . import costguard
+        if sid and costguard.safe_to_archive(sid):            # G11.40: retired, handover on disk, nothing unpushed
+            return None
         from . import finishgate                      # job state and the other finish reasons, one gate
         why = finishgate.refusal(sid, "archive")
         if why:
@@ -154,6 +157,9 @@ def archive_refusal(call, records=None):
             if why and other_id:                              # another session: proof of no lost work counts too
                 from . import brevity
                 proof = brevity.record_verdict(sid, tp)
+                if proof is not None and other_id != sid:      # the record may be filed under the local id
+                    alt = brevity.record_verdict(other_id, tp)
+                    proof = None if alt is None else proof
                 why = None if proof is None else (f"{why}; {proof}. Run `fk endex {other_id}` (0 tokens, nobody "
                                                   "woken), then archive it")
     except Exception as e:  # noqa: BLE001 - fail closed: an unproven report is no report
