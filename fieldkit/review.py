@@ -119,6 +119,8 @@ def entries(root=None):
     for it in ib.items("open"):
         if it.get("kind") not in ib.OWNER_KINDS:
             continue
+        if it.get("mandate_approved"):                # approved by the signed mandate: Zero's job, listed after the fact
+            continue
         row = plan_of(it, titles)
         w = dict(ib.words_for(it))
         if w["if_approve"].startswith("It is closed as approved. The review runs nothing"):
@@ -255,6 +257,15 @@ def accepted_by_harness():
     return rs, head + autoaccept.lines(rs)[1:]
 
 
+def mandate_lines():
+    """What the signed mandate's inbox door approved by itself (2026-12-11): shown after the fact, never answered."""
+    try:
+        from .mandate import inboxauto
+        return inboxauto.review_lines()
+    except Exception:                                        # noqa: BLE001 - the review never fails on the door
+        return []
+
+
 def unavailable_models_lines():
     """P9: models the harness is not using now (out of budget or pinned by the owner), with the time they are back."""
     try:
@@ -299,6 +310,9 @@ def render(es, root=None):
     _, aa = accepted_by_harness()
     if aa:
         out += [""] + aa
+    ma = mandate_lines()
+    if ma:
+        out += [""] + ma
     ua = unavailable_models_lines()
     if ua:
         out += [""] + ua

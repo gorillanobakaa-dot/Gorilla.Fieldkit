@@ -1,0 +1,20 @@
+problem: In a run that goes on all night or for months, small questions pile up in the owner's inbox (add a required
+  check, a pointer line, a model from the agreed list) and the run waits for a person who is asleep.
+without_it: The work stops at 2 a.m. on a question the owner would have said yes to, or a session answers it
+  without any record of who allowed it.
+analogy: A signed standing order handed to the duty officer before the commander goes off watch, listing exactly which
+  routine requests may be granted in the commander's name, with a log of each one and a line saying what may never be
+  granted.
+it_term: delegated authorization (a signed, scoped, revocable standing approval with an audit log)
+protects_against: A run stalled on routine questions, approvals with no record, and a session stretching a routine
+  approval into a dangerous one such as weakening a guard, touching a secret, moving a tag, deleting runs or spending
+  money.
+how_it_works: The owner signs a list of item kinds once, inside the mandate, at the start of the run. When an inbox item
+  names one of those kinds, its own facts prove it and nothing in it touches a hard line, the inbox marks it approved by
+  the mandate, logs who, when and which mandate, and hands it to Zero as a job. The review lists every such approval
+  afterwards, and one command from the owner closes the door for good.
+limits: It never approves a hard line or anything that removes a protection, it never guesses what kind an item is, and
+  it does nothing until the owner has signed a mandate that names the kinds.
+owner_words:
+- the mandate auto-approves the inbox items it covers during a long-horizon run, never hard lines, so the owner is never
+  needed at night (owner order 2026-12-11 02:00, relayed by Zero)
