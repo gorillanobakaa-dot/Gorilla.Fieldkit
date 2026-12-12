@@ -7,6 +7,8 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  laptop-video: "it installs the NVIDIA Control Panel app from the Microsoft Store; remove it in Windows Settings > Apps, Fieldkit keeps no uninstall for a Store app"
+  elevate: "it only launches an administrator script with one Yes; what that script changes is the script's own, and the log it writes names it"
   release-publish: "a release or push leaves your computer and others may have it"
   ship-push-tag: "a release or push leaves your computer and others may have it; a tag never moves and is never deleted"
   release-cycle: "a release or push leaves your computer and others may have it"
@@ -23,6 +25,7 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  fieldkit-icons: "set-icon keeps a backup and `icons restore BACKUP` puts the shortcuts back; cache --apply moves the old caches to a backup, never deletes them"
   recycle-bin-viewer: "it is itself the way back for the Recycle Bin: it puts items back where they were"
   review: "fk undo takes back what you chose in the review (idea, inbox item)"
   ideas: "fk undo takes back an idea that was added, accepted or forgotten"
@@ -39,6 +42,9 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  hdmi-fix: "it activates the TV and, only when the driver is stuck, restarts the GPU driver; no setting is left changed, a reboot gives the same state"
+  hdmi-harness: "it diagnoses, connects the TV and restarts a stuck GPU driver; no setting is left changed, a reboot gives the same state"
+  lifecycle: "it installs, upgrades and uninstalls a program for the test and reports what was left behind; the computer ends as it began"
   admit: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   bh-compare: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
   pycache-compare: "it reads, measures or checks; at most it writes its own report under state/, nothing that existed is changed"
@@ -253,14 +259,12 @@ baseline:
 - dispatch
 - dual-track-cleanup
 - economy
-- elevate
 - emerge
 - env-bootstrap
 - escalate
 - ff-ftl-repair
 - fieldkit-cv
 - fieldkit-firefox
-- fieldkit-icons
 - fieldkit-jobs
 - fieldkit-mac
 - fieldkit-macair
@@ -268,8 +272,6 @@ baseline:
 - gorilla-audit
 - gorilla-opencode-release-build
 - handoff
-- hdmi-fix
-- hdmi-harness
 - hog
 - hookd
 - hub
@@ -283,9 +285,7 @@ baseline:
 - keep-both
 - keeper-tick
 - laptop-rules
-- laptop-video
 - lex-get
-- lifecycle
 - liveness
 - machine
 - mandate
@@ -350,7 +350,6 @@ baseline:
 - thermal-profile
 - tidy
 - tidy-run
-- trashmenu
 - videokit
 - voice
 - voice-clean

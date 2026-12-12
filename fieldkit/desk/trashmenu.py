@@ -258,6 +258,13 @@ def register(target: Path | None = None) -> str:
     return status()
 
 
+def unregister() -> str:
+    """The way back for `register`: the menu entry's package is removed (the trusted public certificate stays; it only
+    lets a package signed with it install, and removing it needs administrator rights)."""
+    _ps(f"Get-AppxPackage {PACKAGE} | Remove-AppxPackage")
+    return status()
+
+
 def status() -> str:
     return _ps(f"$p = Get-AppxPackage {PACKAGE}; if ($p) {{ 'registered ' + $p.PackageFullName }} else {{ 'not registered' }}; "
                "$t = Get-ChildItem Cert:\\LocalMachine\\TrustedPeople | Where-Object Subject -eq '%s'; "
@@ -266,7 +273,7 @@ def status() -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit trashmenu")
-    ap.add_argument("cmd", choices=["build", "install-admin", "register", "status", "recycle-dir"])
+    ap.add_argument("cmd", choices=["build", "install-admin", "register", "unregister", "status", "recycle-dir"])
     ap.add_argument("--path")
     ap.add_argument("--dll")
     ap.add_argument("--bindir")
@@ -283,6 +290,14 @@ def main(argv=None) -> int:
         print("trusted", trust_public_cert())
     elif a.cmd == "register":
         print(register(a.bindir))
+        try:
+            from fieldkit.method import undo
+            undo.record_command("setting", "you added the Gorilla Trash entry to the right-click menu",
+                                [sys.executable, "-m", "fieldkit.desk.trashmenu", "unregister"])
+        except Exception:  # noqa: BLE001 - the journal never breaks the change
+            pass
+    elif a.cmd == "unregister":
+        print(unregister())
     else:
         print(status())
     return 0
