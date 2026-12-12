@@ -25,6 +25,19 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  bh-approve: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
+  bh-request: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
+  bh-withdraw: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
+  bh-leakgate-approve: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
+  bh-leakgate-dispositions: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
+  bh-decide: "journaled: fk undo puts the recorded decision back (owner only); the task journal line stays"
+  bh-submit: "the task's working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you name"
+  bh-next: "the task's working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you name"
+  bh-drop: "the task's working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you name"
+  bh-record: "the task's working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you name"
+  bh-unblock: "the task's working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you name"
+  bh-accept: "the task's working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you name"
+  bh-drive: "the task's working copy is a git repository with one checkpoint per step: `fieldkit build-harness rewind` returns it to the checkpoint of the step you name"
   fieldkit-icons: "set-icon keeps a backup and `icons restore BACKUP` puts the shortcuts back; cache --apply moves the old caches to a backup, never deletes them"
   recycle-bin-viewer: "it is itself the way back for the Recycle Bin: it puts items back where they were"
   review: "fk undo takes back what you chose in the review (idea, inbox item)"
@@ -42,6 +55,7 @@ own_undo:
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
+  bh-rewind: "it is the way back for a step itself: what it resets is the working copy to its earlier checkpoint"
   hdmi-fix: "it activates the TV and, only when the driver is stuck, restarts the GPU driver; no setting is left changed, a reboot gives the same state"
   hdmi-harness: "it diagnoses, connects the TV and restarts a stuck GPU driver; no setting is left changed, a reboot gives the same state"
   lifecycle: "it installs, upgrades and uninstalls a program for the test and reports what was left behind; the computer ends as it began"
@@ -162,6 +176,7 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  bh-start: "it plans a new task in its own new folder and changes nothing that existed; recycling that folder puts things back"
   agent-sessions: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   pycache-warm: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
   stranger: "it only adds something new (a document, a library entry, a shortcut or a copy) and changes nothing that existed; recycling the new thing puts things back (fk size recycle)"
@@ -214,40 +229,25 @@ baseline:
 - appcapture
 - autoaccept
 - autopilot
-- bh-accept
-- bh-approve
 - bh-brief
 - bh-build-run
 - bh-capture
 - bh-carry
 - bh-check-change
 - bh-claims
-- bh-decide
 - bh-deferred
-- bh-drive
-- bh-drop
 - bh-export-hand
 - bh-leakgate
-- bh-leakgate-approve
 - bh-leakgate-baseline
-- bh-leakgate-dispositions
 - bh-migrate
-- bh-next
 - bh-pref-bisect
 - bh-rebase-set
-- bh-record
 - bh-release-roundtrip
 - bh-repair
-- bh-request
-- bh-rewind
 - bh-runbook
 - bh-snapshot
-- bh-start
-- bh-submit
-- bh-unblock
 - bh-vault
 - bh-window
-- bh-withdraw
 - blast-radius
 - board
 - capture
