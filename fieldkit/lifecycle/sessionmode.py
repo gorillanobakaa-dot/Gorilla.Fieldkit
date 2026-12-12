@@ -194,8 +194,7 @@ def spawn_refusal(call):
     if kind == "explore" and "haiku" not in model:
         return ("EXPLORE ON HAIKU ONLY (rules/CORE.md SUB-AGENTS): an Explore sub-agent is a search, and searches run "
                 "on the cheapest model. Pass model \"haiku\", or search with the harness: "
-                "`python -m fieldkit agent run pfind --input query=needle --input content=true` (text) or "
-                "`python -m fieldkit size find --name '*.py' --paths .` (files).")
+                "`pfind --content -- needle` (text) or `fieldkit size find --name '*.py' --paths .` (files).")
     if kind == "research" and model not in ("flash_lite", "flash"):
         return ("RESEARCH ON FLASH_LITE/FLASH ONLY (rules/CORE.md SUB-AGENTS): an Antigravity research sub-agent is a "
                 "search and must run on `flash_lite` or `flash` (never `inherit` or `pro`). Pass Model `flash_lite` "

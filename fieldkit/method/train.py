@@ -953,6 +953,20 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
     return dict(r, ok=True, state="merged", head=merged_head, next=f"#{n} is merged at {merged_head[:10]}")
 
 
+#: a workflow run id is ten digits or more; no repository has that many pull requests
+RUN_ID_FROM = 10 ** 9
+
+
+def pr_of_run(gh, run_id):
+    """G8.11: -> the number of the pull request whose head the workflow run tested (an open one first), else RuntimeError."""
+    sha = (gh._json("api", f"repos/{gh.slug}/actions/runs/{run_id}") or {}).get("head_sha")
+    pulls = gh._json("api", f"repos/{gh.slug}/commits/{sha}/pulls") if sha else []
+    pulls = sorted(pulls or [], key=lambda p: (p.get("state") != "open", -int(p.get("number") or 0)))
+    if not pulls:
+        raise RuntimeError(f"workflow run {run_id} belongs to no pull request; ci-wait takes a PR number or the run of one")
+    return int(pulls[0]["number"])
+
+
 def _ci_wait_lines(d):
     out = [f"#{d['pr']} {d['branch']} {d['head'][:10]}: {d['state'].upper()} - {d.get('why', '')}"]
     return out + d.get("log", [])
@@ -1156,7 +1170,7 @@ def _run_lines(d):
 def main(argv=None, prog="fieldkit ship"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action", choices=["ready", "train", "overlap", "freeze", "unfreeze", "ci-wait"])
-    ap.add_argument("pr", nargs="?", type=int, help="ready, ci-wait: the PR number")
+    ap.add_argument("pr", nargs="?", type=int, help="ready, ci-wait: the PR number (ci-wait: or a run id of that PR)")
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
     ap.add_argument("--pending", help="ready: one more commit is coming (the train will not merge it)")
     ap.add_argument("--withdraw", action="store_true", help="ready: not final any more")
@@ -1194,8 +1208,10 @@ def main(argv=None, prog="fieldkit ship"):
             if not a.pr:
                 ap.error("ci-wait needs the PR number: fieldkit ship ci-wait 166 [--merge]")
             from . import ci_wake                     # the marker the end-of-turn guard reads; the wake for the session
-            ci_wake.begin(a.pr, _who())
             gh_ = GH(a.repo)
+            if a.pr >= RUN_ID_FROM:
+                a.pr = pr_of_run(gh_, a.pr)
+            ci_wake.begin(a.pr, _who())
             queued = None
             if a.merge:                               # G11.31: where the dispatcher is live, only it merges
                 from . import dispatch

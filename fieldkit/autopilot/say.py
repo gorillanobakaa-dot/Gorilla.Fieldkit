@@ -16,7 +16,6 @@ WHAT = {
     "folder-size": "hand-made size count refused",
     "text-search-in-tree": "hand-made text search refused",
     "static-file-read": "raw file read refused",
-    "hash-by-hand": "hand-made hash refused",
     "permanent-delete": "permanent delete refused, this recycles instead",
     "ci-wait-by-hand": "hand-made CI wait refused",
     "sleep-to-wait": "sleeping to wait refused",
@@ -29,6 +28,7 @@ WHAT = {
     "registry-edit-by-hand": "hand-made registry edit refused",
     "unknown-fieldkit-command": "no such fieldkit command",
     "tests-run-in-github-ci": "tests run in GitHub CI, not here",
+    "go-build-by-hand": "hand-run go build refused, builds go through fieldkit emerge",
     "process-per-file-loop": "a program per file in a loop refused",
     "code-with-backslashes-in-a-heredoc": "the shell would mangle this heredoc",
 }
@@ -38,14 +38,14 @@ READ_LIMIT = 256 * 1024
 CAT_BYTES = 64 * 1024
 
 #: route examples that are whole commands with nothing invented in them: safe to print for any call of the route
-COMPLETE = {FK + tail for tail in (" ship push --auto", " tidy prove", " icons cache", " agent describe nettriage")}
+COMPLETE = {FK + tail for tail in (" ship push --auto", " tidy prove", " icons cache", " agent describe nettriage",
+                                    " emerge list")}
 
 #: route -> what to do when no faithful command can be built. A route not listed says its own `use`.
 DO = {
     "recursive-file-search": "use fieldkit size find, giving the folder you meant after --paths and the file name "
                              "pattern after --name",
-    "text-search-in-tree": "use fieldkit agent run pfind, giving your search text as --input query= and the folder as "
-                           "--input paths=",
+    "text-search-in-tree": "use pfind --content, giving your search text and then the folder",
     "static-file-read": "use fieldkit size find with --head, --tail or --lines and the one file you meant",
     "heavy-work-outside-the-guard": "run the heavy program on its own, from its project folder, with fieldkit guard -- "
                                     "in front of it",
@@ -121,7 +121,7 @@ def _word(text):
 
 
 def _find_command(paths, name=None, kind=None, depth=None, ext=None):
-    parts = [FK, "size find"]
+    parts = ["fieldkit size find"]
     for flag, value in (("--name", name), ("--type", kind), ("--ext", ext),
                         ("--exclude", None if depth is None else "/".join("*" * (depth + 1)))):
         if value is not None:
@@ -133,13 +133,9 @@ def _find_command(paths, name=None, kind=None, depth=None, ext=None):
 def _pfind_command(pattern, paths, ext=None):
     if not pattern or len(paths) > 1:
         return None
-    parts = [f"{FK} agent run pfind"]
-    for key, value in (("query", pattern), ("paths", paths[0] if paths else None), ("ext", ext)):
-        if value is not None:
-            if _word(value) is None:
-                return None
-            parts.append(f"--input {key}={_word(value)}")
-    return " ".join(parts + ["--input content=true"])
+    parts = ["pfind --content"] + (["--ext", _word(ext)] if ext else [])
+    parts += ["--", _word(pattern)] + [_word(p) for p in paths]
+    return None if None in parts else " ".join(parts)
 
 
 def _unix_find(args):
@@ -358,12 +354,10 @@ def exact_command(route, command, example):
         return f"{FK} size find --head 200 {path}"
     if name == "folder-size" and path:
         return f"{FK} size {path}"
-    if name == "hash-by-hand" and path:
-        return f"{FK} size hash {path} --json"
     if name == "permanent-delete" and path and not re.search(r"[;&|\n]", command):
         return f"{FK} size recycle {path}"
     if name == "ci-wait-by-hand":
-        pr = re.search(r"\b(?:checks|view)\s+(\d+)\b", command)
+        pr = re.search(r"\b(?:checks|view|watch)\s+(\d+)\b", command)
         if pr:
             return f"{FK} ship ci-wait {pr[1]}"
     if name in ("recursive-file-search", "text-search-in-tree") and command:
@@ -387,7 +381,8 @@ def line(r, command=""):
     what = WHAT.get(r["route"]) or re.split(r"(?<=\w)[.:;(]\s", r["use"])[0].strip()
     exact = r.get("command") or exact_command(r["route"], command, r["example"])
     if exact:
-        return f"TOOL ROUTER: {what} ({r['route']}). Copy this:\n  {exact}"
+        then = f"\n{r['then']}" if r.get("then") else ""
+        return f"TOOL ROUTER: {what} ({r['route']}). Copy this:\n  {exact}{then}"
     todo = " ".join(DO.get(r["route"], r["use"]).split())
     return f"TOOL ROUTER: {what} ({r['route']}). No exact command for this call. Do this:\n  {todo}"
 
