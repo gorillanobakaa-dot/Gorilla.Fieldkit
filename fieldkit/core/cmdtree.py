@@ -133,6 +133,9 @@ def tree(path=None):
     p = Path(path) if path else TREE_FILE
     key = str(p)
     if key not in _CACHE:
+        if not path and not p.is_file():              # built, not committed (G4)
+            from . import generated
+            generated.ensure()
         _CACHE[key] = json.loads(p.read_text(encoding="utf-8"))
     return _CACHE[key]
 
@@ -442,6 +445,8 @@ def verb_refusal(command):
 
 def tree_stale():
     """-> True when the committed JSON differs from the live parsers (the CI check)."""
+    from . import generated
+    generated.ensure()
     return TREE_FILE.read_text(encoding="utf-8") != render(generate())
 
 

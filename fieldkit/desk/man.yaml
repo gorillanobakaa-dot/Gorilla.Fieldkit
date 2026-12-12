@@ -6,6 +6,53 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  mainred:
+    examples:
+    - args:
+      - mainred
+      - --show
+      out: 'mainred = is main green, and which merge broke it (full command: fieldkit ci mainred)'
+    errors:
+    - when: 'main: NOT READ'
+      next: fk mainred
+    see:
+    - fk ci
+  gen:
+    examples:
+    - args:
+      - gen
+      - --show
+      out: 'gen = rebuild the generated files (never committed) (full command: fieldkit ci generated build)'
+    errors:
+    - when: 'generated files are committed'
+      next: fk gen
+    see:
+    - fk mainred
+  row:
+    examples:
+    - args:
+      - row
+      - G11.44
+      - --show
+      out: 'row = read or set one plan row (add --state S) (full command: fieldkit plan row G11.44)'
+    errors:
+    - when: 'plan rows: no row'
+      next: fk rows
+    see:
+    - fk rows
+    - fk progress
+  rows:
+    examples:
+    - args:
+      - rows
+      - --show
+      out: 'rows = the plan rows kept as one file each (full command: fieldkit plan rows)'
+    errors:
+    - when: 'plan rows: G1.1 edited inside a plan table'
+      next: fk man rows
+    see:
+    - fk row
+    - fk progress
   use-terminal:
     examples:
     - args:

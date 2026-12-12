@@ -207,28 +207,25 @@ class Ports(HookPorts):
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
 
+    def main_state(self):                                # rule main_red
+        from ..method import mainred
+        return mainred.read(self.gh())
+
     # the batch (rule batch_join)
-    def stuck_runs(self, pr):
-        """-> ids of runs of this PR's CURRENT head in progress or queued for over 30 min."""
+    def stuck_runs(self, pr, after_min=None):
+        """-> ids of runs of this PR's CURRENT head in progress (never just queued) for over after_min (keeper.yaml)."""
         from ..method import batchwatch
         g = self.gh()
         runs = g._json("run", "list", "-R", g.slug, "--branch", pr["headRefName"], "--limit", "30", "--json",
                        "databaseId,status,createdAt,headSha") or []
-        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]])
+        return batchwatch.stuck([r for r in runs if r.get("headSha") == pr["headRefOid"]],
+                                after_min=batchwatch.STUCK_AFTER_MIN if after_min is None else after_min)
 
     def rerun(self, ids):
-        """Cancel the stuck runs, then re-run their failed (cancelled) jobs. -> (ok, text)."""
-        g, bad = self.gh(), []
-        for i in ids:
-            g._gh("run", "cancel", str(i), "-R", g.slug)
-            for _ in range(6):                            # a cancel takes a moment to land
-                if (g._json("run", "view", str(i), "-R", g.slug, "--json", "status") or {}).get("status") == "completed":
-                    break
-                time.sleep(5)
-            rc, _, err = g._gh("run", "rerun", str(i), "-R", g.slug, "--failed")
-            if rc:
-                bad.append(f"{i}: {err.strip()[:100]}")
-        return not bad, "; ".join(bad)
+        """Never cancels (long horizon, owner 2026-12-11): a run is not stuck because it is slow or queued behind
+        hundreds of others. A job that truly hangs is ended by its own `timeout-minutes` in the workflow, which
+        counts only while it runs; the infrastructure rule then re-runs its failed jobs. -> (ok, text)."""
+        return True, "not cancelled: GitHub's per-job time limit ends a hung job"
 
     def comment(self, n, body):
         return self.gh().comment(n, body)
@@ -449,17 +446,16 @@ def rule_batch_join(p, cfg, st, ctx):
         ctx["wake"].append({"key": f"batchred:{n}:{head}", "state": "RED",        # an idle author must not leave it: said to Zero too
                             "line": f"PR {n} ({pr['headRefName']}) is red at {head[:8]}: {', '.join(sorted(strikes.failed_tests(log)))[:140] or 'see its log'}",
                             "next": f"send it back to its session or `fieldkit strikes check {pr['headRefName']}`"})
-    for pr in waiting if hasattr(p, "stuck_runs") else []:   # a stuck run is re-run once per head
+    for pr in waiting if hasattr(p, "stuck_runs") else []:   # a long run is SAID once per head, never cancelled
         key = f"stuck:{pr['number']}:{pr['headRefOid']}"
         if key in st["done"]:
             continue
-        ids = p.stuck_runs(pr)
+        ids = p.stuck_runs(pr, after_min=float(cfg.get("stuck_after_min", batchwatch.STUCK_AFTER_MIN)))
         if ids:
             st["done"][key] = ctx["stamp"]
-            ok, msg = p.rerun(ids)
-            out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} stuck over "
-                            f"{int(cfg.get('stuck_after_min', batchwatch.STUCK_AFTER_MIN))} min: cancelled and re-run once" +
-                            ("" if ok else f" (FAILED {msg[:80]})"), ok))
+            out.append(_act("batch_join", key, f"PR {pr['number']}: run(s) {', '.join(map(str, ids))} in progress over "
+                            f"{int(cfg.get('stuck_after_min', batchwatch.STUCK_AFTER_MIN))} min: left running (a queue of "
+                            "hundreds of PRs is slow, not stuck; each job's own time limit ends a real hang)", True))
     if not batching:
         _green_unmerged(cfg, st, ctx, waiting)
         return out
@@ -945,10 +941,16 @@ def rule_zero_heartbeat(p, cfg, st, ctx):
     return prwake.rule_zero_heartbeat(p, cfg, st, ctx)
 
 
+def rule_main_red(p, cfg, st, ctx):
+    """G3: a red main gets one fix job that names the merges (method/mainred.py)."""
+    from ..method import mainred
+    return mainred.rule_main_red(p, cfg, st, ctx)
+
+
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"dispatch": rule_dispatch, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
-         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
+         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat, "main_red": rule_main_red,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 
@@ -967,6 +969,9 @@ def is_open(p, cfg, led, prs, st):
         with contextlib.suppress(Exception):
             if p.approved_inbox():
                 return True                                # approved, not done: the clock is running
+    main = st.get("main") or {}
+    if (cfg["rules"].get("main_red") or {}).get("enabled") and (main.get("pending") or main.get("state") == "red"):
+        return True                                        # the full suite runs on main after the merge: watch it end
     q = cfg["rules"].get("queue_start") or {}
     if q.get("enabled"):
         items = p.queue(q.get("file", "state/coordination/queue.yaml"))

@@ -96,6 +96,9 @@ def _local_index():
 
 
 def load_index(path=None, local=True):
+    if path is None and not INDEX.is_file():
+        from . import generated
+        generated.ensure()
     try:
         idx = json.loads(Path(path or INDEX).read_text(encoding="utf-8"))
     except (OSError, ValueError):

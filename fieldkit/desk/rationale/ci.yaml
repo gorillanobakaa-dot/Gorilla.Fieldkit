@@ -1,7 +1,15 @@
-problem: Splitting tests across several machines is unbalanced if nobody knows how long each takes.
-without_it: One machine runs for twenty minutes while the others finish in two.
-analogy: Weighing the luggage before dividing it between porters.
-it_term: per-test duration collection for shard balancing
-protects_against: Slow test runs caused by uneven splitting.
-how_it_works: It keeps how long each test took as a saved file. It shows which timings the splitter uses.
-limits: Timings from one kind of machine may not suit another.
+problem: Each pull request ran about 200 checks and edited the same few files as every other, so merges waited and
+  conflicted. Test runs split over several machines are also unbalanced if nobody knows how long each test takes.
+without_it: Work waits hours behind other work, one machine runs for twenty minutes while the others finish in two, and
+  a broken main goes unnoticed.
+analogy: A shop checks each parcel at the counter and does the full stock count at night, and each clerk has their own
+  page instead of all writing on one sheet.
+it_term: pre-merge test selection with post-merge full CI, duration-balanced shards, and removal of shared hot files
+protects_against: Slow merges, conflicts between unrelated changes, uneven test runs and a broken main nobody sees.
+how_it_works: A pull request runs only the tests covering its change. After the merge, and every night, everything runs.
+  If main turns red, one fix job starts and is told which merges did it (fk mainred). A plan row is its own small file
+  (fk row). Files made from the code are built on each computer, not stored in git (fk gen). Test times are saved and
+  used to split the work.
+limits: A fault outside the changed area is found after the merge, not before. The red-main watch needs one computer on
+  with the keeper. A fresh clone builds the made files at its first command, which can take a minute. Timings from one
+  kind of machine may not suit another.

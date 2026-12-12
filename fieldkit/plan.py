@@ -28,6 +28,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import planrows
 from .core.settings import state_root
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -136,7 +137,7 @@ def next_(root=None, run=fkproc.run):
     p = root / PLAN
     if not p.is_file():
         return {"ok": False, "line": f"PLAN: {PLAN} is missing here", "phases": []}
-    text = p.read_text(encoding="utf-8")
+    text = planrows.plan_text(PLAN, root)           # row files (docs/plan/rows) win over the table
     st, mg = items(text), merged(root, run=run)
     phases = []
     for name, ids in order(text):
@@ -222,7 +223,12 @@ def main(argv=None):
         return plan_progress.main(argv[1:])
     ap = argparse.ArgumentParser(prog="fieldkit plan", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("action", choices=["next", "progress"])
+    ap.add_argument("action", choices=["next", "progress", "row", "rows"])
+    ap.add_argument("id", nargs="?", help="row: the row id, e.g. G11.44")
+    ap.add_argument("--state", help="row: the new state, e.g. 'DONE (PR #12)'")
+    ap.add_argument("--text", help="row: what the row asks for")
+    ap.add_argument("--check", metavar="BASE", help="rows: exit 3 when this branch edits rows inside a plan table")
+    ap.add_argument("--move", metavar="BASE", help="rows: move those edits into row files")
     ap.add_argument("--write", action="store_true", help="mark the items merges finished DONE in the plan file")
     ap.add_argument("--repo", default=str(ROOT), help="the Fieldkit checkout (default: this one)")
     ap.add_argument("--json", action="store_true")
@@ -232,6 +238,8 @@ def main(argv=None):
     ap.add_argument("--every", choices=["day", "hour", "commit"], help="progress: one table row per ...")
     ap.add_argument("--by", choices=["stage"], help="progress: rows left and done per stage letter")
     a = ap.parse_args(argv)
+    if a.action in ("row", "rows"):
+        return planrows.cli(a.action, a.id, a)
     r = next_(a.repo)
     if not r["ok"]:
         print(r["line"])
