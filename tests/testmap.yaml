@@ -25,7 +25,8 @@
 - {glob: "hooks/**", tests: [tests/test_hook_reproduce.py]}
 - {glob: "tests/data/tokens/**", tests: [tests/test_tokens_session_cost.py, tests/test_tokens_since_daily.py, tests/test_tokens_cost_report.py, tests/test_tokens_token_audit.py]}
 - {glob: "third_party/anthropic-skills/**", tests: [tests/test_skills.py]}
-- {glob: "tests/fake_gh.py", tests: [tests/test_ghnow.py]}
+- {glob: "tests/fake_gh.py", tests: [tests/test_ghnow.py, tests/test_ghpr.py]}
+- {glob: "fieldkit/github/ghpr.py", tests: [tests/test_ghpr.py]}
 - {glob: "inventory.py", tests: [], why: "a stand-alone script at the root; no test or module imports it"}
 - {glob: "fieldkit/review_verdict.py", tests: [tests/test_review.py, tests/test_review_fix.py]}
 - {glob: "kits/videokit/**", tests: [tests/test_videokit.py]}

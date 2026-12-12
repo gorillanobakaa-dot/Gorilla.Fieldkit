@@ -886,6 +886,29 @@ pages:
     - fk gh --repo OWNER/NAME
     - fk gh --json
     - fk ci
+  gh-pr:
+    examples:
+    - args:
+      - gh-pr
+      - --show
+      out: 'gh-pr = every open pull request with one verdict and the next step (full command: fieldkit gh pr)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk gh pr 42 --repo OWNER/NAME
+    - fk gh log 42 --repo OWNER/NAME
+  gh-log:
+    examples:
+    - args:
+      - gh-log
+      - --show
+      out: 'gh-log = why a pull request or run failed: first error, failing tests, known cause (full command: fieldkit gh log)'
+    errors:
+    - when: the log is not there
+      next: fk gh pr N   (the job may still be queued; wait)
+    see:
+    - fk gh pr
   ci-now:
     examples:
     - args:

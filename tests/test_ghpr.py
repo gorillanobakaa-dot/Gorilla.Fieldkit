@@ -1,0 +1,91 @@
+"""fieldkit gh pr / gh log: a fake gh stands in for GitHub. The tests fail when a wait is called STUCK, when a time alone
+sets a verdict, when a red check is not named, or when an unreadable log crashes the page (owner 2026-12-12)."""
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from fieldkit.github import ghpr
+
+sys.path.insert(0, str(Path(__file__).parent))
+import fake_gh  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+@pytest.fixture
+def fake(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_GHNOW_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("FIELDKIT_GH", json.dumps([sys.executable, str(Path(fake_gh.__file__))]))
+    monkeypatch.setenv("FIELDKIT_LOWPRIO", "0")
+    sc = tmp_path / "sc.json"
+    monkeypatch.setenv("FAKE_GH_SCENARIO", str(sc))
+
+    def put(d):
+        sc.write_text(json.dumps(d), encoding="utf-8")
+    return put
+
+def verdicts():
+    return {p["number"]: p["verdict"] for p in ghpr.snapshot()["prs"]}
+
+def test_each_state_gets_its_fixed_verdict(fake):
+    fake(fake_gh.detail_scenario(time.time()))
+    v = verdicts()
+    assert v[1] == "MOVING" and v[2] == "WAITING FOR RUNNERS" and v[3] == "RED: own fault"
+    assert v[4] == "CONFLICTING" and v[5].startswith("STALE 5 days") and v[7] == "GREEN"
+
+def test_stuck_needs_a_check_past_the_job_limit_not_just_a_long_wait(fake):
+    sc = fake_gh.detail_scenario(time.time())
+    fake(sc)
+    assert verdicts()[6] == "STUCK WITH PROOF"
+    sc["pr_detail"][5]["commits"]["nodes"][0]["commit"]["statusCheckRollup"]["contexts"]["nodes"][1]["startedAt"] = \
+        fake_gh.t(time.time() - 3 * 3600)               # 3 h is slow, not stuck
+    fake(sc)
+    assert verdicts()[6] == "MOVING"
+
+def test_red_with_main_red_is_not_proven(fake):
+    sc = fake_gh.detail_scenario(time.time())
+    for n in sc["pr_detail"]:
+        n["repository"]["defaultBranchRef"]["target"]["statusCheckRollup"]["state"] = "FAILURE"
+    fake(sc)
+    assert verdicts()[3] == "RED: not proven"
+
+def test_queued_check_is_never_a_failure(fake):
+    fake(fake_gh.detail_scenario(time.time()))
+    p = next(x for x in ghpr.snapshot()["prs"] if x["number"] == 2)
+    assert p["checks"][1]["state"] == "queued" and "RED" not in p["verdict"]
+
+def test_log_of_a_pr_finds_failing_tests_and_strips_escapes(fake):
+    fake(fake_gh.detail_scenario(time.time()))
+    r = ghpr.log_for(3, "acme/App")
+    j = r["jobs"][0]
+    assert j["name"] == "tests-linux" and j["failed_tests"] == ["tests/test_a.py::test_one", "tests/test_b.py::test_two"]
+    assert "\x1b" not in json.dumps(r) and j["first_error"]
+    assert j["signature"]
+
+def test_unreadable_log_is_one_plain_line(fake):
+    fake(fake_gh.detail_scenario(time.time()))
+    r = ghpr.log_for(900000001, "acme/App")
+    unreadable = [j for j in r["jobs"] if j.get("unreadable")]
+    assert unreadable and "not there" in unreadable[0]["unreadable"]
+    assert "Traceback" not in ghpr.render_log(r)
+
+def test_not_logged_in_is_a_plain_stop(fake, capsys):
+    fake({"auth": False})
+    assert ghpr.main("pr", ["--fresh"]) == 1
+    assert "gh auth login" in capsys.readouterr().out
+
+def test_rate_limited_stops_with_a_line(fake, capsys):
+    fake({**fake_gh.detail_scenario(time.time()), "rate": {"remaining": 5, "limit": 5000}})
+    assert ghpr.main("pr", ["--fresh"]) == 1
+    assert "reads are left" in capsys.readouterr().out
+
+def test_entry_point_json_and_next(fake):
+    fake(fake_gh.detail_scenario(time.time()))
+    r = subprocess.run([sys.executable, "-m", "fieldkit", "gh", "pr", "--json", "--fresh"], capture_output=True, text=True,
+                       cwd=ROOT)
+    assert r.returncode == 0 and len(json.loads(r.stdout)["prs"]) == 7
+    r = subprocess.run([sys.executable, "-m", "fieldkit", "gh", "pr", "3", "--fresh"], capture_output=True, text=True, cwd=ROOT)
+    assert "RED: own fault" in r.stdout and "NEXT: fk gh log 3" in r.stdout

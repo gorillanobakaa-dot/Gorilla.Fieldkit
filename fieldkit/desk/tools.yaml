@@ -7191,6 +7191,44 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghnow.py"]
   notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Plan limits are data (fieldkit/github/ghnow.yaml: 21 Linux, 20 Windows, 5 macOS). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
 
+- id: gh-pr
+  title: "Every open pull request with one fixed verdict (MOVING, WAITING FOR RUNNERS, STUCK WITH PROOF, RED: own fault, RED: not proven, STALE n days, CONFLICTING, BEHIND MAIN, GREEN), its checks with ages, and the one next step; read-only"
+  harness: core
+  entry: [python, -m, fieldkit, gh, pr]
+  path: ${FIELDKIT}/fieldkit/github/ghpr.py
+  inputs:
+    - {name: number, flag: null, type: int, required: false, help: "one pull request in detail"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the 30 s cache"}
+  effects: [network]
+  safety: safe
+  output: own
+  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghpr.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh pr). One GraphQL query per 50 pull requests, 30 s cache. No verdict rests on time alone: STUCK needs a check still listed as running past the job limit (fieldkit/github/ghnow.yaml). Rationale: fieldkit/desk/rationale/gh-pr.yaml."
+
+- id: gh-log
+  title: "Why a pull request or run failed: the failed job's first error, failing test ids, the known cause from the triage signatures or UNRECOGNIZED, with one plain line for unreadable or queued logs; read-only"
+  harness: core
+  entry: [python, -m, fieldkit, gh, log]
+  path: ${FIELDKIT}/fieldkit/github/ghpr.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "a pull request number or a run id"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+    - {name: fresh, flag: --fresh, type: flag, required: false, help: "skip the 30 s cache"}
+  effects: [network]
+  safety: safe
+  output: own
+  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghpr.py"]
+  notes: "Owner 2026-12-12 (W3 fk gh log). Strips escape codes; reuses fieldkit/build/triage.py signatures. Rationale: fieldkit/desk/rationale/gh-log.yaml."
+
 - id: rules
   title: "The core rules every agent reads, as data (rules/rules.yaml): lint them for BOTTLENECKS, duplicates, size and misplaced text, build rules/CORE.md, install every block into each global rules file (Claude Code, Codex, Gemini) with a backup, check them"
   harness: core
