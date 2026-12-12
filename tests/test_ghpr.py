@@ -103,3 +103,11 @@ def test_the_log_of_a_hidden_red_finds_the_failed_run_of_the_head():
             return {"workflow_runs": [{"id": 5, "conclusion": "success", "html_url": "x/actions/runs/5"},
                                       {"id": 9, "conclusion": "failure", "html_url": "x/actions/runs/9"}]}, ""
     assert ghpr.failed_run_of_head(G(), "acme/App", "abc") == [{"url": "x/actions/runs/9"}]
+
+def test_the_first_error_is_the_tests_own_line_and_the_tail_stops_before_cleanup():
+    log = ("warning: Failed to hardlink files; falling back\nE       AssertionError: two\n"
+           "FAILED tests/test_x.py::test_two - AssertionError\n===== 1 failed =====\n"
+           "##[group]Post job cleanup.\nCleaning up orphan processes\n")
+    d = ghpr.digest(log)
+    assert d["first_error"] == "E       AssertionError: two"
+    assert d["tail"][-1] == "===== 1 failed =====" and d["failed_tests"] == ["tests/test_x.py::test_two"]

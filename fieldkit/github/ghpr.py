@@ -180,6 +180,8 @@ def render(res, number=None):
     return "\n".join(L)
 
 # ---- logs ---------------------------------------------------------------------------------------------------------
+POST_JOB = re.compile(r"^(?:##\[group\])?(?:Post job cleanup|Post Run |Cleaning up orphan processes)")
+NOISE = re.compile(r"(?i)failed to hardlink|node\.js \d+ is deprecated")
 FAILED_ID = re.compile(r"^(?:FAILED|ERROR)\s+(\S+::\S+)", re.M)
 
 def clean(text):
@@ -192,10 +194,14 @@ def digest(text):
     if not text.strip():
         return out
     lines = text.splitlines()
+    end = next((i for i, ln in enumerate(lines) if POST_JOB.search(ln)), len(lines))
+    lines = lines[:end] or lines                         # the tail ends where the test step ended, not in cleanup
+    strong = re.compile(r"^(?:E {3}|FAILED |ERROR )|AssertionError|Traceback|##\[error\]")
     rx = re.compile(r"(?i)(\berror\b|\bfailed\b|traceback|assertionerror|##\[error\])")
-    for ln in lines:
-        if rx.search(ln):
-            out["first_error"] = ln.strip()[:240]
+    for pick in (strong, rx):                            # a test's own failure line beats a warning that says failed
+        hit = next((ln for ln in lines if pick.search(ln.strip()) and not NOISE.search(ln)), None)
+        if hit:
+            out["first_error"] = hit.strip()[:240]
             break
     seen = []
     for m in FAILED_ID.finditer(text):

@@ -40,3 +40,13 @@
   - '        if r.get("conclusion") in ("failure", "timed_out"):'
   - '        if r.get("conclusion"):'
   why: the log must open the failed run, not the first one
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '    for pick in (strong, rx):                            # a test''s own failure line beats a warning that says failed'
+  - '    for pick in (rx, strong):'
+  why: a runner warning that says failed must not hide the test's own error line
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '    lines = lines[:end] or lines                         # the tail ends where the test step ended, not in cleanup'
+  - '    lines = lines'
+  why: the tail must show the test step's end, not the runner's cleanup
