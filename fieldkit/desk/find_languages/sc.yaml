@@ -44,6 +44,7 @@ say:
   sure: 'Pro lu fàghere, iscrie: {typed}. Incarca Intro pro no mudare nudda.'
   kept: No est mudadu nudda.
   done: Fatu.
+  final: "Custu non si podet annullare."
   undo: "Annulla su chi apo fatu como"
   undohint: "As cambiadu idea? Iscrie 9 pro annullare."
   failed: No at funtzionadu.

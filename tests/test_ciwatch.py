@@ -147,3 +147,27 @@ def test_ci_wait_reads_the_board_instead_of_polling_while_checks_run(monkeypatch
         clock[0] += s
     state, _ = train.wait_green(G(), 7, "h", 3600, sleep=sleep, clock=lambda: clock[0])
     assert state == "green" and calls["ci"] == 2           # exact reads: the first, and once the board says done
+
+
+def test_main_runs_come_through_the_cached_core_in_gh_run_list_shape(monkeypatch):
+    """W3: the board's REST half reads through ghcore (ETag: an unchanged list is free); a reader that cannot answer
+    returns None so the board asks gh exactly as before."""
+    from fieldkit.method import ciwatch as cw
+    monkeypatch.delenv("FIELDKIT_GH", raising=False)
+
+    class R:
+        def json(self, *a):
+            assert a[1] == "repos/acme/App/actions/runs?branch=main&per_page=20"
+            return {"workflow_runs": [{"head_sha": "abc", "status": "completed", "conclusion": "failure",
+                                       "name": "tests", "event": "push", "id": 9}]}, ""
+    rows = cw.main_runs_cached("acme/App", reader=R())
+    assert rows == [{"headSha": "abc", "status": "completed", "conclusion": "failure", "workflowName": "tests",
+                     "event": "push", "databaseId": 9}]
+    assert cw.main_state(rows)["state"] == "red"
+
+    class Down:
+        def json(self, *a):
+            return None, "HTTP 401: no token"
+    assert cw.main_runs_cached("acme/App", reader=Down()) is None
+    monkeypatch.setenv("FIELDKIT_GH", "fake-gh")
+    assert cw.main_runs_cached("acme/App", reader=R()) is None

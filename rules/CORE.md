@@ -39,6 +39,7 @@ safe pace), never a loop that starts a program per file.
 TWO STRIKES. `fieldkit ship ci-wait` counts your own red CI runs and parks the branch; continue the rest.
 
 WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
+GitHub state: `fk gh` (never a hand-made script).
 
 ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
 

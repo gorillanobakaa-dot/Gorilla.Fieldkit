@@ -44,6 +44,7 @@ say:
   sure: "Para hacerlo, escribe: {typed}. Pulsa Enter para no cambiar nada."
   kept: "No se ha cambiado nada."
   done: "Listo."
+  final: "Esto no se puede deshacer."
   undo: "Deshacer lo que acabo de hacer"
   undohint: "¿Cambiaste de idea? Escribe 9 para deshacer."
   failed: "No ha funcionado."

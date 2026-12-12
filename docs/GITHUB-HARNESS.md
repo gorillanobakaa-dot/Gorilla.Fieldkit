@@ -110,3 +110,50 @@ Module `fieldkit/ghsitrep/` (core, cache, verdicts, one file per verb). No owner
 
 Phase 0 (job T-20261212-032250, `fk ci now`: slots, queue, verdict line) was still running when this audit was written;
 step 2 builds on it once merged and does not repeat it.
+
+## 7. Status (2026-12-12): what is built
+
+| PR | What |
+|---|---|
+| 1163, 1164 | `fk gh` sitrep (slots, queue, verdict line), `fk gh pr`, `fk gh log` (reviewed, fixed, merged) |
+| 1165 | `fieldkit/github/ghcore.py`: one reader (ETag cache, rate ledger, reserve), every reachable repository |
+| 1167 | `fk gh runs`, `fk gh branches`, `fk gh --since 48h\|100h\|200h\|7d` |
+| 1168 | `fk gh rerun`, `fk gh update`, `fk gh close`: proof-only, once per head, logged to `state/ghnow/actions.jsonl` |
+| 1169 | the rules line, the router hint, the CI board's main runs through the cached core, `ship doctor` points to `--since`; a red rollup past the first 100 checks is never GREEN |
+
+API cost of `fk gh` itself: the first read 165 calls, the next 19 calls plus 150 free answers from the ETag cache (a
+304 does not count against the limit). A 48 h look-back: 1593 calls the first time, 90 when asked again (finished
+runs' jobs are kept on disk; they never change).
+
+## 8. Throttling audit (2026-12-12)
+
+What slows a months-long unattended run, measured from `fk gh`'s own cached reads (Gorilla.Fieldkit, 48 h, 217 pull
+request runs and 68 main runs after the fast path landed on 11 Dec 11:30 UTC).
+
+Throughput: 68 merged per day (136 in 48 h, 172 opened, 32 closed); `ship numbers` (7 d): 40 merges per day, 0.1 min
+from green to merged, conflict share 0.7. Runs: 287 success, 197 failure, 139 cancelled (cancelled = superseded
+pushes; who cancelled is NOT MEASURED, GitHub does not say). Re-runs: 26 of 58 passed (flaky share 45 %).
+
+Queue: median wait 2.3 min, p90 11.8 min per pull request job; main 2.0 / 9.2 min. Main red to green: median 49 min
+over 8 red spells.
+
+API: the account used 705 core calls in the first 33 min of the current window (about 1270 per hour, every session,
+the keeper and ship together); the ledger shows about 384 REST and 79 GraphQL per hour over its 2 samples. The limit is
+5000 per hour; `ghcore.guard` stops a read under 100 left.
+
+| Item | Measured | Setting or code | Fix |
+|---|---|---|---|
+| Required checks, up-to-date rule | ruleset "main" requires `test (ubuntu-latest)` and `test (windows-latest)`; strict is **off** | ruleset | none: strict on would force every PR behind main to re-run (one merge re-runs every open PR) |
+| Merge queue | not offered on a user-owned repository | GitHub plan | none; `ship dispatch` is the queue |
+| Update branch button, auto-merge, delete on merge | `allow_update_branch` false, auto-merge true, delete on merge true | repo settings via `ship doctor` | none; `fk gh update` uses the compare API (behind_by), since `mergeable_state` says "behind" only under strict |
+| Concurrency | a new push to a PR cancels its old run; main, tags and schedules queue | `tests.yml` concurrency | none: the 139 cancelled runs are superseded pushes, not lost work |
+| Timeouts | PR shard 25 min (main 120), test step 10 min (main 90), selection 10 min | `tests.yml` | none: a hang ends within 25 min on a PR |
+| Jobs per run | PR 28.9 Linux + 26.8 Windows + 0.8 macOS jobs, 77.8 job-minutes; main 23.8 + 20.8 + 0.7, 57.6 min | `.github/ci.yaml` budget 16 + 16 shards, target 180 s | see the next row |
+| Shards against slots | about 8.5 Windows + 7.8 Ubuntu shards per PR run; one PR run takes most of the 41 Linux and Windows slots, so a second PR waits (p90 11.8 min) | `.github/ci.yaml` `target_seconds` (owner decision O-CI2), `budget` | left as is (agent ledger, 12 Dec): `target_seconds` is an owner decision; a smaller `budget` would let two PRs run at once but make each run longer, and a p90 of 12 min does not slow the 68 merges a day. Re-measure with `fk gh --since 7d` |
+| E2E fan-out | before 11 Dec 11:30 about 60 one-card e2e jobs in 40 % of PR runs; after, 0 to 6 (only the scripts the PR changes) | `.github/ci_e2e.py` (fast path G3) | fixed already; every e2e still runs on main and nightly |
+| Actions cache | 147 entries, 10.8 GB: over GitHub's 10 GB per repository, so GitHub evicts the oldest, and pip caches miss | workflow cache keys | NOT FIXED here: fewer keys (one per OS and lock file). A separate job |
+| Artifact retention | repository default 90 days (the maximum); the workflow sets 7 days (selection) and 1 day (durations) | repo setting, `tests.yml` | none needed for throughput; 20 575 artifacts count against storage only |
+| Path filters | the selection job picks the covering tests; a docs-only PR runs about 4 jobs | `ci_tests.py`, `ci plan` | none |
+| PR behind main | strict off, so a behind PR merges on its own green; the keeper updates only on conflict | keeper `behind_update` | none |
+| `sync --apply` sees about 10 commits (I-76) | NOT MEASURED in this job | `fieldkit sync` | open, separate job |
+| `zero send` starts a duplicate headless job (I-75) | NOT MEASURED in this job | `fieldkit zero send` | open, separate job |
