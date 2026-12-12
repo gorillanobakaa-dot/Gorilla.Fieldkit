@@ -263,7 +263,11 @@ def test_a_recorded_brief_decision_is_journaled_and_undone(root, person, monkeyp
     monkeypatch.setattr(schema, "sha256", lambda b: "ab" * 32)
     monkeypatch.setattr(record, "was_shown", lambda *a: True)
     monkeypatch.setattr(record, "_dir", lambda t: root / "snaps")
-    monkeypatch.setattr(record, "append_register", lambda *a, **k: reg.write_text("decisions: [x]\n", encoding="utf-8") or "D-1-01")
+
+    def fake_register(*a, **k):
+        reg.write_text("decisions: [x]\n", encoding="utf-8")
+        return "D-1-01"
+    monkeypatch.setattr(record, "append_register", fake_register)
     from fieldkit.buildh import task
     monkeypatch.setattr(task, "load", lambda t: {})
     monkeypatch.setattr(task, "journal", lambda *a, **k: None)
