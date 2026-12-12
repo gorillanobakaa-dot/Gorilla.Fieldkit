@@ -212,3 +212,30 @@ def machine_alive(folder=None, now=None, alive=None):
         return (now or time.time()) - float(m["t"]) < LEASE_S and (alive or _alive)(m["pid"])
     except (OSError, ValueError, KeyError):
         return False
+
+
+# --- pauses: so a step's clock can be told "paused by the governor" (2026-12-12, idea I-85) -----------------------
+def pause_log(start, end, folder=None):
+    """Append one finished pause (epoch seconds) to the pause log."""
+    d = Path(folder or _dir())
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+        with open(d / "pauses.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"start": start, "end": end}) + "\n")
+    except OSError:
+        pass
+
+def paused_seconds(since, folder=None, now=None):
+    """Seconds since `since` that guarded jobs spent paused by the governor (finished pauses, clipped at `since`)."""
+    f = Path(folder or _dir()) / "pauses.jsonl"
+    total = 0.0
+    try:
+        for line in f.read_text(encoding="utf-8").splitlines():
+            try:
+                p = json.loads(line)
+                total += max(0.0, float(p["end"]) - max(float(p["start"]), since))
+            except (ValueError, KeyError, TypeError):
+                continue
+    except OSError:
+        pass
+    return total
