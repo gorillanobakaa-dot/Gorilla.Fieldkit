@@ -175,7 +175,7 @@ def _route_tool(agent, raw):
                 "cwd": args.get("Cwd")}
     else:
         call = raw
-    decision = toolrouter.verdict(call)
+    decision = toolrouter.verdict(call, spawn_rewrite=False)      # only Claude Code takes a rewritten spawn
     if not decision or agent in ("codex", "opencode"):
         return decision or {}
     out = decision["hookSpecificOutput"]
