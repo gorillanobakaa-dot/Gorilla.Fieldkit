@@ -1,0 +1,27 @@
+problem: On 2026-12-11 at 10:56 a 35.9 GB program filled the laptop's memory and nobody had started it by hand. Finding
+  out who did took about ten hand-written checks, the same ones Zero had written before. Explorer crashed twice that day
+  and left no record, because Windows' crash reporting is switched off on purpose. The admin tools that answer such
+  questions (Sysinternals, PowerToys) were already described in Fieldkit, but nothing used them.
+without_it: Every "who started this?", "why did it crash?", "what holds this file?" and "where did the memory go?" is
+  answered from scratch, slowly and at a cost, and a program that started and finished an hour ago leaves no trace.
+analogy: A building's visitor log and a mechanic's diagnostic kit. The log says who let a visitor in, when and on whose
+  behalf; the kit has one gauge per question, so the mechanic does not build a new gauge each time a light comes on.
+it_term: process provenance (parent-chain and session attribution), crash forensics with local dump capture, handle
+  enumeration, memory attribution, per-process network enumeration, and an event-driven process-start audit journal
+protects_against: a big local model loaded behind the owner's back on a busy machine, a crash nobody can explain, a
+  delete that fails because something holds the file, a model paying tokens to re-invent the same probes, and history
+  that is gone because the Security log wrapped within the hour.
+how_it_works: "`fieldkit who NAME` walks from the program up through its parents to the agent session it runs in, and when
+  a model server (LM Studio, Ollama, llama.cpp) started it, names the API call from the server's log and the clients
+  connected to it with their sessions, then autostart entries and the history (Fieldkit's start journal, Sysmon,
+  Security 4688). `who crashed`, `who locks`, `who memory` and `who talks` answer the other questions with the best
+  tool present and a plain fallback, and `who record` keeps the starts that matter as they happen, event-driven, a few
+  MB for months. `fieldkit exam` refuses to load a model above 70% RAM or larger than the free memory, and unloads what
+  it loaded after the run."
+limits: There is no history from before the recorder or 4688 auditing was on, and on a busy harness the Security log
+  keeps only the last hour or so. Sysinternals tools are used only after a person accepted their license once; Fieldkit
+  never accepts one and never turns Windows Error Reporting back on. The Linux recorder needs root. A server whose log
+  names no request (a model loaded from its own window) is reported as such, not guessed.
+owner_words:
+- Save those probes as ONE tool, so nobody pays tokens to reinvent them (owner, 2026-12-11 11:15)
+- Admin toolkit, used not just carded (owner, 2026-12-11 12:29)

@@ -44,6 +44,8 @@ say:
   sure: 'Pa facelo, escribi: {typed}. Calca Intro pa nun camudar nada.'
   kept: Nun camudó nada.
   done: Fecho.
+  undo: "Desfacer lo que acabo de facer"
+  undohint: "¿Cambiasti d'idea? Escribi 9 pa desfacer."
   failed: Nun funcionó.
   heat: El procesador ta a {found} graos.
   cool: Ye normal.

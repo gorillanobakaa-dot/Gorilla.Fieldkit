@@ -44,6 +44,8 @@ say:
   sure: "Ca să se facă, scrie: {typed}. Apasă Enter ca să nu se schimbe nimic."
   kept: "Nu s-a schimbat nimic."
   done: "Gata."
+  undo: "Anulează ce am făcut adineauri"
+  undohint: "Te-ai răzgândit? Scrie 9 ca să anulezi."
   failed: "Nu a mers."
   heat: "Procesorul are {found} grade."
   cool: "Este normal."

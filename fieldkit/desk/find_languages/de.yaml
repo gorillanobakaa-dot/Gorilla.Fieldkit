@@ -44,6 +44,8 @@ say:
   sure: "Um es zu tun, schreiben Sie: {typed}. Mit Enter ändert sich nichts."
   kept: "Es wurde nichts geändert."
   done: "Fertig."
+  undo: "Rückgängig machen, was ich gerade getan habe"
+  undohint: "Anders überlegt? Tippe 9 zum Rückgängigmachen."
   failed: "Das hat nicht funktioniert."
   heat: "Der Prozessor hat {found} Grad."
   cool: "Das ist normal."

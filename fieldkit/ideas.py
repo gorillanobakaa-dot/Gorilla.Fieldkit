@@ -90,6 +90,11 @@ def render(data):
     return "\n".join(out)
 
 
+def _journal(verb, root, **fmt):
+    """One line in the action journal (fk undo) around a change to the ideas folder."""
+    from .method import undo
+    return undo.record(verb, [store_dir(root)], root=root, **fmt)
+
 def _save(data, root=None):
     d = store_dir(root)
     d.mkdir(parents=True, exist_ok=True)
@@ -118,7 +123,8 @@ def add(title, why, what=None, source="owner", root=None, now=None, defect=False
     e = {"id": f"I-{n:02d}", "date": _stamp(now), "title": title, "why": why, "what": _clean(what) or why,
          "source": source, "status": "parked", **({"defect": True} if defect else {})}
     data["ideas"].append(e)
-    _save(data, root)
+    with _journal("idea-add", root, id=e["id"], title=title):
+        _save(data, root)
     return e
 
 
@@ -142,7 +148,8 @@ def mark_defect(iid, root=None):
     for e in data["ideas"]:
         if e["id"] == iid:
             e["defect"] = True
-            _save(data, root)
+            with _journal("idea-defect", root, id=iid):
+                _save(data, root)
             return e
     raise Refused(f"no idea {iid}")
 
@@ -208,6 +215,12 @@ def _next_plan_id(data, root):
 
 
 def set_status(ids, status, root=None, now=None, note=""):
+    """Owner terminal only; journaled for `fk undo` (the brief file and the store go back together)."""
+    _owner_only()
+    with _journal("idea-decide", root, status=status, ids=" ".join(ids)):
+        return _set_status(ids, status, root, now, note)
+
+def _set_status(ids, status, root=None, now=None, note=""):
     """Owner terminal only. accepted -> a plan id and a brief file; forgotten -> struck through; parked -> as it was.
     -> [{"id", "status", "plan_id", "brief"}]."""
     _owner_only()

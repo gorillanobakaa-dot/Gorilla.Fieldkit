@@ -44,6 +44,8 @@ say:
   sure: "Per fer-ho, escriu: {typed}. Prem Retorn per no canviar res."
   kept: "No s’ha canviat res."
   done: "Fet."
+  undo: "Desfer el que acabo de fer"
+  undohint: "Has canviat d'idea? Escriu 9 per desfer."
   failed: "No ha funcionat."
   heat: "El processador és a {found} graus."
   cool: "És normal."
