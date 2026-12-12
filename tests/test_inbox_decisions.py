@@ -15,7 +15,14 @@ OPTIONS = ["No, only show a warning|Work goes on. You see a yellow message.",
 
 
 @pytest.fixture
-def asked(env):  # noqa: F811
+def narrow(monkeypatch):
+    """A leftover narrow terminal (COLUMNS) from another test or shell, which the text wrapping reads."""
+    monkeypatch.setenv("COLUMNS", "20")
+
+
+@pytest.fixture
+def asked(env, monkeypatch):  # noqa: F811
+    monkeypatch.setenv("COLUMNS", "80")     # the wrapping reads the terminal width; these tests do not depend on it
     it = inbox.add(QUESTION, "the release checks treat a red test run as a stop; this one fails one run in twenty",
                    kind="hardline", options=OPTIONS, recommend="1")
     assert it["n"] and len(it["options"]) == 2
@@ -40,6 +47,10 @@ def test_the_question_shows_numbered_options_the_recommended_one_and_the_keys_on
     assert "Press 1 or 2.  Enter = 1, the recommended one." in lines
     assert text.index("Press 1 or 2") < text.index("MORE DETAIL") < text.index("twenty")
     assert "WHAT TO DO" not in text and "IF YOU DO IT" not in text and "COPY THIS" not in text
+
+
+def test_the_question_stays_whole_whatever_the_terminal_width_was(narrow, asked):
+    assert inbox.detail(_item(), here=True)[0] == QUESTION
 
 
 def test_enter_picks_the_recommended_option(asked):
