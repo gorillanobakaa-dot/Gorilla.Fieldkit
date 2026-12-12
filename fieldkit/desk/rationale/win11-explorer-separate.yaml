@@ -1,0 +1,9 @@
+problem: Folder windows and the desktop run in one Windows process, so a crash in a folder window takes the taskbar and
+  desktop with it, and it looks like the computer was attacked.
+without_it: A big removal or a bad add-on crashes one window and the whole screen blinks and restarts.
+analogy: Separate fuses for the kitchen and the lights.
+it_term: process isolation (Explorer SeparateProcess)
+protects_against: Losing the desktop when one folder window fails.
+how_it_works: Sets one per-user setting, after saving the old value; undo puts it back.
+limits: Takes effect at the next sign-in. It does not stop a crash of the desktop process itself, and uses a little more
+  memory. Windows only; Linux file managers need no such setting.

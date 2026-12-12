@@ -41,7 +41,8 @@ aliases:
   black-theme: {run: "kit black-gorilla-theme", does: "a pure black, high-contrast desktop theme (Linux)"}
   # everyday work (I-41)
   push:         {run: "ship push", does: "send this branch through the checks"}
-  rm:           {run: "size recycle", does: "move files to the trash, not delete"}
+  rm:           {run: "size recycle", does: "trash files; delete a worktree that is on GitHub"}
+  explorer-dump: {run: "win11 explorer-dump", does: "save the proof when Windows Explorer next crashes"}
   inbox-auto:   {run: "mandate inbox", does: "which inbox items your signed mandate approves by itself"}
   inbox-sweep:  {run: "mandate inbox sweep", does: "approve now the open inbox items your mandate covers"}
   inbox-why:    {run: "mandate inbox check {n}", does: "why the mandate would or would not approve inbox item N"}

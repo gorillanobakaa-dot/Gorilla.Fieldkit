@@ -1,0 +1,37 @@
+# Plan W3: the direct delete of a worktree. Every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/saferemove_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_saferemove.py
+- file: fieldkit/desk/saferemove.py
+  swap:
+  - '    if (p / ".git").is_dir():'
+  - '    if False:'
+  why: the main checkout is never deleted
+- file: fieldkit/desk/saferemove.py
+  swap:
+  - '    if rc != 0 or dirty:'
+  - '    if False:'
+  why: a changed or untracked file keeps the tree
+- file: fieldkit/desk/saferemove.py
+  swap:
+  - '    if not on:'
+  - '    if False:'
+  why: an unpushed commit keeps the tree
+- file: fieldkit/desk/saferemove.py
+  swap:
+  - '        rc, why = _git(main, "fetch", "--quiet", "--prune", "origin", run=run)'
+  - '        rc, why = 0, ""'
+  why: a stale remote ref is not proof
+- file: fieldkit/desk/saferemove.py
+  swap:
+  - '            return None, "a stash belongs to it"'
+  - '            pass'
+  why: a stash keeps the tree
+- file: fieldkit/desk/saferemove.py
+  swap:
+  - '    if nested:'
+  - '    if False:'
+  why: another repository inside keeps the tree
+- file: fieldkit/desk/saferemove.py
+  swap:
+  - '        while not _try_lock(f):'
+  - '        while False:'
+  why: a second removal does not run beside the first
