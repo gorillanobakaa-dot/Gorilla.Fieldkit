@@ -139,3 +139,59 @@ def test_cards_hold_their_platform_promise(tmp_path):
 def test_the_real_registry_has_no_platform_problem():
     """The backlog may only shrink: a new single-system card needs a port or a platforms_why."""
     assert pc.check()["problems"] == []
+
+
+def test_the_newest_green_commit_is_taken_however_deep(tmp_path, monkeypatch):
+    """I-76 (2026-12-12): ~70 merges a day; a 40-commit window held no green commit and main stayed 92 behind."""
+    win, lin = _machines(tmp_path)
+    shas = []
+    for i in range(45):
+        (lin / "n.txt").write_text(f"{i}\n")
+        _g(lin, "commit", "-qam", f"merge {i}")
+        shas.append(_g(lin, "rev-parse", "HEAD"))
+    _g(lin, "push", "-q", "origin", "HEAD:main")
+    deep = shas[2]                                     # 42 below the tip: past the old 40-commit window
+    monkeypatch.setattr(sync, "_slug", lambda repo: "o/r")
+    r = sync.apply(sync.state(win), ci=lambda s, h: (h == deep, "green" if h == deep else f"e2e queued on {h[:10]}"))
+    assert r["verdict"] == "TAKEN-PART" and r["taken_sha"] == deep and _g(win, "rev-parse", "HEAD") == deep
+    assert f"to {deep[:10]}" in r["why"] and "stayed 42 commit(s) behind the tip" in r["why"]
+
+
+class _FakeGH:
+    """fk gh's reader shape: json(*args) -> (data, why)."""
+    def __init__(self, answers):
+        self.answers, self.asked = answers, []
+
+    def json(self, *a):
+        self.asked.append(a[-1])
+        for key, val in self.answers.items():
+            if key in a[-1]:
+                return val, ""
+        return None, "HTTP 404"
+
+
+def test_only_the_required_checks_decide_and_their_newest_run_counts():
+    req = [{"type": "required_status_checks", "parameters": {"required_status_checks": [
+        {"context": "test (ubuntu-latest)"}, {"context": "test (windows-latest)"}]}}, {"type": "deletion"}]
+    gh = _FakeGH({"rules/branches/main": req})
+    assert sync.required_checks("acme/App", gh=gh) == ("test (ubuntu-latest)", "test (windows-latest)")
+    ok_run = {"check_runs": [{"id": 1, "status": "completed", "conclusion": "failure"},
+                             {"id": 2, "status": "completed", "conclusion": "success"}]}     # a re-run passed
+    gh = _FakeGH({"ubuntu": ok_run, "windows": ok_run})
+    ok, ev = sync.required_green("acme/App", "abc123", ("test (ubuntu-latest)", "test (windows-latest)"), gh=gh)
+    assert ok, ev
+    gh = _FakeGH({"ubuntu": ok_run, "windows": {"check_runs": [{"id": 3, "status": "in_progress"}]}})
+    ok, ev = sync.required_green("acme/App", "abc123", ("test (ubuntu-latest)", "test (windows-latest)"), gh=gh)
+    assert not ok and "test (windows-latest) is in_progress" in ev
+    gh = _FakeGH({"ubuntu": {"check_runs": []}})
+    ok, ev = sync.required_green("acme/App", "abc123", ("test (ubuntu-latest)",), gh=gh)
+    assert not ok and "has not run" in ev
+    ok, ev = sync.required_green("acme/App", "abc123", ("test (ubuntu-latest)",), gh=_FakeGH({}))
+    assert not ok and ev.startswith("CI unreadable")
+
+
+def test_no_required_checks_keeps_the_both_systems_rule():
+    gh = _FakeGH({"protection/required_status_checks": {"contexts": []}})
+    assert sync.required_checks("acme/App", gh=gh) is None
+    gh = _FakeGH({"protection/required_status_checks": {"contexts": ["build"]}})
+    assert sync.required_checks("acme/App", gh=gh) == ("build",)
