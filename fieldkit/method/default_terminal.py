@@ -133,6 +133,13 @@ def main(argv=None, prog="fieldkit default-terminal", reg=None):
         return 0
     rc, msg = set_choice(a.choice, reg, a.if_unset) if a.action == "set" else undo(reg)
     print(json.dumps({"rc": rc, "message": msg}) if a.json else msg)
+    if rc == 0 and a.action == "set" and msg.startswith("set to"):
+        try:
+            from . import undo as journal
+            journal.record_command("setting", "you changed the default terminal to " + a.choice,
+                                   [sys.executable, "-m", "fieldkit", "default-terminal", "undo"])
+        except Exception:  # noqa: BLE001 - the journal never breaks the change
+            pass
     if rc == 0 and a.action == "set" and not a.json:
         print("NEXT: open a new PowerShell or cmd window to see it; undo with fieldkit default-terminal undo")
     return rc

@@ -1,0 +1,9 @@
+problem: Branches pile up on GitHub after their pull requests merge or close, and nobody can tell at a glance which ones are finished, which are stray and which still matter.
+without_it: Dozens of merged and abandoned branches hide the few live ones, and a model asked to tidy up may delete the wrong one by hand.
+analogy: 'A coat check at closing time: which coats belong to guests who already left, which were never claimed, and which belong to people still inside.'
+it_term: a read-only branch inventory from one GraphQL query per repository (each branch with its last commit date and its newest pull request state)
+protects_against: losing track of stray branches, and deleting a branch outside the checked path
+how_it_works: 'For every repository you can push to it asks GitHub once for all branches with their last commit and newest pull request, then sorts each one: merged but not deleted, closed but not deleted, stale without a pull request, new without one, or with an open pull request.'
+limits: 'It lists only. Deleting a branch on GitHub stays fieldkit ship prune, the one checked path (a hard line). A branch whose pull request was opened from a fork shows as without a pull request.'
+owner_words:
+- "Stray and stale branches, merged and not deleted. (owner, 2026-12-12)"

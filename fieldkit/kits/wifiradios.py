@@ -757,7 +757,7 @@ def ensure_decide(f: dict) -> tuple[int, str, str]:
     if want and not gw_mac.startswith(want):
         return 3, (f"WRONG ROUTE: internet leaves via {f.get('route_iface')} to {f.get('route_gateway')} "
                    f"({gw_mac or 'unknown MAC'}), not the router {want}*"), \
-            f"fieldkit nettriage demote {f.get('route_iface')} (admin), or disconnect that network; then run again"
+            f"fieldkit kit nettriage demote {f.get('route_iface')} (admin), or disconnect that network; then run again"
     where = f"{f.get('route_iface')} -> {f.get('route_gateway')} ({gw_mac or '?'})"
     return 0, f"OK: {radio} on {ssid!r}; internet leaves via {where}" + (" = the expected router" if want else ""), "nothing"
 

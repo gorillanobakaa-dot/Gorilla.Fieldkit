@@ -204,6 +204,9 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/ci_durations.py
+      - run: python .github/e2e/ci_now.py
+      - run: python .github/e2e/gh_pr.py
+      - run: python .github/e2e/gh_hist.py
   e2e-ci-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-ci-windows')
     # fieldkit ci: the real entry point; junit to durations file, then the selection's durations line.
@@ -217,6 +220,9 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/ci_durations.py
+      - run: python .github/e2e/ci_now.py
+      - run: python .github/e2e/gh_pr.py
+      - run: python .github/e2e/gh_hist.py
   e2e-autoaccept-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-autoaccept-linux')
     # fieldkit autoaccept: the real entry point on safe paths (.github/e2e/vaio_batch.py autoaccept).
@@ -661,6 +667,32 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
       - run: python .github/e2e/default_terminal.py
+  e2e-undo-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-undo-linux')
+    # fieldkit undo: an action journaled, listed in plain words and undone exactly.
+    name: e2e-undo-linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/undo.py
+  e2e-undo-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-undo-windows')
+    # fieldkit undo: an action journaled, listed in plain words and undone exactly.
+    name: e2e-undo-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[test]"
+      - run: python .github/e2e/undo.py
   e2e-hookd-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-hookd-windows')
     # fieldkit hookd: the real switch, server and client; a refusal warm and with the server gone.
@@ -1256,6 +1288,28 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e .
       - run: python -m fieldkit stranger . --install-only --keep
+  e2e-who-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-who-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python .github/e2e/who.py
+  e2e-who-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-who-windows')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python .github/e2e/who.py
   e2e-next-order-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-next-order-linux')
     runs-on: ubuntu-latest

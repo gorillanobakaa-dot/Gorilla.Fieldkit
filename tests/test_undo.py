@@ -1,0 +1,237 @@
+"""fk undo: one action journal; each covered verb's undo restores the exact prior state; a changed-since case is
+refused; an owner decision is undone only by a person. Same on Windows and Linux (paths via tmp_path, no shell)."""
+import json
+
+import pytest
+
+from fieldkit import ideas
+from fieldkit.autopilot import inbox as ib
+from fieldkit.method import undo
+
+NOW = 1798000000.0
+
+
+@pytest.fixture
+def root(tmp_path, monkeypatch):
+    monkeypatch.setattr(ib, "INBOX", tmp_path / "state" / "inbox")
+    monkeypatch.setattr(ib, "_refresh", lambda: None)
+    monkeypatch.delenv("FIELDKIT_UNDO_DIR", raising=False)
+    return tmp_path
+
+
+@pytest.fixture
+def person(monkeypatch):
+    from fieldkit.buildh import task
+    monkeypatch.setattr(task, "owner_terminal", lambda: True)
+
+
+def _tree(d):
+    return {str(p.relative_to(d)): p.read_bytes() for p in sorted(d.rglob("*")) if p.is_file()}
+
+
+def test_idea_add_is_journaled_and_undone_exactly(root):
+    ideas.add("First", "does a", root=root, now=NOW)
+    before = _tree(ideas.store_dir(root))
+    ideas.add("Second", "does b", root=root, now=NOW)
+    rows = undo.listing(root=root)
+    assert len(rows) == 2 and "parked idea I-02" in rows[0]["words"] and rows[0]["reversible"]
+    undo.undo(rows[0], root=root)
+    assert _tree(ideas.store_dir(root)) == before
+    assert "I-01" in undo.listing(root=root)[0]["words"]          # the undone one is gone from the list
+
+
+def test_accept_idea_removes_its_brief_and_restores_the_store(root, person):
+    ideas.add("Idea", "why", root=root, now=NOW)
+    before = _tree(ideas.store_dir(root))
+    ideas.set_status(["I-01"], "accepted", root=root, now=NOW)
+    assert any("briefs" in k for k in _tree(ideas.store_dir(root)))
+    e = undo.listing(root=root)[0]
+    assert e["owner_only"] and "you accepted idea I-01" in e["words"]
+    undo.undo(e, root=root)
+    assert _tree(ideas.store_dir(root)) == before
+
+
+def test_forget_is_undone(root, person):
+    ideas.add("Idea", "why", root=root, now=NOW)
+    before = _tree(ideas.store_dir(root))
+    ideas.set_status(["I-01"], "forgotten", root=root, now=NOW)
+    undo.undo(undo.listing(root=root)[0], root=root)
+    assert _tree(ideas.store_dir(root)) == before
+
+
+def test_changed_since_is_refused_with_a_reason(root):
+    ideas.add("One", "a", root=root, now=NOW)
+    ideas.add("Two", "b", root=root, now=NOW)
+    older = undo.listing(root=root)[1]                  # undo the FIRST add after the second happened
+    with pytest.raises(undo.Refused, match="changed since"):
+        undo.undo(older, root=root)
+    assert len(json.loads((ideas.store_dir(root) / "ideas.json").read_text())["ideas"]) == 2
+
+
+def test_owner_decision_cannot_be_undone_by_a_model(root, person, monkeypatch):
+    ideas.add("Idea", "why", root=root, now=NOW)
+    ideas.set_status(["I-01"], "forgotten", root=root, now=NOW)
+    e = undo.listing(root=root)[0]
+    from fieldkit.buildh import task
+    monkeypatch.setattr(task, "owner_terminal", lambda: False)
+    monkeypatch.setattr(task, "owner_terminal_why", lambda: "an agent's shell")
+    with pytest.raises(undo.Refused, match="only the owner"):
+        undo.undo(e, root=root)
+    assert json.loads((ideas.store_dir(root) / "ideas.json").read_text())["ideas"][0]["status"] == "forgotten"
+
+
+@pytest.mark.parametrize("action,words", [("a", "approved inbox"), ("x", "dismissed inbox"), ("d", "marked inbox")])
+def test_inbox_choices_are_undone(root, person, action, words):
+    from fieldkit import review
+    n = ib.add("Check this", "because", kind="hardline")["n"]
+    before = _tree(ib.INBOX)
+    e = {"type": "inbox", "ref": f"inbox {n}", "raw": ib.items("open")[0], "words": "", "title": "t"}
+    review.apply([e], action, "", root=root, say=lambda *_: None, run=lambda *a, **k: None)
+    assert _tree(ib.INBOX) != before
+    jd = ib.INBOX.parent / "undo"
+    row = undo.listing(journal=jd)[0]
+    assert words in row["words"] and row["owner_only"]
+    undo.undo(row, journal=jd)
+    assert _tree(ib.INBOX) == before and ib.items("open")
+
+
+def test_irreversible_verb_warns_before_and_is_listed_as_final(root):
+    assert undo.final_warning("push") == "This cannot be undone."
+    assert undo.final_warning("idea-add") == ""
+    undo.record_final("push", "you pushed branch x", root=root)
+    row = undo.listing(root=root)[0]
+    assert not row["reversible"]
+    with pytest.raises(undo.Refused, match="cannot be undone"):
+        undo.undo(row, root=root)
+
+
+def test_command_entry_runs_the_tools_own_inverse(root):
+    seen = []
+    undo.record_command("setting", "you changed the setting x", ["tool", "undo"], root=root)
+    row = undo.listing(root=root)[0]
+
+    class R:
+        returncode = 0
+    undo.undo(row, root=root, run=lambda argv, **k: seen.append(argv) or R())
+    assert seen == [["tool", "undo"]]
+
+
+def test_a_failed_action_that_changed_nothing_leaves_no_line(root):
+    with pytest.raises(ideas.Refused):
+        ideas.add("", "", root=root)
+    assert undo.listing(root=root) == []
+
+
+def test_journal_is_one_file_per_month_and_append_only(root):
+    ideas.add("A", "a", root=root, now=NOW)
+    files = list((root / "state" / "undo").glob("journal-*.jsonl"))
+    assert len(files) == 1 and len(files[0].read_text().splitlines()) == 2     # begin + end
+
+
+def test_json_listing_for_small_models(root, capsys, monkeypatch):
+    ideas.add("A", "a", root=root, now=NOW)
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "state" / "undo"))
+    assert undo.main(["--json"]) == 0
+    row = json.loads(capsys.readouterr().out)[0]
+    assert row["reversible"] is True and row["n"] == 1 and "parked idea" in row["words"]
+
+
+def test_unknown_verb_is_a_bug_not_silence(root):
+    with pytest.raises(KeyError):
+        with undo.record("nope", [root], root=root):
+            pass
+
+
+def test_a_setting_file_changed_by_the_menu_goes_back(root, tmp_path):
+    f = tmp_path / "language"
+    f.write_text("en", encoding="utf-8")
+    f.write_text("ro", encoding="utf-8")                       # the menu wrote it; then it tells the journal
+    undo.record_value(f, "en", "you changed the language to ro", root=root)
+    row = undo.listing(root=root)[0]
+    undo.undo(row, root=root)
+    assert f.read_text(encoding="utf-8") == "en"
+
+
+def test_a_setting_file_that_did_not_exist_is_moved_aside_on_undo(root, tmp_path):
+    f = tmp_path / "language"
+    f.write_text("ro", encoding="utf-8")
+    undo.record_value(f, None, "you changed the language to ro", root=root)
+    undo.undo(undo.listing(root=root)[0], root=root)
+    assert not f.exists()
+
+
+def test_the_menu_notes_a_setting_through_the_command_line(root, tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "u"))
+    f = tmp_path / "language"
+    f.write_text("de", encoding="utf-8")
+    assert undo.main(["--note-setting", str(f), "--was", "en", "--words", "you changed the language to de"]) == 0
+    undo.undo(undo.listing()[0])
+    assert f.read_text(encoding="utf-8") == "en"
+
+
+def test_a_tool_run_that_can_be_put_back_is_journaled_with_its_own_undo(root, monkeypatch):
+    from fieldkit import agent
+    monkeypatch.setattr(agent, "RUNS", root / "state" / "agent-runs")
+    rec = {"tool": "gorilla-size-recycle", "run_id": "20261211-200000-abcdef"}
+    card = {"title": "To the Recycle Bin / trash, verified in the bin's own records", "modes": {"undo": ["x"]}}
+    agent._note_undo(rec, card, [], ["a.txt"])
+    row = undo.listing(journal=root / "state" / "undo")[0]
+    assert rec["undoable"] and "you ran gorilla-size-recycle" in row["words"]
+    assert row["inverse"][-3:] == ["agent", "undo", "20261211-200000-abcdef"]
+
+
+def test_a_read_only_or_unreversible_run_is_not_journaled(root, monkeypatch):
+    from fieldkit import agent
+    monkeypatch.setattr(agent, "RUNS", root / "state" / "agent-runs")
+    rec = {"tool": "t", "run_id": "20261211-200000-abcdef"}
+    agent._note_undo(rec, {"title": "t", "modes": {}}, [], [])
+    assert "undoable" not in rec and undo.listing(journal=root / "state" / "undo") == []
+
+
+def test_the_menu_says_how_to_undo_after_a_change():
+    from fieldkit.desk import findstart
+    assert findstart.SAY["undohint"] == "Changed your mind? Type 9 to undo."
+
+
+def test_default_terminal_set_is_journaled_with_its_own_undo(root, monkeypatch, capsys):
+    from fieldkit.method import default_terminal as dt
+
+    class Fake:
+        values = [None, None]
+
+        def read(self):
+            return list(self.values)
+
+        def write(self, v):
+            self.values = list(v)
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "u"))
+    monkeypatch.setenv("FIELDKIT_DEFAULT_TERMINAL_DIR", str(root / "dt"))
+    assert dt.main(["set", "conhost"], reg=Fake()) == 0
+    row = undo.listing()[0]
+    assert "default terminal to conhost" in row["words"] and row["inverse"][-2:] == ["default-terminal", "undo"]
+
+
+def test_a_direct_recycle_names_its_journal_and_goes_into_the_journal(root, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "u"))
+    from fieldkit.desk import size
+    j = str(root / "j" / "recycle-1.json")
+    text = f"recycled 1 item\nNEXT: fieldkit size undo {j}\n"
+    assert size.note_undo(["recycle", str(root / "data" / "old.txt")], text)
+    row = undo.listing()[0]
+    assert row["words"] == "you recycled old.txt" and row["inverse"][-3:] == ["size", "undo", j]
+
+
+def test_a_plan_or_another_subcommand_is_not_journaled(root, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "u"))
+    from fieldkit.desk import size
+    assert size.note_undo(["recycle", "x", "--plan"], "NEXT: fieldkit size undo J\n") is None
+    assert size.note_undo(["find", "x"], "NEXT: fieldkit size undo J\n") is None
+    assert size.note_undo(["recycle", "x"], "no journal named\n") is None
+
+
+def test_a_change_typed_in_a_terminal_ends_with_the_way_back(root, capsys):
+    ideas.add("A", "a", root=root, now=NOW)
+    undo.say_done("you parked idea I-01: A", quiet=False)
+    assert "Done: you parked idea I-01: A. Type: fk undo 1 to put it back." in capsys.readouterr().err
+    undo.say_done("x", quiet=True)
+    assert capsys.readouterr().err == ""

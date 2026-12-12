@@ -176,7 +176,7 @@ def dequeue(slug, prs, gh=None):
 
 
 # -- 3 and 5. grouping: overlap units, then batches by predicted duration ----------------------------------------------
-def overlap_units(prs):
+def overlap_units(prs, mergeable=()):
     """PRs that share a file are one unit (union-find): they go into the same batch or wait for each other.
     prs: [{"pr", "files", "pred_s", "at"}] -> [[pr rows]] each unit sorted by enqueue time."""
     parent = {p["pr"]: p["pr"] for p in prs}
@@ -189,6 +189,8 @@ def overlap_units(prs):
     owner = {}
     for p in sorted(prs, key=lambda r: (r.get("at", 0), r["pr"])):
         for f in p.get("files") or []:
+            if f in mergeable:                      # plan rows and generated files tie nobody together
+                continue
             if f in owner:
                 parent[find(p["pr"])] = find(owner[f])
             else:
@@ -553,11 +555,11 @@ def candidates(q, open_prs, st, label):
     return out
 
 
-def next_batch(rows, used, pol, now):
+def next_batch(rows, used, pol, now, mergeable=()):
     """-> the members of the next batch (shortest group first) and its prediction, or (None, why)."""
     if not rows:
         return None, "the queue is empty"
-    groups = group_by_duration(overlap_units(rows), pol)
+    groups = group_by_duration(overlap_units(rows, mergeable), pol)
     for g in groups:
         need = {o: max(r["pred"]["slots"][o] for r in g) for o in dur.OSES}
         lone_ok = now - min(r.get("at", now) for r in g) > float(pol.get("lone_after_min", 45)) * 60
@@ -857,10 +859,10 @@ def _build(repo, gh, pol, now, st, rep, open_prs, label, builder, predictor, con
             return
         rows = _predict_rows(repo, gh, st, rows, predictor)
         used = {o: sum(b.get("slots", {}).get(o, 0) for b in st["stack"] if b["ci"] == "pending") for o in dur.OSES}
-        group, why = next_batch(rows, used, pol, now)
+        from . import batch
+        gen = {g["path"] for g in batch.policy().get("generated") or []}
+        group, why = next_batch(rows, used, pol, now, gen)
         if group:
-            from . import batch
-            gen = {g["path"] for g in batch.policy().get("generated") or []}
             clash = (conflicts or (lambda ms: pairwise_conflicts(repo, ms, gen)))(group)
             later = set()
             for a, b in sorted(clash, key=lambda k: [m["pr"] for m in group].index(k[1])):

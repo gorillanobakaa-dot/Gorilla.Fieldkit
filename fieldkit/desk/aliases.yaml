@@ -12,6 +12,8 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  undo: {run: "undo", does: "undo something I just did: the last 10 actions, type a number"}
+  anuleaza: {run: "undo", does: "undo, under its Romanian name: take back what I just did"}
   # the GitHub fast path (G11.44)
   mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
   gen:          {run: "ci generated build", does: "rebuild the generated files (never committed)"}
@@ -40,6 +42,7 @@ aliases:
   tv: {run: "kit hdmi-harness", does: "diagnose and connect an HDMI TV (Windows)"}
   black-theme: {run: "kit black-gorilla-theme", does: "a pure black, high-contrast desktop theme (Linux)"}
   # everyday work (I-41)
+  integrate:    {run: "integration fix --repo {path=.}", does: "write the pieces a new tool still lacks: skill, help, alias, platforms"}
   push:         {run: "ship push", does: "send this branch through the checks"}
   rm:           {run: "size recycle", does: "trash files; delete a worktree that is on GitHub"}
   explorer-dump: {run: "win11 explorer-dump", does: "save the proof when Windows Explorer next crashes"}
@@ -61,6 +64,11 @@ aliases:
   reports-on:   {run: "roundup allow --up-chain --until today", does: "owner: let sessions report to Zero until midnight"}
   reports-off:  {run: "roundup allow --off", does: "owner: end the permission for sessions to report up"}
   find:         {run: "size find", does: "find files, or lines in a file"}
+  who:          {run: "who", does: "who started this program, when and why (a name or a pid)"}
+  crashed:      {run: "who crashed", does: "why a program crashed: crash records and local dumps"}
+  locks:        {run: "who locks {path}", does: "which programs hold this file or folder open"}
+  memory:       {run: "who memory", does: "where the memory went: RAM, the biggest programs, local models loaded"}
+  talkers:      {run: "who talks", does: "which programs talk on the network, and who listens on which port"}
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}
   harness:      {run: "find --harness", does: "the tools by the job they do (windows, firefox, github, ...); a name lists its tools"}
   model-test:   {run: "models bench", does: "measure a local model's settings on this computer"}
@@ -69,6 +77,13 @@ aliases:
   model-sign:   {run: "models policy sign", does: "sign the model ladder once (owner, your passphrase)"}
   model-revoke: {run: "models policy revoke", does: "stop the signed model ladder now"}
   model-wishes: {run: "models policy wishes", does: "stronger models workers asked for and did not get"}
+  gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
+  gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
+  gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
+  gh-runs:      {run: "gh runs", does: "GitHub runs now: running, waiting, failed, cancelled, with age and system"}
+  gh-branches:  {run: "gh branches", does: "GitHub branches left over: merged or closed but not deleted, stale"}
+  gh-since:     {run: "gh --since 48h", does: "what happened on GitHub: merged per day, queue wait, main red to green"}
+  ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
   preflight:    {run: "ship preflight", does: "run the quick CI checks here, before you push"}
   ci-board:     {run: "ship watch", does: "main and every open PR's checks, in one look"}

@@ -1,0 +1,52 @@
+# undo: every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/undo_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_undo.py
+- file: fieldkit/method/undo.py
+  swap:
+  - '        _append(d, {"id": rid, "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "verb": verb, "roots": roots,'
+  - '        (lambda *a: None)(d, {"id": rid, "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "verb": verb, "roots": roots,'
+  why: the journal line is written (removing the write loses the action)
+- file: fieldkit/method/undo.py
+  swap:
+  - '    if now != e["after"]:'
+  - '    if False:'
+  why: a thing that changed since is refused
+- file: fieldkit/method/undo.py
+  swap:
+  - '    if not e.get("owner_only"):'
+  - '    if True:'
+  why: only a person undoes an owner decision
+- file: fieldkit/method/undo.py
+  swap:
+  - '            shutil.copyfile(d / "blobs" / b["blob"], p)'
+  - '            pass'
+  why: undo puts the exact prior file back
+- file: fieldkit/agent.py
+  swap:
+  - '        journal.record_command("tool-run",'
+  - '        (lambda *a, **k: None)("tool-run",'
+  why: a tool run that can be put back reaches the journal
+- file: fieldkit/method/default_terminal.py
+  swap:
+  - '            journal.record_command("setting", "you changed the default terminal to " + a.choice,'
+  - '            (lambda *a, **k: None)("setting", "you changed the default terminal to " + a.choice,'
+  why: the default-terminal change reaches the journal
+- file: fieldkit/desk/findstart.py
+  swap:
+  - '"undohint": "Changed your mind? Type 9 to undo.",'
+  - '"undohint": "",'
+  why: every change in the menu ends with the way back
+- file: fieldkit/desk/size.py
+  swap:
+  - '        return undo.record_command(verb, words,'
+  - '        return (lambda *a: None)(verb, words,'
+  why: a direct recycle reaches the journal
+- file: fieldkit/method/undo.py
+  swap:
+  - '        print(f"Done: {words}. Type: fk undo 1 to put it back.", file=sys.stderr)'
+  - '        pass'
+  why: every change ends with the way back
+- file: fieldkit/desk/undo_marks.yaml
+  swap:
+  - '  ship: "a push or a release leaves your computer and others may have it"'
+  - '  ship: ""'
+  why: a cannot-be-undone mark states its reason
