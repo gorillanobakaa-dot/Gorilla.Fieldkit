@@ -99,7 +99,7 @@ def test_report_not_shown_is_refused(tmp_path):
 
 
 def test_archiving_another_session_needs_that_sessions_report(tmp_path, monkeypatch):
-    mine = transcript(tmp_path, entry("user", "go", T0), say(REPORT, T0 + 1))
+    mine = transcript(tmp_path, entry("user", "go", T0), say("working", T0 + 1))   # the archiver showed no report
     theirs = transcript(tmp_path, entry("user", "go", T0), say(HEAD, T0 + 3), sid=OTHER)
     monkeypatch.setattr(permanence, "transcript_for", lambda sid: theirs if sid == OTHER else None)
     recs = {"local_x": {"cliSessionId": OTHER}}
