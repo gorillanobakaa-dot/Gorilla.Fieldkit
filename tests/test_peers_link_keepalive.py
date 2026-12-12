@@ -124,3 +124,27 @@ def test_doctor_names_a_listener_python_without_pytest(tmp_path):
     assert not ok and line.startswith("PROBLEM /usr/bin/python3") and calls[0][0] == "/usr/bin/python3"
     run, _ = _run({"import pytest": (0, "")})
     assert K.listener_python(home=tmp_path, run=run)[0] is True
+
+
+def test_uninstall_removes_what_install_wrote(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_LINK_HOME", str(tmp_path / "link"))
+    run, calls = _run({"daemon-reload": (0, ""), "enable": (0, ""), "enable-linger": (0, ""), "disable": (0, "")})
+    assert K.install("linux", run, home=tmp_path)[0] == 0
+    d = tmp_path / ".config/systemd/user"
+    assert (d / K.SERVICE).is_file() and (d / K.RESCUE).is_file()
+    code, lines = K.uninstall("linux", run, home=tmp_path)
+    assert code == 0, lines
+    assert not (d / K.SERVICE).exists() and not (d / K.RESCUE).exists() and not (d / K.WATCHDOG).exists()
+    assert ["systemctl", "--user", "disable", "--now", K.SERVICE, K.RESCUE, K.WATCHDOG] in calls
+    assert K.uninstall("win32", run)[0] == 3
+
+
+def test_the_watchdog_timer_is_removed_by_its_uninstall(tmp_path):
+    run, calls = _run({"daemon-reload": (0, ""), "enable": (0, ""), "disable": (0, "")})
+    d = tmp_path / ".config/systemd/user"
+    d.mkdir(parents=True)
+    (d / "fieldkit-link-watchdog.timer").write_text("x")
+    (d / "fieldkit-link-watchdog.service").write_text("x")
+    code, _ = W.uninstall(run=lambda argv, **kw: run(argv), home=tmp_path, platform="linux")
+    assert code == 0 and not list(d.iterdir())
+    assert W.uninstall(platform="win32")[0] == 3

@@ -78,3 +78,26 @@ def test_windows_install_is_a_user_task_every_5_minutes_without_a_window(tmp_pat
 def test_failed_install_is_exit_3():
     assert ek.install(platform="win32", run=fake_run(False))[0] == 3
     assert ek.install(platform="sunos")[0] == 3
+
+
+def test_uninstall_is_the_way_back_from_install_on_both_systems(home):
+    run = fake_run(True)
+    ek.install(platform="linux", run=run, home=home)
+    unit = home / ".config" / "systemd" / "user" / ek.SERVICE
+    assert unit.is_file()
+    code, _ = ek.uninstall(platform="linux", run=run, home=home)
+    assert code == 0 and not unit.exists()
+    assert ["systemctl", "--user", "disable", "--now", ek.SERVICE] in run.calls
+    run = fake_run(True)
+    assert ek.uninstall(platform="win32", run=run)[0] == 0
+    assert ["schtasks", "/Delete", "/F", "/TN", ek.TASK] in run.calls
+
+
+def test_a_good_install_is_journaled_with_uninstall_as_its_inverse(home, monkeypatch):
+    from fieldkit.method import undo
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(home / "undo"))
+    ek._journal_install(3)                                    # a failed install is not journaled
+    assert not list((home / "undo").glob("journal-*.jsonl"))
+    ek._journal_install(0)
+    line = json.loads(next((home / "undo").glob("journal-*.jsonl")).read_text(encoding="utf-8").splitlines()[0])
+    assert line["kind"] == "command" and line["inverse"][-2:] == ["ear", "uninstall"] and undo.cannot_undo("peers-ear") is False
