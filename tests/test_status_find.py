@@ -225,3 +225,9 @@ def test_the_plain_tool_list_is_one_line_per_tool_a_to_z(capsys):
     names = [l.split()[0] for l in lines]
     assert len(names) > 50 and names == sorted(names) and "thermal-monitor" in names
     assert finder.plain_tools(as_json=True) == 0
+
+
+def test_do_it_now_on_a_search_asks_which_words_first():
+    """E10 test 2, finding 21: a card that needs an input asks for it, never runs with a placeholder."""
+    from fieldkit.desk import findstart
+    assert findstart.starts()["web-search"] == {"ask": {"query": "words"}}

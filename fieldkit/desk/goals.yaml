@@ -154,6 +154,7 @@ start:
   gorilla-size: {ask: {paths: folder}}
   gorilla-size-find: {ask: {name: words}, inputs: {paths: home}}
   gorilla-size-dupes: {ask: {paths: folder}}
+  web-search: {ask: {query: words}}  # asks "Which words?", then runs (E10 finding 21)
   gorilla-size-recycle: {ask: {paths: file}, would: bin}
   office-read: {ask: {file: file}}
   office-deliver: {ask: {file: file}}
