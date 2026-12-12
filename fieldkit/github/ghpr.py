@@ -19,8 +19,9 @@ import re
 import sys
 import time
 
-from fieldkit.github import ghnow
-from fieldkit.github.ghnow import Reader, Stop, ts
+from fieldkit.github import ghcore, ghnow
+from fieldkit.github.ghcore import Stop
+from fieldkit.github.ghnow import ts
 
 PR_DETAIL = ("query($q:String!,$after:String){search(query:$q,type:ISSUE,first:50,after:$after){"
              "issueCount pageInfo{hasNextPage endCursor} nodes{... on PullRequest{"
@@ -126,15 +127,9 @@ def read(gh, scope, now, pages=4):
     return out
 
 def scope_of(owner, repos, gh):
-    if repos:
-        return " ".join(f"repo:{x}" for x in repos)
-    if owner:
-        return f"user:{owner}"
-    d, _ = gh.json("api", "user")
-    login = (d or {}).get("login")
-    if not login:
-        raise Stop("Could not tell who you are on GitHub. Run: gh auth login")
-    return f"user:{login}"
+    """-> (search scope words, the set of repositories that are yours): every repo you can push to, by default."""
+    _, rows, scope = ghcore.reachable(gh, owner, repos)
+    return scope, {x["nameWithOwner"] for x in rows}
 
 ORDER = ["STUCK WITH PROOF", "RED: own fault", "RED: not proven", "CONFLICTING", "BEHIND MAIN", "WAITING FOR RUNNERS",
          "MOVING", "STALE", "NO CI", "DRAFT", "GREEN"]
@@ -144,17 +139,18 @@ def rank(pr):
     return next((i for i, w in enumerate(ORDER) if v.startswith(w)), len(ORDER))
 
 def snapshot(owner=None, repos=None, gh=None, now=None):
-    gh = gh or Reader()
+    gh = gh or ghcore.reader()
     now = now or time.time()
-    r0 = ghnow.rate(gh)
-    if r0["core_remaining"] is not None and r0["core_remaining"] < ghnow.RATE_FLOOR:
-        raise Stop(f"GitHub says only {r0['core_remaining']} reads are left this hour; stopping so nothing else breaks.", 1)
-    prs = sorted(read(gh, scope_of(owner, repos, gh), now), key=lambda p: (rank(p), p["repo"] or "", p["number"]))
+    r0 = ghcore.rate(gh)
+    ghcore.guard(r0)
+    scope, mine = scope_of(owner, repos, gh)
+    prs = sorted((p for p in read(gh, scope, now) if not mine or p["repo"] in mine),
+                 key=lambda p: (rank(p), p["repo"] or "", p["number"]))
     counts = {}
     for p in prs:
         k = re.sub(r" \d+ days$", "", p["verdict"]) if p["verdict"].startswith("STALE") else p["verdict"]
         counts[k] = counts.get(k, 0) + 1
-    return {"read_at": now, "prs": prs, "counts": counts, "calls": gh.calls,
+    return {"read_at": now, "prs": prs, "counts": counts, "calls": gh.calls, "free_304": getattr(gh, "free", 0),
             "rate_left": r0["core_remaining"], "graphql_left": r0["graphql_remaining"]}
 
 # ---- the page -----------------------------------------------------------------------------------------------------
@@ -234,7 +230,7 @@ def failed_jobs(gh, repo, run_id):
 
 def log_for(target, repo, gh=None, now=None):
     """target: a run id (large number) or a PR number. -> {repo, run, jobs:[{name, id, reason|digest}]}."""
-    gh = gh or Reader()
+    gh = gh or ghcore.reader()
     if not repo:
         raise Stop("Name the repo: fk gh log " + str(target) + " --repo OWNER/NAME", 2)
     run_id, jobs = None, []

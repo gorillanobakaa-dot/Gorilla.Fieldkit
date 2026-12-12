@@ -21,12 +21,20 @@ def main(argv):
 
     if argv[:2] == ["api", "rate_limit"]:
         r = sc.get("rate") or {"remaining": 4000, "limit": 5000}
-        return out({"resources": {"core": {**r, "reset": 1900000000}, "graphql": {"remaining": 4900, "limit": 5000}}})
+        return out({"resources": {"core": {**r, "used": r["limit"] - r["remaining"], "reset": 1900000000},
+                                   "graphql": {"remaining": 4900, "limit": 5000, "used": 100, "reset": 1900000000}}})
     if argv[:2] == ["api", "user"]:
         return out({"login": sc.get("user", "acme")})
     if argv[:2] == ["repo", "list"]:
         return out(sc.get("repos", []))
     if argv[:2] == ["api", "graphql"]:
+        if any("viewer{" in a for a in argv):                      # every repository you can reach (ghcore.reachable)
+            nodes = [{"nameWithOwner": r["nameWithOwner"], "pushedAt": r.get("pushedAt"),
+                      "viewerPermission": r.get("perm", "ADMIN"),
+                      "owner": {"login": r["nameWithOwner"].split("/")[0], "__typename": r.get("kind", "User")}}
+                     for r in sc.get("repos", [])]
+            return out({"data": {"viewer": {"login": sc.get("user", "acme"), "repositories": {
+                "pageInfo": {"hasNextPage": False}, "nodes": nodes}}}})
         if any("mergeStateStatus" in a for a in argv):          # the detailed pull request query (fk gh pr)
             nodes = sc.get("pr_detail", [])
             return out({"data": {"search": {"issueCount": len(nodes), "pageInfo": {"hasNextPage": False}, "nodes": nodes}}})
