@@ -48,6 +48,9 @@ groups:
   - name: observe
     title: See inside the machine, the same on Linux, Windows and macOS - who holds a file or a port, a process in full, folder changes, what a process opens, its usage over time, system events
     sources: [observe/*.py, appcapture/*.py, modelcatalog/*.py]
+  - name: who
+    title: One command per question about this computer - who started a program and why (agent session, model server API call, history), why it crashed, who locks a file, where the memory went, who talks on the network, the start recorder
+    sources: [who/*.py]
   - name: lifecycle
     title: Zero friction - everything that can wait on the owner's click found on every machine, side jobs started headless instead of as session cards, and finished or idle sessions listed with the RAM they hold for archiving
     sources: [lifecycle/*.py, lifecycle/lmbench/*.py, handoff.py, session_review.py, session_selection.py]
@@ -181,6 +184,7 @@ groups:
       - parity_goal.py
       - plan.py
       - plan_progress.py
+      - planrows.py
       - proc.py
       - review_verdict.py
       - rules.py

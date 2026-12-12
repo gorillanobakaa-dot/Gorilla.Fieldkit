@@ -40,6 +40,8 @@ LESSONS BUILT IN
 
 Requires: Python 3.10+, Pillow, numpy; pefile for reading .exe/.dll icons.
 """
+from __future__ import annotations
+
 import argparse
 import hashlib
 import io
@@ -53,7 +55,10 @@ import sys
 import time
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat, IcoImagePlugin
+try:
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageStat, IcoImagePlugin
+except ImportError:      # a wheel install without Pillow: the command tree is still built from build_parser() (cmdtree.py)
+    Image = ImageDraw = ImageFilter = ImageFont = ImageStat = IcoImagePlugin = None
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]                               # the Fieldkit folder (this file is fieldkit/icons/iconkit.py)
@@ -818,6 +823,9 @@ def build_parser(prog="iconkit.py"):
 
 def main(argv=None, prog="iconkit.py"):
     a = build_parser(prog).parse_args(argv)
+    if Image is None:
+        print("REFUSED: icons needs Pillow and numpy (the Python packages Pillow and numpy are not installed here)")
+        return 2
     try:
         return a.func(a)
     except NotThisPlatform as e:

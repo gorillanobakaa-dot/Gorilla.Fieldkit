@@ -1,0 +1,9 @@
+problem: A failed check is a wall of coloured log lines; finding the first error and the failing tests cost a model thousands of tokens each time.
+without_it: Every session writes its own throw-away script and spends tokens and API calls on the same question.
+analogy: 'A mechanic''s fault printout: only the fault codes and what they mean, not the whole engine manual.'
+it_term: log parsing with a known-error database (the triage signatures)
+protects_against: paying a model to read a long log again, and re-diagnosing a failure that is already known
+how_it_works: It finds the failed jobs of the run, downloads each log, strips colour codes, prints the first error, the failing test ids and the last lines, and names the stored signature or says UNRECOGNIZED. A queued, expired or missing log gets one plain line.
+limits: Read-only. GitHub drops old logs; then the page says so instead of guessing.
+owner_words:
+- "One command for what is going on on GitHub, covering every angle. (owner, 2026-12-12)"

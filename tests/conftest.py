@@ -268,6 +268,9 @@ def _no_real_modelauth(request, monkeypatch):
 
 
 def pytest_configure(config):
+    if not hasattr(config, "workerinput"):           # once, before the xdist workers start
+        from fieldkit.core import generated
+        generated.build_here()                       # cmdtree.json and friends are built, not committed (G4)
     config.addinivalue_line("markers", "real_modelauth: run the real claude login check on an injected runner")
     config.addinivalue_line("markers", "real_build_guard: run the real build guard (fan check) on fake inputs")
     config.addinivalue_line("markers", "serial: touches a machine-wide resource (port, registry, real repo); under xdist "
@@ -622,3 +625,4 @@ def _no_real_leaks_sweep(monkeypatch):
     import fieldkit.hog as _hog
     monkeypatch.setattr(_hog, "_leaks_act", lambda cfg=None: None)
     yield
+_os.environ["FIELDKIT_GHNOW_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghnow-")   # no test reads a real cache

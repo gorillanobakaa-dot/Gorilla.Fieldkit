@@ -64,8 +64,10 @@ def test_fast_allows_many():
 
 def test_explore_needs_haiku():
     sm.write("s1", "3")
-    out = tr.verdict(_agent(subagent_type="Explore", model="sonnet"))
-    assert _denied(out) and "pfind" in out["hookSpecificOutput"]["permissionDecisionReason"]
+    out = tr.verdict(_agent(subagent_type="Explore", model="sonnet"))      # G3.5: moved to Haiku, not refused
+    assert out["hookSpecificOutput"]["updatedInput"]["model"] == "haiku"
+    why = sm.spawn_refusal(_agent(subagent_type="Explore", model="sonnet"))    # where nothing can rewrite
+    assert "pfind" in why
     assert tr.verdict(_agent(subagent_type="Explore", model="haiku")) is None
 
 
@@ -76,8 +78,7 @@ def test_economy_allows_a_capped_haiku_explore():
     assert _denied(out) and "are used" in out["hookSpecificOutput"]["permissionDecisionReason"]
 
 
-@pytest.mark.parametrize("ti", [{"subagent_type": "Explore", "model": "sonnet"},
-                                {"subagent_type": "general-purpose", "model": "haiku"},
+@pytest.mark.parametrize("ti", [{"subagent_type": "general-purpose", "model": "haiku"},
                                 {"subagent_type": "fork", "model": "haiku"}])
 def test_economy_refuses_every_other_sub_agent(ti):
     assert _denied(tr.verdict(_agent(**ti)))

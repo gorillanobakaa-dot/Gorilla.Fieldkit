@@ -259,6 +259,9 @@ def build(repo, members, base="main", pol=None, name=None, push=None, work=None,
         if c.returncode:
             return dict(rep, ok=False, state="commit-refused", error=(c.stdout + c.stderr).strip()[-300:],
                         next="the hook refused the regeneration commit; read why")
+    if publish:                                          # tests a batch proved flaky travel with the next batch
+        from . import flaky
+        flaky.carry(work, who=who)
     head = mp.rev(work, "HEAD")
     if not publish:
         return dict(rep, ok=True, state="prepared", head=head)

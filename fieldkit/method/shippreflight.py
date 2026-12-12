@@ -136,7 +136,10 @@ def find_plain_gate(root):
         lines_ = findlist.plain_lines(Path(root))
     except ValueError as e:
         return str(e)
-    records = findlist.export(Path(root))           # the branch's cards, not the installed copy's (PR 1021)
+    try:                                            # strict: the repo's full list, never a person's menu
+        records = findlist.export(Path(root), strict=True)   # the branch's cards, not the installed copy's (PR 1021)
+    except ValueError as e:
+        return str(e)
     stray = sorted(set(lines_["en"]) - set(records))
     if stray:
         return f"find_plain.txt names records that do not exist: {stray[:8]}"
@@ -156,13 +159,13 @@ def registry_gate(root):
     every section, and docs/METHODS.md for a method (tests/test_alias_coverage.py, test_man.py, test_methods.py)."""
     from fieldkit import aliases as A, man
     from fieldkit.cli import METHODS
+    from fieldkit.core import generated
+    generated.build_here()                            # built, not committed (G4): judge the live tree
     found = []
     tree = json.loads(A.TREE.read_text(encoding="utf-8"))
     missing = A.uncovered(tree, A.load_all(local="/nonexistent")[0])
     if missing:
         found.append("no short name (run: fk --generate): " + ", ".join(" ".join(c) for c in missing[:8]))
-    if A.GENERATED.read_text(encoding="utf-8") != A.generated_text():
-        found.append("aliases_generated.yaml is stale (run: fk --generate)")
     names, data = A.load(local="/nonexistent")[0], man.load()
     if set(data["pages"]) != set(names):
         found.append("man.yaml pages differ from the short names: add "
@@ -192,15 +195,6 @@ def compile_gate(root, files=None):
             except (SyntaxError, ValueError) as e:
                 bad.append(f"{f}:{getattr(e, 'lineno', '?')}: {getattr(e, 'msg', str(e))[:160]}")
     return "; ".join(bad[:5]) or None
-
-
-def platform_index_gate(root):
-    from ..core import platform_gate as pg
-    live = json.dumps(pg.build_index(pg.public_tools()), indent=1, ensure_ascii=False) + "\n"
-    p = Path(pg.INDEX)
-    have = p.read_text(encoding="utf-8") if p.is_file() else ""
-    return None if have.replace("\r\n", "\n") == live else \
-        "fieldkit/desk/platform_index.json differs from the cards"
 
 
 def main(argv=None, prog="fieldkit ship preflight"):

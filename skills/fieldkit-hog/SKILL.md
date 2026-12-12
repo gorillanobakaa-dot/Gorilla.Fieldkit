@@ -1,6 +1,6 @@
 ---
 name: fieldkit-hog
-description: "Find and safely free what eats memory, CPU, heat or disk (fieldkit hog, fieldkit power): idle local models, leaks, leftover processes, console hoards, unexpected shutdowns. Use when a machine is slow, fans scream, RAM is high, or before a long build. Windows, Linux, macOS."
+description: "Find and safely free what eats memory, CPU, heat or disk (fieldkit hog, fieldkit power): idle local models, leaks, leftover processes, console hoards, unexpected shutdowns; who started a program, why it crashed, who locks a file, who talks on the network (fieldkit who). Use when a machine is slow, a big program appeared that nobody started, a program crashed, fans scream, RAM is high, or before a long build. Windows, Linux, macOS."
 license: AGPL-3.0-or-later
 compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorillanobakaa-dot/Gorilla.Fieldkit; Python 3.11+ with PyYAML) on Windows, Linux, macOS. Works offline; no network access unless a step says so."
 ---
@@ -181,3 +181,22 @@ refused, nothing started. Heavy work: `fieldkit guard -- fieldkit many ...`. In 
 Starting it from a program that has no console (Windows): give `fieldkit.exe` a hidden console (CREATE_NO_WINDOW, what
 `fieldkit.proc` does), never DETACHED_PROCESS. `fieldkit.exe` is a launcher: detached, the Python it starts gets one visible
 window before any Fieldkit code runs (measured 2026-12-07).
+
+## Questions, one command each (fieldkit who)
+
+Never hand-write PowerShell or `ps` pipelines for these; each answer comes first in one line.
+
+| Question | Command | Short |
+|---|---|---|
+| Who started this program, when and why (agent session, model server API call, autostart, history) | `fieldkit who NAME\|PID` | `fk who` |
+| Why did it crash (crash records, local dumps; `--arm NAME` waits for the next one with ProcDump) | `fieldkit who crashed [NAME]` | `fk crashed` |
+| Who locks this file or folder | `fieldkit who locks PATH` | `fk locks` |
+| Where did the memory go (RAM, biggest programs, local models loaded) | `fieldkit who memory` | `fk memory` |
+| Who talks on the network | `fieldkit who talks [PID]` | `fk talkers` |
+| Keep a record of starts for later (event-driven, months, a few MB; `--cost` shows its CPU use) | `fieldkit who record` | `fk who-record` |
+| Which admin programs are here, and is their license accepted | `fieldkit who tools` | `fk who-tools` |
+
+A Sysinternals tool runs only after a person accepted its license once; never pass `-accepteula`. File it with
+`fieldkit inbox add ... --kind hardline` instead. `fieldkit exam` refuses to load a local model above 70% RAM or larger
+than the free memory, and unloads what it loaded.
+

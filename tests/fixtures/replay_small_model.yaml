@@ -99,12 +99,12 @@
   input: Get-ChildItem -Path "C:\Users\me" -Recurse 2>&1 | head -20
   was: ERROR
   want: search
-  gives: python -m fieldkit size find --paths C:/Users/me
+  gives: fieldkit size find --paths C:/Users/me
 - tool: bash
   input: find C:\Users\me\Desktop\Review -maxdepth 3 2>&1 | head
   was: ERROR
   want: runs
-  gives: python -m fieldkit size find --exclude "*/*/*/*" --paths C:/Users/me/Desktop/Review
+  gives: fieldkit size find --exclude "*/*/*/*" --paths C:/Users/me/Desktop/Review
 - tool: bash
   input: cd /tmp/gorilla-web && cargo build --offline 2>&1
   was: exit 2
@@ -194,7 +194,7 @@
   input: find /tmp/gorilla-web -maxdepth 5 -type f 2>&1
   was: ERROR
   want: runs
-  gives: python -m fieldkit size find --type f --exclude "*/*/*/*/*/*" --paths /tmp/gorilla-web
+  gives: fieldkit size find --type f --exclude "*/*/*/*/*/*" --paths /tmp/gorilla-web
 - tool: bash
   input: cd /tmp/gorilla-web && pwd
   was: exit 2

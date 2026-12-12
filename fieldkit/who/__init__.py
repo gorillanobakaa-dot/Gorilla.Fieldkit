@@ -1,0 +1,206 @@
+"""who: one command per question about this computer, the best admin tool behind each, a plain fallback when it is
+absent. The answer comes first, in one line. Read-only (except `crashed --arm` and `record`, which only write
+Fieldkit's own state/).
+
+    fieldkit who NAME|PID                  who started this program, when and why (same as: who started NAME)
+    fieldkit who started NAME|PID          parent chain up to the agent session, the model server's API call,
+                                           autostart entries, then history (Fieldkit's journal, Sysmon, 4688)
+    fieldkit who crashed [NAME] [--days 7] crash records and local dumps;  --arm NAME  waits for the next crash (ProcDump)
+    fieldkit who locks PATH                which programs hold PATH open (Restart Manager, then Sysinternals Handle)
+    fieldkit who memory                    where the memory went: RAM, the biggest programs, local models loaded
+    fieldkit who talks [PID]               which programs talk on the network, and who listens on which port
+    fieldkit who record [--seconds N]      the start recorder (event-driven, months, a few MB); --cost its CPU use
+    fieldkit who tools                     which admin programs are here, and whether their license is accepted
+    fieldkit who setup [--write|--run] [--undo]  keep more start history: grow the Security log to 1 GB (one UAC)
+
+Data: fieldkit/who/who.yaml (agents, model servers, watch list, crash sources, admin tools). Owner 2026-12-11 (I-63):
+Zero needed about ten hand-written probes to find who loaded a 35.9 GB model; this is those probes as one command.
+Exit 0 answered, 1 error, 2 bad usage, 3 nothing found or a step needs the owner.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+VERBS = ("started", "crashed", "locks", "memory", "talks", "record", "tools", "setup")
+
+
+def _print(res, as_json, human):
+    if as_json:
+        print(json.dumps(res, indent=1, ensure_ascii=False, default=str))
+    else:
+        human(res)
+
+
+def _gb(b):
+    return f"{(b or 0) / 1e9:.1f} GB"
+
+
+def _started_lines(r):
+    if not r["live"]:
+        print(f"{r['target']}: not running now")
+    for x in r["live"]:
+        print(x["line"])
+        if x.get("api_call", None) and x["api_call"].get("log"):
+            print(f"  server log: {x['api_call']['log']}")
+    if r["running"] > len(r["live"]):
+        print(f"  (+{r['running'] - len(r['live'])} more running)")
+    for a in r.get("autostart") or []:
+        print(f"  starts with the computer: {a}")
+    h = r.get("history")
+    if h:
+        for j in h["journal"][-5:]:
+            s = j.get("session") or {}
+            print(f"  journal {j.get('t')}: {j.get('name')}({j.get('pid')}) <- {j.get('parent')}"
+                  + (f" in session \"{s.get('title') or s.get('id')}\"" if s else ""))
+        for e in h["sysmon"][:5]:
+            print(f"  sysmon {e.get('t')}: {e.get('image')} <- {e.get('parent')} ({(e.get('parent_cmd') or '')[:80]})")
+        for e in h["audit4688"][:5]:
+            print(f"  4688 {e.get('t')}: pid {e.get('pid')} <- {e.get('creator')}")
+        for ln in h["journald"][-5:]:
+            print(f"  journald: {ln[:160]}")
+        for m in h["missing"]:
+            print(f"  NOTE: {m}")
+    nxt = "fieldkit who memory" if r["live"] else "fieldkit who record (so the next start is on record)"
+    print(f"NEXT: {nxt}")
+
+
+def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] not in VERBS and not argv[0].startswith("-"):
+        argv.insert(0, "started")                      # fieldkit who NAME  ==  fieldkit who started NAME
+    ap = argparse.ArgumentParser(prog="fieldkit who", description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="verb")
+    s = sub.add_parser("started", help="who started this program, when and why")
+    s.add_argument("target", help="a program name (llama-server) or a pid")
+    s.add_argument("--no-history", action="store_true", help="only the live answer")
+    c = sub.add_parser("crashed", help="why a program crashed: crash records and local dumps")
+    c.add_argument("name", nargs="?", default="")
+    c.add_argument("--days", type=int, default=7)
+    c.add_argument("--arm", action="store_true", help="wait for NAME's next crash with ProcDump (local dump)")
+    lk = sub.add_parser("locks", help="who has this file or folder open")
+    lk.add_argument("path")
+    m = sub.add_parser("memory", help="where the memory went")
+    m.add_argument("--top", type=int, default=10)
+    t = sub.add_parser("talks", help="who talks on the network")
+    t.add_argument("pid", nargs="?", type=int)
+    rc = sub.add_parser("record", help="record program starts, event-driven (months, a few MB)")
+    rc.add_argument("--seconds", type=float, help="stop after this many seconds (default: until stopped)")
+    rc.add_argument("--cost", action="store_true", help="show the recorder's measured CPU cost and stop")
+    sub.add_parser("tools", help="which admin programs are here, and their license state")
+    st = sub.add_parser("setup", help="keep more start history: grow the Security log to 1 GB (preview by default)")
+    st.add_argument("--write", action="store_true", help="write the one self-elevating script")
+    st.add_argument("--run", action="store_true", help="write it, start it (one UAC prompt), read the result back")
+    st.add_argument("--undo", action="store_true", help="back to the size recorded before the change")
+    for p in (ap, s, c, lk, m, t, rc, st):
+        p.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    if not a.verb:
+        ap.print_help()
+        return 2
+    from . import answers, record, started
+
+    if a.verb == "setup":
+        from . import setup
+        r, code = setup.run_cmd(write=a.write, start=a.run, undo=a.undo)
+
+        def human(r):
+            print(f"{r['status'].upper()}: {r.get('why', '')}")
+            if r.get("script"):
+                print(f"  script: {r['script']}")
+            if "now" in r:
+                print(f"  Security log max size now: {r['now']} bytes; script result: {r.get('result')}")
+            nxt = {"preview": "fieldkit who setup --run   (one UAC prompt; --undo goes back)",
+                   "written": f"powershell -File \"{r.get('script')}\"   (one UAC prompt)",
+                   "verified": "fieldkit who started NAME   (history now keeps days)"}.get(r["status"], "nothing to do")
+            print(f"NEXT: {'nothing to do' if r.get('done') else nxt}")
+        _print(r, a.json, human)
+        return code
+
+    if a.verb == "started":
+        r = started.answer(a.target, with_history=not a.no_history)
+        _print(r, a.json, _started_lines)
+        return 0 if r["live"] or (r.get("history") or {}).get("journal") else 3
+    if a.verb == "crashed":
+        if a.arm:
+            if not a.name:
+                print("ERROR: --arm needs a program name\nNEXT: fieldkit who crashed explorer.exe --arm")
+                return 2
+            r = answers.arm(a.name)
+            _print(r, a.json, lambda r: print(("ARMED: " if r["armed"] else "NOT ARMED: ") + r["why"]))
+            return 0 if r["armed"] else 3
+        r = answers.crashed(a.name, a.days)
+
+        def human(r):
+            print(f"{len(r['records'])} crash record(s), {len(r['dumps'])} dump(s)" + (f" for {r['name']}" if r["name"] else ""))
+            for e in r["records"][:15]:
+                print(f"  {e.get('t', '')} {e.get('source')} {e.get('id', '')}: {(e.get('text') or '')[:200]}")
+            for d in r["dumps"]:
+                print(f"  dump: {d}")
+            for n in r["missing"]:
+                print(f"  NOTE: {n}")
+            print("NEXT: " + ("open the dump in WinDbg, or fieldkit who started NAME" if r["dumps"] else
+                              f"fieldkit who crashed {r['name'] or 'NAME'} --arm"))
+        _print(r, a.json, human)
+        return 0 if r["records"] or r["dumps"] else 3
+    if a.verb == "locks":
+        r = answers.locks(a.path)
+
+        def human(r):
+            if not r["holders"] and not r["handle"]:
+                print(f"nothing holds {r['path']} open")
+            for h in r["holders"]:
+                print(f"  {h.get('name')}({h.get('pid')}) {' '.join(h.get('how') or [])}")
+            for ln in r["handle"]:
+                print(f"  handle: {ln.strip()}")
+            for n in r["missing"]:
+                print(f"  NOTE: {n}")
+            print("NEXT: " + ("close that program, or fieldkit who started PID" if r["holders"] or r["handle"]
+                              else "fieldkit size recycle PATH"))
+        _print(r, a.json, human)
+        return 0
+    if a.verb == "memory":
+        r = answers.memory(a.top)
+
+        def human(r):
+            print(r["line"])
+            for g in r["top"]:
+                print(f"  {_gb(g['bytes']):>8}  {g['name']} x{g['count']} (biggest pid {g['biggest_pid']})")
+            for mo in r["models"]:
+                print(f"  model {mo['server']}: {mo['model']} {_gb(mo['bytes'])}")
+            print(f"NEXT: fieldkit who started {r['top'][0]['biggest_pid']}" if r["top"] else "NEXT: none")
+        _print(r, a.json, human)
+        return 0
+    if a.verb == "talks":
+        r = answers.talks(a.pid)
+
+        def human(r):
+            if r.get("error"):
+                print(f"ERROR: {r['error']}")
+            for x in r["talkers"]:
+                print(f"  {x['name']}({x['pid']}): {x['connections']} connection(s) to {', '.join(x['remotes'][:4])}")
+            for x in r["listening"][:20]:
+                print(f"  listens: {x['name']}({x['pid']}) on {x['ip']}:{x['port']}")
+            print("NEXT: fieldkit who started PID  (who started a talker)")
+        _print(r, a.json, human)
+        return 1 if r.get("error") else 0
+    if a.verb == "record":
+        if a.cost:
+            r = record.cost()
+            _print(r, a.json, lambda r: print(f"recorder: {r['cpu_seconds_per_hour']} CPU seconds per hour over "
+                                               f"{r['heartbeats']} heartbeat(s)" if r["heartbeats"] else
+                                               "recorder: no heartbeat yet (it writes one per hour)"))
+            return 0
+        return record.run(seconds=a.seconds)
+    if a.verb == "tools":
+        r = answers.tools()
+
+        def human(r):
+            for x in r["tools"]:
+                print(f"  {x['tool']:<14} {x['state']:<22} answers: {x['answers']}  {x['path']}")
+            for n in r["next"]:
+                print(f"NEXT: {n}")
+        _print(r, getattr(a, "json", False), human)
+        return 0
+    return 2

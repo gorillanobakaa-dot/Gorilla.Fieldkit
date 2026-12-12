@@ -38,6 +38,9 @@ The list shows each tool's purpose, the systems it runs on, whether it changes t
 and whether it has a test. If a tool already does the job, use it. Tools marked
 `changes` modify files or system state, so ask the owner before running one.
 
+A test that fails sometimes: `fieldkit flaky repeat TEST`. `fk flaky` lists the tests that batch CI skips because they
+passed on a re-run; `fieldkit flaky drop NODE` takes a fixed one off.
+
 ## When you build a tool during a job (the owner's standing rule)
 
 Anything written on the fly becomes a harness tool in the same session. It is never left as a loose script.
@@ -200,6 +203,23 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 `fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
 
 `fieldkit costguard` (card costguard, `fk wake-cost SESSION`, `fk retire-session SESSION`, `fk cap`): never wake a quiet session; a costly wake is refused and a fresh small job takes it; optional spend caps, off by default. Design: docs/COSTGUARD.md.
+
+## Tools by command (written by `fk integrate`)
+
+`fieldkit audio` `fieldkit catchup` `fieldkit code-review` `fieldkit code-review-doctor` `fieldkit core-doctor`
+`fieldkit cost` `fieldkit debian-kernel-project` `fieldkit dual-track-cleanup` `fieldkit dual-track-code-render`
+`fieldkit dual-track-generator` `fieldkit dual-track-precheck` `fieldkit dual-track-release-prep`
+`fieldkit dual-track-release-render` `fieldkit dual-track-session-prep` `fieldkit dual-track-session-render`
+`fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gpudecode` `fieldkit harvest` `fieldkit hdmi`
+`fieldkit hdmi-tv-wake` `fieldkit heal-round` `fieldkit ideas` `fieldkit install-ps1` `fieldkit install-sh`
+`fieldkit inventory` `fieldkit laptop` `fieldkit lifecycle` `fieldkit linkcheck` `fieldkit longpath`
+`fieldkit metrics` `fieldkit model-eval` `fieldkit model-eval-grade` `fieldkit photokit` `fieldkit platform-check`
+`fieldkit refcheck` `fieldkit release-cycle` `fieldkit repro` `fieldkit searchfox` `fieldkit searchfox-blast-radius`
+`fieldkit searchfox-deps` `fieldkit searchfox-file` `fieldkit searchfox-includers` `fieldkit searchfox-map`
+`fieldkit searchfox-svg-keeplist` `fieldkit searchfox-symbol` `fieldkit sensors-gorilla` `fieldkit snapshot`
+`fieldkit speaker-loudness-fix` `fieldkit speaker-loudness-status` `fieldkit teach` `fieldkit terminal`
+`fieldkit thermal-profile-daemon` `fieldkit toolrouter` `fieldkit update` `fieldkit version-sync` `fieldkit videokit`
+`fieldkit watchdog` `fieldkit wifi` `fieldkit wintrace`
 ## Stand-alone kits
 
 `fieldkit kit` lists them; `fieldkit kit NAME --help` shows one kit's options.
@@ -222,4 +242,6 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk admin-run` = `fieldkit kit elevate`: run an admin script with one Yes from the person (Windows)
 - `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
+- `fk gh` = `fieldkit gh` (card gh): GitHub sitrep, runners and queue
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
+- `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back

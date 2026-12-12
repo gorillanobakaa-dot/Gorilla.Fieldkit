@@ -1,0 +1,9 @@
+problem: To see which GitHub runs were going, waiting or failing, a person or model opened each repository's Actions page, or wrote a throw-away script that spent API calls on every look.
+without_it: Waiting runs look like broken ones, and the look-back questions (how long did jobs queue, how fast does a red main turn green, how many merged per day) are answered by guessing.
+analogy: 'A flight log for an airport: the planes in the air and on the taxiway now, and a book of every landing, delay and cancellation for the last days.'
+it_term: a read-only run inventory and history over the GitHub Actions REST API, with an on-disk cache of finished runs
+protects_against: calling a queue a failure, cancelling work that is only waiting, and paying again for history that cannot change
+how_it_works: 'It lists the runs of every repository you can push to in the window, shows running and waiting ones with their age and systems, then failed and cancelled ones. For the look-back (fk gh --since 48h) it reads the jobs of finished runs once and keeps them on disk, so asking again costs only the run lists, which the ETag cache answers for free when nothing moved.'
+limits: 'Read-only: it never cancels or re-runs. GitHub does not say who cancelled a run, and keeps no branch history, so those lines say NOT MEASURED. The look-back reads jobs for the newest 400 finished runs per call; older ones are named as not measured.'
+owner_words:
+- "Look back in time, 48h, 100h, 200h, 7d: what happened across all repos. (owner, 2026-12-12)"

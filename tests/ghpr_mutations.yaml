@@ -1,0 +1,32 @@
+# fieldkit gh pr / log: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/ghpr_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghpr.py
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '    stuck = [x for x in running if x["age_s"] and x["age_s"] > c.get("job_limit_min", 360) * 60]'
+  - '    stuck = [x for x in running if x["age_s"] and x["age_s"] > 60]'
+  why: a slow check must never be called stuck on time alone
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '        if main_roll == "SUCCESS":'
+  - '        if True:'
+  why: own fault needs main green as proof
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '    else:                                     # QUEUED, WAITING, PENDING, REQUESTED'
+  - '    elif False:'
+  why: a queued check must not be called red
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '    if pr["mergeable"] == "CONFLICTING":'
+  - '    if False:'
+  why: a conflict must be shown
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '        if "blobnotfound" in low or "404" in low or "not found" in low or "410" in low:'
+  - '        if False:'
+  why: an unreadable log must give the plain line
+- file: fieldkit/github/ghpr.py
+  swap:
+  - '    if r0["core_remaining"] is not None and r0["core_remaining"] < ghnow.RATE_FLOOR:'
+  - '    if False:'
+  why: a low rate limit must stop the read
