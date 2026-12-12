@@ -885,7 +885,7 @@ pages:
     - when: GitHub is not logged in
       next: gh auth login
     - when: only N reads are left this hour
-      next: fk gh --watch 600   (or wait: it refills at the time shown)
+      next: fk gh --watch 600
     see:
     - fk gh --repo OWNER/NAME
     - fk gh --json
