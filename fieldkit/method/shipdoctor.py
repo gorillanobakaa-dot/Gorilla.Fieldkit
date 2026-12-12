@@ -447,4 +447,10 @@ def main(argv=None, prog="fieldkit ship doctor"):
     print(json.dumps(reps, default=str) if a.json else "\n".join(x for r in reps for x in lines(r)))
     bad = [r for r in reps if not r["ok"]]
     print("NEXT: " + (f"fieldkit ship doctor --slug {bad[0]['slug']}" if bad else "nothing to fix"))
+    if change:                                     # the speed choice: once per Fieldkit version, never a block
+        try:
+            from ..github import standing
+            standing.welcome(if_new=True, ask=lambda _p: "")
+        except Exception as e:  # noqa: BLE001 - a courtesy step never fails the doctor
+            print(f"GitHub speed audit skipped: {type(e).__name__}: {str(e)[:120]}")
     return 3 if bad and not a.install else 0

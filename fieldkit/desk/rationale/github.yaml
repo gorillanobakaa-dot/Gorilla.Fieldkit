@@ -1,6 +1,6 @@
 problem: Setting up GitHub safely involves many switches that mean nothing to a newcomer.
 without_it: A repository is left public by accident, or the main branch can be overwritten by anyone.
-analogy: 'A driving instructor who explains each control, waits for a nod and checks the mirror afterwards. For speed it is also a highway engineer: a toll booth that checks each car in turn is replaced by an electronic toll, and audit finds the booths.'
+analogy: 'A driving instructor who explains each control, waits for a nod and checks the mirror afterwards. For speed it is also a highway engineer: a toll booth that checks each car in turn is replaced by an electronic toll, and audit finds the booths. Install and upgrade ask once which toll you want, then keep that answer.'
 it_term: guided repository configuration with verification and undo
 protects_against: Unsafe settings, common beginner mistakes and changes nobody can reverse.
 how_it_works: It explains ready-made setups in plain words and shows the difference from your current settings. Each change

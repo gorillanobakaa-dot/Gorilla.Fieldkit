@@ -5,6 +5,8 @@
     fieldkit github explain PROFILE         every setting of a profile in plain words (read only)
     fieldkit github plan PROFILE            the live repository against the profile: now -> wanted (read only; 3 = changes)
     fieldkit github audit [PROFILE] [--all-repos]   every throughput/approval setting against the speed profile (read only; 3 = gaps)
+    fieldkit github welcome [--if-new]      audit once per Fieldkit version and new repository; one screen, one saved choice
+    fieldkit github standing [CHOICE|clear] the saved choice: long-horizon | ai-assisted-auditing | leave (applied to every repository)
     fieldkit github apply PROFILE           at a person's terminal only: snapshot, then ask before each change, verify each
     fieldkit github check [PROFILE]         the live repository against the profile and every known mistake (read only; 3 = findings)
     fieldkit github undo SNAPSHOT|latest    put the settings back from a snapshot
@@ -180,7 +182,15 @@ def cmd_audit(a):
                                for r in res))
     return 3 if any(r["gaps"] or r["unknown"] for r in res) else 0
 
-COMMANDS = {"audit": cmd_audit, "doctor": cmd_doctor, "profiles": cmd_profiles, "explain": cmd_explain, "plan": cmd_plan,
+def cmd_welcome(a):
+    from . import standing
+    return standing.welcome(if_new=a.if_new)
+
+def cmd_standing(a):
+    from . import standing
+    return standing.main_standing(a.target)
+
+COMMANDS = {"welcome": cmd_welcome, "standing": cmd_standing, "audit": cmd_audit, "doctor": cmd_doctor, "profiles": cmd_profiles, "explain": cmd_explain, "plan": cmd_plan,
             "apply": cmd_apply, "check": cmd_check, "undo": cmd_undo, "menu": cmd_menu}
 
 
@@ -193,6 +203,7 @@ def main(argv=None):
     p.add_argument("--repo", help="OWNER/NAME (default: origin of this folder)")
     p.add_argument("--checks", help="comma list of required checks instead of the ones that ran")
     p.add_argument("--all-repos", action="store_true", help="audit: every repository of the account")
+    p.add_argument("--if-new", action="store_true", help="welcome: say nothing when every repository was already audited")
     p.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
     a.profile = a.snapshot = a.target
