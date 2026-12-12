@@ -216,3 +216,12 @@ def test_the_hot_card_says_both_halves_the_temperature_and_the_fan(tmp_path, cap
         assert findstart.heat(findstart.SAY) == 0
         said = capsys.readouterr().out
         assert "73 degrees" in said and line in said
+
+
+def test_the_plain_tool_list_is_one_line_per_tool_a_to_z(capsys):
+    """E10 test 2, finding 16: one plain list of the tools available here."""
+    assert finder.plain_tools() == 0
+    lines = [l for l in capsys.readouterr().out.splitlines() if l and not l.startswith(("\n", "NEXT")) and " tools. NEXT" not in l]
+    names = [l.split()[0] for l in lines]
+    assert len(names) > 50 and names == sorted(names) and "thermal-monitor" in names
+    assert finder.plain_tools(as_json=True) == 0

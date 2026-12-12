@@ -563,6 +563,9 @@ def cmd_tools(a):
                                              + ("\n" if rs else "") + (f"NEXT: fieldkit cards show {rs[0]['id']}"
                                                                         if rs else "nothing matches: NEXT: fieldkit tools list --all")))
         return 0 if rows else 3
+    if a.action == "list" and a.plain:
+        from .desk import finder
+        return finder.plain_tools(a.json)
     if a.action == "list":
         rows = [t for t in registry.load() if not a.harness or t.get("harness") == a.harness]
         if a.all:
@@ -2280,6 +2283,7 @@ def build_parser():
     t.add_argument("--all", action="store_true", help="also every script discovered in toolbox/")
     t.add_argument("--run-tests", action="store_true")
     t.add_argument("--id", nargs="*")
+    t.add_argument("--plain", action="store_true", help="list: every tool A-Z, one plain line each (for people and small models)")
     t.set_defaults(fn=cmd_tools)
 
     o = sub.add_parser("office", parents=[common])

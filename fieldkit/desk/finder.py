@@ -378,6 +378,27 @@ def placeholder_hint(words: list[str]) -> str:
     return (f"{name} is only a label on the page, not a command. Put your own value where {name} stands, "
             f"or ask by what you want: fk status")
 
+def plain_tools(as_json: bool = False) -> int:
+    """Every tool of this computer A-Z, one plain line each: the name to look up, and what it does in everyday words
+    (E10 test 2, finding 16: a layman wants one list, not topics inside topics)."""
+    from fieldkit.agent import platform_ok
+    cards = {c["id"]: c for c in findlist.read_yaml(findlist.ROOT / "fieldkit" / "desk" / "tools.yaml")["tools"]}
+    rows = []
+    for key, row in sorted(findlist.export().items()):
+        kind, _, name = key.partition(":")
+        if kind != "tool" or name not in cards or not platform_ok(cards[name].get("platforms")):
+            continue
+        labels = row[6] if len(row) > 6 else {}
+        does = (labels.get("does.en") or [row[3] or row[2]])[0].strip().splitlines()[0]
+        rows.append({"tool": name, "does": does[:110]})
+    if as_json:
+        print(json.dumps(rows, indent=1, ensure_ascii=False))
+    else:
+        print("\n".join(f"{r['tool']:<28} {r['does']}" for r in rows))
+        print(f"\n{len(rows)} tools. NEXT: fk what WORDS  (find one)  or  fieldkit cards show NAME  (read one)")
+    return 0
+
+
 NOT_A_COMMAND = 4
 
 
