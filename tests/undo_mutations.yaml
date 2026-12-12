@@ -32,8 +32,8 @@
   why: the default-terminal change reaches the journal
 - file: fieldkit/desk/findstart.py
   swap:
-  - '"undo": "Changed your mind? Type U to undo.",'
-  - '"undo": "",'
+  - '"undohint": "Changed your mind? Type 9 to undo.",'
+  - '"undohint": "",'
   why: every change in the menu ends with the way back
 - file: fieldkit/desk/size.py
   swap:

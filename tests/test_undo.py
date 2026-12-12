@@ -190,7 +190,7 @@ def test_a_read_only_or_unreversible_run_is_not_journaled(root, monkeypatch):
 
 def test_the_menu_says_how_to_undo_after_a_change():
     from fieldkit.desk import findstart
-    assert findstart.SAY["undo"] == "Changed your mind? Type 9 to undo."
+    assert findstart.SAY["undohint"] == "Changed your mind? Type 9 to undo."
 
 
 def test_default_terminal_set_is_journaled_with_its_own_undo(root, monkeypatch, capsys):

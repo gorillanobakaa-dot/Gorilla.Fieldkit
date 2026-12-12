@@ -347,3 +347,6 @@ baseline:
 - wintrace
 - zero
 - zero-anchor
+- costguard
+- mandate-inbox
+- win11-explorer-dump

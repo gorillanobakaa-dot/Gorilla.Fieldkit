@@ -6795,7 +6795,7 @@ tools:
   inputs:
     - {name: what, flag: null, type: str, required: false, help: "last | a number from the list"}
     - {name: json, flag: --json, type: bool, required: false, help: "the list for a model: id, time, words, reversible, why not"}
-    - {name: yes, flag: --yes, type: bool, required: false, help: "skip the one question"}
+    - {name: "yes", flag: --yes, type: bool, required: false, help: "skip the one question"}
   effects: [writes-files]
   safety: reversible
   output: own

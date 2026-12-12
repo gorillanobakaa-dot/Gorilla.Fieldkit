@@ -244,4 +244,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
 - `fk gh` = `fieldkit gh` (card gh): GitHub sitrep, runners and queue
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
-- `fk undo` = `fieldkit undo`: the last 10 things you did in plain words; type a number to take one back (`fk undo last`, `--json` for a model)
+- `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
