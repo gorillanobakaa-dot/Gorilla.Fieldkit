@@ -55,6 +55,10 @@ cannot_undo:
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
   goal: "journaled: fk undo puts back what goal new, stop, resume and approve changed (the goal files, the STOP file, the approval); goal run starts workers that send prompts to providers and what they did stays"
+  office-scrub: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
+  office-deliver: "journaled: fk undo puts back the Office file as it was before its names were scrubbed (a backup copy is kept too)"
+  skill-sets: "journaled: fk undo puts back the Claude settings files as they were before the skill lists were written"
+  ff-ftl-repair: "journaled: fk undo puts back every locale file the repair rewrote"
   inbox: "journaled: fk undo takes a new inbox item back out (inbox add); done is journaled too"
   keep-both: "journaled: fk undo puts back the conflict markers it removed"
   blast-radius: "journaled: fk undo puts back the file that was replaced"
@@ -263,6 +267,11 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  office: "reading, creating and checking write new files; a scrub is its own card with its own undo"
+  sitrep-state: "it regenerates the job's own state file from the job's facts on every call"
+  refusals: "it appends to the append-only refusals ledger, an audit trail that only grows"
+  programs: "it writes new local cards for the programs it finds; nothing existing is changed"
+  rules-song: "lint reads; sync --apply refreshes a private store that is rebuilt from the untracked files each time"
   machine: "the machine tag is made once from the hardware and stored in the household registry; the other verbs read"
   autoaccept: "`seen` appends one row to the append-only ledger of harness decisions; the ledger is an audit trail and only grows"
   cards-distill: "it rewrites a local, git-ignored ledger that is rebuilt from the cards on every run; nothing is moved or published"
@@ -325,7 +334,6 @@ writes_new_only:
   timers: "it only rewrites the inventory document docs/LONG-HORIZON-TIMERS.md, which git restores"
 baseline:
 - emerge
-- ff-ftl-repair
 - fieldkit-cv
 - fieldkit-jobs
 - fieldkit-mac
@@ -339,19 +347,11 @@ baseline:
 - network
 - next-order
 - night-pack
-- office
-- office-deliver
-- office-scrub
 - onestart
 - pipeline
 - plan
 - prepare
-- programs
-- refusals
-- rules-song
 - runbook
-- sitrep-state
-- skill-sets
 - skills
 - tidy
 - videokit

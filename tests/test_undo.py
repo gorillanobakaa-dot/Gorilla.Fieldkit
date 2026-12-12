@@ -528,3 +528,15 @@ def test_a_remembered_model_choice_is_undone(root, monkeypatch):
     assert (root / "choices.json").is_file()
     undo.undo(undo.listing()[0])
     assert not (root / "choices.json").exists()
+
+
+def test_skill_sets_apply_is_undone(root, monkeypatch):
+    from fieldkit.skills import sets
+    monkeypatch.setenv("FIELDKIT_UNDO_DIR", str(root / "undo"))
+    f = root / "settings.json"
+    f.write_text('{"a": 1}\n', encoding="utf-8")
+    was = f.read_bytes()
+    out = sets.apply([(f, {"a": 1}, {"a": 1, "skillListingBudgetFraction": 0.01}, f.read_text(encoding="utf-8"))])
+    assert f.read_bytes() != was, out
+    undo.undo(undo.listing()[0])
+    assert f.read_bytes() == was
