@@ -1,0 +1,11 @@
+# fieldkit gh: how many jobs GitHub lets run at once on the owner's plan, per system. Owner-tunable; change a number here
+# when the plan changes (owner 2026-12-12: 21 Linux, 20 Windows, 5 macOS). Never hard-coded in the program.
+limits:
+  linux: 21
+  windows: 20
+  macos: 5
+# fieldkit gh pr: the verdict thresholds. A time alone never makes a pull request STUCK: a check must still be listed as
+# running past GitHub's own job limit. STALE only names a pull request nobody touched and that nothing is running for.
+pr:
+  job_limit_min: 360
+  stale_days: 3

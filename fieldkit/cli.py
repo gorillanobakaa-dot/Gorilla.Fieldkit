@@ -2218,6 +2218,10 @@ def build_parser():
                         help="CI speed: per-test durations kept as an artifact, and what the shard split uses "
                              "(fieldkit ci durations|plan|quarantine)")
     ci.add_argument("args", nargs=argparse.REMAINDER)
+    gh_ = sub.add_parser("gh", add_help=False,
+                         help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
+                              "(fk gh, also fk ci now; read-only)")
+    gh_.add_argument("args", nargs=argparse.REMAINDER)
     dp = sub.add_parser("dispatch", add_help=False,
                         help="the one merge dispatcher: sessions enqueue, batches by predicted CI time stacked on each "
                              "other, the highest green merges, red is bisected (fieldkit dispatch tick|status|enqueue)")
@@ -3930,6 +3934,12 @@ def _main(argv=None):
     if args[:1] == ["emerge"]:                        # compile jobs like Portage (fieldkit/emerge)
         from . import emerge
         return emerge.main(args[1:])
+    if args[:1] == ["gh"] or args[:2] == ["ci", "now"]:   # owner 2026-12-12: the GitHub sitrep (read-only)
+        from .github import ghnow
+        if args[:2] in (["gh", "pr"], ["gh", "log"]):
+            from .github import ghpr
+            return ghpr.main(args[1], args[2:])
+        return ghnow.main(args[1:] if args[0] == "gh" else args[2:])
     if args[:1] == ["ci"]:                            # CI-SPEED-PLAN C1: durations the shard split balances by
         from .method import ciplan
         return ciplan.main(args[1:])

@@ -235,15 +235,28 @@ def progress(root=None):
     from .. import plan_progress
     return plan_progress.percent_lines(plan_progress.report(root))
 
+def github(now=None):
+    """GitHub in one line from `fieldkit gh` (30 s cache, read-only): the verdict and the runner counts."""
+    from ..github import ghnow
+    res = ghnow.cached("@me", None, now) or ghnow.snapshot(now=now)
+    ghnow.save(res, "@me", None)
+    return {"verdict": res["verdict"], "runners": {k: [v["busy"], v["limit"], v["waiting"]]
+                                                   for k, v in res["runners"].items()}}
+
+
 def collect(now=None, hours=24, **kw):
     now = now or time.time()
-    return {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), "hours": hours,
+    out = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), "hours": hours,
             "tasks": _try(tasks, now, hours, **{k: kw[k] for k in ("alive", "ledger", "plan_file") if k in kw}),
             "prs": _try(prs, *([kw["run"]] if "run" in kw else [])),
             "merged": _try(merged, kw.get("run", fkproc.run), now, hours),
             "sessions": _try(sessions, now, hours, kw.get("session_rows")), "builds": _try(builds, kw.get("builds_root")),
             "inbox": _try(inbox), "ideas": _try(ideas), "defects": _try(defects),
             "progress": _try(progress, kw.get("progress_root")), "watchers": _try(watchers), "net": _try(net, now), "tidy": _try(tidy, kw.get("tidy_repo"))}
+    if kw.get("github"):                              # only the real sitrep reads GitHub; injected facts never do
+        out["github"] = _try(github, now)
+    return out
+
 
 
 # ---- render: the facts into the sitrep shape, no model --------------------------------------------------------------
@@ -315,6 +328,8 @@ def build_text(f, lang="en", order="ask-first"):
                       or "0"))
     if isinstance(f["watchers"], list) and f["watchers"]:
         now_.append(s("watchers", n=len(f["watchers"])))
+    if isinstance(f.get("github"), dict) and "verdict" in f["github"]:
+        now_.append(s("github", verdict=f["github"]["verdict"]))
     if isinstance(f.get("tidy"), dict) and "verdict" in f["tidy"]:
         now_.append(s("tidy", verdict=f["tidy"]["verdict"]))
     sec["Where we are now"] = now_ or [s("nothing")]
@@ -345,7 +360,7 @@ def main(a):
     """cmd_sitrep's gather action: a is the argparse namespace."""
     global SAY_STEPS
     SAY_STEPS = bool(sys.stderr.isatty() or os.environ.get("FIELDKIT_STEPS")) and not getattr(a, "json", False)
-    f = collect(hours=getattr(a, "hours", 24))
+    f = collect(hours=getattr(a, "hours", 24), github=True)
     if getattr(a, "words", False):
         text = build_text(f, a.lang, a.order)
         from ..lifecycle import counsel
