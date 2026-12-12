@@ -147,6 +147,12 @@ def plan(data, home=None, own=None, used=None):
 
 def apply(rows):
     """Write every changed file -> [(path, what)]; refuses a write that changes the hooks section's text."""
+    from ..method import undo
+    with undo.record("setting", [r[0] for r in rows if r[2] != r[1]], what="of the Claude skill lists"):
+        return _apply(rows)
+
+
+def _apply(rows):
     done = []
     for path, cur, new, raw in rows:
         if new == cur:
