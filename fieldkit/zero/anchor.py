@@ -110,7 +110,7 @@ class Lock:
                 finally:
                     os.close(fd)
                 return self
-            except FileExistsError:
+            except (FileExistsError, PermissionError):      # Windows: a file mid-delete or mid-read refuses open
                 h = self._holder()
                 if h is not None and self._stale(h):
                     try:
@@ -125,12 +125,16 @@ class Lock:
                 time.sleep(0.05)
 
     def __exit__(self, *a):
-        try:
-            h = self._holder()
-            if h and h.get("pid") == os.getpid():
-                self.path.unlink()
-        except OSError:
-            pass
+        for _ in range(100):                                  # Windows: a reader holding the file refuses the delete
+            try:
+                h = self._holder()
+                if h and h.get("pid") == os.getpid():
+                    self.path.unlink()
+                return
+            except FileNotFoundError:
+                return
+            except OSError:
+                time.sleep(0.02)
 
 
 def _budget(seconds, hook=False):

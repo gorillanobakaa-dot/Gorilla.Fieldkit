@@ -10,6 +10,28 @@ import pytest
 from fieldkit.zero import anchor
 
 
+def test_threads_of_one_process_take_turns_without_error(tmp_path):
+    """2026-12-13 main red on Windows: a thread reading the lock file made another open or unlink raise
+    PermissionError, which escaped instead of waiting."""
+    import threading
+    errs, inside, worst = [], [0], [0]
+
+    def go():
+        try:
+            lk = anchor.Lock(wait=30)
+            lk.path = tmp_path / "t.lock"
+            with lk:
+                inside[0] += 1
+                worst[0] = max(worst[0], inside[0])
+                inside[0] -= 1
+        except Exception as e:
+            errs.append(e)
+    ts = [threading.Thread(target=go) for _ in range(10)]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert not errs and worst[0] == 1
+
+
 @pytest.fixture(autouse=True)
 def _dir(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_ZERO_DIR", str(tmp_path / "zero"))
