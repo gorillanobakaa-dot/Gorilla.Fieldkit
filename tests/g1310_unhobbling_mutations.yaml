@@ -1,0 +1,17 @@
+# G13.10: every check must be CAUGHT.
+#   fieldkit mutate --plan tests/g1310_unhobbling_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_g1310_unhobbling.py
+- file: fieldkit/rules_lint.py
+  swap:
+  - '            if len(str(r.get(k) or "").strip()) < 15:'
+  - '            if False:'
+  why: a core rule without a when or why line must be a finding
+- file: fieldkit/core/preflight.py
+  swap:
+  - '        if self.tell and self.clock() - self._last_tell >= self.tell_s:'
+  - '        if False:'
+  why: a long step must print its elapsed time against the limit
+- file: fieldkit/second_opinion.py
+  swap:
+  - '            res.append({"name": t["name"], "verdict": "NOT RUN"})'
+  - '            res.append({"name": t["name"], "verdict": "OK"})'
+  why: an official tool that did not run must never count as a pass

@@ -411,6 +411,9 @@ def main(argv=None):
     ap.add_argument("--repo-only", action="store_true", help="check: only this repository's rules files (pre-commit)")
     ap.add_argument("--file", action="append", default=[], help="install: a rules file (the core block only)")
     ap.add_argument("--profile", choices=PROFILES, help="install: public (text only, for everyone) or full (the owner's computers)")
+    ap.add_argument("--why", action="store_true", help="lint: print when each rule fires and why it exists")
+    ap.add_argument("--second-opinion", action="store_true", dest="second",
+                    help="lint: also run the official tool where one exists (prompt-audit on CORE.md, see fieldkit/second_opinion.yaml)")
     ap.add_argument("--files", action="store_true", help="lint: the instruction files of every project (rules_song.py)")
     ap.add_argument("--against", help="sync: the other laptop's manifest (JSON from `rules sync --json`)")
     ap.add_argument("--apply", action="store_true", help="sync: refresh the private store from this machine")
@@ -436,6 +439,13 @@ def main(argv=None):
               + ("fix each test that does not hold its rule" if bad else "nothing"))
         return 3 if bad else 0
     if a.action == "lint":
+        if a.why:
+            print("\n".join(lint_mod.why_table(lint_mod.load())))
+            print("NEXT: fieldkit rules lint")
+            return 0
+        if a.second:
+            from . import second_opinion
+            return second_opinion.main(["rules"])
         found = lint_mod.lint()
         print(json.dumps(found, indent=1) if a.json else "\n".join(_lint_lines(found)))
         bad = [x for x in found if x["level"] == "error"]

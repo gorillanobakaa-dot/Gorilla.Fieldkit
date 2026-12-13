@@ -1,0 +1,85 @@
+# When each core rule fires and why it exists (unhobbling item 8, master plan G13.10, idea I-104).
+# `fieldkit rules lint` fails for a core rule with no entry here (kind: whywhen); `fieldkit rules lint --why` prints
+# the table. CORE.md stays short (8 KB per agent file): the reason lives here, the order lives in rules.yaml.
+# when: the moment the rule applies (one line).  why: the incident or fear behind it (one line, plain words).
+GOAL:
+  when: at every decision, feature and command you design
+  why: the whole harness exists so a build runs by itself and a model is needed only when it fails
+LONG HORIZON:
+  when: before any hook, loop, timer, check or automatic action
+  why: a run lasts months with 1,000 PRs queued, and killing slow work because it is slow loses real work
+WORK UNATTENDED:
+  when: whenever you are about to ask a question or wait for a person
+  why: nobody is at the keyboard for weeks; a question left in chat stops the whole run
+HARD LINES:
+  when: before any push, delete, tag, secret, guard change or telemetry
+  why: each line is an irreversible harm that happened or nearly happened; hooks enforce them
+BUILDS:
+  when: you build, compile or package anything
+  why: one reproducible path (fieldkit emerge) is cached and checked; hand builds are neither
+TESTS ONCE:
+  when: you want to run the test suite
+  why: GitHub CI runs it on both systems; a local run costs the laptop minutes and proves less
+MANY COMMANDS:
+  when: a command must run over many files or many commands
+  why: a loop that starts one program per file once opened hundreds of windows and froze the laptop
+TWO STRIKES:
+  when: your own branch has gone red in CI twice
+  why: a third blind retry burns runner time; the branch is parked and the rest of the work goes on
+WAITING:
+  when: you wait for a task, CI or a long step
+  why: polling and sleeping waste turns and money; a background watcher costs nothing
+ROUNDUP:
+  when: you want to know where other sessions stand
+  why: messaging a session wakes it and costs its context; the status is already on disk
+UNREAD:
+  when: you send or receive a note between sessions
+  why: a note that is never answered looks like a dead peer and stalls the one waiting
+REPORTS:
+  when: a job or session ends, or a job folder changes state
+  why: a checked report is the one place the owner reads; an unchecked one hides gaps
+MODELS:
+  when: you start a session, a job or a retry on a model
+  why: the owner pays; premium models are a spend decision, not a default
+ZERO COMMANDS:
+  when: you give a side job or finish one
+  why: one session verifies every diff, so no side job is trusted on its own say-so
+ZERO FAILOVER:
+  when: Zero does not answer
+  why: waiting on a dead coordinator stalls every machine; a signed order moves the seat
+IDEAS:
+  when: the owner has an idea in the middle of a job
+  why: dropping the job for each idea loses the job; an idea saved is not lost
+SHORT SESSIONS:
+  when: the rotate check says ROTATE
+  why: long sessions degrade and cost more; a handover lets the successor continue cleanly
+USE THE HARNESS:
+  when: at the start of a job, and before writing any new script
+  why: the tool you are about to write usually exists; reading source to find it wastes turns
+SUB-AGENTS:
+  when: you think of starting a sub-agent
+  why: each one costs a full context; a small search by Haiku or a harness command is cheaper
+DONE:
+  when: you believe the job is finished
+  why: a local patch or a note is not a fix; only a merged, released change with a test cannot recur
+WHY:
+  when: you add a feature
+  why: a feature the owner cannot understand in plain words is not finished
+HONESTY:
+  when: you report a result
+  why: a pass quoted from memory once hid a failure; the tool's own line is the evidence
+THREAT MODEL:
+  when: you add a dependency or a service
+  why: a channel the vendor or a court can read is an adversary; it must fail closed
+THE OWNER:
+  when: you write to the owner
+  why: the owner has ADHD and reads in seconds; result first, one command block, checked
+DEVICES:
+  when: you reach another machine or the local slots are busy
+  why: a direct link is faster and safer than SSH, and a busy laptop slows every job on it
+CLEAN UP:
+  when: your job is finished or stops
+  why: leftovers fill the disk and confuse the next session; only your own are removed
+ASK FIRST:
+  when: another session does something you did not expect
+  why: assuming the owner did not approve it caused wrong objections; asking that session is free

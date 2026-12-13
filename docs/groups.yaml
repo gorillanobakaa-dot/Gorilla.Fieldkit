@@ -190,6 +190,7 @@ groups:
       - rules.py
       - rules_lint.py
       - rules_song.py
+      - second_opinion.py
       - suite_offload.py
       - testsplit.py
 
