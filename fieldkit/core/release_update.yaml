@@ -1,0 +1,15 @@
+# Version: 1.0.0 · updated 26-12-13-15-00
+# `fk update` for a Fieldkit that came from a release (the zip route of the setup scripts: a folder with no git).
+# Data, not code (AGENTS.md: data before code). Read by fieldkit/core/relupdate.py.
+repo: gorillanobakaa-dot/Gorilla.Fieldkit      # the only place the update asks: GitHub's newest release of this repository
+api: https://api.github.com/repos/{repo}/releases/latest
+# The two files every release carries (releasecandidate.source_archive_assets checks them before publishing).
+archive: "fieldkit-v{version}.zip"
+sums: "SHA256SUMS-v{version}.txt"
+# Only these hosts may serve a download (an asset address anywhere else is refused).
+hosts: [github.com, api.github.com, objects.githubusercontent.com, release-assets.githubusercontent.com]
+# Paths under the folder that belong to the person: never replaced, never moved into the backup.
+keep: [.venv, state, local, INSTALLED.txt, fieldkit.local.json, .update-backup, .git]
+# Packaging files: when one of them changes, the editable copy is set up again (no dependency is fetched).
+packaging: [pyproject.toml, setup.py, setup.cfg]
+backup_dir: .update-backup
