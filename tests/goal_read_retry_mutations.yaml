@@ -1,0 +1,4 @@
+# P59: run: fieldkit mutate --plan tests/goal_read_retry_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_long_horizon.py -k swap
+- file: fieldkit/autopilot/goal.py
+  swap: ['    for i in range(5):', '    for i in range(1):']
+  why: a read that meets the os.replace swap for a moment is retried, so the lock never reads as None

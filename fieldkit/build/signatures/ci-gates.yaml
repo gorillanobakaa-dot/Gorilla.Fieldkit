@@ -207,3 +207,11 @@ signatures:
   source: "run 49114008784 (main red c850bf00): Windows shards 3 and 4; the merged PRs touched neither file"
   cause: "On a loaded runner the capture hook passed its 2 s budget and parked the event in the spool, and the zero hook wall time read 151 ms against a 150 ms bar."
   fix: "the capture test sets FIELDKIT_HOOK_BUDGET_S=60; the zero hook wall bar is 250 ms (the yaml and net asserts stay the guard)"
+
+- id: ci-heartbeat-read-none-windows
+  pattern: "test_the_heartbeat_stays_fresh_while_the_main_thread_blocks"
+  whole_log: true
+  gate: tests/test_long_horizon.py
+  source: "run 49130088668 (main red 9e79a731): Windows, TypeError: 'NoneType' object is not subscriptable"
+  cause: On Windows a read of the lock file hit a sharing violation while the heartbeat thread swapped the file in with os.replace, so the read gave None.
+  fix: "goal._rj retries a transient read error a few times (test_a_read_that_meets_the_swap_for_a_moment_still_returns_the_lock)"
