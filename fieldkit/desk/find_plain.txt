@@ -1073,7 +1073,6 @@ command:mandate verdict|Runs the tests of one change by hand and prints the resu
 command:mandate verify|Checks that an approval is real, unchanged and still valid.|Verifică dacă o aprobare e adevărată, neschimbată și încă valabilă.
 command:zero ack|Confirms that you received a message.|Confirmă că ai primit un mesaj.
 command:zero checkin|A session reports in with what it is doing.|O sesiune se anunță și spune la ce lucrează.
-command:zero chain|Shows who is above this session, level by level.|Arată cine este deasupra acestei sesiuni, nivel cu nivel.
 command:zero check|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
 command:zero close|The coordinating session ends the group of AI sessions.|Sesiunea coordonatoare închide grupul de sesiuni AI.
 command:zero comms|Checks which AI sessions still answer.|Verifică ce sesiuni AI mai răspund.
@@ -1083,7 +1082,6 @@ command:zero drill|Rehearses each way the coordinator can fail and says pass or 
 command:zero establish|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
 command:zero failover|Checks whether the coordinator is gone and whether the next session should take over.|Verifică dacă coordonatorul a dispărut și dacă următoarea sesiune trebuie să preia.
 command:zero handover|Passes the coordinator role to another session.|Trece rolul de coordonator altei sesiuni.
-command:zero escalate|Sends a question one level up the chain of command.|Trimite o întrebare cu un nivel mai sus în lanțul de comandă.
 command:zero health|Says whether this computer's disk and clock are fit to coordinate.|Spune dacă discul și ceasul acestui calculator sunt bune pentru coordonare.
 command:zero log|Shows the messages and events between the AI sessions.|Arată mesajele și evenimentele dintre sesiunile AI.
 command:zero open|Makes this session the coordinator of the AI sessions.|Face din această sesiune coordonatorul sesiunilor AI.
