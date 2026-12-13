@@ -39,6 +39,28 @@ def judge(runs):
     return dict(out, state="red")
 
 
+def bisect(merges, verdicts):
+    """Pure (G12.5): find the one merge of a red batch that broke main, by halving. `merges`: the batch, oldest first, each
+    {pr, sha, full}; the commit before it is green and the last one is red. `verdicts`: {sha: 'green'|'red'} from main
+    runs that finished on exactly that commit (a batch skips most). -> {culprit: pr} when it is known, else {test: pr, sha}
+    = the merge whose run (or a fix job's check) tells the most; {} when the batch is empty. Only the culprit goes back."""
+    def v(m):
+        return verdicts.get(m.get("full") or m.get("sha"), "") or verdicts.get(m.get("sha", ""), "")
+    lo, hi = -1, len(merges) - 1                      # lo: last known green, hi: first known red
+    if hi < 0:
+        return {}
+    for i, m in enumerate(merges):
+        if v(m) == "green":
+            lo = max(lo, i)
+    for i in range(len(merges) - 1, -1, -1):
+        if v(merges[i]) == "red" and i > lo:
+            hi = i
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        return {"test": merges[mid]["pr"], "sha": merges[mid].get("full") or merges[mid]["sha"], "left": hi - lo}
+    return {"culprit": merges[hi]["pr"], "sha": merges[hi].get("full") or merges[hi]["sha"]}
+
+
 def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
     runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
@@ -51,8 +73,20 @@ def read(gh):
             title = (c.get("commit") or {}).get("message", "").split("\n")[0]
             m = MERGE.search(title)
             if m:
-                out["merges"].append({"pr": int(m.group(1)), "sha": c.get("sha", "")[:8]})
+                out["merges"].append({"pr": int(m.group(1)), "sha": c.get("sha", "")[:8], "full": c.get("sha", "")})
+        seen = {r["headSha"]: ("green" if r["conclusion"] == "success" else "red") for r in runs
+                if r.get("event") != "pull_request" and r.get("status") == "completed"
+                and r.get("conclusion") in ("success", *RED)}
+        out["bisect"] = bisect(out["merges"], seen)
     return out
+
+
+def _bisect_line(b):
+    if b.get("culprit"):
+        return [f"culprit: #{b['culprit']} ({b['sha'][:8]}): only this one goes back"]
+    if b.get("test"):
+        return [f"bisect: check #{b['test']} ({b['sha'][:8]}) next ({b['left']} merges still in doubt)"]
+    return []
 
 
 def describe(r):
@@ -61,7 +95,7 @@ def describe(r):
     who = ", ".join(f"#{m['pr']} ({m['sha']})" for m in r.get("merges") or []) or "no pull request merge in the range"
     return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
             f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
-            f"broken by one of: {who}", r["url"]]
+            f"broken by one of: {who}", *_bisect_line(r.get("bisect") or {}), r["url"]]
 
 
 def brief(r, plan):
