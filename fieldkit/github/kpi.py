@@ -1,0 +1,402 @@
+"""`fk kpi`: the 9 KPIs of the 2000-merges goal, each with a threshold, an alarm and ONE responsible actor (G12.2).
+
+Owner 2026-12-13: "we also need KPIs to find out when we're going down, and who is responsible". No model: plain code
+over what Fieldkit already reads - `ghspeed` (history), `ghnow` (live), the keeper's own ports (slots, open rows),
+`idle` (sessions) and `costguard` (money). The keeper starts one detached `--compute` pass every `every_min` minutes;
+every other reader (`fk kpi`, a sitrep) only opens the saved answer, so it costs no GitHub call.
+
+A KPI that cannot be read is `unknown` with the reason, never green. An alarm goes to Zero (`fieldkit zero send`),
+never to the owner, once per episode. Long horizon: nothing here stops, closes or retries anything.
+
+    fk kpi                 the table from the last pass (computes one when there is none)
+    fk kpi --line          the one sitrep line
+    fk kpi --compute       a pass now: read, judge, save, send new alarms
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).parent
+BLOCKED_QUERY = ("query($q:String!){search(query:$q,type:ISSUE,first:100){nodes{... on PullRequest{number "
+                 "mergeStateStatus repository{nameWithOwner} commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}")
+
+
+def config():
+    import yaml
+    return yaml.safe_load((HERE / "kpi.yaml").read_text(encoding="utf-8"))
+
+
+def home():
+    from fieldkit.core import settings
+    return Path(os.environ.get("FIELDKIT_KPI_DIR") or (Path(settings.state_root()) / "state" / "kpi"))
+
+
+def limit(cfg):
+    """-> (absolute, working): the one limits reader when it is there, else the documented fallback of kpi.yaml."""
+    try:
+        from fieldkit.github import limits
+        return int(limits.absolute()["total"]), int(limits.working()["total"])
+    except (ImportError, OSError, KeyError, ValueError):
+        f = cfg["limit_fallback"]
+        return int(f["absolute"]), int(f["working"])
+
+
+# ---- reading ------------------------------------------------------------------------------------------------------
+def read_speed(cfg, gh, now):
+    from . import ghhist, ghspeed
+    return ghspeed.speed(since_s=ghhist.parse_since(cfg["since"]), gh=gh, now=now, max_jobs=cfg["max_jobs"])
+
+
+def read_live(gh, now):
+    from . import ghnow
+    cfg = ghnow.config()
+    res = ghnow.snapshot(gh=gh, now=now, limits=cfg.get("limits") or {})
+    hosted = [res["runners"].get(o) or {} for o in ghnow.OS_NAMES]
+    return {"busy": sum(r.get("busy", 0) for r in hosted), "waiting": sum(r.get("waiting", 0) for r in hosted),
+            "prs_waiting": res["prs"].get("waiting", 0), "red_main": res["recent"]["red_main"], "owner": res["owner"]}
+
+
+def read_main_red(gh, repos, now):
+    """-> minutes the oldest still-open red spell of a default branch has lasted (0 = none red)."""
+    from . import ghspeed
+    worst = 0
+    for repo in repos:
+        runs, _cut = ghspeed.read_runs(gh, repo, ghspeed.windows(now - 3 * ghspeed.DAY, now))
+        for start, end, _wf, _run in ghspeed.red_main(runs, ghspeed.default_branch(gh, repo)):
+            if end is None:
+                worst = max(worst, int((now - start) // 60))
+    return worst
+
+
+def read_blocked(gh, owner):
+    d, why = gh.json("api", "graphql", "-f", f"query={BLOCKED_QUERY}", "-f", f"q=is:pr is:open archived:false user:{owner}")
+    if not d:
+        raise ValueError(why or "no answer")
+    out = []
+    for n in d["data"]["search"]["nodes"]:
+        c = ((n.get("commits") or {}).get("nodes") or [{}])[0].get("commit") or {}
+        if n.get("mergeStateStatus") == "BLOCKED" and (c.get("statusCheckRollup") or {}).get("state") == "SUCCESS":
+            out.append(f"{n['repository']['nameWithOwner']}#{n['number']}")
+    return out
+
+
+def read_free_slots(ports):
+    """-> open plan rows waiting while a job slot is free (0 when the pool is full or nothing is open)."""
+    from ..lifecycle import slotfill
+    ok, _why = ports.admit(ports.ledger(), None)
+    return len(slotfill.startable(ports.plan_rows())) if ok else 0
+
+
+def read_idle(idle_min, now):
+    """-> minutes nothing has acted while work is open, when that gap is still going on; 0 otherwise."""
+    from ..lifecycle import idle
+    from ..lifecycle.tasks import ledger
+    g = idle.report(idle._room_lines(), list(ledger().values()), [], since="3h", min_minutes=idle_min, now=now)["gaps"]
+    return max((x["minutes"] for x in g if x["end"] >= now - 60), default=0)
+
+
+def read_budget(now):
+    """-> the share of today's money cap still left (the worst provider); raises when no cap is set."""
+    from ..lifecycle import costguard
+    pol = costguard.policy()
+    cap = float(pol["caps"]["daily_usd"])
+    if cap <= 0:
+        raise ValueError("no daily money cap set (fk cap): model usage left is not measured")
+    spend = costguard.read_spend(now)
+    today = costguard._day(now)
+    return max(0.0, 1 - max((d.get(today, 0.0) for d in spend.values()), default=0.0) / cap)
+
+
+class Ports:
+    """The real readers, one method per source. A test passes its own object with the same names."""
+
+    def __init__(self, cfg, repo=".", gh=None):
+        self.cfg, self.repo, self._gh = cfg, repo, gh
+        self._live = None
+
+    def gh(self):
+        if self._gh is None:
+            from . import ghcore
+            self._gh = ghcore.reader()
+        return self._gh
+
+    def speed(self, now):
+        return read_speed(self.cfg, self.gh(), now)
+
+    def live(self, now):
+        if self._live is None:
+            self._live = read_live(self.gh(), now)
+        return self._live
+
+    def main_red(self, now):
+        return read_main_red(self.gh(), self.live(now)["red_main"], now)
+
+    def blocked(self, now):
+        return read_blocked(self.gh(), self.live(now)["owner"])
+
+    def free_slots(self, now):
+        from ..lifecycle import keeper
+
+        class P(keeper.Ports):
+            def ledger(self):
+                from ..lifecycle.tasks import ledger
+                return ledger()
+        return read_free_slots(P(self.repo))
+
+    def idle(self, now):
+        return read_idle(int(self.cfg["kpis"]["idle"]["idle_min"]), now)
+
+    def model_budget(self, now):
+        return read_budget(now)
+
+
+def collect(ports, now):
+    """Every source on its own: its value, or {"error": why}. One that fails never costs the others."""
+    facts = {}
+    for name in ("speed", "live", "main_red", "blocked", "free_slots", "idle", "model_budget"):
+        try:
+            facts[name] = getattr(ports, name)(now)
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except BaseException as e:  # noqa: BLE001 - ghcore.Stop (rate limit, signed out) included
+            facts[name] = {"error": str(getattr(e, "text", e))[:200] or type(e).__name__}
+    return facts
+
+
+def _err(v):
+    return v.get("error") if isinstance(v, dict) else None
+
+
+# ---- judging (pure) -----------------------------------------------------------------------------------------------
+def values(facts, cfg, state, now):
+    """-> {id: (value, text, bad or None when unknown)}. `state` keeps what needs memory (slots full since)."""
+    k, out = cfg["kpis"], {}
+    sp, live = facts.get("speed") or {}, facts.get("live") or {}
+
+    def unknown(i, why):
+        out[i] = (None, f"NOT MEASURED: {why}", None)
+
+    if _err(sp) or not sp:
+        for i in ("merges", "red_share", "queue_time"):
+            unknown(i, _err(sp) or "no speed data")
+    else:
+        days = {}
+        for r in sp["repos"]:
+            for d, n in r["per_day"].items():
+                days[d] = days.get(d, 0) + n
+        whole = [n for d, n in sorted(days.items()) if d < sp["today"]][-3:]
+        down = len(whole) == 3 and whole[0] > whole[1] > whole[2]
+        out["merges"] = (sp["merged_today"], f"{sp['merged_today']} of {cfg['goal']} today; last whole days "
+                         f"{', '.join(map(str, whole)) or 'none'}", down)
+        runs = red = 0
+        causes = {}
+        for r in sp["repos"]:
+            e = r["events"].get("pull_request")
+            if e:
+                runs += e["runs"]
+                red += sum(e["causes"].values())
+                for c, n in e["causes"].items():
+                    causes[c] = causes.get(c, 0) + n
+        if runs:
+            top = ", ".join(f"{c.replace('_', ' ')} {n}" for c, n in sorted(causes.items(), key=lambda x: -x[1]) if n)
+            out["red_share"] = (red / runs, f"{round(100 * red / runs)}% of {runs} PR runs ({top or 'none'})",
+                                red / runs > k["red_share"]["max_share"])
+        else:
+            unknown("red_share", "no PR runs in the window")
+        waits = [(r["green_to_merge_median_s"] / 60, r["repo"]) for r in sp["repos"]
+                 if r.get("green_to_merge_median_s") is not None and r.get("green_known", 0) >= 3]
+        if waits:
+            m, repo = max(waits)
+            out["queue_time"] = (round(m), f"median {round(m)} min ({repo})", m > k["queue_time"]["max_min"])
+        else:
+            unknown("queue_time", "fewer than 3 merged PRs with a known green time")
+    absolute, working = limit(cfg)
+    if _err(live) or not live:
+        unknown("slots", _err(live) or "no live data")
+        state.pop("full_since", None)
+    else:
+        busy, waiting = live["busy"], live["waiting"]
+        if busy >= working:
+            state.setdefault("full_since", now)
+        else:
+            state.pop("full_since", None)
+        full_long = now - state.get("full_since", now) > k["slots"]["full_min"] * 60
+        starving = busy < working * k["slots"]["min_share"] and (waiting > 0 or live["prs_waiting"] > 0)
+        out["slots"] = (busy, f"{busy} of {working} working ({absolute} max), {waiting} jobs queued", starving or full_long)
+    mr = facts.get("main_red")
+    if _err(mr) or mr is None:
+        unknown("main_red", _err(mr) or "not read")
+    else:
+        out["main_red"] = (mr, f"{mr} min", mr > k["main_red"]["max_min"])
+    bl = facts.get("blocked")
+    if _err(bl) or bl is None:
+        unknown("blocked", _err(bl) or "not read")
+    else:
+        out["blocked"] = (len(bl), ", ".join(bl[:5]) or "none", bool(bl))
+    fs = facts.get("free_slots")
+    if _err(fs) or fs is None:
+        unknown("free_slots", _err(fs) or "not read")
+    else:
+        out["free_slots"] = (fs, f"{fs} open rows wait for a free slot" if fs else "none waiting", fs > 0)
+    idle = facts.get("idle")
+    if _err(idle) or idle is None:
+        unknown("idle", _err(idle) or "not read")
+    else:
+        out["idle"] = (idle, f"nothing acted for {idle} min, work open" if idle else "none", idle > 0)
+    mb = facts.get("model_budget")
+    if _err(mb) or mb is None:
+        unknown("model_budget", _err(mb) or "not read")
+    else:
+        out["model_budget"] = (mb, f"{round(100 * mb)}% of today's cap left", mb < k["model_budget"]["min_left"])
+    return out
+
+
+def judge(facts, cfg, state, now):
+    """-> (result, new state). state[id] = {since, sent}: one alarm per episode; `unknown` never ends an episode."""
+    state = dict(state)
+    rows = []
+    vals = values(facts, cfg, state, now)
+    for i, k in cfg["kpis"].items():
+        value, text, bad = vals[i]
+        ep = state.get(i)
+        status = "unknown"
+        if bad:
+            ep = ep or {"since": now}
+            state[i] = ep
+            status = "alarm" if now - ep["since"] >= k["after_min"] * 60 else "watch"
+        elif bad is False:
+            state.pop(i, None)
+            ep, status = None, "green"
+        rows.append({"id": i, "name": k["name"], "value": value, "text": text, "status": status, "actor": k["actor"],
+                     "since": ep["since"] if ep else None})
+    alarms = {r["id"]: r for r in rows if r["status"] == "alarm"}
+    top = next((alarms[i] for i in cfg["blocker_order"] if i in alarms), None)
+    live, sp = facts.get("live") or {}, facts.get("speed") or {}
+    res = {"at": now, "goal": cfg["goal"], "merged_today": sp.get("merged_today"), "busy": live.get("busy"),
+           "limit": limit(cfg)[1], "main_red_min": facts.get("main_red") if isinstance(facts.get("main_red"), int) else None,
+           "top_blocker": f"{top['name']}: {top['text']} (acts: {top['actor']})" if top else "none", "kpis": rows}
+    return res, state
+
+
+def line(res):
+    q = lambda v: "?" if v is None else v
+    return (f"merges today {q(res.get('merged_today'))} / {res['goal']} · machines {q(res.get('busy'))}/{res['limit']} · "
+            f"main red {q(res.get('main_red_min'))} min · top blocker: {res['top_blocker']}")
+
+
+def saved():
+    try:
+        return json.loads((home() / "kpi.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def saved_line(now=None):
+    """The sitrep line from the last pass, no network. '' when there never was one; says its age when it is old."""
+    res = saved()
+    if not res:
+        return ""
+    age = int(((now or time.time()) - res["at"]) // 60)
+    return "KPI: " + line(res) + (f" (read {age} min ago)" if age > 30 else "")
+
+
+def send_zero(text):
+    from ..zero import net
+    seat = net.zero_of(net.load_net())
+    if not seat:
+        raise ValueError("no Zero on the net")
+    net.send(f"keeper@{net.machine()}", text, to=seat)
+
+
+def alarm_text(r):
+    return f"KPI ALARM {r['name']}: {r['text']}. Responsible: {r['actor']}. `fk kpi` shows all nine."
+
+
+def run(ports, cfg=None, now=None, send=send_zero):
+    """One pass: read, judge, save, send each new alarm to Zero once. A send that fails is tried at the next pass."""
+    cfg = cfg or config()
+    now = time.time() if now is None else now
+    d = home()
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        state = json.loads((d / "state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+    res, state = judge(collect(ports, now), cfg, state, now)
+    res["sent"], res["not_sent"] = [], []
+    for r in res["kpis"]:
+        if r["status"] == "alarm" and not state[r["id"]].get("sent"):
+            try:
+                send(alarm_text(r))
+                state[r["id"]]["sent"] = now
+                res["sent"].append(r["id"])
+            except Exception as e:  # noqa: BLE001 - no net: the alarm waits for the next pass
+                res["not_sent"].append(f"{r['id']}: {e}"[:200])
+    for name, data in (("state.json", state), ("kpi.json", res)):
+        tmp = d / (name + ".tmp")
+        tmp.write_text(json.dumps(data, default=str), encoding="utf-8", newline="\n")
+        os.replace(tmp, d / name)
+    with open(d / f"{time.strftime('%Y-%m-%d', time.gmtime(now))}.jsonl", "a", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps({"at": now, **{r["id"]: [r["value"], r["status"]] for r in res["kpis"]}}, default=str) + "\n")
+    return res
+
+
+def keeper_due(cfg, now):
+    """True when a new pass is due: the saved answer and the last start are both older than every_min."""
+    newest = 0
+    for name in ("kpi.json", "started"):
+        try:
+            newest = max(newest, (home() / name).stat().st_mtime)
+        except OSError:
+            pass
+    return now - newest >= float(cfg["every_min"]) * 60
+
+
+def spawn(repo):
+    import subprocess
+    from fieldkit import proc as fkproc
+    home().mkdir(parents=True, exist_ok=True)
+    (home() / "started").write_text(str(int(time.time())), encoding="utf-8")
+    fkproc.Popen([sys.executable, "-m", "fieldkit", "kpi", "--compute"], cwd=str(Path(__file__).resolve().parents[2]),
+                 env={**os.environ, "FIELDKIT_KPI_REPO": str(Path(repo).resolve())}, stdin=subprocess.DEVNULL,
+                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=os.name != "nt")
+
+
+def rule_kpi(p, cfg, st, ctx, start=spawn):
+    """Keeper rule: start a detached pass when one is due, so a slow GitHub read never holds the tick."""
+    from ..lifecycle import keeper
+    if ctx.get("dry") or not keeper_due(config(), ctx["now"]):
+        return []
+    start(p.repo or ".")
+    return []
+
+
+def render(res):
+    mark = {"green": "ok   ", "alarm": "ALARM", "watch": "watch", "unknown": "  ?  "}
+    L = [line(res), "", f"read at {time.strftime('%H:%M', time.localtime(res['at']))}"]
+    L += [f"  {mark[r['status']]}  {r['name']}: {r['text']}" + (f"  -> {r['actor']}" if r["status"] == "alarm" else "")
+          for r in res["kpis"]]
+    L.append("NEXT: fk kpi --compute")
+    return "\n".join(L)
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(prog="fieldkit kpi", description="the 9 KPIs of the 2000-merges goal; exit 3 when one "
+                                 "is in alarm. Examples: fk kpi    fk kpi --line    fk kpi --compute")
+    ap.add_argument("--compute", action="store_true", help="read now, save, send new alarms to Zero")
+    ap.add_argument("--line", action="store_true", help="only the sitrep line")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv if argv is not None else sys.argv[1:])
+    res = None if a.compute else saved()
+    if res is None:
+        from fieldkit.core import lowprio
+        lowprio.lower()
+        cfg = config()
+        res = run(Ports(cfg, os.environ.get("FIELDKIT_KPI_REPO") or "."), cfg)
+    print(json.dumps(res, default=str) if a.json else line(res) if a.line else render(res))
+    return 3 if any(r["status"] == "alarm" for r in res["kpis"]) else 0
