@@ -799,20 +799,25 @@ def cmd_doctor(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("ss"); p.add_argument("--listen", action="store_true"); p.add_argument("--pid", type=int)
+    p = sub.add_parser("ss",
+        help="network sockets with their processes"); p.add_argument("--listen", action="store_true"); p.add_argument("--pid", type=int)
     p.set_defaults(fn=cmd_ss)
-    p = sub.add_parser("fuser"); p.add_argument("paths", nargs="+"); p.set_defaults(fn=cmd_fuser)
-    p = sub.add_parser("modules"); p.add_argument("pid", type=int); p.add_argument("--all", action="store_true")
+    p = sub.add_parser("fuser",
+        help="which processes hold a file open"); p.add_argument("paths", nargs="+"); p.set_defaults(fn=cmd_fuser)
+    p = sub.add_parser("modules",
+        help="the libraries loaded in a process and who signed them"); p.add_argument("pid", type=int); p.add_argument("--all", action="store_true")
     p.set_defaults(fn=cmd_modules)
-    p = sub.add_parser("svc"); p.add_argument("pid", type=int); p.set_defaults(fn=cmd_svc)
-    p = sub.add_parser("whodraws"); g = p.add_mutually_exclusive_group()
+    p = sub.add_parser("svc",
+        help="the services inside a process"); p.add_argument("pid", type=int); p.set_defaults(fn=cmd_svc)
+    p = sub.add_parser("whodraws", help="which window draws at a point"); g = p.add_mutually_exclusive_group()
     g.add_argument("--over", metavar="PID|NAME"); g.add_argument("--at", nargs=2, type=int, metavar=("X", "Y"))
     p.set_defaults(fn=cmd_whodraws)
-    p = sub.add_parser("opensnoop"); p.add_argument("--seconds", type=int, required=True)
+    p = sub.add_parser("opensnoop",
+        help="record which files are opened"); p.add_argument("--seconds", type=int, required=True)
     p.add_argument("--pid", type=int); p.add_argument("--match"); p.add_argument("--top", type=int, default=15)
     p.add_argument("--keep", action="store_true", help="keep the trace folder (it is printed)")
     p.add_argument("--yes", action="store_true"); p.set_defaults(fn=cmd_opensnoop)
-    p = sub.add_parser("doctor"); p.set_defaults(fn=cmd_doctor)
+    p = sub.add_parser("doctor", help="check what the tool needs"); p.set_defaults(fn=cmd_doctor)
     for p in sub.choices.values():
         p.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)

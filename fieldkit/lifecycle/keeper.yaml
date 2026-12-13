@@ -28,6 +28,8 @@ rules:
   died_restart:           # a task that died or blocked with work in its worktree: restart once with --again and a RESUME note
     enabled: true
     max_restarts: 1       # the second death of the same brief is parked
+  waiting_start:          # a job `task start` saved because the computer was hot (lifecycle/waiting.py), oldest first
+    enabled: true
   queue_start:            # the first unstarted brief of the queue file, when the router has a free slot
     enabled: true
     file: state/coordination/QUEUE.yaml    # one brief path per line (`- path`), oldest first; `fk queue` edits it
@@ -65,6 +67,8 @@ rules:
   pr_events:              # G11.42: each dispatcher hold, red and merge to its PR's owner once (on disk, a warm owner
     enabled: true         # woken, else one Sonnet fix job); limits in nextorder.yaml prwake (fieldkit/lifecycle/prwake.py)
   zero_heartbeat:         # G11.42: one note to Zero for a merge stall (nextorder.yaml heartbeat.stall_min) or finished jobs
+    enabled: true
+  kpi:                    # G12.2: the 9 KPIs of the 2000-merges goal, computed in a detached process (github/kpi.py, kpi.yaml); no model
     enabled: true
   main_red:               # G11.44: main's full run is red: one fix job naming the merges (method/mainred.py); no model
     enabled: true         # unless it is red

@@ -202,6 +202,23 @@ def _last_assistant_text(transcript_path):
     return last
 
 
+def _worker_question(text, session_id):
+    """-> the refusal when a worker's closing words ask the owner something (plan G11.18), else ""."""
+    try:
+        from ..mandate.quiet import asks_owner
+        if not asks_owner(text):
+            return ""
+        from ..lifecycle import workers
+        boss = workers.coordinator(session_id)
+        if boss is None:
+            return ""
+        workers.log_defect(session_id, "closing question",
+                           cause="a worker session ended its turn on a question instead of asking its coordinator")
+        return workers.reason(boss)
+    except Exception:  # noqa: BLE001 - a broken check never blocks an answer
+        return ""
+
+
 def stop_hook(stdin=sys.stdin, stdout=sys.stdout):
     """Claude Code Stop hook: an answer whose owner commands break the rule is sent back to be fixed (once)."""
     try:
@@ -216,6 +233,10 @@ def stop_hook(stdin=sys.stdin, stdout=sys.stdout):
         step = owner_step_problem(text, payload.get("session_id") or "", _last_user_text(payload["transcript_path"]))
     except Exception:  # noqa: BLE001 - the inbox rule fails closed: an unreadable inbox is no items
         step = owner_step_problem(text, payload.get("session_id") or "", "", items={})
+    worker = _worker_question(text, payload.get("session_id") or "")
+    if worker:
+        stdout.write(json.dumps({"decision": "block", "reason": worker}))
+        return 0
     if problems or step:
         why = "; ".join(f"PowerShell block {n}: {p}" for n, p in problems[:6])
         reason = ("Owner commands must be pasteable as they are (owner rule, checked by fieldkit.autopilot.ownercmd): " +

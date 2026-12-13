@@ -90,12 +90,16 @@ aliases:
   gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
+  gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
+  kpi:          {run: "kpi", does: "are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts"}
+  gh-findings:  {run: "gh findings", does: "GitHub and speed faults we measured that are not yet fixed and proven"}
   gh-runs:      {run: "gh runs", does: "GitHub runs now: running, waiting, failed, cancelled, with age and system"}
   gh-branches:  {run: "gh branches", does: "GitHub branches left over: merged or closed but not deleted, stale"}
   gh-since:     {run: "gh --since 48h", does: "what happened on GitHub: merged per day, queue wait, main red to green"}
   gh-rerun:     {run: "gh rerun", does: "re-run a failed GitHub run once per commit (only when GitHub says failed)"}
   gh-update:    {run: "gh update", does: "bring main into a pull request that is behind (GitHub update-branch)"}
   gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
+  gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
   gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
@@ -112,6 +116,7 @@ aliases:
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
   review:       {run: "review", does: "answer all that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
+  inbox-explain: {run: "inbox explain {n}", does: "Zero: write an open inbox item's plain-words block (project, effects, advice)"}
   sitrep:       {run: "sitrep", does: "the status report"}
   status:       {run: "sitrep gather --render", does: "how far we are: where we started, % done, jobs, problems, what waits for you"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}

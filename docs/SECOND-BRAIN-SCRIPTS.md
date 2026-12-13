@@ -72,3 +72,48 @@ logo size fixes (superseded by the 160 branding), the media and GPU records, `Do
 Also not carded: `Firefox.Scripts.Used.For.Fixes/` `verify_theme_launch.sh` and `ff154.launcher.sh` (one profile and
 one binary path of the 154 build; the 160 launcher is the Firefox harness's), `memory_tier_extract.py` and
 `memory_db_corruption_audit.py` (they read the brain database, which other sessions own).
+
+## Estate.Memory (G9.19, owner order 2026-12-09)
+
+Seven lesson atoms (brain tooling, agent behaviour, shell traps, system and hardware, provenance) and the Chroma collection
+`estate.chroma_db`. They stay on the owner's disk (`FIELDKIT_BRAIN_DIR` or `brain.root` in `fieldkit.local.json`); only the
+tool is public.
+
+- `fieldkit brain-lessons find WORDS` is the searchable source: SQLite FTS5 in memory, the cue fields weigh most
+  (aliases, symptoms, `when_to_recall`), and the answer is the cue to look and the wrong instinct. `list` and `check`
+  (the atom rules of `SCHEMA.md`: both cue fields present, about 500 words) go with it.
+- `ingest_lessons.py` is replaced by that tool for everything that needs no vectors. Its Chroma half needs chromadb and
+  sentence-transformers: not installed by Fieldkit (see G9.21 below), so meaning search stays the owner's own step.
+- Triage signatures: none. A signature needs a failure with a recognisable log line, and none of the seven atoms names
+  one (they are habits of work: delete only after verifying the copy, check the premise, a global `sed` matches more
+  than meant). They are found by `brain-lessons find` before the work, not by a log after it.
+
+## Chroma.DB.and.Brain.xml (G9.21, owner order 2026-12-09)
+
+What the folder held and where each part went:
+
+| Part | Now |
+|---|---|
+| `brain.db` (SQLite FTS5, 10 MB) and the 600 XML concepts in `Brain/` | `fieldkit brain search` reads it; `fieldkit brain rebuild` makes it again from the XML (the XML is the truth, the old file is kept as `brain.db.bak-STAMP`). They stay on the owner's disk. |
+| the scripts `brain_reader`, `brain_to_db`, `brain_scribe`, `vector_recall` and the `brain` launcher | one card, `brain` (`search`, `recall`, `write lesson`, `rebuild`), Windows and Linux, paths from `fieldkit.local.json` (G9.20) |
+| `Firefox.154.Lessons` (431 files) | not copied: Firefox 154 is superseded (the build is on 160). What still helps is already in the Firefox harness (G9.15): `ff-lesson-preflight`, the `firefox-linux` triage signatures, `telemetry_prefs.yaml`. The files stay in the owner's folder. |
+| `documentation_agent` and `Documentation.Dual.Track` | the `dual-track-doc-generator` project (academic domain), as G9.15 sorted it |
+| `brain.db.bak-*`, `xml-backup-*.tar.gz` | backups are not tools: left where they are |
+| `ingest_paths.conf`, `it_brain_sync.py`, `lawyer_brain_sync.py`, `lex.Lawyer` | the Microsoft and lawyer stores have their own tools (`win-kb-*`, `lex-*`); not duplicated |
+
+The two Core markdown files (`ERROR_DATABASE`, `Snippet_Library`) are found in `Core/` or in
+`Temporary.used.scripts.and.code/` by `brain rebuild`; when neither exists it says so and builds without them, and never
+reports a count it did not build (the old script dropped them in silence).
+
+### Chroma and sentence-transformers: who acts, who learns
+
+They are a new dependency, so Fieldkit does not use them by itself.
+
+- Who acts: only the owner. `brain recall` and the Chroma half of `brain write` run only when `chromadb` is already
+  importable. Fieldkit never installs a package at run time.
+- Who learns what: setting them up is a download from the Python package index; the first embedding downloads a
+  sentence-transformers model from huggingface.co. Those two services see the owner's address and which package and
+  model were asked for. Nothing of the lessons is sent: the text stays on the disk, and after the one download the
+  vectors are made offline.
+- Without them: `brain recall` says so in one line and points to `brain search` (FTS5, always works); `brain write`
+  still writes the XML and `brain.db` and says that Chroma was not updated. Nothing is lost.

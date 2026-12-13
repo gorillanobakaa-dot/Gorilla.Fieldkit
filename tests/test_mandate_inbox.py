@@ -213,7 +213,8 @@ def test_inbox_add_flags_reach_the_item(env, capsys):
     from fieldkit import cli
     env["sign"]()
     rc = cli.main(["inbox", "add", "Use sonnet for the night", "the ladder's second rung", "--kind", "hardline",
-                   "--covers", "model-in-ladder", "--model", "sonnet"])
+                   "--covers", "model-in-ladder", "--model", "sonnet",
+                   "--project", "Fieldkit", "--touches", "GitHub", "--plain", "A key is needed.", "--approve-effect", "It goes ahead.", "--leave-effect", "It waits.", "--recommend", "Approve: it is safe.", "--owner-only-because", "Only you hold the key."])
     out = capsys.readouterr().out
     assert rc == 0 and "APPROVED BY MANDATE" in out
 

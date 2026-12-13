@@ -7,6 +7,7 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  kpi: "a new alarm is sent to Zero as a note, and a sent note cannot be called back; the rest is its own measurements under state/kpi"
   runbook: "a runbook runs arbitrary steps that may build, push or send; what a step changed or sent is that step's own to undo or not"
   fieldkit-mac: "it runs commands on the old Mac over SSH; what ran there cannot be called back from this machine"
   fieldkit-macair: "it runs commands and installs on the old Mac over SSH; what ran there cannot be called back from this machine"
@@ -53,11 +54,14 @@ cannot_undo:
   gh-update: "main is merged into the branch on GitHub; take it back with a new commit, never a force push"
   gh-close: "the pull request is closed on GitHub; reopen it there (gh pr reopen N), its branch is never deleted"
   thermal-budget: "it only keeps its own small reading history and waiting flag under the Fieldkit state folder; none of your files change"
+  gh-limits: "it only reads the limits file (and --collect writes the measured numbers into it); nothing on GitHub changes"
   gh-cache: "a removed cache entry cannot be put back; the next main run rebuilds what a workflow still makes"
   peers-send: "a message sent to another session cannot be called back"
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  brain: "rebuild keeps the old brain.db as brain.db.bak-STAMP next to it, and write adds one new XML concept file; recycle that file and rebuild"
+  queue: "journaled by its own verbs: `fk queue remove BRIEF` takes out a brief that `fk queue add BRIEF` put in line; a job the keeper already started from it keeps running"
   night-pack: "journaled: `arm` is undone by `disarm` (the timer and the arming file go); a step the night already ran and sent (a release) has left this machine and cannot be called back"
   hog: "journaled: a stopped process is started again from its program, arguments and folder (starts it again; unsaved work in it is gone); an unloaded model is loaded again"
   costguard: "journaled: `retire` and `cap` put the files back (the session is no longer retired, the cap is as it was); sweep and hooks run unjournaled and stop no process"
@@ -285,6 +289,7 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  gh-findings: "it only appends a measurement line or writes the review copy; recycle that file to undo"
   exam: "it only adds a new results file and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   docs: "it only adds new document files and changes nothing that existed; recycling the new files puts things back (fk size recycle)"
   prepare: "it only adds missing tools (a new venv, a sha256-checked download, a link) and writes a root script for you to read; nothing that exists is changed"

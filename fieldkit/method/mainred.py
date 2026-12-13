@@ -7,6 +7,8 @@ the merge and every night. So something has to watch main. The keeper rule `main
 runs of tests.yml on main and, when the newest finished one failed, starts ONE fix job whose brief names the merges
 between the last green run and the first red one.
 
+Main runs are batched: one runs, only the newest waits, so a result covers every merge since the last one.
+
 Long horizon: one job per red streak; if main is still red `again_h` hours later, one more. A cancelled run (a newer
 merge replaced it in the queue) is not a result. Nothing is reverted, closed or blocked: merging goes on.
 """
@@ -39,7 +41,7 @@ def judge(runs):
 
 def read(gh):
     """-> judge() of main's runs, with `merges` when red. `gh`: fieldkit.method.train.GH."""
-    runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "40", "--json",
+    runs = gh._json("run", "list", "-R", gh.slug, "--workflow", WORKFLOW, "--branch", "main", "--limit", "200", "--json",
                     "status,conclusion,headSha,url,event") or []
     out = judge([r for r in runs if r.get("event") != "pull_request"])
     out["merges"] = []
@@ -57,7 +59,8 @@ def describe(r):
     if r["state"] != "red":
         return [f"main: {r['state'].upper()}" + (" (a run is in progress)" if r["pending"] else "")]
     who = ", ".join(f"#{m['pr']} ({m['sha']})" for m in r.get("merges") or []) or "no pull request merge in the range"
-    return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 40 runs'})",
+    return [f"main: RED since {r['first_red'][:8]} (last green {r['last_green'][:8] or 'not in the last 200 runs'})",
+            f"batch: commits {r['last_green'][:8] or '?'}..{r['first_red'][:8]}, {len(r.get('merges') or [])} merge(s)",
             f"broken by one of: {who}", r["url"]]
 
 

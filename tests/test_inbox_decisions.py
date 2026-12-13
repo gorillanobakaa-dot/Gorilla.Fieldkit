@@ -39,8 +39,13 @@ def _item():
     return inbox.items(None)[0]
 
 
+def _body(lines):
+    """The item screen starts with the plain-words block (W3); the question follows its first blank line."""
+    return lines[lines.index("") + 1:]
+
+
 def test_the_question_shows_numbered_options_the_recommended_one_and_the_keys_once(asked):
-    lines = inbox.detail(_item(), here=True)
+    lines = _body(inbox.detail(_item(), here=True))
     text = "\n".join(lines)
     assert lines[0] == QUESTION and lines[2] == "  1  No, only show a warning <- recommended"   # no repeated title
     assert "  1  No, only show a warning <- recommended" in lines and "  2  Yes, stop everything until it is fixed" in lines
@@ -50,7 +55,7 @@ def test_the_question_shows_numbered_options_the_recommended_one_and_the_keys_on
 
 
 def test_the_question_stays_whole_whatever_the_terminal_width_was(narrow, asked):
-    assert inbox.detail(_item(), here=True)[0] == QUESTION
+    assert _body(inbox.detail(_item(), here=True))[0] == QUESTION
 
 
 def test_enter_picks_the_recommended_option(asked):

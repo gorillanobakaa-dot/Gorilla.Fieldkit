@@ -661,28 +661,37 @@ def _mac():
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("doctor"); p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_doctor)
-    p = sub.add_parser("engines"); p.add_argument("--save"); p.add_argument("--json", action="store_true")
+    p = sub.add_parser("doctor",
+        help="GPUs, drivers and which methods work here"); p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_doctor)
+    p = sub.add_parser("engines",
+        help="which engine number is which"); p.add_argument("--save"); p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_engines)
-    p = sub.add_parser("live"); p.add_argument("--seconds", type=int, default=30)
+    p = sub.add_parser("live", help="watch GPU engine use now"); p.add_argument("--seconds", type=int, default=30)
     p.add_argument("--process", default="firefox"); p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_live)
-    p = sub.add_parser("trace"); p.add_argument("--seconds", type=int, default=30); p.add_argument("--out")
+    p = sub.add_parser("trace",
+        help="record GPU work and give a verdict"); p.add_argument("--seconds", type=int, default=30); p.add_argument("--out")
     p.add_argument("--process", default="firefox"); p.add_argument("--yes", action="store_true")
     p.set_defaults(fn=cmd_trace)
-    p = sub.add_parser("export"); p.add_argument("etl"); p.add_argument("--out"); p.set_defaults(fn=cmd_export)
-    p = sub.add_parser("read"); p.add_argument("etl"); p.add_argument("--out")
+    p = sub.add_parser("export",
+        help="export a recorded trace to text"); p.add_argument("etl"); p.add_argument("--out"); p.set_defaults(fn=cmd_export)
+    p = sub.add_parser("read", help="judge a trace recorded by hand"); p.add_argument("etl"); p.add_argument("--out")
     p.add_argument("--process", default="firefox"); p.set_defaults(fn=cmd_read)
-    p = sub.add_parser("verdict"); p.add_argument("csv"); p.add_argument("--engines", required=True)
+    p = sub.add_parser("verdict",
+        help="say whether video is decoded on the GPU"); p.add_argument("csv"); p.add_argument("--engines", required=True)
     p.add_argument("--process", default="firefox"); p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_verdict)
-    p = sub.add_parser("adk"); p.add_argument("action", choices=["plan", "install"])
+    p = sub.add_parser("adk",
+        help="install the Windows Performance Toolkit"); p.add_argument("action", choices=["plan", "install"])
     p.add_argument("--yes", action="store_true"); p.set_defaults(fn=cmd_adk)
-    p = sub.add_parser("explain"); p.set_defaults(fn=lambda a: print(EXPLAIN) or 0)
-    p = sub.add_parser("mac-ab"); p.add_argument("mac"); p.add_argument("--seconds", type=int, default=30)
+    p = sub.add_parser("explain",
+        help="the whole procedure, step by step"); p.set_defaults(fn=lambda a: print(EXPLAIN) or 0)
+    p = sub.add_parser("mac-ab",
+        help="compare two settings on the Mac"); p.add_argument("mac"); p.add_argument("--seconds", type=int, default=30)
     p.add_argument("--app", default="/Applications/Gorilla Unleashed.app"); p.add_argument("--out")
     p.add_argument("--json", action="store_true"); p.set_defaults(fn=lambda a: _mac().cmd_mac_ab(a))
-    p = sub.add_parser("mac-verdict"); p.add_argument("dir"); p.add_argument("--json", action="store_true")
+    p = sub.add_parser("mac-verdict",
+        help="judge the logs of an earlier Mac comparison"); p.add_argument("dir"); p.add_argument("--json", action="store_true")
     p.set_defaults(fn=lambda a: _mac().cmd_mac_verdict(a))
     a = ap.parse_args(argv)
     if a.cmd == "trace" and not 5 <= a.seconds <= 120:

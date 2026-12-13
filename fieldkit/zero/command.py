@@ -378,6 +378,32 @@ def _key(*parts):
     return hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()[:16]
 
 
+def report_findings(stations, now, anchor_check=None):
+    """A station with an open order whose sitrep is late (the battle rhythm), and a job the Zero sitrep does not name
+    (the anchor, G11.6). Each is one finding, said once per occurrence. Reports only; never raises."""
+    out = []
+    try:
+        from ..reports import rhythm
+        ordered = {s: r for s, r in stations.items() if active(r)}
+        for row in rhythm.judge(ordered, now):
+            if row["status"] == "LATE":
+                s = row["station"]
+                out.append({"key": _key("late", s, ordered[s].get("sitrep_at")), "kind": "REPORT LATE", "station": s,
+                            "text": f"{s} last reported {row['age_min']} min ago"})
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        if anchor_check is None:
+            from . import anchor
+            anchor_check = anchor.check if anchor.net_facts().get("sitrep") else None
+        for job in (anchor_check() if anchor_check else {}).get("missing", []):
+            out.append({"key": _key("anchor", job), "kind": "NOT IN SITREP", "station": job,
+                        "text": f"job {job} is open but Zero's sitrep does not name it (fieldkit zero anchor check)"})
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
 def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=None, room_log=None, board=True):
     """Drift, idle-without-done, the archive list and the wake. Plain code; a message only for a NEW finding."""
     now = time.time() if now is None else now
@@ -429,6 +455,7 @@ def sweep(net, now=None, channels_for=None, inbox_add=None, git=_git, finished=N
         rows.append({"station": s, "order": o["id"], "objective": o["objective"], "state": state or "-",
                      "quiet_min": int(quiet_min), "drift": len(drift), "asked": asked.get("at"), "answer": answer})
     findings += orphans(st, now, net)
+    findings += report_findings(stations, now)
     archive = []
     if done_st:
         try:

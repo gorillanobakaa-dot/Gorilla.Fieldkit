@@ -1,0 +1,7 @@
+problem: Open UK data (postcodes, stations, buses, broadband, area codes) sits in one 2.8 GB file that nobody can read without knowing SQL and 447 table names.
+without_it: Every question about a postcode or a station needs a hand-written query, and an answer carries no word on where it came from or what licence covers it.
+analogy: A reference library with a librarian at the desk who fetches the page and always tells you which book and publisher it came from.
+it_term: read-only SQLite lookup with source attribution
+protects_against: Guessing, an answer with no source, and an accidental change to the data (the file is opened read-only).
+how_it_works: tables lists what is there, find takes a postcode, a place name or a code and shows the matching rows, get shows rows of one table. Each answer names its table, publisher and licence.
+limits: The 2.8 GB file stays on the owner's disk and is not part of Fieldkit. Names are matched as text, so a place can be found in several tables. The tool does not check that the data is current.

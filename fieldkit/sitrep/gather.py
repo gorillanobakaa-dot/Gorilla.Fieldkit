@@ -332,6 +332,9 @@ def build_text(f, lang="en", order="ask-first"):
         now_.append(s("github", verdict=f["github"]["verdict"]))
     if isinstance(f.get("tidy"), dict) and "verdict" in f["tidy"]:
         now_.append(s("tidy", verdict=f["tidy"]["verdict"]))
+    from ..github import kpi                          # G12.2: the KPI line of the last pass, no network
+    if kpi.saved_line():
+        now_.append(kpi.saved_line())
     sec["Where we are now"] = now_ or [s("nothing")]
     left = [s("ideas", n=len(f["ideas"]))] if isinstance(f["ideas"], list) and f["ideas"] else []
     d = f["defects"].get("open") if isinstance(f["defects"], dict) else 0

@@ -13,7 +13,8 @@ how_it_works: The owner signs a list of item kinds once, inside the mandate, at 
   names one of those kinds, its own facts prove it and nothing in it touches a hard line, the inbox marks it approved by
   the mandate, logs who, when and which mandate, and hands it to Zero as a job. The review lists every such approval
   afterwards, and one command from the owner closes the door for good.
-limits: It never approves a hard line or anything that removes a protection (one exception, proven: putting a GitHub
+limits: >-
+  It never approves a hard line or anything that removes a protection (one exception, proven: putting a GitHub
   ruleset's required-checks list back to what it was before a Fieldkit tool changed it, from Fieldkit's own record, or
   dropping a required check no recent pull request ever reports; deletion, force-push, pull-request and secret rules
   are never touched), it never guesses what kind an item is, and

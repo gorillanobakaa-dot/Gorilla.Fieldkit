@@ -324,7 +324,8 @@ def prune(repo=".", base="main", gh=_gh, log=None, only=None):
 
 
 def package_version(repo):
-    """The version the package declares: pyproject.toml [project] version, else <pkg>/__init__.py __version__."""
+    """The version the package declares: pyproject.toml [project] version, else <pkg>/__init__.py __version__, else
+    Cargo.toml ([package] or [workspace.package]) or package.json."""
     p = Path(repo) / "pyproject.toml"
     if p.is_file():
         m = re.search(r'(?m)^version\s*=\s*"([^"]+)"', p.read_text(encoding="utf-8"))
@@ -334,6 +335,12 @@ def package_version(repo):
         m = re.search(r'(?m)^__version__\s*=\s*"([^"]+)"', init.read_text(encoding="utf-8"))
         if m:
             return m.group(1)
+    # a Rust or Node project states it in Cargo.toml / package.json (2026-12-13: gorilla-size v0.4.1 was refused with
+    # "package version None" although Cargo.toml said 0.4.1); version-sync already reads those places
+    from . import versionsync
+    for r in versionsync.sources(repo):
+        if r["place"] in ("Cargo.toml", "package.json") and r["version"]:
+            return r["version"]
     return None
 
 

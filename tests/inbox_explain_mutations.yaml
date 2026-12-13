@@ -1,0 +1,27 @@
+# inbox explain (owner, 2026-12-13): every rule must be CAUGHT.
+#   fieldkit mutate --plan tests/inbox_explain_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_inbox_explain.py
+- file: fieldkit/cli.py
+  swap:
+  - '            if miss:'
+  - '            if False:'
+  why: a hardline item without the plain block is refused (exit 2)
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if not explained(it)'
+  - '    if False'
+  why: an unexplained item shows "Not explained yet"
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '        if it.get("state") != "open" or explained(it) or it.get("explain_asked"):'
+  - '        if True:'
+  why: Zero is asked once for an unexplained open item
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if kind in OWNER_KINDS and not bad and re.search(ZERO_REASON'
+  - '    if False and re.search(ZERO_REASON'
+  why: a login or mandate reason goes to Zero, not the owner
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    out = [*explain_block(it), f"ITEM'
+  - '    out = [f"ITEM'
+  why: the explanation block comes first

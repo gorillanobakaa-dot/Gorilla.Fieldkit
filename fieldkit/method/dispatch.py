@@ -49,7 +49,12 @@ CULPRIT_LABEL = "fk-culprit"
 
 def policy(path=None):
     import yaml
-    return (yaml.safe_load(Path(path or POLICY).read_text(encoding="utf-8")) or {}).get("dispatch") or {}
+    pol = (yaml.safe_load(Path(path or POLICY).read_text(encoding="utf-8")) or {}).get("dispatch") or {}
+    if not path:                                   # the runner slots are the working limit of fieldkit/github/limits.yaml
+        from fieldkit.github import limits
+        w = limits.working()
+        pol["slots"] = {"windows": w["windows"], "linux": w["linux"]}
+    return pol
 
 
 def home(slug):
@@ -228,8 +233,9 @@ def slots_needed(pred, pol=None):
 
 
 def fits(need, used, pol=None):
-    cap = (pol or policy()).get("slots") or {}
-    return all(used.get(o, 0) + need.get(o, 0) <= int(cap.get(o, 20)) for o in dur.OSES)
+    from fieldkit.github import limits
+    cap = {**{o: limits.working()[o] for o in dur.OSES}, **((pol or policy()).get("slots") or {})}
+    return all(used.get(o, 0) + need.get(o, 0) <= int(cap[o]) for o in dur.OSES)
 
 
 # -- 4. which batch of the stack merges --------------------------------------------------------------------------------

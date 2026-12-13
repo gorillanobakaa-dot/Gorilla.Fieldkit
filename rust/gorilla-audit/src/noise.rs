@@ -9,9 +9,10 @@ fn parts(path: &str) -> Vec<String> {
     path.replace('\\', "/").split('/').filter(|p| !p.is_empty()).map(str::to_lowercase).collect()
 }
 
+const THIRD: &[&str] = &["vendor", "third_party", "third-party", "thirdparty", "node_modules", "site-packages"];
+
 /// Why a document is not a plan. `path` is seen from the folder that is audited.
 pub fn not_a_plan(path: &str) -> Option<&'static str> {
-    const THIRD: &[&str] = &["vendor", "third_party", "third-party", "thirdparty", "node_modules", "site-packages"];
     let parts = parts(path);
     let (name, folders) = parts.split_last()?;
     if folders.iter().any(|f| THIRD.contains(&f.as_str())) {
@@ -35,6 +36,17 @@ pub fn not_a_plan(path: &str) -> Option<&'static str> {
 /// Why a repository that was only found (not named with --repo) is not a project.
 pub fn not_a_project(path: &str) -> Option<&'static str> {
     let parts = parts(path);
+    if parts.iter().any(|p| THIRD.contains(&p.as_str())) {
+        return Some("it is third-party code");
+    }
+    // `Vault.Do.Not.Delete`, `backups/`, `x-backup-20261101`: a kept copy. `backup-tool` is a project.
+    let dated = |p: &String| p.split(['-', '_', '.']).any(|w| w.len() == 8 && w.bytes().all(|b| b.is_ascii_digit()));
+    if parts.iter().any(|p| ["backup", "backups", "vault"].contains(&p.as_str()) || p.starts_with("vault.") || (p.contains("backup") && dated(p))) {
+        return Some("it is a backup");
+    }
+    if parts.iter().any(|p| p == "build.work") {
+        return Some("it is a build copy");
+    }
     if parts.iter().any(|p| ["dist", "build", "target", "out"].contains(&p.as_str())) {
         return Some("it is a build copy");
     }
@@ -129,6 +141,17 @@ mod tests {
             assert!(not_a_project(path).is_some(), "{path}");
         }
         for path in ["Documents/Gorilla.firefox", "Documents/distribution", "Documents/builder", "work/samples-library", "Documents/model-tests", "Documents/test-runner/src", "Documents/health-checks", "work/runtime/ws"] {
+            assert!(not_a_project(path).is_none(), "{path}");
+        }
+    }
+
+    #[test]
+    fn backups_vaults_and_vendor_folders_are_left_out_and_say_why() {
+        for (path, why) in [("Documents/Vault.Do.Not.Delete/repo", "it is a backup"), ("x/backups/app", "it is a backup"), ("x/fieldkit-backup-20261101", "it is a backup"), ("x/Build.Work/firefox", "it is a build copy"), ("app/vendor/lib", "it is third-party code")] {
+            assert_eq!(not_a_project(path), Some(why), "{path}");
+        }
+        // A real project is still audited.
+        for path in ["Documents/backup-tool", "Documents/vaultwarden-helper", "Documents/vendor-report"] {
             assert!(not_a_project(path).is_none(), "{path}");
         }
     }
