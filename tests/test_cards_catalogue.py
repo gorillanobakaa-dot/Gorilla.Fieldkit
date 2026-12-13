@@ -18,7 +18,7 @@ def test_the_catalogue_holds_only_public_reviewed_tools():
     ids = [t["id"] for t in c["tools"]]
     assert ids == sorted(ids) and len(ids) == len(set(ids))
     one = c["tools"][0]
-    assert set(one) == {"id", "title", "harness", "trust", "safety", "online", "inputs"}
+    assert set(one) == {"id", "title", "harness", "trust", "safety", "online", "cost", "inputs"}
 
 
 def test_the_export_command_writes_the_file(tmp_path):
@@ -26,3 +26,13 @@ def test_the_export_command_writes_the_file(tmp_path):
     assert cli.main(["cards", "export", str(out)]) == 0
     data = json.loads(out.read_text(encoding="utf-8"))
     assert data["tools"] and data["schema"] == 3 and "recipes" in data
+
+
+def test_every_tool_has_a_cost_class_and_the_audit_is_heavy():
+    """P59: "what is in your work folder?" started gorilla-audit for 672 s. A heavy tool is marked in YAML."""
+    import pytest
+    tools = {t["id"]: t for t in cards.catalogue()["tools"]}
+    assert {t["cost"] for t in tools.values()} <= set(cards.COSTS)
+    assert tools["gorilla-audit"]["cost"] == "heavy"
+    with pytest.raises(ValueError):
+        cards.cost_of({"id": "x", "cost": "enormous"})
