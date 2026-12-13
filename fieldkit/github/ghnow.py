@@ -113,7 +113,7 @@ def read_repo(gh, full, since, want_recent, cool=lambda: None):
             for j in (jd or {}).get("jobs") or []:
                 out["jobs"].append({"os": runner_os(j.get("labels")), "status": j.get("status"),
                                     "created": ts(j.get("created_at")), "started": ts(j.get("started_at")),
-                                    "completed": ts(j.get("completed_at")), "run": run.get("name") or ""})
+                                    "completed": ts(j.get("completed_at")), "run": run.get("name") or "", "run_id": run.get("id")})
     if want_recent:
         d, _ = gh.json("api", "-X", "GET", f"repos/{full}/actions/runs", "-f", f"created=>={iso(since)}",
                        "-f", "per_page=100")
@@ -247,7 +247,7 @@ def verdict(res, cfg=None):
     return "IDLE: nothing is running or waiting"
 
 
-def snapshot(owner=None, repos=None, gh=None, now=None, limits=None, cool=lambda: None):
+def snapshot(owner=None, repos=None, gh=None, now=None, limits=None, cool=lambda: None, reads_out=None):
     """-> the answer dict. Raises Stop with a plain reason (not logged in, rate limit low)."""
     gh = gh or ghcore.reader()
     now = now or time.time()
@@ -264,6 +264,8 @@ def snapshot(owner=None, repos=None, gh=None, now=None, limits=None, cool=lambda
         pr_fut = pool.submit(read_prs, gh, scope, since)
         reads = [f.result() for f in futs]
         prs, merged = pr_fut.result()
+    if reads_out is not None:
+        reads_out.extend(reads)
     listed = {x["nameWithOwner"] for x in names}
     prs = [p for p in prs if not listed or p["repo"] in listed]      # a collaborator's other repos are not yours
     try:

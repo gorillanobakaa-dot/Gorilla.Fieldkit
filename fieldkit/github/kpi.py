@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).parent
+QUEUED = ("queued", "waiting", "pending", "requested")
 BLOCKED_QUERY = ("query($q:String!){search(query:$q,type:ISSUE,first:100){nodes{... on PullRequest{number "
                  "mergeStateStatus repository{nameWithOwner} commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}")
 
@@ -54,10 +55,35 @@ def read_speed(cfg, gh, now):
 def read_live(gh, now):
     from . import ghnow
     cfg = ghnow.config()
-    res = ghnow.snapshot(gh=gh, now=now, limits=cfg.get("limits") or {})
+    seen = []
+    res = ghnow.snapshot(gh=gh, now=now, limits=cfg.get("limits") or {}, reads_out=seen)
     hosted = [res["runners"].get(o) or {} for o in ghnow.OS_NAMES]
     return {"busy": sum(r.get("busy", 0) for r in hosted), "waiting": sum(r.get("waiting", 0) for r in hosted),
-            "prs_waiting": res["prs"].get("waiting", 0), "red_main": res["recent"]["red_main"], "owner": res["owner"]}
+            "prs_waiting": res["prs"].get("waiting", 0), "red_main": res["recent"]["red_main"], "owner": res["owner"],
+            "held_by_our_cap": held_by_cap([j for r in seen for j in r["jobs"]]),
+            "pending_runs": read_pending(gh, sorted({i["repo"] for i in res["prs"]["items"]}))}
+
+
+def held_by_cap(jobs):
+    """-> queued jobs whose own run already has a job running: our max-parallel or matrix cap holds them, not GitHub."""
+    running = {j.get("run_id") for j in jobs if j["status"] == "in_progress"}
+    return sum(1 for j in jobs if j["status"] in QUEUED and j.get("run_id") in running)
+
+
+def read_pending(gh, repos):
+    """-> runs GitHub holds back for a concurrency group of our own workflows (they have no jobs yet)."""
+    n = 0
+    for repo in repos:
+        d, _why = gh.json("api", f"repos/{repo}/actions/runs?status=pending&per_page=1")
+        n += int((d or {}).get("total_count") or 0)
+    return n
+
+
+def read_batches(repo):
+    """-> pull requests in the dispatcher's queue: work that waits although GitHub may show no job for it."""
+    from ..method import dispatch
+    from ..method.train import GH
+    return len(dispatch.load_queue(GH(repo).slug)["prs"])
 
 
 def read_main_red(gh, repos, now):
@@ -132,6 +158,9 @@ class Ports:
             self._live = read_live(self.gh(), now)
         return self._live
 
+    def batches(self, now):
+        return read_batches(self.repo)
+
     def main_red(self, now):
         return read_main_red(self.gh(), self.live(now)["red_main"], now)
 
@@ -157,7 +186,7 @@ class Ports:
 def collect(ports, now):
     """Every source on its own: its value, or {"error": why}. One that fails never costs the others."""
     facts = {}
-    for name in ("speed", "live", "main_red", "blocked", "free_slots", "idle", "model_budget"):
+    for name in ("speed", "live", "batches", "main_red", "blocked", "free_slots", "idle", "model_budget"):
         try:
             facts[name] = getattr(ports, name)(now)
         except (KeyboardInterrupt, SystemExit):
@@ -225,8 +254,13 @@ def values(facts, cfg, state, now):
         else:
             state.pop("full_since", None)
         full_long = now - state.get("full_since", now) > k["slots"]["full_min"] * 60
-        starving = busy < working * k["slots"]["min_share"] and (waiting > 0 or live["prs_waiting"] > 0)
-        out["slots"] = (busy, f"{busy} of {working} working ({absolute} max), {waiting} jobs queued", starving or full_long)
+        batches = facts.get("batches") if isinstance(facts.get("batches"), int) else 0
+        work = waiting + live.get("pending_runs", 0) + live["prs_waiting"] + batches
+        starving = busy < working and work > 0
+        text = f"{busy} of {working} working ({absolute} max), {waiting} jobs queued"
+        if starving:
+            text += f"; cause: {idle_cause(live, batches)}"
+        out["slots"] = (busy, text, starving or full_long)
     mr = facts.get("main_red")
     if _err(mr) or mr is None:
         unknown("main_red", _err(mr) or "not read")
@@ -253,6 +287,17 @@ def values(facts, cfg, state, now):
     else:
         out["model_budget"] = (mb, f"{round(100 * mb)}% of today's cap left", mb < k["model_budget"]["min_left"])
     return out
+
+
+def idle_cause(live, batches):
+    """Why machines stand idle while work waits (G12.3), first match wins: our concurrency, stall at GitHub, our budget."""
+    cap, pending = live.get("held_by_our_cap", 0), live.get("pending_runs", 0)
+    free_to_start = live["waiting"] - cap
+    if free_to_start > 0:
+        return f"stall at GitHub ({free_to_start} queued jobs that no cap of ours holds)"
+    if cap or pending:
+        return f"our concurrency ({cap} jobs held by max-parallel, {pending} runs held by a concurrency group)"
+    return f"our budget: nothing is queued at GitHub ({live['prs_waiting']} PRs wait, {batches} in the dispatcher queue)"
 
 
 def judge(facts, cfg, state, now):
