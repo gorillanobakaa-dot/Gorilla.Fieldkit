@@ -247,4 +247,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
 - `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.
 
-See references/second-brain.md.
+`fk uk-data`: references/second-brain.md.
