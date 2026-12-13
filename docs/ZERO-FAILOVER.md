@@ -60,7 +60,7 @@ The targets are: orders lost (RPO) = 0, and time to a new Zero (RTO) = lease + 5
 | 8 | 2-of-3 quorum with a witness | done in code (`quorum`, `witness=`); the MacBook Air witness file: later |
 | 9 | Replicated signed Zero state | partly: the signed hash-chained net log and the order ledger travel by cable; full state replication: later |
 | 10 | PACE comms ladder | later |
-| 11 | Health states | done: disk, clock skew; quota, API down, credentials, thermal: later |
+| 11 | Health states | done: disk, clock skew, thermal, credentials, quota (`fieldkit zero health`); an API outage shows as the failed login check |
 | 12 | Escalation paging | done: a watchdog `page` becomes one inbox item per lapsed lease |
 | 13 | Signed audit log and automatic post-mortem | done |
 | 14 | Key rotation | later |

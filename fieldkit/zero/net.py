@@ -1841,7 +1841,7 @@ def _failover_verb(verb, a, me, ap):
         _emit(a, r, [f"WATCHDOG {r['action'].upper()}: {r.get('why') or r.get('to')}"])
         return OK
     if verb == "health":
-        rows = fo.health()
+        rows = fo.health(more=fo.READERS)
         _emit(a, rows, [f"  {s:<11} {d}" for s, d in rows])
         return OK if rows[0][0] == "OK" else WARN
     rows = fo.drill()

@@ -318,3 +318,13 @@ def test_a_seat_change_has_an_ack_deadline_and_the_listeners_ack_clears_it(monke
 def test_without_a_paired_computer_there_is_no_deadline():
     opened()
     assert fo.ack_deadline(net.load_net(), T0) == {}
+
+
+def test_health_names_heat_a_lost_login_and_a_usage_limit(tmp_path):
+    g = tmp_path / "goals" / "g1"
+    g.mkdir(parents=True)
+    (g / "state.json").write_text('{"paused_until": %d, "pause_why": "planner: usage_limit: x"}' % (T0 + 60))
+    more = [lambda n: fo.thermal_state(n, temp=95.0), lambda n: fo.credentials_state(n, lambda: {"ok": False, "why": "out"}),
+            lambda n: fo.quota_state(n, tmp_path / "goals")]
+    assert [s for s, _ in fo.health(T0, disk_free=10 ** 12, more=more)] == ["THERMAL-HOT", "CREDENTIALS", "QUOTA"]
+    assert fo.thermal_state(T0, temp=60.0) is None and fo.quota_state(T0 + 3600, tmp_path / "goals") is None
