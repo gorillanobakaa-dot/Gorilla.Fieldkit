@@ -110,6 +110,7 @@ def serve_one(conn, secret, warmed):
 
 
 STATS_EVERY_S = 30
+SLOW_CALL_S = 0.1                                 # F3.4: a call the server answers in under 100 ms
 
 
 def stats_path():
@@ -121,10 +122,14 @@ class Stats:
 
     def __init__(self, now=time.time):
         self.started, self.calls, self.cpu, self.by, self.wrote, self.now = now(), 0, 0.0, {}, 0.0, now
+        self.wall_max, self.slow = 0.0, 0
 
-    def add(self, module, cpu_s):
+    def add(self, module, cpu_s, wall_s=None):
         self.calls += 1
         self.cpu += cpu_s
+        if wall_s is not None:                    # F3.4: how long a call took the server, and how many passed the 100 ms line
+            self.wall_max = max(self.wall_max, wall_s)
+            self.slow += wall_s > SLOW_CALL_S
         row = self.by.setdefault(module or "?", [0, 0.0])
         row[0] += 1
         row[1] += cpu_s
@@ -136,6 +141,7 @@ class Stats:
         self.wrote = t
         data = {"pid": os.getpid(), "started": self.started, "updated": t, "calls": self.calls,
                 "cpu_s": round(self.cpu, 3), "process_cpu_s": round(time.process_time(), 3),
+                "wall_max_s": round(self.wall_max, 3), "slow_calls": self.slow,
                 "by_module": {m: {"calls": c, "cpu_s": round(s, 3)} for m, (c, s) in self.by.items()}}
         path = path or stats_path()
         try:
@@ -171,16 +177,17 @@ def main():
             conn, _ = sock.accept()
         except socket.timeout:
             return 0
-        cpu0 = time.process_time()
+        cpu0, wall0 = time.process_time(), time.monotonic()
         with conn:
             try:
                 warmed = serve_one(conn, secret, warmed)
             except Exception:
                 pass                              # the closed connection sends the client down the cold path
+        wall = time.monotonic() - wall0           # the call itself, before the re-import for the next one
         names = drop()
         os.chdir(home)
         preload(names or C.HOOKS)
-        stats.add(LAST.get("module"), time.process_time() - cpu0)
+        stats.add(LAST.get("module"), time.process_time() - cpu0, wall)
         stats.write()
 
 

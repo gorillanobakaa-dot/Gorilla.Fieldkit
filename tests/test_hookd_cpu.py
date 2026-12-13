@@ -77,3 +77,15 @@ def test_cpu_line_says_go_or_wait_with_the_figure(tmp_path):
         line = switch.cpu_line(path, now)
         assert f"hookd CPU: {word}:" in line and f"{cpu} s in 1.0 h" in line
     assert "no figures" in switch.cpu_line(str(tmp_path / "missing.json"))
+
+
+def test_stats_count_calls_over_100_ms_and_the_slowest(tmp_path):      # G13.3 / F3.4
+    s = server.Stats(now=lambda: 0.0)
+    for wall in (0.03, 0.2, 0.05, 0.4):
+        s.add("fieldkit.autopilot.room", 0.01, wall)
+    path = str(tmp_path / "stats.json")
+    assert s.write(force=True, path=path)
+    d = json.loads(open(path, encoding="utf-8").read())
+    assert d["slow_calls"] == 2 and d["wall_max_s"] == 0.4
+    line = switch.cpu_line(path, d["started"] + 3600)
+    assert "2 of 4 calls over 100 ms, slowest 0.4 s" in line
