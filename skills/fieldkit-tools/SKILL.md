@@ -247,6 +247,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
 - `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.
 
-## From the SECOND.BRAIN data (G9.18)
-
-`fieldkit uk-data tables [WORDS] | find POSTCODE-OR-PLACE-OR-CODE | get TABLE [--where COL=VAL]` (card uk-data, short name `fk uk-data`): the owner's UK open-data file (ONS postcodes, TfL, Ofcom, area codes), read-only; every answer names its table, publisher and licence. The file stays local: `FIELDKIT_UK_DB` or `{"brain": {"uk_db": FILE}}` in fieldkit.local.json.
+SECOND.BRAIN data tools (`uk-data`): `skills/fieldkit-tools/references/second-brain.md`.
