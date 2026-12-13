@@ -257,6 +257,7 @@ tool:cost|Shows what AI cost in one day.|Arată cât a costat AI într-o zi.
 tool:cost-firstcall|Measures what an AI session loads at the start.|Măsoară cât încarcă o sesiune AI la pornire.
 tool:cp1252-stdout-fix|Repairs a letter error that stops Python on Windows.|Repară o eroare de litere care oprește Python pe Windows.
 tool:debian-kernel-project|Holds the changes for your own Linux core.|Păstrează modificările pentru nucleul Linux propriu.
+tool:docs|Writes and checks the project documents.|Scrie și verifică documentele proiectului.
 tool:drift|Checks that a made file still matches its maker.|Verifică dacă un fișier generat mai corespunde.
 tool:dual-track-cleanup|Moves working files out of a finished guide folder.|Mută fișierele de lucru din dosarul unui ghid gata.
 tool:dual-track-code-render|Turns filled forms into finished guides and checks them.|Face ghiduri din formulare completate și le verifică.
@@ -283,6 +284,7 @@ tool:evidence-show|Shows the saved copy of a web page.|Arată copia salvată a u
 tool:evidence-sources-check|Checks the list of research sources.|Verifică lista surselor de cercetare.
 tool:evidence-sources-find|Finds a research source for your subject.|Găsește o sursă de cercetare pentru subiectul tău.
 tool:evidence-sources-probe|Checks if research sources are still online.|Verifică dacă sursele de cercetare mai sunt online.
+tool:exam|Tests AI models on a fixed set of tasks.|Testează modele AI pe un set fix de sarcini.
 tool:explain|Shows a written explanation, without using AI.|Arată o explicație scrisă, fără AI.
 tool:fieldkit-audio|Shows why sound is bad on Linux and how to fix it.|Arată de ce sună prost pe Linux și cum se repară.
 tool:fieldkit-backup-remind|Reminds you when your last backup is old.|Îți amintește când ultima copie de siguranță e veche.
@@ -1144,7 +1146,6 @@ command:testcost run|Runs only the tests that cover what you changed.|Rulează d
 command:testcost seen|Says whether a check already passed on exactly these files.|Spune dacă o verificare a trecut deja exact pe aceste fișiere.
 command:testcost staged|Lists the tests for the changes you are about to save.|Arată testele pentru modificările pe care urmează să le salvezi.
 command:testcost unmapped|Lists the files that no test covers.|Arată fișierele pe care nu le acoperă niciun test.
-command:docs|Writes and checks the project documents.|Scrie și verifică documentele proiectului.
 command:docs assign|Puts code files that have no document group into one.|Pune într-un grup fișierele de cod rămase fără documentație.
 command:docs check|Checks that the documents cover the code and follow the rules.|Verifică dacă documentele acoperă codul și respectă regulile.
 command:docs fill|Says which document parts are still missing or wrong.|Spune ce părți de document lipsesc sau sunt greșite.
@@ -1404,7 +1405,6 @@ command:escalate ledger|Shows the past attempts and what they cost.|Arată înce
 command:escalate run|Tries the cheap AI first and a stronger one only if the check fails.|Încearcă întâi AI-ul ieftin, apoi unul mai puternic doar dacă nu trece.
 command:evidence|Saves web sources and checks that claims match them.|Păstrează surse de pe web și verifică dacă afirmațiile se potrivesc.
 command:evidence sources|Searches the register of trusted research sources.|Caută în registrul surselor de cercetare de încredere.
-command:exam|Tests AI models on a fixed set of tasks.|Testează modele AI pe un set fix de sarcini.
 command:exam report|Shows the results of past AI model tests.|Arată rezultatele testelor de modele AI.
 command:exam run|Gives the test tasks to an AI model.|Dă sarcinile de test unui model AI.
 command:firmware|Checks that devices have the firmware their drivers need, on Linux.|Verifică pe Linux dacă aparatele au firmware-ul cerut de drivere.
