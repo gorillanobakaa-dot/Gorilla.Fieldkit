@@ -75,6 +75,23 @@ def parse_sums(text):
     return out
 
 
+def gathered_elsewhere(repo, card, rel):
+    """A tool from another repository (card `repo:`) lives under toolbox/<name>, which git ignores. While that
+    folder was not gathered here (a fresh clone, a worktree, CI) there is nothing to check. Once it is, a
+    wrong path inside it is a gap again."""
+    parts = rel.replace("\\", "/").split("/")
+    return bool(card.get("repo")) and len(parts) > 1 and parts[0] == "toolbox" and not repo.exists("/".join(parts[:2]))
+
+
+def card_invocations(card):
+    """Other ways a skill may name a card that is not a `fieldkit VERB`: `-m fieldkit.x.y` or its script file."""
+    entry = [str(x) for x in (card.get("entry") or [])]
+    if "fieldkit" in entry:
+        return []
+    return [f"-m {b}" for a, b in zip(entry, entry[1:]) if a == "-m" and b.startswith("fieldkit.")] + \
+        [x.rsplit("/", 1)[-1] for x in entry if x.startswith("${FIELDKIT}/kits/") and x.endswith(".py")]
+
+
 # --- discovery: which capabilities does the repository really have ---------------------------------------------
 
 def _expand(path):
@@ -241,7 +258,10 @@ def check_rule(repo, cfg, rule, name, card=None):
         rx = re.compile(pat or r"(?<![\w-])" + re.escape(tok) + r"(?![\w-])", re.I)
         for f in rule["files"]:
             for rel in repo.glob(f):
-                if rx.search(repo.text(rel) or ""):
+                text = repo.text(rel) or ""
+                if rx.search(text):
+                    return None
+                if card and rule.get("token") == "command" and any(w in text for w in card_invocations(card)):
                     return None
         return what
     if t == "exists":
@@ -283,11 +303,18 @@ def check_rule(repo, cfg, rule, name, card=None):
             return what
         if "${" in _expand(str(p)):
             return None                      # lives outside this repository (${DOCUMENTS}...): not ours to check
-        return None if repo.exists(_expand(str(p))) else what
+        rel = _expand(str(p))
+        return None if repo.exists(rel) or gathered_elsewhere(repo, card, rel) else what
     if t == "card_test":
         test = card.get("test") or []
-        files = [_expand(str(x)) for x in test if str(x).endswith(".py")]
-        return None if any(repo.exists(f) for f in files) else what
+        args = [_expand(str(x)) for x in test]
+        if any(repo.exists(f) or gathered_elsewhere(repo, card, f) for f in args if f.endswith(".py")):
+            return None
+        for d in args:                       # a gathered tool's own test folder, run as a whole
+            if d.startswith("toolbox/") and not d.endswith(".py"):
+                if gathered_elsewhere(repo, card, d) or repo.glob(d + "/test_*.py"):
+                    return None
+        return what
     if t == "card_e2e":
         return check_e2e(repo, cfg, card)
     if t == "card_platforms":

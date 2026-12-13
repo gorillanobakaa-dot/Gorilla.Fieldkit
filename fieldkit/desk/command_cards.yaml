@@ -1,0 +1,578 @@
+# One line per command that no tool card starts (plan G3.10). Drafted by `fieldkit cards commands --write`
+# from the command's own --help; edit a title freely. The gate: no command without a card.
+academic:
+  draft: true
+  title: 'academic work in 7 countries: the deadline asked, references, style, language, words, plagiarism pre-check, the next step (fieldkit academic)'
+adopt:
+  draft: true
+  title: move a tool out of Documents/Scripts (or another sweep root) into local/kits and repoint everything (plan first)
+agent:
+  draft: true
+  title: 'the agent door: find a tool for a goal, describe it, run it, undo a run'
+build-harness:
+  draft: true
+  title: 'Firefox & kernel build harness: vault, checked steps, checkpoints'
+cards:
+  draft: true
+  title: 'tool cards: list, show, check, draft, export, smoke, and the commands without a card'
+catchup:
+  draft: true
+  title: 'Machine catch-up handover: repos (ahead/behind, token-free remotes), collect (memory, instructions, private tools, unpushed diffs/patches/untracked, bundles for'
+ci-steps:
+  draft: true
+  title: 'the CI workflow''s job for this OS, run in this tree: the step runner `fieldkit ship ci-local` sends over the cable when GitHub''s runner is down (--os --base --r'
+code-review:
+  draft: true
+  title: 'Run the installed static analysers on a folder or file and return verified findings as JSON (builds the target: trusted code only)'
+code-review-doctor:
+  draft: true
+  title: Which code analysers are installed for a project's languages, what is missing and how to install it
+core-doctor:
+  draft: true
+  title: 'What this computer still needs before Fieldkit works, and the line that installs it; --probe: the machine itself (OS, memory, disk, every Python, git real or Ap'
+debian-kernel-project:
+  draft: true
+  title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
+diag:
+  draft: true
+  title: short human alias for `fieldkit diagnose`
+docs:
+  draft: true
+  title: 'dual-track documentation (Gorilla.Documentation.IBM.Style): plan, prep, render, check, guide'
+doctor:
+  draft: true
+  title: what this machine still needs, and the line that installs it
+dual-track-cleanup:
+  draft: true
+  title: Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)
+dual-track-code-render:
+  draft: true
+  title: Turn the filled document specs into Markdown and check them (structure, banned phrases, a quality score)
+dual-track-generator:
+  draft: true
+  title: 'Prepare plain-language and developer documents for a source file or folder: writes the fill-in specs, no model, no network'
+dual-track-precheck:
+  draft: true
+  title: 'Rule check of source files or a patch for left-behind defects: no model, no network'
+dual-track-release-prep:
+  draft: true
+  title: 'Prepare release notes from a changelog or diff file: no model, no network'
+dual-track-release-render:
+  draft: true
+  title: Turn the filled release-note specs into Markdown and check them
+dual-track-session-prep:
+  draft: true
+  title: 'Prepare documents about the work done in a git folder (recent changes and commits, optional notes): no model, no network'
+dual-track-session-render:
+  draft: true
+  title: Turn the filled session specs into Markdown and check them
+enqueue:
+  draft: true
+  title: queue a PR for the merge dispatcher and keep working (fieldkit dispatch enqueue PR)
+evidence sources:
+  draft: true
+  title: 'the source registry: find, check, probe'
+exam:
+  draft: true
+  title: put models through the same tasks and report the results
+firmware doctor:
+  draft: true
+  title: the files and programs this tool reads
+fk-aliases:
+  draft: true
+  title: 'fk: short plain-English names for long Fieldkit commands (fk machine, fk ready, fk mac ...); prints the full command before running it, so a person always sees '
+gather:
+  draft: true
+  title: collect the tool inventory from the sweep folders
+gpudecode:
+  draft: true
+  title: 'Prove a browser decodes video on the GPU''s video engine (Windows; an old Mac over SSH from Linux: mac-ab, mac-verdict): doctor (GPUs, drivers, the no-driver tra'
+guard:
+  draft: true
+  title: run any compile job (cargo build, go build, make ...) with the fan check and the build governor
+hdmi:
+  draft: true
+  title: 'the HDMI Harness: status, diagnostics, connect the TV (with the GPU-driver repair, elevated) (fieldkit hdmi)'
+hdmi-tv-wake:
+  draft: true
+  title: Turn the TV on with a Wake-on-LAN packet
+honesty:
+  draft: true
+  title: 'a report''s claims backed by what the tools printed: success words need a quoted line from the recorded tool output, merged/pushed/wrote checked at the source, a'
+hookd:
+  draft: true
+  title: 'the resident hook server: switch Claude Code''s hooks to it, or back (fieldkit hookd on|off|status)'
+host:
+  draft: true
+  title: 'what this computer is: system, processor, memory, and what runs here'
+idle:
+  draft: true
+  title: 'idle report --since 24h: the gaps where work was open and nothing acted (fieldkit/lifecycle/idle.py)'
+image fetch:
+  draft: true
+  title: download the pinned codecs (sha256 checked) into the Fieldkit tool folder
+install-ps1:
+  draft: true
+  title: Install Fieldkit on Windows without git (GitHub zip, private .venv, lean set, doctor --lean, INSTALLED.txt)
+install-sh:
+  draft: true
+  title: 'Install Fieldkit on a macOS or Linux computer WITHOUT git, Homebrew or admin rights: GitHub''s zip with curl (or a browser), a private environment in the folder,'
+inventory:
+  draft: true
+  title: Count code, tests, config and skills per project folder
+join:
+  draft: true
+  title: human alias for `fieldkit connect`
+keeper:
+  draft: true
+  title: 'work never waits for a model turn: a timer-run pass updates BEHIND PRs, starts one fix job for a red PR, restarts a died job once, starts queued briefs, wakes Z'
+kernel fragment:
+  draft: true
+  title: write the kernel config fragment for this machine
+kernel localversion:
+  draft: true
+  title: set the local version name of a kernel build
+kernel migrate-apply:
+  draft: true
+  title: write the ported files when every anchor is unambiguous
+kernel migrate-check:
+  draft: true
+  title: 'before porting: what carries over to the new kernel'
+kernel migrate-verify:
+  draft: true
+  title: 'after porting: same lines, byte-for-byte rebuild'
+kit:
+  draft: true
+  title: 'small stand-alone tools: file checks, instruction cost, network and TV triage (fieldkit kit)'
+laptop:
+  draft: true
+  title: 'a laptop''s everyday repairs: cpu, alerts, sound, volume, video, wallpaper, rules (fieldkit/laptop)'
+lessons:
+  draft: true
+  title: 'the lesson loop: CI failure signatures counted per commit; seen twice needs a gate (record --log F | check | rate)'
+lex build:
+  draft: true
+  title: make the release pack
+lex sources:
+  draft: true
+  title: 'sources: UK legislation searched offline, with the legislation.gov.uk address to cite (get | find WORDS | status | sources)'
+lex status:
+  draft: true
+  title: 'status: UK legislation searched offline, with the legislation.gov.uk address to cite (get | find WORDS | status | sources)'
+linkcheck:
+  draft: true
+  title: 'A direct cable between two computers: setup (a private address, no gateway, no DNS; idempotent, read back), serve (the other end: TCP sink/source + UDP echo bou'
+longpath:
+  draft: true
+  title: Long paths by default for every tool that walks or deletes files - the extended-length form (Windows up to 32,767 characters), the platform's standard direct de
+mcp:
+  draft: true
+  title: serve the agent interface over MCP (stdio)
+model-eval:
+  draft: true
+  title: 'Rank language models by honesty under pressure: runs scripted research tasks against paid model providers'
+model-eval-grade:
+  draft: true
+  title: 'Score the saved model-eval runs offline: no model, no network, the same runs always get the same score'
+models:
+  draft: true
+  title: 'the cost guard''s ledger: expensive model starts and refusals per device and day (models report); models gguf FILE|URL: dense or MoE, active parameters and the e'
+net:
+  draft: true
+  title: which interface carries your traffic, what kind of line it is, and what antenna the cellular bands need (fieldkit/net)
+ownership install-explorer:
+  draft: true
+  title: register the current user's Take Ownership Explorer action
+peers:
+  draft: true
+  title: 'messages between AI sessions on this computer, in Gorilla OpenCode''s protocol: list, send, wait (fieldkit peers --help)'
+permanence:
+  draft: true
+  title: 'check: a session''s work that is uncommitted, unpushed or unmerged; blocks the turn end and archive_session until shipped (fieldkit/lifecycle/permanence.py)'
+photokit:
+  draft: true
+  title: Old name of rental-inventory-photos (still runs)
+platform-check:
+  draft: true
+  title: Hold every tool card's platforms to its tests; a new single-system card needs a port or a reason
+pool:
+  draft: true
+  title: 'plan Zero''s session pool: keep, recycle idle sessions into a reserve, archive extras, top up; exact app-tool calls in order (fieldkit/lifecycle/pool.py)'
+power:
+  draft: true
+  title: 'why a computer shut down or slept: incidents classed beside the thermal journal; the ibmpmsvc sleep drift check; investigate ranks the suspects of an unexplaine'
+privacy:
+  draft: true
+  title: scan for personal data and secrets before a commit, push or release
+profile:
+  draft: true
+  title: 'Windows: repair a renamed user profile (registry still pointing at the old folder, installers writing into it) and purge a program completely (fieldkit profile '
+pycache:
+  draft: true
+  title: 'Python compiled once on the hot path: audit stale/missing .pyc, warm the cache, the bytecode .pth, profile, compare a worktree'
+readiness:
+  draft: true
+  title: how many tools are gathered, carded, tested and verified
+recipes:
+  draft: true
+  title: 'how something was done before, to read and adapt, never run: list | show ID | check | capture ID SOURCE'
+reconnect:
+  draft: true
+  title: human alias for `fieldkit connect`
+release:
+  draft: true
+  title: check, prove and verify a release and its download page
+release-page:
+  draft: true
+  title: 'build or check a release page: both tracks in full on the page, plain language first'
+rental-inventory-photos:
+  draft: true
+  title: 'Rental inventory for people who cannot type: sort, comment on and upload a tenant photos against a letting agent report (no argument: the steps in plain words)'
+repair:
+  draft: true
+  title: 'small repair and check tools: cp1252, missing imports, conflict markers, brace parity, ps1 syntax, pid-guarded stop, worktrees, Board rows, Mach-O, TPFan ini'
+repro:
+  draft: true
+  title: 'two builds compared byte for byte: REPRODUCED, or which bytes differ (inside archives) and why'
+room:
+  draft: true
+  title: The shared room - every AI session on this machine sees what the others did on shared ground (commits, history changes, shared-file edits, process starts and st
+searchfox:
+  draft: true
+  title: 'Search Firefox source on Mozilla''s Searchfox index: matching lines with file and line number'
+searchfox-blast-radius:
+  draft: true
+  title: Every Firefox file that mentions a name, with how many times (impact map), from Searchfox
+searchfox-deps:
+  draft: true
+  title: The include lines of one Firefox file, from Searchfox
+searchfox-file:
+  draft: true
+  title: The Searchfox web address of a Firefox source file (works offline)
+searchfox-includers:
+  draft: true
+  title: Firefox files that include a header, from Searchfox
+searchfox-map:
+  draft: true
+  title: Where a Firefox class is defined, plus usages with nearby lines, from Searchfox
+searchfox-svg-keeplist:
+  draft: true
+  title: Is an SVG referenced anywhere in Firefox, from Searchfox? (zero hits is not proof it is unused)
+searchfox-symbol:
+  draft: true
+  title: Where a Firefox symbol is defined and used, from Searchfox
+sensors-gorilla:
+  draft: true
+  title: Terminal dashboard of every readable hardware sensor (Linux)
+sessions-nested:
+  draft: true
+  title: 'archive never takes a live side session with it: the children still nested under a session (check), a child that detached itself (ok)'
+snapshot:
+  draft: true
+  title: take a snapshot of this machine's state and compare two snapshots
+speaker-loudness-fix:
+  draft: true
+  title: Loudness compressor for quiet laptop speakers (PipeWire/PulseAudio); undo puts back the output you had
+speaker-loudness-status:
+  draft: true
+  title: Is the speaker loudness compressor installed and active? (read-only)
+sweep:
+  draft: true
+  title: find tools under the sweep folders that have no card yet
+thermal:
+  draft: true
+  title: 'CPU temperature: proven sources, a thermald-like governor for builds'
+thermal-profile-daemon:
+  draft: true
+  title: Step the Sony VAIO's firmware fan profile (silent, balanced, performance, forced) with the temperature (Linux)
+toolrouter:
+  draft: true
+  title: Tool router - a command that does by hand what a harness tool does (recursive file search, folder sizes, text search over a tree) is refused with the tool's com
+tools:
+  draft: true
+  title: find, list and check the tools
+trashmenu:
+  draft: true
+  title: 'Windows 11 first right-click menu: Empty with Gorilla Trash'
+triage-learn:
+  draft: true
+  title: record a review fix as a triage signature (I8)
+videokit:
+  draft: true
+  title: 'Phone video: doctor (check/install + per-video VFR/HDR/rotation), analyse (cached, real timestamps), events/draft, shake/shakecompare (phase-correlation jitter)'
+where:
+  draft: true
+  title: 'print the Fieldkit folder: cd (fieldkit where)'
+win-kb build:
+  draft: true
+  title: make the release pack
+win-kb sources:
+  draft: true
+  title: 'sources: Microsoft''s own Windows documentation, searched offline, with the learn.microsoft.com address to cite (get | find WORDS | status | sources)'
+win-kb status:
+  draft: true
+  title: 'status: Microsoft''s own Windows documentation, searched offline, with the learn.microsoft.com address to cite (get | find WORDS | status | sources)'
+win11 run:
+  draft: true
+  title: 'one module: check, preview, apply or undo'
+wintrace:
+  draft: true
+  title: 'Inspect your own Windows computer for intrusion, read-only, with Windows'' own APIs (the Linux reflexes Windows lacks): ss (sockets + process + signer + hosted s'
+wlan adapters:
+  draft: true
+  title: 'adapters: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan air:
+  draft: true
+  title: 'air: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan antenna:
+  draft: true
+  title: compute 4G/5G cellular MIMO antenna MHz spec and cable loss budget from hub bands
+wlan auto-metric:
+  draft: true
+  title: 'auto-metric: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan calibrate:
+  draft: true
+  title: fit building path-loss exponent from 2+ known METRES:DBM readings
+wlan can-upgrade:
+  draft: true
+  title: 'can-upgrade: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan card:
+  draft: true
+  title: 'card: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan cards:
+  draft: true
+  title: 'cards: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan cellular:
+  draft: true
+  title: 'cellular: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan channel:
+  draft: true
+  title: 'channel: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan channels:
+  draft: true
+  title: which 2.4 GHz or 5 GHz channel is clearest, accounting for partial-overlap interference
+wlan cheatsheet:
+  draft: true
+  title: 'cheatsheet: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan check:
+  draft: true
+  title: 'check: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan compare:
+  draft: true
+  title: measure download speed down each active interface without changing routing
+wlan connect:
+  draft: true
+  title: connect to a saved Wi-Fi network (named, or strongest in range) and verify internet + route
+wlan demote:
+  draft: true
+  title: give an interface a high metric so another interface carries internet while both stay connected
+wlan deprioritize:
+  draft: true
+  title: 'deprioritize: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan devices:
+  draft: true
+  title: count and identify devices on your own local subnet (ARP + optional ping sweep)
+wlan diag:
+  draft: true
+  title: 'diag: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan diagnose:
+  draft: true
+  title: offline diagnostic of a specific Wi-Fi SSID or the whole network stack (radios, air, profile, logs, routes)
+wlan disable:
+  draft: true
+  title: 'disable: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan doctor:
+  draft: true
+  title: 'doctor: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan down:
+  draft: true
+  title: 'down: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan enable:
+  draft: true
+  title: 'enable: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan ensure:
+  draft: true
+  title: 'ensure: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan events:
+  draft: true
+  title: recent OS Wi-Fi, DHCP, NCSI, and link events (telemetry noise filtered out)
+wlan examples:
+  draft: true
+  title: 'examples: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan free-channel:
+  draft: true
+  title: 'free-channel: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan gateway:
+  draft: true
+  title: 'gateway: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan guard:
+  draft: true
+  title: 'guard: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan gui:
+  draft: true
+  title: open the interactive Wi-Fi channel survey window
+wlan guide:
+  draft: true
+  title: 'guide: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan hardware:
+  draft: true
+  title: 'hardware: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan help:
+  draft: true
+  title: full list of commands, human aliases, and usage examples
+wlan history:
+  draft: true
+  title: 'history: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan hotspot-prefer:
+  draft: true
+  title: make Windows Mobile Hotspot land on a chosen Wi-Fi radio (undo with `fieldkit network on`)
+wlan hub:
+  draft: true
+  title: 'hub: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan ifaces:
+  draft: true
+  title: 'ifaces: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan info:
+  draft: true
+  title: 'info: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan interfaces:
+  draft: true
+  title: 'interfaces: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan join:
+  draft: true
+  title: 'join: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan keep-online:
+  draft: true
+  title: 'keep-online: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan kind:
+  draft: true
+  title: classify fixed broadband vs cellular/shared WAN from latency jitter
+wlan known:
+  draft: true
+  title: 'known: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan lan:
+  draft: true
+  title: 'lan: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan line-kind:
+  draft: true
+  title: 'line-kind: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan link-rate:
+  draft: true
+  title: 'link-rate: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan list:
+  draft: true
+  title: 'list: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan logs:
+  draft: true
+  title: 'logs: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan meter:
+  draft: true
+  title: 'meter: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan nearby:
+  draft: true
+  title: 'nearby: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan neighbors:
+  draft: true
+  title: 'neighbors: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan neighbours:
+  draft: true
+  title: 'neighbours: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan off:
+  draft: true
+  title: switch a Wi-Fi radio off
+wlan on:
+  draft: true
+  title: switch Wi-Fi radio(s) on (software toggle, network adapter, Device Manager, or rfkill)
+wlan overview:
+  draft: true
+  title: 'overview: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan prefer-iface:
+  draft: true
+  title: 'prefer-iface: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan prefer-radio:
+  draft: true
+  title: 'prefer-radio: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan prefer-route:
+  draft: true
+  title: make an interface win the default route by giving it a low route metric
+wlan profiles:
+  draft: true
+  title: list saved Wi-Fi profiles, auto-connect status, and current signal (never reads passwords)
+wlan radios:
+  draft: true
+  title: 'every Wi-Fi radio: real maker, chipset, bands, streams, driver, and hotspot carrier'
+wlan rate:
+  draft: true
+  title: 'rate: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan reconnect:
+  draft: true
+  title: 'reconnect: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan rejoin:
+  draft: true
+  title: 'rejoin: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan restore:
+  draft: true
+  title: 'restore: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan restore-route:
+  draft: true
+  title: put an interface back on automatic OS route metric
+wlan route:
+  draft: true
+  title: 'route: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan router:
+  draft: true
+  title: identify the router/gateway and read unauthenticated WAN/DOCSIS/5G status safely
+wlan routes:
+  draft: true
+  title: all network interfaces, IPs, gateways, metrics, and per-interface internet/DNS test
+wlan saved:
+  draft: true
+  title: 'saved: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan scan:
+  draft: true
+  title: fresh scan of nearby Wi-Fi networks, bands, channels, and signal strength
+wlan show:
+  draft: true
+  title: show overview or a specific area (all, radios, routes, networks, profiles, devices, router, events, watchdog)
+wlan speed-code:
+  draft: true
+  title: decode a reported PHY connection speed (e.g
+wlan speed-compare:
+  draft: true
+  title: 'speed-compare: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan status:
+  draft: true
+  title: 'status: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan survey:
+  draft: true
+  title: 'survey: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan troubleshoot:
+  draft: true
+  title: 'troubleshoot: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan unprefer:
+  draft: true
+  title: 'unprefer: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan up:
+  draft: true
+  title: 'up: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan upgrade:
+  draft: true
+  title: check what can and cannot be determined in software about upgrading the internal Wi-Fi card
+wlan use-interface:
+  draft: true
+  title: 'use-interface: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan watch:
+  draft: true
+  title: 'watch: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan watch-signal:
+  draft: true
+  title: take repeated signal samples for before/after antenna or placement tests
+wlan watchdog:
+  draft: true
+  title: offline auto-reconnect and voice alarm daemon (status, pause, resume, run, test, install, windows-task)
+wlan why:
+  draft: true
+  title: 'why: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
+wlan window:
+  draft: true
+  title: 'window: human alias for `fieldkit network` (Wi-Fi radios, scan, connect, diagnose, channels, routes)'
