@@ -250,3 +250,5 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 ## From the SECOND.BRAIN data (G9.18)
 
 `fieldkit uk-data tables [WORDS] | find POSTCODE-OR-PLACE-OR-CODE | get TABLE [--where COL=VAL]` (card uk-data, short name `fk uk-data`): the owner's UK open-data file (ONS postcodes, TfL, Ofcom, area codes), read-only; every answer names its table, publisher and licence. The file stays local: `FIELDKIT_UK_DB` or `{"brain": {"uk_db": FILE}}` in fieldkit.local.json.
+
+`fieldkit brain search WORDS | recall WORDS | write lesson --title T --problem P --solution S | rebuild [--dry-run]` (card brain, G9.20, G9.21): the owner's SECOND.BRAIN concepts on Windows and Linux. `search` is SQLite FTS5 and always works; `recall` needs chromadb, which the tool never installs (it says so and points to `search`). Data stays local: `FIELDKIT_BRAIN_DIR` or `{"brain": {"root": FOLDER}}` in fieldkit.local.json.

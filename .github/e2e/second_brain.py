@@ -94,4 +94,20 @@ assert fk("uk-data", "find", "zzzz")[0] == 3
 os.environ["FIELDKIT_UK_DB"] = str(tmp / "none.db")
 assert fk("uk-data", "tables")[0] == 3
 
+# brain (G9.20): a store with two concepts, rebuild, search, write, no chromadb
+root = tmp / "SB"
+(root / "Chroma.DB.and.Brain.xml" / "Brain").mkdir(parents=True)
+(root / "Chroma.DB.and.Brain.xml" / "Brain" / "Audio_Underrun.xml").write_text(
+    "<concept><human_rationale>PROBLEM: audio crackles</human_rationale><execution_logic>SOLUTION: raise the quantum"
+    "</execution_logic></concept>")
+os.environ["FIELDKIT_BRAIN_DIR"] = str(root)
+assert fk("brain", "search", "quantum")[0] == 3
+rc, out = fk("brain", "rebuild")
+assert rc == 0 and '"concepts": 1' in out
+rc, out = fk("brain", "search", "quantum")
+assert rc == 0 and "Audio_Underrun" in out
+rc, out = fk("brain", "write", "lesson", "--title", "Wayland stutter", "--problem", "p", "--solution", "use sync")
+assert rc == 0 and '"sqlite": "updated"' in out
+assert "Wayland_stutter" in fk("brain", "search", "sync")[1]
+
 print("second_brain e2e: ok on", sys.platform)

@@ -3719,6 +3719,8 @@ LESSON_TOOLS = {
                          "build (.deb names, registry, read-only vault)"),
     "net-webrtc-diag": ("fieldkit.network.webrtc_diag", "WebRTC diagnosis of a Firefox-based browser: CPU per process "
                         "role and UDP sockets, or a tshark capture"),
+    "brain": ("fieldkit.brain.brain", "SECOND.BRAIN concepts: search (FTS5), recall (Chroma, only if installed), write a "
+              "lesson, rebuild brain.db from the XML; paths from fieldkit.local.json"),
     "uk-data": ("fieldkit.brain.ukdata", "UK open data on this computer (postcodes, TfL, Ofcom, area codes), read-only: "
                 "tables, find, get; every answer names its source table and publisher"),
     "size-dupfuncs": ("fieldkit.core.dupfuncs", "Python functions defined under the same name in more than one file"),

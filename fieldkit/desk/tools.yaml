@@ -10303,3 +10303,19 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_uk_data.py"]
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   notes: "G9.18, from SECOND.BRAIN UK.Geospatial.and.Demographic.DB (2.8 GB, 447 tables). The file is the owner's, stays local (FIELDKIT_UK_DB or fieldkit.local.json brain.uk_db), is never packed or published; each source keeps its publisher's licence (OGL v3.0 for ONS and Ofcom, TfL open data terms). Opened with mode=ro."
+- id: brain
+  title: The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts
+  harness: brain
+  entry: [python, -m, fieldkit, brain]
+  path: ${FIELDKIT}/fieldkit/brain/brain.py
+  inputs:
+    - {name: words, flag: null, type: list, required: true, help: "search WORDS | recall WORDS | write lesson --title T --problem P --solution S | rebuild [--dry-run]"}
+    - {name: json, flag: --json, type: bool, required: false, help: "JSON (search, recall)"}
+  effects: [reads-files, writes-files]
+  safety: changes-files
+  output: own
+  exits: {3: "nothing found, the store is not on this computer, or recall without chromadb", 1: "error", 2: "bad usage"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_brain.py"]
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  notes: "G9.20/G9.21, from SECOND.BRAIN `brain` (bash, a fixed Linux home path), brain_reader.py, brain_to_db.py, brain_scribe.py. Path from FIELDKIT_BRAIN_DIR or fieldkit.local.json brain.root. rebuild checks the new database before it replaces the old one (kept as brain.db.bak-STAMP); write never overwrites a lesson. Chroma and sentence-transformers are never installed by the tool: without them recall says so and search still works. The data stays local."

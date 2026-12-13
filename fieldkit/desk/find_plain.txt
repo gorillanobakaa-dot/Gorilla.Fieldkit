@@ -1693,3 +1693,7 @@ command:trashmenu unregister|Takes the Gorilla Trash entry out of the right-clic
 command:uk-data find|Finds a UK postcode, place or area code in your own UK open-data file and says where the answer comes from.|Găsește un cod poștal, un loc sau un cod de zonă din Marea Britanie în fișierul tău de date deschise și spune de unde vine răspunsul.
 command:uk-data get|Shows rows of one table of your UK open-data file.|Arată rânduri dintr-un tabel al fișierului tău de date deschise din Marea Britanie.
 command:uk-data tables|Lists the tables of your UK open-data file, each with its publisher.|Arată tabelele fișierului tău de date deschise din Marea Britanie, fiecare cu editorul ei.
+command:brain search|Looks words up in your SECOND.BRAIN notes and shows the matching lessons.|Caută cuvinte în notițele tale SECOND.BRAIN și arată lecțiile potrivite.
+command:brain recall|Finds lessons by meaning in the SECOND.BRAIN, if the vector store is installed; otherwise says so.|Găsește lecții după sens în SECOND.BRAIN, dacă depozitul de vectori e instalat; altfel spune asta.
+command:brain write lesson|Adds one new lesson to your SECOND.BRAIN and says where it was saved.|Adaugă o lecție nouă în SECOND.BRAIN și spune unde a fost salvată.
+command:brain rebuild|Makes the SECOND.BRAIN search index again from the lesson files, checked before it replaces the old one.|Face din nou indexul de căutare SECOND.BRAIN din fișierele cu lecții, verificat înainte să-l înlocuiască pe cel vechi.
