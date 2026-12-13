@@ -151,3 +151,13 @@ def test_below_85_percent_with_a_batch_waiting_is_an_alarm_and_nothing_waiting_i
 def test_held_by_our_cap_counts_only_queued_jobs_of_a_run_that_is_running():
     jobs = [{"status": "in_progress", "run_id": 1}, {"status": "queued", "run_id": 1}, {"status": "queued", "run_id": 2}]
     assert kpi.held_by_cap(jobs) == 1
+
+
+def test_the_real_readers_use_names_that_exist(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import idle, keeper, tasks
+    monkeypatch.setattr(tasks, "ledger", lambda: {})
+    monkeypatch.setattr(idle, "_room_lines", lambda: [])
+    monkeypatch.setattr(keeper.Ports, "plan_rows", lambda self: [])
+    monkeypatch.setattr(keeper.Ports, "admit", lambda self, led, on=None: (True, ""))
+    ports = kpi.Ports(kpi.config(), str(tmp_path))
+    assert ports.free_slots(0) == 0 and ports.idle(1_800_000_000) == 0

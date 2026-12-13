@@ -120,8 +120,8 @@ def read_free_slots(ports):
 def read_idle(idle_min, now):
     """-> minutes nothing has acted while work is open, when that gap is still going on; 0 otherwise."""
     from ..lifecycle import idle
-    from ..lifecycle.tasks import load
-    g = idle.report(idle._room_lines(), list(load().values()), [], since="3h", min_minutes=idle_min, now=now)["gaps"]
+    from ..lifecycle.tasks import ledger
+    g = idle.report(idle._room_lines(), list(ledger().values()), [], since="3h", min_minutes=idle_min, now=now)["gaps"]
     return max((x["minutes"] for x in g if x["end"] >= now - 60), default=0)
 
 
@@ -172,8 +172,8 @@ class Ports:
 
         class P(keeper.Ports):
             def ledger(self):
-                from ..lifecycle.tasks import load
-                return load()
+                from ..lifecycle.tasks import ledger
+                return ledger()
         return read_free_slots(P(self.repo))
 
     def idle(self, now):
