@@ -59,6 +59,20 @@ def _send(target, sender="s1"):
 NO_UP = {"recs": {}, "zero_session": ""}
 
 
+@pytest.fixture(autouse=True)
+def _two_slot_window(monkeypatch):
+    monkeypatch.setattr(roundup, "FANOUT_MAX", 2)        # the window logic is tested with 2; the real number below
+
+
+def test_fanout_reaches_five_sessions_and_refuses_the_sixth(tmp_path, monkeypatch):
+    monkeypatch.undo()
+    assert roundup.FANOUT_MAX == 5                      # owner 2026-12-13: at most 5 open sessions, all reachable
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
+    monkeypatch.setattr(roundup, "allow_state", lambda now=None: None)
+    assert all(roundup.fanout_refusal(_call(t)) is None for t in "abcde")
+    assert "FAN-OUT REFUSED" in roundup.fanout_refusal(_call("f"))
+
+
 def test_fanout_refuses_third_target_and_no_hidden_override(tmp_path, monkeypatch):
     monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
     assert roundup.fanout_refusal(_call("a")) is None and roundup.fanout_refusal(_call("b")) is None
