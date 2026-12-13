@@ -15,7 +15,7 @@ FALLBACK_ID = re.compile(r"\b[A-Z][0-9]{1,2}\b")          # O3, L3, C4: used onl
 ROW_ID = re.compile(r"^\|\s*([A-Z][0-9]{1,3})\s*\|", re.M)   # P120: rows from 2026-12-13 have 3 digits
 
 
-MASTER_ROW = re.compile(r"^\|\s*\**([A-Z][0-9]{1,2}\.[0-9]{1,3}[a-z]?)\**\s*\|", re.M)   # G12.6 in a master plan
+MASTER_ROW = re.compile(r"^\|\s*\**([A-Z][0-9]{1,3}(?:\.[0-9]{1,3}[a-z]?)?)\**\s*\|", re.M)   # G12.6 or F5 in a master plan
 NAMED_ID = re.compile(r"\b[A-Z][0-9]{1,3}(?:\.[0-9]{1,3}[a-z]?)?\b")
 
 
