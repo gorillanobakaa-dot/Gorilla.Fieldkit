@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as tmp:
         return r
 
     sc.write_text(json.dumps(fake_gh.busy_scenario(time.time())), encoding="utf-8")
-    r = run("ci", "now", "--json", "--fresh")
+    r = run("ci", "now", "--json", "--fresh", "--limits", "linux=21,windows=20,macos=5")   # the fake scenario's limits, not the account's
     d = json.loads(r.stdout)
     assert r.returncode == 0 and d["runners"]["windows"]["waiting"] == 30 and d["runners"]["windows"]["free"] == 0, d
     r = run("gh")
