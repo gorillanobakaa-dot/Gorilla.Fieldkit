@@ -10330,3 +10330,21 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_timers.py"]
   e2e: {linux: e2e-timers-linux, windows: e2e-timers-windows}
   notes: "Owner order 2026-12-11 22:30 (the keeper cancelled every CI run older than 30 min, queued ones included). Inventory is data: fieldkit/lifecycle/timers.yaml; the table is docs/LONG-HORIZON-TIMERS.md (fieldkit timers write). Rationale: fieldkit/desk/rationale/timers.yaml."
+
+- id: queue
+  title: "What the keeper starts next: list the briefs in line, add one or take one out; a free job slot is filled from this line with no model, else from the oldest open row of the master plan"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, queue]
+  path: ${FIELDKIT}/fieldkit/lifecycle/slotfill.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, choices: [list, add, remove], help: "list (default) | add BRIEF.md | remove BRIEF.md"}
+    - {name: brief, flag: null, type: str, required: false, help: "add and remove: the brief file"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "add or remove without a brief path"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-queue-linux, windows: e2e-queue-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
+  notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."
