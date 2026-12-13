@@ -6,8 +6,8 @@ analogy: A traffic light at a busy junction. A new car does not enter while the 
   and then goes, and nobody is turned away for good.
 it_term: admission control on temperature and CPU load, with hysteresis (a higher line to stop, a lower line to resume)
 protects_against: Heat bursts when many jobs start together, and a flicker of start-wait-start at the edge of the limit.
-how_it_works: Before a job starts here, Fieldkit reads the CPU temperature. Above 80 degrees the job waits and says so
-  in one line; it starts again below 72 degrees. The CPU load counts only where no temperature can be read (above 70
+how_it_works: Before a job starts here, Fieldkit reads the CPU temperature, and above 80 degrees the job waits, says so
+  in one line and starts again below 72 degrees (the CPU load counts only where no temperature can be read, above 70
   percent wait, again below 55). A refused start is saved in a waiting list, with a copy of its brief; the keeper starts
   it when the computer is cool, and `task status` shows it. The numbers are in a YAML file.
 limits: Where no temperature sensor can be read, the load is only a guess about heat, and the line says so. It cannot

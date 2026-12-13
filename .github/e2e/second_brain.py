@@ -74,4 +74,52 @@ assert fk("size-dupfuncs", str(tmp / "p"))[0] == 0
 # net-webrtc-diag: no such process is an honest error, never a faked report
 rc, out = fk("net-webrtc-diag", "monitor", "--name", "no-such-browser-zzz", "--duration", "1", "--interval", "1")
 assert rc == 1 and "no process named like" in out
+# uk-data (G9.18): a small database of the real shape, a postcode in any spacing, a place name, a missing file
+import os
+import sqlite3
+db = tmp / "uk.db"
+c = sqlite3.connect(db)
+c.execute("create table ONSPD_FEB_2026_UK (pcds text, lad25cd text)")
+c.execute("insert into ONSPD_FEB_2026_UK values ('AB1 0AA','S12000033')")
+c.execute("create table Underground_Stations (NAME text)")
+c.execute("insert into Underground_Stations values ('Bank')")
+c.commit()
+c.close()
+os.environ["FIELDKIT_UK_DB"] = str(db)
+rc, out = fk("uk-data", "find", "ab10aa")
+assert rc == 0 and "S12000033" in out and "Office for National Statistics" in out
+rc, out = fk("uk-data", "find", "bank")
+assert rc == 0 and "Underground_Stations" in out and "Transport for London" in out
+assert fk("uk-data", "find", "zzzz")[0] == 3
+os.environ["FIELDKIT_UK_DB"] = str(tmp / "none.db")
+assert fk("uk-data", "tables")[0] == 3
+
+# brain (G9.20): a store with two concepts, rebuild, search, write, no chromadb
+root = tmp / "SB"
+(root / "Chroma.DB.and.Brain.xml" / "Brain").mkdir(parents=True)
+(root / "Chroma.DB.and.Brain.xml" / "Brain" / "Audio_Underrun.xml").write_text(
+    "<concept><human_rationale>PROBLEM: audio crackles</human_rationale><execution_logic>SOLUTION: raise the quantum"
+    "</execution_logic></concept>")
+os.environ["FIELDKIT_BRAIN_DIR"] = str(root)
+assert fk("brain", "search", "quantum")[0] == 3
+rc, out = fk("brain", "rebuild")
+assert rc == 0 and '"concepts": 1' in out
+rc, out = fk("brain", "search", "quantum")
+assert rc == 0 and "Audio_Underrun" in out
+rc, out = fk("brain", "write", "lesson", "--title", "Wayland stutter", "--problem", "p", "--solution", "use sync")
+assert rc == 0 and '"sqlite": "updated"' in out
+assert "Wayland_stutter" in fk("brain", "search", "sync")[1]
+
+# brain-lessons (G9.19): one atom, find it by its cue, check it
+ed = root / "Estate.Memory" / "03.SHELL"
+ed.mkdir(parents=True)
+(ed / "Sed_Matches_More.xml").write_text('<concept name="Sed_Matches_More"><category>03.SHELL</category>'
+    "<aliases>global sed</aliases><when_to_recall>BEFORE a global sed</when_to_recall>"
+    "<wrong_instinct>the pattern is safe</wrong_instinct></concept>")
+rc, out = fk("brain-lessons", "find", "global", "sed")
+assert rc == 0 and "BEFORE a global sed" in out and "the pattern is safe" in out
+assert fk("brain-lessons", "check")[0] == 0
+(ed / "No_Cue.xml").write_text('<concept name="No_Cue"><category>x</category></concept>')
+assert fk("brain-lessons", "check")[0] == 3
+
 print("second_brain e2e: ok on", sys.platform)

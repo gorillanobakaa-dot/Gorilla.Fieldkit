@@ -216,8 +216,22 @@ def cmd_doctor(a):
     if not getattr(a, "lean", False):
         r = _with_session_tags(r)
     r = _with_command_check(r)
+    r = _with_idle_slots(r)
     _emit(r, a.json, lambda d: print("\n".join(doctor.lines(d))))
     return 0 if r["ok"] else 3
+
+
+def _with_idle_slots(r, check=None):
+    """doctor's row when the keeper's slot_fill step is OFF while a job slot is free and plan rows are open (2026-12-12:
+    3 slots empty for 6 hours, 79 rows open). No row when the step is on or nothing is open (lifecycle/slotfill.py)."""
+    try:
+        from .lifecycle import slotfill
+        row = (check or slotfill.idle_row)()
+    except Exception:  # noqa: BLE001 - a check that cannot run adds no row
+        return r
+    if row is None:
+        return r
+    return dict(r, rows=r["rows"] + [row], ok=False, next=r["next"] if not r["ok"] else row["install"])
 
 
 def _with_command_check(r, check=None, sandbox=None):
@@ -2223,6 +2237,8 @@ def build_parser():
                        ("keeper", "work never waits for a model turn: a timer-run pass updates BEHIND PRs, starts one fix job for "
                                   "a red PR, restarts a died job once, starts queued briefs, wakes Zero; tick, status, "
                                   "install (fieldkit/lifecycle/keeper.py)"),
+                       ("queue", "what the keeper starts next: list the briefs in line, add BRIEF.md, remove BRIEF.md "
+                                 "(fieldkit/lifecycle/slotfill.py)"),
                        ("permanence", "check: a session's work that is uncommitted, unpushed or unmerged; blocks the turn end "
                                       "and archive_session until shipped (fieldkit/lifecycle/permanence.py)"),
                        ("idle", "idle report --since 24h: the gaps where work was open and nothing acted "
@@ -3732,6 +3748,12 @@ LESSON_TOOLS = {
                          "build (.deb names, registry, read-only vault)"),
     "net-webrtc-diag": ("fieldkit.network.webrtc_diag", "WebRTC diagnosis of a Firefox-based browser: CPU per process "
                         "role and UDP sockets, or a tshark capture"),
+    "brain-lessons": ("fieldkit.brain.lessons", "the owner's Estate.Memory lesson atoms on this computer: list, find by words "
+                      "(the cue to look and the wrong instinct), check against the atom rules"),
+    "brain": ("fieldkit.brain.brain", "SECOND.BRAIN concepts: search (FTS5), recall (Chroma, only if installed), write a "
+              "lesson, rebuild brain.db from the XML; paths from fieldkit.local.json"),
+    "uk-data": ("fieldkit.brain.ukdata", "UK open data on this computer (postcodes, TfL, Ofcom, area codes), read-only: "
+                "tables, find, get; every answer names its source table and publisher"),
     "size-dupfuncs": ("fieldkit.core.dupfuncs", "Python functions defined under the same name in more than one file"),
 }
 
@@ -3970,6 +3992,9 @@ def _main(argv=None):
     if args[:1] in (["friction"], ["task"], ["sessions"], ["board"], ["roundup"]):   # zero friction; every session's Board row
         from . import lifecycle
         return lifecycle.main(args if args[0] != "sessions" else args[1:])
+    if args[:1] == ["queue"]:                         # W3: what the keeper starts next (lifecycle/slotfill.py)
+        from .lifecycle import slotfill
+        return slotfill.main(args[1:])
     if args[:1] == ["keeper"]:                        # P9: work never waits for a model turn (lifecycle/keeper.py)
         from .lifecycle import keeper
         return keeper.main(args[1:])
@@ -4014,6 +4039,12 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "findings"]:               # G12.10: measured faults not yet turned into a gate
+            from .github import findings
+            return findings.main(args[2:])
+        if args[:2] == ["gh", "speed"]:                  # merges per day, queue, CI wall, slots, red by cause
+            from .github import ghspeed
+            return ghspeed.main(args[2:])
         if args[:2] == ["gh", "cache"]:                  # the Actions cache against the 10 GB limit; prune what no workflow makes
             from .github import ghcache
             return ghcache.main(args[2:])
