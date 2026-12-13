@@ -195,7 +195,9 @@ def _show(path, first, last, tail, cap):
 def list_shallow(argv):
     """`find ... --max-depth N ...`: bounded listing of one or more folders up to depth N
     (1 = immediate children only). Handled here so agents can list a single folder without
-    walking a whole tree, and `gorilla-size` does not need a separate flag."""
+    walking a whole tree, and `gorilla-size` does not need a separate flag. Q16: `--depth` and `--maxdepth`
+    (what small models type, after `size --depth` and find's `-maxdepth`) mean `--max-depth`."""
+    argv = [re.sub(r"^--(?:max)?depth(?==|$)", "--max-depth", a) for a in argv]
     if argv[:1] != ["find"] or not any(a == "--max-depth" or a.startswith("--max-depth=") for a in argv[1:]):
         return None
     import fnmatch
