@@ -18,6 +18,8 @@ of each one:
     batch_join      2+ PRs with auto-merge on, one BEHIND main, no batch in flight -> `fieldkit ship batch run` (detached;
                     method/batchwatch.py decides, `ship push --auto` and the hook line use the same decision); a red PR
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
+    stale_checkout  a checkout BEHIND origin/main: fast-forward it to the newest green commit every tick; still stale
+                    after stale_after_min -> wake Zero once (G13.12; never reset, killed or taken over)
     behind_update   PR with auto-merge on, CI green, BEHIND main        -> GitHub update-branch, once per head
     clean_merge     PR CLEAN, auto-merge on, CI green, still open after after_min -> `fieldkit ship ci-wait N --merge` (P59)
     red_fix         PR red by its OWN fault (strikes), under the strikes ladder -> one fix job per (branch, head), brief
@@ -218,6 +220,17 @@ class Ports(HookPorts):
             return None
         row = installed.inspect(tree, fetch=True)
         return installed.sync(tree, fetch=False) if row["verdict"] == "BEHIND" else row
+
+    def checkout_rows(self, apply=True):                 # rule stale_checkout (G13.12)
+        from ..core import sync
+        rows = []
+        for r in sync.repos():
+            try:
+                row = sync.state(r, fetch=True)
+                rows.append(sync.apply(row) if apply and row.get("verdict") == "BEHIND" else row)
+            except Exception as exc:  # noqa: BLE001 - one unreadable checkout never stops the others
+                rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(exc)[:160]})
+        return rows
 
     def main_state(self):                                # rule main_red
         from ..method import mainred
@@ -600,6 +613,35 @@ def rule_installed_sync(p, cfg, st, ctx):
         return []
     st["done"][key] = ctx["now"]
     return [_act("installed_sync", key, installed.sync_line(row), bool(row.get("ok")))]
+
+def rule_stale_checkout(p, cfg, st, ctx):
+    """G13.12: a checkout that stays on old code while jobs keep starting from it. Every tick: fast-forward each BEHIND
+    clean checkout to the newest green main commit (sync.apply: never dirty, never reset, never a red commit). A
+    checkout still not level after stale_after_min (dirty, diverged, CI unreadable, a build holds it) is told to Zero
+    ONCE per (repo, target); it is never killed, reset or taken over. Level again: the clock is cleared."""
+    read = getattr(p, "checkout_rows", None)
+    rows = read() if read else []
+    done = st.setdefault("done", {})
+    after = float(cfg.get("stale_after_min", 30)) * 60
+    out = []
+    for row in rows or []:
+        repo = str(row.get("repo") or "")
+        since_key = f"stale_checkout_since:{repo}"
+        behind = row.get("verdict") in ("BEHIND", "DIVERGED", "ERROR", "TAKEN-PART")
+        if row.get("verdict") in ("TAKEN", "TAKEN-PART") and row.get("ok") is not False:
+            out.append(_act("stale_checkout", f"taken:{repo}:{row.get('upstream_sha', '')[:10]}",
+                            f"{Path(repo).name}: fast-forwarded to green main"))
+        if not behind:
+            done.pop(since_key, None)
+            continue
+        first = float(done.setdefault(since_key, ctx["now"]))
+        if ctx["now"] - first < after:
+            continue
+        key = f"stale_checkout:{repo}:{(row.get('upstream_sha') or '')[:10]}:{row.get('verdict')}"
+        ctx["wake"].append({"key": key, "state": "STALE",
+                            "line": f"checkout {Path(repo).name} is {row.get('verdict')} for {int((ctx['now'] - first) // 60)} min: {row.get('why', '')}"[:300],
+                            "next": f'fieldkit sync --repo "{repo}" --apply'})
+    return out
 
 def rule_dispatch(p, cfg, st, ctx):
     """G11.31: where the dispatcher is live, one `fieldkit dispatch tick` per keeper pass (detached; its own lock), no
@@ -1150,7 +1192,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,

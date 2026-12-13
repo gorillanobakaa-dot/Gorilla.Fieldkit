@@ -55,6 +55,9 @@ rules:
     every_h: 2
   installed_sync:         # W3: main moved (its merges need green required checks): the installed copy every hook runs from
     enabled: true         # is fast-forwarded to it (fieldkit installed sync; never dirty, never reset). hookd reimports per call
+  stale_checkout:         # G13.12: a checkout left on old code while jobs start: fast-forwarded to green main each tick;
+    enabled: true         # still behind after stale_after_min (dirty, diverged, build holds it): Zero is told once
+    stale_after_min: 30
   settings_doctor:        # G11.45: `ship doctor --all` in the background, once a day (desk/github-settings.yaml)
     enabled: true
   inbox_clean:            # read notes, duplicates and LINK CHECK noise of the link inbox, done owner items and old room lines
