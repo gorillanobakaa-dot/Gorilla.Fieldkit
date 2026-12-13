@@ -250,6 +250,16 @@ with tempfile.TemporaryDirectory() as d:
     row = find(json.loads(g.stdout))
     assert g.returncode == 0 and row["branch"] == "main" and (row["ahead"], row["behind"]) == (0, 0), (g.stdout, g.stderr)
     assert row["state"] == "synced-with-tracking-ref" and row["recent_commits"] == 1, row
+    # A partial clone (blobs left on the server) is read from the history alone: no fetch, no crash, true counts.
+    git(full, "config", "uploadpack.allowFilter", "true")
+    partial = d / "partial"
+    subprocess.run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", full.as_uri(), str(partial)],
+                   check=True, capture_output=True)
+    assert git(partial, "config", "remote.origin.promisor") == "true"
+    g = fk("git", str(partial), "--format", "json")
+    row = find(json.loads(g.stdout))
+    assert g.returncode == 0 and row["branch"] == "main" and (row["ahead"], row["behind"]) == (0, 0), (g.stdout, g.stderr)
+    assert row["recent_commits"] == 3, row
     sha = d / "sha256"
     subprocess.run(["git", "init", "-q", "--object-format=sha256", "-b", "main", str(sha)], check=True)
     commit(sha, "one")
