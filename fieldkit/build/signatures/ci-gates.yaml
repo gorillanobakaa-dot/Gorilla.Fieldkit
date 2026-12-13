@@ -239,3 +239,11 @@ signatures:
   source: "run 49142641097 (main red 19cc7333): Windows, test_parallel_starts_never_pass_the_cap assert (4 == 6)"
   cause: On Windows the releasing thread's read of the lock file met a sharing violation, read as unreadable, and the release was skipped; the lock stayed behind with a live PID and starved the other starts.
   fix: "zero.anchor.Lock.__exit__ looks again and still releases a lock it holds when the file is unreadable (test_release_when_the_holder_read_is_blocked_still_frees_the_lock)"
+
+- id: ci-flaky-who-agent-race
+  pattern: "test_a_live_fake_server_child_names_the_session_that_called_it"
+  whole_log: true
+  gate: tests/test_who.py
+  source: "run 49147878675 (main red 000e4762): Windows shard 5; the merge only added a doc"
+  cause: The test read the client table as soon as the fake server's child file appeared, before the fake agent had connected, so no client was listed on a busy runner.
+  fix: "the test polls until the agent's connection shows in the table (test_a_live_fake_server_child_names_the_session_that_called_it)"
