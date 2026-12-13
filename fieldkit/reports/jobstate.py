@@ -127,7 +127,7 @@ def _cell(s):
     return " ".join(str(s).replace("|", "/").split())
 
 
-def render(d, data, results, now=None):
+def render(d, data, results, now=None, kpi_line=""):
     """The README text. `results` = [(status, evidence words)] in item order. Pure."""
     now = time.time() if now is None else now
     items = data.get("items") or []
@@ -140,6 +140,8 @@ def render(d, data, results, now=None):
            "## SITREP", ""]
     for b in (data.get("sitrep") or [])[:4]:
         out.append(f"- {_cell(b)}")
+    if kpi_line:                                    # G12.2: one KPI line in every sitrep
+        out.append(f"- {_cell(kpi_line)}")
     out += [f"- {n['done']} done, {n['not done']} not done, {n['not verified']} not verified, of {len(items)} items.",
             "", "## Items", "", "| # | Item | Status | Claimed | Paths | Evidence |", "|---|---|---|---|---|---|"]
     for i, (it, (st, words)) in enumerate(zip(items, results), 1):
@@ -226,7 +228,8 @@ def write(d, session=None, run=_run, now=None):
     data = load(d)
     memo = {}
     results = [verify(it, run, memo) for it in data.get("items") or []]
-    text = render(d, data, results, now)
+    from ..github import kpi
+    text = render(d, data, results, now, kpi.saved_line(now))
     f = d / README
     f.write_text(text, encoding="utf-8")
     register(d, session or data.get("session"), now)

@@ -9,7 +9,7 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 
 ## Resume a saved session
 
-Use `fieldkit handoff --list --project NAME` to find local session IDs and last saved times. Use `fieldkit handoff ID --provider codex --model gpt-6.2-astra --thinking medium --dry-run` to review a redacted card. A provider launch sends the card to that provider and requires approval.
+Use `fieldkit handoff --list --project NAME` for session IDs and save times, `fieldkit handoff ID --provider codex --model gpt-6.2-astra --thinking medium --dry-run` for a redacted card. Launching sends it to the provider and needs approval.
 
 ## Before writing a new script
 
@@ -243,7 +243,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk admin-run` = `fieldkit kit elevate`: run an admin script with one Yes from the person (Windows)
 - `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
-- `fk gh` = `fieldkit gh` (card gh): GitHub sitrep, runners and queue
+- `fk gh` / `fk kpi` (cards gh, kpi): GitHub sitrep; 2000-merges KPIs
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
 - `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.

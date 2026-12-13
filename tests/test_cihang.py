@@ -19,11 +19,11 @@ CLEAN = "tests/test_a.py::test_ok PASSED\ntests/test_b.py::test_fast PASSED\n"
 
 
 def test_timeout_follows_p90_and_is_clamped():
-    assert cihang.timeout_for({}) == 300                                        # no durations: the default
+    assert cihang.timeout_for({}) == 900                                        # no durations: the cap, not 300 s
     assert cihang.timeout_for({"a": 1, "b": 2}) == 120                          # 10 x p90 = 20, floor 120
     assert cihang.timeout_for({"a": 30}) == 300                                 # 10 x 30
     assert cihang.timeout_for({"a": 600}) == 900                                # cap
-    assert cihang.timeout_for({"a": 30}, {"factor": 2, "floor": 10}) == 60      # config wins
+    assert cihang.timeout_for({"a": 30}, {"factor": 2, "floor": 10, "idle": 10}) == 60     # config wins
 
 
 def test_hung_node_is_the_last_test_that_never_finished():
@@ -55,7 +55,7 @@ def test_quarantine_loads_deselects_and_blocks_release(tmp_path, capsys):
 
 def test_the_repo_quarantine_file_parses_and_ci_config_has_hang():
     assert cihang.load_quarantine(ROOT / ".github" / "quarantine.yaml") is not None
-    assert set(ciplan.load_config(ROOT / ".github" / "ci.yaml")["hang"]) == {"factor", "floor", "cap", "default"}
+    assert set(ciplan.load_config(ROOT / ".github" / "ci.yaml")["hang"]) == {"factor", "floor", "cap", "default", "idle"}
 
 
 @pytest.fixture
@@ -99,3 +99,54 @@ def test_xdist_worker_crash_names_the_hung_test():
            "[gw2] node down: Not properly terminated\n"
            "worker 'gw2' crashed while running 'tests/test_b.py::test_slow'\n")
     assert cihang.hung_node(log) == "tests/test_b.py::test_slow"
+
+
+# W3: the stall watchdog ends a test that shows no progress, never one that is slow but working.
+from fieldkit import proc as _sp
+import sys as _sys
+import textwrap as _tw
+
+
+def _run_pytest(tmp_path, body, idle="3"):
+    import os
+    import pathlib
+    (tmp_path / "test_x.py").write_text(_tw.dedent(body), encoding="utf-8")
+    env = {**os.environ, "FIELDKIT_STALL_POLL": "0.5", "PYTHONPATH": str(pathlib.Path(__file__).resolve().parents[1])}
+    r = _sp.run([_sys.executable, "-m", "pytest", "-p", "fieldkit.method.cistall", f"--stall-idle={idle}", "-p", "no:cacheprovider",
+                 "-vv", "-s", "test_x.py"], cwd=tmp_path, capture_output=True, text=True, timeout=120, env=env)
+    return r.returncode, r.stdout + r.stderr
+
+
+def test_slow_test_that_uses_cpu_is_not_killed(tmp_path):
+    rc, out = _run_pytest(tmp_path, """
+        import time
+        def test_busy():
+            end = time.time() + 8          # longer than the 3 s idle window, but always computing
+            while time.time() < end:
+                sum(i * i for i in range(20000))
+        """)
+    assert rc == 0 and "Timeout" not in out, out
+
+
+def test_sleeping_deadlocked_test_is_killed_and_stack_dumped(tmp_path):
+    rc, out = _run_pytest(tmp_path, """
+        import threading
+        def test_deadlock():
+            threading.Event().wait()
+        """)
+    assert rc != 0 and "Timeout" in out and "showed no progress" in out, out
+    assert "most recent call first" in out.lower(), out                               # faulthandler stack dump
+    assert cihang.hung_node(out) == "test_x.py::test_deadlock"                       # the re-run logic can name it
+
+
+def test_watchdog_core_resets_on_cpu_and_kills_on_silence():
+    from fieldkit.method import cistall
+    t, used, killed = [0.0], [0.0], []
+    d = cistall.Watchdog(10, clock=lambda: t[0], cpu=lambda: used[0], kill=lambda n, s: killed.append(n))
+    d.start_test("n")
+    t[0], used[0] = 9, 5.0
+    assert not d.tick()                         # CPU moved: progress, window restarts
+    t[0] = 18
+    assert not d.tick() and not killed          # only 9 s of silence
+    t[0] = 19.5
+    assert d.tick() and killed == ["n"]         # 10.5 s of silence

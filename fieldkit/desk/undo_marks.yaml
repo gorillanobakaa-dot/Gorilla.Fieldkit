@@ -7,6 +7,7 @@
 #   baseline: cards that existed before the rule and are not yet sorted into one of the two. A RATCHET: a card added
 #   here after 2026-12-11 is refused by the test; a card that gained an undo or a mark must be removed from it.
 cannot_undo:
+  kpi: "a new alarm is sent to Zero as a note, and a sent note cannot be called back; the rest is its own measurements under state/kpi"
   runbook: "a runbook runs arbitrary steps that may build, push or send; what a step changed or sent is that step's own to undo or not"
   fieldkit-mac: "it runs commands on the old Mac over SSH; what ran there cannot be called back from this machine"
   fieldkit-macair: "it runs commands and installs on the old Mac over SSH; what ran there cannot be called back from this machine"

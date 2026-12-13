@@ -71,7 +71,10 @@ with tempfile.TemporaryDirectory() as d:
     fieldkit, fk = vbin / f"fieldkit{exe}", vbin / f"fk{exe}"
 
     out = run([fieldkit, "inbox", "add", "Turn on a required safety check", "adds a required check", "--kind", "hardline",
-               "--covers", "add-protection"], env)
+               "--covers", "add-protection",
+               "--project", "Fieldkit", "--touches", "GitHub", "--plain", "A check is needed.",
+               "--approve-effect", "It goes ahead.", "--leave-effect", "It waits.",
+               "--recommend", "Approve: it is safe.", "--owner-only-because", "Only you hold the key."], env)
     assert "APPROVED BY MANDATE" not in out and '"covers": "add-protection"' in out, out
     st = json.loads(run([fieldkit, "mandate", "inbox", "status", "--json"], env))
     assert st["doors"] == [] and st["open_items"] == 1, st
