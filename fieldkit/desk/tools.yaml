@@ -10345,6 +10345,6 @@ tools:
   exits: {2: "add or remove without a brief path"}
   platforms: [windows, linux]
   e2e: {linux: e2e-queue-linux, windows: e2e-queue-windows}
-  skill: skills/fieldkit-tools/SKILL.md
+  skill: skills/fieldkit-lifecycle/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
   notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."
