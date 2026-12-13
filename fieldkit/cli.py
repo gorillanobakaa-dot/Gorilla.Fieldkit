@@ -1388,7 +1388,7 @@ def cmd_inbox(a):
                 inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
                           covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
-                          snapshot=a.snapshot or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
+                          snapshot=getattr(a, "snapshot", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
         print(json.dumps(it, indent=1, ensure_ascii=False))
         if it.get("routed") == "zero":
             print("NOT an owner item: its only reason is a missing GitHub login or a refusal by the mandate. It went "
