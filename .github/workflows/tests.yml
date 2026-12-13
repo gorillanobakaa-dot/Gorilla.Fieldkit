@@ -133,7 +133,8 @@ jobs:
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
     timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 120 }}
     strategy:
-      fail-fast: false
+      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_windows) }}
     runs-on: windows-latest
@@ -213,7 +214,8 @@ jobs:
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
     timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 120 }}
     strategy:
-      fail-fast: false
+      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_ubuntu) }}
     runs-on: ubuntu-latest
