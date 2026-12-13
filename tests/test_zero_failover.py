@@ -282,7 +282,8 @@ def test_cli_depose_refused_exit_4(capsys):
 
 def test_a_page_becomes_one_inbox_item_per_lapsed_lease():
     st, filed = {"stations": {ZERO: {"lease_until": T0}}, "meta": {}}, []
-    n = {"zero": {"station": ZERO}}
+    opened()
+    n = net.load_net()
     for _ in range(2):
         net._page_owner(st, n, {"why": "no successor is UP"}, lambda *a: filed.append(a), [])
     assert len(filed) == 1 and ZERO in filed[0][0]
