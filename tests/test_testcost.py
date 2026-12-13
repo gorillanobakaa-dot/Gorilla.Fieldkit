@@ -321,6 +321,15 @@ def test_this_repository_has_no_unmapped_file():
     files = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True).stdout.split()
     if not files:
         pytest.skip("not a git checkout")
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        # W3: incremental on a pull request (the full-tree plan was the slowest test in the suite and re-redded PRs);
+        # the whole tree is still checked after the merge and every night.
+        base = os.environ.get("GITHUB_BASE_REF") or "main"
+        diff = subprocess.run(["git", "-C", str(root), "diff", "--name-only", f"origin/{base}...HEAD"],
+                              capture_output=True, text=True)
+        if diff.returncode == 0:
+            changed = set(diff.stdout.split())
+            files = [f for f in files if f in changed]
     u = testcost.plan(root, paths=files, diff_lines=lambda q: [])["unmapped"]
     assert u == [], "map these in tests/testmap.yaml or give them a test: " + ", ".join(u)
 
