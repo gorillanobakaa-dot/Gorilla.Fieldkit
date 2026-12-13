@@ -305,7 +305,19 @@ def testmap(repo):
         return []
     import yaml
     rows = yaml.safe_load(f.read_text(encoding="utf-8")) or []
-    return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob")]
+    return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob") and not r.get("also")]
+
+
+def testmap_also(repo):
+    """[(glob, [test files])] for the rows marked `also: true`: their tests are ADDED to whatever the file selects
+    by the other rules, never instead of them (2026-12-13: two explanation cards with a fourth sentence reached
+    main twice in one morning, because a changed card selected the tool's tests but not tests/test_rationale.py)."""
+    f = Path(repo) / TESTMAP
+    if not f.is_file():
+        return []
+    import yaml
+    rows = yaml.safe_load(f.read_text(encoding="utf-8")) or []
+    return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob") and r.get("also")]
 
 
 def _glob_match(path, pattern):
@@ -431,6 +443,7 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
                                    if l[:1] in "+-" and not l.startswith(("+++", "---"))]
     diff_lines = diff_lines or (lambda path: _line_diff(repo, base, path))
     tmap = testmap(repo)
+    also = testmap_also(repo)
     chosen, unmapped, direct = set(), [], set()        # direct: the tests that import/are/are mapped to the file itself
     sources = {}                                       # test file -> its text, read on first need (2026-12-10: the
                                                        # repository-wide guard timed out at 300 s re-reading them)
@@ -444,6 +457,9 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             continue
         if Path(q).suffix.lower() in DOC_SUFFIXES and not q.startswith(CODE_TREES):
             continue
+        extra = {str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}
+        chosen |= extra                                # `also: true` rows add their tests and selection goes on
+        direct |= extra
         rows = [ts for g, ts in tmap if _glob_match(q, g)]
         if rows:                                       # a mapped file; tests: [] = declared read by no test
             chosen |= {str(repo / t) for ts in rows for t in ts}
@@ -582,19 +598,19 @@ def main(argv=None, prog="fieldkit testcost"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    k = sub.add_parser("key")
+    k = sub.add_parser("key", help="the content hash of the working tree")
     k.add_argument("--repo", default=".")
-    s = sub.add_parser("seen")
+    s = sub.add_parser("seen", help="has this check already passed on this tree")
     s.add_argument("check")
     s.add_argument("--key")
     s.add_argument("--repo", default=".")
-    r = sub.add_parser("record")
+    r = sub.add_parser("record", help="record a check result and its time")
     r.add_argument("check")
     r.add_argument("status", choices=["pass", "fail", "refused", "skipped"])
     r.add_argument("seconds", type=float)
     r.add_argument("--key")
     r.add_argument("--note", default="")
-    p = sub.add_parser("plan")
+    p = sub.add_parser("plan", help="which tests cover the changed files")
     p.add_argument("--base")
     p.add_argument("--repo", default=".")
     p.add_argument("--json", action="store_true")
@@ -602,15 +618,15 @@ def main(argv=None, prog="fieldkit testcost"):
                    help="covmap.json (C4): also select by changed lines; both selections are printed")
     p.add_argument("--gate", choices=("import", "coverage", "union"),
                    help="which selection decides (default: selection_gate in .github/ci.yaml, import)")
-    ru = sub.add_parser("run")
+    ru = sub.add_parser("run", help="run only the tests that cover the changes")
     ru.add_argument("--fast", action="store_true", required=True)
     ru.add_argument("--base")
     ru.add_argument("--repo", default=".")
-    bu = sub.add_parser("budget")
+    bu = sub.add_parser("budget", help="the expected time of a check")
     bu.add_argument("check")
-    rp = sub.add_parser("report")
+    rp = sub.add_parser("report", help="test time used and saved")
     rp.add_argument("--last", type=int, default=200)
-    sub.add_parser("flags")
+    sub.add_parser("flags", help="the gate levels the owner decides")
     st = sub.add_parser("staged", help="the test files that DIRECTLY cover the staged files inside the local budget, one "
                                        "per line; the rest is printed as deferred to CI (the pre-commit hook)")
     st.add_argument("--repo", default=".")
@@ -623,7 +639,7 @@ def main(argv=None, prog="fieldkit testcost"):
     um = sub.add_parser("unmapped", help="tracked files no test covers (each one makes CI run the whole suite)")
     um.add_argument("--repo", default=".")
     um.add_argument("--all", action="store_true", help="every tracked file, not only the changed ones")
-    d = sub.add_parser("docs-only")
+    d = sub.add_parser("docs-only", help="say whether a change touches only documents")
     d.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
 

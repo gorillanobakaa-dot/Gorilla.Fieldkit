@@ -1,0 +1,60 @@
+# The saturation probe (P59): far more jobs than any documented limit are queued, each sleeps, and the start and end
+# times show how many ran at the same moment. Nothing else: no checkout, no cache. Runs in the owner's PUBLIC probe
+# repository, never in Fieldkit. Dispatch: fk gh limits --measure
+name: probe
+on:
+  workflow_dispatch:
+    inputs:
+      linux: {description: "Linux jobs", default: "60"}
+      windows: {description: "Windows jobs", default: "60"}
+      macos: {description: "macOS jobs", default: "10"}
+      sleep: {description: "seconds each job holds its runner", default: "480"}
+permissions: {}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      linux: ${{ steps.m.outputs.linux }}
+      windows: ${{ steps.m.outputs.windows }}
+      macos: ${{ steps.m.outputs.macos }}
+    steps:
+      - id: m
+        shell: bash
+        run: |
+          for os in linux windows macos; do
+            n=$(jq -r ".inputs.$os" "$GITHUB_EVENT_PATH")
+            echo "$os=$(seq 1 "${n:-0}" | jq -cs '.')" >> "$GITHUB_OUTPUT"
+          done
+  linux:
+    needs: plan
+    if: needs.plan.outputs.linux != '[]'
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {n: "${{ fromJSON(needs.plan.outputs.linux) }}"}}
+    steps:
+      - shell: bash
+        run: |
+          echo "PROBE os=linux n=${{ matrix.n }} start=$(date -u +%s%3N) cpus=$(nproc) mem_kb=$(awk '/MemTotal/{print $2}' /proc/meminfo)"
+          sleep "${{ inputs.sleep }}"
+          echo "PROBE os=linux n=${{ matrix.n }} end=$(date -u +%s%3N)"
+  windows:
+    needs: plan
+    if: needs.plan.outputs.windows != '[]'
+    runs-on: windows-latest
+    strategy: {fail-fast: false, matrix: {n: "${{ fromJSON(needs.plan.outputs.windows) }}"}}
+    steps:
+      - shell: bash
+        run: |
+          echo "PROBE os=windows n=${{ matrix.n }} start=$(date -u +%s%3N) cpus=$NUMBER_OF_PROCESSORS"
+          sleep "${{ inputs.sleep }}"
+          echo "PROBE os=windows n=${{ matrix.n }} end=$(date -u +%s%3N)"
+  macos:
+    needs: plan
+    if: needs.plan.outputs.macos != '[]'
+    runs-on: macos-latest
+    strategy: {fail-fast: false, matrix: {n: "${{ fromJSON(needs.plan.outputs.macos) }}"}}
+    steps:
+      - shell: bash
+        run: |
+          echo "PROBE os=macos n=${{ matrix.n }} start=$(date -u +%s%3N)"
+          sleep "${{ inputs.sleep }}"
+          echo "PROBE os=macos n=${{ matrix.n }} end=$(date -u +%s%3N)"

@@ -31,9 +31,8 @@ def test_hot_waits_and_says_the_temperature(tmp_path):
     assert r["verdict"] == "WAIT" and "hot (82 °C)" in r["why"]
 
 
-def test_busy_waits_and_says_the_load(tmp_path):
-    r = _check(tmp_path, 60, 90)
-    assert r["verdict"] == "WAIT" and "busy (90%" in r["why"]
+def test_a_cool_laptop_at_full_load_is_go(tmp_path):
+    assert _check(tmp_path, 58, 95)["verdict"] == "GO"
 
 
 def test_it_resumes_only_below_the_lower_line(tmp_path):
@@ -46,10 +45,10 @@ def test_it_resumes_only_below_the_lower_line(tmp_path):
 def test_load_is_the_average_of_the_last_minute_not_one_instant(tmp_path):
     now = time.time()
     for i, v in enumerate((100, 100, 100)):
-        _check(tmp_path, 60, v, now + i)
-    r = _check(tmp_path, 60, 0, now + 3)                                    # one idle sample inside a busy minute
+        _check(tmp_path, None, v, now + i)
+    r = _check(tmp_path, None, 0, now + 3)                                    # one idle sample inside a busy minute
     assert r["load_pct"] == 75.0 and r["verdict"] == "WAIT"
-    assert _check(tmp_path, 60, 0, now + 200)["verdict"] == "GO"           # the old samples aged out
+    assert _check(tmp_path, None, 0, now + 200)["verdict"] == "GO"         # the old samples aged out
 
 
 def test_no_sensor_means_load_alone_and_it_says_so(tmp_path):

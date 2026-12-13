@@ -171,6 +171,39 @@ def successor(net, stations, now):
     return None
 
 
+# ---------------------------------------------------------------- a seat change pushed over the cable, with a deadline
+
+MOVES = ("handover", "depose", "failover")
+
+
+def ack_deadline(net, now):
+    """-> {"ack_by": t} when another computer is paired: its listener must say it adopted the change by then."""
+    return {"ack_by": now + 60 * float(N.cfg(net, "answer_min"))} if N.ch.Cable().devices() else {}
+
+
+def executed(e, now):
+    """The listener's side: the change was adopted here, say so back over the cable. A lost ack is sent again when
+    the change is pushed again."""
+    if e.get("kind") in MOVES and (e.get("data") or {}).get("ack_by"):
+        ack = N.append("ack", f"net@{N.machine()}", ref=e.get("id"), data={"executed": True}, now=now)
+        N.ch.Cable().push(ack, N.load_net())
+
+
+def unexecuted(now):
+    """The sender's side: the newest seat change made here that is past its deadline with no ack, or None."""
+    last, acked = None, set()
+    for _, e in N.entries():
+        data = e.get("data") or {}
+        if e.get("kind") in MOVES and not data.get("relayed"):
+            last = e
+        elif e.get("kind") == "ack" and data.get("executed"):
+            acked.add(e.get("ref"))
+    if not last or last.get("id") in acked:
+        return None
+    by = (last.get("data") or {}).get("ack_by")
+    return last if by and now > float(by) else None
+
+
 # ---------------------------------------------------------------- health
 
 def health(now=None, skew_s=None, disk_free=None):
@@ -243,7 +276,7 @@ def _seat(frm, to, kind, how, data, now, channels, env=None):
             N.renew(st, frm, new, now, **info)
         N.save_stations(st)
     e = N.append(kind, frm, text=f"Zero is now {to} ({how})", now=now, epoch=new["epoch"],
-                 data=dict(data, net=N._public(new), previous=old, how=how))
+                 data=dict(data, net=N._public(new), previous=old, how=how, **ack_deadline(new, now)))
     pm = postmortem(kind, old, to, new["epoch"], how, orec, now, data)
     return {"net": new, "entry": e, "previous": old, "postmortem": str(pm) if pm else None,
             "pushed": N._push(e, new, channels if channels is not None else N.ch.default(), now)}

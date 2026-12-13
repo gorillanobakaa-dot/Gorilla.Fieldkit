@@ -165,8 +165,8 @@ DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": 
             "degraded_file_seconds": 10, "max_spread": 1.25, "warn_spread": 1.3, "keep_together": [],
             "runner": {"mb_per_worker": 700, "reserve_mb": 1500, "min_ram_mb": 3000, "max_workers": 8},
             "hang": {"factor": 10, "floor": 120, "cap": 900, "default": 300},
-            "slots": {"account_limit": 40, "reserve": 4,
-                      "projects": {"fieldkit": {"windows": 16, "linux": 16}, "rest": {"windows": 2, "linux": 2}}},
+            "slots": {"reserve": 0,
+                      "projects": {"fieldkit": {"windows": 16, "linux": 16}, "rest": {"windows": 1, "linux": 1}}},
             "pull_request": {}}
 
 
@@ -182,6 +182,9 @@ def load_config(path=".github/ci.yaml"):
             if k not in DEFAULTS:
                 raise ValueError(f"{path}: unknown key {k!r}")
             cfg[k] = {**cfg[k], **v} if isinstance(cfg[k], dict) else v
+    if isinstance(cfg.get("slots"), dict) and "account_limit" not in cfg["slots"]:
+        from fieldkit.github import limits                 # the account's working limit has ONE source (limits.yaml)
+        cfg["slots"] = {**cfg["slots"], "account_limit": limits.working()["total"]}
     if cfg["selection_gate"] not in ("import", "coverage", "union"):
         raise ValueError(f"{path}: selection_gate {cfg['selection_gate']!r}: expected import, coverage or union")
     return cfg
@@ -391,9 +394,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit ci", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     # dispatched above to their own mains; named here so the command tree, completion and the finder know them
-    sub.add_parser("mainred").add_argument("--json", action="store_true")
-    sub.add_parser("generated").add_argument("action", choices=["build", "check", "heal"])
-    dur = sub.add_parser("durations")
+    sub.add_parser("mainred", help="say whether main is red").add_argument("--json", action="store_true")
+    sub.add_parser("generated",
+        help="build, check or heal generated files").add_argument("action", choices=["build", "check", "heal"])
+    dur = sub.add_parser("durations", help="merge or fetch per-test durations")
     dur.add_argument("verb", choices=["merge", "fetch"])
     dur.add_argument("junit", nargs="*")
     dur.add_argument("--os", default=os_key())
@@ -402,7 +406,7 @@ def main(argv=None):
     dur.add_argument("--run", default=None)
     dur.add_argument("--complete", action="store_true")
     dur.add_argument("--repo", default=None)
-    pp = sub.add_parser("plan")
+    pp = sub.add_parser("plan", help="split the tests into CI shards")
     pp.add_argument("--explain", action="store_true")
     pp.add_argument("--selection")
     pp.add_argument("--config", default=".github/ci.yaml")
