@@ -351,7 +351,7 @@ def trust(card, results=None):
             blockers.append("changes things but has no " + "/".join(missing))
     if smoke:
         blockers.append("only smoke-checked")
-    if not card.get("e2e") and r.get("kind") != "run":
+    if not smoke and not card.get("e2e") and r.get("kind") != "run":     # smoke already says it proves less
         blockers.append("no real run checked (the card names no e2e job)")
     return ("tested", blockers) if blockers else ("verified", [])
 
