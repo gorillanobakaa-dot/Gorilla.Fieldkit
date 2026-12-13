@@ -60,7 +60,7 @@ def read_runs(gh, repo, days):
         got = ghhist.list_runs(gh, repo, a, pages=10, until=b)
         cut += len(got) >= 1000
         out += got
-    return out, cut
+    return list({r["id"]: r for r in out}.values()), cut       # a run is counted once, whatever the pages say
 
 
 def read_merged(gh, repo, days):
@@ -150,7 +150,7 @@ def cause(r, jobs, spells, passed):
     mine = jobs.get(r["id"])
     if r["conclusion"] == "timed_out" or any(j.get("conclusion") == "timed_out" for j in mine or []):
         return "timeout"
-    if (r["conclusion"] == "success" and r["attempt"] > 1) or (r["sha"], r["workflow"]) in passed:
+    if (r["conclusion"] == "success" and r["attempt"] > 1) or (r["sha"] and (r["sha"], r["workflow"]) in passed):
         return "flaky"
     if r["event"] != "pull_request":
         return "own"

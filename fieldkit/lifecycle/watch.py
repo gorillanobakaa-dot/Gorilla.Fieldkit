@@ -183,7 +183,7 @@ def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), aliv
                 continue
             if st == "died":
                 out.append({"state": "DIED", "id": tid, "line": f"DIED {tid} on {t.get('on')}: {title}: process "
-                            f"{t.get('pid')} ended with no report; log {t.get('log') or '-'}",
+                            f"{t.get('pid')} ended with no report and no ok result; log {t.get('log') or '-'}",
                             "next": restart_cmd(t)})
             else:
                 why = (t.get("note") or t.get("answer") or "")[:120]
