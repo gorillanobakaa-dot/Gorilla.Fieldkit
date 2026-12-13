@@ -10309,7 +10309,6 @@ tools:
   path: ${FIELDKIT}/fieldkit/brain/brain.py
   inputs:
     - {name: words, flag: null, type: list, required: true, help: "search WORDS | recall WORDS | write lesson --title T --problem P --solution S | rebuild [--dry-run]"}
-    - {name: json, flag: --json, type: bool, required: false, help: "JSON (search, recall)"}
   effects: [reads-files, writes-files]
   safety: changes-files
   output: own
