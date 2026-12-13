@@ -158,7 +158,7 @@ def screen(results):
          f"{len(results)} repository(ies) checked; these settings stop you using your computer and your project at full capacity:", ""]
     for g in worst:
         L.append(f"  - {g['title']}: {g['effect']}")
-    L += ["", f"Together: about {now} merges a day without a person, instead of up to {best}.", "",
+    L += ["", f"Together: a ceiling of {now} merges a day without a person (not a measurement), instead of a ceiling of {best}.", "",
           "Pick once. It is saved and applied to every repository you have now and make later (each change is logged and can be undone):"]
     L += [f"  {i}. {CHOICES[c]}" for i, c in enumerate(ORDER, 1)]
     return "\n".join(L)

@@ -4,7 +4,7 @@
 findings:
 - {id: F1, date: 2026-12-13, status: tool, by: "PR 1252", what: "A required check that no pull request workflow reports blocks every pull request.",
    evidence: "Gorilla.Opencode 01:05, check 'build'; PR 230 green and blocked", cause: "the setup profile required a check seen only on main"}
-- {id: F2, date: 2026-12-13, status: open, what: "A re-run uses the old workflow files, so a new required check needs a new commit.",
+- {id: F2, date: 2026-12-13, status: tool, by: "commit f6cc46a1: fk gh update brings a behind branch up to main with a new commit, so the new required check runs", what: "A re-run uses the old workflow files, so a new required check needs a new commit.",
    evidence: "20 pull requests had to be updated", cause: "GitHub behaviour"}
 - {id: F3, date: 2026-12-13, status: tool, by: "PR 1246", what: "A red main turns every pull request red and stops all sessions.",
    evidence: "Fieldkit main red from 01:05 (PR 1224); 60% of main runs red", cause: "no single fix owner"}
@@ -12,13 +12,13 @@ findings:
    evidence: "OpenCode declared smallWindow twice (fixed by PR 259)", cause: "no merge queue"}
 - {id: F5, date: 2026-12-13, status: tool, by: "PR 1248, PR 1250", what: "The runner limit was guessed (10, 16, 20), never measured.",
    evidence: "peak 40 jobs at once on the account (Linux 39, Windows 36, macOS 5)", cause: "no measurement"}
-- {id: F6, date: 2026-12-13, status: open, what: "23 minutes with no machine running while 17 runs waited.",
+- {id: F6, date: 2026-12-13, status: tool, by: "commit a9aee1d2: kpi slots alarm after 10 min of idle machines with waiting work, with the cause", what: "23 minutes with no machine running while 17 runs waited.",
    evidence: "02:47-03:10, 3 jobs on the whole account", cause: "unknown"}
-- {id: F7, date: 2026-12-13, status: open, what: "The audit printed 3460 merges a day when the best real day was 81.",
+- {id: F7, date: 2026-12-13, status: tool, by: "P59: the audit prints a ceiling labelled not a measurement and points to fk gh speed", what: "The audit printed 3460 merges a day when the best real day was 81.",
    evidence: "github audit run 02:35", cause: "a ceiling shown as the answer"}
 - {id: F8, date: 2026-12-13, status: tool, by: "PR 1244", what: "The integration check compared against the current main, not the merge base.",
    evidence: "PR 1233 red for 27 gaps that were not its own", cause: "two-dot diff"}
-- {id: F9, date: 2026-12-13, status: open, what: "A stale checkout hold kept the hooks on old code.",
+- {id: F9, date: 2026-12-13, status: tool, by: "PR 1332: keeper rule stale_checkout fast-forwards a stale checkout and tells Zero once", what: "A stale checkout hold kept the hooks on old code.",
    evidence: "hold from 12-08; PID 40492 was another program", cause: "PID reuse"}
 - {id: F10, date: 2026-12-13, status: tool, by: "PR 1246", what: "The keeper's red-main fix job had never started.",
    evidence: "13+ refusals in the keeper log 12-12 07:10 to 12-13 01:25", cause: "the brief named plan id G11.44, not a plan row"}
@@ -68,7 +68,7 @@ findings:
    evidence: "Gorilla.Web dependencies job: minutes per run, no cache",
    cause: "no prebuilt binary and no cache",
    cost: "minutes per run", fix: "a prebuilt binary or the Actions cache"}
-- {id: F24, date: 2026-12-13, status: open, check: none,
+- {id: F24, date: 2026-12-13, status: tool, by: "commit 7d97354f: PR shards fail fast in tests.yml, main and tags run every shard", check: none,
    what: "Pull request shards use fail-fast: false, so one red test lets every other shard run to the end.",
    evidence: "39% of PR runs are red (241 of 616 in 3 days); a red run is ~77 machine-min",
    cause: "all failures should show in one run",
