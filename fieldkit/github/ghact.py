@@ -1,4 +1,4 @@
-"""`fk gh rerun`, `fk gh update`, `fk gh close`: the three things `fk gh` may DO, each only on proof, each logged.
+"""`fk gh rerun`, `update`, `close`, `supersede`: the four things `fk gh` may DO, each only on proof, each logged.
 
 Owner 2026-12-12 (W3, docs/GITHUB-HARNESS.md). LONG HORIZON core rule: no action fires on time alone.
 
@@ -10,11 +10,15 @@ Owner 2026-12-12 (W3, docs/GITHUB-HARNESS.md). LONG HORIZON core rule: no action
     fk gh close PR --why WORDS --carried-by N   close a pull request whose work another one carries. Proof: N exists
                                          in the same repository and is open or merged. The branch is NOT deleted
                                          (that stays fieldkit ship prune).
+    fk gh supersede RUN [--repo O/N]     cancel a QUEUED main run that a newer main run replaces (mandate class
+                                         'superseded-main-run'). Proof: the run is queued (never running), a push on
+                                         main, and a newer run of the SAME workflow on main exists whose commit
+                                         contains this run's commit. Logged with both ids.
     all take --dry-run (say what would happen, change nothing) and --json.
 
 The writes go through the ship train's own GitHub actor (fieldkit/method/train.py GH: update_branch, rerun_failed,
 comment), with ship's credential; the reads go through the one cached door (ghcore). Every action, done or refused,
-is one line in state/ghnow/actions.jsonl with its reason. Never offered: cancel, a tag move, a push, a branch delete.
+is one line in state/ghnow/actions.jsonl with its reason. Cancel is offered only as `supersede`. Never offered: any other cancel, a tag move, a push, a branch delete.
 """
 from __future__ import annotations
 
@@ -186,11 +190,47 @@ def close(n, repo, why, carried_by, gh=None, act=None, dry=False):
                    "next": f"fk gh pr {carried_by}" if ok else f"fk gh pr {n}"})
 
 
+def supersede(run_id, repo, gh=None, act=None, dry=False):
+    """Mandate class 'superseded-main-run' (I-100): a queued main run whose commits a newer main run of the same
+    workflow already contains costs ~100 jobs for nothing. Cancel only on that proof; running runs are never touched."""
+    gh = gh or ghcore.reader()
+    rid = int(run_id)
+    d, why = gh.json("api", f"repos/{repo}/actions/runs/{rid}")
+    if not d:
+        raise Stop(f"Run {rid} of {repo} could not be read: {(why or '').strip()[:120]}")
+    head, wid = d.get("head_sha"), d.get("workflow_id")
+    base = {"action": "supersede", "repo": repo, "target": rid, "head": head}
+
+    def refuse(w, nxt="fk gh runs"):
+        return record({**base, "result": "refused", "why": w, "next": nxt})
+    if d.get("status") != "queued":
+        return refuse(f"the run is {d.get('status')}, not queued: running or finished work is never cancelled")
+    if d.get("event") != "push" or d.get("head_branch") not in ("main", "master"):
+        return refuse("only a push run on main can be superseded; this one is not")
+    lst, _ = gh.json("api", f"repos/{repo}/actions/runs?branch={d.get('head_branch')}&event=push&per_page=100")
+    mine = d.get("created_at") or "~"
+    newer = [r for r in (lst or {}).get("workflow_runs") or []
+             if r.get("workflow_id") == wid and r.get("id") != rid and (r.get("created_at") or "") > mine
+             and (r.get("status") != "completed" or r.get("conclusion") == "success")]
+    newer.sort(key=lambda r: r.get("created_at") or "")
+    for r in newer:
+        cmp_, _ = gh.json("api", f"repos/{repo}/compare/{head}...{r.get('head_sha')}")
+        if (cmp_ or {}).get("status") in ("ahead", "identical"):
+            w = f"queued main run of workflow {wid}; newer run {r['id']} ({str(r.get('head_sha'))[:8]}) contains commit {str(head)[:8]}"
+            if dry:
+                return {**base, "result": "dry-run", "why": w, "superseded_by": r["id"], "would": f"cancel queued run {rid}"}
+            rc, _, err = (act or actor(repo))._gh("run", "cancel", str(rid), "-R", repo)
+            return record({**base, "result": "done" if rc == 0 else "failed", "why": w, "superseded_by": r["id"],
+                           "error": None if rc == 0 else err.strip()[:160], "next": "fk gh runs"})
+    return refuse("no newer run of the same workflow on main contains this commit: it is waiting, not superseded")
+
+
 # ---- entry --------------------------------------------------------------------------------------------------------
 def usage():
     return ("fk gh rerun RUN|PR [--repo O/N]    re-run the failed jobs, once per head (only when GitHub says it failed)\n"
             "fk gh update PR [--repo O/N]       bring main in with GitHub's update-branch (only when it is BEHIND)\n"
             "fk gh close PR --why WORDS --carried-by N   close work another pull request carries (branch kept)\n"
+            "fk gh supersede RUN [--repo O/N]   cancel a QUEUED main run a newer main run contains (proof, logged)\n"
             "  --dry-run   say what would happen, change nothing     --json   the result as data\n"
             "Never offered: cancel, a branch delete (fieldkit ship prune), a push (fieldkit ship push), a tag move.\n"
             "Examples: fk gh rerun 1164     fk gh update 1164 --dry-run     fk gh close 1163 --why \"same change\" --carried-by 1164")
@@ -217,6 +257,8 @@ def main(verb, argv=None):
             raise Stop("Name the repository: --repo OWNER/NAME (this folder is not a GitHub checkout).", 2)
         if verb == "rerun":
             res = rerun(a.target, repo, dry=a.dry)
+        elif verb == "supersede":
+            res = supersede(a.target, repo, dry=a.dry)
         elif verb == "update":
             res = update(a.target, repo, dry=a.dry)
         else:

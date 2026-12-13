@@ -269,6 +269,9 @@ def curated_card(tool):
             # exit codes that are answers, not failures: {2: question, 3: findings}
             "exits": {int(k): v for k, v in (tool.get("exits") or {}).items()},
             "answer_lines": int(tool.get("answer_lines") or 15),
+            # how long a run takes (P59): quick, slow or heavy. A heavy tool is offered to a model only when the words
+            # ask for that job; a simple read question gets the built-in ls, view and find.
+            "cost": tool.get("cost") or "quick",
             # one sentence put FIRST in the answer, filled from the tool's own "key: value" lines (2026-10-19: Gemma
             # read past "profile: balanced" on line 3 and said the tool needs a choice). None: no headline.
             "headline": tool.get("headline"),
@@ -505,6 +508,17 @@ def harness_lines(tools: list) -> list:
             for name, n in sorted(count.items())]
 
 
+COSTS = ("quick", "slow", "heavy")
+
+
+def cost_of(card):
+    """The card's cost class; an unknown word is an error, never a silent quick."""
+    cost = card.get("cost") or "quick"
+    if cost not in COSTS:
+        raise ValueError(f"{card['id']}: cost {cost!r} is not one of {', '.join(COSTS)}")
+    return cost
+
+
 def catalogue(cards=None, results=None, public_only=True):
     """The tool catalogue Gorilla OpenCode embeds: every non-retired card at carded level or better, with what a model
     needs to pick one (id, title, trust, safety, inputs). Drafts and gathered scripts are left out: a model is never
@@ -526,7 +540,7 @@ def catalogue(cards=None, results=None, public_only=True):
         if level not in CATALOGUE_LEVELS:
             continue
         tools.append({"id": c["id"], "title": c.get("title", ""), "harness": domain(c), "trust": level, "safety": c.get("safety"),
-                      "online": "network" in (c.get("effects") or []),
+                      "online": "network" in (c.get("effects") or []), "cost": cost_of(c),
                       "inputs": [{"name": i["name"], "required": bool(i.get("required"))} for i in c.get("inputs") or []]})
     tools.sort(key=lambda t: t["id"])
     try:

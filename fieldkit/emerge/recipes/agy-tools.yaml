@@ -1,7 +1,7 @@
 # agy-tools: the Rust validators for agent config files (rust/agy-tools, zero external crates), built from SOURCE with
 # cargo, offline, on Linux and Windows. The binary is never committed: it is built once per source change and pinned
 # by sha256 in SHA256SUMS (the recipe report). `fieldkit antigravity ...` calls it when present and otherwise prints
-# `fieldkit emerge run agy-tools`; it never falls back to a slow path. Windows: --var exe=.exe
+# `fieldkit emerge run agy-tools`; it never falls back to a slow path.
 name: agy-tools
 description: >-
   agy-tools (Rust, std only) from rust/agy-tools: cargo test, the release binary, SHA256SUMS pinning it, a telemetry
@@ -9,7 +9,7 @@ description: >-
 baseline_minutes: 2
 vars:
   src: "${FIELDKIT}"
-  exe: ""                           # Windows: --var exe=.exe
+  exe: auto                        # .exe on Windows, nothing elsewhere
 sources:
   - {id: src, git: "{src}", track: tree}
 config:
@@ -24,6 +24,7 @@ preflight: {disk_gb: 1, ram_gb: 1, path: "{src}"}
 docs_only: {source: src}
 stages:
   - id: test
+    tests: ci
     run: {cmd: [cargo, test, --release, --offline, --locked, -q], cwd: "{src}/rust/agy-tools"}
     timeout: 1800
     inputs: ["{src}/rust/agy-tools/src/**/*.rs"]

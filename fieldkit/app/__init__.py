@@ -24,7 +24,7 @@ def main(argv=None, prog="fieldkit app"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
     for n in ("find", "start"):
-        p = sub.add_parser(n)
+        p = sub.add_parser(n, help={"find": "find an installed app by name", "start": "start an app by name"}[n])
         p.add_argument("name", nargs="+")
         p.add_argument("--json", action="store_true")
     ns = ap.parse_args(argv)

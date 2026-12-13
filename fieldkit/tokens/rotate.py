@@ -68,7 +68,7 @@ import argparse
 import json
 import os
 import re
-import sqlite3
+
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -78,6 +78,15 @@ from pathlib import Path
 
 from . import session_cost as sc
 from ..core.settings import state_root as _state_root
+
+class _LazySqlite:
+    """sqlite3 on first use (R7, 2026-12-13: ~3 ms on every PreToolUse hook, which opens no database)."""
+    def __getattr__(self, name):
+        import sqlite3 as real
+        return getattr(real, name)
+
+
+sqlite3 = _LazySqlite()
 
 VERSION = "1.2.0"
 DEFAULTS = {"ctx_warn": 120_000, "ctx_rotate": 150_000, "usd_warn": 40.0, "usd_rotate": 75.0,
@@ -1599,7 +1608,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="fieldkit rotate", description="Session rotation: OK / WARN / ROTATE.",
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("WHY")[0])
     sub = p.add_subparsers(dest="cmd")
-    c = sub.add_parser("check")
+    c = sub.add_parser("check", help="measure every recent session's length")
     c.add_argument("--hours", type=float)
     c.add_argument("--session")
     c.add_argument("--source", choices=["all"] + list(sc.ADAPTERS), default="all", help="one agent's sessions")
@@ -1608,7 +1617,7 @@ def main(argv=None):
     c.add_argument("--json", action="store_true")
     rl = sub.add_parser("rule", help="the rule for agents without a hook; --install adds it to an instruction file")
     rl.add_argument("--install", action="append", default=[], metavar="FILE")
-    h = sub.add_parser("handover")
+    h = sub.add_parser("handover", help="write the hand-over to a new session")
     g = h.add_mutually_exclusive_group(required=True)
     g.add_argument("--transcript")
     g.add_argument("--session")
@@ -1627,15 +1636,15 @@ def main(argv=None):
     take.add_argument("--note", help="the handoff note issued to this successor")
     take.add_argument("--as-session", help="the successor's own session ID")
     take.add_argument("--json", action="store_true")
-    f = sub.add_parser("finished")
+    f = sub.add_parser("finished", help="list ended sessions ready to archive")
     f.add_argument("--hours", type=float)
     f.add_argument("--gh", action="store_true", help="ask the local gh for each mentioned PR's state")
     f.add_argument("--exclude", action="append", default=[], help="a session id to leave out (your own)")
     f.add_argument("--source", choices=["all"] + list(sc.ADAPTERS), help="one agent's sessions (default claude-code)")
     f.add_argument("--json", action="store_true")
-    lg = sub.add_parser("log")
+    lg = sub.add_parser("log", help="show the last verdicts")
     lg.add_argument("n", nargs="?", type=int, default=20)
-    sub.add_parser("doctor")
+    sub.add_parser("doctor", help="check thresholds, folders and hook")
     ec = sub.add_parser("endcheck", help="a session ending its turn: no open PR it mentioned without a ci-wait running")
     ec.add_argument("--transcript", required=True)
     su = sub.add_parser("successor", help="start a VISIBLE successor; a refused start goes to Zero, never Haiku")

@@ -6,7 +6,8 @@ that everything of this kind in the inbox and in `fk review` is approved automat
 The owner writes an `inbox:` block into a mandate and signs it (`fieldkit mandate approve`, typed yes + passphrase):
 
     inbox:
-      covers: [rule-pointer, add-protection, approved-not-done, model-in-ladder, own-repo-push, parked-row]
+      covers: [rule-pointer, add-protection, approved-not-done, model-in-ladder, own-repo-push, parked-row,
+               undo-own-change, github-blocking-check]   # the last two: item facts --item-repo R --snapshot FILE
       rows: ["G11.*"]                  # parked-row: only these plan rows
       ladder: [qwen3.6-35b, sonnet]    # model-in-ladder: only these models
 
@@ -48,7 +49,13 @@ CLASSES = {
     "model-in-ladder": "a model choice inside the model ladder you signed",
     "own-repo-push": "a push to one of your own repositories that the mandate names",
     "parked-row": "a parked row of this run's plan",
+    "undo-own-change": "putting a GitHub ruleset back to the version it had before a Fieldkit tool changed it (proven from "
+                       "Fieldkit's own record; only the required-checks list; never deletion, force-push, pull-request or secret rules)",
+    "github-blocking-check": "dropping a required check that none of the recent pull requests ever report (it can only block "
+                             "every merge forever), back to the previous list, proven from Fieldkit's own record",
 }
+UNDO = ("undo-own-change", "github-blocking-check")   # P59: a restore of OUR OWN change is an undo, not "removing a protection"
+SOFT = 2                                              # the first two HARD patterns (guard/protection removal words) are lifted for a PROVEN undo
 
 # the hard lines (rules/CORE.md HARD LINES, the brief's "never covered"): checked before any class, on every word the
 # item carries. A match keeps the item for the owner, whatever the mandate says.
@@ -86,10 +93,12 @@ def _text(it):
         " ".join(str(f) for f in it.get("files") or [])
 
 
-def hard_line(it):
-    """-> '' or why the item touches a hard line (never approved by a mandate)."""
+def hard_line(it, undo=False):
+    """-> '' or why the item touches a hard line (never approved by a mandate). `undo`: the item is a PROVEN restore of
+    Fieldkit's own change (class undo-own-change / github-blocking-check): the words "remove a required check" in it are
+    the undo itself; every other hard line (secrets, tags, force-push, mandate, money ...) still applies."""
     t = _text(it)
-    for rx, why in HARD:
+    for rx, why in (HARD[SOFT:] if undo else HARD):
         m = rx.search(t)
         if m:
             return f"{why} ('{m.group(0)[:60]}')"
@@ -124,6 +133,9 @@ def door_lines(m):
     out = ["the inbox APPROVES BY ITSELF, during the run, the items of these kinds (each turned into a job for Zero, "
            "logged, listed in `fieldkit review`, revocable in one command: fieldkit mandate inbox revoke): "
            + "; ".join(CLASSES[c] for c in d["covers"])]
+    if any(c in UNDO for c in d["covers"]):
+        out.append("  an undo is approved only when Fieldkit's own record proves it changed that ruleset and the restore "
+                   "touches nothing but the required-checks list")
     if "parked-row" in d["covers"]:
         out.append("  parked rows only of: " + (", ".join(d["rows"]) or "(none listed: none)"))
     if "model-in-ladder" in d["covers"]:
@@ -162,13 +174,18 @@ def proven(cls, it, m):
         hit = [p for p in d["rows"] if row and fnmatch.fnmatchcase(row, p)]
         return (True, f"plan row {row} matches {hit[0]}") if hit else \
             (False, f"plan row {row or '(none)'} is not among the run's rows {d['rows'] or '(none listed)'}")
+    if cls in UNDO:
+        from ..github import undoproof
+        ok, ev, _row = undoproof.prove(cls, str(it.get("repo") or ""), str(it.get("snapshot") or ""))
+        return ok, ev
     return False, f"unknown class {cls!r} ({', '.join(CLASSES)})"
 
 
 def decide(it, m):
     """-> ("approve" | "keep", why, class). Pure: the item and the mandate's mapping (verify is the caller's)."""
     cls = item_class(it)
-    hl = hard_line(it)
+    undo = cls in UNDO and cls in door(m)["covers"] and proven(cls, it, m)[0]
+    hl = hard_line(it, undo)
     if hl:
         return "keep", f"HARD LINE, never approved by a mandate: {hl}", cls
     if it.get("state", "open") != "open":
@@ -319,6 +336,9 @@ def review_lines(limit=20):
         a = i["mandate_approved"]
         out.append(f"  #{i.get('n')} [{i.get('state')}] {i.get('title', '')[:70]}  ({a.get('class')}, {a.get('by')}, "
                    f"{a.get('at')}): {a.get('why', '')[:120]}")
+        if a.get("class") in UNDO and i.get("repo") and i.get("snapshot"):
+            out.append(f"      to reverse it: fieldkit github restore NEWEST_FILE --repo {i['repo']}   (the newest file of "
+                       f"state/github/rulesets for it, written when it ran)")
     return out
 
 

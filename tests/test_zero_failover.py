@@ -278,3 +278,53 @@ def test_cli_depose_refused_exit_4(capsys):
     up(TWO, T0 + 60)
     rc = net.main(["depose", "--why", "owner said so today", "--as", "claude:bbbbbbbb"])
     assert rc == net.REFUSED and "only the owner" in capsys.readouterr().err
+
+
+def test_a_page_becomes_one_inbox_item_per_lapsed_lease():
+    st, filed = {"stations": {ZERO: {"lease_until": T0}}, "meta": {}}, []
+    opened()
+    n = net.load_net()
+    for _ in range(2):
+        net._page_owner(st, n, {"why": "no successor is UP"}, lambda *a: filed.append(a), [])
+    assert len(filed) == 1 and ZERO in filed[0][0]
+    st["stations"][ZERO]["lease_until"] = T0 + 60
+    net._page_owner(st, n, {"why": "again"}, lambda *a: filed.append(a), [])
+    assert len(filed) == 2
+
+
+class PairedCable(NoCable):
+    pushed = []
+
+    def devices(self):
+        return ["peer"]
+
+    def push(self, entry, n):
+        PairedCable.pushed.append(entry)
+        return []
+
+
+def test_a_seat_change_has_an_ack_deadline_and_the_listeners_ack_clears_it(monkeypatch):
+    opened()
+    monkeypatch.setattr(ch, "Cable", lambda *a, **k: PairedCable())
+    e = net.append("handover", ZERO, data=fo.ack_deadline(net.load_net(), T0), now=T0)
+    by = e["data"]["ack_by"]
+    assert fo.unexecuted(by - 1) is None
+    assert fo.unexecuted(by + 1)["id"] == e["id"]
+    fo.executed(e, by + 2)
+    assert PairedCable.pushed[-1]["ref"] == e["id"]
+    assert fo.unexecuted(by + 3) is None
+
+
+def test_without_a_paired_computer_there_is_no_deadline():
+    opened()
+    assert fo.ack_deadline(net.load_net(), T0) == {}
+
+
+def test_health_names_heat_a_lost_login_and_a_usage_limit(tmp_path):
+    g = tmp_path / "goals" / "g1"
+    g.mkdir(parents=True)
+    (g / "state.json").write_text('{"paused_until": %d, "pause_why": "planner: usage_limit: x"}' % (T0 + 60))
+    more = [lambda n: fo.thermal_state(n, temp=95.0), lambda n: fo.credentials_state(n, lambda: {"ok": False, "why": "out"}),
+            lambda n: fo.quota_state(n, tmp_path / "goals")]
+    assert [s for s, _ in fo.health(T0, disk_free=10 ** 12, more=more)] == ["THERMAL-HOT", "CREDENTIALS", "QUOTA"]
+    assert fo.thermal_state(T0, temp=60.0) is None and fo.quota_state(T0 + 3600, tmp_path / "goals") is None

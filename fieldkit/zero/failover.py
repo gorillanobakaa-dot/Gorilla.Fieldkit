@@ -171,12 +171,84 @@ def successor(net, stations, now):
     return None
 
 
+# ---------------------------------------------------------------- a seat change pushed over the cable, with a deadline
+
+MOVES = ("handover", "depose", "failover")
+
+
+def ack_deadline(net, now):
+    """-> {"ack_by": t} when another computer is paired: its listener must say it adopted the change by then."""
+    return {"ack_by": now + 60 * float(N.cfg(net, "answer_min"))} if N.ch.Cable().devices() else {}
+
+
+def executed(e, now):
+    """The listener's side: the change was adopted here, say so back over the cable. A lost ack is sent again when
+    the change is pushed again."""
+    if e.get("kind") in MOVES and (e.get("data") or {}).get("ack_by"):
+        ack = N.append("ack", f"net@{N.machine()}", ref=e.get("id"), data={"executed": True}, now=now)
+        N.ch.Cable().push(ack, N.load_net())
+
+
+def unexecuted(now):
+    """The sender's side: the newest seat change made here that is past its deadline with no ack, or None."""
+    last, acked = None, set()
+    for _, e in N.entries():
+        data = e.get("data") or {}
+        if e.get("kind") in MOVES and not data.get("relayed"):
+            last = e
+        elif e.get("kind") == "ack" and data.get("executed"):
+            acked.add(e.get("ref"))
+    if not last or last.get("id") in acked:
+        return None
+    by = (last.get("data") or {}).get("ack_by")
+    return last if by and now > float(by) else None
+
+
 # ---------------------------------------------------------------- health
 
-def health(now=None, skew_s=None, disk_free=None):
+HOT_C = 90.0
+
+
+def thermal_state(now, temp=None):
+    if temp is None:
+        from ..thermal import budget
+        temp = budget.temperature()[0]
+    return ("THERMAL-HOT", f"CPU {temp:.0f} C (>= {HOT_C:.0f} C)") if temp is not None and temp >= HOT_C else None
+
+
+def credentials_state(now, check=None):
+    if check is None:
+        from ..lifecycle import modelauth
+        check = modelauth.check
+    r = check()
+    return None if r.get("ok") else ("CREDENTIALS", str(r.get("why") or "the model login failed"))
+
+
+def quota_state(now, goals=None):
+    """A goal run that is paused on the account's usage limit: no model job starts until the reset."""
+    if goals is None:
+        from ..autopilot import goal
+        goals = goal.GOALS
+    for p in sorted(goals.glob("*/state.json")) if goals.is_dir() else []:
+        try:
+            st = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        until, why = float(st.get("paused_until") or 0), str(st.get("pause_why") or "")
+        if until > now and "usage_limit" in why:
+            return ("QUOTA", f"usage limit, paused until {utc(until)} ({p.parent.name})")
+    return None
+
+
+READERS = (thermal_state, credentials_state, quota_state)
+
+
+def health(now=None, skew_s=None, disk_free=None, more=()):
     """-> [(state, detail)] for this computer; [("OK", ...)] when nothing is wrong. Named states: DISK-LOW,
-    CLOCK-SKEW. Quota, credentials and thermal are later (they are listed in docs/ZERO-FAILOVER.md as later)."""
+    CLOCK-SKEW, and from `more` (READERS, what `zero health` asks) THERMAL-HOT, CREDENTIALS, QUOTA. The watchdog asks
+    none of them: they cost a sensor read or a login check, and only the clock stops a lease."""
     out = []
+    now = time.time() if now is None else now
     if disk_free is None:
         try:
             N.coord().mkdir(parents=True, exist_ok=True)
@@ -187,7 +259,14 @@ def health(now=None, skew_s=None, disk_free=None):
         out.append(("DISK-LOW", f"{disk_free // (1 << 20)} MiB free in {N.coord()}"))
     if skew_s is not None and abs(float(skew_s)) > MAX_SKEW_S:
         out.append(("CLOCK-SKEW", f"clock off by {float(skew_s):.0f} s (> {MAX_SKEW_S} s): no lease is taken here"))
-    return out or [("OK", "disk and clock fine")]
+    for read in more:
+        try:
+            found = read(now)
+        except Exception as e:  # noqa: BLE001 - an unreadable state is said, never taken for fine
+            found = ("UNKNOWN", f"{read.__name__}: {e}")
+        if found:
+            out.append(found)
+    return out or [("OK", "nothing wrong found" if more else "disk and clock fine")]
 
 
 # ---------------------------------------------------------------- the quorum
@@ -243,7 +322,7 @@ def _seat(frm, to, kind, how, data, now, channels, env=None):
             N.renew(st, frm, new, now, **info)
         N.save_stations(st)
     e = N.append(kind, frm, text=f"Zero is now {to} ({how})", now=now, epoch=new["epoch"],
-                 data=dict(data, net=N._public(new), previous=old, how=how))
+                 data=dict(data, net=N._public(new), previous=old, how=how, **ack_deadline(new, now)))
     pm = postmortem(kind, old, to, new["epoch"], how, orec, now, data)
     return {"net": new, "entry": e, "previous": old, "postmortem": str(pm) if pm else None,
             "pushed": N._push(e, new, channels if channels is not None else N.ch.default(), now)}
@@ -344,7 +423,8 @@ def tick(now=None, witness=None, skew_s=None, channels=None, apply=True):
 def tick_quiet(now=None):
     """For the comms check: never raises. -> the tick result, or {"action": "error"}."""
     try:
-        return tick(now)
+        from . import witness
+        return tick(now, witness=witness.vote)
     except Exception as e:  # noqa: BLE001 - the comms check still reports the net
         return {"action": "error", "why": str(e)}
 

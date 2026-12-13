@@ -1,0 +1,7 @@
+# P109: fieldkit mutate --plan tests/jobstate_selfcheck_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_jobstate.py
+- file: fieldkit/reports/jobstate.py
+  swap: ['out.append(f"- {_cell(short_kpi(kpi_line))}")', 'out.append(f"- {_cell(kpi_line)}")']
+  why: the long KPI line must be cut before it is written
+- file: fieldkit/reports/jobstate.py
+  swap: ['or _cell(str(items_path(d).resolve()))', 'or "-"']
+  why: an item without paths must still name an absolute path

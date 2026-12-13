@@ -1,7 +1,7 @@
 """fk gh findings (P59): each roadblock rule fires on the shape that cost us, and stays quiet on the fixed shape."""
 import textwrap
 
-from fieldkit.github import ghfind
+from fieldkit.github import findings as ghfind
 
 
 def ids(text):
@@ -53,10 +53,12 @@ def test_bare_on_list_and_reusable_job_do_not_crash():
 
 
 def test_every_check_names_a_finding_and_data_loads():
-    known = {f["id"] for f in ghfind.load()}
-    for f in ghfind.load():
-        assert f["what"] and f["cost"] and f["fix"] and f["check"]
-    assert {i for i, _ in ghfind.check_text("w", BAD)} <= known
+    rows = ghfind.load()
+    named = {r["check"] for r in rows if r.get("check") not in (None, "none")}
+    for r in rows:
+        if r.get("check"):
+            assert r["what"] and r["cost"] and r["fix"]
+    assert {i for i, _ in ghfind.check_text("w", BAD)} <= named
 
 
 def test_check_dir_exit_codes(tmp_path):
@@ -66,4 +68,7 @@ def test_check_dir_exit_codes(tmp_path):
     assert ghfind.main(["--check", str(tmp_path)]) == 0
     (wf / "b.yml").write_text(BAD, encoding="utf-8")
     assert ghfind.main(["--check", str(tmp_path)]) == 3
-    assert ghfind.main(["bogus"]) == 2
+    import pytest
+    with pytest.raises(SystemExit) as e:
+        ghfind.main(["bogus"])
+    assert e.value.code == 2

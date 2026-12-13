@@ -170,3 +170,26 @@ def test_cleanup_refuses_while_nothing_is_rendered(tool, tmp_path):
     prep.write_text("{}", encoding="utf-8")
     code, out = run(tool, "cleanup", tmp_path / "docs")
     assert code != 0 and "Refusing to clean" in out and prep.is_file()
+
+
+def test_release_render_writes_to_a_cp1252_pipe_without_crashing(tool, tmp_path):
+    """Windows gives a pipe the ANSI code page; the quality report's check marks crashed `release render` with
+    UnicodeEncodeError (2026-12-13, gorilla-size v0.4.1). main() now writes UTF-8."""
+    import os
+    notes = tmp_path / "notes.txt"
+    notes.write_text("- fixed the add function\n", encoding="utf-8")
+    rel = tmp_path / "rel"
+    code, out = run(tool, "release", "prep", "--input", notes, "--output-dir", rel, "--project", "calc",
+                    "--version", "v1", "--no-auto-context")
+    assert code == 0, out
+    (rel / "release_layman.filled.json").write_text(json.dumps({
+        "title": "Fix add \u2713", "concept": {"story": "add returned 3 for 1+1."}, "install_task": {"steps": []},
+        "privacy_and_security": "No change.", "bottom_line": "Fixed.", "claim_sources": []}), encoding="utf-8")
+    (rel / "release_developer.filled.json").write_text(json.dumps({
+        "title": "add: fix \u2713", "concept": {"summary": "off by one"}, "reference": {},
+        "deployment_task": {"steps": []}, "claim_sources": []}), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(tool), "release", "render", "--output-dir", str(rel), "--project", "calc",
+                        "--version", "v1", "--min-score", "0"], capture_output=True, timeout=120,
+                       env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+    out = (r.stdout + r.stderr).decode("utf-8", errors="replace")
+    assert "UnicodeEncodeError" not in out and "Auto-generated DITA" in out, out[-600:]

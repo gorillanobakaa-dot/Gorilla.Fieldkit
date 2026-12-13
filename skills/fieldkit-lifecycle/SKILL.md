@@ -197,3 +197,5 @@ working. Transcripts are personal: never commit one; the test fixtures are synth
 COST GUARD: never wake a quiet session. `fk wake-cost SESSION` first; `fk retire-session SESSION` retires one; `fk cap` shows the spend (no limit unless the owner sets one) (docs/COSTGUARD.md).
 
 TIMERS: `fk timers` lists every place that stops something on a clock, with its proof or limit; `fk timers check` fails on one with no row (docs/LONG-HORIZON-TIMERS.md).
+
+`fieldkit queue [list]|add BRIEF.md|remove BRIEF.md` (`fk queue`, card queue): the briefs the keeper starts next when a job slot is free; with none, it takes the oldest open plan row.

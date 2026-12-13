@@ -1,0 +1,9 @@
+problem: After merges are batched, old queued runs on main each still start about 100 jobs although a newer main run already contains their commits. Hard line 1 refuses an agent's cancel, so the waste ran on for hours.
+without_it: Queued runs burn runner slots and minutes for nothing, and a pull request train waits behind work nobody needs.
+analogy: 'A print queue holding three copies of the same report: you may delete the older waiting copies only after seeing the newest copy is complete and includes everything, and never one that is already printing.'
+it_term: proof-gated cancel of a superseded queued run (idempotent, audit-logged mandate class superseded-main-run)
+protects_against: wasted CI capacity on main, and an agent cancelling real work on a guess
+how_it_works: 'It reads the run from GitHub and cancels only when all hold: the run is queued, it is a push on main, and a newer run of the same workflow on main (running, queued or green) has a commit that contains this run''s commit (GitHub compare says ahead or identical). The cancel goes through ship''s own actor and one line with both run ids and the reason is written to state/ghnow/actions.jsonl. --dry-run changes nothing.'
+limits: 'Never cancels a running or finished run, a pull request run, or a run on another branch. Time alone is never proof: a long wait is reported as waiting. If no newer run holds the commit, it is refused.'
+owner_words:
+- "owner accepted I-100 on 2026-12-13"

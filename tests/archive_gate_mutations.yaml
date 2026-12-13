@@ -19,3 +19,8 @@
   - '        return tail(f"ARCHIVE REFUSED (SITREP): the sitrep gate is broken'
   - '        return (f"ARCHIVE REFUSED (SITREP): the sitrep gate is broken'
   why: the refusal for a broken sitrep gate is the one a model meets when it is already stuck; it must name the override
+- file: fieldkit/autopilot/gates.yaml
+  swap:
+  - '  archive-gate: [archive-nested, archive-permanence, zero-retire, archive-sitrep, archive-unread]'
+  - '  archive-gate: [archive-nested, archive-permanence, zero-retire, archive-unread]'
+  why: a group pass that leaves out the sitrep gate lets the sitrep refusal stand (P113, I-91)

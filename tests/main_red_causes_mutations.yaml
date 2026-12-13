@@ -1,0 +1,22 @@
+# P23: fieldkit mutate --plan tests/main_red_causes_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_main_red_causes.py tests/test_checkout_hold.py
+- file: fieldkit/method/mainfix.py
+  swap: ['if not why or touches_library(files):', 'if True:']
+  why: a fix of a red main is never refused
+- file: fieldkit/method/mainfix.py
+  swap: ['if branch.startswith(ciwatch.FIX_PREFIXES):', 'if False:']
+  why: a fix/main-* branch is not seen as a fix of main
+- file: fieldkit/method/mainfix.py
+  swap: ['return any(str(f).replace("\\", "/").startswith(SIGNATURES) for f in files)', 'return True']
+  why: any change counts as a lesson
+- file: fieldkit/method/lessons.py
+  swap: ['key=lambda kv: (-kv[1], kv[0]))[:n]', 'key=lambda kv: (kv[1], kv[0]))[:n]']
+  why: the review names the rarest causes, not the top ones
+- file: fieldkit/method/lessons.py
+  swap: ['state = "gate" if gate_exists(gate, root=root, gates=gates) else ("missing" if gate else "none")', 'state = "gate"']
+  why: a cause with no gate is reported as held
+- file: fieldkit/core/checkout_hold.py
+  swap: ['return born is None or abs(p.create_time() - float(born)) < 2', 'return True']
+  why: a reused PID makes a dead run's lock look live
+- file: fieldkit/build/signatures/ci-gates.yaml
+  swap: ['shadow the standard library|', 'zzzzzz|']
+  why: the stdlib-shadow cause is no longer named from its log line

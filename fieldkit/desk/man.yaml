@@ -115,10 +115,10 @@ pages:
       - home
       - pins
       - --show
-      out: 'home = the one project a tool, recipe, skill or document belongs to, and all it owns (full command: fieldkit
-        cookbook home pins)'
+      out: 'home = the one project a tool, recipe, skill or document belongs to, and all it owns (full command:
+        fieldkit cookbook home pins)'
     errors:
-    - when: 'no home (not a project, tool, recipe, skill or document)'
+    - when: no home (not a project, tool, recipe, skill or document)
       next: fk what WORDS
     see:
     - fk step
@@ -191,7 +191,8 @@ pages:
     - args:
       - queue
       - --show
-      out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model) (full command: fieldkit queue)'
+      out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled
+        with no model) (full command: fieldkit queue)'
     errors:
     - when: 'fk queue add: needs a brief path.'
       next: fk queue add BRIEF.md
@@ -834,7 +835,8 @@ pages:
         override archive-gate)'
     errors:
     - when: 'REFUSED: ... is a HARD LINE'
-      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline
+      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline --project P --touches T --plain W --approve-effect
+        W --leave-effect W --recommend W --owner-only-because W
     - when: --why needs one real sentence
       next: fk override GATE --why "what blocked you and why it is wrong"
     see:
@@ -1064,6 +1066,18 @@ pages:
       next: add the folder to notes_globs in fieldkit/method/lessons.yaml (or lessons.notes_globs in fieldkit.local.json)
     see:
     - fk lesson
+  causes:
+    examples:
+    - args:
+      - causes
+      - --show
+      out: 'causes = the three mistakes that came back most this week, and whether a check stops each (full command:
+        fieldkit lessons causes)'
+    errors:
+    - when: a cause says no gate yet
+      next: write the test that fails on it and name it as gate in fieldkit/build/signatures/ci-gates.yaml
+    see:
+    - fk lessons
   gh:
     examples:
     - args:
@@ -1104,6 +1118,43 @@ pages:
       next: fk gh pr N   (the job may still be queued; wait)
     see:
     - fk gh pr
+  gh-speed:
+    examples:
+    - args:
+      - gh-speed
+      - --show
+      out: 'gh-speed = GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause
+        (full command: fieldkit gh speed)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk gh speed --since 7d
+    - fk gh --since 48h
+  kpi:
+    examples:
+    - args:
+      - kpi
+      - --show
+      out: 'kpi = are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts (full command: fieldkit kpi)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk kpi --line
+    - fk gh speed
+  gh-findings:
+    examples:
+    - args:
+      - gh-findings
+      - --show
+      out: 'gh-findings = GitHub roadblocks we measured, cost per day, fix; --check . scans a repo''s workflows (full command:
+        fieldkit gh findings)'
+    errors:
+    - when: a finding is still open after 24 hours (exit 3)
+      next: turn it into a rule or tool, then set its status in fieldkit/github/findings.yaml
+    see:
+    - fk gh speed
   gh-runs:
     examples:
     - args:
@@ -1129,18 +1180,6 @@ pages:
       next: gh auth login
     see:
     - fieldkit ship prune
-  gh-findings:
-    examples:
-    - args:
-      - gh-findings
-      - --show
-      out: 'gh-findings = the hidden roadblocks that slowed merges, cost per day, fix; --check scans a repo''s workflows
-        (full command: fieldkit gh findings)'
-    errors:
-    - when: a workflow hits a rule
-      next: fk gh findings
-    see:
-    - fk gh --since 7d
   gh-since:
     examples:
     - args:
@@ -1191,6 +1230,30 @@ pages:
       next: fk gh close N --why WORDS --carried-by M
     see:
     - fk gh close 42 --why "same change" --carried-by 43 --dry-run
+  gh-supersede:
+    examples:
+    - args:
+      - gh-supersede
+      - --show
+      out: 'gh-supersede = cancel a queued main run that a newer main run already contains (proof, logged) (full command:
+        fieldkit gh supersede)'
+    errors:
+    - when: the run is running, not on main, or no newer run contains its commit
+      next: fk gh runs
+    see:
+    - fk gh supersede 123456789 --dry-run
+  gh-limits:
+    examples:
+    - args:
+      - gh-limits
+      - --show
+      out: 'gh-limits = how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs
+        the probe (full command: fieldkit gh limits)'
+    errors:
+    - when: --collect has no repository and run number
+      next: fk gh limits --collect OWNER/gorilla-runner-probe RUN_ID
+    see:
+    - fk gh limits --measure
   gh-cache:
     examples:
     - args:
@@ -1250,6 +1313,14 @@ pages:
       - inbox
       - --show
       out: 'inbox = things only you (the owner) can do (full command: fieldkit inbox)'
+  inbox-explain:
+    examples:
+    - args:
+      - inbox-explain
+      - '7'
+      - --show
+      out: 'inbox-explain = Zero: write an open inbox item''s plain-words block (project, effects, advice) (full
+        command: fieldkit inbox explain 7)'
   sitrep:
     examples:
     - args:
@@ -2432,7 +2503,8 @@ pages:
     - args:
       - inventory
       - --show
-      out: 'inventory = do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the next step) (full command: fieldkit rental-inventory-photos steps 1)'
+      out: 'inventory = do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the
+        next step) (full command: fieldkit rental-inventory-photos steps 1)'
     errors:
     - when: There are 7 steps
       next: fk inventory
@@ -2443,7 +2515,8 @@ pages:
     - args:
       - rental-inventory
       - --show
-      out: 'rental-inventory = the same as fk inventory, under its full name (full command: fieldkit rental-inventory-photos steps 1)'
+      out: 'rental-inventory = the same as fk inventory, under its full name (full command: fieldkit rental-inventory-photos
+        steps 1)'
     errors:
     - when: There are 7 steps
       next: fk inventory
@@ -2454,7 +2527,8 @@ pages:
     - args:
       - code-count
       - --show
-      out: 'code-count = count code, tests, config and skills per project folder (was fk inventory) (full command: fieldkit inventory)'
+      out: 'code-count = count code, tests, config and skills per project folder (was fk inventory) (full command:
+        fieldkit inventory)'
     errors:
     - when: There are 7 steps
       next: fk inventory

@@ -19,7 +19,7 @@ projects:
   TPFanCtrl2:
     recipe: gorilla-tpfancontrol
     seen: github
-    path: Documents/Gorilla.FanControl (the L15)
+    path: Documents/Gorilla.Toolbox/Gorilla.FanControl (the L15)
     builds: {lang: [c++, rust], outputs: [TPFanControl.exe, Setup.exe (Inno Setup), portable zip, gorilla-fan .deb .rpm]}
     scripts: [installer/build-portable.ps1, installer/GorillaTPFanControl.iss, linux/build-linux.ps1,
               Documents/Scripts/fan_compile_test.py (install + stress test, outside the recipe)]
@@ -90,7 +90,7 @@ projects:
   gorilla-size:
     recipe: gorilla-size
     seen: recipe
-    path: Documents/Gorilla.Size (not on the VAIO)
+    path: Documents/Gorilla.Toolbox/Gorilla.Size (not on the VAIO)
     builds: {lang: rust, outputs: [gorilla-size, gorilla-trash, SHA256SUMS]}
   gorilla-firefox:
     recipe: [firefox-windows, firefox-debian]

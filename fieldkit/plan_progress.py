@@ -30,6 +30,7 @@ from .core.settings import state_root
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = "docs/P53-ACTION-PLAN.md"
+EXTRA = ("docs/HARNESS-PLAN.md",)                  # the master plan: counted with the action plan (P59)
 ROW_ID = re.compile(r"^[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?$")
 SEPARATOR = re.compile(r"^\|[\s:|-]+\|?\s*$")
 STALE_S = 3600
@@ -108,8 +109,9 @@ def history(root, plan=PLAN, run=fkproc.run):
         raise ProgressError("this clone is shallow: the start of the plan is not here (git fetch --unshallow)")
     key = str(plan).replace("\\", "/")
     folder = planrows.FOLDER if key in planrows.PLANS else None
+    extra = list(EXTRA) if key == PLAN else []        # the action plan is read together with the master plan
     log = _git(root, ["log", "--first-parent", "--reverse", "--raw", "--no-abbrev", "--no-renames", "--format=@%ct %H",
-                      ref, "--", plan, *([folder] if folder else [])], run).decode("utf-8", "replace").split("\n")
+                      ref, "--", plan, *extra, *([folder] if folder else [])], run).decode("utf-8", "replace").split("\n")
     commits = []                                      # [(epoch, sha, {row file path: new blob or None})]
     for line in log:
         if line.startswith("@"):
@@ -124,9 +126,10 @@ def history(root, plan=PLAN, run=fkproc.run):
     # one git process for every version of the plan file and every version of a row file
     blobs = sorted({b for _, _, ch in commits for b in ch.values() if b})
     data = _git(root, ["cat-file", "--batch"], run,
-                "".join([f"{s}:{plan}\n" for _, s, _ in commits] + [b + "\n" for b in blobs]).encode())
+                "".join([f"{s}:{f}\n" for f in (plan, *extra) for _, s, _ in commits]
+                        + [b + "\n" for b in blobs]).encode())
     got, pos = [], 0
-    for _ in range(len(commits) + len(blobs)):
+    for _ in range(len(commits) * (1 + len(extra)) + len(blobs)):
         end = data.index(b"\n", pos)
         head, pos = data[pos:end].split(), end + 1
         if head[-1] == b"missing":                    # the commit that removed or moved the file
@@ -135,19 +138,28 @@ def history(root, plan=PLAN, run=fkproc.run):
         size = int(head[-1])
         got.append(data[pos:pos + size].decode("utf-8", "replace"))
         pos += size + 1
-    text_of = dict(zip(blobs, got[len(commits):]))
-    out, files = [], {}
-    for (at, sha, changed), text in zip(commits, got):
+    n = len(commits)
+    text_of = dict(zip(blobs, got[n * (1 + len(extra)):]))
+    extra_text = [got[n * (k + 1):n * (k + 2)] for k in range(len(extra))]
+    out, files, started = [], {}, False
+    for j, ((at, sha, changed), text) in enumerate(zip(commits, got)):
         for path, blob in changed.items():
             ident = path.rsplit("/", 1)[1][:-3]
             try:
                 files[ident] = planrows.parse(text_of[blob]) if blob else None
             except (planrows.RowError, KeyError, TypeError):
                 files.pop(ident, None)
-        if text is None:
+        live = {i: r for i, r in files.items() if r}
+        found = {}
+        for f, t in zip(extra, (x[j] for x in extra_text)):
+            if t is not None:                         # a row file wins over the table, whatever plan it names
+                found.update(rows(planrows.overlay(t, f, live)))
+        mine = rows(planrows.overlay(text, key, live)) if text is not None else {}
+        started = started or bool(mine)               # the start is the action plan's own first table
+        found.update(mine)
+        if not started and not out:
             continue
-        found = rows(planrows.overlay(text, key, {i: r for i, r in files.items() if r}))
-        if found or out:                              # versions before the first table do not set the start
+        if found or out:
             out.append((at, sha, found))
     if not out:
         raise ProgressError(f"{plan} has no table with ids and a State or Status column")

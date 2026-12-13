@@ -25,3 +25,23 @@
   - '    if dry:'
   - '    if False:'
   why: --dry-run must change nothing
+- file: fieldkit/github/ghact.py
+  swap:
+  - '    if d.get("status") != "queued":'
+  - '    if False:'
+  why: supersede never cancels a running or finished run
+- file: fieldkit/github/ghact.py
+  swap:
+  - '    if d.get("event") != "push" or d.get("head_branch") not in ("main", "master"):'
+  - '    if False:'
+  why: supersede touches only push runs on main
+- file: fieldkit/github/ghact.py
+  swap:
+  - '        if (cmp_ or {}).get("status") in ("ahead", "identical"):'
+  - '        if True:'
+  why: supersede needs proof that the newer run contains the commit
+- file: fieldkit/github/ghact.py
+  swap:
+  - '             if r.get("workflow_id") == wid and r.get("id") != rid and (r.get("created_at") or "") > mine'
+  - '             if r.get("id") != rid and (r.get("created_at") or "") > mine'
+  why: the newer run must be of the same workflow

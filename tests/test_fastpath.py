@@ -230,3 +230,8 @@ def test_a_refused_fix_job_is_tried_again_on_the_next_pass(monkeypatch, tmp_path
         acts = keeper.RULES["main_red"](P(), {}, st, {"now": now, "own": {}, "retry": []})
         assert [a["ok"] for a in acts] == [False]
     assert list(keeper.RULES).index("main_red") < list(keeper.RULES).index("queue_start")   # a free slot goes to red main first
+
+def test_red_main_names_the_commit_range_of_the_batch():
+    text = "\n".join(mainred.describe({"state": "red", "first_red": "b" * 40, "last_green": "a" * 40, "url": "u",
+                                       "merges": [{"pr": 1, "sha": "c"}, {"pr": 2, "sha": "d"}]}))
+    assert "batch: commits aaaaaaaa..bbbbbbbb, 2 merge(s)" in text

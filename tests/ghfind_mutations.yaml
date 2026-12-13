@@ -1,12 +1,17 @@
 # fk gh findings: every guard must be CAUGHT.
 #   fieldkit mutate --plan tests/ghfind_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghfind.py
-- file: fieldkit/github/ghfind.py
+- file: fieldkit/github/findings.py
   swap:
   - '        if "timeout-minutes" not in j:'
   - '        if False:'
   why: a job without a timeout can hold a runner for 6 hours
-- file: fieldkit/github/ghfind.py
+- file: fieldkit/github/findings.py
   swap:
   - '    if push != "absent" and any(m in text for m in FULL_MARKERS):'
   - '    if False:'
   why: a push run that selects the whole suite is one full run per merge
+- file: fieldkit/github/findings.py
+  swap:
+  - '        return 3 if hits else 0'
+  - '        return 0'
+  why: a workflow that hits a roadblock rule must make the scan exit 3

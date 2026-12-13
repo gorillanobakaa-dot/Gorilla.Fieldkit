@@ -1,0 +1,15 @@
+# The chain of command for long unattended runs (master plan G11.20; owner, 2026-12-10). Lowest first.
+# A question goes up one level at a time. A level that is provably gone (ended, archived, switched off) is passed
+# over; a silent one is not (idle is not dead), its note waits for it. Nothing here ever waits for the owner: the
+# owner's authority is delegated in advance by the signed standing mandate.
+levels:
+  - id: worker
+    says: a session another session started, or a headless job
+  - id: coordinator
+    says: the session that started the worker
+  - id: site_zero
+    says: the Zero of this computer's net; it holds a lease and fails over (fieldkit zero failover)
+  - id: global_zero
+    says: the Zero above several sites; where none is named, the site Zero is also the global Zero
+  - id: owner
+    says: reached only through the inbox, read once a day; only a hard line goes there

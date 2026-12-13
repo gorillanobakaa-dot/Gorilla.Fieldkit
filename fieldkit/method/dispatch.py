@@ -49,7 +49,12 @@ CULPRIT_LABEL = "fk-culprit"
 
 def policy(path=None):
     import yaml
-    return (yaml.safe_load(Path(path or POLICY).read_text(encoding="utf-8")) or {}).get("dispatch") or {}
+    pol = (yaml.safe_load(Path(path or POLICY).read_text(encoding="utf-8")) or {}).get("dispatch") or {}
+    if not path:                                   # the runner slots are the working limit of fieldkit/github/limits.yaml
+        from fieldkit.github import limits
+        w = limits.working()
+        pol["slots"] = {"windows": w["windows"], "linux": w["linux"]}
+    return pol
 
 
 def home(slug):
@@ -228,8 +233,9 @@ def slots_needed(pred, pol=None):
 
 
 def fits(need, used, pol=None):
-    cap = (pol or policy()).get("slots") or {}
-    return all(used.get(o, 0) + need.get(o, 0) <= int(cap.get(o, 20)) for o in dur.OSES)
+    from fieldkit.github import limits
+    cap = {**{o: limits.working()[o] for o in dur.OSES}, **((pol or policy()).get("slots") or {})}
+    return all(used.get(o, 0) + need.get(o, 0) <= int(cap[o]) for o in dur.OSES)
 
 
 # -- 4. which batch of the stack merges --------------------------------------------------------------------------------
@@ -454,7 +460,7 @@ def _once_slow(slug, pid):
 def _lock(slug, now, wall_s=120, kill=None):
     p = home(slug) / "tick.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
-    for _ in range(2):
+    for attempt in range(5):                  # Windows keeps a deleted file visible for a moment: retry after a takeover
         try:
             fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             os.write(fd, json.dumps({"pid": os.getpid(), "at": now, "born": _born(os.getpid())}).encode())
@@ -468,7 +474,11 @@ def _lock(slug, now, wall_s=120, kill=None):
                 return None
             if h is not None:
                 journal(slug, "lock-taken-over", pid=h["pid"], age_s=round(now - h["at"]), alive=h["alive"])
-            p.unlink(missing_ok=True)
+            try:
+                p.unlink(missing_ok=True)
+            except OSError:
+                pass
+            time.sleep(0.05 * (attempt + 1))
     return None
 
 

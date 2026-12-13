@@ -36,7 +36,12 @@ def _refresh():
         pass
 
 
-FACTS = ("covers", "repo", "branch", "model")   # what inboxauto proves a class from (inbox add --covers ...)
+#: the plain-words block every owner item carries (owner, 2026-12-13: item 450 could not be understood by a lay reader)
+EXPLAIN = ("project", "touches", "plain", "approve_effect", "leave_effect", "recommend", "owner_only_because")
+TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
+#: reasons that are not a reason: Zero can log in and is not refused, so Zero does it (owner, 2026-12-13)
+ZERO_REASON = r"(?i)no github login|not logged in to github|mandate (?:refused|refusal)|refused by the mandate"
+FACTS = ("covers", "repo", "branch", "model", "snapshot")   # what inboxauto proves a class from (inbox add --covers ...)
 OWNER_KINDS = ("hardline",)          # owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
 
 
@@ -137,11 +142,14 @@ def recommended(it):
 
 
 def add(title, why, command="", kind="approval", files=(), plan="", what="", if_approve="", if_leave="",
-        options=(), recommend="", plain=False, **facts):
+        options=(), recommend="", plain=False, explain=None, **facts):
     """`options`: 'LABEL|RESULT' strings make it a decision the owner answers with one key (owner, 2026-12-11); its
     title, `what` and options must pass plain_problems, and it carries no command (the agent reads the answer).
     `plain`: check the title and `what` even without options (`fieldkit inbox add --kind hardline` does)."""
+    facts.update({k: v for k, v in (explain or {}).items() if k in EXPLAIN})   # a dict: "plain" and "recommend" are also add() names
     opts, bad = parse_options(options, recommend)
+    if kind in OWNER_KINDS and not bad and re.search(ZERO_REASON, str(facts.get("owner_only_because") or "")):
+        return _route_to_zero(title, why, command, facts)
     if not bad and opts and command:
         bad = "a decision with options carries no COMMAND: the agent reads the owner's answer and acts"
     if not bad and (opts or (plain and kind in OWNER_KINDS)):
@@ -185,7 +193,7 @@ def _add(title, why, command="", kind="approval", files=(), plan="", what="", if
                       last=time.strftime("%Y-%m-%d %H:%M:%S"))
             it.update({k: v for k, v in (("plan", plan), ("what", what), ("if_approve", if_approve),
                                          ("if_leave", if_leave), ("options", list(options))) if v})
-            it.update({k: str(v) for k, v in facts.items() if k in FACTS and v})
+            it.update({k: str(v) for k, v in facts.items() if k in FACTS + EXPLAIN and v})
             p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
             _refresh()
             return _by_mandate(it)
@@ -194,7 +202,7 @@ def _add(title, why, command="", kind="approval", files=(), plan="", what="", if
             "added": time.strftime("%Y-%m-%d %H:%M:%S"), "state": "open"}
     item.update({k: v for k, v in (("plan", plan), ("what", what), ("if_approve", if_approve), ("if_leave", if_leave),
                                    ("options", list(options))) if v})
-    item.update({k: str(v) for k, v in facts.items() if k in FACTS and v})
+    item.update({k: str(v) for k, v in facts.items() if k in FACTS + EXPLAIN and v})
     item.update(words_for(item))                     # an owner item always carries plain words (2026-11-10)
     (INBOX / f"{n:04d}-{kind}.json").write_text(json.dumps(item, indent=1, ensure_ascii=False), encoding="utf-8")
     _refresh()
@@ -212,6 +220,100 @@ def words_for(it):
                                      + (f"; the command to run afterwards is: {cmd}" if cmd else "") + ".")
     leave = it.get("if_leave") or "It stays open and is shown again at the next review; nothing else changes."
     return {"what": what, "if_approve": appr, "if_leave": leave}
+
+
+def explain_missing(fields):
+    """-> the EXPLAIN fields `fields` (a dict) lacks or fills wrongly, each with what is wrong. [] = explained."""
+    out = [f"--{k.replace('_', '-')} is missing" for k in EXPLAIN if not str(fields.get(k) or "").strip()]
+    bad = [t for t in re.split(r"\s*,\s*", str(fields.get("touches") or "")) if t and t.lower() not in
+           {x.lower() for x in TOUCHES}]
+    if bad:
+        out.append(f"--touches has {', '.join(bad)}; use one or more of: {', '.join(TOUCHES)} (comma between)")
+    return out
+
+
+def explained(it):
+    return not explain_missing(it)
+
+
+def _ledger_write(row):
+    ledger_file().parent.mkdir(parents=True, exist_ok=True)
+    with open(ledger_file(), "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _route_to_zero(title, why, command, facts):
+    """An item whose only reason is a missing GitHub login or a refusal by the mandate is not the owner's: Zero does it.
+    One ledger row (routed "zero"); the review lists it under "Done for you"."""
+    row = {"n": 0, "routed": "zero", "kind": "hardline", "title": title, "why": why, "command": command,
+           "owner_only_because": str(facts.get("owner_only_because")), "added": time.strftime("%Y-%m-%d %H:%M:%S"),
+           "state": "ledger", "for_zero": True}
+    _ledger_write(row)
+    _refresh()
+    return row
+
+
+def done_for_you():
+    """-> the ledger rows that went to Zero instead of the owner (shown under "Done for you")."""
+    rows = []
+    if ledger_file().is_file():
+        for line in ledger_file().read_text(encoding="utf-8").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if r.get("routed") == "zero":
+                rows.append(r)
+    return rows
+
+
+def ask_explain(it):
+    """An open item without the block: ONE ledger line asks Zero to explain it (never twice). Never breaks a render."""
+    try:
+        if it.get("state") != "open" or explained(it) or it.get("explain_asked"):
+            return
+        for p in INBOX.glob(f"{int(it['n']):04d}-*.json"):
+            cur = json.loads(p.read_text(encoding="utf-8"))
+            if cur.get("explain_asked"):
+                return
+            _ledger_write({"n": 0, "routed": "ledger", "kind": "explain", "state": "ledger",
+                           "title": f"Explain owner item {cur['n']} in plain words",
+                           "why": f"Item {cur['n']} ({cur.get('title')}) has no plain explanation. Fill it: "
+                                  f"fk inbox explain {cur['n']} --project P --touches T --plain W --approve-effect W "
+                                  f"--leave-effect W --recommend W --owner-only-because W",
+                           "command": f"fieldkit inbox explain {cur['n']}", "added": time.strftime("%Y-%m-%d %H:%M:%S")})
+            cur["explain_asked"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            p.write_text(json.dumps(cur, indent=1, ensure_ascii=False), encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def explain(n, **fields):
+    """Zero fills the plain-words block of OPEN item n. -> (item, "") or (None, what is wrong). Only these fields change."""
+    for p in sorted(INBOX.glob(f"{int(n):04d}-*.json")):
+        it = json.loads(p.read_text(encoding="utf-8"))
+        if it.get("state") != "open":
+            return None, f"item {n} is not open"
+        it.update({k: " ".join(str(v).split()) for k, v in fields.items() if k in EXPLAIN and v})
+        bad = explain_missing(it)
+        if bad:
+            return None, "; ".join(bad)
+        p.write_text(json.dumps(it, indent=1, ensure_ascii=False), encoding="utf-8")
+        _refresh()
+        return it, ""
+    return None, f"no inbox item {n}"
+
+
+def explain_block(it):
+    """The block shown FIRST for an item: what it is about, what it touches, both effects, Zero's advice."""
+    out = ["WHAT THIS IS ABOUT"]
+    if not explained(it):
+        return out + ["  Not explained yet.", "  Zero was asked to explain it in plain words; ask Zero again if it stays so.", ""]
+    for label, key in (("Project", "project"), ("Touches", "touches"), ("In plain words", "plain"),
+                       ("If you approve", "approve_effect"), ("If you leave it", "leave_effect"),
+                       ("Zero advises", "recommend"), ("Only you can, because", "owner_only_because")):
+        out += _wrap(f"{label}: {it[key]}", "  ", "    ")
+    return out + [""]
 
 
 def migrate_legacy():
@@ -364,7 +466,13 @@ def lines(its):
             mark = "[APPROVED, not done] " + mark
         out += _wrap(mark + it["title"] + again, f"[{it['n']}] ", "      ")
         out += _wrap(_summary(it["why"]), "      ") + [""]
-    return out + [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
+    out += [f"Read one (copy this, change the number):", f"  fk inbox show {its[0]['n']}"]
+    done = done_for_you()
+    if done:
+        out += ["", f"DONE FOR YOU: {len(done)} item(s) went to Zero, not to you"]
+        for r in done[-5:]:
+            out += _wrap(r["title"], "  - ", "    ")
+    return out
 
 
 def choice_keys(it, here=False):
@@ -379,7 +487,8 @@ def choice_keys(it, here=False):
 def decision(it, here=False):
     """A decision with options (owner, 2026-12-11): the question, then one numbered choice per option with what then
     happens, the recommended one marked, and the keys once. The agent's technical WHY comes last, for the curious."""
-    out = [*_wrap(it["title"], ""), ""]
+    ask_explain(it)
+    out = [*explain_block(it), *_wrap(it["title"], ""), ""]
     if it.get("what") and not str(it["what"]).startswith(str(it["title"])):   # words_for's default repeats the title
         out += _wrap(it["what"], "") + [""]
     for o in it["options"]:
@@ -398,7 +507,8 @@ def detail(it, here=False):
     """One item, in parts with a blank line between them; the command is alone and unwrapped, so it pastes whole."""
     if it.get("options"):
         return decision(it, here)
-    out = [f"ITEM {it['n']}" + ("  [at the laptop]" if at_laptop(it) else ""), *_wrap(it["title"]), "",
+    ask_explain(it)
+    out = [*explain_block(it), f"ITEM {it['n']}" + ("  [at the laptop]" if at_laptop(it) else ""), *_wrap(it["title"]), "",
            f"WHY IT NEEDS YOU ({KINDS.get(it['kind'], it['kind'])})"]
     for paragraph in _paragraphs(it["why"], 60):
         out += _wrap(paragraph) + [""]

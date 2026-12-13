@@ -87,6 +87,16 @@ def test_a_download_is_checked_against_sums_and_github_digests(tmp_path):
     assert any("do not match" in p for p in relfiles.check_download(d, assets)["problems"])
 
 
+def test_a_bare_sha256sums_file_is_read_too(tmp_path):
+    """gorilla-size publishes a plain SHA256SUMS (2026-12-13: verify said '0 SHA256SUMS file(s)')."""
+    d, files = _release(tmp_path)
+    (d / "SHA256SUMS-v1.0.txt").rename(d / "SHA256SUMS")
+    assets = [{"name": n, "digest": "sha256:" + hashlib.sha256(b).hexdigest()} for n, b in files.items()]
+    r = relfiles.check_download(d, assets + [{"name": "SHA256SUMS"}])
+    assert r["ok"], r["problems"]
+    assert r["sumfile"] == "SHA256SUMS" and len(r["rows"]) == 2
+
+
 def test_a_checksum_file_with_windows_line_ends_is_a_problem(tmp_path):
     """v0.1.152's SHA256SUMS had CRLF: verify passed it, the Mac's shasum -c refused it."""
     d, files = _release(tmp_path)

@@ -92,12 +92,33 @@ def _tokens(seg):
         return seg.split()
 
 
+def _segments(command):
+    """Split on ; && || and newlines, but never inside quotes (a `--again "why; more"` text is one argument)."""
+    out, cur, q, i = [], [], None, 0
+    while i < len(command):
+        c = command[i]
+        if q:
+            if c == q:
+                q = None
+        elif c in "\"'":
+            q = c
+        elif c == ";" or c == "\n" or command.startswith("&&", i) or command.startswith("||", i):
+            out.append("".join(cur).replace("\r", ""))
+            cur = []
+            i += 2 if c in "&|" else 1
+            continue
+        cur.append(c)
+        i += 1
+    out.append("".join(cur).replace("\r", ""))
+    return out
+
+
 def command_refusal(command, sid="unknown"):
     """-> refusal message when `command` launches `peers link ask` or `task start` without the owner's confirmed agent
     choice for `sid` (or with mismatched `--agent`/`--model`/`--thinking`), else None."""
     if not command or os.environ.get("FIELDKIT_AUTOPILOT") == "1" or os.environ.get("FIELDKIT_JOB_DIR"):
         return None
-    for seg in re.split(r";|&&|\|\||\r?\n", command):
+    for seg in _segments(command):
         m = LAUNCH_RE.search(seg)
         if not m:
             continue

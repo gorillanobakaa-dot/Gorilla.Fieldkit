@@ -20,7 +20,7 @@ was a new command or card missing from one of the lists that must name it, a che
 |---|---|---|---|---|---|---|---|
 | 1 | **Registry drift**: a new command, card or key not added to every list that names it (find_plain.txt, `fk` front, aliases, man pages, method catalogue, command docs) | 64 | 125 | 43 (Fieldkit 37, Opencode 6) | 12-07 03:31 | `ci-registry-drift` (new) | `find-plain`, `cmdtree` (new) |
 | 2 | **Shard timeout or hang**: a shard ran to its deadline (exit 124), often a test waiting for input on the Windows runner's console | 31 | 52 | 22 | 12-07 13:31 | `ci-shard-timeout` (new) | test: injectable isatty and confirm (PR 1010) |
-| 3 | **fieldkit-find end-to-end** (Linux, Windows, macOS) | 23 | 60 | 18 | 12-07 08:47 | `ci-e2e-find` (new) | none yet: an end-to-end run, not a static check |
+| 3 | **fieldkit-find end-to-end** (Linux, Windows, macOS) | 23 | 60 | 18 | 12-07 08:47 | `ci-e2e-find` (new) | `tests/test_main_red_causes.py` runs the e2e's pinned searches in seconds (P23, 2026-12-13) |
 | 4 | Unclassified (no failure line in the kept part of the log) | 17 | 31 | 11 | 12-07 09:57 | none | none |
 | 5 | **Generated file not regenerated** (cmdtree.json, settings and commands docs, golden screens) | 13 | 26 | 6 | 12-07 23:12 | `ci-generated-stale` (new) | `cmdtree`, `platform-index`, `parity-os` (new) |
 | 6 | **Does not compile** (syntax error, undefined name) | 13 | 46 | 7 | 12-07 15:16 | `ci-compile-error` (new) | none yet (Opencode: `go vet` before push) |

@@ -223,3 +223,59 @@ def test_net_broadcast_is_marked_when_synced(monkeypatch):
     d = {"notes": {}, "meta": {}}
     ul._sync_net(d, NOW)
     assert next(iter(d["notes"].values())).get("broadcast") is True
+
+
+# ---- P104: notes to a station proven gone are retired; age alone never retires one
+
+def _stations(monkeypatch, recs):
+    monkeypatch.setattr(net, "load_stations", lambda: {"stations": recs, "meta": {}})
+
+
+def test_note_to_proven_gone_station_is_retired(monkeypatch):
+    gone = "claude:dead0001@L15"
+    ul.register("net", "M-1", gone, ZERO, "x", ts=NOW - 5, now=NOW)
+    _stations(monkeypatch, {gone: {"lease_until": NOW - 10 * 3600, "ttl": 1800}})
+    monkeypatch.setattr(net.alive, "proof", lambda st, rec, here: (True, "its process is gone"))
+    assert ul.sync(NOW, net_on=False, cable_on=False) == []
+    assert ul.load()["notes"][f"net|M-1|{gone}"]["state"] == "retired"
+
+
+@pytest.mark.parametrize("proof,rec", [
+    ((None, "other computer"), {"lease_until": NOW - 10 * 3600, "ttl": 1800}),      # unknown is not dead
+    ((False, "running"), {"lease_until": NOW - 10 * 3600, "ttl": 1800}),            # alive but silent
+    ((True, "gone"), {"lease_until": NOW + 600, "ttl": 1800}),                       # lease still holds
+    ((True, "gone"), {"lease_until": NOW - 10 * 3600, "ttl": 1800, "off": True}),
+])
+def test_no_proof_no_retire(monkeypatch, proof, rec):
+    st = "claude:live0001@L15"
+    ul.register("net", "M-1", st, ZERO, "x", ts=NOW - 100 * 3600, now=NOW)       # very old: age alone is no proof
+    _stations(monkeypatch, {st: rec})
+    monkeypatch.setattr(net.alive, "proof", lambda s, r, h: proof)
+    assert len(ul.sync(NOW, net_on=False, cable_on=False)) == 1
+
+
+def test_unknown_station_and_zero_role_are_kept(monkeypatch):
+    ul.register("net", "M-1", "claude:nobody1@L15", ZERO, "x", now=NOW)
+    ul.register("net", "M-2", "zero@L15", "claude:aaaa@L15", "x", now=NOW)
+    _stations(monkeypatch, {})
+    monkeypatch.setattr(net.alive, "proof", lambda s, r, h: (True, "gone"))
+    assert len(ul.sync(NOW, net_on=False, cable_on=False)) == 2
+
+
+def test_zero_backlog_never_blocks_an_archive():
+    """I-88: notes owned by the Zero role are stale for the archive gate, a note to the session itself still blocks."""
+    ul.register("net", "M-z", "zero@VAIO", ME, "backlog", ts=NOW + 10, now=NOW)
+    ul.register("net", "M-me", ZERO, "claude:other@L15", "direct", ts=NOW + 10, now=NOW)
+    rows = ul.open_rows(None)
+    block, stale = ul.blocking(rows, NOW)
+    assert [r["id"] for r in block] == ["M-me"] and [r["id"] for r in stale] == ["M-z"]
+
+
+def test_list_shows_each_note_once_not_once_per_owner(capsys):
+    for o in ("claude:a@L15", "claude:b@L15", "claude:c@L15"):
+        ul.register("net", "M-bc", o, ME, "all", now=NOW)
+    ul.register("net", "M-2", "claude:a@L15", ME, "one", now=NOW)
+    assert len(ul.collapse(ul.open_rows())) == 2
+    ul.main(["list"])
+    out = capsys.readouterr().out
+    assert out.count("M-bc") == 1 and "+2 more owners" in out

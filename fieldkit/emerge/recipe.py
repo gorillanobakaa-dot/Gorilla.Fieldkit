@@ -46,6 +46,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from fieldkit import proc as fkproc
 from pathlib import Path
 
@@ -62,7 +63,7 @@ TIERS = ("every", "install", "release")
 MODES = {"iterate": {"every"}, "install": {"every", "install"}, "release": {"every", "install", "release"}}
 PARTS = ("sources", "patches", "config", "toolchain", "inputs")
 OVERLAY = {"inputs", "outputs", "needs", "uses", "tier", "offload", "always_run", "advisory", "fix", "max_fix",
-           "privacy", "bucket", "verify", "optional"}
+           "privacy", "bucket", "verify", "optional", "tests", "tests_why"}
 _ABS = re.compile(r"^([A-Za-z]:[\\/]|/|\\\\|~)")
 
 
@@ -259,6 +260,8 @@ class Recipe:
             vars_ = {}
             self.description = spec.get("description", "")
         vars_.update(spec.get("vars") or {})
+        if vars_.get("exe") == "auto":      # the program suffix of this system; --var exe=... still wins
+            vars_["exe"] = ".exe" if sys.platform == "win32" else ""
         self.latest = {}                # var -> how its value was found (the newest the harness knows)
         for var, how in (spec.get("latest") or {}).items():
             if var in self.overrides:

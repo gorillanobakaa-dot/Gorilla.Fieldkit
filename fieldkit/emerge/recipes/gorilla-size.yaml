@@ -8,7 +8,7 @@ description: >-
   scan of the tree; with --mode release a second build in another target folder must give the same bytes.
 baseline_minutes: 10
 vars:
-  src: "${DOCUMENTS}/Gorilla.Size"
+  src: "${TOOLBOX}/Gorilla.Size"
   exe: ".exe"                       # Linux: --var exe=
 sources:
   - {id: src, git: "{src}", track: tree}
@@ -24,6 +24,7 @@ preflight: {disk_gb: 3, ram_gb: 2, path: "{src}"}
 docs_only: {source: src}
 stages:
   - id: test
+    tests: ci
     # the recycle tests need their fixtures on the file system of the trash (a copy across file systems is refused by
     # design); /tmp is a tmpfs on Linux, so TMPDIR points inside the tree (target/ is git-ignored)
     run: {cmd: [sh, -c, 'mkdir -p target/test-tmp && TMPDIR="$PWD/target/test-tmp" exec cargo test --release --offline --locked -q'], cwd: "{src}"}

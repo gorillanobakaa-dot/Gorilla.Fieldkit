@@ -225,3 +225,67 @@ def test_router_knows_a_verb_the_stale_tree_lacks(monkeypatch):
     assert cmdtree.verb_refusal("fieldkit override --help") == ""
     assert cmdtree.verb_refusal("python -m fieldkit override archive-gate --why x") == ""
     assert cmdtree.verb_refusal("fieldkit nonexistentverb")
+
+
+def test_two_hook_layers_share_one_pass_for_the_same_message(home):
+    """P103: SendMessage and ccd send_message both run the cost guard; a 1-use pass must open both, not only the first."""
+    override.grant("cold-wake", "owner approved this wake", uses=1, session="S1", root=home)
+    a = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "local_x", "message": "hi"}}
+    b = {"tool_name": "mcp__ccd_session__send_message", "session_id": "S1", "tool_input": {"session_id": "local_x", "prompt": "hi"}}
+    assert override.allows("cold-wake", "r", a, root=home)
+    assert override.allows("cold-wake", "r", b, root=home)
+
+
+def test_the_shared_pass_is_not_a_second_use_for_another_message(home):
+    override.grant("cold-wake", "owner approved this wake", uses=1, session="S1", root=home)
+    a = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "local_x", "message": "hi"}}
+    c = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "local_x", "message": "other"}}
+    assert override.allows("cold-wake", "r", a, root=home)
+    assert not override.allows("cold-wake", "r", c, root=home)
+
+
+def test_a_lost_repair_record_never_files_a_second_problem_row(home, tmp_path):
+    """The ZERO-OPEN-PROBLEMS row is the memory: repairs.json lost, the gate still has ONE open row."""
+    for _ in range(2):
+        override.grant("archive-sitrep", "owner approved 2026-12-11; gate bug", session="S1")
+        assert override.allows("archive-sitrep", "x", ARCHIVE)
+        (home / "repairs.json").unlink()
+    problems = (tmp_path / "ref" / "coordination" / "ZERO-OPEN-PROBLEMS.md").read_text(encoding="utf-8")
+    assert problems.count("override repair: archive-sitrep") == 1
+
+
+def test_one_fanout_pass_opens_both_hook_layers_of_one_message(home, tmp_path, monkeypatch):
+    """P111: the fan-out gate refuses a sixth session at SendMessage AND at the forwarded ccd send_message; one pass opens both."""
+    from fieldkit.lifecycle import roundup
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "fanout.json")
+    monkeypatch.setattr(roundup, "allow_state", lambda now=None: None)
+    monkeypatch.setattr(roundup, "FANOUT_MAX", 1)
+    monkeypatch.setattr(toolrouter, "GATES", (("fanout", toolrouter._fanout),))
+    monkeypatch.setattr(toolrouter, "_claims", lambda c: None)
+    monkeypatch.setattr(toolrouter, "_checkout", lambda c: None)
+    monkeypatch.setattr(toolrouter, "_joblease", lambda c: None)
+    monkeypatch.setattr(toolrouter, "_rest", lambda c, s: None)
+    first = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "one", "message": "x"}}
+    assert toolrouter.verdict(first) is None
+    a = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "two", "message": "hi"}}
+    b = {"tool_name": "mcp__ccd_session_mgmt__send_message", "session_id": "S1", "tool_input": {"session_id": "two", "prompt": "hi"}}
+    assert toolrouter.verdict(a) is not None and toolrouter.verdict(b) is not None     # both refused
+    override.grant("fanout", "owner ordered a broadcast to all sessions", uses=1, session="S1", root=home)
+    assert toolrouter.verdict(a) is None
+    assert toolrouter.verdict(b) is None                                               # the second layer shares the pass
+
+
+def test_group_pass_lifts_the_real_sitrep_refusal(home):
+    """P113: the real sitrep gate (not a stand-in) is let through by an archive-gate group pass, as by its own name."""
+    call = dict(ARCHIVE, transcript_path="C:/no/such/transcript.jsonl")
+    assert "SITREP" in (toolrouter._sitrep(call) or "")
+    assert "archive-sitrep" in override.covers("archive-gate")
+    override.grant("archive-gate", "owner approved 2026-12-13; sitrep gate bug", session="S1")
+    assert toolrouter._passed("archive-sitrep", toolrouter._sitrep(call), call, toolrouter._Spent())
+    assert not toolrouter._passed("archive-sitrep", "x", call, toolrouter._Spent())      # one use
+
+
+def test_every_archive_group_member_is_a_known_gate():
+    d = override.data()
+    ids = {g["id"] for g in d["gates"]}
+    assert set(d["groups"]["archive-gate"]) <= ids

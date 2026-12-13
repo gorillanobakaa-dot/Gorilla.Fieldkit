@@ -481,17 +481,19 @@ def main(argv=None):
     f.add_argument("words", nargs="+")
     f.add_argument("--json", action="store_true")
     for name in ("ledger", "verify", "status"):
-        p = sub.add_parser(name)
+        p = sub.add_parser(name,
+            help={"ledger": "show what has been captured", "verify": "check that the captured records are intact", "status": "show whether capture is on"}[name])
         p.add_argument("--json", action="store_true")
         if name != "verify":
             p.add_argument("--peer", action="store_true", help="the same on the Linux computer (not built yet)")
         if name == "ledger":
             p.add_argument("--strict", action="store_true", help="exit 3 if any item is lost, unaccounted or stuck")
             p.add_argument("--closed", action="store_true", help="like --strict, and exit 3 while any item is still open (P18 stage 8)")
-    c = sub.add_parser("coverage")
+    c = sub.add_parser("coverage", help="which agent transcripts are read and which are not")
     c.add_argument("--json", action="store_true")
     c.add_argument("--strict", action="store_true", help="exit 3 if a transcript has tool calls but no captured item")
-    sub.add_parser("requests").add_argument("--json", action="store_true")
+    sub.add_parser("requests",
+        help="how much of the noisy problem text the clean request recovers").add_argument("--json", action="store_true")
     e = sub.add_parser("episodes", help="store episodes in the journal")
     e.add_argument("--json", action="store_true")
     e.add_argument("--dry-run", action="store_true")

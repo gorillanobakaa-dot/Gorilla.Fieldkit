@@ -30,3 +30,9 @@
 - file: fieldkit/method/shipdoctor.py
   swap: ["            p = who + p[3:]", "            p = \"nobody\" + p[3:]"]
   why: "@me is the signed-in account, so every new user's own repositories are managed"
+- file: fieldkit/github/engine.py
+  swap: ["        if x not in runs | statuses:\n", "        if False:\n"]
+  why: "a required name nothing reports blocks every merge and is said (2026-12-13)"
+- file: fieldkit/method/shipdoctor.py
+  swap: ["    stale = sorted(have & set(unreported))\n", "    stale = []\n"]
+  why: "a stale required name is a difference, exit 3"

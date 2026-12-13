@@ -22,6 +22,13 @@ gates:
   source: "G11.34 (owner, 2026-12-10): stop pushes without waking any session"
   timeout: 10
 
+- id: main-fix-lesson
+  what: a fix of a red main (branch fix/main-* or a commit saying main was red) also changes the mistakes library
+  fn: fieldkit.method.mainfix:gate
+  fix: "add a signature for the red log line to fieldkit/build/signatures/ci-gates.yaml (gate = the test that fails on it), then push"
+  source: "P23, 2026-12-13: five causes made main red 01:05-08:45; only one fix left a signature; repeat-failure rate 70 percent"
+  timeout: 20
+
 - id: main-red
   what: main's CI is green (a red main WARNS with the red run and the fix of main; it never refuses, inbox 433)
   fn: fieldkit.method.ciwatch:main_red_gate

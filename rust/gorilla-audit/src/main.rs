@@ -181,6 +181,30 @@ struct Inventory {
     skip: Option<PathBuf>,
     too_deep: u64,
     links: u64,
+    /// When the last progress line was printed (P59: a walk of a big tree said nothing for minutes).
+    noted: Option<std::time::Instant>,
+}
+
+/// Seconds between progress lines of a long walk.
+const WALK_NOTE_SECS: u64 = 5;
+
+/// A progress line is due when the walk has run `WALK_NOTE_SECS` since the last one (the first call only starts the clock).
+fn note_due(last: &mut Option<std::time::Instant>, now: std::time::Instant) -> bool {
+    match *last {
+        None => {
+            *last = Some(now);
+            false
+        }
+        Some(t) if now.duration_since(t).as_secs() >= WALK_NOTE_SECS => {
+            *last = Some(now);
+            true
+        }
+        _ => false,
+    }
+}
+
+fn walk_note(inv: &Inventory, at: &Path) -> String {
+    format!("walking: {} files, {} folders, {} MB so far, now in {}", inv.files, inv.dirs, inv.bytes / 1_000_000, disp(at))
 }
 
 fn walk(root: &Path, depth: usize, max_depth: usize, inv: &mut Inventory) {
@@ -230,6 +254,9 @@ fn walk(root: &Path, depth: usize, max_depth: usize, inv: &mut Inventory) {
             };
             inv.files += 1;
             inv.bytes += md.len();
+            if note_due(&mut inv.noted, std::time::Instant::now()) {
+                eprintln!("{}", walk_note(inv, root));
+            }
             let ext = p
                 .extension()
                 .map(|x| x.to_string_lossy().to_lowercase())
@@ -1051,6 +1078,18 @@ mod tests {
         assert_eq!(inv.repos.len(), 1);
         assert_eq!(fs::read_dir(&root).unwrap().count(), 3); // nothing written into the tree
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_long_walk_says_where_it_is() {
+        let t0 = std::time::Instant::now();
+        let mut last = None;
+        assert!(!note_due(&mut last, t0), "the first call only starts the clock");
+        assert!(!note_due(&mut last, t0 + std::time::Duration::from_secs(WALK_NOTE_SECS - 1)));
+        assert!(note_due(&mut last, t0 + std::time::Duration::from_secs(WALK_NOTE_SECS)));
+        let inv = Inventory { files: 12, dirs: 3, bytes: 5_000_000, ..Default::default() };
+        let line = walk_note(&inv, Path::new("a/b"));
+        assert!(line.contains("12 files") && line.contains("5 MB") && line.contains("a/b"), "{line}");
     }
 
     #[test]

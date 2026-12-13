@@ -14,7 +14,8 @@ def main(argv: list[str] | None = None, prog: str = "fieldkit economy") -> int:
     sub = parser.add_subparsers(dest="action", required=True)
 
     for cmd in ("check", "apply", "strip", "restore"):
-        p = sub.add_parser(cmd)
+        p = sub.add_parser(cmd,
+            help={"check": "say whether an agent follows the economy rules", "apply": "apply the economy rules to an agent", "strip": "remove the economy rules from an agent", "restore": "put back the files that were changed"}[cmd])
         p.add_argument("agent", nargs="?", help="Agent name (e.g. antigravity, agy, codex, kiro, claude)")
         p.add_argument("--all", action="store_true", help="Run for all agents in policy.yaml")
         p.add_argument("--json", action="store_true", help="Output JSON")

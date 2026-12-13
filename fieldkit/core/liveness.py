@@ -492,7 +492,7 @@ def doctor():
         rows.append(("process group", True, "start_new_session + killpg"))
         if sys.platform.startswith("linux"):
             rows.append(("child subreaper", True, "PR_SET_CHILD_SUBREAPER set by each supervisor (Linux 3.4+)"))
-    rows.append(("psutil", contain.psutil is not None, "creation times for PID-reuse safety"))
+    rows.append(("psutil", bool(contain.psutil), "creation times for PID-reuse safety"))
     rows.append(("state folder", os.access(state_dir(), os.W_OK), str(state_dir())))
     try:
         from ..hog import install
@@ -505,14 +505,14 @@ def doctor():
 def main(argv=None, prog="fieldkit liveness"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
-    c = sub.add_parser("check")
+    c = sub.add_parser("check", help="report every long run as OK, stalled or orphaned")
     c.add_argument("--act", action="store_true")
     c.add_argument("--json", action="store_true")
-    s = sub.add_parser("status")
+    s = sub.add_parser("status", help="show the runs with their steps and deadlines")
     s.add_argument("--json", action="store_true")
-    m = sub.add_parser("modes")
+    m = sub.add_parser("modes", help="list the failure modes and the check for each")
     m.add_argument("--json", action="store_true")
-    d = sub.add_parser("doctor")
+    d = sub.add_parser("doctor", help="what containment and schedule this system has")
     d.add_argument("--json", action="store_true")
     argv = sys.argv[1:] if argv is None else list(argv)
     try:

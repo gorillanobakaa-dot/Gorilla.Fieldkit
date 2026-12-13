@@ -133,3 +133,15 @@ def test_keeper_says_the_line_when_it_changes():
     assert said(14_000) == ["PROGRESS: two"]
     assert said(20_000) == []                             # unchanged: not said again
     assert keeper.RULES["progress"] is keeper.rule_progress and keeper.load()["rules"]["progress"]["enabled"]
+
+
+def test_row_files_and_the_master_plan_count_as_done_today(repo):
+    """P59: a row file marked DONE today (even one naming the master plan) and a master-plan table are counted."""
+    commit(repo, doc(("H1", "TODO")), T0 + 3 * DAY, name="docs/HARNESS-PLAN.md")
+    commit(repo, "---\nstate: DONE (PR 9)\nplan: docs/HARNESS-PLAN.md\n---\nA new row.\n", T0 + 4 * DAY,
+           name="docs/plan/rows/P900.md")
+    commit(repo, "---\nstate: DONE (PR 10)\nplan: docs/P53-ACTION-PLAN.md\n---\nOverride.\n", T0 + 4 * DAY + 60,
+           name="docs/plan/rows/A1.2.md")
+    r = pp.report(repo, now=T0 + 4 * DAY + 3600)
+    assert (r["started_rows"], r["now"]["total"]) == (2, 7)
+    assert r["window"]["done"] == 1 and r["now"]["done"] == 3      # P900 finished in the last 24 h

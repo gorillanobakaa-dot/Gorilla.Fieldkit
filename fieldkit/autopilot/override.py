@@ -226,6 +226,31 @@ def _take(gate, session, root, now):
     return None
 
 
+SAME_CALL_S = 30     # a second hook layer for the SAME call (SendMessage then ccd send_message) shares the one pass
+
+
+def _fingerprint(gate, sess, call):
+    """The same message seen by two hook layers: same gate, session, target and text (key names differ per layer)."""
+    ti = (call or {}).get("tool_input") or {}
+    to = str(ti.get("to") or ti.get("session_id") or ti.get("sessionId") or "")
+    body = str(ti.get("message") or ti.get("prompt") or "")
+    if not (to and body):
+        return ""
+    return json.dumps([gate, sess, to, body], ensure_ascii=False)
+
+
+def _same_call(key, root, now, p=None):
+    """-> the pass spent a moment ago on this exact call (and records `p` when given). Never spends a second use."""
+    if not key:
+        return None
+    seen = {k: v for k, v in _load(root, "spent.json", {}).items() if now - v.get("t", 0) <= SAME_CALL_S}
+    if p is None:
+        return (seen.get(key) or {}).get("pass")
+    seen[key] = {"t": now, "pass": p}
+    _save(root, "spent.json", seen)
+    return None
+
+
 def allows(gate, text, call=None, session=None, root=None, d=None, now=None, used=None):
     """The one helper every hook calls before refusing: -> the pass (truthy) when it lets this refused call through
     (logged, repair opened), else None. `used`: a pass this same call already spent at an earlier gate of its group,
@@ -237,9 +262,14 @@ def allows(gate, text, call=None, session=None, root=None, d=None, now=None, use
         root = root or home()
         now = _now() if now is None else now
         sess = session if session is not None else call_session(call)
-        p = used if used and gate in (used.get("gates") or []) else _take(gate, sess, root, now)
+        key = _fingerprint(gate, sess, call)
+        p = used if used and gate in (used.get("gates") or []) else (_same_call(key, root, now) or _take(gate, sess, root, now))
         if not p:
             return None
+        try:
+            _same_call(key, root, now, p)
+        except Exception:  # noqa: BLE001
+            pass
         tool = str((call or {}).get("tool_name") or "")
         row = {"time": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now)), "t": now, "gate": gate,
                "pass": p.get("id"), "name": p.get("name"), "why": p.get("why"), "refusal": " ".join(str(text or "").split())[:600],

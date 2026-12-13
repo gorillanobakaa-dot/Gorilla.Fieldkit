@@ -608,6 +608,7 @@ tool:worktree-classify-recycle|Sorts old project copies and recycles finished on
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
 tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
 tool:zero-anchor|Keeps the coordinator's orders when memory fills.|Păstrează ordinele coordonatorului în memorie.
+tool:zero-chain|Sends a question one level up and lets only a hard line reach the owner.|Trimite întrebarea cu un nivel mai sus, iar la proprietar ajunge doar o limită strictă.
 tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
 command:agent-sessions table|Shows your open AI conversations as one table with id, time and title.|Arată conversațiile AI deschise într-un tabel cu ID, oră și titlu.
 command:agent-sessions current|Shows the id of the AI conversation you are in, for any AI coding program.|Arată ID-ul conversației AI în care ești, pentru orice program AI de cod.
@@ -1219,6 +1220,7 @@ command:github welcome|Checks your GitHub settings once per version and asks you
 command:github standing|Shows or sets your saved GitHub choice, which is used for every repository without asking again.|Arată sau schimbă alegerea ta salvată pentru GitHub, folosită pentru fiecare depozit fără să mai întrebe.
 command:github apply|Changes GitHub settings to a chosen profile, asking before each one.|Schimbă setările GitHub după un profil ales, întrebând la fiecare.
 command:github check|Looks for wrong or risky GitHub settings, without changing them.|Caută setări GitHub greșite sau riscante, fără să le schimbe.
+command:github restore|Puts a GitHub ruleset back, only when Fieldkit's own record proves Fieldkit changed it.|Pune un ruleset GitHub înapoi, doar dacă înregistrarea proprie dovedește că Fieldkit l-a schimbat.
 command:github doctor|Says what is missing before GitHub can be set up.|Spune ce lipsește înainte de a pregăti GitHub.
 command:github explain|Explains each setting of a GitHub profile in plain words.|Explică pe înțeles fiecare setare a unui profil GitHub.
 command:github menu|Opens a guided menu for setting up GitHub.|Deschide un meniu ghidat pentru pregătirea GitHub.
@@ -1264,6 +1266,7 @@ command:ideas defect|Moves an idea that is really a fault to the fault list.|Mut
 command:ideas list|Lists the saved ideas.|Arată ideile păstrate.
 command:ideas review|The owner reads and decides the saved ideas and questions.|Proprietarul citește și hotărăște ideile și întrebările păstrate.
 command:inbox add|Leaves something for the owner to do or decide.|Lasă ceva de făcut sau de hotărât pentru proprietar.
+command:inbox explain|Writes the plain-words explanation of a waiting item.|Scrie explicația pe înțelesul tuturor a unui lucru care așteaptă.
 command:inbox done|Marks a waiting item as finished.|Marchează ca rezolvat un lucru care aștepta.
 command:inbox ledger|Shows the items kept for the assistants, not for the owner.|Arată lucrurile păstrate pentru asistenți, nu pentru proprietar.
 command:inbox list|Lists what waits for the owner.|Arată ce îl așteaptă pe proprietar.
@@ -1579,6 +1582,8 @@ command:sitrep types|Lists the five kinds of report and what each one is for.|Ar
 command:sitrep rhythm|Shows which AI sessions sent their status report late or not at all.|Arată ce sesiuni AI și-au trimis raportul târziu sau deloc.
 command:sitrep roundup|Lists every open AI session and its last status, read from disk.|Arată fiecare sesiune AI deschisă și ultima ei stare, citită de pe disc.
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
+command:lessons causes|Names the three mistakes that came back most this week and whether a check stops each.|Numește cele trei greșeli care au revenit cel mai des săptămâna asta și dacă o verificare o oprește pe fiecare.
+command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
 tool:ship-watch|Shows main and every open change with its checks, from one look at GitHub.|Arată main și fiecare modificare deschisă cu verificările ei, dintr-o singură privire pe GitHub.
@@ -1692,3 +1697,14 @@ command:default-terminal set|open command windows in Windows Terminal|deschide f
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
 tool:undo|Shows the last things you did and takes one back.|Arată ultimele lucruri făcute și anulează unul.
 command:trashmenu unregister|Takes the Gorilla Trash entry out of the right-click menu again.|Scoate din nou intrarea Gorilla Trash din meniul click-dreapta.
+command:uk-data find|Finds a UK postcode, place or area code in your UK open data and names the source.|Găsește un cod poștal, un loc sau un cod de zonă britanic în datele tale deschise și spune sursa.
+command:uk-data get|Shows rows of one table of your UK open-data file.|Arată rânduri dintr-un tabel al fișierului tău de date deschise din Marea Britanie.
+command:uk-data tables|Lists the tables of your UK open-data file, each with its publisher.|Arată tabelele fișierului tău de date deschise din Marea Britanie, fiecare cu editorul ei.
+command:brain search|Looks words up in your SECOND.BRAIN notes and shows the matching lessons.|Caută cuvinte în notițele tale SECOND.BRAIN și arată lecțiile potrivite.
+command:brain recall|Finds lessons by meaning in the SECOND.BRAIN, if the vector store is installed, and says so if not.|Găsește lecții după sens în SECOND.BRAIN, dacă depozitul de vectori e instalat, și spune dacă nu.
+command:brain write lesson|Adds one new lesson to your SECOND.BRAIN and says where it was saved.|Adaugă o lecție nouă în SECOND.BRAIN și spune unde a fost salvată.
+command:brain rebuild|Makes the SECOND.BRAIN search index again from the lesson files, checked before it replaces the old one.|Face din nou indexul de căutare SECOND.BRAIN din fișierele cu lecții, verificat înainte să-l înlocuiască pe cel vechi.
+command:brain write|Adds something new to your SECOND.BRAIN.|Adaugă ceva nou în SECOND.BRAIN.
+command:brain-lessons check|Checks your Estate.Memory lessons against their own rules.|Verifică lecțiile tale Estate.Memory după propriile reguli.
+command:brain-lessons find|Finds the lesson for some words and says when to look at it and what the wrong instinct is.|Găsește lecția pentru niște cuvinte și spune când să te uiți la ea și care e instinctul greșit.
+command:brain-lessons list|Lists your Estate.Memory lessons by category.|Arată lecțiile tale Estate.Memory pe categorii.

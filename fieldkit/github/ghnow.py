@@ -29,13 +29,21 @@ CACHE_TTL = 30
 READERS = 4
 OS_NAMES = {"linux": "Linux", "windows": "Windows", "macos": "macOS"}
 RATE_FLOOR = 100                      # fewer REST calls left than this: say so and stop, never retry in a loop
+FULL_PCT = 90                          # GitHub hands a freed computer on after a few seconds, short jobs (median 64 s)
+                                       # never let the count touch the total: 36 of 40 with 102 waiting (05:52) is full
+STALL_MIN = 10                         # jobs waiting this long with the account under half used: name it a STALL
 PR_STATES = ("conflicting", "red", "running", "waiting", "green", "no_ci")
 
 
 # ---- data ---------------------------------------------------------------------------------------------------------
 def config():
     import yaml
-    return yaml.safe_load((HERE / "ghnow.yaml").read_text(encoding="utf-8"))
+    from fieldkit.github import limits
+    cfg = yaml.safe_load((HERE / "ghnow.yaml").read_text(encoding="utf-8")) or {}
+    a = limits.absolute()
+    cfg["limits"] = {k: a[k] for k in limits.OSES}          # the one source: limits.yaml (measured, else seen live)
+    cfg["account_total"] = a["total"]                        # GitHub limits the account as a whole, not per system
+    return cfg
 
 
 def parse_limits(text, base):
@@ -113,7 +121,7 @@ def read_repo(gh, full, since, want_recent, cool=lambda: None):
             for j in (jd or {}).get("jobs") or []:
                 out["jobs"].append({"os": runner_os(j.get("labels")), "status": j.get("status"),
                                     "created": ts(j.get("created_at")), "started": ts(j.get("started_at")),
-                                    "completed": ts(j.get("completed_at")), "run": run.get("name") or ""})
+                                    "completed": ts(j.get("completed_at")), "run": run.get("name") or "", "run_id": run.get("id")})
     if want_recent:
         d, _ = gh.json("api", "-X", "GET", f"repos/{full}/actions/runs", "-f", f"created=>={iso(since)}",
                        "-f", "per_page=100")
@@ -160,6 +168,30 @@ def read_prs(gh, scope, since, pages=5):
 
 
 # ---- the answer ---------------------------------------------------------------------------------------------------
+PEAK_WINDOW_S = 900
+
+
+def peak_at_once(jobs, now, window=PEAK_WINDOW_S):
+    """-> the most jobs that ran at the same moment in the last `window` seconds, from their start and end times.
+    A count taken at one instant misses short jobs (median 64 s on 2026-12-13): fk gh said 16 busy while the start/end
+    times showed 40 at once, the whole account, with 217 waiting. Only jobs of the runs read are seen: a floor."""
+    lo = now - window
+    edges = []
+    for j in jobs:
+        s = j.get("started")
+        if not s or j.get("status") == "queued":
+            continue
+        e = j.get("completed") or now
+        if e < lo or e <= s:
+            continue
+        edges += [(max(s, lo), 1), (e, -1)]
+    best = cur = 0
+    for _, d in sorted(edges, key=lambda x: (x[0], x[1])):
+        cur += d
+        best = max(best, cur)
+    return best
+
+
 def build(reads, prs, merged, limits, now, rate_info, calls, owner, scope_repos=None):
     cfg = config()
     run = {k: 0 for k in list(OS_NAMES) + ["self-hosted", "other"]}
@@ -195,12 +227,19 @@ def build(reads, prs, merged, limits, now, rate_info, calls, owner, scope_repos=
                 k = (r["repo"], x["name"])
                 if k not in red_main or x["created"] > red_main[k][0]:
                     red_main[k] = (x["created"], x["conclusion"])
+    total = (limits or {}).get("total")       # the account total: limits.yaml, or the caller's own
+    busy_all = sum(run.values())
+    total_free = max(0, total - busy_all) if total else None
+    peak = peak_at_once([j for r in reads for j in r["jobs"]], now)
     runners = {}
     for o in OS_NAMES:
         lim = limits.get(o)
         avg = sum(dur[o]) / len(dur[o]) if dur.get(o) else None
         eta = round(wait[o] * avg / max(1, lim) / 60) if (wait[o] and avg and lim) else None
-        runners[o] = {"limit": lim, "busy": run[o], "free": max(0, (lim or 0) - run[o]), "waiting": wait[o],
+        free = max(0, (lim or 0) - run[o])
+        if total_free is not None:
+            free = min(free, total_free)          # one total for the account: a system cannot be freer than the account
+        runners[o] = {"limit": lim, "busy": run[o], "free": free, "waiting": wait[o],
                       "oldest_wait_min": round(oldest.get(o, 0) / 60) if wait[o] else 0, "eta_min": eta}
     for o in ("self-hosted", "other"):
         if run[o] or wait[o]:
@@ -219,6 +258,7 @@ def build(reads, prs, merged, limits, now, rate_info, calls, owner, scope_repos=
     red = sorted({k[0] for k, v in red_main.items() if v[1] in ("failure", "timed_out")})
     res = {"owner": owner, "at": iso(now), "read_at": now, "repos_read": len(reads), "repos_filter": scope_repos or [],
            "runners": runners, "per_repo": per_repo,
+           "account": {"total": total, "busy": busy_all, "free": total_free, "peak_15m": peak},
            "prs": {"open": len(prs), **pr_counts, "by_repo": by_repo, "items": items},
            "recent": {"hours": 1, "merged": merged, "failed": len(failed), "cancelled": len(cancelled),
                       "cancelled_rows": cancelled[:10], "failed_rows": failed[:10], "red_main": red},
@@ -235,6 +275,15 @@ def verdict(res, cfg=None):
     if res["recent"]["red_main"]:
         names = ", ".join(x.split("/")[-1] for x in res["recent"]["red_main"][:3])
         return f"RED: main of {names} is red (its latest run failed)"
+    acc = res.get("account") or {}
+    total, peak = acc.get("total"), acc.get("peak_15m") or 0
+    if wait_t and total and max(run_t, peak) * 100 >= total * FULL_PCT:
+        return (f"FULL: the account's {total} GitHub computers are in use (up to {max(run_t, peak)} at once in the "
+                f"last 15 min); {wait_t} job{'s' if wait_t != 1 else ''} wait their turn; nothing is broken")
+    oldest = max([r.get("oldest_wait_min", 0) for r in res["runners"].values()] or [0])
+    if wait_t and total and oldest >= STALL_MIN and max(run_t, peak) < total // 2:
+        return (f"STALL: {wait_t} jobs wait up to {oldest} min while at most {max(run_t, peak)} of {total} computers "
+                f"ran in the last 15 min: GitHub is holding them back; look at fk gh runs and githubstatus.com")
     full = [OS_NAMES[o] for o, r in res["runners"].items() if o in OS_NAMES and r["limit"] and r["free"] == 0
             and r["waiting"] > 0]
     if full:
@@ -247,12 +296,12 @@ def verdict(res, cfg=None):
     return "IDLE: nothing is running or waiting"
 
 
-def snapshot(owner=None, repos=None, gh=None, now=None, limits=None, cool=lambda: None):
+def snapshot(owner=None, repos=None, gh=None, now=None, limits=None, cool=lambda: None, reads_out=None):
     """-> the answer dict. Raises Stop with a plain reason (not logged in, rate limit low)."""
     gh = gh or ghcore.reader()
     now = now or time.time()
     cfg = config()
-    limits = limits or cfg["limits"]
+    limits = limits or {**cfg["limits"], "total": cfg.get("account_total")}
     r0 = rate(gh)
     ghcore.guard(r0)
     since = now - 3600
@@ -264,6 +313,8 @@ def snapshot(owner=None, repos=None, gh=None, now=None, limits=None, cool=lambda
         pr_fut = pool.submit(read_prs, gh, scope, since)
         reads = [f.result() for f in futs]
         prs, merged = pr_fut.result()
+    if reads_out is not None:
+        reads_out.extend(reads)
     listed = {x["nameWithOwner"] for x in names}
     prs = [p for p in prs if not listed or p["repo"] in listed]      # a collaborator's other repos are not yours
     try:
@@ -332,6 +383,13 @@ def save(res, owner, repos):
 def render(res, all_=False, repo=None):
     L = [f"GITHUB NOW  ({time.strftime('%H:%M', time.localtime(res['read_at']))}"
          f"{', from the last 30 s' if res.get('cached') else ''}) - {res['owner']}", "", res["verdict"], "", "Runners (slots)"]
+    from fieldkit.github import kpi                      # G12.2: the KPI line of the last pass, no network
+    if kpi.saved_line():
+        L.insert(3, kpi.saved_line())
+    acc = res.get("account") or {}
+    if acc.get("total"):
+        L.append(f"  {'Account':<9}{acc['busy']}/{acc['total']} busy now, {acc['free']} free; up to "
+                 f"{acc.get('peak_15m', 0)} at once in the last 15 min (one total for every system)")
     for o, r in res["runners"].items():
         name = OS_NAMES.get(o, o)
         if r["limit"]:
@@ -365,6 +423,9 @@ def render(res, all_=False, repo=None):
     for c in res.get("cache") or []:
         L.append(f"Actions cache {c['repo'].split('/')[-1]}: {c['bytes'] / 1024 ** 3:.1f} of "
                  f"{c['limit_bytes'] / 1024 ** 3:.0f} GB" + (" - OVER, GitHub evicts: fk gh cache" if c["over"] else ""))
+    from fieldkit.github import limits
+    seen = sum(r["busy"] for r in res["runners"].values())
+    L += [f"WARN {w}" for w in limits.warnings(peak_seen=seen)]
     a = res["api"]
     L += ["", "GitHub lets only so many jobs run at once on this plan; the rest wait. Slow is not stuck.",
           f"({a['calls']} API calls, {a.get('free_304', 0)} answered free from the cache; "
@@ -378,13 +439,13 @@ def usage():
     return ("fk gh                    the GitHub sitrep: runners used and free, the queue, pull requests, the last hour\n"
             "fk gh --repo OWNER/NAME  one repo in detail          fk gh --all   quiet repos too\n"
             "fk gh --json             everything as data          fk gh --watch 60   refresh (Ctrl+C stops)\n"
-            "fk gh --limits linux=21,windows=20,macos=5   plan limits for this call (default: ghnow.yaml)\n"
+            "fk gh --limits linux=21,windows=20,macos=5   plan limits for this call (default: limits.yaml)\n"
             "fk gh --since 48h        what happened: merged per day, queue wait, main red to green, API per hour\n"
             "fk gh pr | runs | branches | log N   the detail pages (each has --help)\n"
-            "fk gh findings [--check .]  the hidden roadblocks found, their cost per day; --check scans a repo's workflows\n"
+            "fk gh limits [--measure] documented / measured / working (85 %) runner limits; the probe\n"
             "fk gh cache [prune]      the Actions cache against GitHub's 10 GB limit\n"
             "fk ci now                the same\n"
-            "Read-only: it never cancels or restarts anything. Limits per system: fieldkit/github/ghnow.yaml.")
+            "Read-only: it never cancels or restarts anything. Limits per system: fieldkit/github/limits.yaml.")
 
 
 def main(argv=None):
@@ -409,7 +470,8 @@ def main(argv=None):
         print("NEXT: fk gh")
         return 0 if a.help else 2
     lowprio.lower()
-    limits = parse_limits(a.limits, config()["limits"])
+    cfg = config()
+    limits = parse_limits(a.limits, {**cfg["limits"], "total": cfg.get("account_total")})   # total=N works too
     repos = a.repo or None
     key_owner = a.owner or ("" if repos else "@me")
 

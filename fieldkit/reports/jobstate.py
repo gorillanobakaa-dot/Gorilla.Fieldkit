@@ -123,11 +123,20 @@ def verify(item, run=_run, memo=None):
 
 # ---------------------------------------------------------------- render and parse
 
+def short_kpi(line, limit=22):
+    """The KPI line cut so the writer's own check accepts it: a sitrep sentence is at most 25 words. The blocker's
+    long cause stays in `fk kpi`; here only its first clause. Pure."""
+    line = re.sub(r"\s*\(read \d+ min ago\)", "", " ".join(str(line).split()))
+    line = re.sub(r"(top blocker: [^:;(]*).*$", r"\1", line).rstrip(" .")
+    words = line.split()
+    return " ".join(words[:limit]).rstrip(" .,;:") + "." if line else ""
+
+
 def _cell(s):
     return " ".join(str(s).replace("|", "/").split())
 
 
-def render(d, data, results, now=None):
+def render(d, data, results, now=None, kpi_line=""):
     """The README text. `results` = [(status, evidence words)] in item order. Pure."""
     now = time.time() if now is None else now
     items = data.get("items") or []
@@ -140,10 +149,13 @@ def render(d, data, results, now=None):
            "## SITREP", ""]
     for b in (data.get("sitrep") or [])[:4]:
         out.append(f"- {_cell(b)}")
+    if kpi_line:                                    # G12.2: one KPI line in every sitrep
+        out.append(f"- {_cell(short_kpi(kpi_line))}")
     out += [f"- {n['done']} done, {n['not done']} not done, {n['not verified']} not verified, of {len(items)} items.",
             "", "## Items", "", "| # | Item | Status | Claimed | Paths | Evidence |", "|---|---|---|---|---|---|"]
     for i, (it, (st, words)) in enumerate(zip(items, results), 1):
-        paths = "<br>".join(_cell(p) for p in it.get("paths") or []) or "-"
+        # an item with no path of its own points at the items file: always absolute, always openable
+        paths = "<br>".join(_cell(p) for p in it.get("paths") or []) or _cell(str(items_path(d).resolve()))
         ev = "; ".join(_cell(w) for w in words) or "-"
         out.append(f"| {i} | {_cell(it.get('title', ''))} | {st} | {_cell(it.get('claim', '-'))} | {paths} | {ev} |")
     nxt = _cell(data.get("next") or "Nothing.")
@@ -226,7 +238,8 @@ def write(d, session=None, run=_run, now=None):
     data = load(d)
     memo = {}
     results = [verify(it, run, memo) for it in data.get("items") or []]
-    text = render(d, data, results, now)
+    from ..github import kpi
+    text = render(d, data, results, now, kpi.saved_line(now))
     f = d / README
     f.write_text(text, encoding="utf-8")
     register(d, session or data.get("session"), now)

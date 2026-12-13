@@ -270,7 +270,45 @@ def _compactions(transcript):
     return rotate.measure(sc.ClaudeCode(), Path(transcript))["compactions"]
 
 
+SEAT_NAME = "Zero.Control.Session"
+
+
+def seat_title():
+    """The title the owner's sidebar shows for the seat: '[TAG] Zero.Control.Session'. Never raises."""
+    try:
+        from ..peers import machine
+        return f"{machine.name(save=False)['tag']} {SEAT_NAME}"
+    except Exception:  # noqa: BLE001 - no tag known: the name alone is still checked
+        return SEAT_NAME
+
+
+def title_ok(title):
+    """True when a title still names the seat (P107: the title became '7' and Zero vanished from the sidebar)."""
+    return SEAT_NAME.lower() in str(title or "").lower()
+
+
+def title_guard(call):
+    """-> a notice telling the seat holder to restore its title, or "" when it is right, empty or unreadable.
+    Runs every turn; it only speaks, it never edits the transcript."""
+    try:
+        from ..tokens import rotate
+        title = rotate._title_from_transcript(call.get("transcript_path"))
+    except Exception:  # noqa: BLE001 - a hook never stops the session
+        return ""
+    if not title or title_ok(title):
+        return ""
+    return (f"SEAT TITLE LOST: this session is Zero but its title is {title!r}, so the owner cannot find it. "
+            f"Rename it now to exactly {seat_title()!r}; do not start another session to replace it.")
+
+
 def on_zero_event(sid, call, event, now=None):
+    """Seat title guard first, then the anchor (see _anchor_event)."""
+    notice = title_guard(call) if event == "UserPromptSubmit" else ""
+    text = _anchor_event(sid, call, event, now)
+    return "\n\n".join(t for t in (notice, text) if t)
+
+
+def _anchor_event(sid, call, event, now=None):
     """The room hook's call for the seat holder (Claude Code): rewrite the anchor; -> its text after a start or a new
     compaction, else "". This also covers a computer whose PreCompact / SessionStart hooks are not wired yet."""
     now = time.time() if now is None else now

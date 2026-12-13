@@ -7,6 +7,9 @@
     fieldkit ship doctor --slug R --loosen   at the owner's terminal only: apply what removes protection, asked one by one
     fieldkit ship numbers [--days N]         merges per day, minutes from green to merged, CI minutes per PR, conflicts
 
+A required check name that nothing recent reports (main's latest commits, recent pull requests) blocks every merge:
+it is reported (exit 3), never added, and its removal is the owner's.
+
 Exit 0 the repository matches (or could not be read: said, never a stop), 3 differences remain, 2 bad usage.
 No model. Every GitHub call goes through fieldkit.github.engine (gh).
 """
@@ -116,21 +119,30 @@ def decided(pol=None):
     return out
 
 
-def plan(st, want, ran_on_prs, owner_decided=None):
+def plan(st, want, ran_on_prs, owner_decided=None, unreported=None):
     """-> [{id, current, wanted, kind, why}], only what differs. kind: adds (applied under the mandate), loosens (the
-    owner's), blocked (would stall or merge unchecked: said, never applied)."""
+    owner's), blocked (would stall or merge unchecked: said, never applied). unreported: engine.unreported_required."""
     cur = dict(engine.values(st), tag_protection=tag_protected(st))
     out, have = [], set(cur.get("required_checks") or [])
     checks_after = set(have)
+    unreported = unreported or {}
+    stale = sorted(have & set(unreported))
+    if stale and "required_checks" not in want:
+        want = dict(want, required_checks=[])
     for sid in sorted(want, key=lambda s: ORDER.index(s) if s in ORDER else len(ORDER)):
         w, c, kind, why = want[sid], cur.get(sid), "adds", ""
         if sid == "required_checks":
             missing = [n for n in w if n not in have]
-            if not missing:
+            if not missing and not stale:
                 continue
-            never = [n for n in missing if n not in ran_on_prs]
+            never = [n for n in missing if n not in ran_on_prs or n in unreported]
             w = sorted(have | set(missing))               # only ever added to: a check already required stays
-            if never:
+            if stale:                                     # blocks every merge now; removing it is the owner's
+                w = sorted((have | set(missing) - set(never)) - set(stale))
+                why = "; ".join(f"'{n}' {unreported[n]}" for n in stale) + ": every pull request waits forever"
+                kind = "loosens" if w else "blocked"
+                checks_after = set()
+            elif never:
                 kind, why = "blocked", (f"{', '.join(never)} never ran on a pull request here: requiring it would "
                                         "leave every pull request waiting forever")
             else:
@@ -188,7 +200,8 @@ def _tell_zero(text):
 def ask_owner(slug, loose, inbox=_inbox, tell=_tell_zero):
     """ONE owner inbox item per repository for everything that removes protection (the same title updates it)."""
     title = f"GitHub settings: {slug} is stricter than the settings file"
-    why = "; ".join(f"{c['id']} is {engine.fmt(c['current'])}, the file wants {engine.fmt(c['wanted'])}" for c in loose)
+    why = "; ".join(f"{c['id']} is {engine.fmt(c['current'])}, wanted {engine.fmt(c['wanted'])}"
+                    + (f" ({c['why']})" if c["id"] == "required_checks" else "") for c in loose)
     item = inbox(title, why + ". Removing a protection is the owner's.", f"fieldkit ship doctor --slug {slug} --loosen")
     if isinstance(item, dict) and item.get("n") and not item.get("repeats"):
         try:
@@ -214,8 +227,10 @@ def doctor(slug, change=True, covered_fn=covered, inbox=_inbox, tell=_tell_zero,
     if info.get("fork") or info.get("archived"):
         return dict(rep, state="not-managed")
     want = wanted(slug, pol)
-    need_ran = "required_checks" in want and not set(want["required_checks"]) <= set(engine.values(st)["required_checks"])
-    changes = plan(st, want, pr_checks(slug) if need_ran else set(), decided(pol))
+    have = set(engine.values(st)["required_checks"])
+    need_ran = "required_checks" in want and not set(want["required_checks"]) <= have
+    bad = engine.unreported_required(st, sorted(have | set(want.get("required_checks") or [])))
+    changes = plan(st, want, pr_checks(slug) if need_ran else set(), decided(pol), bad)
     rep["changes"] = changes
     if not changes:
         return rep
@@ -247,7 +262,9 @@ def loosen(slug, ask=input, out=print, owner=None, setter=set_one, pol=None):
         out("REFUSED: removing a protection is the owner's, at the owner's own terminal.")
         return 1
     st = engine.read_state(slug)
-    loose = [c for c in plan(st, wanted(slug, pol), set(), decided(pol)) if c["kind"] in ("loosens", "decided")]
+    bad_names = engine.unreported_required(st, engine.values(st)["required_checks"])
+    loose = [c for c in plan(st, wanted(slug, pol), set(), decided(pol), bad_names)
+             if c["kind"] in ("loosens", "decided")]
     if not loose:
         out(f"{slug}: nothing stricter than the file. Nothing to change.")
         return 0
@@ -275,6 +292,8 @@ def lines(r):
             continue
         tail = {"adds": "adds protection, not applied (check only, no admin, or no mandate)",
                 "loosens": f"the owner's (inbox {r.get('inbox') or '-'})"}.get(c["kind"], c["why"])
+        if c["id"] == "required_checks" and c["kind"] == "loosens":
+            tail = f"{c['why']}; {tail}"
         out.append(f"  {c['id']}: is {engine.fmt(c['current'])}, wanted {engine.fmt(c['wanted'])}; {tail}")
     out += [f"  FAILED {f}" for f in r["failed"]]
     return out
@@ -446,7 +465,9 @@ def main(argv=None, prog="fieldkit ship doctor"):
         return 0 if a.install else 1
     print(json.dumps(reps, default=str) if a.json else "\n".join(x for r in reps for x in lines(r)))
     bad = [r for r in reps if not r["ok"]]
-    print("NEXT: " + (f"fieldkit ship doctor --slug {bad[0]['slug']}" if bad else "nothing to fix"))
+    door = " --loosen   (at the owner's terminal)" if bad and any(
+        c["id"] == "required_checks" and c["kind"] == "loosens" for c in bad[0]["changes"]) else ""
+    print("NEXT: " + (f"fieldkit ship doctor --slug {bad[0]['slug']}{door}" if bad else "nothing to fix"))
     if change:                                     # the speed choice: once per Fieldkit version, never a block
         try:
             from ..github import standing

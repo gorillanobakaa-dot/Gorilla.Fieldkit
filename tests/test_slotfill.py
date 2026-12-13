@@ -159,3 +159,26 @@ def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
     keeper.tick(env, CFG, NOW + 300)                # the slot goes to the next row meanwhile
     keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
     assert [b.name for b, _ in env.started][:2] == ["row-F5.md", "row-F4.md"]
+
+
+def test_an_empty_pool_with_open_rows_wakes_zero_again_every_hour_and_retries_a_failed_note(env):
+    """P112: one missed note must not leave the pool empty for hours."""
+    env.start = lambda brief, **kw: (_ for _ in ()).throw(ValueError("refused"))
+    keeper.tick(env, CFG, NOW)                       # rows refused; Zero is told at once or on the next tick
+    keeper.tick(env, CFG, NOW + 300)                 # one refused row per tick; the third finds nothing startable
+    keeper.tick(env, CFG, NOW + 600)
+    first = len(env.woken)
+    assert first == 1
+    keeper.tick(env, CFG, NOW + 1800)
+    assert len(env.woken) == first, "not again inside the hour"
+    keeper.tick(env, CFG, NOW + 4300)
+    assert len(env.woken) == first + 1, "the pool stayed empty: Zero hears it again"
+    assert "plan row(s) are open" in env.woken[-1]
+    env.woken.clear()
+    ok = env.wake_zero
+    def boom(text): raise OSError("down")
+    env.wake_zero = boom
+    keeper.tick(env, CFG, NOW + 8000)
+    env.wake_zero = ok
+    keeper.tick(env, CFG, NOW + 8300)
+    assert len(env.woken) == 1, "a note that failed is retried on the next tick"

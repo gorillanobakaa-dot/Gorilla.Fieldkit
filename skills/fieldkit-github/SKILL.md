@@ -20,6 +20,9 @@ a setup procedure.
 | is my setup right / did I make a mistake | `fieldkit github check [PROFILE]` (read only, exit 3 = findings) |
 | make it so | `fieldkit github apply PROFILE` - the person's terminal only |
 | put it back | `fieldkit github undo SNAPSHOT` or `undo latest` |
+| are we on the way to 2000 merges a day, who acts | `fieldkit kpi` (card kpi) |
+| what slows merging | `fieldkit gh speed` (card gh-speed) |
+| which measured faults are not fixed yet | `fieldkit gh findings` (card gh-findings) |
 | many PRs wait on a serial merge (each merge makes the rest BEHIND) | `fieldkit ship batch run` (one branch, one CI, one merge; `batch collect` first shows who joins and why not) |
 | a person with no experience | they double-click `launchers/github-setup.cmd` (.sh Linux, .command macOS) |
 

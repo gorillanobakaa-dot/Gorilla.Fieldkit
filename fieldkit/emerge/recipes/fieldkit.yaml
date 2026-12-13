@@ -51,6 +51,7 @@ stages:
     needs: [cli]
     tier: release
     bucket: tests
+    tests: ci                       # GitHub CI already ran this commit (TESTS ONCE); --local-tests to repeat here
 
   - id: release-page
     run:

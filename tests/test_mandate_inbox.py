@@ -213,7 +213,8 @@ def test_inbox_add_flags_reach_the_item(env, capsys):
     from fieldkit import cli
     env["sign"]()
     rc = cli.main(["inbox", "add", "Use sonnet for the night", "the ladder's second rung", "--kind", "hardline",
-                   "--covers", "model-in-ladder", "--model", "sonnet"])
+                   "--covers", "model-in-ladder", "--model", "sonnet",
+                   "--project", "Fieldkit", "--touches", "GitHub", "--plain", "A key is needed.", "--approve-effect", "It goes ahead.", "--leave-effect", "It waits.", "--recommend", "Approve: it is safe.", "--owner-only-because", "Only you hold the key."])
     out = capsys.readouterr().out
     assert rc == 0 and "APPROVED BY MANDATE" in out
 
@@ -224,3 +225,66 @@ def test_help_exits_zero_and_names_every_action(capsys):
     assert out.startswith("usage: fieldkit mandate inbox") and all(a in out for a in ("sweep", "check N", "revoke"))
     assert A.main(["nonsense"]) == 2
     assert A.main(["check", "x", "--help"]) == 0 and A.main(["revoke", "-h"]) == 0   # the alias check runs these
+
+
+# ---- P59: the two undo classes (owner order 2026-12-13): a restore of Fieldkit's own change is not "removing a protection" -----
+def _proof(monkeypatch, ok=True):
+    from fieldkit.github import undoproof
+    monkeypatch.setattr(undoproof, "prove", lambda cls, repo, snap, rows=None: (ok, "proof text", {}))
+
+
+UNDO_ITEM = {"title": "Restore the main ruleset", "why": "Fieldkit added shard checks nobody reports; remove them again",
+             "command": "fieldkit github restore a-7-1.json --repo o/r", "covers": "undo-own-change", "repo": "o/r",
+             "snapshot": "a-7-1.json"}
+
+
+def test_proven_undo_is_approved_though_its_words_say_remove_a_check(env, monkeypatch):
+    _proof(monkeypatch)
+    m = dict(MANDATE, repos={"o/r": {}})
+    assert A.decide(UNDO_ITEM, m)[0] == "approve"
+    assert A.decide(dict(UNDO_ITEM, covers="github-blocking-check"), m)[0] == "approve"
+
+
+def test_unproven_undo_is_kept_and_the_same_words_stay_a_hard_line_in_other_classes(env, monkeypatch):
+    _proof(monkeypatch, ok=False)
+    v, why, _ = A.decide(UNDO_ITEM, MANDATE)
+    assert v == "keep" and "HARD LINE" in why, "an unproven restore is a removal"
+    _proof(monkeypatch)
+    v, why, _ = A.decide(dict(UNDO_ITEM, covers="add-protection"), MANDATE)
+    assert v == "keep" and "HARD LINE" in why
+
+
+def test_a_proven_undo_still_cannot_touch_the_other_hard_lines(env, monkeypatch):
+    _proof(monkeypatch)
+    for bad in ("also force-push main", "and rotate the token", "and move the tag v1", "and change the mandate"):
+        assert A.decide(dict(UNDO_ITEM, why=UNDO_ITEM["why"] + " " + bad), MANDATE)[0] == "keep", bad
+
+
+def test_door_not_listing_the_undo_classes_keeps_it(env, monkeypatch):
+    _proof(monkeypatch)
+    m = dict(MANDATE, inbox=dict(DOOR, covers=["rule-pointer"]))
+    assert A.decide(UNDO_ITEM, m)[0] == "keep"
+
+
+def test_the_signed_owner_wide_drafts_carry_the_inbox_block():
+    from pathlib import Path
+
+    import yaml
+    for name in ("owner-wide.yaml", "owner-wide.prereqs.yaml"):
+        d = yaml.safe_load((Path(A.__file__).with_name(name)).read_text(encoding="utf-8"))
+        assert set(A.CLASSES) == set(A.door(d)["covers"]), name
+
+
+def test_both_owner_wide_drafts_cover_the_same_repos_and_keep_gorilla_web():
+    # 2026-12-13: the signed copy covered Gorilla.Web but the drafts did not; a renew --from a draft would drop a repo
+    from pathlib import Path
+
+    import yaml
+    repos = [set(yaml.safe_load((Path(A.__file__).with_name(n)).read_text(encoding="utf-8"))["repos"])
+             for n in ("owner-wide.yaml", "owner-wide.prereqs.yaml")]
+    assert repos[0] == repos[1] and "Gorilla.Web" in repos[0]
+
+
+def test_inbox_add_keeps_the_snapshot_fact(env):
+    it = inbox.add("Restore the ruleset", "x", kind="hardline", covers="undo-own-change", repo="o/r", snapshot="a-7-1.json")
+    assert it["snapshot"] == "a-7-1.json" and it["repo"] == "o/r"

@@ -1,0 +1,16 @@
+# G12.2: fieldkit mutate --plan tests/kpi_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_kpi.py
+- file: fieldkit/github/kpi.py
+  swap: ['and not state[r["id"]].get("sent"):', ':']
+  why: the same alarm is sent at every pass
+- file: fieldkit/github/kpi.py
+  swap: ['status = "unknown"', 'status = "green"']
+  why: a number that could not be read looks healthy
+- file: fieldkit/github/kpi.py
+  swap: ['elif bad is False:', 'else:']
+  why: an unreadable pass ends the episode and the alarm repeats
+- file: fieldkit/github/kpi.py
+  swap: ['starving = busy < working and work > 0', 'starving = False']
+  why: idle machines with waiting work raise no alarm
+- file: fieldkit/github/kpi.py
+  swap: ['free_to_start = live["waiting"] - cap', 'free_to_start = live["waiting"]']
+  why: our own cap is blamed on GitHub

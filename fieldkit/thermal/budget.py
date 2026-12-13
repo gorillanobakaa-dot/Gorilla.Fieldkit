@@ -1,10 +1,13 @@
-"""The heat budget: a new job waits while the computer is hot or busy (heat emergency, owner 2026-12-11).
+"""The heat budget: a new job waits while the computer is hot (heat emergency, owner 2026-12-11).
+
+Temperature alone decides whenever it can be read (owner, 2026-12-13: 80% CPU at 58 °C is normal work). The CPU
+load decides only where no sensor answers.
 
     fieldkit thermal budget [--json]      GO or WAIT, with the reason (fk heat)
 
 `task start` (so the keeper's queue, restarts and fix jobs too) asks `gate(label)` before it launches anything. A WAIT
-is a refusal that says so in one plain line and drops nothing: the brief stays where it is and the keeper's next pass
-(5 minutes) asks again. Where the temperature cannot be read, the load alone decides and the line says so.
+says so in one plain line and drops nothing: `task start` saves the job in the waiting list (lifecycle/waiting.py)
+and the keeper starts it when this says GO.
 Skipped inside pytest and with FIELDKIT_HEAT_BUDGET=0 (a test run must not wait for the weather).
 
 Numbers: budget.yaml. Reading: the governor's lease (fresh), else TPFanControl's status file (Windows), else the kernel's
@@ -93,10 +96,10 @@ def decide(temp_c, load, cfg, waiting=False):
     """-> (GO|WAIT, one plain line). `waiting`: it was WAIT a moment ago, so only the lower resume line lets it go."""
     hot = cfg["resume_below_c"] if waiting else cfg["defer_above_c"]
     busy = cfg["resume_below_load_pct"] if waiting else cfg["defer_above_load_pct"]
-    if temp_c is not None and temp_c > hot:
-        return WAIT, f"the computer is hot ({temp_c:.0f} °C)"
+    if temp_c is not None:                                   # a reading decides alone; load is only the stand-in
+        return (WAIT, f"the computer is hot ({temp_c:.0f} °C)") if temp_c > hot else (GO, "")
     if load is not None and load > busy:
-        return WAIT, f"the computer is busy ({load:.0f}% of the CPU over the last minute)"
+        return WAIT, f"the computer is busy ({load:.0f}% of the CPU over the last minute; no temperature sensor)"
     return GO, ""
 
 
@@ -154,8 +157,8 @@ def report_lines(r):
     temp = f"{r['temp_c']:.0f} °C ({r['source']})" if r["temp_c"] is not None else "not readable"
     out = [f"{r['verdict']}: " + (r["why"] if r["verdict"] == WAIT else "cool enough to start jobs"),
            f"  temperature: {temp}; CPU load over the last minute: {r['load_pct']}%",
-           f"  a job waits above {r['defer_above_c']} °C or {r['defer_above_load_pct']}% load; "
-           f"it starts again below {r['resume_below_c']} °C and {r['resume_below_load_pct']}%"]
+           f"  a job waits above {r['defer_above_c']} °C and starts again below {r['resume_below_c']} °C; "
+           f"only with no sensor: above {r['defer_above_load_pct']}% load, again below {r['resume_below_load_pct']}%"]
     if r["note"]:
         out.append("  " + r["note"])
     return out

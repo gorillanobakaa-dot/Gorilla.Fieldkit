@@ -472,19 +472,25 @@ def main(argv=None, prog="fieldkit macair"):
                                  epilog="\n".join(__doc__.split("\n\n")[1].splitlines()),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
-    sp.add_parser("status")
-    p = sp.add_parser("preflight"); p.add_argument("tree", nargs="?", default=str(TREE)); p.add_argument("--json", action="store_true")
-    b = sp.add_parser("budget"); b.add_argument("--screen", default="1366x768"); b.add_argument("--dock", type=int, default=SCREEN["dock"])
-    e = sp.add_parser("export-patches"); e.add_argument("tree", nargs="?", default=str(TREE)); e.add_argument("--out")
-    r = sp.add_parser("recreate"); r.add_argument("stage", nargs="?", default="all"); r.add_argument("--route", default="a")
-    i = sp.add_parser("install"); i.add_argument("zip"); i.add_argument("--mac", default="macair")
-    ac = sp.add_parser("app-check"); ac.add_argument("zip")
-    v = sp.add_parser("verify"); v.add_argument("--mac", default="macair")
-    h = sp.add_parser("heat"); h.add_argument("label"); h.add_argument("--url", required=True)
+    sp.add_parser("status", help="the state of the Mac build and the Air")
+    p = sp.add_parser("preflight",
+        help="check that every Mac decision is still in the source"); p.add_argument("tree", nargs="?", default=str(TREE)); p.add_argument("--json", action="store_true")
+    b = sp.add_parser("budget",
+        help="calculate the 11-inch screen layout budget"); b.add_argument("--screen", default="1366x768"); b.add_argument("--dock", type=int, default=SCREEN["dock"])
+    e = sp.add_parser("export-patches",
+        help="export our Mac commits with checksums"); e.add_argument("tree", nargs="?", default=str(TREE)); e.add_argument("--out")
+    r = sp.add_parser("recreate",
+        help="rebuild the Mac tree from the published patches"); r.add_argument("stage", nargs="?", default="all"); r.add_argument("--route", default="a")
+    i = sp.add_parser("install",
+        help="check, copy and install the app on the Mac"); i.add_argument("zip"); i.add_argument("--mac", default="macair")
+    ac = sp.add_parser("app-check", help="check that removed parts are not in the built app"); ac.add_argument("zip")
+    v = sp.add_parser("verify", help="check the installed app on the Mac"); v.add_argument("--mac", default="macair")
+    h = sp.add_parser("heat",
+        help="measure CPU, fan and temperature on one page"); h.add_argument("label"); h.add_argument("--url", required=True)
     h.add_argument("--minutes", type=float, default=3.0); h.add_argument("--pref", action="append", default=[])
     h.add_argument("--warmup", type=int, default=45); h.add_argument("--mac", default="macair")
     h.add_argument("--keep-fan-control", action="store_true", help="leave Macs Fan Control running (not a normal Air)")
-    sp.add_parser("heat-report")
+    sp.add_parser("heat-report", help="compare all heat runs")
     o = ap.parse_args(argv)
     if o.cmd == "status":
         print("\n".join(status()))
