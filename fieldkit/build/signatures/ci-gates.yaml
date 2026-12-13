@@ -207,3 +207,11 @@ signatures:
   source: "run 49114008784 (main red c850bf00): Windows shards 3 and 4; the merged PRs touched neither file"
   cause: "On a loaded runner the capture hook passed its 2 s budget and parked the event in the spool, and the zero hook wall time read 151 ms against a 150 ms bar."
   fix: "the capture test sets FIELDKIT_HOOK_BUDGET_S=60; the zero hook wall bar is 250 ms (the yaml and net asserts stay the guard)"
+
+- id: ci-anchor-lock-windows-permission
+  pattern: "test_parallel_starts_never_pass_the_cap"
+  whole_log: true
+  gate: tests/test_zero_anchor_lock.py
+  source: "run 49134363287 (main red 85b0bbc8): tests/test_routing.py, Windows shard 3, assert (6 == 6 and 1 == 4)"
+  cause: "On Windows a thread reading or deleting the lock file made another thread's open raise PermissionError (not FileExistsError), so parallel starts crashed instead of waiting."
+  fix: "anchor.Lock treats PermissionError like FileExistsError and retries the release (test_threads_of_one_process_take_turns_without_error)"
