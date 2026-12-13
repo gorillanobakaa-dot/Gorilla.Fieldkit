@@ -179,7 +179,7 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 
 ## From the SECOND.BRAIN scripts and lessons (G9.15)
 
-`fieldkit ff-ftl-repair gate|dedup-brand|variant-keys|graft TREE [--apply]` (card ff-ftl-repair: Fluent files a brand rename damaged; run `gate` after any .ftl edit), `fieldkit ff-manifest-verify SNAPSHOT TREE` (card ff-manifest-verify: a tree against sha256 manifests), `fieldkit ff-lesson-preflight tree TREE | prefs FILE` (card ff-lesson-preflight: the 154 build's failures and the telemetry-off prefs), `fieldkit kernel-preflight --script BUILD.sh --version X.Y.Z` (card kernel-preflight: .deb names, patch registry, read-only vault; lessons in docs/KERNEL-LESSONS.md), `fieldkit net-webrtc-diag monitor|packets` (card net-webrtc-diag), `fieldkit size-dupfuncs FOLDER` (card size-dupfuncs: one function name in two files). The sorting of every script is in docs/SECOND-BRAIN-SCRIPTS.md.
+`fieldkit ff-ftl-repair gate|dedup-brand|variant-keys|graft TREE [--apply]` (card ff-ftl-repair: Fluent files a brand rename damaged; run `gate` after any .ftl edit), `fieldkit ff-manifest-verify SNAPSHOT TREE` (card ff-manifest-verify: a tree against sha256 manifests), `fieldkit ff-lesson-preflight tree TREE | prefs FILE` (card ff-lesson-preflight: the 154 build's failures and the telemetry-off prefs), `fieldkit kernel-preflight --script BUILD.sh --version X.Y.Z` (card kernel-preflight: .deb names, patch registry, read-only vault; lessons in docs/KERNEL-LESSONS.md), `fieldkit net-webrtc-diag monitor|packets` (card net-webrtc-diag), `fieldkit size-dupfuncs FOLDER` (one function name in two files); also `fieldkit uk-data`, `fieldkit brain` (references/second-brain.md). Every script's sorting: docs/SECOND-BRAIN-SCRIPTS.md.
 
 ## Scripts that did the same job with other values, as one tool (G9.3)
 
@@ -246,9 +246,3 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
 - `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.
-
-## From the SECOND.BRAIN data (G9.18)
-
-`fieldkit uk-data tables [WORDS] | find POSTCODE-OR-PLACE-OR-CODE | get TABLE [--where COL=VAL]` (card uk-data, short name `fk uk-data`): the owner's UK open-data file (ONS postcodes, TfL, Ofcom, area codes), read-only; every answer names its table, publisher and licence. The file stays local: `FIELDKIT_UK_DB` or `{"brain": {"uk_db": FILE}}` in fieldkit.local.json.
-
-`fieldkit brain search WORDS | recall WORDS | write lesson --title T --problem P --solution S | rebuild [--dry-run]` (card brain, G9.20, G9.21): the owner's SECOND.BRAIN concepts on Windows and Linux. `search` is SQLite FTS5 and always works; `recall` needs chromadb, which the tool never installs (it says so and points to `search`). Data stays local: `FIELDKIT_BRAIN_DIR` or `{"brain": {"root": FOLDER}}` in fieldkit.local.json.
