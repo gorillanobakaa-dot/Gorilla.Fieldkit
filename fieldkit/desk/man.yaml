@@ -1148,8 +1148,8 @@ pages:
     - args:
       - gh-findings
       - --show
-      out: 'gh-findings = GitHub and speed faults we measured that are not yet fixed and proven (full command: fieldkit
-        gh findings)'
+      out: 'gh-findings = GitHub roadblocks we measured, cost per day, fix; --check . scans a repo''s workflows (full command:
+        fieldkit gh findings)'
     errors:
     - when: a finding is still open after 24 hours (exit 3)
       next: turn it into a rule or tool, then set its status in fieldkit/github/findings.yaml
@@ -1362,7 +1362,7 @@ pages:
     - args:
       - update
       - --show
-      out: 'update = update Fieldkit on this computer to what CI proved (full command: fieldkit sync --apply)'
+      out: 'update = update Fieldkit on this computer, git checkout or release folder, to the newest checked version; fk undo takes it back (full command: fieldkit sync --apply)'
   updates:
     examples:
     - args:

@@ -53,7 +53,10 @@ commands:
     why: "the cross-platform routing table and per-interface link probe is `fieldkit network routes`"
   ownership take: {route: none, why: "Windows Explorer registration and interactive ownership recovery use Windows ACLs and UAC on this machine"}
   ownership take-drive: {route: none, why: "recursive Windows drive ownership uses Windows ACLs and interactive UAC on this machine"}
-  update: {route: none, port: true, why: "compares this machine's Linux installs with what was published; the Windows side is not written yet"}
+  update:
+    route: dispatch
+    dispatch: {windows: [sync]}
+    why: "the Linux survey reads apt and dpkg; on Windows the thing that goes stale is Fieldkit itself, and sync reports it (a release folder or a git checkout; `fk update` applies it, P59)"
   voice: {route: none, port: true, why: "Linux speech (piper / speech-dispatcher); Windows SAPI is not wired yet"}
   voice clean: {route: none, port: true, why: "Linux speech files"}
   voice doctor: {route: none, port: true, why: "Linux speech stack check"}

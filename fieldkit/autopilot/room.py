@@ -152,6 +152,8 @@ def classify(call):
     if tool in WRITE_TOOLS:
         path = str(ti.get("file_path") or ti.get("notebook_path") or "")
         return ("edit", path, "") if SHARED_PATHS.search(path.replace("\\", "/")) else None
+    if tool.startswith("mcp__computer"):
+        return "screen", tool.rsplit("__", 1)[-1], _flat(str(ti)[:200], 200)
     if tool == "sendmessage":
         text = ti.get("message") or ""
         verb = "approve" if APPROVAL.search(text) or APPROVAL.search(ti.get("summary") or "") else "ask"
@@ -847,7 +849,7 @@ ANCHOR_EVENTS = {"PreCompact": "*", "SessionStart": "startup|resume|compact"}
 TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|SendMessage|mcp__ccd_session_mgmt__archive_session"
               "|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__send_message"
               "|mcp__ccd_session_mgmt__stop_session|Agent|Task"
-              "|AskUserQuestion|mcp__ccd_turn__wrap_up")   # worker sessions never ask the owner (G11.18)    # stop_session: the unread gate (2026-12-10)
+              "|AskUserQuestion|mcp__ccd_turn__wrap_up|mcp__computer-use__.*")   # worker sessions never ask the owner (G11.18)    # stop_session: the unread gate (2026-12-10)
 
 
 def _console_hooks(groups):

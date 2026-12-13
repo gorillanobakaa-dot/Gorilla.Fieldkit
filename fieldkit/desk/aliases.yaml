@@ -92,7 +92,7 @@ aliases:
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
   kpi:          {run: "kpi", does: "are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts"}
-  gh-findings:  {run: "gh findings", does: "GitHub and speed faults we measured that are not yet fixed and proven"}
+  gh-findings:  {run: "gh findings", does: "GitHub roadblocks we measured, cost per day, fix; --check . scans a repo's workflows"}
   gh-runs:      {run: "gh runs", does: "GitHub runs now: running, waiting, failed, cancelled, with age and system"}
   gh-branches:  {run: "gh branches", does: "GitHub branches left over: merged or closed but not deleted, stale"}
   gh-since:     {run: "gh --since 48h", does: "what happened on GitHub: merged per day, queue wait, main red to green"}
@@ -220,7 +220,7 @@ aliases:
   step-done:    {run: "cookbook done {project} {procedure}", does: "run that step's check; a pass moves to the next step, a fail stops"}
   tools:        {run: "tools list", does: "every tool Fieldkit knows"}
   sync:         {run: "sync", does: "is this computer in step with GitHub?"}
-  update:       {run: "sync --apply", does: "update Fieldkit on this computer to what CI proved"}
+  update:       {run: "sync --apply", does: "update Fieldkit on this computer, git checkout or release folder, to the newest checked version; fk undo takes it back"}
   updates:      {run: "update", does: "what on this machine is behind what was published"}
   cards:        {run: "cards check", does: "do tool cards still match commands?"}
   agents:       {run: "agents", does: "ask another agent in Economy mode or check SSH readiness"}

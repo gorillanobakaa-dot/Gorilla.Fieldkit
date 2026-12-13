@@ -1,0 +1,12 @@
+# G13.13: each mutation must make tests/test_planrows_duplicates.py fail
+#   fieldkit mutate --plan tests/planrows_dups_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_planrows_duplicates.py
+- file: fieldkit/planrows.py
+  swap:
+  - '(dup if m.group(1) in seen else seen).add(m.group(1))'
+  - 'seen.add(m.group(1))'
+  why: a second row with the same id is reported
+- file: fieldkit/planrows.py
+  swap:
+  - 'return (3, out) if out else (0, ["plan rows: no duplicate row ids"])'
+  - 'return (0, out) if out else (0, ["plan rows: no duplicate row ids"])'
+  why: a duplicate turns the check red

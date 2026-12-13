@@ -203,7 +203,7 @@ signatures:
 - id: ci-capture-hook-budget-flake
   pattern: "test_one_opencode_tool_call_lands_in_the_store|test_the_whole_hook_process_measured_and_loads_no_yaml"
   whole_log: true
-  gate: tests/capture/test_switch.py
+  gate: tests/capture/test_hook_heat.py
   source: "run 49114008784 (main red c850bf00): Windows shards 3 and 4; the merged PRs touched neither file"
   cause: "On a loaded runner the capture hook passed its 2 s budget and parked the event in the spool, and the zero hook wall time read 151 ms against a 150 ms bar."
   fix: "the capture test sets FIELDKIT_HOOK_BUDGET_S=60; the zero hook wall bar is 250 ms (the yaml and net asserts stay the guard)"

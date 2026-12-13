@@ -23,7 +23,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
 
 - id: sync
-  title: Keep this machine's harness level with GitHub; take only fast-forwards CI proved on Windows and Linux
+  title: Keep this machine's harness level with GitHub; a git checkout takes only fast-forwards CI proved, a release folder takes the newest release after its SHA256SUMS match (fk update)
   harness: devices
   entry: [python, -m, fieldkit, sync]
   path: ${FIELDKIT}/fieldkit/core/sync.py
@@ -7389,21 +7389,22 @@ tools:
   notes: "Owner 2026-12-13 (G12.2). Thresholds and actors: fieldkit/github/kpi.yaml; keeper rule kpi. Rationale: fieldkit/desk/rationale/kpi.yaml."
 
 - id: gh-findings
-  title: "Measured GitHub and speed faults with their proof and status (open, rule, tool, verified); exit 3 when one is open for over 24 hours"
+  title: "Measured GitHub and speed faults and hidden roadblocks with their proof, cost per day and status (open, rule, tool, verified); exit 3 when one is open for over 24 hours; --check scans a repository's workflows against the rules that catch them"
   harness: github
   entry: [python, -m, fieldkit, gh, findings]
   path: ${FIELDKIT}/fieldkit/github/findings.py
   inputs:
     - {name: all, flag: --all, type: flag, required: false, help: "also the verified ones"}
     - {name: review, flag: --review, type: str, required: false, help: "write the plain review copy to this file"}
+    - {name: check, flag: --check, type: str, required: false, help: "scan the workflows of this checkout (default .) against the roadblock rules; exit 3 = a rule is hit"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
   effects: [reads-files, writes-files]
   safety: safe
   output: own
-  exits: {0: "done", 1: "the data file is wrong", 2: "bad usage", 3: "a finding is open for over 24 hours"}
+  exits: {0: "done", 1: "the data file is wrong", 2: "bad usage", 3: "a finding is open for over 24 hours, or a workflow hits a roadblock rule"}
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_findings.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_findings.py", "${FIELDKIT}/tests/test_ghfind.py"]
   notes: "Owner 2026-12-13 (G12.10). Data: fieldkit/github/findings.yaml; samples: state/github/measure/. Rationale: fieldkit/desk/rationale/gh-findings.yaml."
 
 - id: gh-runs
