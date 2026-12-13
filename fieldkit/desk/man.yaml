@@ -185,6 +185,19 @@ pages:
       next: git fetch --unshallow
     see:
     - fk sitrep
+  queue:
+    folder: any
+    examples:
+    - args:
+      - queue
+      - --show
+      out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model) (full command: fieldkit queue)'
+    errors:
+    - when: 'fk queue add: needs a brief path.'
+      next: fk queue add BRIEF.md
+    see:
+    - fk next
+    - fk progress
   model-policy:
     examples:
     - args:
@@ -1091,6 +1104,31 @@ pages:
       next: fk gh pr N   (the job may still be queued; wait)
     see:
     - fk gh pr
+  gh-speed:
+    examples:
+    - args:
+      - gh-speed
+      - --show
+      out: 'gh-speed = GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause (full command:
+        fieldkit gh speed)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk gh speed --since 7d
+    - fk gh --since 48h
+  gh-findings:
+    examples:
+    - args:
+      - gh-findings
+      - --show
+      out: 'gh-findings = GitHub and speed faults we measured that are not yet fixed and proven (full command:
+        fieldkit gh findings)'
+    errors:
+    - when: a finding is still open after 24 hours (exit 3)
+      next: turn it into a rule or tool, then set its status in fieldkit/github/findings.yaml
+    see:
+    - fk gh speed
   gh-runs:
     examples:
     - args:
@@ -1166,6 +1204,18 @@ pages:
       next: fk gh close N --why WORDS --carried-by M
     see:
     - fk gh close 42 --why "same change" --carried-by 43 --dry-run
+  gh-limits:
+    examples:
+    - args:
+      - gh-limits
+      - --show
+      out: 'gh-limits = how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs
+        the probe (full command: fieldkit gh limits)'
+    errors:
+    - when: --collect has no repository and run number
+      next: fk gh limits --collect OWNER/gorilla-runner-probe RUN_ID
+    see:
+    - fk gh limits --measure
   gh-cache:
     examples:
     - args:

@@ -156,3 +156,17 @@ def test_other_agents_get_it_when_they_hold_the_seat():
     assert hooks.receive("codex", "SessionStart", {"session_id": OTHER}, receive_line=lambda c, e: "") == {}
     assert anchor.inject_for(ZERO, "codex", "UserPromptSubmit") == ""            # unchanged and just given
     assert anchor.inject_for(ZERO, "codex", "UserPromptSubmit", now=10 ** 12)    # long ago: given again
+
+
+def test_the_comms_check_finds_a_late_report_and_a_job_zero_does_not_name():
+    from fieldkit.zero import command
+    now = 1_000_000.0
+    rec = {"order": {"id": "o1", "objective": "x", "at": now}, "lease_until": now + 600, "sitrep_at": now - 6000,
+           "sitrep": {"job": "j"}}
+    stations = {"claude:w@H": rec}
+    assert command.active(rec), "the fixture has an open order"
+    found = command.report_findings(stations, now, anchor_check=lambda: {"missing": ["local_lost"]})
+    assert [f["kind"] for f in found] == ["REPORT LATE", "NOT IN SITREP"]
+    rec["sitrep_at"] = now - 60
+    rec["sitrep"] = {"job": "j"}
+    assert command.report_findings(stations, now, anchor_check=lambda: {"missing": []}) == []

@@ -40,6 +40,7 @@ TWO STRIKES. `fieldkit ship ci-wait` counts your own red CI runs and parks the b
 
 WAITING. Never poll or sleep: run `fieldkit task watch ID` or `fieldkit ship ci-wait` in background.
 GitHub state: `fk gh` (never a hand-made script).
+GitHub runner limits: read `fk gh limits`; never state a runner number from memory.
 
 ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
 

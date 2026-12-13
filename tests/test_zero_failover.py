@@ -278,3 +278,43 @@ def test_cli_depose_refused_exit_4(capsys):
     up(TWO, T0 + 60)
     rc = net.main(["depose", "--why", "owner said so today", "--as", "claude:bbbbbbbb"])
     assert rc == net.REFUSED and "only the owner" in capsys.readouterr().err
+
+
+def test_a_page_becomes_one_inbox_item_per_lapsed_lease():
+    st, filed = {"stations": {ZERO: {"lease_until": T0}}, "meta": {}}, []
+    opened()
+    n = net.load_net()
+    for _ in range(2):
+        net._page_owner(st, n, {"why": "no successor is UP"}, lambda *a: filed.append(a), [])
+    assert len(filed) == 1 and ZERO in filed[0][0]
+    st["stations"][ZERO]["lease_until"] = T0 + 60
+    net._page_owner(st, n, {"why": "again"}, lambda *a: filed.append(a), [])
+    assert len(filed) == 2
+
+
+class PairedCable(NoCable):
+    pushed = []
+
+    def devices(self):
+        return ["peer"]
+
+    def push(self, entry, n):
+        PairedCable.pushed.append(entry)
+        return []
+
+
+def test_a_seat_change_has_an_ack_deadline_and_the_listeners_ack_clears_it(monkeypatch):
+    opened()
+    monkeypatch.setattr(ch, "Cable", lambda *a, **k: PairedCable())
+    e = net.append("handover", ZERO, data=fo.ack_deadline(net.load_net(), T0), now=T0)
+    by = e["data"]["ack_by"]
+    assert fo.unexecuted(by - 1) is None
+    assert fo.unexecuted(by + 1)["id"] == e["id"]
+    fo.executed(e, by + 2)
+    assert PairedCable.pushed[-1]["ref"] == e["id"]
+    assert fo.unexecuted(by + 3) is None
+
+
+def test_without_a_paired_computer_there_is_no_deadline():
+    opened()
+    assert fo.ack_deadline(net.load_net(), T0) == {}

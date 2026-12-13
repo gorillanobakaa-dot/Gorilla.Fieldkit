@@ -84,6 +84,11 @@ fn tokens(value: &str) -> impl Iterator<Item = String> + '_ {
         .map(|part| part.to_lowercase().replace('ß', "ss").chars().map(plain).collect())
 }
 
+/// The order of a list as a reader sees it: no case, no diacritics.
+pub fn sort_key(line: &str) -> String {
+    line.to_lowercase().chars().map(plain).collect()
+}
+
 /// "fișier" and "fisier" are the same word: people type without the marks.
 fn plain(ch: char) -> char {
     match ch {

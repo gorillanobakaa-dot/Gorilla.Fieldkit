@@ -72,10 +72,55 @@ def test_low_coverage_is_estimated_and_said_but_files_the_pr_adds_do_not_count()
     assert "coverage 100%" in ciplan.explain(b)
 
 
-def test_an_unknown_test_weighs_the_p90_so_it_never_hides_in_a_light_shard():
+def test_an_unknown_file_weighs_the_median_of_the_recorded_ones():
     d = _complete({f"tests/t{i}.py": float(i + 1) for i in range(10)})
     b, _ = ciplan.block(d, ["tests/t0.py", "tests/brand_new.py"], new_files=["tests/brand_new.py"], now=NOW)
-    assert b["weights"]["linux"]["tests/brand_new.py"] == 9.0
+    assert b["weights"]["linux"]["tests/brand_new.py"] == 5.5
+
+
+def test_records_are_never_dropped_for_file_count_while_any_exist():
+    low = _complete({"tests/a.py": 7.0, "tests/c.py": 3.0})
+    stale = _complete({"tests/a.py": 7.0}, NOW - datetime.timedelta(days=8))
+    partial = {**low, "complete": False}
+    for d, selected, why in ((low, ["tests/a.py", "tests/b.py"], "cover 50%"), (stale, ["tests/a.py"], "days old"),
+                             (partial, ["tests/a.py", "tests/b.py"], "cover 50%")):
+        for full in (False, True):
+            b, err = ciplan.block(d, selected, now=NOW, full=full)
+            if d is stale and not full:
+                assert b is None and why in err
+                continue
+            assert err is None and "degraded" not in b and why in b["estimated"]
+            assert b["weights"]["linux"]["tests/a.py"] == 7.0 and "ESTIMATED" in ciplan.explain(b)
+    b, _ = ciplan.block(low, ["tests/a.py", "tests/b.py"], now=NOW, full=True)
+    assert b["weights"]["linux"]["tests/b.py"] == 5.0                # median of 7 and 3
+    b, _ = ciplan.block(empty_doc(), ["tests/a.py"], now=NOW)
+    assert "degraded" in b
+
+
+def empty_doc():
+    return ciplan.empty()
+
+
+def test_combine_takes_the_newest_record_per_test_across_runs():
+    new = {"tests": {"linux": {"a::x": 2.0}, "windows": {}}, "run": "9", "updated": "2026-12-13T00:00:00+00:00", "complete": False}
+    old = {"tests": {"linux": {"a::x": 9.0, "b::y": 4.0}, "windows": {"b::y": 5.0}}, "run": "3", "updated": "2026-12-01T00:00:00+00:00", "complete": True}
+    d = ciplan.combine([new, old])
+    assert d["tests"]["linux"] == {"a::x": 2.0, "b::y": 4.0} and d["tests"]["windows"] == {"b::y": 5.0}
+    assert d["run"] == "9" and d["complete"] is True
+
+
+def test_plan_shows_the_spread_and_warns_above_the_limit():
+    cfg = ciplan.load_config(str(ROOT / ".github/ci.yaml"))
+    files = [f"tests/f{i}.py" for i in range(6)]
+    w = {f: (100.0 if i < 2 else 10.0) for i, f in enumerate(files)}
+    blk = {"weights": {o: w for o in ciplan.OSES}}
+    pl = ciplan.plan(files, blk, {**cfg, "target_seconds": 90, "setup_seconds": {"windows": 0, "linux": 0}, "budget": {"windows": 3, "linux": 3}})
+    text = ciplan.describe(pl, cfg)
+    assert "spread=" in text and "median=" in text
+    pl["linux"].update(heaviest=140.0, median=100.0, single=False, n=3)
+    assert "WARN linux" in ciplan.describe(pl, cfg)
+    pl["linux"].update(heaviest=120.0)
+    assert "WARN linux" not in ciplan.describe(pl, cfg)
 
 
 def test_a_corrupt_or_foreign_durations_file_is_an_error_not_silence(tmp_path):
@@ -90,18 +135,7 @@ def test_a_corrupt_or_foreign_durations_file_is_an_error_not_silence(tmp_path):
         ciplan.read(p)
 
 
-def test_a_whole_suite_run_degrades_where_a_pull_request_is_refused_or_estimated():
-    low = _complete({"tests/a.py": 1.0})
-    stale = _complete({"tests/a.py": 1.0}, NOW - datetime.timedelta(days=8))
-    for d, selected, why in ((low, ["tests/a.py", "tests/b.py"], "cover 50%"), (stale, ["tests/a.py"], "days old")):
-        b, err = ciplan.block(d, selected, now=NOW)
-        assert (b is None and why in err) if d is stale else (err is None and why in b["estimated"])
-        b, err = ciplan.block(d, selected, now=NOW, full=True)
-        assert err is None and why in b["degraded"] and b["weights"] == {}
-        assert "DEGRADED" in ciplan.explain(b)
-
-
-def test_only_base_full_degrades_a_pull_request_base_still_refuses(tmp_path, monkeypatch):
+def test_only_base_full_uses_stale_numbers_a_pull_request_base_still_refuses(tmp_path, monkeypatch):
     path = tmp_path / "d.json"
     path.write_text(json.dumps(_complete({"tests/other.py": 1.0}, datetime.datetime.now(datetime.timezone.utc))),
                     encoding="utf-8")
@@ -109,7 +143,7 @@ def test_only_base_full_degrades_a_pull_request_base_still_refuses(tmp_path, mon
     b, err = ci.durations_block(str(path), ["tests/test_ciplan.py"], "HEAD")
     assert err is None and "cover 0%" in b["estimated"]
     b, err = ci.durations_block(str(path), None, "full")
-    assert err is None and "cover" in b["degraded"]
+    assert err is None and "cover" in b["estimated"] and "degraded" not in b
 
 
 def test_the_selection_carries_the_block_and_refuses_when_stale(tmp_path, monkeypatch):
@@ -147,7 +181,7 @@ def test_the_workflow_feeds_and_reads_the_durations_artifact():
     sel = json.dumps(wf["jobs"]["selection"])
     assert "durations fetch" in sel and "--durations" in sel
     job = wf["jobs"]["durations"]
-    assert job["if"].count("pull_request") == 1 and "always()" in job["if"]
+    assert "pull_request" not in job["if"] and "always()" in job["if"]    # P59: PR runs record seconds too
     text = json.dumps(job)
     assert "durations merge" in text and '"ci-durations"' in text and "retention-days" in text
     for osn in ("windows-latest", "ubuntu-latest"):

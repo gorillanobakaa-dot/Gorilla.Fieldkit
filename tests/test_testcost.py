@@ -284,6 +284,28 @@ def test_a_testmap_glob_selects_its_tests_and_an_empty_list_is_a_declaration(tmp
     assert pl["unmapped"] == [] and [Path(t).name for t in pl["tests"]] == ["test_pins.py"]
 
 
+def test_an_also_row_adds_its_tests_and_the_file_keeps_its_own(tmp_path):
+    r = _repo(tmp_path, {"tests/test_rationale.py": "x = 1\n", "tests/test_queue.py": "q = 'queue.yaml'\n",
+                         "tests/test_other.py": "y = 1\n", "fieldkit/desk/rationale/queue.yaml": "a: 1\n"},
+              "- {glob: 'fieldkit/desk/rationale/*.yaml', tests: [tests/test_rationale.py], also: true}\n")
+    pl = testcost.plan(r, paths=["fieldkit/desk/rationale/queue.yaml"], diff_lines=lambda q: [])
+    # the card rules run, and the test that names the card still runs too: added, never instead
+    assert pl["unmapped"] == [] and sorted(Path(t).name for t in pl["tests"]) == ["test_queue.py", "test_rationale.py"]
+
+
+def test_the_real_map_sends_every_card_change_to_the_card_rules():
+    root = Path(__file__).resolve().parents[1]
+    also = testcost.testmap_also(root)
+    assert any(testcost._glob_match("fieldkit/desk/rationale/ci.yaml", g) and "tests/test_rationale.py" in ts
+               for g, ts in also)
+
+
+def test_the_real_map_runs_the_repository_wide_lints_for_any_new_module():
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/zero/brand_new.py", g) for t in ts}
+    assert {"tests/test_counsel.py", "tests/test_next_lines.py", "tests/test_onestart.py"} <= picked
+
+
 def test_a_data_file_in_a_package_selects_the_package_tests_not_the_whole_suite(tmp_path):
     r = _repo(tmp_path, {"tests/test_em.py": "from fieldkit.emerge import recipe\n",
                          "tests/test_other.py": "from fieldkit import zzz\n",

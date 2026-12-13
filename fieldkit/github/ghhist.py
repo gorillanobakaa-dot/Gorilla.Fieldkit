@@ -52,15 +52,15 @@ def human(s):
 
 
 # ---- runs ---------------------------------------------------------------------------------------------------------
-def list_runs(gh, repo, since, pages=5):
+def list_runs(gh, repo, since, pages=5, until=None):
     out = []
     for page in range(1, pages + 1):
-        d, _ = gh.json("api", "-X", "GET", f"repos/{repo}/actions/runs", "-f", f"created=>={iso(since)}",
+        d, _ = gh.json("api", "-X", "GET", f"repos/{repo}/actions/runs", "-f", f"created={iso(since)}..{iso(until)}" if until else f"created=>={iso(since)}",
                        "-f", "per_page=100", "-f", f"page={page}")
         rows = (d or {}).get("workflow_runs") or []
         for r in rows:
             out.append({"repo": repo, "id": r.get("id"), "workflow": r.get("name") or "", "branch": r.get("head_branch"),
-                        "event": r.get("event"), "status": r.get("status"), "conclusion": r.get("conclusion"),
+                        "sha": r.get("head_sha"), "event": r.get("event"), "status": r.get("status"), "conclusion": r.get("conclusion"),
                         "attempt": r.get("run_attempt") or 1, "created": ts(r.get("created_at")),
                         "started": ts(r.get("run_started_at")), "updated": ts(r.get("updated_at")),
                         "actor": ((r.get("triggering_actor") or {}).get("login")), "url": r.get("html_url")})

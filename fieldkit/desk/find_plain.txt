@@ -257,6 +257,7 @@ tool:cost|Shows what AI cost in one day.|Arată cât a costat AI într-o zi.
 tool:cost-firstcall|Measures what an AI session loads at the start.|Măsoară cât încarcă o sesiune AI la pornire.
 tool:cp1252-stdout-fix|Repairs a letter error that stops Python on Windows.|Repară o eroare de litere care oprește Python pe Windows.
 tool:debian-kernel-project|Holds the changes for your own Linux core.|Păstrează modificările pentru nucleul Linux propriu.
+tool:docs|Writes and checks the project documents.|Scrie și verifică documentele proiectului.
 tool:drift|Checks that a made file still matches its maker.|Verifică dacă un fișier generat mai corespunde.
 tool:dual-track-cleanup|Moves working files out of a finished guide folder.|Mută fișierele de lucru din dosarul unui ghid gata.
 tool:dual-track-code-render|Turns filled forms into finished guides and checks them.|Face ghiduri din formulare completate și le verifică.
@@ -283,6 +284,7 @@ tool:evidence-show|Shows the saved copy of a web page.|Arată copia salvată a u
 tool:evidence-sources-check|Checks the list of research sources.|Verifică lista surselor de cercetare.
 tool:evidence-sources-find|Finds a research source for your subject.|Găsește o sursă de cercetare pentru subiectul tău.
 tool:evidence-sources-probe|Checks if research sources are still online.|Verifică dacă sursele de cercetare mai sunt online.
+tool:exam|Tests AI models on a fixed set of tasks.|Testează modele AI pe un set fix de sarcini.
 tool:explain|Shows a written explanation, without using AI.|Arată o explicație scrisă, fără AI.
 tool:fieldkit-audio|Shows why sound is bad on Linux and how to fix it.|Arată de ce sună prost pe Linux și cum se repară.
 tool:fieldkit-backup-remind|Reminds you when your last backup is old.|Îți amintește când ultima copie de siguranță e veche.
@@ -1144,7 +1146,6 @@ command:testcost run|Runs only the tests that cover what you changed.|Rulează d
 command:testcost seen|Says whether a check already passed on exactly these files.|Spune dacă o verificare a trecut deja exact pe aceste fișiere.
 command:testcost staged|Lists the tests for the changes you are about to save.|Arată testele pentru modificările pe care urmează să le salvezi.
 command:testcost unmapped|Lists the files that no test covers.|Arată fișierele pe care nu le acoperă niciun test.
-command:docs|Writes and checks the project documents.|Scrie și verifică documentele proiectului.
 command:docs assign|Puts code files that have no document group into one.|Pune într-un grup fișierele de cod rămase fără documentație.
 command:docs check|Checks that the documents cover the code and follow the rules.|Verifică dacă documentele acoperă codul și respectă regulile.
 command:docs fill|Says which document parts are still missing or wrong.|Spune ce părți de document lipsesc sau sunt greșite.
@@ -1249,6 +1250,7 @@ command:firefox release|Shows every step of publishing a Firefox version.|Arată
 command:firefox status|Shows where Firefox stands on each system.|Arată în ce stadiu e Firefox pe fiecare sistem.
 command:cards|Shows the description cards of the tools.|Arată fișele de prezentare ale uneltelor.
 command:cards adopt|Writes a card for every script of yours that has none.|Scrie o fișă pentru fiecare script de-al tău care nu are una.
+command:cards commands|Lists the commands that have no description card yet.|Arată comenzile care nu au încă o fișă de prezentare.
 command:cards check|Checks that every tool card is complete and correct.|Verifică dacă fiecare fișă de unealtă e completă și corectă.
 command:cards draft|Writes a first version of a card for a new tool.|Scrie o primă variantă de fișă pentru o unealtă nouă.
 command:cards export|Saves the tool cards as one catalog file.|Salvează fișele uneltelor într-un singur catalog.
@@ -1404,7 +1406,6 @@ command:escalate ledger|Shows the past attempts and what they cost.|Arată înce
 command:escalate run|Tries the cheap AI first and a stronger one only if the check fails.|Încearcă întâi AI-ul ieftin, apoi unul mai puternic doar dacă nu trece.
 command:evidence|Saves web sources and checks that claims match them.|Păstrează surse de pe web și verifică dacă afirmațiile se potrivesc.
 command:evidence sources|Searches the register of trusted research sources.|Caută în registrul surselor de cercetare de încredere.
-command:exam|Tests AI models on a fixed set of tasks.|Testează modele AI pe un set fix de sarcini.
 command:exam report|Shows the results of past AI model tests.|Arată rezultatele testelor de modele AI.
 command:exam run|Gives the test tasks to an AI model.|Dă sarcinile de test unui model AI.
 command:firmware|Checks that devices have the firmware their drivers need, on Linux.|Verifică pe Linux dacă aparatele au firmware-ul cerut de drivere.
@@ -1691,3 +1692,14 @@ command:default-terminal set|open command windows in Windows Terminal|deschide f
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
 tool:undo|Shows the last things you did and takes one back.|Arată ultimele lucruri făcute și anulează unul.
 command:trashmenu unregister|Takes the Gorilla Trash entry out of the right-click menu again.|Scoate din nou intrarea Gorilla Trash din meniul click-dreapta.
+command:uk-data find|Finds a UK postcode, place or area code in your UK open data and names the source.|Găsește un cod poștal, un loc sau un cod de zonă britanic în datele tale deschise și spune sursa.
+command:uk-data get|Shows rows of one table of your UK open-data file.|Arată rânduri dintr-un tabel al fișierului tău de date deschise din Marea Britanie.
+command:uk-data tables|Lists the tables of your UK open-data file, each with its publisher.|Arată tabelele fișierului tău de date deschise din Marea Britanie, fiecare cu editorul ei.
+command:brain search|Looks words up in your SECOND.BRAIN notes and shows the matching lessons.|Caută cuvinte în notițele tale SECOND.BRAIN și arată lecțiile potrivite.
+command:brain recall|Finds lessons by meaning in the SECOND.BRAIN, if the vector store is installed, and says so if not.|Găsește lecții după sens în SECOND.BRAIN, dacă depozitul de vectori e instalat, și spune dacă nu.
+command:brain write lesson|Adds one new lesson to your SECOND.BRAIN and says where it was saved.|Adaugă o lecție nouă în SECOND.BRAIN și spune unde a fost salvată.
+command:brain rebuild|Makes the SECOND.BRAIN search index again from the lesson files, checked before it replaces the old one.|Face din nou indexul de căutare SECOND.BRAIN din fișierele cu lecții, verificat înainte să-l înlocuiască pe cel vechi.
+command:brain write|Adds something new to your SECOND.BRAIN.|Adaugă ceva nou în SECOND.BRAIN.
+command:brain-lessons check|Checks your Estate.Memory lessons against their own rules.|Verifică lecțiile tale Estate.Memory după propriile reguli.
+command:brain-lessons find|Finds the lesson for some words and says when to look at it and what the wrong instinct is.|Găsește lecția pentru niște cuvinte și spune când să te uiți la ea și care e instinctul greșit.
+command:brain-lessons list|Lists your Estate.Memory lessons by category.|Arată lecțiile tale Estate.Memory pe categorii.

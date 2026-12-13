@@ -128,7 +128,7 @@ def test_local_recipes_never_reach_the_published_catalogue(_isolated):
         cat = cardmod.catalogue(cards=[], results={}, public_only=True)
     finally:
         registry.REGISTRY = old
-    assert cat["schema"] == 2
+    assert cat["schema"] == 3
     assert [r["id"] for r in cat["recipes"]] == ["old-mac-build"]
     assert set(cat["recipes"][0]) == {"id", "title", "problem", "tags", "platforms"}   # steps stay behind describe
 

@@ -1,0 +1,7 @@
+problem: Lessons the owner paid for in earlier mistakes sit as XML files that no one thinks to open at the moment they would help.
+without_it: The same mistake is made again, because the lesson exists but nobody looks for it before acting.
+analogy: A checklist taped inside a cupboard door, with one line saying when to open the door and another naming the habit that goes wrong.
+it_term: full-text search over structured lesson records, with a schema check
+protects_against: Repeating a known mistake, and lesson files that lose their cue fields or grow into long documents nobody reads.
+how_it_works: find searches the lesson files for your words and shows when to look and the wrong instinct. check reads every lesson and flags a missing cue field or a lesson that is far too long. Nothing is changed.
+limits: The lessons are the owner's and stay on the owner's disk. Search matches words, not meaning. A lesson that is only about a person's habit is not turned into an error pattern.

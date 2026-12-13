@@ -216,8 +216,22 @@ def cmd_doctor(a):
     if not getattr(a, "lean", False):
         r = _with_session_tags(r)
     r = _with_command_check(r)
+    r = _with_idle_slots(r)
     _emit(r, a.json, lambda d: print("\n".join(doctor.lines(d))))
     return 0 if r["ok"] else 3
+
+
+def _with_idle_slots(r, check=None):
+    """doctor's row when the keeper's slot_fill step is OFF while a job slot is free and plan rows are open (2026-12-12:
+    3 slots empty for 6 hours, 79 rows open). No row when the step is on or nothing is open (lifecycle/slotfill.py)."""
+    try:
+        from .lifecycle import slotfill
+        row = (check or slotfill.idle_row)()
+    except Exception:  # noqa: BLE001 - a check that cannot run adds no row
+        return r
+    if row is None:
+        return r
+    return dict(r, rows=r["rows"] + [row], ok=False, next=r["next"] if not r["ok"] else row["install"])
 
 
 def _with_command_check(r, check=None, sandbox=None):
@@ -1187,6 +1201,16 @@ def cmd_cards(a):
         rep = smoke.run(a.id, scope=a.scope, local=a.local)
         _emit(rep, a.json, lambda d: print(chr(10).join(smoke.lines(d))))
         return 3 if rep["counts"][smoke.FAIL] else 0
+    if a.action == "commands":                        # G3.10: no command without a card
+        from .desk import command_cards
+        added = command_cards.write()[0] if a.write else []
+        rows, missing, stale = command_cards.catalogue()
+        _emit({"commands": len(rows) + len(missing), "missing": missing, "stale": stale, "added": added}, a.json,
+              lambda d: print(f"{d['commands']} commands, {len(d['missing'])} without a card, {len(d['stale'])} line(s) "
+                              "for commands that are gone"
+                              + "".join(f"\n  {n}" for n in d["missing"] + d["stale"])
+                              + ("\nNEXT: fieldkit cards commands --write" if d["missing"] or d["stale"] else "")))
+        return 3 if missing or stale else 0
     all_c = cards.all_cards()
     results = cards.test_results()
     if a.action == "export":
@@ -1206,6 +1230,8 @@ def cmd_cards(a):
             raise SystemExit(f"no card {a.id!r}; see: fieldkit cards list")
         c = dict(hit[0])
         c["trust"], c["trust_blockers"] = cards.trust(c, results)
+        from .desk import card_debt
+        c["example"] = card_debt.example(c)
         _emit(c, a.json)
         return 0
     rows = []
@@ -1941,7 +1967,7 @@ def build_parser():
     common.add_argument("--json", action="store_true", help="machine-readable output")
     sub = ap.add_subparsers(dest="cmd", required=True, metavar="COMMAND")
 
-    sub.add_parser("host", parents=[common]).set_defaults(fn=cmd_host)
+    sub.add_parser("host", parents=[common], help="what machine this is").set_defaults(fn=cmd_host)
 
     sub.add_parser("where", parents=[common], help="print the Fieldkit folder: cd (fieldkit where)").set_defaults(fn=cmd_where)
 
@@ -2211,6 +2237,8 @@ def build_parser():
                        ("keeper", "work never waits for a model turn: a timer-run pass updates BEHIND PRs, starts one fix job for "
                                   "a red PR, restarts a died job once, starts queued briefs, wakes Zero; tick, status, "
                                   "install (fieldkit/lifecycle/keeper.py)"),
+                       ("queue", "what the keeper starts next: list the briefs in line, add BRIEF.md, remove BRIEF.md "
+                                 "(fieldkit/lifecycle/slotfill.py)"),
                        ("permanence", "check: a session's work that is uncommitted, unpushed or unmerged; blocks the turn end "
                                       "and archive_session until shipped (fieldkit/lifecycle/permanence.py)"),
                        ("idle", "idle report --since 24h: the gaps where work was open and nothing acted "
@@ -2398,7 +2426,7 @@ def build_parser():
                    help="Linux: every stage the sound passes through, what is done twice, and the fix (changes nothing)"
                    ).set_defaults(fn=cmd_audio)
 
-    t = sub.add_parser("tools", parents=[common])
+    t = sub.add_parser("tools", parents=[common], help="find and list the registered tools")
     t.add_argument("action", choices=["list", "check", "find", "external"])
     t.add_argument("words", nargs="*", help="find: words to search; external: catalog directory to inspect")
     t.add_argument("--harness")
@@ -2408,7 +2436,7 @@ def build_parser():
     t.add_argument("--plain", action="store_true", help="list: every tool A-Z, one plain line each (for people and small models)")
     t.set_defaults(fn=cmd_tools)
 
-    o = sub.add_parser("office", parents=[common])
+    o = sub.add_parser("office", parents=[common], help="read, check and prepare office documents")
     o.add_argument("action", choices=["read", "convert", "create", "check", "scrub", "deliver", "render",
                                       "form-bbox-check", "fillable-check", "pptx-chart-check",
                                       "pptx-master-check", "pptx-schema-verdict"])
@@ -2428,7 +2456,7 @@ def build_parser():
     o.add_argument("--sheet", action="store_true", help="render: also one contact sheet of the pages side by side")
     o.set_defaults(fn=cmd_office)
 
-    p = sub.add_parser("pipeline", parents=[common])
+    p = sub.add_parser("pipeline", parents=[common], help="list and describe the pipelines")
     p.add_argument("action", choices=["list", "plan", "run", "status", "reset"])
     p.add_argument("name", nargs="?")
     p.add_argument("--var", nargs="+", action="extend", help="k=v; repeat --var or list several after one")
@@ -2441,7 +2469,7 @@ def build_parser():
                                                      "dated log, and return at once (long builds survive a closed terminal)")
     p.set_defaults(fn=cmd_pipeline)
 
-    tr = sub.add_parser("triage", parents=[common])
+    tr = sub.add_parser("triage", parents=[common], help="recognize the failure in a log file")
     tr.add_argument("log")
     tr.add_argument("--set", default="auto")
     tr.add_argument("--kind", help="with `self-test` or `checks` as LOG: install or release")
@@ -2478,7 +2506,7 @@ def build_parser():
     tl.add_argument("--audit", action="store_true", help="every stored log line must still select its signature")
     tl.set_defaults(fn=cmd_triage_learn)
 
-    pr = sub.add_parser("privacy", parents=[common])
+    pr = sub.add_parser("privacy", parents=[common], help="scan for personal data before publishing")
     pr.add_argument("action", choices=["scan", "push-check", "install-hook"])
     pr.add_argument("--range", help="push-check: the commits a push publishes, A..B")
     pr.add_argument("paths", nargs="+")
@@ -2491,21 +2519,21 @@ def build_parser():
                     "(default there: what git would publish)")
     pr.set_defaults(fn=cmd_privacy)
 
-    g = sub.add_parser("gather", parents=[common])
+    g = sub.add_parser("gather", parents=[common], help="bring outside tools in, as imports.yaml lists them")
     g.add_argument("--only", nargs="*")
     g.add_argument("--offline", action="store_true")
     g.add_argument("--check", action="store_true")
     g.add_argument("--test", action="store_true", help="run each source's tests (imports.yaml)")
     g.set_defaults(fn=cmd_gather)
 
-    hv = sub.add_parser("harvest", parents=[common])
+    hv = sub.add_parser("harvest", parents=[common], help="index every script and search the index")
     hv.add_argument("--root", help="folder to index (default: toolbox/)")
     hv.add_argument("--out", help="where to write harvest.json and HARVEST.md (default: harvest/)")
     hv.add_argument("--find", nargs="+", help="plain words: which scripts do this?")
     hv.add_argument("--limit", type=int, default=10)
     hv.set_defaults(fn=cmd_harvest)
 
-    ag = sub.add_parser("agent", parents=[common])
+    ag = sub.add_parser("agent", parents=[common], help="find, describe, run and undo a tool as an agent")
     ag.add_argument("action", choices=["discover", "describe", "run", "undo"])
     ag.add_argument("args", nargs="+", help="discover: goal words; describe/run: TOOL; undo: RUN_ID")
     ag.add_argument("--input", action="append", help="run: name=value (repeat; JSON values allowed)")
@@ -2514,7 +2542,7 @@ def build_parser():
     ag.add_argument("--include-drafts", action="store_true")
     ag.set_defaults(fn=cmd_agent)
 
-    rl = sub.add_parser("release", parents=[common])
+    rl = sub.add_parser("release", parents=[common], help="build and publish release material")
     rl.add_argument("action", choices=["check", "prove", "table", "verify", "page"],
                     help="table: the page's File|Bytes|SHA-256 table measured from SHA256SUMS; verify: download a "
                          "published tag, check it, run linux-install.yml (fieldkit/build/relfiles.py); page: the "
@@ -2539,22 +2567,23 @@ def build_parser():
 
     sub.add_parser("mcp", help="serve the agent interface over MCP (stdio)").set_defaults(fn=cmd_mcp, json=False)
 
-    cd = sub.add_parser("cards", parents=[common])
+    cd = sub.add_parser("cards", parents=[common], help="show the tool cards")
     cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke", "rationale",
-                                       "distill"],
+                                       "distill", "commands"],
                     help="check: every reviewed card against its command; rationale: every card says why it exists "
                          "(fieldkit/desk/rationale/); draft FILE.py: a card to review; "
                          "export [FILE]: the catalogue Gorilla OpenCode embeds (carded or better); "
                          "adopt [FOLDER]: card the toolbox scripts that have none, into local/tools.yaml (--write); "
-                         "distill: sort the local tools into publish, local or merge (--write saves the ledger)")
-    cd.add_argument("--write", action="store_true", help="adopt: write the cards (without it: only count)")
+                         "distill: sort the local tools into publish, local or merge (--write saves the ledger); "
+                         "commands: the commands without a card (--write drafts them from --help)")
+    cd.add_argument("--write", action="store_true", help="adopt, commands: write the cards (without it: only count)")
     cd.add_argument("id", nargs="?")
     cd.add_argument("--scope", choices=["all", "public", "private"], default="all", help="smoke: which cards; rationale: private = the LOCAL check of local/rationale/ (never in CI)")
     cd.add_argument("--local", help="smoke: the private card file (default: local/tools.yaml of this checkout)")
     cd.add_argument("--level", choices=["gathered", "carded", "tested", "verified"])
     cd.set_defaults(fn=cmd_cards)
 
-    rd = sub.add_parser("readiness", parents=[common])
+    rd = sub.add_parser("readiness", parents=[common], help="how much of the collection an agent can rely on")
     rd.add_argument("--write-docs", action="store_true", help="refresh local/READINESS.md (this machine's numbers, never published)")
     rd.set_defaults(fn=cmd_readiness)
 
@@ -2565,11 +2594,11 @@ def build_parser():
     rcp.add_argument("rest", nargs="*")
     rcp.set_defaults(fn=cmd_recipes)
 
-    sw = sub.add_parser("sweep", parents=[common])
+    sw = sub.add_parser("sweep", parents=[common], help="find scratch scripts that are not in the harness yet")
     sw.add_argument("--run-tests", action="store_true", help="also run the tests of the registered tools under the sweep roots")
     sw.set_defaults(fn=cmd_sweep)
 
-    apl = sub.add_parser("autopilot", parents=[common])
+    apl = sub.add_parser("autopilot", parents=[common], help="turn unattended running on or off and see its state")
     apl.add_argument("action", choices=["on", "off", "status", "stop", "resume", "claude", "workspace", "quiet",
                                         "antigravity", "agy", "gemini", "codex", "gorilla-opencode", "login"])
     apl.add_argument("rest", nargs="*", help="stop: the reason; claude/agy/gemini/codex/gorilla-opencode: the prompt; workspace: the folder")
@@ -2587,7 +2616,7 @@ def build_parser():
     apl.add_argument("--apply", action="store_true", help="quiet: stop them (without it: list only)")
     apl.set_defaults(fn=cmd_autopilot)
 
-    ib = sub.add_parser("inbox", parents=[common])
+    ib = sub.add_parser("inbox", parents=[common], help="what only the owner may do, for one review")
     ib.add_argument("action", choices=["list", "show", "add", "done", "ledger", "self-test"], nargs="?", default="list")
     ib.add_argument("--kind", default="approval", help="add: only 'hardline' reaches the owner; anything else goes to "
                                                          "the agent ledger (fieldkit inbox ledger)")
@@ -2627,7 +2656,7 @@ def build_parser():
                     help="scan: also a built program (exe, dll, asar): the telemetry module paths its bytes carry")
     tm.set_defaults(fn=cmd_telemetry)
 
-    et = sub.add_parser("eta", parents=[common])
+    et = sub.add_parser("eta", parents=[common], help="estimate how long a build or copy will take")
     et.add_argument("action", choices=["leakgate", "build", "history", "delete", "copy", "record", "calibrate"])
     et.add_argument("args", nargs="*", help="leakgate RUN_DIR; build [build|package] [OBJDIR]; history [STEP]; "
                                              "delete PATH; copy SRC DEST_DIR; record STEP SECONDS; calibrate")
@@ -2635,7 +2664,7 @@ def build_parser():
     et.add_argument("--quick", action="store_true", help="calibrate: no thermal load")
     et.set_defaults(fn=cmd_eta)
 
-    rb = sub.add_parser("runbook", parents=[common])
+    rb = sub.add_parser("runbook", parents=[common], help="run a written runbook step by step")
     rb.add_argument("action", choices=["run", "status", "start", "check"])
     rb.add_argument("file")
     rb.add_argument("--no-fix", action="store_true", help="never call a model on a failed step")
@@ -2653,7 +2682,7 @@ def build_parser():
     gl.add_argument("--once", action="store_true", help="run: one round per goal, then exit")
     gl.set_defaults(fn=cmd_goal)
 
-    sy = sub.add_parser("sync", parents=[common])
+    sy = sub.add_parser("sync", parents=[common], help="compare this machine with GitHub and fast-forward safely")
     sy.add_argument("--apply", action="store_true", help="fast-forward to upstream commits CI proved on Windows and Linux")
     sy.add_argument("--repo", action="append", default=[], help="another repository to sync (also: sync.repos in fieldkit.local.json)")
     sy.add_argument("--no-fetch", action="store_true", help="judge what was fetched before; no network")
@@ -2675,12 +2704,12 @@ def build_parser():
     ad.add_argument("--no-tests", action="store_true", help="skip running the moved tools' card tests")
     ad.set_defaults(fn=cmd_adopt)
 
-    nx = sub.add_parser("next", parents=[common])
+    nx = sub.add_parser("next", parents=[common], help="the one next step of a pipeline")
     nx.add_argument("name", help="pipeline name or file")
     nx.add_argument("--var", nargs="+", action="extend", help="k=v; repeat --var or list several after one")
     nx.set_defaults(fn=cmd_next)
 
-    rc = sub.add_parser("refcheck", parents=[common])
+    rc = sub.add_parser("refcheck", parents=[common], help="check that every named file or symbol exists")
     rc.add_argument("rule", choices=["manifest", "markdown", "python", "regex"])
     rc.add_argument("target", help="manifest file, or the folder to scan")
     rc.add_argument("--base", help="manifest: folder the listed paths are relative to (default: its folder)")
@@ -2688,7 +2717,7 @@ def build_parser():
     rc.add_argument("--glob", default="*", help="regex: which files to scan")
     rc.set_defaults(fn=cmd_refcheck)
 
-    sn = sub.add_parser("snapshot", parents=[common])
+    sn = sub.add_parser("snapshot", parents=[common], help="record the machine's state to compare later")
     sn.add_argument("action", choices=["take", "diff", "list"])
     sn.add_argument("names", nargs="*")
     sn.add_argument("--path", nargs="*", help="files/folders to record (content hashed)")
@@ -2696,12 +2725,12 @@ def build_parser():
         sn.add_argument(f"--{part}", action="store_true")
     sn.set_defaults(fn=cmd_snapshot)
 
-    lc = sub.add_parser("lifecycle", parents=[common])
+    lc = sub.add_parser("lifecycle", parents=[common], help="install, verify, uninstall and report leftovers")
     lc.add_argument("spec", help="lifecycle spec (YAML): watch, install, upgrade, uninstall")
     lc.add_argument("--approve", action="store_true", help="the owner's go-ahead: this installs software")
     lc.set_defaults(fn=cmd_lifecycle)
 
-    ex = sub.add_parser("exam", parents=[common])
+    ex = sub.add_parser("exam", parents=[common], help="measure models with and without the kit")
     ex.add_argument("action", choices=["run", "report"])
     ex.add_argument("--model", nargs="+", default=[], help="model ids as the server lists them")
     ex.add_argument("--toolset", nargs="+", default=["raw", "kit"], choices=["raw", "kit"])
@@ -2714,13 +2743,13 @@ def build_parser():
     from .gdocs import cli as gdocs_cli                  # fieldkit docs ... (fieldkit/gdocs/cli.py)
     gdocs_cli.register(sub, common)
 
-    k = sub.add_parser("kernel", parents=[common])
+    k = sub.add_parser("kernel", parents=[common], help="Linux kernel build helpers")
     ks = k.add_subparsers(dest="action", required=True)
-    lv = ks.add_parser("localversion", parents=[common])
+    lv = ks.add_parser("localversion", parents=[common], help="make the kernel version suffix")
     lv.add_argument("--base", required=True)
     lv.add_argument("--tags", nargs="+", required=True)
     lv.add_argument("--year", type=int, choices=(2, 4), default=2)
-    fr = ks.add_parser("fragment", parents=[common])
+    fr = ks.add_parser("fragment", parents=[common], help="make a kernel config fragment from an injector script")
     fr.add_argument("injector")
     fr.add_argument("--out")
     mc = ks.add_parser("migrate-check", parents=[common], help="before porting: what carries over to the new kernel")
@@ -3719,6 +3748,12 @@ LESSON_TOOLS = {
                          "build (.deb names, registry, read-only vault)"),
     "net-webrtc-diag": ("fieldkit.network.webrtc_diag", "WebRTC diagnosis of a Firefox-based browser: CPU per process "
                         "role and UDP sockets, or a tshark capture"),
+    "brain-lessons": ("fieldkit.brain.lessons", "the owner's Estate.Memory lesson atoms on this computer: list, find by words "
+                      "(the cue to look and the wrong instinct), check against the atom rules"),
+    "brain": ("fieldkit.brain.brain", "SECOND.BRAIN concepts: search (FTS5), recall (Chroma, only if installed), write a "
+              "lesson, rebuild brain.db from the XML; paths from fieldkit.local.json"),
+    "uk-data": ("fieldkit.brain.ukdata", "UK open data on this computer (postcodes, TfL, Ofcom, area codes), read-only: "
+                "tables, find, get; every answer names its source table and publisher"),
     "size-dupfuncs": ("fieldkit.core.dupfuncs", "Python functions defined under the same name in more than one file"),
 }
 
@@ -3957,6 +3992,9 @@ def _main(argv=None):
     if args[:1] in (["friction"], ["task"], ["sessions"], ["board"], ["roundup"]):   # zero friction; every session's Board row
         from . import lifecycle
         return lifecycle.main(args if args[0] != "sessions" else args[1:])
+    if args[:1] == ["queue"]:                         # W3: what the keeper starts next (lifecycle/slotfill.py)
+        from .lifecycle import slotfill
+        return slotfill.main(args[1:])
     if args[:1] == ["keeper"]:                        # P9: work never waits for a model turn (lifecycle/keeper.py)
         from .lifecycle import keeper
         return keeper.main(args[1:])
@@ -4001,6 +4039,15 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "limits"]:                 # P59: documented / measured / working GitHub runner limits
+            from .github import limits
+            return limits.main(args[2:])
+        if args[:2] == ["gh", "findings"]:               # G12.10: measured faults not yet turned into a gate
+            from .github import findings
+            return findings.main(args[2:])
+        if args[:2] == ["gh", "speed"]:                  # merges per day, queue, CI wall, slots, red by cause
+            from .github import ghspeed
+            return ghspeed.main(args[2:])
         if args[:2] == ["gh", "cache"]:                  # the Actions cache against the 10 GB limit; prune what no workflow makes
             from .github import ghcache
             return ghcache.main(args[2:])
@@ -4158,8 +4205,9 @@ def _main(argv=None):
             near = difflib.get_close_matches(args[0], list(_sub.choices), n=4, cutoff=0.5)
             print(f"fieldkit: unknown command '{args[0]}'." + (f" Did you mean: {', '.join(near)}?" if near else ""),
                   file=sys.stderr)
-            print("NEXT: `fieldkit find WORDS` finds what you want in your own words; `fieldkit --help` lists every command; `fieldkit network help` shows the Wi-Fi and network "
-                  "examples.", file=sys.stderr)
+            print("NEXT: `fieldkit find WORDS` finds what you want in your own words.\n"
+                  "      `fieldkit --help` lists every command.\n"
+                  "      `fieldkit network help` shows the Wi-Fi and network examples.", file=sys.stderr)
             return 2
     a, extra = _p.parse_known_args(argv)
     kv = [x for x in extra if "=" in x and not x.startswith("-")]
