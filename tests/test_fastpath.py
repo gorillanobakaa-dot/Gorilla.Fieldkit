@@ -235,3 +235,17 @@ def test_red_main_names_the_commit_range_of_the_batch():
     text = "\n".join(mainred.describe({"state": "red", "first_red": "b" * 40, "last_green": "a" * 40, "url": "u",
                                        "merges": [{"pr": 1, "sha": "c"}, {"pr": 2, "sha": "d"}]}))
     assert "batch: commits aaaaaaaa..bbbbbbbb, 2 merge(s)" in text
+
+
+def test_a_red_batch_is_halved_until_one_culprit_is_left():
+    ms = [{"pr": n, "sha": f"s{n}", "full": f"s{n}"} for n in range(1, 9)]
+    assert mainred.bisect([], {}) == {}
+    assert mainred.bisect(ms, {})["test"] == 4                      # nothing known: test the middle
+    assert mainred.bisect(ms, {"s4": "green"})["test"] == 6          # green in the middle: culprit is later
+    assert mainred.bisect(ms, {"s4": "green", "s6": "red"})["test"] == 5
+    assert mainred.bisect(ms, {"s4": "green", "s5": "green", "s6": "red"}) == {"culprit": 6, "sha": "s6"}
+    assert mainred.bisect(ms, {"s2": "red"})["test"] == 1
+    assert mainred.bisect(ms[:1], {}) == {"culprit": 1, "sha": "s1"}
+    text = "\n".join(mainred.describe({"state": "red", "first_red": "b" * 40, "last_green": "a" * 40, "url": "u",
+                                       "merges": ms[:2], "bisect": {"culprit": 2, "sha": "s2" * 4}}))
+    assert "culprit: #2" in text and "only this one goes back" in text
