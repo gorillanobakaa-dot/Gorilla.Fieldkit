@@ -16,7 +16,8 @@ description: >-
 vars:
   src: ""                  # the module folder (holds go.mod); or goapps.<name> in fieldkit.local.json
   name: gorilla-opencode
-  version: ""              # empty: git describe --tags --always --dirty
+  version: ""              # empty: the VERSION file in src (one source), else git describe
+  clean_tree: "1"          # refuse a build from uncommitted changes (--var allow_dirty=1 for a trial)
   version_var: github.com/opencode-ai/opencode/internal/version.Version
   version_flag: --version  # the binary prints its stamp: checked on this machine
   targets: "linux/amd64,windows/amd64"

@@ -3,6 +3,8 @@
     cookbook load ID | --cwd PATH [--budget N] [--json]   a bounded brief: what the project is, where its cookbook and
                                                            recipes are, the current state, the next command. An unknown
                                                            cwd prints "no project", exit 0, loads nothing.
+    cookbook home NAME                                     which project a tool, recipe, skill, document or project
+                                                           belongs to, and everything that project owns (fk home)
     cookbook list                                          every registered project
     cookbook show ID                                       the project record
     cookbook check                                         validate every projects/*/project.yaml and cookbook.yaml (CI):
@@ -146,6 +148,8 @@ def main(argv=None, prog="fieldkit cookbook"):
     sh = sub.add_parser("show")
     sh.add_argument("id")
     sub.add_parser("check")
+    hm = sub.add_parser("home")
+    hm.add_argument("name", help="a project, tool, recipe, skill or document")
     for name in ("next", "done", "reset"):
         sp = sub.add_parser(name)
         sp.add_argument("id")
@@ -196,6 +200,23 @@ def main(argv=None, prog="fieldkit cookbook"):
             return 1
         d = {k: v for k, v in d.items() if k != "_file"}
         print(json.dumps(d, indent=1) if a.json else __import__("yaml").safe_dump(d, sort_keys=False))
+        return 0
+    if a.cmd == "home":
+        pid, kind = registry.home_of(a.name)
+        if not pid:
+            print(f"{a.name}: no home (not a project, tool, recipe, skill or document)")
+            return 1
+        d = registry.get(pid)
+        if a.json:
+            print(json.dumps({"name": a.name, "kind": kind, "project": pid}))
+            return 0
+        if kind != "project":
+            print(f"{a.name} ({kind}) lives in project {pid}")
+        for k in ("cookbook", "recipes", "tools", "skills", "docs"):
+            vals = [c["path"] if isinstance(c, dict) else c for c in d.get(k) or []]
+            if vals and (kind == "project" or k == "cookbook"):
+                print(f"  {k}: {', '.join(vals)}")
+        print(f"NEXT: fieldkit cookbook load {pid}")
         return 0
     if a.cmd == "check":
         probs = registry.check()

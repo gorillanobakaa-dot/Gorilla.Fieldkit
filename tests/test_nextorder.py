@@ -387,6 +387,7 @@ def test_the_fan_out_guard_itself_lets_a_registered_event_wake_through(tmp_path,
     from fieldkit.lifecycle import roundup
     monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "fanout.json")
     monkeypatch.setattr(roundup, "allow_state", lambda now=None: None)
+    monkeypatch.setattr(roundup, "FANOUT_MAX", 2)
 
     def call(to):
         return {"session_id": "zero-seat", "tool_name": "mcp__ccd_session_mgmt__send_message",

@@ -1,4 +1,4 @@
-use fieldkit_find::{open_files, prepare_file, Index, Record};
+use fieldkit_find::{open_files, prepare_file, sort_key, Index, Record};
 use std::env;
 use std::io::{self, BufRead, Read, Write};
 use std::path::PathBuf;
@@ -315,7 +315,12 @@ fn guided(
         let picked = listed.and_then(|(found, from)| found.get(from + number - 1).filter(|_| number <= size).map(|r| r.id.clone()));
         let next = match screen {
             Screen::Start if number == 2 && !index.languages().is_empty() => Screen::Languages,
-            Screen::Start if number >= 2 => Screen::All(index.all_of("tool").iter().map(|r| r.id.clone()).collect(), 0),
+            Screen::Start if number >= 2 => {
+                // A to Z by the line a person reads, not by the tool's name behind it (screen sweep, 2026-12-13).
+                let mut tools = index.all_of("tool");
+                tools.sort_by_cached_key(|r| sort_key(&label(index, r)));
+                Screen::All(tools.iter().map(|r| r.id.clone()).collect(), 0)
+            }
             Screen::Start => Screen::Topics,
             Screen::Languages => {
                 let code = number.checked_sub(2).map_or("en", |at| index.languages()[at].code.as_str()).to_owned();
@@ -653,6 +658,12 @@ topic:pc\ttopic\tMy computer\t\t\ttool:a|tool:b|tool:c|tool:d
         }
         let (said, _) = session_on(&list, "how to use the computer hot\n0\n");
         assert!(said.contains("Type 1 for: Cool the computer") && !said.contains("What is it about?"), "{said}");
+    }
+
+    #[test]
+    fn every_tool_is_a_to_z_by_the_line_shown() {
+        let (said, _) = session("2\n0\n");
+        assert!(said.contains("Type 1 for: Cool the computer\nType 2 for: Fourth\nType 3 for: Second\nType 4 for: Third\n"), "{said}");
     }
 
     #[test]
