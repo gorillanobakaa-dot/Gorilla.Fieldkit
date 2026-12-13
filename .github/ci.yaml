@@ -22,11 +22,12 @@ degraded_file_seconds: 10    # a file with no recorded duration weighs this much
 warn_spread: 1.3            # `fieldkit ci plan` WARNs when heaviest shard / median shard is above this
 max_spread: 1.25             # check: heaviest shard / lightest shard, once more than one shard runs
 keep_together: []            # files that must not share a shard split with others (reserved for C2 test-level split)
-hang:                        # C6: one test may run factor x p90 of the recorded file times, clamped; no durations = default
-  factor: 10
-  floor: 120                 # seconds
+hang:                        # C6/W3: a test is ended only after NO PROGRESS (no CPU time) for factor x p90 of its file time, clamped
+  factor: 10                 # a slow test that is still working is never killed (rules/CORE.md LONG HORIZON)
+  floor: 120                 # seconds; files over this also get their own shard (cihang.slow_files)
   cap: 900
-  default: 300
+  default: 900               # no duration data = the cap, not a short guess
+  idle: 120                  # the least no-progress window, seconds
 selection_gate: import       # C4.4: import (today's rule) | coverage | union (both). Stays import until `fieldkit ciaudit replay`
                              # shows 0 misses; after misses the gate is union. Never flipped by a model.
 runner:                      # fieldkit ci runner: the shard asks the machine, the xdist worker count follows RAM and CPUs
