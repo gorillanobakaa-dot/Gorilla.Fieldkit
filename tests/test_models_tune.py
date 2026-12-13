@@ -360,13 +360,16 @@ def test_sdk_load_is_verified_against_what_was_asked_and_lms_ps(tmp_path):
     assert not (tmp_path / "loads").exists()                                      # lms load was not the path
     (tmp_path / "b").mkdir()
     lms = fake_lms(tmp_path / "b")
-    (tmp_path / "b" / "state").write_text("x")
-    ok, lines = t.apply("m/k", s, R, lms=lms, sdk=lambda *a: (asked, None))
+    def loads(path, got):                                                         # the SDK load puts the model in `lms ps`
+        def sdk(*a):
+            (path / "state").write_text("x")
+            return got, None
+        return sdk
+    ok, lines = t.apply("m/k", s, R, lms=lms, sdk=loads(tmp_path / "b", asked))
     assert ok and any("SDK LOAD" in x for x in lines)
     # preloaded would short-circuit, so a wrong thread count is checked on a fresh stub
     (tmp_path / "c").mkdir()
     lms = fake_lms(tmp_path / "c")
-    (tmp_path / "c" / "state").write_text("x")
     wrong = dict(asked, **{"llm.load.llama.cpuThreadPoolSize": asked["llm.load.llama.cpuThreadPoolSize"] + 1})
-    ok, lines = t.apply("m/k", s, R, lms=lms, sdk=lambda *a: (wrong, None))
+    ok, lines = t.apply("m/k", s, R, lms=lms, sdk=loads(tmp_path / "c", wrong))
     assert not ok and any(x.startswith("NOT APPLIED") and "cpuThreadPoolSize" in x for x in lines)
