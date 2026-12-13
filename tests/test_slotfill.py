@@ -283,3 +283,14 @@ def test_a_moved_plan_wakes_zero_once_with_the_path_and_again_after_a_fix(env):
     env.plan_problem = lambda: "the master plan file is missing or moved: C:/x/plan.md"
     keeper.tick(env, CFG, NOW + 900)
     assert len([w for w in env.woken if "PLAN NOT READABLE" in w]) == 2, "a fixed plan that breaks again is said again"
+
+
+def test_a_row_file_with_no_text_keeps_the_master_plan_text():
+    master = [{"row": "G9.2", "repo": "Fieldkit", "state": "STARTED", "line": "1", "what": "Every card names its harness"}]
+    files = [{"row": "G9.2", "repo": "Fieldkit", "state": "STARTED", "line": "", "what": ""}]
+    assert slotfill.merge_rows(master, files)[0]["what"] == "Every card names its harness"
+
+
+def test_a_row_title_is_never_the_bare_id():
+    assert slotfill.row_title({"row": "G9.2", "what": ""}) == "G9.2: work on this row of the master plan"
+    assert slotfill.row_title({"row": "G9.2", "what": "Every card names its harness"}).startswith("G9.2 Every card")

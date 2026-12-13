@@ -115,7 +115,11 @@ def file_rows(directory):
 def merge_rows(master, files):
     """Plan rows in plan order, a row file replacing the table row of the same id (a DONE file closes it); new ids last."""
     by = {r["row"]: r for r in files}
-    out = [by.pop(r["row"], r) for r in master]
+    out = []
+    for r in master:
+        f = by.pop(r["row"], None)
+        # a row file whose body is empty keeps the master plan's text: a row with no text gives a job with no title
+        out.append({**f, "what": f["what"] or r["what"]} if f else r)
     return out + list(by.values())
 
 
@@ -173,6 +177,12 @@ A question only the owner can answer: `fieldkit inbox add TITLE WHY COMMAND --ki
 
 PLAN ITEM: {row}
 """
+
+
+def row_title(row):
+    """-> a plain job title for a plan row; never the bare id (tasks.start refuses a title without plain words)."""
+    what = re.sub(r"[`*|]", "", row.get("what") or "").strip()
+    return f"{row['row']} {what[:60]}" if len(what.split()) >= 3 else f"{row['row']}: work on this row of the master plan"
 
 
 def brief_text(row, plan_row_text=""):
@@ -261,7 +271,7 @@ def rule_slot_fill(p, cfg, st, ctx):
             plan_text = with_(r) or ""
         bp = p.write_brief(f"row-{r['row']}.md", brief_text(r, plan_text))
         key = f"row:{r['row']}:{mine.get('tries', 0) + 1}"
-        a = keeper._start(p, "slot_fill", key, bp, f"free slot: started row {r['row']} ({r['repo']})", ctx, title=f"{r['row']} {r['what'][:60]}")
+        a = keeper._start(p, "slot_fill", key, bp, f"free slot: started row {r['row']} ({r['repo']})", ctx, title=row_title(r))
         if a["ok"]:
             rec = [k for k in (ctx.get("own") or {}) if (ctx["own"][k] or {}).get("key") == key]
             rows[r["row"]] = {"job": rec[-1] if rec else "", "tries": mine.get("tries", 0) + 1, "at": ctx["now"]}
