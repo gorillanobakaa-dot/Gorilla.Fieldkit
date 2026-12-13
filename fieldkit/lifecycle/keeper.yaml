@@ -27,7 +27,12 @@ rules:
     max_restarts: 1       # the second death of the same brief is parked
   queue_start:            # the first unstarted brief of the queue file, when the router has a free slot
     enabled: true
-    file: state/coordination/queue.yaml
+    file: state/coordination/QUEUE.yaml    # one brief path per line (`- path`), oldest first; `fk queue` edits it
+  slot_fill:              # W3: a free slot, an empty queue, open plan rows: the oldest open row gets a brief and a job (never OWNER rows);
+    enabled: true         # a free slot with nothing startable wakes Zero once per empty period
+    queue_file: state/coordination/QUEUE.yaml
+  plan_flip:              # W3: a row's job ended with a MERGED PR: DONE + PR + merge commit into the master plan, counts redone
+    enabled: true
   silent_child:           # a worker with an open order from Zero that went quiet, or reported rotating: wake Zero
     enabled: true
     silent_after_min: 30  # no report, room activity or live ci-wait for this long
