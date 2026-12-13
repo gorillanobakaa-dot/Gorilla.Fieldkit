@@ -83,9 +83,10 @@ def test_solo_admits_one_job_and_no_peer():
 
 def test_multi_caps_the_parallel_jobs():
     routing.set_choice("multi", "sonnet")
-    live = {f"T{i}": job(i, pid=i) for i in range(3)}
+    cap = int(routing.load()["parallel"]["multi"])                  # the owner's number (6 since 2026-12-13)
+    live = {f"T{i}": job(i, pid=i) for i in range(cap)}
     assert not routing.admit(live, None, alive=lambda p: True)[0]
-    assert routing.admit(dict(list(live.items())[:2]), None, alive=lambda p: True)[0]
+    assert routing.admit(dict(list(live.items())[:cap - 1]), None, alive=lambda p: True)[0]
     assert routing.admit({}, "vaio")[0]
 
 
@@ -171,3 +172,16 @@ def test_floor_holds_in_the_window_squeeze(monkeypatch):
 def test_floor_above_the_ceiling_parks_instead_of_shrinking():
     r = routing.route(HAIKU_BRIEF, "haiku")
     assert r["action"] == "park" and r["model"] == "" and "floor sonnet" in r["why"]
+
+
+def test_multi_mode_runs_the_owner_chosen_six_jobs_at_once(monkeypatch):
+    # owner 2026-12-13 11:36 chose 6 (inbox 473); a change of this number is an owner decision
+    d = routing.load()
+    assert int(d["parallel"]["multi"]) == 6
+    now = time.time()
+    at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
+    five = {f"T{i}": {"id": f"T{i}", "status": "started", "at": at, "on": "peer"} for i in range(5)}
+    ok, _ = routing.admit(five, now=now, data=d, ch={"mode": "multi"}, window={})
+    assert ok
+    ok, why = routing.admit({**five, "T5": dict(five["T0"], id="T5")}, now=now, data=d, ch={"mode": "multi"}, window={})
+    assert not ok and "6 job(s) at once" in why
