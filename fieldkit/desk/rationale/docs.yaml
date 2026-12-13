@@ -1,0 +1,7 @@
+problem: Writing documents for a reader who has never opened a terminal is slow and each writer does it differently.
+without_it: Documents come out in mixed styles, miss required parts, or are hard for a lay reader to follow.
+analogy: A print shop with a house style sheet and a proofreader, so every page leaves in the same shape.
+it_term: a dual-track documentation pipeline (a plain-language track and a developer track) with plan, render and check stages
+protects_against: Documents that skip the plain-language version, use banned phrases, or lack the agreed structure.
+how_it_works: It plans the documents, stages the sources, turns filled specs into Markdown, and checks the structure and wording.
+limits: It writes new document files and does not judge whether the facts are right. A model fills the specs; the tool only checks the form.

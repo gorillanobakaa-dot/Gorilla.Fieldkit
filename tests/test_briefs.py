@@ -397,3 +397,16 @@ def test_a_task_without_owner_repository_still_gets_its_intake_briefs(monkeypatc
     got = producers.collect(ctx)
     assert [b["id"] for b in got["briefs"]] == ["B-INTAKE-pref-dom-push"]
     assert any("no owner repository" in p for p in got["problems"])
+
+
+def test_a_master_plan_row_is_a_plan_id_and_a_made_up_one_is_not(tmp_path, monkeypatch):
+    from fieldkit.lifecycle import brieflint
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "HARNESS-PLAN.md").write_text("| C4 | a row |\n", encoding="utf-8")
+    master = tmp_path / "MASTER.md"
+    master.write_text("| G12.6 | main never stays red | owner |\n", encoding="utf-8")
+    monkeypatch.setattr(brieflint, "master_plans", lambda: [master])
+    assert brieflint.plan_id_of("PLAN ITEM: G12.6", tmp_path) == "G12.6"
+    assert brieflint.plan_id_of("see C4.4", tmp_path) == "C4"
+    assert brieflint.plan_id_of("PLAN ITEM: G99.1", tmp_path) == ""
+    assert brieflint.lint("work", tmp_path, plan="G12.6") == []

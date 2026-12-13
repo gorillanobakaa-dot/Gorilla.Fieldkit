@@ -10,7 +10,7 @@ rules:
     enabled: true         # and one headless diagnosis job (method/throughput.py; counts toward model_jobs_per_day)
     after_min: 45
     model: sonnet
-    plan: G11
+    plan: R17             # a row of docs/HARNESS-PLAN.md, or `task start` refuses the job and nothing is diagnosed
   batch_join:             # 2+ PRs with auto-merge on and one BEHIND main: ONE `fieldkit ship batch run` (never while one runs)
     enabled: true
     run: false            # G11.45: no batches, GitHub merges; the red-PR note, the infra re-run stays; a long run is only reported
@@ -27,7 +27,12 @@ rules:
     max_restarts: 1       # the second death of the same brief is parked
   queue_start:            # the first unstarted brief of the queue file, when the router has a free slot
     enabled: true
-    file: state/coordination/queue.yaml
+    file: state/coordination/QUEUE.yaml    # one brief path per line (`- path`), oldest first; `fk queue` edits it
+  slot_fill:              # W3: a free slot, an empty queue, open plan rows: the oldest open row gets a brief and a job (never OWNER rows);
+    enabled: true         # a free slot with nothing startable wakes Zero once per empty period
+    queue_file: state/coordination/QUEUE.yaml
+  plan_flip:              # W3: a row's job ended with a MERGED PR: DONE + PR + merge commit into the master plan, counts redone
+    enabled: true
   silent_child:           # a worker with an open order from Zero that went quiet, or reported rotating: wake Zero
     enabled: true
     silent_after_min: 30  # no report, room activity or live ci-wait for this long
@@ -61,7 +66,7 @@ rules:
   main_red:               # G11.44: main's full run is red: one fix job naming the merges (method/mainred.py); no model
     enabled: true         # unless it is red
     again_h: 24           # still red this long after the job started: one more
-    plan: G11.44
+    plan: R7              # a row of docs/HARNESS-PLAN.md (G11.44 was not: no fix job ever started, 2026-12-12/13)
     model: sonnet
   wake:                   # what only a model can decide: said in the room and in Zero's hook file at once,
     enabled: true              # and, only when max_per_day is over 0, a headless job once the finding is this old
