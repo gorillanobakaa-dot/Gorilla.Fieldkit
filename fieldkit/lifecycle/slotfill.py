@@ -28,6 +28,7 @@ from pathlib import Path
 QUEUE_REL = "state/coordination/QUEUE.yaml"
 STARTABLE = ("TODO", "PARTLY", "STARTED")
 MAX_TRIES = 2
+REFUSED_AGAIN_S = 86400      # a refused row waits a day and is tried again: queued, never dropped
 OPEN_HEAD = re.compile(r"^#+\s*Open rows", re.I)
 
 
@@ -178,7 +179,8 @@ def rule_slot_fill(p, cfg, st, ctx):
     rows = st.setdefault("rows", {})
     for r in startable(p.plan_rows()):
         mine = rows.get(r["row"]) or {}
-        if mine.get("closed") or mine.get("tries", 0) >= MAX_TRIES or _live(ctx["led"], r["row"]):
+        if (mine.get("closed") or mine.get("tries", 0) >= MAX_TRIES or _live(ctx["led"], r["row"])
+                or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
             continue
         job = mine.get("job")
         jt = ctx["led"].get(job) or {} if job else {}
@@ -198,7 +200,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         elif "no free slot" in a["what"]:
             return [a]
         else:
-            rows[r["row"]] = {**mine, "tries": MAX_TRIES}       # a named refusal is said once, never retried blind
+            rows[r["row"]] = {**mine, "refused": ctx["now"]}     # said once a day; the other rows get the slot meanwhile
         return [a]
     return _idle(p, st, ctx)
 
