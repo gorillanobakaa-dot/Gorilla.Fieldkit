@@ -214,18 +214,19 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="brain", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("search", "recall"):
-        p = sub.add_parser(name)
+        p = sub.add_parser(name, help="find concepts by keywords" if name == "search"
+                           else "find concepts by meaning (needs chromadb)")
         p.add_argument("words", nargs="+")
         p.add_argument("-n", type=int, default=5 if name == "search" else 3)
         p.add_argument("--json", action="store_true")
-    w = sub.add_parser("write")
+    w = sub.add_parser("write", help="save something new in the brain")
     ws = w.add_subparsers(dest="what", required=True)
-    wl = ws.add_parser("lesson")
+    wl = ws.add_parser("lesson", help="save a lesson: title, problem, solution")
     wl.add_argument("--title", required=True)
     wl.add_argument("--problem", required=True)
     wl.add_argument("--solution", required=True)
     wl.add_argument("--category", default="lessons")
-    r = sub.add_parser("rebuild")
+    r = sub.add_parser("rebuild", help="build brain.db again from the XML concepts")
     r.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "search":
