@@ -30,12 +30,13 @@ def fake(tmp_path, monkeypatch):
 
 
 def snap(**kw):
+    kw.setdefault("limits", {"linux": 21, "windows": 20, "macos": 5})   # the fake scenario's limits, not the account's
     return ghnow.snapshot(**kw)
 
 
 def test_busy_counts_running_and_queued_per_system(fake):
     fake(fake_gh.busy_scenario(time.time()))
-    r = snap(limits={"linux": 21, "windows": 20, "macos": 5})   # the scenario's own limits, not the account's
+    r = snap()
     w, lin, m = r["runners"]["windows"], r["runners"]["linux"], r["runners"]["macos"]
     assert (w["busy"], w["free"], w["waiting"]) == (20, 0, 30)          # queued jobs MUST be counted
     assert (lin["busy"], lin["free"], lin["limit"]) == (18, 3, 21)
