@@ -278,3 +278,15 @@ def test_cli_depose_refused_exit_4(capsys):
     up(TWO, T0 + 60)
     rc = net.main(["depose", "--why", "owner said so today", "--as", "claude:bbbbbbbb"])
     assert rc == net.REFUSED and "only the owner" in capsys.readouterr().err
+
+
+def test_a_page_becomes_one_inbox_item_per_lapsed_lease():
+    st, filed = {"stations": {ZERO: {"lease_until": T0}}, "meta": {}}, []
+    opened()
+    n = net.load_net()
+    for _ in range(2):
+        net._page_owner(st, n, {"why": "no successor is UP"}, lambda *a: filed.append(a), [])
+    assert len(filed) == 1 and ZERO in filed[0][0]
+    st["stations"][ZERO]["lease_until"] = T0 + 60
+    net._page_owner(st, n, {"why": "again"}, lambda *a: filed.append(a), [])
+    assert len(filed) == 2

@@ -1,0 +1,7 @@
+problem: The owner's lessons and notes (the SECOND.BRAIN) were reachable only through a Linux shell launcher with a fixed home path, so nothing on Windows could search them.
+without_it: A model or a person repeats a mistake that is already written down, because the notebook cannot be opened on this computer.
+analogy: A card index in a library cabinet, with one drawer for exact words and one for ideas; the librarian can also file a new card and rebuild the index from the cards.
+it_term: SQLite full-text search (FTS5) over XML concept files, with an optional vector index
+protects_against: Forgetting a lesson already paid for, losing the only copy when the index is rebuilt (the old index is kept and the new one is checked first), and installing a heavy vector library without being asked.
+how_it_works: search looks the words up in brain.db. rebuild reads the XML concept files and makes a new brain.db, checks the row count, then swaps it in; write adds one new XML concept and puts it in brain.db. recall asks the Chroma vector store only if the owner installed it; otherwise it says so.
+limits: The data stays on the owner's disk and is not part of Fieldkit. Recall by meaning needs chromadb and sentence-transformers, installed by the owner (the first use downloads a model). Keyword search finds words, not ideas.

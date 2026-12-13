@@ -142,9 +142,9 @@ ADAPTERS = {a.name: a for a in (Pytest(), Go(), Firefox(), Kernel())}
 
 
 def blocks(adapter, units, raw_durations=None):
-    """-> the weights block ciplan.plan reads: recorded seconds, the rest at the p90 (or the degraded unit weight)."""
+    """-> the weights block ciplan.plan reads: recorded seconds, the rest at the median (or the degraded unit weight)."""
     rec = adapter.durations(raw_durations) if raw_durations else {}
-    guess = ciplan.p90(rec.values()) if rec else None
+    guess = ciplan.median(rec.values()) if rec else None
     return {"run": None, "weights": {o: {u: rec.get(u, guess if guess is not None else 10.0) for u in units}
                                      for o in ciplan.OSES}}
 

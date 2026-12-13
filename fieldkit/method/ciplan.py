@@ -7,16 +7,17 @@
 
 The file is `{"schema": 1, "run": ID, "updated": ISO, "complete": bool, "tests": {OS: {node id: seconds}}}`.
 It is an artifact (`ci-durations`, 90 days), never committed: main moves only by pull request.
-`complete` means one run of the whole suite fed it (the weekly full run). Until then the split is degraded, loudly:
-balanced by file count. After that a file older than 7 days fails
+`complete` means one run of the whole suite fed it (the weekly full run). Records are used as soon as any exist (P59): a file with no record weighs the median, and the cover % is
+said, never a switch to file count. A file older than 7 days fails
 the selection closed; coverage under 90% of the selected test files is ESTIMATED and said loudly (owner, 2026-11-30:
-a record can only come from a green main, so refusing deadlocked the fix of a red main). Staleness still refuses - except on a whole-suite run (base `full`), which is what refreshes the file: it runs degraded. A test with no record weighs the p90, so a new test never sits unnoticed in a light shard.
+a record can only come from a green main, so refusing deadlocked the fix of a red main). Staleness still refuses - except on a whole-suite run (base `full`), which is what refreshes the file: it runs on the old numbers, said as ESTIMATED.
 """
 import argparse
 import datetime
 import json
 import math
 import os
+import statistics
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -108,6 +109,15 @@ def p90(values):
     return v[min(len(v) - 1, math.ceil(0.9 * len(v)) - 1)] if v else 1.0
 
 
+def median(values):
+    """The weight of a file with no record: the middle one (batch.yaml: a file with no record counts the median)."""
+    v = sorted(values)
+    if not v:
+        return 1.0
+    m = len(v) // 2
+    return v[m] if len(v) % 2 else (v[m - 1] + v[m]) / 2
+
+
 def age_days(d, now=None):
     if not d.get("updated"):
         return None
@@ -120,41 +130,39 @@ def block(d, selected, new_files=(), now=None, full=False):
     The block rides in the selection JSON so every shard splits the same way. error is a string: fail closed.
     `full` = a whole-suite run: it is the only thing that refreshes the artifact, so it degrades instead."""
 
-    def refuse(why):
-        if full:
-            return {"run": d.get("run"), "degraded": f"{why}; whole-suite run, balanced by file count to refresh them",
-                    "weights": {}}, None
-        return None, why
-
     if d is None:
         return {"run": None, "degraded": "no durations artifact yet: shards balanced by file count", "weights": {}}, None
-    if not d.get("complete"):
-        return {"run": d.get("run"), "degraded": "durations artifact has no whole-suite run yet: balanced by file count",
+    if not any(d["tests"].get(o) for o in OSES):
+        return {"run": d.get("run"), "degraded": "durations artifact holds no record yet: balanced by file count",
                 "weights": {}}, None
     age = age_days(d, now)
     if age is None or age > MAX_AGE_DAYS:
-        return refuse(f"durations are {'undated' if age is None else f'{age:.1f} days old'} (limit {MAX_AGE_DAYS}): "
-                      "run tests.yml on main (Run workflow) to refresh them")
+        why = (f"durations are {'undated' if age is None else f'{age:.1f} days old'} (limit {MAX_AGE_DAYS}): "
+               "they refresh from the shards of every tests.yml run")
+        if not full:
+            return None, why
+        age = age or 0.0                            # a whole-suite run refreshes them: use the old numbers, say so
+        stale = why
+    else:
+        stale = ""
     rated = [f for f in selected if f not in set(new_files)]
-    weights, coverage, estimated = {}, {}, ""
+    weights, coverage, estimated = {}, {}, stale
     for o in OSES:
         files = per_file(d["tests"].get(o, {}))
-        guess = p90(files.values())
+        guess = median(files.values())
         weights[o] = {f: round(files.get(f, guess), 3) for f in selected}
         coverage[o] = round(sum(1 for f in rated if f in files) / len(rated), 4) if rated else 1.0
         if coverage[o] < MIN_COVERAGE:
             missing = [f for f in rated if f not in files][:5]
             why = (f"durations for {o} cover {coverage[o]:.0%} of the selected test files (limit "
                    f"{MIN_COVERAGE:.0%}); no record: {', '.join(missing)}")
-            if full:
-                return refuse(why)
-            estimated = estimated or why           # every selected test still runs; only the balance is a guess
+            estimated = estimated or why           # every selected test still runs; a file with no record weighs the median
     out = {"run": d.get("run"), "age_days": round(age, 2), "coverage": coverage, "weights": weights}
     return ({**out, "estimated": estimated} if estimated else out), None
 
 
 DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": {"windows": 40, "linux": 20}, "budget": {"windows": 16, "linux": 16},
-            "degraded_file_seconds": 10, "max_spread": 1.25, "keep_together": [],
+            "degraded_file_seconds": 10, "max_spread": 1.25, "warn_spread": 1.3, "keep_together": [],
             "runner": {"mb_per_worker": 700, "reserve_mb": 1500, "min_ram_mb": 3000, "max_workers": 8},
             "hang": {"factor": 10, "floor": 120, "cap": 900, "default": 300},
             "slots": {"account_limit": 40, "reserve": 4,
@@ -238,6 +246,7 @@ def plan(files, blk, cfg, floor=1, root="."):
         out[o] = {"n": n, "work": round(work, 1), "heaviest": round(max(loads), 1) if loads else 0.0,
                   "lightest": round(min(loads), 1) if loads else 0.0, "shards": shards,
                   "single": bool(shards) and len(shards[top]) == 1,
+                  "median": round(statistics.median(loads), 1) if loads else 0.0,
                   "granule": round(max((float(w.get(f, unit)) for f in files), default=0.0), 1)}
     return out
 
@@ -262,9 +271,21 @@ def check(files, pl, cfg):
     return problems
 
 
-def describe(pl):
-    return "\n".join(f"ci: {o}: N={p['n']} work={p['work']}s heaviest={p['heaviest']}s lightest={p['lightest']}s"
-                     for o, p in pl.items())
+def spread(p):
+    """heaviest shard / median shard: the run lasts as long as the heaviest, the rest wait (1.0 = even)."""
+    return round(p["heaviest"] / p["median"], 2) if p.get("median") else 1.0
+
+
+def describe(pl, cfg=None):
+    warn = float((cfg or DEFAULTS)["warn_spread"])
+    lines = []
+    for o, p in pl.items():
+        lines.append(f"ci: {o}: N={p['n']} work={p['work']}s heaviest={p['heaviest']}s median={p.get('median', 0.0)}s "
+                     f"lightest={p['lightest']}s spread={spread(p)}x")
+        if p["n"] > 1 and spread(p) > warn and not p["single"]:
+            lines.append(f"ci: WARN {o}: the heaviest shard is {spread(p)}x the median (limit {warn}x): "
+                         "the others wait for it; durations are missing or one file is very long")
+    return "\n".join(lines)
 
 
 
@@ -274,25 +295,45 @@ def explain(b):
     if b.get("degraded"):
         return f"durations: DEGRADED - {b['degraded']}"
     cov = min(b["coverage"].values()) if b.get("coverage") else 0
-    note = f" - ESTIMATED (p90 for unknown files): {b['estimated']}" if b.get("estimated") else ""
+    note = f" - ESTIMATED (median for files with no record): {b['estimated']}" if b.get("estimated") else ""
     return f"durations: run {b['run']}, coverage {cov:.0%}{note}"
 
 
-def fetch(out, repo=None):
-    """Download the newest `ci-durations` artifact of main with gh; writes OUT. False when there is none yet."""
-    base = ["gh", "api", f"repos/{repo or '{owner}/{repo}'}/actions/artifacts?name={ARTIFACT}&per_page=20"]
+def combine(docs):
+    """-> one durations dict from several (newest first): per test the newest record wins, so concurrent runs never
+    overwrite each other and the cover stays near 100% without a whole-suite run."""
+    out = empty()
+    for d in reversed(docs):                       # oldest first, newer laid over
+        for o, tests in d["tests"].items():
+            out["tests"].setdefault(o, {}).update(tests)
+        out["run"], out["updated"] = d.get("run"), d.get("updated") or out["updated"]
+        out["complete"] = bool(out["complete"] or d.get("complete"))
+    return out
+
+
+def fetch(out, repo=None, keep=10):
+    """Download the newest `ci-durations` artifacts (every run uploads its shard seconds, PR runs too), merge them
+    with `combine`, write OUT. False when there is none yet."""
+    base = ["gh", "api", f"repos/{repo or '{owner}/{repo}'}/actions/artifacts?name={ARTIFACT}&per_page=30"]
     items = json.loads(fkproc.check_output(base, text=True)).get("artifacts", [])
+    docs = []
     for item in items:
         run = item.get("workflow_run") or {}
-        if item.get("expired") or run.get("head_branch") != "main":
+        if item.get("expired") or len(docs) >= keep:
             continue
         with tempfile.TemporaryDirectory(prefix="fieldkit-durations-") as tmp:
-            fkproc.check_call(["gh", "run", "download", str(run["id"]), "-n", ARTIFACT, "-D", tmp])
-            src = next(Path(tmp).rglob("durations.json"), None)
-            if src:
-                Path(out).write_text(src.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
-                return True
-    return False
+            try:
+                fkproc.check_call(["gh", "run", "download", str(run["id"]), "-n", ARTIFACT, "-D", tmp])
+                src = next(Path(tmp).rglob("durations.json"), None)
+                d = read(src) if src else None
+            except (OSError, ValueError, KeyError, subprocess.CalledProcessError):
+                continue
+            if d:
+                docs.append(d)
+    if not docs:
+        return False
+    Path(out).write_text(json.dumps(combine(docs)), encoding="utf-8", newline="\n")
+    return True
 
 
 def _adapter_plan(a):
@@ -308,7 +349,7 @@ def _adapter_plan(a):
     cfg = load_config(a.config)
     pl, bad = ciadapters.plan(ad, units, read_text(a.raw_durations), cfg, floor=a.floor)
     print(f"ci: adapter {ad.name}: {len(units)} units")
-    print(describe(pl))
+    print(describe(pl, cfg))
     if a.slice_spec:
         i, n = (int(x) for x in a.slice_spec.split("/"))
         shards = pl[a.plan_os]["shards"]
@@ -391,7 +432,7 @@ def main(argv=None):
         files = [f for f in files if Path(f).exists()]
         cfg = for_event(load_config(a.config), os.environ.get("GITHUB_EVENT_NAME", ""))
         pl = plan(files, data.get("durations"), cfg, floor=a.floor)
-        print(describe(pl))
+        print(describe(pl, cfg))
         if a.github_output:
             lines = []
             for o, key in (("windows", "windows"), ("linux", "ubuntu")):
