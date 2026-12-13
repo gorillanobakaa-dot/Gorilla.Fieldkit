@@ -7283,7 +7283,7 @@ tools:
     - {name: repo, flag: --repo, type: str, required: false, help: "one repo in detail, OWNER/NAME (repeat for more)"}
     - {name: all, flag: --all, type: flag, required: false, help: "also show quiet repos"}
     - {name: watch, flag: --watch, type: int, required: false, help: "refresh every N seconds (default 60); it only displays, Ctrl+C stops it"}
-    - {name: limits, flag: --limits, type: str, required: false, help: "plan limits for this call, e.g. linux=21,windows=20,macos=5 (default: fieldkit/github/ghnow.yaml)"}
+    - {name: limits, flag: --limits, type: str, required: false, help: "plan limits for this call, e.g. linux=21,windows=20,macos=5 (default: fieldkit/github/limits.yaml)"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data, with the API calls used and the rate limit left"}
   effects: [network]
   safety: safe
@@ -7292,7 +7292,7 @@ tools:
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghnow.py"]
-  notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Plan limits are data (fieldkit/github/ghnow.yaml: 21 Linux, 20 Windows, 5 macOS). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
+  notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Runner limits are data with ONE source (fieldkit/github/limits.yaml, `fk gh limits`). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
 
 - id: gh-pr
   title: "Every open pull request with one fixed verdict (MOVING, WAITING FOR RUNNERS, STUCK WITH PROOF, RED: own fault, RED: not proven, STALE n days, CONFLICTING, BEHIND MAIN, GREEN), its checks with ages, and the one next step; read-only"
@@ -7429,6 +7429,24 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
   notes: "Owner 2026-12-12 (W3 fk gh close). Branch delete stays ship prune. Rationale: fieldkit/desk/rationale/gh-close.yaml."
+
+- id: gh-limits
+  title: "How many jobs GitHub lets this account run at once: the documented table, what the saturation probe measured, what was seen live, and the working limit (85 % of it) every plan and budget uses; --measure explains the probe, --collect reads a finished probe run into the one limits file"
+  harness: github
+  entry: [python, -m, fieldkit, gh, limits]
+  path: ${FIELDKIT}/fieldkit/github/limits.py
+  inputs:
+    - {name: measure, flag: --measure, type: flag, required: false, help: "how to run the saturation probe"}
+    - {name: collect, flag: --collect, type: str, required: false, help: "OWNER/NAME RUN_ID of a finished probe run (the run id follows the repository)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the numbers as data"}
+  effects: [fs-write]
+  safety: reversible
+  output: own
+  exits: {0: "shown or collected", 1: "gh is missing or not logged in (--collect)", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_limits.py"]
+  notes: "Owner 2026-12-13 (P59): sessions believed 10, 16 or 20 and nobody had measured. One file, fieldkit/github/limits.yaml, holds documented, observed and measured numbers and use_pct 85; fk gh, .github/ci.yaml slots and the dispatcher read it, and a test fails when another file types a runner count. Rationale: fieldkit/desk/rationale/gh-limits.yaml."
 
 - id: gh-cache
   title: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged"

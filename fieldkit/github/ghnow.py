@@ -35,7 +35,11 @@ PR_STATES = ("conflicting", "red", "running", "waiting", "green", "no_ci")
 # ---- data ---------------------------------------------------------------------------------------------------------
 def config():
     import yaml
-    return yaml.safe_load((HERE / "ghnow.yaml").read_text(encoding="utf-8"))
+    from fieldkit.github import limits
+    cfg = yaml.safe_load((HERE / "ghnow.yaml").read_text(encoding="utf-8")) or {}
+    a = limits.absolute()
+    cfg["limits"] = {k: a[k] for k in limits.OSES}          # the one source: limits.yaml (measured, else seen live)
+    return cfg
 
 
 def parse_limits(text, base):
@@ -365,6 +369,9 @@ def render(res, all_=False, repo=None):
     for c in res.get("cache") or []:
         L.append(f"Actions cache {c['repo'].split('/')[-1]}: {c['bytes'] / 1024 ** 3:.1f} of "
                  f"{c['limit_bytes'] / 1024 ** 3:.0f} GB" + (" - OVER, GitHub evicts: fk gh cache" if c["over"] else ""))
+    from fieldkit.github import limits
+    seen = sum(r["busy"] for r in res["runners"].values())
+    L += [f"WARN {w}" for w in limits.warnings(peak_seen=seen)]
     a = res["api"]
     L += ["", "GitHub lets only so many jobs run at once on this plan; the rest wait. Slow is not stuck.",
           f"({a['calls']} API calls, {a.get('free_304', 0)} answered free from the cache; "
@@ -378,12 +385,13 @@ def usage():
     return ("fk gh                    the GitHub sitrep: runners used and free, the queue, pull requests, the last hour\n"
             "fk gh --repo OWNER/NAME  one repo in detail          fk gh --all   quiet repos too\n"
             "fk gh --json             everything as data          fk gh --watch 60   refresh (Ctrl+C stops)\n"
-            "fk gh --limits linux=21,windows=20,macos=5   plan limits for this call (default: ghnow.yaml)\n"
+            "fk gh --limits linux=21,windows=20,macos=5   plan limits for this call (default: limits.yaml)\n"
             "fk gh --since 48h        what happened: merged per day, queue wait, main red to green, API per hour\n"
             "fk gh pr | runs | branches | log N   the detail pages (each has --help)\n"
+            "fk gh limits [--measure] documented / measured / working (85 %) runner limits; the probe\n"
             "fk gh cache [prune]      the Actions cache against GitHub's 10 GB limit\n"
             "fk ci now                the same\n"
-            "Read-only: it never cancels or restarts anything. Limits per system: fieldkit/github/ghnow.yaml.")
+            "Read-only: it never cancels or restarts anything. Limits per system: fieldkit/github/limits.yaml.")
 
 
 def main(argv=None):

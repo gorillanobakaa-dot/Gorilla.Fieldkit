@@ -153,12 +153,12 @@ def block(d, selected, new_files=(), now=None, full=False):
     return ({**out, "estimated": estimated} if estimated else out), None
 
 
-DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": {"windows": 40, "linux": 20}, "budget": {"windows": 16, "linux": 16},
+DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": {"windows": 40, "linux": 20}, "budget": {"windows": 14, "linux": 14},
             "degraded_file_seconds": 10, "max_spread": 1.25, "keep_together": [],
             "runner": {"mb_per_worker": 700, "reserve_mb": 1500, "min_ram_mb": 3000, "max_workers": 8},
             "hang": {"factor": 10, "floor": 120, "cap": 900, "default": 300},
-            "slots": {"account_limit": 40, "reserve": 4,
-                      "projects": {"fieldkit": {"windows": 16, "linux": 16}, "rest": {"windows": 2, "linux": 2}}}}
+            "slots": {"reserve": 1,
+                      "projects": {"fieldkit": {"windows": 14, "linux": 14}, "rest": {"windows": 1, "linux": 1}}}}
 
 
 def load_config(path=".github/ci.yaml"):
@@ -173,6 +173,9 @@ def load_config(path=".github/ci.yaml"):
             if k not in DEFAULTS:
                 raise ValueError(f"{path}: unknown key {k!r}")
             cfg[k] = {**cfg[k], **v} if isinstance(cfg[k], dict) else v
+    if isinstance(cfg.get("slots"), dict) and "account_limit" not in cfg["slots"]:
+        from fieldkit.github import limits                 # the account's working limit has ONE source (limits.yaml)
+        cfg["slots"] = {**cfg["slots"], "account_limit": limits.working()["total"]}
     if cfg["selection_gate"] not in ("import", "coverage", "union"):
         raise ValueError(f"{path}: selection_gate {cfg['selection_gate']!r}: expected import, coverage or union")
     return cfg

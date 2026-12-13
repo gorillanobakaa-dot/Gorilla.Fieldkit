@@ -17,7 +17,7 @@ def _cfg(**slots):
 def test_the_shipped_budget_fits_the_account_and_the_runner_budget():
     cfg = ciplan.load_config(ROOT / ".github" / "ci.yaml")
     assert ciplan.slot_problems(cfg) == []
-    assert cfg["slots"]["projects"]["fieldkit"] == {"windows": 16, "linux": 16}
+    assert cfg["slots"]["projects"]["fieldkit"] == {"windows": 14, "linux": 14}
 
 
 def test_budgets_over_the_account_limit_fail():
