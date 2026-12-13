@@ -1,0 +1,22 @@
+# P59: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/github_undoproof_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_github_undoproof.py
+- file: fieldkit/github/undoproof.py
+  swap:
+  - '    if _rest(before) != _rest(after):'
+  - '    if False:'
+  why: a change that touched more than the required-checks list is the owner's to undo
+- file: fieldkit/github/undoproof.py
+  swap:
+  - '    if later:'
+  - '    if False:'
+  why: a later change of the same ruleset must be undone first
+- file: fieldkit/github/undoproof.py
+  swap:
+  - '        seen = [n for n in sorted(a - b) if counts.get(n, 0) > 0]'
+  - '        seen = []'
+  why: a check some pull request reports is not a blocking check
+- file: fieldkit/github/undoproof.py
+  swap:
+  - '        if not b <= a:'
+  - '        if False:'
+  why: github-blocking-check only drops

@@ -41,7 +41,7 @@ EXPLAIN = ("project", "touches", "plain", "approve_effect", "leave_effect", "rec
 TOUCHES = ("program", "build and tests", "GitHub", "this computer", "accounts")
 #: reasons that are not a reason: Zero can log in and is not refused, so Zero does it (owner, 2026-12-13)
 ZERO_REASON = r"(?i)no github login|not logged in to github|mandate (?:refused|refusal)|refused by the mandate"
-FACTS = ("covers", "repo", "branch", "model")   # what inboxauto proves a class from (inbox add --covers ...)
+FACTS = ("covers", "repo", "branch", "model", "snapshot")   # what inboxauto proves a class from (inbox add --covers ...)
 OWNER_KINDS = ("hardline",)          # owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
 
 

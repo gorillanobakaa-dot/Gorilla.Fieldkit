@@ -1219,6 +1219,7 @@ command:github welcome|Checks your GitHub settings once per version and asks you
 command:github standing|Shows or sets your saved GitHub choice, which is used for every repository without asking again.|Arată sau schimbă alegerea ta salvată pentru GitHub, folosită pentru fiecare depozit fără să mai întrebe.
 command:github apply|Changes GitHub settings to a chosen profile, asking before each one.|Schimbă setările GitHub după un profil ales, întrebând la fiecare.
 command:github check|Looks for wrong or risky GitHub settings, without changing them.|Caută setări GitHub greșite sau riscante, fără să le schimbe.
+command:github restore|Puts a GitHub ruleset back, only when Fieldkit's own record proves Fieldkit changed it.|Pune un ruleset GitHub înapoi, doar dacă înregistrarea proprie dovedește că Fieldkit l-a schimbat.
 command:github doctor|Says what is missing before GitHub can be set up.|Spune ce lipsește înainte de a pregăti GitHub.
 command:github explain|Explains each setting of a GitHub profile in plain words.|Explică pe înțeles fiecare setare a unui profil GitHub.
 command:github menu|Opens a guided menu for setting up GitHub.|Deschide un meniu ghidat pentru pregătirea GitHub.

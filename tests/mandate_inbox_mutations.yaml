@@ -54,5 +54,20 @@
   swap: ["    return _by_mandate(item)\n", "    return item\n"]
   why: filing an item asks the signed mandate's inbox door
 - file: fieldkit/autopilot/inbox.py
-  swap: ['FACTS = ("covers", "repo", "branch", "model")', 'FACTS = ()']
+  swap: ['FACTS = ("covers", "repo", "branch", "model", "snapshot")', 'FACTS = ()']
   why: the facts a class is proven from reach the item
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '    for rx, why in (HARD[SOFT:] if undo else HARD):'
+  - '    for rx, why in HARD[SOFT:]:'
+  why: the protection-removal words are lifted ONLY for a proven undo, never for any other class
+- file: fieldkit/mandate/inboxauto.py
+  swap:
+  - '    undo = cls in UNDO and cls in door(m)["covers"] and proven(cls, it, m)[0]'
+  - '    undo = cls in UNDO'
+  why: an unproven restore is a removal and stays a hard line
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - 'FACTS = ("covers", "repo", "branch", "model", "snapshot")'
+  - 'FACTS = ("covers", "repo", "branch", "model")'
+  why: the snapshot fact of an undo item is kept, or the proof has nothing to read
