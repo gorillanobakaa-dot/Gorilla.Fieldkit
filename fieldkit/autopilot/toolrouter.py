@@ -951,6 +951,17 @@ def _worker_ask(call):
         return None
 
 
+def _screen(call):
+    """P106: computer-use is refused unless the owner-away flag is set (lifecycle/screenguard.py). Other tools never
+    import it. Fails open for a broken import: only a computer-use call is ever at stake."""
+    if not str(call.get("tool_name") or "").lower().startswith("mcp__computer"):
+        return None
+    try:
+        from ..lifecycle import screenguard
+        return screenguard.refusal(call)
+    except Exception:  # noqa: BLE001
+        return None
+
 def _no_card(call):
     """start_session with initiation own_initiative is refused: a card is a stop the owner must click."""
     if not str(call.get("tool_name") or "").endswith("start_session"):
@@ -1138,7 +1149,7 @@ def _chain(call):
 
 
 #: the gates in the order they are asked; each id is its row in fieldkit/autopilot/gates.yaml (workflow or hardline)
-GATES = (("worker-ask", _worker_ask), ("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
+GATES = (("worker-ask", _worker_ask), ("screen-guard", _screen), ("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
          ("proof-tamper", _proof_tamper), ("hold", _hold), ("archive-nested", _nested),
          ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
          ("cold-wake", _coldwake), ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),
