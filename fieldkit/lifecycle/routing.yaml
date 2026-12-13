@@ -33,7 +33,7 @@ session_modes:
 # Legacy job routing (solo/multi, how many `task start` jobs run at once) below is kept for the supervisor's gate.
 parallel:
   solo: 1
-  multi: 3
+  multi: 6                   # owner 2026-12-13 11:36: six jobs at once (was 3, order of 2026-12-11)
   solo_allows_peer: false     # solo sends nothing --on another device
 # Risk score of a brief: each distinct high word +2, each distinct low word -1, +1 per 3000 characters, +1 per 8
 # distinct paths. Rung by score: <= haiku_max haiku, <= sonnet_max sonnet, <= opus_max opus, above that fable.
