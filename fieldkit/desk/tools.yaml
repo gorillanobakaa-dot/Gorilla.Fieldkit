@@ -7371,6 +7371,23 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghhist.py"]
   notes: "Owner 2026-12-12 (W3 fk gh branches). Hard line kept: no branch delete outside ship prune. Rationale: fieldkit/desk/rationale/gh-branches.yaml."
 
+- id: gh-findings
+  title: "The hidden roadblocks that slowed merges (what each cost per day, and the fix), and a scan of a repository's workflows against the rules that would have caught them; read-only"
+  harness: github
+  entry: [python, -m, fieldkit, gh, findings]
+  path: ${FIELDKIT}/fieldkit/github/ghfind.py
+  inputs:
+    - {name: check, flag: --check, type: str, required: false, help: "scan the workflows of this checkout (default .) instead of listing the findings"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [none]
+  safety: safe
+  output: own
+  exits: {0: "done, nothing hit", 2: "bad usage", 3: "a workflow hits a roadblock rule"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghfind.py"]
+  notes: "Owner 2026-12-13 (P59 hidden roadblocks). Data: fieldkit/github/findings.yaml. Rationale: fieldkit/desk/rationale/gh-findings.yaml."
+
 - id: gh-rerun
   title: "Re-run the failed jobs of a GitHub run or pull request, once per head commit, only when GitHub says it failed; a waiting or running run is refused; logged with its reason"
   harness: github

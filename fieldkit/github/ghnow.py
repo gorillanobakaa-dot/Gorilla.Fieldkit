@@ -381,6 +381,7 @@ def usage():
             "fk gh --limits linux=21,windows=20,macos=5   plan limits for this call (default: ghnow.yaml)\n"
             "fk gh --since 48h        what happened: merged per day, queue wait, main red to green, API per hour\n"
             "fk gh pr | runs | branches | log N   the detail pages (each has --help)\n"
+            "fk gh findings [--check .]  the hidden roadblocks found, their cost per day; --check scans a repo's workflows\n"
             "fk gh cache [prune]      the Actions cache against GitHub's 10 GB limit\n"
             "fk ci now                the same\n"
             "Read-only: it never cancels or restarts anything. Limits per system: fieldkit/github/ghnow.yaml.")

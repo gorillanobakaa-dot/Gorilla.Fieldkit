@@ -1,0 +1,46 @@
+# Hidden roadblocks that slowed merges (P59, owner order 2026-12-13). One row per finding: what it was, what it cost
+# (measured from GitHub run data with `fk gh --since`, never guessed), the check that finds it again, the fix.
+# `check:` names a rule in fieldkit/github/ghfind.py (run: fk gh findings --check [PATH]); `check: none` = needs live data.
+# Plain Romanian table for the owner: Documents/Fieldkit-Review/2026-12-13-viteza-2000/BLOCAJE-ASCUNSE.md
+findings:
+  - id: full-suite-on-main-push
+    what: "tests.yml ran the whole suite (base=full) for every push to main and every merge started its own run"
+    cost: "tests/push on main: ~59 runs and ~4,900 machine-min per day (~30% of all Fieldkit minutes), measured 2026-12-10..12"
+    since: "2026-11-19 (base=full), 2026-12-12 (main runs unreplaceable)"
+    check: full-suite-on-main-push
+    fix: "main run = batch of merges, narrow by selection, whole suite nightly (G12 lead owns tests.yml)"
+  - id: required-check-never-reported
+    what: "the profile required shard names that pull requests never run, so every PR was blocked"
+    cost: "every PR blocked ~3 h"
+    check: none
+    fix: "engine.find_mistakes check-not-on-prs (fieldkit github audit)"
+  - id: push-and-pull-request-twice
+    what: "a workflow triggers on push (any branch) and on pull_request: every commit of a PR runs twice"
+    cost: "Opencode ci: 60 push + 44 PR runs per day, 57 cancelled; Gorilla.Web CI the same"
+    check: push-and-pull-request-twice
+    fix: "push: branches: [main] only (PRs are covered by pull_request)"
+  - id: no-concurrency
+    what: "a workflow on push or pull_request has no concurrency group, so a newer commit never replaces an older run"
+    cost: "every superseded run goes to the end on 1-3 machines for nothing"
+    check: no-concurrency
+    fix: "concurrency group per PR/ref with cancel-in-progress only for pull_request (never a main run)"
+  - id: job-without-timeout
+    what: "a job without timeout-minutes can hold a runner slot for GitHub's default 360 minutes"
+    cost: "one hung job = one of 20 Windows slots lost for 6 h"
+    check: job-without-timeout
+    fix: "timeout-minutes on every job; the hang is reported once, the waiter gives up, nothing else is killed"
+  - id: full-history-in-every-shard
+    what: "a matrix job checks out with fetch-depth: 0 (the whole history) in every shard"
+    cost: "every shard of every run downloads the full history; only the one shard that diffs against the base needs it"
+    check: full-depth-in-matrix
+    fix: "fetch-depth 1 in shards; full depth only in the job that diffs"
+  - id: tool-built-every-run
+    what: "a step builds a tool from source on every run (cargo install)"
+    cost: "Gorilla.Web dependencies job: minutes per run, no cache"
+    check: tool-built-every-run
+    fix: "a prebuilt binary or the Actions cache"
+  - id: red-pr-runs-everything
+    what: "PR shards use fail-fast: false, so one red test lets every other shard run to the end"
+    cost: "39% of PR runs are red (241 of 616 in 3 days); a red run is ~77 machine-min"
+    check: none
+    fix: "owner decision: fail-fast on pull_request when the first shard is red (all failures still show on the re-run)"

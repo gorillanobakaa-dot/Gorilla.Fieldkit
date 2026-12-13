@@ -1,0 +1,9 @@
+problem: Small CI rules, each with a good reason when it was added, quietly cost a lot together (a full test run for every merge, every PR commit run twice, hung jobs holding a runner), and nobody measured the sum until merges slowed down.
+without_it: The next roadblock is found only after hours of blocked pull requests, and the same mistake is made again in another repository.
+analogy: 'A road survey after a traffic jam: every junction is measured for how many cars it delays, and the list of bad junctions is kept so the same one is never built again.'
+it_term: a findings list (YAML) with the measured cost per day, plus a read-only linter of .github/workflows against the rules that would have caught each one
+protects_against: a workflow that runs the whole suite on every push, runs twice per PR commit, has no concurrency group, no timeout, or fetches full history in every shard
+how_it_works: 'fk gh findings lists each roadblock found with its cost per day and the fix. fk gh findings --check . reads the workflow files of a checkout and names every rule they hit; exit 3 means a hit.'
+limits: 'It reads files only; the cost numbers come from GitHub run data (fk gh --since) at the time they were written and are not refreshed by this tool. A rule that needs live GitHub data (a required check that PRs never report) is listed with check none and found by fieldkit github audit.'
+owner_words:
+- "make sure there's no more hidden roadblocks like this ... a fast, lean, super efficient machine (owner, 2026-12-13)"

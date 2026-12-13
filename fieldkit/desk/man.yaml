@@ -1129,6 +1129,18 @@ pages:
       next: gh auth login
     see:
     - fieldkit ship prune
+  gh-findings:
+    examples:
+    - args:
+      - gh-findings
+      - --show
+      out: 'gh-findings = the hidden roadblocks that slowed merges, cost per day, fix; --check scans a repo''s workflows
+        (full command: fieldkit gh findings)'
+    errors:
+    - when: a workflow hits a rule
+      next: fk gh findings
+    see:
+    - fk gh --since 7d
   gh-since:
     examples:
     - args:
