@@ -192,3 +192,10 @@ signatures:
   cause: A one-shot timing assertion failed on a busy CI runner; it was a flake, not a slow check.
   fix: "time the cold check as the best of three runs, never a single run"
 
+
+- id: ci-dispatch-lock-takeover
+  pattern: "test_a_dead_holder_is_taken_over_at_once"
+  whole_log: true
+  source: "run 49109671325 (main red c1ecb67d): tests/test_dispatch_unjam.py, Windows shard 5"
+  cause: On Windows a deleted tick.lock stays visible for a moment, so the one retry after a takeover could still find it and the lock came back None.
+  fix: "retry the create up to 5 times after a takeover (test_a_takeover_survives_the_dead_lock_file_lingering_for_a_moment)"

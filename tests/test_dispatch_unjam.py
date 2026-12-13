@@ -216,3 +216,20 @@ def test_a_shared_plan_file_does_not_tie_prs_into_one_unit():
     rows = [{"pr": n, "files": ["docs/P53-ACTION-PLAN.md"], "pred_s": 100, "at": n} for n in (1, 2, 3)]
     assert len(d.overlap_units(rows)) == 1
     assert len(d.overlap_units(rows, {"docs/P53-ACTION-PLAN.md"})) == 3
+
+
+def test_a_takeover_survives_the_dead_lock_file_lingering_for_a_moment(monkeypatch):
+    """Windows shows a deleted file for a moment: the first create after the takeover can still say 'exists'."""
+    now = time.time()
+    _lock_of(2 ** 22 + 12345, now, now)                              # a pid nobody has: provably dead
+    real, calls = os.open, []
+
+    def lingering(path, flags, *a):
+        if str(path).endswith("tick.lock") and len(calls) in (1, 2):
+            calls.append(1)
+            raise FileExistsError(path)
+        calls.append(0)
+        return real(path, flags, *a)
+
+    monkeypatch.setattr(os, "open", lingering)
+    assert d._lock("o/r", now, 480, kill=lambda pid: pytest.fail("killed a dead pid")) is not None
