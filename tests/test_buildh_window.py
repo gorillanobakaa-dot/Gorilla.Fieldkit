@@ -42,6 +42,23 @@ def test_launch_goes_through_wmi_and_refuses_when_windows_did_not_start_it(monke
         assert "did not start" in str(e)
 
 
+def test_a_job_window_starts_hidden_and_never_takes_the_foreground(monkeypatch, tmp_path):
+    monkeypatch.setattr(task, "STATE", tmp_path / "build-harness")
+    monkeypatch.delenv("FIELDKIT_JOB_WINDOW", raising=False)
+    seen = {}
+    class R:
+        stdout = "0 7\n"
+    window.launch(["build-run", "t"], run=lambda cmd, **kw: seen.setdefault("cmd", cmd) and R(), platform="win32")
+    ps = seen["cmd"][-1]
+    assert "ProcessStartupInformation=$si" in ps and "ShowWindow=[uint16]0" in ps
+
+
+def test_the_window_setting_is_hidden_or_minimized_never_visible():
+    assert window.show_window({}) == 0
+    assert window.show_window({"FIELDKIT_JOB_WINDOW": "min"}) == 7
+    assert window.show_window({"FIELDKIT_JOB_WINDOW": "show"}) == 0      # a visible, focused window is not offered
+
+
 
 def test_read_log_reads_utf8_and_the_old_utf16_logs(tmp_path):
     new = tmp_path / "new.log"
