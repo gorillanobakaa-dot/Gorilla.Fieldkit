@@ -163,7 +163,9 @@ def test_doctor_apply_makes_one_process_per_tool_call_and_keeps_every_other_hook
     assert code == 0 and "checked: ROOM HOOKS OK" in lines
     new = json.loads(s.read_text(encoding="utf-8"))
     assert new["hooks"]["PreToolUse"][0]["matcher"] == room.TOOL_MATCH
-    assert new["hooks"]["PostToolUse"] == [{"matcher": old["hooks"]["PostToolUse"][0]["matcher"], "hooks": [other]}]
+    # the user's own group keeps its place and content (only the room's stale entry leaves it); the trim hook is its own group beside it
+    assert new["hooks"]["PostToolUse"][0] == {"matcher": old["hooks"]["PostToolUse"][0]["matcher"], "hooks": [other]}
+    assert len(new["hooks"]["PostToolUse"]) == 2
     assert new["hooks"]["Stop"][0] == old["hooks"]["Stop"][0] and new["model"] == "x"
     assert "fieldkit.tokens.rotate --stop-hook" in new["hooks"]["Stop"][1]["hooks"][0]["command"]
     assert "fieldkit.autopilot.ownercmd --stop-hook" in new["hooks"]["Stop"][2]["hooks"][0]["command"]
