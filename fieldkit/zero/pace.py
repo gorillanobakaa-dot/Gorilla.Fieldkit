@@ -24,7 +24,7 @@ def ssh_devices(rows=None, tag=None):
     return [r["id"] for r in rows if r.get("path") == "ssh" and (not r.get("from") or tag in r["from"])]
 
 
-def rungs(cable=None, rows=None, tag=None):
+def ladder(cable=None, rows=None, tag=None):
     """-> [(letter, name, [targets])] in the order they are tried; an empty list means the rung is not available."""
     cable = cable or ch.Cable()
     return [("P", "cable", list(cable.devices())), ("A", "ssh", ssh_devices(rows, tag)),
@@ -32,7 +32,7 @@ def rungs(cable=None, rows=None, tag=None):
 
 
 def lines(found=None):
-    found = rungs() if found is None else found
+    found = ladder() if found is None else found
     return [f"  PACE {letter} {name:<6} {', '.join(t) if t else 'not available here'}" for letter, name, t in found]
 
 

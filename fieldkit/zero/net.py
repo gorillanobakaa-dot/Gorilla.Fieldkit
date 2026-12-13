@@ -417,9 +417,18 @@ def log_size():
     return p.stat().st_size if p.is_file() else 0
 
 
+def _old_keys():
+    try:
+        from ..peers import link
+        return link.old_keys()
+    except Exception:  # noqa: BLE001 - no old keys: an old signature then reads as bad, never as good
+        return []
+
+
 def verify():
     """-> {"ok", "lines", "signed", "problems"}: seq +1 each line, prev = sha256 of the line before, mac valid."""
     p, k = log_path(), _key()
+    ring = [x for x in [k, *_old_keys()] if x]
     problems, prev, seq, signed, n = [], b"", 0, 0, 0
     if p.is_file():
         for raw in p.read_bytes().split(b"\n"):
@@ -439,7 +448,8 @@ def verify():
                 problems.append(f"line {n} (seq {e.get('seq')}): chain broken (a line before it was changed or removed)")
             if "mac" in e:
                 signed += 1
-                if k and not hmac.compare_digest(hmac.new(k, _canon(e), hashlib.sha256).hexdigest(), str(e["mac"])):
+                if k and not any(hmac.compare_digest(hmac.new(x, _canon(e), hashlib.sha256).hexdigest(), str(e["mac"]))
+                                 for x in ring):
                     problems.append(f"line {n} (seq {e.get('seq')}): bad signature")
             seq, prev = e.get("seq") or seq + 1, raw
     return {"ok": not problems, "lines": n, "signed": signed, "key": bool(k), "problems": problems}

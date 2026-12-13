@@ -384,9 +384,25 @@ def key():
     return bytes.fromhex(p.read_text().strip()) if p.is_file() else None
 
 
+def old_keys():
+    """The keys this computer paired with before, so lines signed then still verify after a rotation. The file is a
+    *.key file like the live one, so models are kept off it."""
+    p = home() / "link-old.key"
+    return [bytes.fromhex(x) for x in p.read_text().split()] if p.is_file() else []
+
+
 def _write_key(k: bytes):
     home().mkdir(parents=True, exist_ok=True)
     p = home() / "link.key"
+    was = key()
+    if was and was != k and was not in old_keys():          # a rotation: keep the old one for verifying only
+        ring = home() / "link-old.key"
+        with open(ring, "a", encoding="ascii") as f:
+            f.write(was.hex() + "\n")
+        try:
+            os.chmod(ring, 0o600)
+        except OSError:
+            pass
     p.write_text(k.hex(), encoding="ascii")
     try:
         os.chmod(p, 0o600)

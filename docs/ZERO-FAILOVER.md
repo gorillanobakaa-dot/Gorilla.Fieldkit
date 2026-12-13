@@ -63,7 +63,7 @@ The targets are: orders lost (RPO) = 0, and time to a new Zero (RTO) = lease + 5
 | 11 | Health states | done: disk, clock skew; quota, API down, credentials, thermal: later |
 | 12 | Escalation paging | done: a watchdog `page` becomes one inbox item per lapsed lease |
 | 13 | Signed audit log and automatic post-mortem | done |
-| 14 | Key rotation | later |
+| 14 | Key rotation | done: pair again (`fieldkit peers link pair-init`, then import on the other computer); old lines still verify with the kept old key, new lines and cable requests use the new one only |
 | 15 | `fieldkit zero drill` | done (6 cases) |
 | 16 | Leases and paging in UTC | done for post-mortems and refusals; quiet hours still local |
 
