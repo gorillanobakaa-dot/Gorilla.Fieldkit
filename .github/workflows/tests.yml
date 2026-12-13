@@ -16,8 +16,8 @@ permissions:
   actions: read
   checks: read
   pull-requests: read
-concurrency:                 # C3: a new push to a pull request cancels its old run; every other run has its own group (a main run is never replaced)
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+concurrency:   # PR: a new push cancels its old run. Main pushes share ONE group: 1 running + only the newest pending, so merges are tested in batches (G12, F19). Nightly and manual runs keep their own group.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && 'main') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
