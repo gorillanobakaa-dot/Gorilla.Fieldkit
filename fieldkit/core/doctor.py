@@ -325,6 +325,14 @@ def main(argv=None):
     way = None if git_state() == "real" else "zip"
     r = check(a.pipeline, lean=a.lean, way=way)
     print(json.dumps(r, indent=1) if a.json else "\n".join(lines(r)))
+    if not a.json:
+        try:                                          # the copy every hook runs from: a plain line when behind main
+            from . import installed
+            row = installed.inspect_cached(installed.locate_cached())
+            if row["verdict"] != "NOT-FOUND":
+                print(installed.plain_line(row))
+        except Exception:  # noqa: BLE001 - informational, never fails the doctor
+            pass
     return 0 if r["ok"] else 3
 
 
