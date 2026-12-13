@@ -363,8 +363,18 @@ def blocking(rows, last_turn=None):
     block, stale = [], []
     for r in rows:
         old = last_turn is not None and r["ts"] <= last_turn
-        (stale if r.get("broadcast") or old else block).append(r)
+        backlog = r["owner"] == ZERO                    # Zero's own role backlog never holds an archive (I-88)
+        (stale if r.get("broadcast") or old or backlog else block).append(r)
     return block, stale
+
+
+def collapse(rows):
+    """One line per note, not one per owner: a broadcast is a row for every station (I-88: 23,796 rows for 303 notes).
+    -> [(first row, [owners])], oldest first, order kept."""
+    seen = {}
+    for r in rows:
+        seen.setdefault((r["channel"], r["id"], r["state"]), (r, []))[1].append(r["owner"])
+    return list(seen.values())
 
 
 def age_min(r, now=None):
@@ -572,8 +582,9 @@ def main(argv=None, out=print):
     if a.json:
         out(json.dumps(rows, ensure_ascii=False))
     else:
-        for r in rows:
-            out(("" if r["state"] == OPEN else f"[{r['state']}] ") + row_line(r))
+        for r, owners in collapse(rows):
+            out(("" if r["state"] == OPEN else f"[{r['state']}] ") + row_line(r)
+                + (f"  (+{len(owners) - 1} more owners)" if len(owners) > 1 else ""))
         late = [r for r in rows if r["state"] == OPEN and time.time() - r["ts"] >= zero_after_s()]
         out(f"UNREAD {len([r for r in rows if r['state'] == OPEN])} open, {len(late)} past the Zero deadline"
             if rows else "UNREAD 0: every note was acked or answered")
