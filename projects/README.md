@@ -7,7 +7,7 @@ beside what it describes (like `fieldkit/emerge/recipes/`), at the repo root so 
 `${LOCAL:...}`; the real paths stay in the git-ignored `fieldkit.local.json`.
 
 Fields: id, name, purpose, repos[{name, github, local}], recipes[], cookbook[{repo, path, what}], entry[{cmd, what}],
-tests[{cmd, paths[]}], platforms[], decisions{repo, path}, plan_words[], cwd_markers[] (folder names, fnmatch).
+tests[{cmd, paths[]}], tools[], skills[], docs[] (the project's home: one project per name; a tool no project lists belongs to fieldkit), platforms[], decisions{repo, path}, plan_words[], cwd_markers[] (folder names, fnmatch).
 Check: `fieldkit cookbook check` (runs in CI).
 
 ## The cookbook of a project
@@ -20,6 +20,7 @@ a command takes, and `programs` names every program that is not Fieldkit.
 - `fieldkit cookbook next ID PROCEDURE [--set K=V]` (`fk step`) prints the one step to do now.
 - `fieldkit cookbook done ID PROCEDURE [--cwd DIR]` (`fk step-done`) runs its check. A pass records it and prints the
   next step. A failing check stops the procedure: there is no next step until the check passes.
+- `fieldkit cookbook home NAME` (`fk home NAME`) names the one project a tool, recipe, skill or document belongs to and lists all it owns.
 - `fieldkit cookbook text ID` prints the cookbook in words for people, generated from the YAML.
 
 `fieldkit cookbook check` refuses a step with no command or no check, a fieldkit command that does not exist, and a

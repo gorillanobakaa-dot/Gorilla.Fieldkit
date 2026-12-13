@@ -109,6 +109,19 @@ pages:
       next: fk step-done
     see:
     - fk step-done
+  home:
+    examples:
+    - args:
+      - home
+      - pins
+      - --show
+      out: 'home = the one project a tool, recipe, skill or document belongs to, and all it owns (full command: fieldkit
+        cookbook home pins)'
+    errors:
+    - when: 'no home (not a project, tool, recipe, skill or document)'
+      next: fk what WORDS
+    see:
+    - fk step
   step-done:
     examples:
     - args:
@@ -172,6 +185,19 @@ pages:
       next: git fetch --unshallow
     see:
     - fk sitrep
+  queue:
+    folder: any
+    examples:
+    - args:
+      - queue
+      - --show
+      out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model) (full command: fieldkit queue)'
+    errors:
+    - when: 'fk queue add: needs a brief path.'
+      next: fk queue add BRIEF.md
+    see:
+    - fk next
+    - fk progress
   model-policy:
     examples:
     - args:

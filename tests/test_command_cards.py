@@ -1,0 +1,33 @@
+"""Plan G3.10: no command without a card."""
+from fieldkit.desk import cards, command_cards
+
+TREE = {"v": {"alpha": {"v": {}}, "beta": {"v": {"go": {"v": {}}, "stop": {"v": {}}}}}}
+
+
+def test_no_command_is_without_a_card():
+    rows, missing, stale = command_cards.catalogue()
+    assert rows and not missing and not stale, \
+        f"run `fieldkit cards commands --write`; without a card: {missing}; gone: {stale}"
+
+
+def test_the_gate_names_a_new_command_and_a_gone_one():
+    have = [{"id": "t", "title": "Beta go", "entry": ["python", "-m", "fieldkit", "beta", "go"]}]
+    rows, missing, stale = command_cards.catalogue(have, {"gone": {"title": "x"}}, TREE)
+    assert missing == ["alpha", "beta stop"] and stale == ["gone"]
+    assert rows == [{"command": "fieldkit beta go", "title": "Beta go", "card": "t"}]
+
+
+def test_a_card_for_the_verb_covers_its_sub_commands():
+    have = [{"id": "t", "title": "Beta", "entry": ["fk", "beta", "--json"]}]
+    assert command_cards.catalogue(have, {}, TREE)[1] == ["alpha"]
+
+
+def test_a_draft_title_comes_from_the_help():
+    said = {("beta",): "Stops and starts. More.", ("alpha",): ""}
+    assert command_cards.draft_title(("beta", "go"), said) == "go: Stops and starts"
+    assert command_cards.draft_title(("alpha",), said) == ""
+
+
+def test_the_exported_catalogue_lists_every_command():
+    out = cards.catalogue(cards.all_cards(), {})
+    assert {c["command"] for c in out["commands"]} >= {"fieldkit cards", "fieldkit privacy"}
