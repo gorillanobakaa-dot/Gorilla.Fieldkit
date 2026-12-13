@@ -252,3 +252,24 @@ def test_a_lost_repair_record_never_files_a_second_problem_row(home, tmp_path):
         (home / "repairs.json").unlink()
     problems = (tmp_path / "ref" / "coordination" / "ZERO-OPEN-PROBLEMS.md").read_text(encoding="utf-8")
     assert problems.count("override repair: archive-sitrep") == 1
+
+
+def test_one_fanout_pass_opens_both_hook_layers_of_one_message(home, tmp_path, monkeypatch):
+    """P111: the fan-out gate refuses a sixth session at SendMessage AND at the forwarded ccd send_message; one pass opens both."""
+    from fieldkit.lifecycle import roundup
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "fanout.json")
+    monkeypatch.setattr(roundup, "allow_state", lambda now=None: None)
+    monkeypatch.setattr(roundup, "FANOUT_MAX", 1)
+    monkeypatch.setattr(toolrouter, "GATES", (("fanout", toolrouter._fanout),))
+    monkeypatch.setattr(toolrouter, "_claims", lambda c: None)
+    monkeypatch.setattr(toolrouter, "_checkout", lambda c: None)
+    monkeypatch.setattr(toolrouter, "_joblease", lambda c: None)
+    monkeypatch.setattr(toolrouter, "_rest", lambda c, s: None)
+    first = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "one", "message": "x"}}
+    assert toolrouter.verdict(first) is None
+    a = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "two", "message": "hi"}}
+    b = {"tool_name": "mcp__ccd_session_mgmt__send_message", "session_id": "S1", "tool_input": {"session_id": "two", "prompt": "hi"}}
+    assert toolrouter.verdict(a) is not None and toolrouter.verdict(b) is not None     # both refused
+    override.grant("fanout", "owner ordered a broadcast to all sessions", uses=1, session="S1", root=home)
+    assert toolrouter.verdict(a) is None
+    assert toolrouter.verdict(b) is None                                               # the second layer shares the pass
