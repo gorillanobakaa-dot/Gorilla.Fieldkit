@@ -3924,6 +3924,9 @@ def _main(argv=None):
     if args[:2] == ["zero", "anchor"]:                # what Zero keeps across compaction (fieldkit/zero/anchor.py)
         from .zero import anchor
         return anchor.main(args[2:])
+    if args[:1] == ["zero"] and args[1:2] in (["chain"], ["escalate"]):   # the chain of command (G11.20)
+        from .zero import chain
+        return chain.main(args[1:], prog="fieldkit zero")
     if args[:1] == ["zero"] or (args[:1] == ["net"] and (len(args) == 1 or args[1] in ZERO_VERBS)):
         from .zero import net as zero_net             # the agent net, "Zero has been established" (fieldkit/zero)
         code = zero_net.main(args[1:], prog="fieldkit " + args[0])

@@ -298,6 +298,22 @@ tools:
   e2e: {linux: e2e-zero-anchor-linux, windows: e2e-zero-anchor-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_anchor.py"]
 
+- id: zero-chain
+  title: "The chain of command for long unattended runs: worker, coordinator, site Zero, global Zero, owner; a question goes up one level and the owner is reached only through the daily inbox"
+  harness: fieldkit
+  skill: skills/fieldkit-net/SKILL.md
+  entry: [python, -m, fieldkit, zero, chain]
+  path: ${FIELDKIT}/fieldkit/zero/chain.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [chain, escalate], help: "chain: who is above this session | escalate: send one line a level up"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  platforms: [windows, linux]
+  e2e: {linux: e2e-zero-chain-linux, windows: e2e-zero-chain-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_chain.py"]
+
 - id: office-convert
   title: Convert any local document, archive, JSON/Gorilla session export, HTML, CSV, EML, IPYNB, EPUB, Office, PDF, image or audio file into Markdown offline (0 API keys)
   harness: files

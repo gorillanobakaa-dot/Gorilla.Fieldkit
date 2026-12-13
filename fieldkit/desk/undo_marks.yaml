@@ -28,6 +28,7 @@ cannot_undo:
   antigravity.start-session: "it opens new agent sessions that send a prompt to a provider: a prompt or message that left this computer cannot be called back"
   task: "task start sends a brief to a coding agent and starts its job: a prompt or message that left this computer cannot be called back; what the job did stays"
   zero: "the seat record carries an epoch that fences a second Zero out and every change is announced to the stations in a signed, hash-chained log; putting the file back would split the brain, so the next change of Zero is made with `fieldkit zero handover`; a message or roll call that was sent cannot be called back"
+  zero-chain: "`chain` only reads who is above this session; `escalate` sends one line a level up, and a line that was sent cannot be called back"
   hub: "a line said on the net is read by the other members: a prompt or message that left this computer cannot be called back"
   keeper-tick: "it updates PRs on GitHub and starts jobs and wakes: what left this computer cannot be called back"
   dispatch: "it merges PRs on GitHub: a merge cannot be taken back from here"

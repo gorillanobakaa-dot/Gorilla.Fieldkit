@@ -1,0 +1,14 @@
+problem: A long unattended run has many sessions on several computers, and each one that does not know who to ask
+  stops and asks the owner, or guesses.
+without_it: Work waits for one person, who may be asleep for a day, and questions arrive from dozens of sessions.
+analogy: A soldier asks the section commander, who asks the company, who asks headquarters; the minister reads one
+  daily summary.
+it_term: hierarchical escalation with pre-delegated authority
+protects_against: A run that halts on a question, and an owner flooded with requests.
+how_it_works: A command works out the levels above the session from who started it and who holds the Zero seat,
+  and sends the question to the nearest one. At the top it is decided under the standing mandate; only a hard line
+  is filed in the inbox, which is read once a day.
+limits: It only routes notes; it does not make a level answer. The level above several sites is a name Zero records,
+  and no second site exists yet to prove it on.
+owner_words:
+- every question goes up the chain to Zero
