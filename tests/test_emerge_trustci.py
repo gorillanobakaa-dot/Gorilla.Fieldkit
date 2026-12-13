@@ -114,3 +114,13 @@ def test_every_test_stage_says_ci_or_local_with_a_reason():
                 if mode not in trustci.MODES or (mode == "local" and not s.get("tests_why")):
                     bad.append(f"{name}/{s['id']}")
     assert bad == [], f"mark `tests: ci`, or `tests: local` with tests_why: {bad}"
+
+
+def test_inside_ci_the_stage_runs_and_never_waits_for_its_own_run():
+    out = trustci.gate("repo", git_of(), env={"GITHUB_ACTIONS": "true"}, state=lambda s, h: pytest.fail("CI must not be asked"))
+    assert out[0] == "run-local"
+
+
+def test_outside_ci_the_gate_asks_ci():
+    out = trustci.gate("repo", git_of(), env={}, state=lambda s, h: ("green", "3 green", "https://x/run/1"))
+    assert out[0] == "skip"

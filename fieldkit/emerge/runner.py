@@ -504,7 +504,7 @@ class Emerge:
         self.clock, self.hold, self.guard = clock, hold, guard
         self.allow_fix, self.local_only = allow_fix, local_only
         self.local_tests = local_tests        # owner order: run `tests: ci` stages here too
-        self.ci_decide = ci_decide or trustci.decide
+        self.ci_decide = ci_decide or trustci.gate
         self.who = who or hostname()
         self.checks = checks          # tests: the own checks given, not read from this machine
         self.store = Store(recipe.state_dir / "cache")

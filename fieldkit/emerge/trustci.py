@@ -10,6 +10,7 @@ already ran the same commit. The answer is one of:
 anyway (owner order). A dirty tree has no CI result: the stage is skipped and the report says NOT tested.
 """
 import json
+import os
 import time
 
 from .. import proc as fkproc
@@ -49,6 +50,12 @@ def ci_state(slug, sha, run=fkproc.run, public=sync._public_check_runs):
         return "waiting", f"CI still running for {sha[:10]}: {', '.join(str(x.get('name')) for x in busy[:4])}", ""
     return "green", f"{len(runs)} check run(s) green for {sha[:10]}", runs[0].get("url") or f"https://github.com/{slug}/commit/{sha}"
 
+
+def gate(repo, git, local_tests=False, env=None, **kw):
+    """What emerge asks. Inside GitHub Actions this run IS the CI run: waiting for it would wait for itself."""
+    if (os.environ if env is None else env).get("GITHUB_ACTIONS") == "true":
+        return "run-local", "inside GitHub CI: the tests run here"
+    return decide(repo, git, local_tests=local_tests, **kw)
 
 def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state, sleep=time.sleep, clock=time.monotonic):
     """The verdict for one `tests: ci` stage of the checkout `repo`. `git(*args)` -> text or None.
