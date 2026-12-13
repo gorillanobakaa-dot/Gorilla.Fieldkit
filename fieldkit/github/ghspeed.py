@@ -23,7 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 
-from fieldkit.github import findings, ghcore, ghhist
+from fieldkit.github import findings, ghcore, ghhist, limits
 from fieldkit.github.ghcore import Stop
 from fieldkit.github.ghnow import config, iso, ts
 
@@ -31,11 +31,12 @@ NM = ghhist.NM
 DAY = 86400
 RED = ("failure", "timed_out", "startup_failure")
 CAUSES = ("own", "main_red", "timeout", "flaky", "unknown")
-DEFAULTS = {"merges_per_day_goal": 2000, "free_slots": 20, "pro_slots": 40, "max_jobs": 3000, "rate_floor": 1000}
+DEFAULTS = {"merges_per_day_goal": 2000, "max_jobs": 3000, "rate_floor": 1000}
 
 
 def settings():
-    return {**DEFAULTS, **(config().get("speed") or {})}
+    plans = limits.load()["documented"]["plans_total"]      # the runner limits have one source: limits.yaml
+    return {**DEFAULTS, **(config().get("speed") or {}), "free_slots": plans["free"], "pro_slots": plans["pro"]}
 
 
 def windows(since, now):
