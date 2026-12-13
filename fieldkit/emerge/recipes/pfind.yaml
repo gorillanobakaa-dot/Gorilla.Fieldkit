@@ -45,6 +45,8 @@ stages:
     bucket: tests
 
   - id: test
+    tests: local
+    tests_why: the folder is not a git checkout, so no CI can have run
     run: {cmd: ["{py}", -m, pytest, -q, tests], cwd: "{src}"}
     timeout: 900
     inputs: ["{src}/pfind.py", "{src}/tests/*.py"]
