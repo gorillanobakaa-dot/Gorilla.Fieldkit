@@ -19,6 +19,7 @@ defaults:
   release: from_tag
 repos:
   Gorilla.Opencode: {}
+  Gorilla.Web: {}
   Gorilla.Fieldkit: {ci_os: [windows, ubuntu]}
   gorilla-size: {}
   gorilla-firefox: {}

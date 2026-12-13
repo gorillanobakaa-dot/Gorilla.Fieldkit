@@ -275,6 +275,16 @@ def test_the_signed_owner_wide_drafts_carry_the_inbox_block():
         assert set(A.CLASSES) == set(A.door(d)["covers"]), name
 
 
+def test_both_owner_wide_drafts_cover_the_same_repos_and_keep_gorilla_web():
+    # 2026-12-13: the signed copy covered Gorilla.Web but the drafts did not; a renew --from a draft would drop a repo
+    from pathlib import Path
+
+    import yaml
+    repos = [set(yaml.safe_load((Path(A.__file__).with_name(n)).read_text(encoding="utf-8"))["repos"])
+             for n in ("owner-wide.yaml", "owner-wide.prereqs.yaml")]
+    assert repos[0] == repos[1] and "Gorilla.Web" in repos[0]
+
+
 def test_inbox_add_keeps_the_snapshot_fact(env):
     it = inbox.add("Restore the ruleset", "x", kind="hardline", covers="undo-own-change", repo="o/r", snapshot="a-7-1.json")
     assert it["snapshot"] == "a-7-1.json" and it["repo"] == "o/r"
