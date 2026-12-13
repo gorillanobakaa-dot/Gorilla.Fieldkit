@@ -170,7 +170,8 @@ def audit_repo(repo, profile=PROFILE_DEFAULT, st=None, reader=None):
     return {"repo": repo, "profile": profile, "ci_minutes": ci, "ci_how": ci_how, "concurrent_jobs": conc,
             "concurrent_how": conc_how, "merges_per_day_now": min(now, best), "merges_per_day_profile": best,
             "capped_by": [g["id"] for g in gaps if g["cap"] in ("serial", "person", "batch")],
-            "gaps": gaps, "unknown": [{"what": a, "value": b} for a, b in _unknown(rd, data)],
+            "gaps": gaps, "findings": [m["text"] for m in engine.find_mistakes(rd.st) if m["id"] == "check-not-on-prs"],
+            "unknown": [{"what": a, "value": b} for a, b in _unknown(rd, data)],
             "report_only": [{"id": i["id"], "title": i["title"], "now": i["now"]} for i in report_only],
             "ok": ok, "needs_person": sorted({g["id"] for g in gaps if g["person"]})}
 
@@ -188,6 +189,8 @@ def render(r):
         tag = "SAFETY OFF" if g["hard"] else f"costs speed: {g['cost']}" + (", needs a person" if g["person"] else "")
         L.append(f"  - {g['title']}: now {_fmt(g['now'])}, wanted {_fmt(g['wanted'])}   [{tag}]\n"
                  f"      Why: {g['what']} {g['effect']}\n      Source: {g['source']}")
+    for f in r.get("findings") or []:
+        L.append(f"  - BLOCKS EVERY PR: {f}")
     for u in r["unknown"]:
         L.append(f"  - unknown: analyze {u['what']} (now {_fmt(u['value'])}); add it to fieldkit/github/speed.yaml")
     if r["capped_by"]:

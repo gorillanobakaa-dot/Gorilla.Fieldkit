@@ -30,7 +30,7 @@ def test_argparse_inputs_are_read_not_run(tmp_path):
 def _card(**kw):
     base = {"id": "t", "title": "t", "path": None, "entry": ["python", "t.py"], "inputs": [], "effects": [],
             "safety": "read-only", "modes": {}, "tests": ["python -m pytest"], "platforms": [], "draft": False,
-            "reviewed": True, "portable": True, "probe": "safe"}
+            "reviewed": True, "portable": True, "probe": "safe", "e2e": {"linux": "e2e-t"}}
     base.update(kw)
     return base
 
@@ -48,6 +48,16 @@ def test_trust_ladder():
     lvl, why = cards.trust(_card(safety="reversible", modes={"apply": "x"}), ok)
     assert lvl == "tested" and "preview/undo/verify" in why[0]
     assert cards.trust(_card(safety="reversible", modes={"preview": "p", "undo": "u", "verify": "v"}), ok)[0] == "verified"
+
+
+def test_verified_needs_a_real_run_and_a_reader_other_than_the_writing_model():
+    """G9.5: a passed unit test alone stops at tested; a card only a model wrote stays gathered."""
+    ok = {"t": {"ok": True, "sha256": None}}
+    assert cards.trust(_card(e2e=None), ok) == ("tested", ["no real run checked (the card names no e2e job)"])
+    assert cards.trust(_card(e2e=None), {"t": {"ok": True, "kind": "run"}}) == ("verified", [])
+    lvl, why = cards.trust(_card(reviewed_by="model, from the code, 2026-12-09; a person has not read it"), ok)
+    assert lvl == "gathered" and "second model" in why[0]
+    assert cards.trust(_card(reviewed_by="second model, 2026-12-13"), ok)[0] == "verified"
 
 
 def test_changed_file_loses_tested(tmp_path):

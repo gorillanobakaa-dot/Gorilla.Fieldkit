@@ -15,15 +15,39 @@ FALLBACK_ID = re.compile(r"\b[A-Z][0-9]{1,2}\b")          # O3, L3, C4: used onl
 ROW_ID = re.compile(r"^\|\s*([A-Z][0-9]{1,2})\s*\|", re.M)
 
 
+MASTER_ROW = re.compile(r"^\|\s*\**([A-Z][0-9]{1,2}\.[0-9]{1,3}[a-z]?)\**\s*\|", re.M)   # G12.6 in a master plan
+NAMED_ID = re.compile(r"\b[A-Z][0-9]{1,2}(?:\.[0-9]{1,3}[a-z]?)?\b")
+
+
+def master_plans():
+    """-> the master plan files the Zero anchor names (`fieldkit zero anchor show`), [] when there is no anchor."""
+    try:
+        from ..zero import anchor
+        return [Path(p) for p in anchor.load().get("plan") or []]
+    except Exception:  # noqa: BLE001 - no anchor on this computer: only docs/HARNESS-PLAN.md counts
+        return []
+
+
+def master_ids(root):
+    out = set()
+    for p in master_plans():
+        try:
+            out |= set(MASTER_ROW.findall((p if p.is_absolute() else Path(root) / p).read_text(encoding="utf-8", errors="replace")))
+        except OSError:
+            continue
+    return out
+
+
 def tokens(text):
     return -(-len(text) // CHARS_PER_TOKEN)
 
 
 def plan_ids(root):
-    """-> (ids of the plan rows, where they came from). From docs/HARNESS-PLAN.md under root; none when it is absent."""
+    """-> (ids of the plan rows, where they came from). From docs/HARNESS-PLAN.md under root, plus the dotted rows of
+    the master plans; none when the file is absent."""
     p = Path(root) / "docs" / "HARNESS-PLAN.md"
     try:
-        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))), str(p)
+        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))) | master_ids(root), str(p)
     except OSError:
         return set(), ""
 
@@ -31,9 +55,10 @@ def plan_ids(root):
 def plan_id_of(text, root="."):
     """-> the plan id the brief names, or ''. A row id of the plan file when the file is there, else any id-shaped word."""
     ids, _ = plan_ids(root)
-    for m in FALLBACK_ID.findall(text):
-        if not ids or m in ids:
-            return m
+    for m in NAMED_ID.findall(text):
+        for candidate in (m, m.split(".")[0]):        # G12.6 is a master plan row; C4.4 is a part of row C4
+            if not ids or candidate in ids:
+                return candidate
     return ""
 
 

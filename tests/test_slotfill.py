@@ -143,3 +143,19 @@ def test_fk_queue_adds_lists_and_removes(tmp_path, capsys):
     slotfill.main(["list"], repo=tmp_path)
     out = capsys.readouterr().out
     assert "1. b.md" in out and "a.md" not in out
+
+
+def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
+    start, refuse = env.start, [True]
+
+    def maybe(brief, **kw):
+        if refuse[0]:
+            raise ValueError("refused")
+        return start(brief, **kw)
+
+    env.start = maybe
+    keeper.tick(env, CFG, NOW)                      # F4 refused
+    refuse[0] = False
+    keeper.tick(env, CFG, NOW + 300)                # the slot goes to the next row meanwhile
+    keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
+    assert [b.name for b, _ in env.started][:2] == ["row-F5.md", "row-F4.md"]

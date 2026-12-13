@@ -1,8 +1,7 @@
-problem: Nobody knows whether the Fieldkit kit really helps a small local model do real tasks, or only seems to.
-without_it: Claims that the kit makes models better rest on feeling, and a change that makes it worse goes unseen.
-analogy: Giving two students the same exam, one with the textbook and one without, and comparing the marks.
-it_term: A/B evaluation harness for language models, with and without tool context, scored against fixtures
-protects_against: Unproven claims about the kit and silent regressions in how well models use it.
-how_it_works: It runs a set of real tasks against each chosen model with and without the kit, saves one result file per
-  task, and reports the difference.
-limits: It measures only the tasks and models it was given; a run can need the network or a local model, and results vary between runs.
+problem: Which model is good enough for a task is guessed, so a cheap model is trusted too early or an expensive one is used for nothing.
+without_it: Model choice rests on rumor and a failure only shows up in the middle of a long run.
+analogy: Giving every candidate the same written exam and marking the papers the same way, instead of choosing by who sounds confident.
+it_term: a benchmark harness that runs one fixed task set against several models and reports pass rates
+protects_against: Trusting a model that has not shown it can do the job, and comparing models on different tasks.
+how_it_works: It sends the same tasks to each model, checks each answer with a script, and writes one results table.
+limits: It measures only the tasks in the set; a pass is not proof for a different task. It adds a results file and changes nothing that existed.
