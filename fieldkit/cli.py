@@ -1206,6 +1206,8 @@ def cmd_cards(a):
             raise SystemExit(f"no card {a.id!r}; see: fieldkit cards list")
         c = dict(hit[0])
         c["trust"], c["trust_blockers"] = cards.trust(c, results)
+        from .desk import card_debt
+        c["example"] = card_debt.example(c)
         _emit(c, a.json)
         return 0
     rows = []
