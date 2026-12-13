@@ -680,7 +680,7 @@ tools:
   title: Which of the owner's scripts does this job? Search every script by what it does
   harness: fieldkit
   entry: [python, -m, fieldkit, harvest, --find]
-  path: ${FIELDKIT}/fieldkit/harvest.py
+  path: ${FIELDKIT}/fieldkit/harvest/index.py
   inputs:
     - {name: words, flag: null, type: list, required: true, help: "what the script should do, in plain words"}
   effects: [reads-files]
@@ -10504,3 +10504,20 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
   notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."
+
+- id: harvest-discover
+  title: "Find every coding agent's stores on this computer (Claude, Codex, Gemini, Antigravity, agy, Copilot, OpenCode, Kiro ...): transcripts, databases, scratch folders; unknown ones are listed, secret files are never opened"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, harvest, discover]
+  path: ${FIELDKIT}/fieldkit/harvest/discover.py
+  inputs:
+    - {name: root, flag: --root, type: list, required: false, help: "walk only these folders"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "stores found", 2: "bad usage", 3: "no store found"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_harvest_discover.py"]
+  notes: "Stage A of the harvest pipeline; one YAML file per agent in fieldkit/harvest/agents/. Rationale: fieldkit/desk/rationale/harvest-discover.yaml."

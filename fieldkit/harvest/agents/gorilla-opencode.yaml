@@ -1,0 +1,7 @@
+id: gorilla-opencode
+name: Gorilla OpenCode
+stores:
+  - {format: opencode-sqlite, kind: database, glob: "{home}/.local/share/gorilla-opencode/gorilla-opencode.db"}
+  - {format: opencode-sqlite, kind: database, glob: "{home}/.gorilla-opencode/gorilla-opencode.db"}
+  - {format: opencode-sqlite, kind: database, glob: "{home}/**/.gorilla-opencode/gorilla-opencode.db"}
+  - {format: files, kind: scratch, glob: "{localappdata}/gorilla-opencode/tmp/**"}

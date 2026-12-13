@@ -2534,3 +2534,16 @@ pages:
       next: fk inventory
     see:
     - fk man inventory
+  harvest:
+    examples:
+    - args:
+      - harvest
+      - --show
+      out: 'harvest = read what every coding agent did: fk harvest discover finds their stores; fk harvest --find
+        WORDS searches your scripts (full command: fieldkit harvest)'
+    errors:
+    - when: no agent store was found under the folders walked
+      next: fk harvest discover --root DIR
+    see:
+    - fk harvest discover
+    - fk harvest --find crisp icons

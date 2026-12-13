@@ -1,0 +1,13 @@
+id: agy
+name: Antigravity CLI (agy)
+stores:
+  - {format: antigravity-db, kind: database, glob: "{home}/.gemini/antigravity-cli/conversations/*.db"}
+  - {format: antigravity-brain, kind: transcript, glob: "{home}/.gemini/antigravity-cli/brain/**/transcript.jsonl"}
+  - {format: antigravity-brain, kind: transcript, glob: "{home}/.gemini/antigravity-cli/brain/**/transcript_full.jsonl"}
+  - {format: antigravity-meta, kind: database, glob: "{home}/.gemini/antigravity-cli/conversation_summaries.db"}
+  - {format: antigravity-meta, kind: index, glob: "{home}/.gemini/antigravity-cli/**/*.pbtxt"}
+  - {format: antigravity-meta, kind: index, glob: "{home}/.gemini/antigravity-cli/**/*.pb"}
+  - {format: antigravity-meta, kind: prompts, glob: "{home}/.gemini/antigravity-cli/history.jsonl"}
+  - {format: files, kind: output, glob: "{home}/.gemini/antigravity-cli/brain/*/.system_generated/steps/**"}
+  - {format: files, kind: scratch, glob: "{home}/.gemini/antigravity-cli/scratch/**"}
+  - {format: files, kind: scratch, glob: "{home}/.gemini/antigravity-cli/brain/*/scratch/**"}

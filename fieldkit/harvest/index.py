@@ -26,8 +26,8 @@ import re
 import sys
 from pathlib import Path
 
-from .desk.discover import HOME_PATH
-from .desk.registry import probe_safety
+from ..desk.discover import HOME_PATH
+from ..desk.registry import probe_safety
 
 LANG = {".py": "python", ".ps1": "powershell", ".psm1": "powershell", ".sh": "shell", ".rs": "rust",
         ".cs": "csharp", ".cpp": "cpp", ".c": "c", ".h": "c", ".js": "javascript", ".cmd": "batch", ".bat": "batch"}

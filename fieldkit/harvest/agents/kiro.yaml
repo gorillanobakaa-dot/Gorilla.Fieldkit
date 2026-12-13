@@ -1,0 +1,11 @@
+id: kiro
+name: Kiro (CLI, IDE and crew)
+stores:
+  - {format: kiro-jsonl, kind: transcript, glob: "{home}/.kiro/sessions/**/messages.jsonl"}
+  - {format: kiro-meta, kind: index, glob: "{home}/.kiro/sessions/**/session.json"}
+  - {format: kiro-meta, kind: database, glob: "{home}/.kiro/crew/**/*.db"}
+  - {format: files, kind: output, glob: "{home}/.kiro/sessions/**/tool-outputs/**"}
+  - {format: files, kind: scratch, glob: "{home}/.kiro/crew/scratch/**"}
+deny:
+  - "{home}/.kiro/identities/**"
+  - "{home}/.kiro/settings/**"

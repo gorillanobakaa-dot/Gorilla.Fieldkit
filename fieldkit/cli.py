@@ -32,6 +32,7 @@
     fieldkit image doctor|squash|compare|ocr|privacy ...   pictures offline: compress, compare, read, redact (fieldkit/image)
     fieldkit gather [--only NAME...] [--check|--test] [--offline]   bring tools in per imports.yaml
     fieldkit harvest [--root DIR] | --find WORDS...   index every script; search it
+    fieldkit harvest discover                         find every coding agent's stores on this computer
     fieldkit next PIPELINE                       the one next thing to do: DO / BLOCKED / CANNOT HERE / DONE
     fieldkit agent discover WORDS... | describe TOOL | run TOOL --input k=v [--mode preview] [--approve] | undo RUN
     fieldkit release check releases/X.yaml       published == tested, and every claim proven (no --force)
@@ -4168,6 +4169,9 @@ def _main(argv=None):
     if args[:1] == ["overhead"]:                      # the job against the bare build script: ratio + where it went
         from . import overhead
         return overhead.main(args[1:])
+    if args[:1] == ["harvest"] and args[1:2] and args[1] in ("discover",):   # the harvest pipeline; no verb = script index
+        from .harvest import cli as harvest_cli
+        return harvest_cli.main(args[1:])
     if args[:1] == ["capture"]:                       # append-only journal of agent work, preserved before processing
         from .capture import cli as capture_cli
         return capture_cli.main(args[1:])
