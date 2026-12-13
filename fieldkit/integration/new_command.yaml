@@ -1,0 +1,34 @@
+# THE BLANK TEMPLATE for a new command (`fk integrate new --template`, then `fk integrate new FILE`).
+# Fill only the fields below. The tool writes the rest: the tool card, the plain-language rationale, the undo mark,
+# the cost class, the find sentences (English and Romanian), the skill line, the help entry, the short name, the
+# command tree and, when you give one, the CI signature. Nothing is guessed: a field left empty is refused with one
+# plain line naming it.
+command: ""            # the one word typed after `fieldkit`, lowercase letters, digits and dashes (example: widget)
+title: ""              # one plain line saying what it does (at least 4 words)
+module: ""             # the file that runs it, from the repository root (example: fieldkit/widget/cli.py)
+test: ""               # the test file that covers it, from the repository root (example: tests/test_widget.py)
+effects: []            # what it changes: reads-files | writes-files | deletes-files | registry | services | processes | power | git | admin | network
+undo:                  # how a person gets back to before it ran. Exactly ONE of these four lines is filled:
+  how: ""              #   a command or step that puts things back (becomes the card's undo mode)
+  cannot: ""           #   the plain reason it cannot be undone (a push, a send, a delete for good)
+  nothing: ""          #   the plain reason there is nothing to put back (it only reads)
+  new_only: ""         #   the plain reason it only adds new output and changes nothing that existed
+cost: quick            # quick | slow | heavy: how long it keeps the computer busy
+platforms: [windows, linux]   # a tool runs on both; a single system needs platforms_why
+platforms_why: ""      # only when one system: the plain reason
+plain_en: ""           # the sentence a person finds it by, English (at least 4 words)
+plain_ro: ""           # the same sentence in Romanian
+rationale:             # why it exists, in words a person without an IT background follows (docs: fieldkit/desk/rationalecheck.py)
+  problem: ""          # the problem, in plain words
+  without_it: ""       # what goes wrong without it: one concrete story
+  analogy: ""          # an everyday picture of what it does
+  it_term: ""          # the IT term next to that picture (failover, lease, checksum)
+  protects_against: "" # what it protects against
+  how_it_works: ""     # at most 3 sentences
+  limits: ""           # what it does NOT cover
+ci_signature:          # optional: a red CI line this command can cause. Leave empty when none is known.
+  pattern: ""          #   a regular expression that matches the line in the CI log
+  cause: ""
+  fix: ""
+  gate: ""             #   a gate id in fieldkit/method/preflight.yaml or a tests/ file that catches it before the push
+  source: ""           #   the run or pull request that showed it
