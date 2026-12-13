@@ -39,6 +39,7 @@ rules:
   slot_fill:              # W3: a free slot, an empty queue, open plan rows: the oldest open row gets a brief and a job (never OWNER rows);
     enabled: true         # a free slot with nothing startable wakes Zero once per empty period
     queue_file: state/coordination/QUEUE.yaml
+    rows_per_job: 3       # owner 2026-12-13: one job takes up to 3 rows of one repo, one PR per row: 3x the PRs, same six sessions
   plan_flip:              # W3: a row's job ended with a MERGED PR: DONE + PR + merge commit into the master plan, counts redone
     enabled: true
   silent_child:           # a worker with an open order from Zero that went quiet, or reported rotating: wake Zero
