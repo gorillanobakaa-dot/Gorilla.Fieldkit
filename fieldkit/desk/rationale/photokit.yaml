@@ -1,8 +1,0 @@
-problem: Large photo collections from a job are full of near-duplicates and unsorted shots.
-without_it: Evidence photos are mixed up between items and one goes missing.
-analogy: Spreading prints on a light table and sorting them into labeled envelopes.
-it_term: photo triage with contact sheets and duplicate candidates
-protects_against: Mislabeled, duplicated or lost photographs.
-how_it_works: It makes contact sheets, suggests near-duplicates and sorts pictures into folders per item. It can also
-  fetch the photos from a report.
-limits: It only suggests duplicates, so a person decides which to drop.

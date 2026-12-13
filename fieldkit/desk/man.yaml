@@ -2389,3 +2389,36 @@ pages:
       next: fk installed sync
     see:
     - fk what web search
+  inventory:
+    examples:
+    - args:
+      - inventory
+      - --show
+      out: 'inventory = do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the next step) (full command: fieldkit rental-inventory-photos steps 1)'
+    errors:
+    - when: There are 7 steps
+      next: fk inventory
+    see:
+    - fk what rental inventory
+  rental-inventory:
+    examples:
+    - args:
+      - rental-inventory
+      - --show
+      out: 'rental-inventory = the same as fk inventory, under its full name (full command: fieldkit rental-inventory-photos steps 1)'
+    errors:
+    - when: There are 7 steps
+      next: fk inventory
+    see:
+    - fk man inventory
+  code-count:
+    examples:
+    - args:
+      - code-count
+      - --show
+      out: 'code-count = count code, tests, config and skills per project folder (was fk inventory) (full command: fieldkit inventory)'
+    errors:
+    - when: There are 7 steps
+      next: fk inventory
+    see:
+    - fk man inventory

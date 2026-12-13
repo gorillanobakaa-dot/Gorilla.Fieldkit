@@ -4002,18 +4002,19 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 # --- Media kits (kits/): photos and phone video, offline -----------------------
-- id: photokit
-  title: "Photos: contact sheets, near-duplicate candidates + side-by-side compare, mapping check, sort into per-item folders, fetch report photos, doctor"
+- id: rental-inventory-photos
+  title: "Rental inventory for people who cannot type long text: sort, comment on and upload a tenant's photos against a letting or estate agency inventory report, and email the clerk the overflow (steps in plain words, sheets, duplicate candidates, compare, check, sort, fetch, doctor)"
   harness: fieldkit
-  entry: [python, -I, "${FIELDKIT}/kits/photokit/photokit.py"]
-  path: ${FIELDKIT}/kits/photokit/photokit.py
+  entry: [python, -I, "${FIELDKIT}/kits/rental_inventory_photos/rental_inventory_photos.py"]
+  path: ${FIELDKIT}/kits/rental_inventory_photos/rental_inventory_photos.py
   inputs:
-    - {name: command, flag: null, type: str, required: true, help: "doctor [--install] | sheet SRC OUT | dupes SRC [--window 1 --sheet OUT] | compare SRC OUT A:B... | check SRC MAP | sort SRC MAP OUT | fetch LIST OUT | serve ROOT"}
+    - {name: command, flag: null, type: str, required: false, help: "no argument or steps [N] (the job in plain words, one step at a time) | doctor [--install] | sheet SRC OUT | dupes SRC [--window 1 --sheet OUT] | compare SRC OUT A:B... | check SRC MAP | sort SRC MAP OUT | fetch LIST OUT | serve ROOT"}
   effects: [reads-files, writes-files, network]   # network only for fetch; installs only with doctor --install
   safety: reversible
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_photokit.py", -p, "no:cacheprovider"]
-  notes: "Writes only into the OUT folder named; never moves or deletes originals. dupes only proposes: decide duplicates by looking (compare). Procedure: skill fieldkit-property-inventory."
+  e2e: {linux: e2e-rental-inventory-photos-linux, windows: e2e-rental-inventory-photos-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rental_inventory_photos.py", -p, "no:cacheprovider"]
+  notes: "For people who cannot type long text (ADHD, older people with arthritis in their fingers): the agent does the whole rental inventory for them. Proven 2026-10-12: 136 photos sorted by report item, one factual comment per item, 106 uploaded through Claude in Chrome, the clerk email drafted. Writes only into the OUT folder named; never moves or deletes originals. dupes only proposes: decide duplicates by looking (compare). Finish step: the separate signed-in Chrome profile is reported, then signed out by the owner or recycled with fieldkit size recycle after the owner's yes. Old name: photokit (still runs). Procedure: skill fieldkit-rental-inventory."
 
 - id: profilefix
   title: "Windows profile repair + program purge: registry still pointing at a renamed profile folder (installers writing into C:\\Users\\<OLD>), and the Windows apt-get purge"

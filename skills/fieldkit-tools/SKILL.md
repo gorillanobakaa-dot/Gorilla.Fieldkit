@@ -69,7 +69,7 @@ A tool is finished when it has all of these:
    rolls back if its tests fail). Private tests find tools through `local/tests/_owner.py`.
 6. `fieldkit sweep --run-tests` exits 0, and `fieldkit privacy scan` is clean before anything public.
 
-Examples, 2026-10-12: `kits/photokit` with fieldkit-property-inventory; `kits/videokit` with fieldkit-video-edit.
+Examples, 2026-10-12: `kits/rental_inventory_photos` with fieldkit-rental-inventory; `kits/videokit` with fieldkit-video-edit.
 
 ## Before running a script you have not used
 
@@ -213,7 +213,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 `fieldkit explain` `fieldkit fk-aliases` `fieldkit flaky` `fieldkit gpudecode` `fieldkit harvest` `fieldkit hdmi`
 `fieldkit hdmi-tv-wake` `fieldkit heal-round` `fieldkit ideas` `fieldkit install-ps1` `fieldkit install-sh`
 `fieldkit inventory` `fieldkit laptop` `fieldkit lifecycle` `fieldkit linkcheck` `fieldkit longpath`
-`fieldkit metrics` `fieldkit model-eval` `fieldkit model-eval-grade` `fieldkit photokit` `fieldkit platform-check`
+`fieldkit metrics` `fieldkit model-eval` `fieldkit model-eval-grade` `fieldkit rental-inventory-photos` `fieldkit platform-check`
 `fieldkit refcheck` `fieldkit release-cycle` `fieldkit repro` `fieldkit searchfox` `fieldkit searchfox-blast-radius`
 `fieldkit searchfox-deps` `fieldkit searchfox-file` `fieldkit searchfox-includers` `fieldkit searchfox-map`
 `fieldkit searchfox-svg-keeplist` `fieldkit searchfox-symbol` `fieldkit sensors-gorilla` `fieldkit snapshot`

@@ -1,13 +1,21 @@
 ---
-name: fieldkit-property-inventory
-description: "Compare a tenant's photos with a letting agent's inventory report, sort photos by item, draft dispute comments, prepare upload folders. Use for \"do the inventory\", \"compare my photos with their report\", or contact sheets of a large photo folder."
+name: fieldkit-rental-inventory
+description: "Rental inventory for people who cannot type long text: sort, comment on and upload a tenant's photos against a letting or estate agency inventory report, and email the clerk the overflow. Use for \"do the inventory\", \"compare my photos with their report\", or contact sheets of a large photo folder. Old name: fieldkit-property-inventory."
 license: AGPL-3.0-or-later
 compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorillanobakaa-dot/Gorilla.Fieldkit; Python 3.11+ with PyYAML). Works offline; no network access unless a step says so."
 ---
 
-# Tenant photos against an inventory report
+# Rental inventory: the agent does it, the tenant does not have to type
 
-Tool: `photokit` (card in `fieldkit/desk/tools.yaml`; code `kits/photokit/photokit.py` in this repo).
+**Who it is for.** People who cannot type long text: ADHD, older people with arthritis in their fingers. The agent
+does the whole rental inventory for them: it sorts 100+ photos by report item, writes one factual comment per item,
+uploads them and drafts the clerk email. Proven 2026-10-12: 136 photos, 106 uploaded through Claude in Chrome.
+The owner only gives a folder and a link, and says yes or no.
+
+**Easy start.** `fk inventory` with no arguments prints the steps one at a time, in plain words
+(`fk inventory 2` for the next one). Old names still work: `photokit`, `fieldkit-property-inventory`.
+
+Tool: `rental-inventory-photos`, once called `photokit` (card in `fieldkit/desk/tools.yaml`; code `kits/rental_inventory_photos/rental_inventory_photos.py` in this repo).
 Run it with `python -I`. It writes only into the OUT folder you name and never touches originals.
 First used 2026-10-12: 136 photos, one bedroom, 13 report items, about 2 hours including building the tool.
 
@@ -25,9 +33,9 @@ First used 2026-10-12: 136 photos, one bedroom, 13 report items, about 2 hours i
 
 ## One-time setup (what has to be installed)
 
-- **First run `python -I photokit.py doctor`** (`--install` pip-installs Pillow from PyPI). It also reports
-  whether Chrome is present. PhotoKit needs nothing else. On a new machine, clone this repository:
-  `kits/photokit` is the tool.
+- **First run `python -I rental_inventory_photos.py doctor`** (`--install` pip-installs Pillow from PyPI). It also reports
+  whether Chrome is present. Rental inventory photos needs nothing else. On a new machine, clone this repository:
+  `kits/rental_inventory_photos` is the tool.
 - **Claude in Chrome**, needed for photo uploads: the in-app browser cannot attach local files.
   - Store page: <https://chromewebstore.google.com/detail/fcoeoabgfenejglbffodgkkbkcdhcgfn>.
     Before installing, check the publisher shows as Anthropic. It needs a paid Claude plan.
@@ -52,24 +60,24 @@ First used 2026-10-12: 136 photos, one bedroom, 13 report items, about 2 hours i
    const out=[],seen=new Set();document.querySelectorAll('img').forEach(i=>{const s=i.src;if(!s.includes('thumbnail')||seen.has(s))return;let n=i,lab='';for(let k=0;k<5&&n;k++){n=n.parentElement;const m=(n?.innerText||'').match(/Ref #[\d.]+/);if(m&&n.innerText.length<80){lab=m[0];break;}}seen.add(s);out.push(lab+'|'+s)});out.join('\n')
    ```
    Turn the result into `label|url` lines, such as `5.4_a|https://...-thumbnail.jpg`.
-   Then run `photokit fetch LIST OUT\theirs` and `photokit sheet OUT\theirs OUT\sheets_theirs --per 16 --size 400`.
+   Then run `rental-inventory-photos fetch LIST OUT\theirs` and `rental-inventory-photos sheet OUT\theirs OUT\sheets_theirs --per 16 --size 400`.
    An image labelled "Tenant Uploaded Attachment" is one the owner has already added: do not upload it again.
-3. **Look at the owner's photos.** Run `photokit sheet SRC OUT\sheets_mine --per 12 --size 480 --strip IMG_YYYYMMDD_`,
+3. **Look at the owner's photos.** Run `rental-inventory-photos sheet SRC OUT\sheets_mine --per 12 --size 480 --strip IMG_YYYYMMDD_`,
    then Read every sheet. Phone photos carry a burned-in date and time stamp, so cite photos by that time.
 4. **Write the mapping**, one line per item, as in `5.4 192948 192954 ...`. Item choice for borderline photos:
    - splits or lifting paper at a window reveal: walls (5.4); the sill junction itself: window (5.9);
    - a gap between a fire surround and the chimney breast: fireplace;
    - a cracked ceiling rose: ceiling and coving rather than lighting;
    - marks just above the mattress: the bed (furnishings).
-   Then run `photokit check SRC MAP --prefix IMG_YYYYMMDD_` until it prints OK: every photo mapped exactly once.
-5. **Duplicates.** Start with `photokit dupes SRC --window 1 --threshold 16 --sheet OUT\pairs` for burst shots.
-   Add any pairs you noticed on the sheets, then run `photokit compare SRC OUT\pairs A:B ...`.
+   Then run `rental-inventory-photos check SRC MAP --prefix IMG_YYYYMMDD_` until it prints OK: every photo mapped exactly once.
+5. **Duplicates.** Start with `rental-inventory-photos dupes SRC --window 1 --threshold 16 --sheet OUT\pairs` for burst shots.
+   Add any pairs you noticed on the sheets, then run `rental-inventory-photos compare SRC OUT\pairs A:B ...`.
    **Decide by looking at the pairs. Never decide by the hash distance.** Measured 2026-10-12:
    - comparing all pairs grouped 45 unrelated plain-white wall photos together;
    - true repeats taken seconds apart scored distance 17 to 30, above any sane threshold;
    - only the side-by-side look was reliable.
    Put the dropped photos on a `skip` line, with a `#` comment saying why.
-6. **Sort.** Run `photokit sort SRC MAP "<SRC> - sorted by report item" --prefix ...`.
+6. **Sort.** Run `rental-inventory-photos sort SRC MAP "<SRC> - sorted by report item" --prefix ...`.
    This gives one folder per ref, 2000 px images, date stamp kept. Copy the mapping into that folder.
 7. **Draft the comments.** Write them in British English, blunt and factual, with no adjectives that you cannot see
    in a photo. Do not name a cause you cannot prove: say "dark spot marks", not "bed bugs", and "black deposits",
@@ -124,7 +132,7 @@ First used 2026-10-12: 136 photos, one bedroom, 13 report items, about 2 hours i
   - Sign as the tenant named on the tenancy. Do not invent or guess a name.
   - Gmail page text exposes the whole mailbox. Read only what the task needs; never repeat personal data or keys from it.
 - Older note, same day: the built-in browser has no file-upload tool.
-  - `photokit serve` (local-only, read-only, idle stop) plus a page `fetch` into the file input was
+  - `rental-inventory-photos serve` (local-only, read-only, idle stop) plus a page `fetch` into the file input was
     **refused by the permission classifier ("Security Weaken")**, even in Manual mode. Do not work around that.
   - Working route: **Claude in Chrome** `file_upload` on each item's `input[type=file]`, max 10 MB per call.
     Check `list_connected_browsers` first. The owner has to install and connect it; say who can act through it.
@@ -137,5 +145,15 @@ First used 2026-10-12: 136 photos, one bedroom, 13 report items, about 2 hours i
 ## Finish
 
 - Report one line per item: photos, the main differences, and what is posted versus what is pending.
-- Scratch work goes in the session scratchpad. Any new script goes into `kits/photokit` with a test,
+- **Close the private Chrome profile.** `%LOCALAPPDATA%\InventoryChrome` is meant to hold no personal logins, but
+  after the Gmail step it stays signed in to the tenant's Google account (on 2026-10-12 it held 778 MB and
+  stayed signed in unused). At the end of every job:
+  1. Tell the owner in plain words: "The private Chrome window is still signed in to <account>."
+     Check the account name only; never open mail or settings for it.
+  2. Either the owner signs out and closes that Chrome window (an agent never touches credentials), or the owner says yes
+     and you run `fieldkit size recycle %LOCALAPPDATA%\InventoryChrome` (Recycle Bin, undo with `fieldkit size undo`).
+     Close that profile's Chrome windows first, stopping only the processes you started, by PID.
+  3. Say plainly which happened: "signed out by you", "folder moved to the Recycle Bin", or "left as it was, still signed in".
+  Never delete a profile on your own, and never touch one you did not start in this job.
+- Scratch work goes in the session scratchpad. Any new script goes into `kits/rental_inventory_photos` with a test,
   never into a loose folder. Then run `fieldkit sweep`.
