@@ -39,6 +39,13 @@ def test_settings_expand_vars(tmp_path, monkeypatch):
     assert got["b"] == ["abc"] and got["c"] == "/tmp/kb"
 
 
+def test_settings_toolbox_default_and_local_override(tmp_path):
+    """${TOOLBOX}: Documents/Gorilla.Toolbox unless the machine names another folder (owner, 2026-12-13)."""
+    assert settings.expand("${TOOLBOX}/Gorilla.Size", local={}) == str(settings._documents() / "Gorilla.Toolbox") + "/Gorilla.Size"
+    assert settings.expand("${TOOLBOX}/x", local={"toolbox_dir": str(tmp_path)}) == str(tmp_path) + "/x"
+    assert settings.expand("${TOOLBOX}", local={"toolbox_dir": "${HOME}/tb"}) == str(Path.home()) + "/tb"
+
+
 def test_settings_strict_refuses_unknown():
     with pytest.raises(settings.SettingsError):
         settings.expand("${LOCAL:nope.nothing}", local={})
