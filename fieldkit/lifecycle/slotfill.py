@@ -172,13 +172,16 @@ def rule_slot_fill(p, cfg, st, ctx):
            for i in norm_queue(p.queue(cfg.get("queue_file", QUEUE_REL)))):
         return []                                    # the queue goes first (rule queue_start)
     if any(a.get("rule") == "queue_start" and a.get("ok") for a in ctx["actions"]):
-        return []                                    # one start per tick: the router sees the new job next time
+        return []                                    # the queue start of this pass took a slot; the next pass fills the rest
     ok, why = p.admit(ctx["led"], None)
     if not ok:
         st.pop("slots_idle", None)                   # a full pool is working: the next empty period is a new one
         return []
     rows = st.setdefault("rows", {})
+    out = []
     for r in startable(p.plan_rows()):
+        if out and not p.admit(ctx["led"], None)[0]:
+            break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit
         mine = rows.get(r["row"]) or {}
         if (mine.get("closed") or mine.get("tries", 0) >= MAX_TRIES or _live(ctx["led"], r["row"])
                 or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
@@ -198,12 +201,14 @@ def rule_slot_fill(p, cfg, st, ctx):
             rec = [k for k in (ctx.get("own") or {}) if (ctx["own"][k] or {}).get("key") == key]
             rows[r["row"]] = {"job": rec[-1] if rec else "", "tries": mine.get("tries", 0) + 1, "at": ctx["now"]}
             st.pop("slots_idle", None)
-        elif "no free slot" in a["what"]:
-            return [a]
-        else:
-            rows[r["row"]] = {**mine, "refused": ctx["now"]}     # said once a day; the other rows get the slot meanwhile
-        return [a]
-    return _idle(p, st, ctx, cfg)
+            out.append(a)
+            keeper.after_start(p, ctx)               # P59: the next free slot is filled in this same pass
+            continue
+        if "no free slot" in a["what"]:
+            return out + [a]
+        rows[r["row"]] = {**mine, "refused": ctx["now"]}         # said once a day; the other rows get the slot meanwhile
+        return out + [a]
+    return out or _idle(p, st, ctx, cfg)
 
 
 def _idle(p, st, ctx, cfg=None):
