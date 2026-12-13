@@ -287,6 +287,7 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  gh-findings: "it only appends a measurement line or writes the review copy; recycle that file to undo"
   exam: "it only adds a new results file and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   docs: "it only adds new document files and changes nothing that existed; recycling the new files puts things back (fk size recycle)"
   prepare: "it only adds missing tools (a new venv, a sha256-checked download, a link) and writes a root script for you to read; nothing that exists is changed"
