@@ -1,0 +1,10 @@
+# G12.10: fieldkit mutate --plan tests/findings_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_findings.py
+- file: fieldkit/github/findings.py
+  swap: ['missing.append("by")', 'pass']
+  why: a finding claims a rule or tool and names none
+- file: fieldkit/github/findings.py
+  swap: ['return 3 if late else 0', 'return 0']
+  why: an old open finding stops being seen
+- file: fieldkit/github/findings.py
+  swap: ['open(f, "a",', 'open(f, "w",']
+  why: a measurement is lost when the next one is written
