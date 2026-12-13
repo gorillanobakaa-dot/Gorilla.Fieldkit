@@ -5,14 +5,19 @@ setup_seconds:               # job start to first test, per OS (measured by C1; 
   windows: 40
   linux: 20
 budget:                      # most runners one run may take per OS (must fit slots.projects.fieldkit below)
-  windows: 14
-  linux: 14
+  windows: 16
+  linux: 16
+pull_request:                # G12.4 (owner 2026-12-13): a PR check is narrow, so many run at once; main keeps the plan above.
+  target_seconds: 480        # measured 2026-12-12: median PR 17 shards, 46 machine-minutes, of a 40-job account
+  budget:
+    windows: 8
+    linux: 8
 slots:                       # C3: GitHub counts jobs at once across the whole account, so projects share a fixed budget
   # account_limit: not here. It is the working limit (85 % of the measured one) of fieldkit/github/limits.yaml (P59).
-  reserve: 1                 # kept free for small jobs
-  projects:                  # slots per OS; the sum with the reserve must stay within account_limit
-    fieldkit: {windows: 14, linux: 14}
-    rest: {windows: 1, linux: 1}   # Gorilla.Opencode, Firefox, Kernel: on demand (14+14+1+1+1 reserve = 31 = the working limit; raise after fk gh limits --measure)
+  reserve: 0                   # the 15 % under the measured limit is the headroom for small jobs
+  projects:                    # slots per OS; the sum with the reserve must stay within account_limit
+    fieldkit: {windows: 16, linux: 16}
+    rest: {windows: 1, linux: 1}   # Gorilla.Opencode, Firefox, Kernel: on demand (16+16+1+1 = 34 = the working limit; re-split after fk gh limits --measure)
 degraded_file_seconds: 10    # a file with no recorded duration weighs this much when no durations exist yet
 max_spread: 1.25             # check: heaviest shard / lightest shard, once more than one shard runs
 keep_together: []            # files that must not share a shard split with others (reserved for C2 test-level split)

@@ -106,7 +106,18 @@ def apply_standing(repo, choice, out=print, apply_profile=None, api=None):
     apply_profile = apply_profile or engine.apply_profile
     api = api or engine.api
     lines = []
+    try:
+        before = engine.values(engine.read_state(repo))
+    except GhError:
+        before = {}
     rc = apply_profile(choice, repo, ask=lambda _p: "y", out=lines.append, owner=lambda: True)
+    try:                                    # every profile/ruleset change goes into the log, with before and after
+        after = engine.values(engine.read_state(repo))
+        for k in sorted(after):
+            if k in before and not engine.same(before[k], after[k]):
+                res["changed"].append({"id": k, "before": before[k], "after": after[k]})
+    except GhError:
+        pass
     res["profile_exit"] = rc
     if rc:
         res["failed"].append("profile")

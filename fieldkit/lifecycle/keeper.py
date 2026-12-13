@@ -620,7 +620,7 @@ def rule_throughput(p, cfg, st, ctx):
         out.append(_act("throughput", key, line))
     if not seen.get("job"):
         bp = _brief_dir() / f"stall-{found['id']}.md"
-        bp.write_text(p.stall_brief(found, cfg.get("plan", "G11"), OWN_TITLE), encoding="utf-8")
+        bp.write_text(p.stall_brief(found, cfg.get("plan", "R17"), OWN_TITLE), encoding="utf-8")
         a = _start(p, "throughput", key, bp, "diagnosis job for the stalled merges", ctx,
                    model=cfg.get("model", "sonnet"))
         if "no free slot" not in a["what"]:              # a full house tries again; a refusal is said once
@@ -1076,9 +1076,9 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "main_red": rule_main_red, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
-         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat, "main_red": rule_main_red,
+         "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
 

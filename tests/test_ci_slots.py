@@ -17,7 +17,7 @@ def _cfg(**slots):
 def test_the_shipped_budget_fits_the_account_and_the_runner_budget():
     cfg = ciplan.load_config(ROOT / ".github" / "ci.yaml")
     assert ciplan.slot_problems(cfg) == []
-    assert cfg["slots"]["projects"]["fieldkit"] == {"windows": 14, "linux": 14}
+    assert cfg["slots"]["projects"]["fieldkit"] == {"windows": 16, "linux": 16}
 
 
 def test_budgets_over_the_account_limit_fail():
@@ -59,3 +59,15 @@ def test_a_run_that_is_not_a_pull_request_is_never_replaced_by_a_newer_one():
         group = str(yaml.safe_load(f.read_text(encoding="utf-8"))["concurrency"]["group"])
         assert "github.run_id" in group, f"{f.name}: a main, tag or schedule run must get its own group: {group}"
         assert "github.ref }}" not in group and "github.sha" not in group, f"{f.name}: {group}"
+
+
+def test_a_pull_request_takes_fewer_fuller_shards_and_main_keeps_the_wide_plan():
+    cfg = ciplan.load_config(ROOT / ".github" / "ci.yaml")
+    pr, main = ciplan.for_event(cfg, "pull_request"), ciplan.for_event(cfg, "push")
+    assert main["budget"] == cfg["budget"] and main["target_seconds"] == cfg["target_seconds"]
+    files = [f"tests/test_{i}.py" for i in range(200)]          # 200 files of 6 s: 20 minutes of tests per OS
+    block = {"weights": {o: {f: 6.0 for f in files} for o in ciplan.OSES}}
+    for o in ciplan.OSES:
+        assert ciplan.plan(files, block, pr)[o]["n"] <= 3 < ciplan.plan(files, block, main)[o]["n"]
+    assert ciplan.slot_problems(pr) == []
+

@@ -153,12 +153,13 @@ def block(d, selected, new_files=(), now=None, full=False):
     return ({**out, "estimated": estimated} if estimated else out), None
 
 
-DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": {"windows": 40, "linux": 20}, "budget": {"windows": 14, "linux": 14},
+DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": {"windows": 40, "linux": 20}, "budget": {"windows": 16, "linux": 16},
             "degraded_file_seconds": 10, "max_spread": 1.25, "keep_together": [],
             "runner": {"mb_per_worker": 700, "reserve_mb": 1500, "min_ram_mb": 3000, "max_workers": 8},
             "hang": {"factor": 10, "floor": 120, "cap": 900, "default": 300},
-            "slots": {"reserve": 1,
-                      "projects": {"fieldkit": {"windows": 14, "linux": 14}, "rest": {"windows": 1, "linux": 1}}}}
+            "slots": {"reserve": 0,
+                      "projects": {"fieldkit": {"windows": 16, "linux": 16}, "rest": {"windows": 1, "linux": 1}}},
+            "pull_request": {}}
 
 
 def load_config(path=".github/ci.yaml"):
@@ -179,6 +180,19 @@ def load_config(path=".github/ci.yaml"):
     if cfg["selection_gate"] not in ("import", "coverage", "union"):
         raise ValueError(f"{path}: selection_gate {cfg['selection_gate']!r}: expected import, coverage or union")
     return cfg
+
+
+def for_event(cfg, event):
+    """G12.4: a pull request run takes the `pull_request` overrides (fewer, fuller shards), so many pull requests
+    check at once inside one account; main and nightly keep the wide plan."""
+    over = (cfg.get("pull_request") or {}) if event == "pull_request" else {}
+    unknown = sorted(set(over) - {"target_seconds", "budget"})
+    if unknown:
+        raise ValueError(f"ci config: pull_request may only set target_seconds and budget, not {unknown}")
+    out = dict(cfg)
+    for k, v in over.items():
+        out[k] = {**cfg[k], **v} if isinstance(cfg[k], dict) else v
+    return out
 
 
 def slot_problems(cfg, project="fieldkit"):
@@ -377,7 +391,7 @@ def main(argv=None):
         if files is None:
             files = every_test_file()
         files = [f for f in files if Path(f).exists()]
-        cfg = load_config(a.config)
+        cfg = for_event(load_config(a.config), os.environ.get("GITHUB_EVENT_NAME", ""))
         pl = plan(files, data.get("durations"), cfg, floor=a.floor)
         print(describe(pl))
         if a.github_output:

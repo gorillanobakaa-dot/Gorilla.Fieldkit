@@ -40,3 +40,13 @@
   - 'os.dup2(null, fd)'
   - 'pass'
   why: a child's help text reaches the terminal during a build
+- file: fieldkit/lifecycle/keeper.yaml
+  swap:
+  - 'plan: R7 '
+  - 'plan: G11.44 '
+  why: the red-main fix job names no plan row, so it is refused and never starts
+- file: fieldkit/method/mainred.py
+  swap:
+  - 'if not act["ok"]:'
+  - 'if False:'
+  why: a refused fix job is marked done for a day

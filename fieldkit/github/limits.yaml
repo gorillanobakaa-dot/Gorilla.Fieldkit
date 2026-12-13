@@ -8,10 +8,10 @@ documented:                       # what GitHub's page says (read 2026-12-13); t
   read: 2026-12-13
   plans_total: {free: 20, pro: 40, team: 60, enterprise: 500}
   macos_max: 5                    # inside the total (50 on Enterprise); the table has no separate Linux or Windows limit
-observed:                         # seen on the live account: a floor, never a ceiling (`fk gh`, 2026-12-12 and 2026-12-13)
+observed:                         # seen on the live account: a floor, never a ceiling (run history, 2026-12-13)
   date: 2026-12-13
-  per_os: {linux: 21, windows: 20, macos: 5}
-  total: 37                       # the most jobs seen running at once (Gorilla.Opencode); the owner suspects 45
+  per_os: {linux: 39, windows: 36, macos: 5}
+  total: 40                       # the most jobs seen running at once in the run history
 measured:                         # filled by `fk gh limits --measure` (the saturation probe); empty until it ran
   date: null                      # YYYY-MM-DD
   method: null                    # how, e.g. "probe-1 Linux alone, probe-2 Windows alone, probe-3 all together"
