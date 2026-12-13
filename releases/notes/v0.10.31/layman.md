@@ -1,0 +1,96 @@
+# Fieldkit v0.10.31: the fixes, one line each
+
+- Keeper never starts model jobs in a loop.
+- Terminals in use are never closed.
+- LONG HORIZON rule: idle is not dead.
+- Zero seat never taken for idleness.
+- End-of-turn next-order hook.
+- GitHub merges natively, dispatcher off, settings profiles.
+- Hooks quiet, caps enforced (unhobbling 1).
+- Router refuses only boundary crossings (unhobbling 2).
+- `fk who / crashed / locks / memory / talkers`, exam RAM guard.
+- `fk override GATE --why` for workflow gates: one logged pass, one repair per gate, abuse brake; hard lines never.
+- Bake-in of 12-08..12-11: Long Horizon profile never strict, ship doctor for any account, wintweak light keeps WerSvc, signatures for strict / LM Studio JIT / Explorer kills, `models allow --help` not a model name; docs/LESSONS-2026-12.md.
+- Inbox 415: Antigravity sandbox uses a non-editable wheel.
+- Inbox 433: red main warns instead of refusing pushes.
+- --override for workflow gates + repair ledger.
+- Default console = Windows Terminal.
+- Plain decision screen: numbered choices, Enter = recommended, jargon refused.
+- E8/E9 live results in the plan rows.
+- next-order offers plan rows only to pool sessions.
+- Security log 1 GB via `fieldkit who setup` (preview, undo, one UAC).
+- CPU/heat emergency (capture hook limit, hookd cache, dispatch tick off, anchor lock limit, thermal budget on job start).
+- install fault 1: wheel carries package data (cmdtree.json), no traceback.
+- install faults 2-6: patch next to git, end with the menu command, less text, CI e2e, says what Fieldkit is.
+- E10 status: fk status leads to sitrep + plan % block.
+- E10 menu: Show it now, plain help, sitrep gather with 25 s per-source limit.
+- install fault 7: one summary screen, one Y/n/d, detect existing deps.
+- One vision and philosophy document (PHILOSOPHY.md, VISION.md, cookbook check); carries 1049, 1099.
+- winonly baseline: the `cmd` argv site is keyed on `_main` (every PR that ran the winonly test was red).
+- One job runs once (job lease, one writer per worktree), one wake per session; task rationale in 3 sentences.
+- keeper: a queued CI run is never cancelled as stuck; in-progress after 90 min.
+- core rule LONG HORIZON: every project, every change; no kill/cancel/takeover on time alone.
+- heat 6-10: kill-on-close, incremental privacy scan, below-normal priority, dupes asks where.
+- cost guard: no wake or send past the spend limit; cold-wake gate in the tool router.
+- held rationales fixed.
+- domain harness cards + kit nettriage fix.
+- fast path G3/G4: generated files no longer committed, ci_e2e select.
+- stage G router rows (explore on haiku, verdict spawn rewrite).
+- mandate auto inbox: hard-line items by mandate.
+- delete a worktree that is on GitHub safely (w3).
+- first run after a clone: the generated-files notice only on a terminal, so --json readers and e2e stay pure.
+- stage G rows 2.
+- flaky list and stall alarm (keeper).
+- integration fix: a PR with integration gaps is sent back; mergeable files tie no PRs together; cards-distill test rename.
+- main red 0b51fde6: wifiradios NEXT names a real command; find e2e on a fresh clone has no traceback.
+- fk gh / fk ci now: read-only GitHub sitrep (runners used/free per OS, queue, PRs, last hour, verdict; sitrep section).
+- 1105 who admin toolkit.
+- fresh install: the fk menu skips a plain sentence for a command this install lacks, never a traceback.
+- fk gh pr / fk gh log: one verdict per PR, why a check failed (first error, failing tests, known cause).
+- fk gh core: one cached reader, rate ledger, every repository you can push to.
+- fk gh runs / branches / --since 48h/7d: queue wait per system, main red to green, branches left over.
+- fk gh rerun / update / close: proof-only actions, once per head, logged.
+- fk gh merge: rules line, router hint for hand-made GitHub reads, CI board main runs through the core, a red rollup past 100 checks is never GREEN, throttling audit (docs/GITHUB-HARNESS.md 8).
+- Main runs never cancel each other (own concurrency group per main/tag/schedule run).
+- sync --apply takes the newest commit whose required checks are green, however deep.
+- zero send to a busy session queues the note, never forks a second worker.
+- Actions cache under 10 GB: pip cache keyed on the dependencies, only main saves; fk gh cache (size per key family, logged prune of what no workflow makes); cache line in fk gh.
+- Hook timing test measures best of 3.
+- 1183 inbox decisions test width pin.
+- 1140 thermal budget (defer new jobs while hot).
+- fk gh cache line shows the busiest repositories, not the first three by name.
+- GITHUB-HARNESS part 2 status: shard budget kept 16+16 with numbers, cache before/after.
+- Hook timing test measures best of 3 runs: runner noise no longer reds PRs.
+- fk what/fk man reachability test builds the index once (was 2+ min, crashed its CI worker).
+- 1153 long-horizon timer audit.
+- 1135 status and find menu (findings 1-26).
+- 1154 domain harness for every card + wifi-radios.
+- 1194 card domain() cached per process.
+- peers send reaches checked-in sessions by bare id, claude:ID or local_ID through the zero send path; honest miss message with a fallback.
+- main red fix: dispatch watchdog no longer kills a later test's git (exit 15), cookbook test stops writing into the repo, triage names the right cause.
+- Main red: a leftover dispatch watchdog in one test killed the next tests git (exit 15); cookbook test stops writing into the checkout; triage stops naming passed tests as the cause.
+- Test leak guard: every test fails if it leaves a thread, child process, env var, cwd or signal handler behind; triage family "leftover from another test"; METHODS entry.
+- fk undo group 8: sync --apply, installed and network-connect journaled with real inverses.
+- fk undo group 9: agents/sessions/tasks marked cannot-be-undone with reasons; strikes unpark and antigravity-harness revive as real inverses.
+- main green again after the leak guard: 29 leaking tests fixed at the source (env, threads, timers, child processes), triage names a leak before registry drift, a change to tests/conftest.py or the leak guard runs the whole suite in its PR; the leak guard rationale waits in docs/rationale-pending until it has a card.
+- GitHub "require branches up to date" off in every repo by standing owner decision; gh-doctor applies it without an inbox item; templates default off.
+- GitHub profile on install/upgrade: full audit of every GitHub setting (YAML with long-horizon verdicts, `fk github audit`), a new user's first install shows ONE plain choice screen, the saved choice is applied to every repo; unattended with no choice files one inbox item.
+- Main red after the leak guard: tests restore env, threads and children; triage names a leak first; conftest/leakguard changes run the whole suite in the PR.
+- fk undo groups 12-13 (anchor, marks record, assignment sources, citations, rule files) journaled.
+- fk undo groups 10, 11, 14 (goal inverse, inbox add, keep-both, blast-radius, Office scrub, skill lists, locale repair).
+- Heavy jobs switch Gorilla TPFanControl to Compile mode and back; governor lowers the cap before it pauses (pause only at 90 C or a fan fault); a pause never fails a timed step.
+- fk undo complete: groups 15-18 + second pass (tidy, hog relaunch, costguard, night-pack disarm, videokit, gorilla-audit journaled); baseline empty, CI ratchet complete.
+- Archive gates honor fk override archive-gate; sitrep after compaction counts; archiver own checked sitrep counts; router knows newer verbs.
+- GitHub speed profile on install/upgrade + full settings audit.
+- Every archive refusal ends with the fk override archive-gate line.
+- Installed Fieldkit copy follows main by itself after green merges (hooks were a day stale).
+- Rental inventory skill rename + purpose + profile close.
+- One home per project (cookbook entry names its tools; no tool in two homes).
+- Red-main fix job and stall alarm can start at all.
+- Pull request checks use at most 8 shards per system.
+- A free job slot is filled with master plan rows; a refused row waits a day, never dropped.
+- The GitHub speed profile never requires checks that pull requests do not report.
+- Main green again: rationale and undo marks for exam cards.
+- A finished headless job is never marked "died" (exit 0 + done line).
+- Workers never reach the owner: question tools route to Zero.
+- F1 audit leaves out backups, vaults, third-party; F5 each project's harness runs; F6 tool overlaps.
