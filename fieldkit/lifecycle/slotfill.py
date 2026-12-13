@@ -10,7 +10,7 @@ its progress line, but nothing started a job: that depended on one model remembe
 step, three parts:
 
     1. the QUEUE file (QUEUE.yaml, one brief path per line, oldest first) is started first (keeper rule queue_start);
-    2. when it is empty, the oldest open row of the newest MASTER-PLAN-STATUS-*.md gets a brief from a template (the
+    2. when it is empty, the oldest open row of the one master plan (anchor, plan 1) and of docs/plan/rows/*.md gets a brief from a template (the
        row, its repository, the five tests, the DONE steps) and a job; never a row marked OWNER (or HELD, WAITING,
        NOTED); a row is tried twice at most, and never while a live job names it;
     3. a free slot and nothing to start: Zero is woken ONCE per empty period (the slot is free because the pool
@@ -18,7 +18,7 @@ step, three parts:
 
 And the plan stays true by itself (`rule_plan_flip`): a job the keeper started from a row that ends with a MERGED PR
 gets DONE, the PR number and the merge commit written into that row's Status cell of the master plan (path from
-`fieldkit zero anchor`, master plan 1), and the two counts in MASTER-PLAN-STATUS-*.md are recounted. An unmerged job
+`fieldkit zero anchor`, master plan 1); an old MASTER-PLAN-STATUS file, if there is one, is only recounted. An unmerged job
 changes nothing.
 """
 import re
@@ -26,7 +26,9 @@ import sys
 from pathlib import Path
 
 QUEUE_REL = "state/coordination/QUEUE.yaml"
-STARTABLE = ("TODO", "PARTLY", "STARTED")
+STARTABLE = ("TODO", "PARTLY", "STARTED", "OPEN")
+ROW_ID = re.compile(r"^[A-Z]{1,3}\d+(?:\.\d+[a-z]?)*$")
+ROWS_REL = "docs/plan/rows"
 MAX_TRIES = 2
 REWAKE_MIN = 60              # an empty pool with open rows is said to Zero again after this long
 REFUSED_AGAIN_S = 86400      # a refused row waits a day and is tried again: queued, never dropped
@@ -64,6 +66,68 @@ def open_rows(text):
             continue
         rows.append({"row": c[0], "repo": c[1], "state": c[2].upper().split()[0] if c[2] else "", "line": c[3], "what": c[4]})
     return rows
+
+
+def _word(cell):
+    m = re.match(r"[A-Za-z]+", (cell or "").strip("*` _"))
+    return m.group(0).upper() if m else ""
+
+
+def master_rows(text):
+    """-> every row of the master plan: a table line whose first cell is a row id (P59, G11.4, E5) and whose last
+    cell is the Status. [{row, repo, state, line, what}]; the first line of an id wins."""
+    rows, seen, repo_col = [], set(), None
+    for n, ln in enumerate(text.splitlines(), 1):
+        if not ln.startswith("|"):
+            repo_col = None
+            continue
+        c = _cells(ln)
+        if c and c[0].lower() in ("row", "step", "item"):
+            repo_col = next((i for i, h in enumerate(c) if h.lower().startswith("repo")), None)
+            continue
+        rid = c[0].strip("*` ") if c else ""
+        if len(c) < 3 or not ROW_ID.match(rid) or rid in seen:
+            continue
+        seen.add(rid)
+        repo = c[repo_col] if repo_col is not None and repo_col < len(c) else ""
+        rows.append({"row": rid, "repo": repo or "Fieldkit", "state": _word(c[-1]), "line": str(n), "what": c[1]})
+    return rows
+
+
+def file_rows(directory):
+    """-> the rows of docs/plan/rows/<ID>.md (front matter `state:`, body = the row text); a file wins over the plan table."""
+    out = []
+    for f in sorted(Path(directory).glob("*.md")):
+        if not ROW_ID.match(f.stem):
+            continue
+        try:
+            txt = f.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        m = re.match(r"---\s*\n(.*?)\n---\s*\n?(.*)", txt, re.S)
+        head, body = (m.group(1), m.group(2)) if m else ("", txt)
+        st = re.search(r"^state:\s*(.*)$", head, re.M)
+        what = next((ln.strip() for ln in body.splitlines() if ln.strip()), "")
+        out.append({"row": f.stem, "repo": "Fieldkit", "state": _word(st.group(1)) if st else "", "line": "", "what": what})
+    return out
+
+
+def merge_rows(master, files):
+    """Plan rows in plan order, a row file replacing the table row of the same id (a DONE file closes it); new ids last."""
+    by = {r["row"]: r for r in files}
+    out = [by.pop(r["row"], r) for r in master]
+    return out + list(by.values())
+
+
+def plan_problem(master_path, rows):
+    """-> '' or one plain line: the master plan file is missing/moved, or nothing in it reads as a row (format moved)."""
+    if not master_path:
+        return "the Zero anchor names no master plan (`fieldkit zero anchor`)"
+    if not Path(master_path).is_file():
+        return f"the master plan file is missing or moved: {master_path}"
+    if not rows:
+        return f"no plan row could be read from {master_path} (format changed?)"
+    return ""
 
 
 def startable(rows):
@@ -173,6 +237,7 @@ def rule_slot_fill(p, cfg, st, ctx):
         return []                                    # the queue goes first (rule queue_start)
     if any(a.get("rule") == "queue_start" and a.get("ok") for a in ctx["actions"]):
         return []                                    # the queue start of this pass took a slot; the next pass fills the rest
+    alarm = _plan_alarm(p, st, ctx)
     ok, why = p.admit(ctx["led"], None)
     if not ok:
         st.pop("slots_idle", None)                   # a full pool is working: the next empty period is a new one
@@ -208,7 +273,28 @@ def rule_slot_fill(p, cfg, st, ctx):
             return out + [a]
         rows[r["row"]] = {**mine, "refused": ctx["now"]}         # said once a day; the other rows get the slot meanwhile
         return out + [a]
-    return out or _idle(p, st, ctx, cfg)
+    return out or alarm or _idle(p, st, ctx, cfg)
+
+
+def _plan_alarm(p, st, ctx):
+    """P59: a moved or unreadable master plan wakes Zero ONCE per problem (named with the path), never silently starves."""
+    from . import keeper
+    check = getattr(p, "plan_problem", None)
+    why = check() if check else ""
+    if not why:
+        st.pop("plan_alarm", None)
+        return []
+    if st.get("plan_alarm") == why:
+        return []
+    msg = f"PLAN NOT READABLE (keeper slot_fill): {why}. No row can be started until it is fixed: `fieldkit zero anchor`."
+    try:
+        wake = getattr(p, "wake_zero", None)
+        if wake:
+            wake(msg)
+        st["plan_alarm"] = why
+        return [keeper._act("slot_fill", "plan", f"woke Zero: {msg[:140]}")]
+    except Exception as e:  # noqa: BLE001
+        return [keeper._act("slot_fill", "plan", f"plan alarm NOT sent ({e}); tried again next tick"[:200], False)]
 
 
 def _idle(p, st, ctx, cfg=None):

@@ -212,3 +212,74 @@ def test_an_empty_pool_with_open_rows_wakes_zero_again_every_hour_and_retries_a_
     env.wake_zero = ok
     keeper.tick(env, CFG, NOW + 8300)
     assert len(env.woken) == 1, "a note that failed is retried on the next tick"
+
+
+# --- P59: the rows come from the one master plan and docs/plan/rows, not from a status file ----------------------
+
+MASTER = """# plan
+| Stage | Row | What |
+|---|---|---|
+| A | P53 | order table, not a row |
+
+| Step | What | Roadmap | Repo | State |
+|---|---|---|---|---|
+| G1.1 | Timeout | 1.1 | G | DONE: PR 210 |
+| G1.2 | Stall timer | 1.2 | G | TODO |
+| **G1.3** | Keep answer | 1.3 | F | PARTLY (PR 5) |
+| G1.4 | Owner thing | 1.4 | F | OWNER |
+| G1.2 | duplicate id | x | F | DONE |
+"""
+
+
+def _ports(tmp_path, monkeypatch, master):
+    monkeypatch.setattr(keeper.Ports, "plan_files", lambda self: (str(master), ""))
+    return keeper.Ports(tmp_path)
+
+
+def test_master_rows_read_the_plan_table_itself():
+    rows = {r["row"]: r for r in slotfill.master_rows(MASTER)}
+    assert set(rows) == {"G1.1", "G1.2", "G1.3", "G1.4"}, "order-table lines and duplicate ids are not rows"
+    assert rows["G1.3"]["state"] == "PARTLY" and rows["G1.3"]["repo"] == "F"
+    assert [r["row"] for r in slotfill.startable(slotfill.master_rows(MASTER))] == ["G1.2", "G1.3"]
+
+
+def test_a_row_file_wins_over_the_table_row(tmp_path):
+    d = tmp_path / "rows"
+    d.mkdir()
+    (d / "G1.2.md").write_text("---\nstate: DONE (PR 9)\n---\nStall timer\n", encoding="utf-8")
+    (d / "P200.md").write_text("---\nstate: OPEN\n---\nNew row\n", encoding="utf-8")
+    (d / "README.md").write_text("not a row", encoding="utf-8")
+    rows = slotfill.merge_rows(slotfill.master_rows(MASTER), slotfill.file_rows(d))
+    assert [r["row"] for r in slotfill.startable(rows)] == ["G1.3", "P200"]
+
+
+def test_ports_plan_rows_need_no_status_file(tmp_path, monkeypatch):
+    master = tmp_path / "plan.md"
+    master.write_text(MASTER, encoding="utf-8")
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    (tmp_path / "docs" / "plan" / "rows" / "P200.md").write_text("---\nstate: TODO\n---\nNew\n", encoding="utf-8")
+    p = _ports(tmp_path, monkeypatch, master)
+    assert [r["row"] for r in slotfill.startable(p.plan_rows())] == ["G1.2", "G1.3", "P200"]
+    assert p.plan_problem() == ""
+
+
+def test_a_moved_plan_file_is_a_named_problem(tmp_path, monkeypatch):
+    gone = tmp_path / "moved.md"
+    p = _ports(tmp_path, monkeypatch, gone)
+    assert p.plan_rows() == [] and str(gone) in p.plan_problem()
+    empty = tmp_path / "empty.md"
+    empty.write_text("# nothing here\n", encoding="utf-8")
+    assert "no plan row" in _ports(tmp_path, monkeypatch, empty).plan_problem()
+
+
+def test_a_moved_plan_wakes_zero_once_with_the_path_and_again_after_a_fix(env):
+    env.plan_problem = lambda: "the master plan file is missing or moved: C:/x/plan.md"
+    keeper.tick(env, CFG, NOW)
+    keeper.tick(env, CFG, NOW + 300)
+    alarms = [w for w in env.woken if "PLAN NOT READABLE" in w]
+    assert len(alarms) == 1 and "C:/x/plan.md" in alarms[0], "once, with the path"
+    env.plan_problem = lambda: ""
+    keeper.tick(env, CFG, NOW + 600)
+    env.plan_problem = lambda: "the master plan file is missing or moved: C:/x/plan.md"
+    keeper.tick(env, CFG, NOW + 900)
+    assert len([w for w in env.woken if "PLAN NOT READABLE" in w]) == 2, "a fixed plan that breaks again is said again"
