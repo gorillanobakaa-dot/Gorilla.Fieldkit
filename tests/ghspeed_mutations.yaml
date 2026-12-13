@@ -30,3 +30,8 @@
   - '    return j.get("conclusion") == "cancelled" and (j.get("started") or 0) - (j.get("created") or 0) < 1'
   - '    return False'
   why: jobs cancelled in the queue made a peak of 135 on a 40-job plan
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '    return list({r["id"]: r for r in out}.values()), cut       # a run is counted once, whatever the pages say'
+  - '    return out, cut'
+  why: a run listed by two day queries must not count twice

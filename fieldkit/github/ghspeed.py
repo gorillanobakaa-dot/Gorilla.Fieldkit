@@ -60,7 +60,7 @@ def read_runs(gh, repo, days):
         got = ghhist.list_runs(gh, repo, a, pages=10, until=b)
         cut += len(got) >= 1000
         out += got
-    return out, cut
+    return list({r["id"]: r for r in out}.values()), cut       # a run is counted once, whatever the pages say
 
 
 def read_merged(gh, repo, days):

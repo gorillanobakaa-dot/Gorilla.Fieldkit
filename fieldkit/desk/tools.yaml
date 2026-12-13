@@ -7379,7 +7379,7 @@ tools:
     - {name: all, flag: --all, type: flag, required: false, help: "also the verified ones"}
     - {name: review, flag: --review, type: str, required: false, help: "write the plain review copy to this file"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-  effects: [write]
+  effects: [reads-files, writes-files]
   safety: safe
   output: own
   exits: {0: "done", 1: "the data file is wrong", 2: "bad usage", 3: "a finding is open for over 24 hours"}
