@@ -2280,6 +2280,10 @@ def build_parser():
                         help="CI speed: per-test durations kept as an artifact, and what the shard split uses "
                              "(fieldkit ci durations|plan|quarantine)")
     ci.add_argument("args", nargs=argparse.REMAINDER)
+    kp = sub.add_parser("kpi", add_help=False,
+                        help="the KPIs of the 2000-merges goal: merges today, CI machines in use, main-red minutes, "
+                             "top blocker (fk kpi)")
+    kp.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
                               "(fk gh, also fk ci now; read-only)")
