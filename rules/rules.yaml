@@ -142,7 +142,7 @@ core:
   subject: roundup
   audience: all
   enforced_by:
-  - fieldkit/lifecycle/roundup.py (sitreps, handover, retire read from disk; the tool router refuses a send_message to a third session in 15 minutes)
+  - fieldkit/lifecycle/roundup.py (sitreps, handover, retire read from disk; the tool router refuses a send_message to a sixth session in 15 minutes (owner 2026-12-13: 5 reachable))
   owner: 2026-12-06
   text: |-
     ROUNDUP. Never message other sessions for a status: `fieldkit roundup sitreps` reads them from disk, wakes nobody.
