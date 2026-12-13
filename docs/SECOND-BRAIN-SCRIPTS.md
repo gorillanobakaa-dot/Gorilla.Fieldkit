@@ -72,3 +72,18 @@ logo size fixes (superseded by the 160 branding), the media and GPU records, `Do
 Also not carded: `Firefox.Scripts.Used.For.Fixes/` `verify_theme_launch.sh` and `ff154.launcher.sh` (one profile and
 one binary path of the 154 build; the 160 launcher is the Firefox harness's), `memory_tier_extract.py` and
 `memory_db_corruption_audit.py` (they read the brain database, which other sessions own).
+
+## Estate.Memory (G9.19, owner order 2026-12-09)
+
+Seven lesson atoms (brain tooling, agent behaviour, shell traps, system and hardware, provenance) and the Chroma collection
+`estate.chroma_db`. They stay on the owner's disk (`FIELDKIT_BRAIN_DIR` or `brain.root` in `fieldkit.local.json`); only the
+tool is public.
+
+- `fieldkit brain-lessons find WORDS` is the searchable source: SQLite FTS5 in memory, the cue fields weigh most
+  (aliases, symptoms, `when_to_recall`), and the answer is the cue to look and the wrong instinct. `list` and `check`
+  (the atom rules of `SCHEMA.md`: both cue fields present, about 500 words) go with it.
+- `ingest_lessons.py` is replaced by that tool for everything that needs no vectors. Its Chroma half needs chromadb and
+  sentence-transformers: not installed by Fieldkit (see G9.21 below), so meaning search stays the owner's own step.
+- Triage signatures: none. A signature needs a failure with a recognisable log line, and none of the seven atoms names
+  one (they are habits of work: delete only after verifying the copy, check the premise, a global `sed` matches more
+  than meant). They are found by `brain-lessons find` before the work, not by a log after it.

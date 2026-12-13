@@ -407,3 +407,14 @@ def test_time_spent_before_pytest_counts_against_the_step(monkeypatch):
     monkeypatch.setenv("FIELDKIT_STEP_BUDGET_S", "600")
     assert ci.deadline_cap(spent=87) == 453
     assert ci.deadline_cap(spent=10_000) == 60          # never zero or negative: the tree still gets stopped by us
+
+
+def test_pr_shards_fail_fast_and_main_and_the_gate_run_every_shard():
+    import yaml
+
+    workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/tests.yml").read_text(encoding="utf-8"))
+    jobs = workflow["jobs"]
+    for name in ("shard-windows-latest", "shard-ubuntu-latest"):
+        # true only on a pull request: one red shard ends the others; main, nightly and tags still run all of them
+        assert jobs[name]["strategy"]["fail-fast"] == "${{ github.event_name == 'pull_request' }}"
+    assert jobs["test"]["strategy"]["fail-fast"] is False    # the gate must report both OS verdicts
