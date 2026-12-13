@@ -10324,7 +10324,6 @@ tools:
   path: ${FIELDKIT}/fieldkit/brain/lessons.py
   inputs:
     - {name: words, flag: null, type: list, required: true, help: "list | find WORDS [-n N] | check"}
-    - {name: json, flag: --json, type: bool, required: false, help: "JSON"}
   effects: [reads-files]
   safety: read-only
   output: own
