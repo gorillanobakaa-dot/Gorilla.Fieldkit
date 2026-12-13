@@ -195,7 +195,7 @@ def test_one_opencode_tool_call_lands_in_the_store(env, tmp_path):
     from fieldkit.capture import store as st
     store_dir = tmp_path / "store"
     switch.turn_on("lesson", 30, home=env, py="py")
-    e = {**os.environ, "FIELDKIT_CAPTURE_DIR": str(store_dir), "GORILLA_HOOK_EVENT": "after_tool", "GORILLA_HOOK_TOOL": "bash",
+    e = {**os.environ, "FIELDKIT_HOOK_BUDGET_S": "60", "FIELDKIT_CAPTURE_DIR": str(store_dir), "GORILLA_HOOK_EVENT": "after_tool", "GORILLA_HOOK_TOOL": "bash",
          "GORILLA_HOOK_SESSION": "oc-1", "GORILLA_HOOK_TOOL_RESULT": "hello\n", "GORILLA_HOOK_TOOL_ERROR": "0"}
     r = subprocess.run([sys.executable, "-m", "fieldkit", "capture", "hook", "--agent", "opencode"],
                        input=json.dumps({"command": "echo hello"}), capture_output=True, text=True, env=e)
