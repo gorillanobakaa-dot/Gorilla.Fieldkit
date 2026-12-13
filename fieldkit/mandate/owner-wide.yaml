@@ -9,7 +9,7 @@ goal: >
   One approval for a week of work on every project: sessions push their working branches and new version tags,
   merge into main through a pull request only after CI is green, and publish a GitHub release of a tag on GitHub.
   Nothing else changes: the owner-only list stays the owner's.
-expires: 2026-11-01
+expires: 2027-02-09
 defaults:
   push: ["feat/*", "fix/*", "release-*", "night/*"]
   tags: ["v*"]
