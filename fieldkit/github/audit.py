@@ -195,9 +195,9 @@ def render(r):
         L.append(f"  - unknown: analyze {u['what']} (now {_fmt(u['value'])}); add it to fieldkit/github/speed.yaml")
     if r["capped_by"]:
         L.append(f"  Combined: with these {len(r['capped_by'])} on ({', '.join(r['capped_by'])}), at most "
-                 f"{r['merges_per_day_now']} merges per day unattended; with the profile, up to {r['merges_per_day_profile']}.")
+                 f"a ceiling of {r['merges_per_day_now']} merges per day unattended (the settings' limit, not a measurement); with the profile, a ceiling of {r['merges_per_day_profile']}. The real count: `fk gh speed`.")
     else:
-        L.append(f"  Combined: settings do not cap merges; up to {r['merges_per_day_profile']} per day.")
+        L.append(f"  Combined: settings do not cap merges; the ceiling is {r['merges_per_day_profile']} per day (a limit, not a measurement; the real count: `fk gh speed`).")
     L.append("  NEXT: " + ("fieldkit github apply " + r["profile"] if r["gaps"] else "nothing to do"))
     return "\n".join(L)
 

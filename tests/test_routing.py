@@ -185,3 +185,34 @@ def test_multi_mode_runs_the_owner_chosen_six_jobs_at_once(monkeypatch):
     assert ok
     ok, why = routing.admit({**five, "T5": dict(five["T0"], id="T5")}, now=now, data=d, ch={"mode": "multi"}, window={})
     assert not ok and "6 job(s) at once" in why
+
+
+def test_parallel_starts_never_pass_the_cap(tmp_path, monkeypatch):
+    """2026-12-13: seven jobs ran against a cap of six. Admit and the ledger write are one step under a lock."""
+    import threading
+    monkeypatch.setenv("FIELDKIT_ROUTING_MODE", "multi")
+    cap = int(routing.load()["parallel"]["multi"])
+    brief = tmp_path / "b.md"
+    brief.write_text("x", encoding="utf-8")
+    seen, errs = [], []
+
+    def fake(brief_path, **kw):                       # the real admit, a slow launch, then the ledger line
+        ok, why = routing.admit(tasks.ledger(), None)
+        if not ok:
+            raise routing.ModeRefused(why)
+        time.sleep(0.05)
+        i = len(tasks.ledger())
+        tasks._append(job(i))
+        seen.append(i)
+
+    monkeypatch.setattr(tasks, "_start", fake)
+
+    def go():
+        try:
+            tasks.start(brief)
+        except routing.ModeRefused as e:
+            errs.append(e)
+    ts = [threading.Thread(target=go) for _ in range(cap + 4)]
+    [x.start() for x in ts]
+    [x.join() for x in ts]
+    assert len(seen) == cap and len(errs) == 4
