@@ -185,3 +185,10 @@ signatures:
   cause: The OS parity inventory or its generated document was not rewritten after a card change.
   fix: "python -m fieldkit parity os --write, commit, push"
 
+- id: ci-cmdtree-check-slow
+  pattern: "test_check_is_fast"
+  whole_log: true
+  source: "run 49103621892 (main red e7be2863): tests/test_cmdtree.py::test_check_is_fast, 0.12 s over a 0.1 s budget on a loaded runner"
+  cause: A one-shot timing assertion failed on a busy CI runner; it was a flake, not a slow check.
+  fix: "time the cold check as the best of three runs, never a single run"
+
