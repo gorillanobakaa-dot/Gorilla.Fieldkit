@@ -1066,6 +1066,18 @@ pages:
       next: add the folder to notes_globs in fieldkit/method/lessons.yaml (or lessons.notes_globs in fieldkit.local.json)
     see:
     - fk lesson
+  causes:
+    examples:
+    - args:
+      - causes
+      - --show
+      out: 'causes = the three mistakes that came back most this week, and whether a check stops each (full command:
+        fieldkit lessons causes)'
+    errors:
+    - when: a cause says no gate yet
+      next: write the test that fails on it and name it as gate in fieldkit/build/signatures/ci-gates.yaml
+    see:
+    - fk lessons
   gh:
     examples:
     - args:

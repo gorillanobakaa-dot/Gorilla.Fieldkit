@@ -491,3 +491,9 @@ timers:
   basis: runtime
   reason: Kills only the reader this run started, when this run ends; it never touches another program, and a recorder with
     no SECONDS limit runs until it is stopped by its pid.
+- where: fieldkit/method/cistall.py:tick
+  acts_on: the pytest worker of the CI run this code is part of
+  trigger: the running test used no CPU for --stall-idle seconds
+  basis: symptom
+  reason: A measured fault (no CPU time at all, so no progress), not elapsed time; a slow test that uses CPU keeps resetting
+    the count, and the count starts only when the test starts.

@@ -4,12 +4,10 @@
 pr:
   job_limit_min: 360
   stale_days: 3
-# fk gh speed: the goal the sitrep line is held against, the two runner limits it tells apart, and what one call may
+# fk gh speed: the goal the sitrep line is held against and what one call may
 # spend (stored jobs are free; the next call reads the rest).
 speed:
   merges_per_day_goal: 2000
-  free_slots: 20
-  pro_slots: 40
   max_jobs: 3000
   rate_floor: 1000
 

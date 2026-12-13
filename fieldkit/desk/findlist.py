@@ -36,7 +36,8 @@ def clean(value):
 
 
 def read_yaml(path):
-    return yaml.safe_load(path.read_text(encoding="utf-8-sig")) or {}
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)      # libyaml where built in: the menu reads these on every page
+    return yaml.load(path.read_text(encoding="utf-8-sig"), Loader=loader) or {}
 
 
 def command_words(argv):
