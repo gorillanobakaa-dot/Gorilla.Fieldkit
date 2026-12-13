@@ -90,12 +90,12 @@ def rule_main_red(p, cfg, st, ctx):
     if not key:
         return []
     bp = keeper._brief_dir() / f"{key.replace(':', '-')}.md"
-    bp.write_text(brief(r, cfg.get("plan", "G11.44")), encoding="utf-8")
+    bp.write_text(brief(r, cfg.get("plan", "R7")), encoding="utf-8")
     seen[key] = ctx["now"]
     kw = {"model": cfg["model"]} if cfg.get("model") else {}
     act = keeper._start(p, "main_red", key, bp, f"fix job for red main: {describe(r)[1]}", ctx, again=True, **kw)
-    if key in ctx["retry"]:
-        seen.pop(key, None)                                # no free slot: the next pass tries again
+    if not act["ok"]:
+        seen.pop(key, None)                                # no job (refused, no free slot): the next pass tries again
     return [act]
 
 
