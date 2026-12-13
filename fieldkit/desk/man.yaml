@@ -1265,6 +1265,17 @@ pages:
       next: fk gh runners --json
     see:
     - fk gh limits
+  gh-docs:
+    examples:
+    - args:
+      - gh-docs
+      - --show
+      out: 'gh-docs = what GitHub''s own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules) (full command: fieldkit gh docs)'
+    errors:
+    - when: nothing in the local copy matches the words
+      next: read the GitHub page, then add it to fieldkit/github/docs.yaml
+    see:
+    - fk gh docs --effects
   gh-cache:
     examples:
     - args:

@@ -1,0 +1,11 @@
+# fieldkit mutate --plan tests/gh_docs_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_gh_docs.py
+- file: fieldkit/github/ghdocs.py
+  swap:
+  - '        if any(states.get(k) != v for k, v in r["when"].items()):'
+  - '        if all(states.get(k) != v for k, v in r["when"].items()):'
+  why: a rule must hold only when EVERY setting is in its stated state
+- file: fieldkit/github/audit.py
+  swap:
+  - '    for t in r.get("together") or []:'
+  - '    for t in []:'
+  why: the audit must print the settings that hold together

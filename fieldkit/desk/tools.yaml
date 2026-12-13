@@ -7542,6 +7542,23 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_limits.py"]
   notes: "Owner 2026-12-13 (P59): sessions believed 10, 16 or 20 and nobody had measured. One file, fieldkit/github/limits.yaml, holds documented, observed and measured numbers and use_pct 85; fk gh, .github/ci.yaml slots and the dispatcher read it, and a test fails when another file types a runner count. Rationale: fieldkit/desk/rationale/gh-limits.yaml."
 
+- id: gh-docs
+  title: "What GitHub's own pages say about runner limits, required checks, merge queues, auto-merge and rate limits, read from a local copy; --effects lists the cause -> effect rules the audit applies to settings together"
+  harness: github
+  entry: [python, -m, fieldkit, gh, docs]
+  path: ${FIELDKIT}/fieldkit/github/ghdocs.py
+  inputs:
+    - {name: effects, flag: --effects, type: flag, required: false, help: "the cause -> effect rules instead of the pages"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the same as data"}
+  effects: [reads-files]
+  safety: reversible
+  output: own
+  exits: {0: "shown", 2: "bad usage", 3: "nothing in the local copy matches"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_docs.py"]
+  notes: "Owner 2026-12-13 (G12.7): a session stated GitHub numbers from memory. The pages live in fieldkit/github/docs.yaml (address, date read, facts) and the effects in fieldkit/github/effects.yaml; `fieldkit github audit` applies the effects to the settings together and prints the measured merges (fk gh speed) before any ceiling. Rationale: fieldkit/desk/rationale/gh-docs.yaml."
+
 - id: gh-runners
   title: "The self-hosted runner gate (G12.9): the switch stays off until the threat model is merged; then every self-hosted job must be same-repository only (never forks) with a timeout, and no such workflow may use pull_request_target or workflow_run"
   harness: github

@@ -1,0 +1,31 @@
+# Cause -> effect rules (G12.7). `fieldkit github audit` checks the settings TOGETHER with these: a setting alone may be
+# harmless and two together may stop every merge. Each rule: `when` = setting ids of speed.yaml and the state wanted of each
+# (gap = the repository is not at the wanted value, ok = it is), the plain effect, the cap it puts on merges, and the
+# corpus entries (docs.yaml) that say why. A rule never changes a setting; it only explains.
+rules:
+  - id: serial-merges
+    when: {checks_up_to_date: gap, merge_queue: gap}
+    cap: serial
+    effect: "Up-to-date is required and there is no merge queue: every merge makes all other pull requests behind, so they merge one per CI run."
+    docs: [up-to-date, merge-queue]
+  - id: green-waits-for-a-person
+    when: {auto_merge: gap}
+    cap: person
+    effect: "Auto-merge is off: every green pull request waits for a person to press merge, however fast CI is."
+    docs: [auto-merge]
+  - id: auto-merge-before-ci
+    when: {auto_merge: ok, required_checks: gap}
+    cap: none
+    effect: "Auto-merge is on but no required check is set (or none runs on pull requests): a pull request merges at once, before CI, and main can go red."
+    docs: [auto-merge, required-checks]
+  - id: queue-of-one
+    when: {merge_queue: gap}
+    batch_is: 1                  # the queue's group size read by the audit
+    cap: batch
+    effect: "A merge queue with group size 1 is as slow as up-to-date: one pull request per CI run."
+    docs: [merge-queue]
+  - id: forks-wait-for-approval
+    when: {fork_pr_approval: gap}
+    cap: person
+    effect: "Workflow runs of outside contributors wait for a person's approval; unattended, those pull requests never get CI."
+    docs: [self-hosted-security]
