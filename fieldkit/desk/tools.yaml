@@ -16,6 +16,7 @@ tools:
   title: Read, create, check and scrub Word/Excel/PowerPoint/PDF offline
   harness: files
   entry: [python, -m, fieldkit, office]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/office
   platforms: [windows, linux]
@@ -26,6 +27,7 @@ tools:
   title: Keep this machine's harness level with GitHub; a git checkout takes only fast-forwards CI proved, a release folder takes the newest release after its SHA256SUMS match (fk update)
   harness: devices
   entry: [python, -m, fieldkit, sync]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/core/sync.py
   platforms: [windows, linux]
   changes: true
@@ -69,6 +71,7 @@ tools:
   title: Unattended agent runs (Claude Code, Antigravity, agy, Codex, Gorilla OpenCode) with specific model and thinking level, held by hard lines, quota guards and no credential
   harness: fieldkit
   entry: [python, -m, fieldkit, autopilot]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/run.py
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [on, off, status, stop, resume, claude, workspace, quiet, antigravity, agy, codex, gorilla-opencode, login], help: "status first; claude/agy/codex/gorilla-opencode PROMPT runs one headless run"}
@@ -93,6 +96,7 @@ tools:
   title: Long horizon goals - a planner writes bounded jobs, fresh workers do them (budgets, checkpoints, resume), a separate verifier runs the acceptance criteria and decides; pre-approved decisions answered without a human; a supervisor resumes every unfinished goal at logon
   harness: fieldkit
   entry: [python, -m, fieldkit, goal]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/goal.py
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [new, status, run, stop, approve, report, reverify, supervisor-script], help: "status first; run = the supervisor; reverify = one job's checks on a fresh origin/main tree"}
@@ -114,6 +118,7 @@ tools:
   title: The harness runs a runbook's steps (logs, ETA, retries, STOP, inbox for owner steps); a model only fixes a failed step
   harness: fieldkit
   entry: [python, -m, fieldkit, runbook]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/runbook.py
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [run, status, start, check], help: "start = run in its own detached window; check = validate needs, budgets, fallback chains"}
@@ -228,6 +233,7 @@ tools:
   title: The owner inbox holds only HARD LINE items (owner, 2026-11-01 - zero owner steps); every other item an agent, worker, ship push, goal or the net files goes to the agent ledger (fieldkit inbox ledger), read by Zero, never by the owner
   harness: fieldkit
   entry: [python, -m, fieldkit, inbox]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/inbox.py
   inputs:
     - {name: action, flag: null, type: str, required: false, choices: [list, show, add, done, ledger], help: "list (default) | ledger [N]: the agent ledger's last N rows"}
@@ -242,6 +248,7 @@ tools:
   title: Push and release only after the privacy checks and the owner's typed yes; never inside autopilot
   harness: fieldkit
   entry: [python, -m, fieldkit, publish]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/fieldkit/autopilot/inbox.py
   platforms: [windows, linux]
   changes: true
@@ -400,6 +407,7 @@ tools:
   title: Staged, resumable pipelines (Firefox on Windows, Debian kernel, Gorilla OpenCode and any Go app)
   harness: fieldkit
   entry: [python, -m, fieldkit, pipeline]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files, processes, network]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/core/pipeline.py
   inputs: []                        # running one is the owner's: agents read the plan, and `next` says the step
@@ -1092,6 +1100,7 @@ tools:
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
   harness: kernel
   entry: [bash, "${FIELDKIT}/toolbox/debian-kernel/kernel_selftest.sh"]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   path: ${FIELDKIT}/toolbox/debian-kernel
   effects: [reads-files]   # from the title and path (2026-10-19); confirm on adoption
   repo: gorillanobakaa-dot/debian-kernel
@@ -1163,6 +1172,7 @@ tools:
   title: Check a CV against fixed rules and the questions to ask; write UK CVs in English and Romanian
   harness: fieldkit
   entry: [python, -m, fieldkit, cv]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/career
   platforms: [windows, linux]
@@ -1173,6 +1183,7 @@ tools:
   title: UK job hunt - official APIs, scoring, application packs, tracking (never submits)
   harness: fieldkit
   entry: [python, -m, fieldkit, jobs]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files, network]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/career
   platforms: [windows, linux]
@@ -1516,6 +1527,7 @@ tools:
   title: Sharp desktop icons - the icon cache (Windows/GTK/KDE), .ico frames and checks, crisp recoloured icons
   harness: fieldkit
   entry: [python, -m, fieldkit, icons]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [reads-files, writes-files, registry, processes]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/icons/iconkit.py
   inputs: []                        # many subcommands: the agent reaches them through the cards below
@@ -4169,6 +4181,7 @@ tools:
   title: A voice worth listening to on Linux (Windows is untouched)
   harness: media
   entry: [python, -m, fieldkit, voice]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [writes-files, processes, hardware, network]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/voice
   platforms: [linux]
@@ -4231,6 +4244,7 @@ tools:
   title: Keep this laptop online, or say so out loud when it cannot
   harness: thermal
   entry: [python, -m, fieldkit, watchdog]
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   effects: [network, processes, hardware]   # from the title and path (2026-10-19); confirm on adoption
   path: ${FIELDKIT}/fieldkit/watchdog
   platforms: [windows, linux]
@@ -6092,7 +6106,7 @@ tools:
   inputs:
     - {name: command, flag: null, type: list, required: true, help: "the build-harness command and all its options, exactly as typed"}
   effects: [processes, power, writes-files]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_buildh_window.py", -k, "window or launch or linux_window"]
   notes: "Safety is that of the command it runs. Windows: a new PowerShell window via WMI Win32_Process.Create (-NoExit), SetThreadExecutionState keep-awake while it runs (no setting changed), herald on the log. Linux: setsid detached session, systemd-inhibit. Log in state/windows/<stamp>-<command>.log ending 'exit <code>'. Exit 0 once started."
@@ -6185,7 +6199,7 @@ tools:
     - {name: action, flag: null, type: str, required: true, choices: [run, status, start], help: "run the steps, show them, or start them in their own window"}
     - {name: file, flag: null, type: str, required: true, help: "the runbook .md"}
   effects: [processes, writes-files]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_autopilot_runbook.py"]
   notes: "Same engine as the `runbook` card (fieldkit runbook). Effects are the runbook's steps; a failed step may call a model (runbook_main fix=True). Usage: build-harness runbook run|status|start FILE.md; FILE required (refused with usage otherwise; fixed 2026-10-18 by the orchestrator session, tested in test_autopilot_runbook.py)."
@@ -6293,7 +6307,7 @@ tools:
     - {name: timeout, flag: --timeout, type: float, required: false, help: "deadline in seconds (600)"}
     - {name: every, flag: --every, type: float, required: false, help: "seconds between checks (5)"}
   effects: [processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: "deadline reached"}
   platforms: [windows, linux]
@@ -6334,7 +6348,7 @@ tools:
     - {name: cwd, flag: --cwd, type: str, required: false, help: "record: folder to run the command in"}
     - {name: command, flag: null, type: list, required: false, help: "record, after --: the test command"}
   effects: [writes-files, processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: "new failures"}
   platforms: [windows, linux]
@@ -6352,7 +6366,7 @@ tools:
     - {name: gen, flag: --gen, type: str, required: true, help: "the generator command, as one string; it prints the file"}
     - {name: cwd, flag: --cwd, type: str, required: false, help: "folder to run the generator in"}
   effects: [reads-files, processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: findings}
   platforms: [windows, linux]
@@ -6391,7 +6405,7 @@ tools:
     - {name: cwd, flag: --cwd, type: str, required: false, help: "folder to start the server in"}
     - {name: server, flag: null, type: list, required: true, help: "after --: the server command (stdio)"}
   effects: [processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: third-party
   exits: {3: "the server does not speak the protocol"}
   platforms: [windows, linux]
@@ -6438,7 +6452,7 @@ tools:
     - {name: langs, flag: --langs, type: str, required: false, help: "comma-separated languages / list positions"}
     - {name: keys_from, flag: --keys-from, type: str, required: false, help: "a command printing every source string in use, one per line"}
   effects: [reads-files, processes]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: findings}
   platforms: [windows, linux]
@@ -6565,7 +6579,7 @@ tools:
     - {name: targets, flag: null, type: list, required: false, help: "repeat: pytest node ids or files; scan: paths; drop: listed test ids"}
     - {name: "n", flag: -n, type: int, required: false, help: "runs per test (repeat 10, log 5)"}
   effects: [reads-files, processes, writes-files]
-  safety: unknown
+  safety: irreversible   # G8.1: unknown is written as irreversible (fail closed)
   output: own
   exits: {3: "a test is REAL or FLAKY"}
   platforms: [windows, linux]
