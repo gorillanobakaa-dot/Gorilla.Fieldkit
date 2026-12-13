@@ -41,3 +41,9 @@
   swap: ["if not force and t - self.wrote < STATS_EVERY_S:", "if False:"]
 - file: fieldkit/hookd/switch.py
   swap: ['verdict = "GO" if per_h <= HOT_CPU_S_PER_H else "WAIT"', 'verdict = "GO"']
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["        return net.alive.proof(sid, rec, net.machine())[0] is True", "        return True"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["        if rec.get(\"off\") or net.misses(rec, now) < 2:", "        if False:"]
+- file: fieldkit/peers/unread_ledger.py
+  swap: ["        if r[\"state\"] != OPEN or o == ZERO:", "        if r[\"state\"] != OPEN:"]
