@@ -4039,6 +4039,12 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "findings"]:               # G12.10: measured faults not yet turned into a gate
+            from .github import findings
+            return findings.main(args[2:])
+        if args[:2] == ["gh", "speed"]:                  # merges per day, queue, CI wall, slots, red by cause
+            from .github import ghspeed
+            return ghspeed.main(args[2:])
         if args[:2] == ["gh", "cache"]:                  # the Actions cache against the 10 GB limit; prune what no workflow makes
             from .github import ghcache
             return ghcache.main(args[2:])
