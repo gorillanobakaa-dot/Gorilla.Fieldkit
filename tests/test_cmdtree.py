@@ -69,9 +69,14 @@ def test_the_committed_tree_is_the_live_one():
 def test_check_is_fast():
     import time
     cmdtree._CACHE.clear()
-    t0 = time.perf_counter()
-    cmdtree.check(INCIDENT)
-    assert time.perf_counter() - t0 < 0.1
+    # Best of three cold runs: one slow tick on a loaded CI runner must not fail it.
+    best = 1e9
+    for _ in range(3):
+        cmdtree._CACHE.clear()
+        t0 = time.perf_counter()
+        cmdtree.check(INCIDENT)
+        best = min(best, time.perf_counter() - t0)
+    assert best < 0.1
 
 
 def test_the_docs_rules_skills_cards_and_generated_lines_name_real_commands():
