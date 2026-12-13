@@ -67,7 +67,7 @@ from . import jobcard, tasks, watch
 
 DATA = Path(__file__).with_name("keeper.yaml")
 BRANCHES = ("feat/", "fix/", "release-", "night/")          # the owner-wide mandate's branches: the PRs the keeper looks after
-LOCK_STALE_S = 600
+LOCK_SAY_S = 1800                    # a live owner older than this is said once to Zero, never removed
 
 
 def load(path=None):
@@ -108,6 +108,34 @@ def _stamp(now):
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
 
 
+def _free_if_owner_gone(p, now, alive=None):
+    """Remove the lock only on proof its owner is gone (its PID is dead), never on age. A live owner keeps it; one
+    older than LOCK_SAY_S is said once to Zero (room line), never removed. An unreadable PID is kept (not proof)."""
+    if not p.exists():
+        return
+    if alive is None:
+        from ..method.ci_wake import pid_alive as alive
+    try:
+        pid = int(p.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return
+    if not alive(pid):
+        p.unlink()
+        return
+    try:
+        old = now - p.stat().st_mtime > LOCK_SAY_S
+    except OSError:
+        return
+    mark = p.with_name("keeper.lock.said")
+    if old and not mark.exists():
+        with contextlib.suppress(OSError):
+            mark.write_text(str(pid), encoding="utf-8")
+        tasks._room("keeper", f"keeper.lock held by live PID {pid} for over {LOCK_SAY_S // 60} min: left alone (Zero: look)")
+    elif not old and mark.exists():
+        with contextlib.suppress(OSError):
+            mark.unlink()
+
+
 @contextlib.contextmanager
 def lock(now=None):
     """One tick at a time (the timer and a hand-run tick must not both start a fix job). Yields True when held."""
@@ -115,8 +143,7 @@ def lock(now=None):
     now = time.time() if now is None else now
     held = False
     try:
-        if p.exists() and now - p.stat().st_mtime > LOCK_STALE_S:
-            p.unlink()
+        _free_if_owner_gone(p, now)
         fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         os.write(fd, str(os.getpid()).encode())
         os.close(fd)

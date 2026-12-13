@@ -1,5 +1,6 @@
 """P9: the keeper moves open work on with no model: fake gh, fake task store, one tick at a time."""
 import json
+import os
 import time
 from pathlib import Path
 
@@ -175,6 +176,49 @@ def test_a_second_tick_while_one_runs_does_nothing(env):
         assert held
         r = keeper.tick(env, CFG, NOW)
         assert r["held"] is False and env.started == [] and env.updated == []
+
+
+def _lockfile(tmp_path, monkeypatch, pid, age_s=0):
+    monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path))
+    p = tmp_path / "keeper.lock"
+    p.write_text(str(pid))
+    os.utime(p, (NOW - age_s, NOW - age_s))
+    return p
+
+
+def test_a_dead_owner_frees_the_lock_at_once(tmp_path, monkeypatch):
+    _lockfile(tmp_path, monkeypatch, 999999, age_s=1)
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda pid: False)
+    with keeper.lock(NOW) as held:
+        assert held
+
+
+def test_a_live_owner_keeps_the_lock_whatever_its_age_and_is_said_once(tmp_path, monkeypatch):
+    p = _lockfile(tmp_path, monkeypatch, 4242, age_s=99999)
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda pid: True)
+    said = []
+    monkeypatch.setattr(keeper.tasks, "_room", lambda o, d: said.append(d))
+    for _ in range(2):
+        with keeper.lock(NOW) as held:
+            assert held is False
+    assert p.read_text() == "4242" and len(said) == 1 and "4242" in said[0]
+
+
+def test_a_young_live_owner_is_kept_and_not_reported(tmp_path, monkeypatch):
+    p = _lockfile(tmp_path, monkeypatch, 4242, age_s=60)
+    monkeypatch.setattr("fieldkit.method.ci_wake.pid_alive", lambda pid: True)
+    said = []
+    monkeypatch.setattr(keeper.tasks, "_room", lambda o, d: said.append(d))
+    with keeper.lock(NOW) as held:
+        assert held is False
+    assert p.exists() and said == []
+
+
+def test_an_unreadable_pid_is_not_proof(tmp_path, monkeypatch):
+    p = _lockfile(tmp_path, monkeypatch, "", age_s=99999)
+    with keeper.lock(NOW) as held:
+        assert held is False
+    assert p.exists()
 
 
 def test_stop_guard_warns_only_with_jobs_in_flight_and_no_timer():
