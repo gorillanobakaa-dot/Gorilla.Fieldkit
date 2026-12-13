@@ -1,0 +1,66 @@
+"""A fix of a red main must leave its lesson in the mistakes library (P23, owner order 2026-12-13).
+
+    fieldkit ship preflight        gate `main-fix-lesson` calls gate(root)
+    fk lessons-gate                the same check on its own
+
+Main was red for hours on 2026-12-13 from five causes; each fix had a test but only one had a signature, so the same
+failure would have been diagnosed again. A branch is a main-red fix when it is named fix/main-* (ciwatch.FIX_PREFIXES)
+or one of its commits says main was red or is green again. Such a branch must change a file under
+fieldkit/build/signatures/ (a new signature, or the source / gate / fix line of an existing one). The finding says what
+to add; nothing is skipped silently and nothing here weakens another gate.
+"""
+import re
+import sys
+from pathlib import Path
+
+from .. import proc as fkproc
+
+SIGNATURES = "fieldkit/build/signatures/"
+MARK = re.compile(r"\bmain\s+(?:was\s+|is\s+|went\s+)?(?:red|green|broke|broken)\b|\bred\s+main\b|\bmain-red\b", re.I)
+
+
+def _git(root, *args, run=fkproc.run):
+    r = run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    return (r.stdout or "").strip() if r.returncode == 0 else ""
+
+
+def is_main_fix(branch, messages):
+    """-> why this branch counts as a fix of a red main, or '' when it does not."""
+    from . import ciwatch
+    if branch.startswith(ciwatch.FIX_PREFIXES):
+        return f"branch {branch} is named as a fix of main"
+    hit = next((m for m in messages if MARK.search(m)), "")
+    return f"a commit says main was red: {hit.splitlines()[0][:80]}" if hit else ""
+
+
+def touches_library(files):
+    return any(str(f).replace("\\", "/").startswith(SIGNATURES) for f in files)
+
+
+def finding(branch, messages, files):
+    """-> None (fine) or the finding text."""
+    why = is_main_fix(branch, messages)
+    if not why or touches_library(files):
+        return None
+    return (f"this is a fix of a red main ({why}) and it adds no lesson: add a signature for the failure to "
+            f"{SIGNATURES}ci-gates.yaml (id, pattern from the red log line, gate = the test that now fails on it, "
+            f"source = the run or PR, cause, fix). `fk triage LOGFILE` must then name it.")
+
+
+def gate(root, base="main", run=fkproc.run):
+    """Preflight gate: module:function(root) -> None (pass) or the finding."""
+    branch = _git(root, "branch", "--show-current", run=run)
+    ref = f"origin/{base}"
+    msgs = _git(root, "log", f"{ref}..HEAD", "--format=%B%x00", run=run).split("\x00")
+    files = _git(root, "diff", "--name-only", f"{ref}...HEAD", run=run).splitlines()
+    return finding(branch, [m.strip() for m in msgs if m.strip()], files)
+
+
+def main(argv=None):
+    f = gate(Path(argv[0]) if argv else Path("."))
+    print(f"FAIL: {f}\nNEXT: add the signature, commit, push" if f else "PASS: not a main-red fix, or it carries its lesson\nNEXT: none")
+    return 3 if f else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -39,7 +39,7 @@ def host_process(kind, parents=None):
     """-> {"pid", "pid_start"} of the agent process this call runs under, or {}. Never raises."""
     try:
         spec = adapters().get(kind)
-        if not spec or contain.psutil is None:
+        if not spec or not contain.psutil:
             return {}
         for p in parents if parents is not None else contain.psutil.Process(os.getpid()).parents():
             try:
@@ -102,7 +102,7 @@ def proof(station, rec, here):
         return None, "it is on another computer: its process cannot be read from here"
     if archived(kind, session):
         return True, "its app reports the session archived"
-    if contain.psutil is None:
+    if not contain.psutil:
         return None, "psutil is missing: no process can be read"
     pid = registered(kind, session)
     if pid:

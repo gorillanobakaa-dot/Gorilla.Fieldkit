@@ -12,11 +12,11 @@ from pathlib import Path
 MAX_TOKENS = 1500
 CHARS_PER_TOKEN = 4
 FALLBACK_ID = re.compile(r"\b[A-Z][0-9]{1,2}\b")          # O3, L3, C4: used only when the plan file is not there
-ROW_ID = re.compile(r"^\|\s*([A-Z][0-9]{1,2})\s*\|", re.M)
+ROW_ID = re.compile(r"^\|\s*([A-Z][0-9]{1,3})\s*\|", re.M)   # P120: rows from 2026-12-13 have 3 digits
 
 
 MASTER_ROW = re.compile(r"^\|\s*\**([A-Z][0-9]{1,2}\.[0-9]{1,3}[a-z]?)\**\s*\|", re.M)   # G12.6 in a master plan
-NAMED_ID = re.compile(r"\b[A-Z][0-9]{1,2}(?:\.[0-9]{1,3}[a-z]?)?\b")
+NAMED_ID = re.compile(r"\b[A-Z][0-9]{1,3}(?:\.[0-9]{1,3}[a-z]?)?\b")
 
 
 def master_plans():
@@ -43,13 +43,15 @@ def tokens(text):
 
 
 def plan_ids(root):
-    """-> (ids of the plan rows, where they came from). From docs/HARNESS-PLAN.md under root, plus the dotted rows of
-    the master plans; none when the file is absent."""
+    """-> (ids of the plan rows, where they came from). From docs/HARNESS-PLAN.md under root, the row files of
+    docs/plan/rows and the dotted rows of the master plans; none when none is there."""
     p = Path(root) / "docs" / "HARNESS-PLAN.md"
+    # G4: a row is one file docs/plan/rows/<ID>.md, and a file wins over the table; its id is a row too
+    rows = {f.stem for f in (Path(root) / "docs" / "plan" / "rows").glob("*.md") if f.stem != "README"}
     try:
-        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))) | master_ids(root), str(p)
+        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))) | master_ids(root) | rows, str(p)
     except OSError:
-        return set(), ""
+        return rows, str(p) if rows else ""
 
 
 def plan_id_of(text, root="."):

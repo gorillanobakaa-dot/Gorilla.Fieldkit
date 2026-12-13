@@ -28,6 +28,17 @@ def test_a_brief_without_a_plan_id_is_refused_and_a_known_row_passes(root):
     assert brieflint.lint("Fix it.", root, plan="Z9")[0][0] == "refuse"
 
 
+def test_a_row_file_in_docs_plan_rows_is_a_plan_row(root):
+    # G4: rows added as one file each (docs/plan/rows/P120.md) are rows, though the table never names them
+    assert brieflint.lint("Fix it.", root, plan="P120")[0][0] == "refuse"
+    (root / "docs" / "plan" / "rows").mkdir(parents=True)
+    (root / "docs" / "plan" / "rows" / "P120.md").write_text("---\nstate: PLANNED\n---\nrow\n", encoding="utf-8")
+    (root / "docs" / "plan" / "rows" / "README.md").write_text("# rows\n", encoding="utf-8")
+    assert brieflint.lint("Fix it.", root, plan="P120") == []
+    assert brieflint.lint("Plan item P120: fix it.", root) == []
+    assert brieflint.lint("Fix it.", root, plan="README")[0][0] == "refuse"
+
+
 def test_a_long_brief_is_a_warning_not_a_refusal(root):
     found = brieflint.lint("O3 " + "word " * 2000, root)
     assert [sev for sev, _ in found] == ["warn"] and "tokens" in found[0][1]

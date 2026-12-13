@@ -64,7 +64,7 @@ def table():
     if scan is not None:
         return {pid: (ppid, st, ct) for pid, (ppid, _pg, st, ct) in scan.items()}
     out = {}
-    if contain.psutil is None:
+    if not contain.psutil:
         return out
     try:
         for p in contain.psutil.process_iter(["pid", "ppid", "create_time", "status"]):

@@ -754,6 +754,7 @@ tools:
 
 # --- Gorilla Audit (fieldkit audit / ga): files to Markdown, sessions, dependencies, read-only audits (2026-11-29) ---
 - id: gorilla-audit
+  cost: heavy
   title: Every audit (requests, ci, claims, supervisor, git evidence), any file or YouTube link to Markdown, one AI session as Markdown, and which tools (yt-dlp, whisper, ffmpeg, git, gh) are missing with an approved install plan
   notes: "The whole audit of a folder: fieldkit audit audit PATH (14 stages, no AI model, changes nothing), then fieldkit audit report; resume continues one that was stopped. --review-tools adds the review toolkit; fieldkit audit docs RUN --out DIR writes a plain and a developer document; fieldkit audit review RUN --endpoint http://127.0.0.1:PORT --model NAME asks a model on this computer, only when asked. Short forms: ga md FILE, ga s export ID, ga deps plan PATH then ga deps install PLAN_ID (one typed yes; UAC on Windows with --machine, sudo on Linux). ga CMD --help shows examples. gorilla-audit install puts ga on PATH."
   harness: fieldkit
@@ -770,6 +771,7 @@ tools:
 
 # --- Gorilla Size Calculation (fieldkit size): sizes, never an improvised du/robocopy line (2026-10-16) ---------
 - id: gorilla-size
+  cost: slow
   title: How big folders are and where the space went, biggest first (every core, read-only, links never followed)
   notes: "To install both already-built programs for use from any terminal, use fieldkit size integrate. Windows registers a Recycle Bin menu for the current user. Gorilla Trash asks the user before permanently emptying the bin."
   harness: files
@@ -7367,6 +7369,24 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghspeed.py"]
   notes: "Owner 2026-12-13 (2000 merges a day, step 1: measure). Through ghcore; goal and limits in ghnow.yaml speed. Rationale: fieldkit/desk/rationale/gh-speed.yaml."
+
+- id: kpi
+  title: "The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm"
+  harness: github
+  entry: [python, -m, fieldkit, kpi]
+  path: ${FIELDKIT}/fieldkit/github/kpi.py
+  inputs:
+    - {name: compute, flag: --compute, type: flag, required: false, help: "read now and send new alarms to Zero"}
+    - {name: line, flag: --line, type: flag, required: false, help: "only the one sitrep line"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [network, writes-files]
+  safety: safe
+  output: own
+  exits: {0: "nothing in alarm", 1: "it failed", 2: "bad usage", 3: "a KPI is in alarm"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kpi.py"]
+  notes: "Owner 2026-12-13 (G12.2). Thresholds and actors: fieldkit/github/kpi.yaml; keeper rule kpi. Rationale: fieldkit/desk/rationale/kpi.yaml."
 
 - id: gh-findings
   title: "Measured GitHub and speed faults with their proof and status (open, rule, tool, verified); exit 3 when one is open for over 24 hours"

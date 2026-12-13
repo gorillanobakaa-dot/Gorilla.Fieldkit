@@ -91,6 +91,7 @@ aliases:
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
   gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
+  kpi:          {run: "kpi", does: "are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts"}
   gh-findings:  {run: "gh findings", does: "GitHub and speed faults we measured that are not yet fixed and proven"}
   gh-runs:      {run: "gh runs", does: "GitHub runs now: running, waiting, failed, cancelled, with age and system"}
   gh-branches:  {run: "gh branches", does: "GitHub branches left over: merged or closed but not deleted, stale"}
@@ -110,11 +111,13 @@ aliases:
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
   lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
   lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}
+  causes:       {run: "lessons causes", does: "the three mistakes that came back most this week, and whether a check stops each"}
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
   review:       {run: "review", does: "answer all that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
+  inbox-explain: {run: "inbox explain {n}", does: "Zero: write an open inbox item's plain-words block (project, effects, advice)"}
   sitrep:       {run: "sitrep", does: "the status report"}
   status:       {run: "sitrep gather --render", does: "how far we are: where we started, % done, jobs, problems, what waits for you"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}

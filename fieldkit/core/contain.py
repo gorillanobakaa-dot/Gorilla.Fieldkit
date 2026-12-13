@@ -38,10 +38,30 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-try:
-    import psutil
-except ImportError:                     # pragma: no cover - psutil is a requirement; the job object needs none
-    psutil = None
+class _LazyPsutil:
+    """psutil, imported on first use (R7, 2026-12-13: the import cost ~14 ms on every PreToolUse hook, which never
+    reads a process). `if not psutil` is "psutil is missing"; any attribute loads the real module."""
+    def _real(self):
+        real = self.__dict__.get("_mod", False)
+        if real is False:
+            try:
+                import psutil as real
+            except ImportError:             # pragma: no cover - psutil is a requirement; the job object needs none
+                real = None
+            self.__dict__["_mod"] = real
+        return real
+
+    def __bool__(self):
+        return self._real() is not None
+
+    def __getattr__(self, name):
+        real = self._real()
+        if real is None:
+            raise AttributeError(name)
+        return getattr(real, name)
+
+
+psutil = _LazyPsutil()
 
 IS_WIN = os.name == "nt"
 POLL_S = 1.0                            # how often a waiting container looks at its tree
@@ -87,7 +107,7 @@ class Outcome:
 
 def ctime(pid):
     """Creation time of a live PID (psutil seconds), None when it is gone or a zombie."""
-    if psutil is None:
+    if not psutil:
         return None
     try:
         p = psutil.Process(int(pid))
@@ -100,7 +120,7 @@ def ctime(pid):
 
 def _start_time(pid):
     """Creation time of our own just-started child, zombie or not (a fast child may already have exited)."""
-    if psutil is None:
+    if not psutil:
         return None
     try:
         return round(psutil.Process(int(pid)).create_time(), 3)
@@ -338,7 +358,7 @@ def _kids_sig(pid):
 
 def zombie_children(pid=None):
     """-> how many zombie direct children a process has (psutil; the check in `fieldkit liveness` and the tests)."""
-    if psutil is None:
+    if not psutil:
         return 0
     try:
         return sum(1 for c in psutil.Process(pid or os.getpid()).children() if c.status() == psutil.STATUS_ZOMBIE)
@@ -467,7 +487,7 @@ class Container:
                 c = ctime(pid)
                 if c is not None:
                     out[pid] = c
-        if psutil is None or self.root is None:
+        if not psutil or self.root is None:
             return out
         # ONE pass over the process table, then plain dictionary work (was: a full pass per tracked pid).
         table, kids, pgrp = {}, {}, {}
@@ -555,13 +575,13 @@ class Container:
         for pid, c in live.items():
             if same(pid, c) and not is_protected(_proc_name(pid)):
                 try:
-                    if psutil is not None:
+                    if bool(psutil):
                         psutil.Process(pid).kill()
                     else:
                         os.kill(pid, signal.SIGKILL)
                 except Exception:  # noqa: BLE001 - access denied is reported by the liveness check
                     pass
-        if psutil is not None and live:
+        if bool(psutil) and live:
             try:
                 psutil.wait_procs([psutil.Process(p) for p in live if ctime(p) is not None], timeout=5)
             except psutil.Error:
@@ -763,7 +783,7 @@ class _Progress:
         return n
 
     def _cpu(self):
-        if psutil is None:
+        if not psutil:
             return 0.0
         t = 0.0
         for pid in self.c.members(fresh=False):
@@ -789,7 +809,7 @@ class _Progress:
     def spinning(self, busy_s):
         """FM-10: -> a reason when the root process runs alone (no child), above BUSY_CORES of a core, with no new
         output for busy_s; else "". The window restarts on new output or when a child appears."""
-        if not busy_s or psutil is None:
+        if not busy_s or not psutil:
             return ""
         size, cpu, now = self._size(), self._cpu(), time.monotonic()
         alone = len([p for p in self.c.members(fresh=False) if not _console_host(p)]) <= 1
@@ -815,7 +835,7 @@ class _Progress:
 def _console_host(pid):
     """Windows gives a console program started without a console its own conhost.exe child (every CI runner): that
     is the console, not work the step started, so FM-10 does not count it as a child."""
-    if not IS_WIN or psutil is None:
+    if not IS_WIN or not psutil:
         return False
     try:
         return psutil.Process(pid).name().lower() == "conhost.exe"

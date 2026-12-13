@@ -835,7 +835,8 @@ pages:
         override archive-gate)'
     errors:
     - when: 'REFUSED: ... is a HARD LINE'
-      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline
+      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline --project P --touches T --plain W --approve-effect
+        W --leave-effect W --recommend W --owner-only-because W
     - when: --why needs one real sentence
       next: fk override GATE --why "what blocked you and why it is wrong"
     see:
@@ -1065,6 +1066,18 @@ pages:
       next: add the folder to notes_globs in fieldkit/method/lessons.yaml (or lessons.notes_globs in fieldkit.local.json)
     see:
     - fk lesson
+  causes:
+    examples:
+    - args:
+      - causes
+      - --show
+      out: 'causes = the three mistakes that came back most this week, and whether a check stops each (full command:
+        fieldkit lessons causes)'
+    errors:
+    - when: a cause says no gate yet
+      next: write the test that fails on it and name it as gate in fieldkit/build/signatures/ci-gates.yaml
+    see:
+    - fk lessons
   gh:
     examples:
     - args:
@@ -1110,21 +1123,33 @@ pages:
     - args:
       - gh-speed
       - --show
-      out: 'gh-speed = GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause (full command:
-        fieldkit gh speed)'
+      out: 'gh-speed = GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause
+        (full command: fieldkit gh speed)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
     see:
     - fk gh speed --since 7d
     - fk gh --since 48h
+  kpi:
+    examples:
+    - args:
+      - kpi
+      - --show
+      out: 'kpi = are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts (full command: fieldkit kpi)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk kpi --line
+    - fk gh speed
   gh-findings:
     examples:
     - args:
       - gh-findings
       - --show
-      out: 'gh-findings = GitHub and speed faults we measured that are not yet fixed and proven (full command:
-        fieldkit gh findings)'
+      out: 'gh-findings = GitHub and speed faults we measured that are not yet fixed and proven (full command: fieldkit
+        gh findings)'
     errors:
     - when: a finding is still open after 24 hours (exit 3)
       next: turn it into a rule or tool, then set its status in fieldkit/github/findings.yaml
@@ -1276,6 +1301,14 @@ pages:
       - inbox
       - --show
       out: 'inbox = things only you (the owner) can do (full command: fieldkit inbox)'
+  inbox-explain:
+    examples:
+    - args:
+      - inbox-explain
+      - '7'
+      - --show
+      out: 'inbox-explain = Zero: write an open inbox item''s plain-words block (project, effects, advice) (full
+        command: fieldkit inbox explain 7)'
   sitrep:
     examples:
     - args:

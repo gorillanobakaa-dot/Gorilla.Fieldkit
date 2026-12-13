@@ -220,6 +220,7 @@ Its essentials are now in [VISION.md](VISION.md).
 | 6. The household | C4, C5, C7, C1, C2, C3 + I6, C6 | the extra firepower |
 | 7. Cheap workers, Opus reviews | I5, I7, O3, L3, I8 | the multi-agent vision |
 | 7f. Proof before one system (owner 2026-11-10) | P23 (one learning loop for every mistake, both computers), P24 (Zero as supreme commander: four-part sitrep, report before rotation, done proven, unanswered and orphaned stations) | owner 2026-11-10: W10 only at the very end, once the harness is proven to run long jobs with no mistakes of this kind left |
+| 7g. Faults found in the 2026-12-13 run, accepted by the owner at the review | P102, P103, P104, P105, P106, P107, P108, P109, P110, P111, P112, P113, P114, P115, P116, P117, P118, P119, P120, P121 | owner 2026-12-13 08:18: approved every review item; each blocks or slows unattended merges |
 | 8. One system | Z1 (no passive waiting), W10: bake Fieldkit into Gorilla OpenCode | only when 1-7 are measured green |
 | 7b. Ideas never move the finish line | P1 (parked ideas surface to the owner, not into the running plan), P2 (metrics report), P3 (headless-browser search fallback, in Gorilla.Opencode) | the plan kept growing mid-job |
 | 7c. A person can set GitHub up alone | G1 (guided GitHub setup with profiles, launchers, known-mistake checks) | owner order 2026-10-30 |
