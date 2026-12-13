@@ -34,6 +34,7 @@ import time
 from pathlib import Path
 
 from ..core.host import host, platform_ok
+from . import trustci
 from .recipe import MODES, files_of, sha256_file
 
 OK, WARN, STOP = "ok", "warn", "stop"
@@ -492,7 +493,7 @@ def own_checks(recipe, mode, offloads, disk=None, ram=None, longpath_rows=None, 
 class Emerge:
     def __init__(self, recipe, mode="iterate", say=print, fixer=None, offloader=None, inbox_add=None,
                  clock=time.monotonic, hold=False, guard=True, allow_fix=True, local_only=False, who=None,
-                 checks=None, household=None):
+                 checks=None, household=None, local_tests=False, ci_decide=None):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {sorted(MODES)}")
         self.recipe, self.mode, self.say = recipe, mode, say
@@ -502,6 +503,8 @@ class Emerge:
         self.inbox_add = inbox_add
         self.clock, self.hold, self.guard = clock, hold, guard
         self.allow_fix, self.local_only = allow_fix, local_only
+        self.local_tests = local_tests        # owner order: run `tests: ci` stages here too
+        self.ci_decide = ci_decide or trustci.decide
         self.who = who or hostname()
         self.checks = checks          # tests: the own checks given, not read from this machine
         self.store = Store(recipe.state_dir / "cache")
@@ -837,6 +840,19 @@ class Emerge:
                         failed = (sid, x["key"], x["why"], False)
                         break
                     continue
+                if x["action"] == "run" and s.get("tests") == "ci":
+                    verdict, line = self.ci_decide(self._source_root(), lambda *a: _git(self._source_root(), *a),
+                                                   local_tests=self.local_tests)
+                    if verdict == "skip":
+                        ent["status"] = "trusted-ci" if line.startswith("TRUSTED-CI") else "untested"
+                        self._line(i, n, sid, "TRUSTED-CI" if line.startswith("TRUSTED-CI") else "NOT-TESTED", line)
+                        continue
+                    if verdict == "fail":
+                        ent["status"] = "failed"
+                        self._line(i, n, sid, "FAILED", line)
+                        failed = (sid, x["key"], line, False)
+                        break
+                    self._line(i, n, sid, "LOCAL-TESTS", line)
                 eta = f"eta {_mins(x['eta_s'])}" if x["eta_s"] is not None else "eta unknown (first run)"
                 if x["action"] == "offload":
                     self._line(i, n, sid, "OFFLOAD", f"{x['why']}, {eta}")

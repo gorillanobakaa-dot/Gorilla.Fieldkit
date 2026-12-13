@@ -35,9 +35,9 @@ docs_only: {source: src}
 stages:
   toolchain: {uses: [toolchain], needs: [], bucket: tools}
   modules: {uses: [toolchain, inputs], inputs: ["{src}/go.mod", "{src}/go.sum"], needs: [toolchain]}
-  vet: {uses: [toolchain, inputs], inputs: ["{src}/**/*.go", "{src}/go.sum"], needs: [modules], bucket: tests}
+  vet: {uses: [toolchain, inputs], inputs: ["{src}/**/*.go", "{src}/go.sum"], needs: [modules], bucket: tests, tests: ci}
   test: {uses: [toolchain, inputs], inputs: ["{src}/**/*.go", "{src}/**/testdata/**/*", "{src}/go.sum"], needs: [modules],
-         bucket: tests}
+         bucket: tests, tests: ci}
   build: {needs: [vet, test]}
   repro: {needs: [build], bucket: tests}
   published: {needs: [build], tier: release, bucket: tests}

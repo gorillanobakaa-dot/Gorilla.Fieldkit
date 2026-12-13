@@ -1,0 +1,78 @@
+"""Tests once (owner rule, 2026-12-13): a recipe stage marked `tests: ci` is not run on this machine when GitHub CI
+already ran the same commit. The answer is one of:
+
+    green    every check run of the commit passed        -> the stage is skipped: TRUSTED-CI <url>
+    red      a check run failed                          -> the stage fails with the run link
+    waiting  no check run yet, or some still running     -> emerge waits (bounded); it never runs the suite here
+    nocheck  CI cannot be read at all (no gh, no net)    -> treated as waiting, then fails closed
+
+`tests: local` (with `tests_why`) marks a stage whose repository has no CI. `--local-tests` runs a `ci` stage here
+anyway (owner order). A dirty tree has no CI result: the stage is skipped and the report says NOT tested.
+"""
+import json
+import time
+
+from .. import proc as fkproc
+from ..core import sync
+
+MODES = ("ci", "local")
+
+
+def _runs(slug, sha, run=fkproc.run, public=sync._public_check_runs):
+    """-> (check runs, why-not): each {name, status, conclusion, url}; gh first, the public API as the fallback."""
+    try:
+        r = run(["gh", "api", f"repos/{slug}/commits/{sha}/check-runs", "--jq",
+                 "[.check_runs[] | {name, status, conclusion, url: .html_url}]"], capture_output=True, text=True)
+        if r.returncode == 0:
+            return json.loads(r.stdout or "[]"), ""
+        err = (r.stderr or "").strip()[:120]
+    except OSError as e:
+        err = str(e)[:120]
+    try:
+        return public(slug, sha), ""
+    except Exception as e:  # noqa: BLE001 - fail closed, say both
+        return None, f"gh: {err}; public API: {str(e)[:100]}"
+
+
+def ci_state(slug, sha, run=fkproc.run, public=sync._public_check_runs):
+    """-> (state, text, url) for the commit; state is green | red | waiting | nocheck."""
+    runs, why = _runs(slug, sha, run, public)
+    if runs is None:
+        return "nocheck", f"CI unreadable ({why})", ""
+    if not runs:
+        return "waiting", f"no CI run yet for {sha[:10]}", ""
+    red = [x for x in runs if x.get("status") == "completed" and x.get("conclusion") not in ("success", "skipped", "neutral")]
+    if red:
+        return "red", f"CI red for {sha[:10]}: {', '.join(str(x.get('name')) for x in red[:4])}", red[0].get("url") or ""
+    busy = [x for x in runs if x.get("status") != "completed"]
+    if busy:
+        return "waiting", f"CI still running for {sha[:10]}: {', '.join(str(x.get('name')) for x in busy[:4])}", ""
+    return "green", f"{len(runs)} check run(s) green for {sha[:10]}", runs[0].get("url") or f"https://github.com/{slug}/commit/{sha}"
+
+
+def decide(repo, git, local_tests=False, wait_s=3600, every_s=30, state=ci_state, sleep=time.sleep, clock=time.monotonic):
+    """The verdict for one `tests: ci` stage of the checkout `repo`. `git(*args)` -> text or None.
+    -> (verdict, line): verdict is run-local | skip | fail; line is the report text."""
+    if local_tests:
+        return "run-local", "--local-tests (owner order): the stage runs on this machine"
+    sha = git("rev-parse", "HEAD")
+    if not sha:
+        return "run-local", f"no git checkout at {repo}: nothing for CI to have tested, the stage runs here"
+    if git("status", "--porcelain", "--untracked-files=no"):
+        return "skip", "NOT tested: dirty tree (CI has no result for uncommitted changes)"
+    try:
+        slug = sync._slug(repo)
+    except RuntimeError:
+        slug = ""
+    if not slug or "/" not in slug:
+        return "run-local", "no GitHub remote: no CI for this repository, the stage runs here"
+    t0 = clock()
+    while True:
+        st, text, url = state(slug, sha)
+        if st == "green":
+            return "skip", f"TRUSTED-CI {url} ({text})"
+        if st == "red":
+            return "fail", f"{text}: {url} (fix and push; do not repeat the suite here)"
+        if clock() - t0 >= wait_s:
+            return "fail", f"{text}; waited {int((clock() - t0) // 60)} min and it is not run here: build again when CI ends (or --local-tests)"
+        sleep(every_s)

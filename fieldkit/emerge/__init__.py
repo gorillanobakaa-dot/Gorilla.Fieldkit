@@ -6,7 +6,7 @@ no model in the loop unless a stage fails, no owner clicks.
                                                             the dry run: every stage's key and what it would do
                                                             (SKIP cached / RUN / OFFLOAD / TIER-SKIP / NOT-HERE),
                                                             the ETA, the preflight; nothing runs
-    fieldkit emerge run RECIPE [--mode iterate|install|release] [--only S ...] [--var k=v] [--no-fix] [--local]
+    fieldkit emerge run RECIPE [--mode iterate|install|release] [--only S ...] [--var k=v] [--no-fix] [--local] [--local-tests]
                                [--no-guard] [--json]        the run: preflight once, then each stage; exit 0 green,
                                                             3 failed (in the inbox), 2 refused before stage 1
     fieldkit emerge status RECIPE                            the last report and overhead
@@ -76,6 +76,8 @@ def main(argv=None):
     ap.add_argument("--only", action="append", default=[], help="run: only this stage (repeat)")
     ap.add_argument("--no-fix", action="store_true", help="run: a failure goes to the inbox without a fix run")
     ap.add_argument("--local", action="store_true", help="run: never offload; every stage here")
+    ap.add_argument("--local-tests", action="store_true",
+                    help="run: run `tests: ci` stages here too (owner order); default: trust the commit's GitHub CI")
     ap.add_argument("--no-guard", action="store_true", help="run: without the run guard (it runs inside one)")
     ap.add_argument("--write", action="store_true", help="manifest: write RECIPE.manifest.json")
     ap.add_argument("--out", help="export: the file")
@@ -121,6 +123,7 @@ def main(argv=None):
         if not prepare.gate(a.recipe):
             return 3
         e = Emerge(r, mode=a.mode, allow_fix=not a.no_fix, local_only=a.local, guard=not a.no_guard, hold=True,
+                   local_tests=a.local_tests,
                    say=lambda m: print(m, flush=True))
         rep = e.run(only=a.only or None)
         if a.json:

@@ -7,3 +7,4 @@ protects_against: Unrepeatable builds, forgotten steps and rebuilding what has n
 how_it_works: Every product has a recipe listing its stages. A stage is skipped when its inputs have not changed,
   and every stage is checked by what it produced, not only by its exit code.
 limits: It is only as complete as its recipes; a product without a recipe cannot be built by it until one is written.
+tests_once: A test or vet stage marked `tests: ci` is not repeated on the laptop when GitHub already ran the same commit: green CI skips it (TRUSTED-CI plus the run link), red CI fails it with the link, missing CI waits. Like a school that does not re-sit an exam you already passed in front of the examiner. It stops a 16-minute, 84 C repeat that failed on network timeouts while CI was green. Limits: a dirty tree has no CI result (reported NOT tested); `--local-tests` repeats it here; a repository without CI is marked `tests: local`.
