@@ -1117,6 +1117,18 @@ pages:
     see:
     - fk gh speed --since 7d
     - fk gh --since 48h
+  kpi:
+    examples:
+    - args:
+      - kpi
+      - --show
+      out: 'kpi = are we on the way to 2000 merges a day: the 9 KPIs, the top blocker and who acts (full command: fieldkit kpi)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk kpi --line
+    - fk gh speed
   gh-findings:
     examples:
     - args:

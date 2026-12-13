@@ -1069,6 +1069,11 @@ def rule_zero_heartbeat(p, cfg, st, ctx):
     return prwake.rule_zero_heartbeat(p, cfg, st, ctx)
 
 
+def rule_kpi(p, cfg, st, ctx):
+    from ..github import kpi          # G12.2: a detached `fk kpi --compute` when the saved answer is old
+    return kpi.rule_kpi(p, cfg, st, ctx)
+
+
 def rule_main_red(p, cfg, st, ctx):
     """G3: a red main gets one fix job that names the merges (method/mainred.py)."""
     from ..method import mainred
@@ -1076,7 +1081,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "main_red": rule_main_red, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}

@@ -332,6 +332,9 @@ def save(res, owner, repos):
 def render(res, all_=False, repo=None):
     L = [f"GITHUB NOW  ({time.strftime('%H:%M', time.localtime(res['read_at']))}"
          f"{', from the last 30 s' if res.get('cached') else ''}) - {res['owner']}", "", res["verdict"], "", "Runners (slots)"]
+    from fieldkit.github import kpi                      # G12.2: the KPI line of the last pass, no network
+    if kpi.saved_line():
+        L.insert(3, kpi.saved_line())
     for o, r in res["runners"].items():
         name = OS_NAMES.get(o, o)
         if r["limit"]:

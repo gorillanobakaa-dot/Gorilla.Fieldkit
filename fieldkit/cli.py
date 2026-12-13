@@ -4031,6 +4031,9 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:1] == ["kpi"]:                          # G12.2: the KPIs of the 2000-merges goal (fk kpi)
+            from .github import kpi
+            return kpi.main(args[1:])
         if args[:2] == ["gh", "findings"]:               # G12.10: measured faults not yet turned into a gate
             from .github import findings
             return findings.main(args[2:])
