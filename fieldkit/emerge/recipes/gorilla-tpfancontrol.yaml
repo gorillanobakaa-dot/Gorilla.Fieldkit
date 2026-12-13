@@ -1,5 +1,5 @@
 # Version: 1.0.0 · updated 26-10-28-18-36
-# Gorilla TPFanControl (repository TPFanCtrl2, folder Documents/Gorilla.FanControl): the Windows program (C++,
+# Gorilla TPFanControl (repository TPFanCtrl2, folder Documents/Gorilla.Toolbox/Gorilla.FanControl): the Windows program (C++,
 # MSBuild, Win32), its Inno Setup installer and portable zip, and the Linux port (Rust, linux/) with its .deb and
 # .rpm. The stages are the repository's own scripts (installer/build-portable.ps1, linux/build-linux.ps1) taken
 # apart so each is keyed by what it reads.
@@ -15,7 +15,7 @@ description: >-
   Windows; the Linux gorilla-fan binary (glibc 2.28), .deb and .rpm; SHA256SUMS for each; a telemetry scan.
 baseline_minutes: 10
 vars:
-  src: "${DOCUMENTS}/Gorilla.FanControl"
+  src: "${TOOLBOX}/Gorilla.FanControl"
   msbuild: MSBuild.exe
   iscc: ISCC.exe
   target: x86_64-unknown-linux-gnu
