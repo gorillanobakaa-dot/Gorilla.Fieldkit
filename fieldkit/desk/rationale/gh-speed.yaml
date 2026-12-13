@@ -1,0 +1,9 @@
+problem: The goal is 2000 merges a day and nobody could say how far off it is, or which of queueing, slow checks, too few runners or red runs holds it back.
+without_it: Each session guesses the blocker, re-measures by hand with throw-away scripts, and the runner limit stays an assumption.
+analogy: 'A factory gauge board: parts finished per day, how long each waits at each station, how many machines run at once, and why parts are rejected.'
+it_term: a delivery throughput report (merge frequency, lead time, CI duration, concurrency, failure causes) computed from the GitHub REST and GraphQL APIs
+protects_against: tuning the wrong bottleneck, planning on a runner limit nobody checked, and blaming authors for a red default branch or a flaky test
+how_it_works: 'fk gh speed reads each repository day by day, keeps the jobs of finished runs on disk, sweeps job start and end times to count jobs at once across the account, and sorts every red run by four plain rules: timeout, flaky, default branch red, own.'
+limits: 'Read-only. Causes are rules, not proof: a shared job name is what ties a red pull request to a red default branch. A job GitHub cut at its own time limit can show as a plain failure and is counted as own. Run lists stop at 1000 per repository per day. Jobs not yet read make slot numbers a floor, and the report says so. A job cancelled while waiting is left out of the slot count.'
+owner_words:
+- "make our goal 2000 merges per day ... find what is blocking us and fix all the problems. (owner, 2026-12-13)"

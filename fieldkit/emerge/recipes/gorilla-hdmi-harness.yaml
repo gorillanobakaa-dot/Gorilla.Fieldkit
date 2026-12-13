@@ -13,7 +13,7 @@ description: >-
   tests on Windows.
 baseline_minutes: 2
 vars:
-  src: "${DOCUMENTS}/Gorilla.HDMI.Harness"
+  src: "${TOOLBOX}/Gorilla.HDMI.Harness"
   py: python3                       # Windows: --var py=PATH-to-the-harness-venv-python.exe
 sources:
   - {id: src, git: "{src}", track: tree}

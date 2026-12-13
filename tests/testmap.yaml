@@ -3,6 +3,12 @@
 # 2026-10-26 and 2026-11-01 because data files had no mapping. `fieldkit testcost unmapped --all` must print 0.
 # tests: [] is a declaration, with its why, that no test reads the file (the whole suite would prove nothing more).
 - {glob: ".github/**", tests: [tests/test_ci_tests.py, tests/test_ci_templates.py]}
+# also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
+# card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
+- {glob: "fieldkit/desk/rationale/*.yaml", tests: [tests/test_rationale.py], also: true}
+# repository-wide lints read every module, so any code change can break them (main red 2026-12-13: a new
+# fieldkit/zero/pace.py tripped the counsel lint, which the PR never ran)
+- {glob: "fieldkit/*.py", tests: [tests/test_counsel.py, tests/test_next_lines.py, tests/test_onestart.py], also: true}
 - {glob: ".github/ci_file_proof.py", tests: [tests/test_releasecandidate.py, tests/test_emerge_repair.py]}
 - {glob: "projects/*/project.yaml", tests: [tests/test_cookbook_registry.py, tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/release-policy/**", tests: [tests/test_releasecandidate.py]}
@@ -26,6 +32,7 @@
 - {glob: "hooks/**", tests: [tests/test_hook_reproduce.py]}
 - {glob: "tests/data/tokens/**", tests: [tests/test_tokens_session_cost.py, tests/test_tokens_since_daily.py, tests/test_tokens_cost_report.py, tests/test_tokens_token_audit.py]}
 - {glob: "third_party/anthropic-skills/**", tests: [tests/test_skills.py]}
+- {glob: "skills/*/references/**", tests: [tests/test_skills.py]}
 - {glob: "tests/fake_gh.py", tests: [tests/test_ghnow.py, tests/test_ghpr.py, tests/test_ghcore.py, tests/test_ghhist.py]}
 - {glob: "fieldkit/github/ghpr.py", tests: [tests/test_ghpr.py]}
 - {glob: "fieldkit/github/ghhist.py", tests: [tests/test_ghhist.py]}

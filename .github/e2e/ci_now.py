@@ -22,11 +22,11 @@ with tempfile.TemporaryDirectory() as tmp:
         return r
 
     sc.write_text(json.dumps(fake_gh.busy_scenario(time.time())), encoding="utf-8")
-    r = run("ci", "now", "--json", "--fresh")
+    r = run("ci", "now", "--json", "--fresh", "--limits", "linux=21,windows=20,macos=5")   # the fake scenario's limits, not the account's
     d = json.loads(r.stdout)
     assert r.returncode == 0 and d["runners"]["windows"]["waiting"] == 30 and d["runners"]["windows"]["free"] == 0, d
     r = run("gh")
-    assert r.returncode == 0 and "BUSY: every Windows runner is in use, 30 jobs wait" in r.stdout and "NEXT:" in r.stdout
+    assert r.returncode == 0 and "FULL: the account's" in r.stdout and "30 jobs wait their turn" in r.stdout and "NEXT:" in r.stdout
     sc.write_text(json.dumps({"auth": False}), encoding="utf-8")
     r = run("ci", "now", "--fresh")
     assert r.returncode == 1 and "gh auth login" in r.stdout and "Traceback" not in r.stderr

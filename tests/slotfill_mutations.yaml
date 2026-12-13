@@ -8,6 +8,8 @@
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        if not m.get(\"merged\"):\n            continue", "        if False:\n            continue"]
 - file: fieldkit/lifecycle/slotfill.py
-  swap: ["or _live(ctx[\"led\"], r[\"row\"]):", "or False:"]
+  swap: ["or _live(ctx[\"led\"], r[\"row\"])", "or False"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["    if ((cfg.get(\"rules\") or {}).get(\"slot_fill\") or {}).get(\"enabled\"):\n        return None", "    if False:\n        return None"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["rows[r[\"row\"]] = {**mine, \"refused\": ctx[\"now\"]}", "rows[r[\"row\"]] = {**mine, \"tries\": MAX_TRIES}"]
