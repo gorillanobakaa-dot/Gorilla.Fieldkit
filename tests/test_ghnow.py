@@ -38,11 +38,15 @@ def test_busy_counts_running_and_queued_per_system(fake):
     r = snap()
     w, lin, m = r["runners"]["windows"], r["runners"]["linux"], r["runners"]["macos"]
     assert (w["busy"], w["free"], w["waiting"]) == (20, 0, 30)          # queued jobs MUST be counted
-    assert (lin["busy"], lin["free"], lin["limit"]) == (18, 3, 21)
-    assert (m["busy"], m["free"], m["limit"]) == (1, 4, 5)
+    assert (lin["busy"], lin["limit"]) == (18, 21)
+    assert (m["busy"], m["limit"]) == (1, 5)
+    # 39 busy of the account's 40: no system can be freer than the account (one total, 2026-12-13)
+    assert r["account"]["total"] == 40 and r["account"]["free"] == 1
+    assert lin["free"] == 1 and m["free"] == 1
     assert 33 <= w["oldest_wait_min"] <= 35
     assert w["eta_min"] and w["eta_min"] > 0                              # estimate from the finished 600 s job
-    assert r["verdict"].startswith("BUSY: every Windows runner is in use, 30 jobs wait; nothing is broken")
+    assert r["verdict"].startswith("FULL: the account's 40 GitHub computers are in use")
+    assert r["verdict"].endswith("30 jobs wait their turn; nothing is broken")
 
 
 def test_pull_requests_are_sorted_into_states(fake):
@@ -131,3 +135,60 @@ def test_the_cache_line_shows_the_busiest_repositories_not_the_first_by_name():
            "acme/web": {"running": 1, "waiting": 0}}
     assert ghnow.cache_repos(per) == ["acme/tool", "acme/web", "acme/aaa"]
     assert ghnow.cache_repos({}) == []
+
+
+def _account_scenario(now, running_lin, running_win, finished_short, queued, queued_ago_min):
+    sc = fake_gh.busy_scenario(now)
+    sc["runs"]["acme/Alpha"]["in_progress"] = [{"id": 1, "name": "tests", "head_branch": "main"}]
+    sc["runs"]["acme/Alpha"]["queued"] = [{"id": 3, "name": "tests", "head_branch": "fix/c"}]
+    sc["jobs"] = {"1": [fake_gh.job("ubuntu-latest", "in_progress", now) for _ in range(running_lin)]
+                  + [fake_gh.job("windows-latest", "in_progress", now) for _ in range(running_win)]
+                  + [fake_gh.job("windows-latest", "completed", now, dur=100) for _ in range(finished_short)],
+                  "3": [fake_gh.job("ubuntu-latest", "queued", now, created_ago=queued_ago_min * 60)
+                        for _ in range(queued)]}
+    return sc
+
+
+def test_a_full_account_is_named_full_not_free(fake):
+    """2026-12-13 05:27: fk gh said 6 Linux + 10 Windows busy, '15 free', 'nothing is broken', 217 waiting. The job
+    times showed 40 at once: the account was full. A count at one instant plus per-system limits hid it."""
+    now = time.time()
+    fake(_account_scenario(now, 6, 10, 24, 30, 30))
+    r = snap()
+    assert r["account"]["busy"] == 16 and r["account"]["peak_15m"] == 40
+    assert r["verdict"].startswith("FULL: the account's 40 GitHub computers are in use (up to 40 at once")
+    for o in ("linux", "windows", "macos"):
+        assert r["runners"][o]["free"] <= r["account"]["free"]
+    assert "Account" in ghnow.render(r) and "up to 40 at once" in ghnow.render(r)
+
+
+def test_jobs_held_while_the_account_is_idle_are_a_stall(fake):
+    now = time.time()
+    fake(_account_scenario(now, 1, 0, 0, 30, 30))
+    v = snap()["verdict"]
+    assert v.startswith("STALL: 30 jobs wait up to 30 min while at most 1 of 40 computers ran")
+
+
+def test_a_short_wait_with_an_idle_account_is_not_a_stall(fake):
+    now = time.time()
+    fake(_account_scenario(now, 1, 0, 0, 30, 2))
+    assert not snap()["verdict"].startswith("STALL")
+
+
+def test_peak_counts_jobs_that_overlapped_not_one_instant():
+    now = 10_000.0
+    jobs = [{"status": "completed", "started": now - 300, "completed": now - 200} for _ in range(5)]
+    jobs += [{"status": "completed", "started": now - 250, "completed": now - 100} for _ in range(3)]
+    jobs += [{"status": "in_progress", "started": now - 50, "completed": None}]
+    jobs += [{"status": "queued", "started": None, "completed": None} for _ in range(9)]
+    jobs += [{"status": "completed", "started": now - 5000, "completed": now - 4000}]      # outside the 15 min
+    assert ghnow.peak_at_once(jobs, now) == 8
+
+
+def test_nine_tenths_of_the_account_with_a_queue_is_full(fake):
+    """05:52: 30 busy, 36 at once in 15 min, 102 waiting: the hand-over gap between short jobs keeps it under 40."""
+    now = time.time()
+    fake(_account_scenario(now, 8, 22, 6, 30, 5))
+    r = snap()
+    assert r["account"]["peak_15m"] == 36
+    assert r["verdict"].startswith("FULL: the account's 40 GitHub computers are in use (up to 36 at once")
