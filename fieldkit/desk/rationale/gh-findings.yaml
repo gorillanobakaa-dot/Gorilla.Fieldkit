@@ -3,7 +3,7 @@ without_it: A finding is forgotten after the session that saw it ends, and a mea
 analogy: 'A repair book in a workshop: every fault is written down with its proof and stays on the open page until a fix is tested.'
 it_term: a findings register with a status lifecycle and an append-only measurement log
 protects_against: repeat incidents, fixes claimed without proof, and lost measurements
-how_it_works: 'findings.yaml holds each finding with its status; fk gh findings lists those not verified and exits 3 when one is open for over 24 hours; each fk gh speed run appends one line to the day''s log.'
+how_it_works: 'findings.yaml holds each finding with its status; fk gh findings lists those not verified and exits 3 when one is open for over 24 hours; each fk gh speed run appends one line to the day''s log. With --check and a folder, it reads that checkout''s workflow files and names every roadblock rule they hit (a full test run per merge, every PR commit run twice, no concurrency group, no job timeout, full history in every shard, a tool built every run), and exit 3 means a hit.'
 limits: 'It does not build the fix, and it does not check that the named pull request merged. A status is set by editing the data.'
 owner_words:
 - "measuring without logging, acting, and turning findings into deterministic workflows, rules and tools is useless (owner, 2026-12-13)"

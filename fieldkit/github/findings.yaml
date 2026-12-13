@@ -36,3 +36,40 @@ findings:
    evidence: "ruleset 26237902 went from 2 to 20 checks at 01:06:35; PRs 1245-1253 blocked", cause: "the profile required every check name seen"}
 - {id: F17, date: 2026-12-13, status: tool, by: "PR 1249", what: "The job-slot filler refused every master plan row and then dropped it.",
    evidence: "brief check: 'names no plan id' for G12.6", cause: "only docs/HARNESS-PLAN.md rows were known"}
+# Hidden roadblocks (P59, merged from PR 1262). `check:` names the rule of `fk gh findings --check [PATH]` that finds the
+# shape again in a repository's workflows; `fix:` is the cure; `cost:` is what it cost per day (fk gh --since). The rule is the tool.
+- {id: F18, date: 2026-12-13, status: tool, by: "fk gh findings --check", check: full-suite-on-main-push,
+   what: "tests.yml ran the whole suite (base=full) for every push to main, and every merge started its own run.",
+   evidence: "tests/push on main: ~59 runs and ~4,900 machine-min per day (~30% of all Fieldkit minutes), 2026-12-10..12",
+   cause: "base=full since 2026-11-19; main runs not replaceable since 2026-12-12",
+   cost: "~4,900 machine-min per day", fix: "main run = batch of merges, narrow by selection, whole suite nightly"}
+- {id: F19, date: 2026-12-13, status: tool, by: "fk gh findings --check", check: push-and-pull-request-twice,
+   what: "A workflow triggers on every push and on pull_request, so every commit of a PR runs twice.",
+   evidence: "Opencode ci: 60 push + 44 PR runs per day, 57 cancelled; Gorilla.Web CI the same",
+   cause: "push without a branch filter next to pull_request",
+   cost: "one duplicate run per PR commit", fix: "push: branches: [main] only"}
+- {id: F20, date: 2026-12-13, status: tool, by: "fk gh findings --check", check: no-concurrency,
+   what: "A workflow on push or pull_request has no concurrency group, so a newer commit never replaces an older run.",
+   evidence: "every superseded run went to the end on 1-3 machines",
+   cause: "no concurrency key",
+   cost: "machine-minutes for results nobody reads", fix: "concurrency group per PR/ref; cancel-in-progress only for pull_request, never for a main run"}
+- {id: F21, date: 2026-12-13, status: tool, by: "fk gh findings --check", check: job-without-timeout,
+   what: "A job without timeout-minutes can hold a runner slot for GitHub's default 360 minutes.",
+   evidence: "one hung job = one of 20 Windows slots lost for 6 h",
+   cause: "GitHub default timeout is 360 minutes",
+   cost: "one slot for up to 6 h", fix: "timeout-minutes on every job; the waiter gives up, nothing else is killed"}
+- {id: F22, date: 2026-12-13, status: tool, by: "fk gh findings --check", check: full-depth-in-matrix,
+   what: "A matrix job checks out with fetch-depth 0 (the whole history) in every shard.",
+   evidence: "every shard of every run downloads the full history; only the shard that diffs against the base needs it",
+   cause: "fetch-depth 0 copied into the matrix job",
+   cost: "download time in every shard", fix: "fetch-depth 1 in shards; full depth only in the job that diffs"}
+- {id: F23, date: 2026-12-13, status: tool, by: "fk gh findings --check", check: tool-built-every-run,
+   what: "A step builds a tool from source on every run (cargo install).",
+   evidence: "Gorilla.Web dependencies job: minutes per run, no cache",
+   cause: "no prebuilt binary and no cache",
+   cost: "minutes per run", fix: "a prebuilt binary or the Actions cache"}
+- {id: F24, date: 2026-12-13, status: open, check: none,
+   what: "Pull request shards use fail-fast: false, so one red test lets every other shard run to the end.",
+   evidence: "39% of PR runs are red (241 of 616 in 3 days); a red run is ~77 machine-min",
+   cause: "all failures should show in one run",
+   cost: "~77 machine-min per red run", fix: "owner decision: fail-fast on pull_request when the first shard is red"}

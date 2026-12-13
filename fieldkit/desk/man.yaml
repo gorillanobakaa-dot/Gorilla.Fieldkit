@@ -1148,8 +1148,8 @@ pages:
     - args:
       - gh-findings
       - --show
-      out: 'gh-findings = GitHub and speed faults we measured that are not yet fixed and proven (full command: fieldkit
-        gh findings)'
+      out: 'gh-findings = GitHub roadblocks we measured, cost per day, fix; --check . scans a repo''s workflows (full command:
+        fieldkit gh findings)'
     errors:
     - when: a finding is still open after 24 hours (exit 3)
       next: turn it into a rule or tool, then set its status in fieldkit/github/findings.yaml
