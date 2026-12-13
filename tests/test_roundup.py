@@ -206,3 +206,11 @@ def test_gather_others_lists_other_providers_with_their_facts(tmp_path, monkeypa
 
 def test_epoch_accepts_numbers_and_iso():
     assert roundup._epoch(5) == 5.0 and roundup._epoch("2026-12-06T10:00:00Z") > 1.7e9 and roundup._epoch("x", 7) == 7
+
+
+def test_a_refusal_names_the_targets_own_station_and_no_other():
+    st = {"claude:b@H": {"host_session": "local_target_b"}, "claude:zero@H": {"host_session": "local_zero"}}
+    line = roundup._fallback_line("local_target_b", st)
+    assert "zero send --to claude:b@H TEXT" in line and "claude:zero@H" not in line
+    unknown = roundup._fallback_line("local_nobody", st)
+    assert "no net station" in unknown and "zero send" not in unknown

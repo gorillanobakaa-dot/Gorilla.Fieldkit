@@ -934,3 +934,11 @@ def test_a_fix_to_a_python_file_is_not_hidden_by_a_stale_pyc(tmp_path):
     assert list((w / "__pycache__").glob("calc.*.pyc")), "the failing run wrote no .pyc: the test proves nothing"
     assert rep["ok"] and len(rep["fixes"]) == 1, (rep["fixes"], statuses(rep))
     assert E.refresh_bytecode({str(w): {"head": git(w, "rev-parse", "HEAD")}}, [str(w)]) == []
+
+
+def test_exe_auto_is_the_suffix_of_this_system_and_var_still_wins(env):
+    tmp, work = env
+    s = spec(work)
+    s["vars"] = {**s["vars"], "exe": "auto"}
+    assert recipe(tmp, s).vars["exe"] == (".exe" if sys.platform == "win32" else "")
+    assert R.Recipe(s, state_root=tmp / "state2", strict=False, overrides={"exe": ".bin"}).vars["exe"] == ".bin"
