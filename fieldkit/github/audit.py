@@ -4,7 +4,7 @@ combined effect in merges per day. A setting speed.yaml does not know is listed 
 import statistics
 from datetime import datetime
 
-from . import engine
+from . import engine, ghdocs
 from .engine import GhError
 
 PROFILE_DEFAULT = "long-horizon"
@@ -165,12 +165,16 @@ def audit_repo(repo, profile=PROFILE_DEFAULT, st=None, reader=None):
             caps.append(0)
         elif g["cap"] == "batch":
             caps.append(per_run * g["batch"])
+    states = {**{i: "ok" for i in ok}, **{g["id"]: "gap" for g in gaps}}
+    queue = next((g.get("batch") for g in gaps if g["id"] == "merge_queue"), None)
+    together = [{"id": x["id"], "cap": x["cap"], "effect": x["effect"], "docs": x["docs"]}
+                for x in ghdocs.interactions(states, queue)]       # G12.7: settings checked together, effects.yaml
     best = per_run * conc
     now = min(caps) if caps else best
     return {"repo": repo, "profile": profile, "ci_minutes": ci, "ci_how": ci_how, "concurrent_jobs": conc,
             "concurrent_how": conc_how, "merges_per_day_now": min(now, best), "merges_per_day_profile": best,
             "capped_by": [g["id"] for g in gaps if g["cap"] in ("serial", "person", "batch")],
-            "gaps": gaps, "findings": [m["text"] for m in engine.find_mistakes(rd.st) if m["id"] == "check-not-on-prs"],
+            "gaps": gaps, "together": together, "findings": [m["text"] for m in engine.find_mistakes(rd.st) if m["id"] == "check-not-on-prs"],
             "unknown": [{"what": a, "value": b} for a, b in _unknown(rd, data)],
             "report_only": [{"id": i["id"], "title": i["title"], "now": i["now"]} for i in report_only],
             "ok": ok, "needs_person": sorted({g["id"] for g in gaps if g["person"]})}
@@ -193,6 +197,9 @@ def render(r):
         L.append(f"  - BLOCKS EVERY PR: {f}")
     for u in r["unknown"]:
         L.append(f"  - unknown: analyze {u['what']} (now {_fmt(u['value'])}); add it to fieldkit/github/speed.yaml")
+    for t in r.get("together") or []:
+        L.append(f"  - TOGETHER ({t['id']}): {t['effect']}   [GitHub says: fk gh docs {t['docs'][0]}]")
+    L.append("  Merges actually made, measured: `fk gh speed` (read that first; the ceiling below is only a limit).")
     if r["capped_by"]:
         L.append(f"  Combined: with these {len(r['capped_by'])} on ({', '.join(r['capped_by'])}), at most "
                  f"a ceiling of {r['merges_per_day_now']} merges per day unattended (the settings' limit, not a measurement); with the profile, a ceiling of {r['merges_per_day_profile']}. The real count: `fk gh speed`.")

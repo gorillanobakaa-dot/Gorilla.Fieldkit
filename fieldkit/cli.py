@@ -4086,6 +4086,9 @@ def _main(argv=None):
         if args[:2] == ["gh", "limits"]:                 # P59: documented / measured / working GitHub runner limits
             from .github import limits
             return limits.main(args[2:])
+        if args[:2] == ["gh", "docs"]:                   # G12.7: the local GitHub corpus and the cause -> effect rules
+            from .github import ghdocs
+            return ghdocs.main(args[2:])
         if args[:2] == ["gh", "findings"]:               # G12.10: measured faults not yet turned into a gate
             from .github import findings
             return findings.main(args[2:])

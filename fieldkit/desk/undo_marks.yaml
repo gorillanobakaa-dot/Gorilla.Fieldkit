@@ -58,6 +58,7 @@ cannot_undo:
   thermal-budget: "it only keeps its own small reading history and waiting flag under the Fieldkit state folder; none of your files change"
   gh-limits: "it only reads the limits file (and --collect writes the measured numbers into it); nothing on GitHub changes"
   gh-runners: "it only reads files; nothing on GitHub or on a machine changes"
+  gh-docs: "it only reads two small files of the Fieldkit install; nothing is written and nothing on GitHub changes"
   gh-cache: "a removed cache entry cannot be put back; the next main run rebuilds what a workflow still makes"
   peers-send: "a message sent to another session cannot be called back"
   publish: "a push and a release leave your computer and others may have them"
