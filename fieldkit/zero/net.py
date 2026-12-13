@@ -1369,8 +1369,9 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         cmd = {"error": str(e), "findings": [], "new": []}
     late = failover.unexecuted(now)                   # a seat change the other computer never said it adopted
     if late:
-        cab.push(late, net)
-        events.append(f"{late['kind']} {late['id']} not acked by the other computer: pushed again")
+        from . import pace                            # P cable, then A ssh; C the log keeps it, E the item below
+        rung, _ = pace.push(late, net, cable=cab)
+        events.append(f"{late['kind']} {late['id']} not acked by the other computer: pushed again (PACE {rung})")
         with _Lock():
             cur = load_stations()
             told = cur["meta"].get("handover_unacked") == late["id"]
@@ -1842,7 +1843,8 @@ def _failover_verb(verb, a, me, ap):
         return OK
     if verb == "health":
         rows = fo.health()
-        _emit(a, rows, [f"  {s:<11} {d}" for s, d in rows])
+        from . import pace
+        _emit(a, rows, [f"  {s:<11} {d}" for s, d in rows] + pace.lines())
         return OK if rows[0][0] == "OK" else WARN
     rows = fo.drill()
     _emit(a, [{"case": n, "ok": o, "detail": d} for n, o, d in rows],
