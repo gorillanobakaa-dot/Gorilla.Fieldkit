@@ -98,12 +98,12 @@ def check(atoms=None, unreadable=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="brain-lessons", description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("list").add_argument("--json", action="store_true")
-    f = sub.add_parser("find")
+    sub.add_parser("list", help="show every lesson by category").add_argument("--json", action="store_true")
+    f = sub.add_parser("find", help="find the lessons for these words")
     f.add_argument("words", nargs="+")
     f.add_argument("-n", type=int, default=3)
     f.add_argument("--json", action="store_true")
-    sub.add_parser("check").add_argument("--json", action="store_true")
+    sub.add_parser("check", help="check the lessons against the lesson rules").add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     atoms, bad = load()
     if not atoms and not bad:

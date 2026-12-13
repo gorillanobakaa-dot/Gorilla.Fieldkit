@@ -1,0 +1,114 @@
+# Version: 1.0.0 · updated 26-12-13-02-00
+"""CI stall watchdog: a test is killed only when it shows NO PROGRESS, never because it is slow (plan row W3).
+
+A pytest plugin (`-p fieldkit.method.cistall`). It replaces the old fixed per-test limit (pytest-timeout), which killed
+a slow test that was still working and turned it into a false red.
+
+Progress = the test process (and its child processes) used CPU time, or the test changed. A test that sleeps or is
+deadlocked uses none: after `idle` seconds the watchdog dumps every thread's stack (faulthandler), prints a
+`+++++ Timeout +++++` line (the marker `cihang.hung_node` reads) and ends the process, so the shard is re-run once.
+A slow test that keeps computing runs on, up to the job's own timeout-minutes. A time limit only lets the WAITER give up
+(rules/CORE.md LONG HORIZON); it never fails work that is progressing.
+
+Config: env FIELDKIT_STALL_IDLE (seconds), FIELDKIT_STALL_POLL (sample interval).
+"""
+import faulthandler
+import os
+import sys
+import threading
+import time
+
+try:
+    import psutil
+except ImportError:                                   # pragma: no cover - psutil is a declared dependency
+    psutil = None
+
+CPU_EPSILON = 0.05                                    # seconds of CPU per sample that count as "working"
+
+
+def cpu_seconds(pid=None):
+    """-> CPU seconds used by this process and all its descendants (the subprocesses a test runs count as its work)."""
+    if psutil is None:
+        return time.process_time()
+    try:
+        proc = psutil.Process(pid or os.getpid())
+        total = sum(proc.cpu_times()[:2])
+        for child in proc.children(recursive=True):
+            try:
+                total += sum(child.cpu_times()[:2])
+            except psutil.Error:
+                pass
+        return total
+    except psutil.Error:
+        return time.process_time()
+
+
+def _kill(nodeid, idle):
+    sys.stderr.write(f"\n+++++++++++++++++++ Timeout +++++++++++++++++++\n"
+                     f"Timeout: {nodeid} showed no progress (no CPU time used) for {idle:.0f}s: stalled, stacks follow\n")
+    sys.stderr.flush()
+    faulthandler.dump_traceback(file=sys.stderr, all_threads=True)
+    sys.stderr.flush()
+    os._exit(70)
+
+
+class Watchdog:
+    """Testable core: `tick()` is one sample. `clock`, `cpu` and `kill` are injected by the tests."""
+
+    def __init__(self, idle, clock=time.monotonic, cpu=cpu_seconds, kill=_kill):
+        self.idle, self.clock, self.cpu, self.kill = float(idle), clock, cpu, kill
+        self.node = None
+        self._cpu = None
+        self._since = None
+
+    def start_test(self, node):
+        self.node, self._cpu, self._since = node, self.cpu(), self.clock()
+
+    def end_test(self):
+        self.node = None
+
+    def tick(self):
+        if self.node is None:
+            return False
+        now, used = self.clock(), self.cpu()
+        if used - self._cpu > CPU_EPSILON:
+            self._cpu, self._since = used, now
+            return False
+        if now - self._since >= self.idle:
+            self.kill(self.node, now - self._since)
+            return True
+        return False
+
+
+_dog = None
+
+
+def pytest_addoption(parser):
+    parser.addoption("--stall-idle", type=float, default=float(os.environ.get("FIELDKIT_STALL_IDLE", 0)),
+                     help="kill a test that uses no CPU for this many seconds (0 = off)")
+
+
+def pytest_configure(config):
+    global _dog
+    idle = config.getoption("--stall-idle")
+    if not idle or _dog is not None:
+        return
+    _dog = Watchdog(idle)
+    poll = float(os.environ.get("FIELDKIT_STALL_POLL") or max(1.0, min(5.0, idle / 4)))
+
+    def loop():
+        while True:
+            time.sleep(poll)
+            _dog.tick()
+
+    threading.Thread(target=loop, name="fieldkit-stall-watchdog", daemon=True).start()
+
+
+def pytest_runtest_logstart(nodeid, location):
+    if _dog:
+        _dog.start_test(nodeid)
+
+
+def pytest_runtest_logfinish(nodeid, location):
+    if _dog:
+        _dog.end_test()

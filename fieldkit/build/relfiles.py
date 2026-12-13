@@ -105,7 +105,8 @@ def check_download(folder, assets):
     SHA256SUMS named (release notes and the like are allowed, a program is not)."""
     folder = Path(folder)
     problems, rows = [], []
-    sumfiles = sorted(folder.glob("SHA256SUMS-*.txt"))
+    # Fieldkit publishes SHA256SUMS-<tag>.txt; a Rust tool's release (gorilla-size v0.4.1, 2026-12-13) a bare SHA256SUMS
+    sumfiles = sorted(folder.glob("SHA256SUMS-*.txt")) + sorted(folder.glob("SHA256SUMS"))
     if len(sumfiles) != 1:
         return {"ok": False, "sums": {}, "rows": [], "problems": [f"{len(sumfiles)} SHA256SUMS file(s), expected one"]}
     sums = parse_sums(sumfiles[0])

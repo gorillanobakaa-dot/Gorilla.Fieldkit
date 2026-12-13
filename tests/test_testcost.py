@@ -300,6 +300,12 @@ def test_the_real_map_sends_every_card_change_to_the_card_rules():
                for g, ts in also)
 
 
+def test_the_real_map_runs_the_repository_wide_lints_for_any_new_module():
+    root = Path(__file__).resolve().parents[1]
+    picked = {t for g, ts in testcost.testmap_also(root) if testcost._glob_match("fieldkit/zero/brand_new.py", g) for t in ts}
+    assert {"tests/test_counsel.py", "tests/test_next_lines.py", "tests/test_onestart.py"} <= picked
+
+
 def test_a_data_file_in_a_package_selects_the_package_tests_not_the_whole_suite(tmp_path):
     r = _repo(tmp_path, {"tests/test_em.py": "from fieldkit.emerge import recipe\n",
                          "tests/test_other.py": "from fieldkit import zzz\n",
@@ -337,6 +343,15 @@ def test_this_repository_has_no_unmapped_file():
     files = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True).stdout.split()
     if not files:
         pytest.skip("not a git checkout")
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        # W3: incremental on a pull request (the full-tree plan was the slowest test in the suite and re-redded PRs);
+        # the whole tree is still checked after the merge and every night.
+        base = os.environ.get("GITHUB_BASE_REF") or "main"
+        diff = subprocess.run(["git", "-C", str(root), "diff", "--name-only", f"origin/{base}...HEAD"],
+                              capture_output=True, text=True)
+        if diff.returncode == 0:
+            changed = set(diff.stdout.split())
+            files = [f for f in files if f in changed]
     u = testcost.plan(root, paths=files, diff_lines=lambda q: [])["unmapped"]
     assert u == [], "map these in tests/testmap.yaml or give them a test: " + ", ".join(u)
 
