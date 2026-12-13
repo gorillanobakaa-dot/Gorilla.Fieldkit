@@ -165,12 +165,13 @@ def test_an_empty_pool_with_open_rows_wakes_zero_again_every_hour_and_retries_a_
     """P112: one missed note must not leave the pool empty for hours."""
     env.start = lambda brief, **kw: (_ for _ in ()).throw(ValueError("refused"))
     keeper.tick(env, CFG, NOW)                       # rows refused; Zero is told at once or on the next tick
-    keeper.tick(env, CFG, NOW + 300)
+    keeper.tick(env, CFG, NOW + 300)                 # one refused row per tick; the third finds nothing startable
+    keeper.tick(env, CFG, NOW + 600)
     first = len(env.woken)
     assert first == 1
     keeper.tick(env, CFG, NOW + 1800)
     assert len(env.woken) == first, "not again inside the hour"
-    keeper.tick(env, CFG, NOW + 3700)
+    keeper.tick(env, CFG, NOW + 4300)
     assert len(env.woken) == first + 1, "the pool stayed empty: Zero hears it again"
     assert "plan row(s) are open" in env.woken[-1]
     env.woken.clear()
