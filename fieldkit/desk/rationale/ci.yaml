@@ -12,3 +12,5 @@ how_it_works: A pull request runs only the tests covering its change; after the 
 limits: A fault outside the changed area is found after the merge, not before. The red-main watch needs one computer on
   with the keeper. A fresh clone builds the made files at its first command, which can take a minute. Timings from one
   kind of machine may not suit another.
+  A test is ended only when it shows no progress (no CPU time) for its window; a slow test that is still working runs on.
+  A time limit only lets the waiter give up (rules/CORE.md LONG HORIZON); it never fails work that is progressing.

@@ -55,7 +55,7 @@ def test_quarantine_loads_deselects_and_blocks_release(tmp_path, capsys):
 
 def test_the_repo_quarantine_file_parses_and_ci_config_has_hang():
     assert cihang.load_quarantine(ROOT / ".github" / "quarantine.yaml") is not None
-    assert set(ciplan.load_config(ROOT / ".github" / "ci.yaml")["hang"]) == {"factor", "floor", "cap", "default"}
+    assert set(ciplan.load_config(ROOT / ".github" / "ci.yaml")["hang"]) == {"factor", "floor", "cap", "default", "idle"}
 
 
 @pytest.fixture
