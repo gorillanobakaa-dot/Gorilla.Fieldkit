@@ -1073,7 +1073,7 @@ tools:
 - id: debian-kernel-project
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
   harness: kernel
-  entry: [python, -m, fieldkit, pipeline, plan, debian-kernel]
+  entry: [bash, "${FIELDKIT}/toolbox/debian-kernel/kernel_selftest.sh"]
   path: ${FIELDKIT}/toolbox/debian-kernel
   effects: [reads-files]   # from the title and path (2026-10-19); confirm on adoption
   repo: gorillanobakaa-dot/debian-kernel

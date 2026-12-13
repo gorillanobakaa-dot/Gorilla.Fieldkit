@@ -190,7 +190,6 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `net route` | linux | REFUSED (exit 2) | runs the equivalent here (windows: fieldkit network routes; macos: fieldkit network routes) | the cross-platform routing table and per-interface link probe is `fieldkit network routes` |
 | `ownership take` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | Windows Explorer registration and interactive ownership recovery use Windows ACLs and UAC on this machine |
 | `ownership take-drive` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | recursive Windows drive ownership uses Windows ACLs and interactive UAC on this machine |
-| `pipeline plan debian-kernel` | linux | REFUSED (exit 2) | NO ROW (test fails) | patches and configures the Debian kernel; it builds only on Debian |
 | `power audit` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | Security 4688 and Event Log Readers are Windows |
 | `power drift` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | ibmpmsvc.exe is Lenovo's Windows power service |
 | `recyclebin` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the Recycle Bin viewer reads the Windows Recycle Bin ($Recycle.Bin and the shell folder) |
