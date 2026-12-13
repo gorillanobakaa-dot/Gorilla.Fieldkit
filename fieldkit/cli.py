@@ -2237,6 +2237,8 @@ def build_parser():
                        ("keeper", "work never waits for a model turn: a timer-run pass updates BEHIND PRs, starts one fix job for "
                                   "a red PR, restarts a died job once, starts queued briefs, wakes Zero; tick, status, "
                                   "install (fieldkit/lifecycle/keeper.py)"),
+                       ("queue", "what the keeper starts next: list the briefs in line, add BRIEF.md, remove BRIEF.md "
+                                 "(fieldkit/lifecycle/slotfill.py)"),
                        ("permanence", "check: a session's work that is uncommitted, unpushed or unmerged; blocks the turn end "
                                       "and archive_session until shipped (fieldkit/lifecycle/permanence.py)"),
                        ("idle", "idle report --since 24h: the gaps where work was open and nothing acted "
@@ -3746,6 +3748,12 @@ LESSON_TOOLS = {
                          "build (.deb names, registry, read-only vault)"),
     "net-webrtc-diag": ("fieldkit.network.webrtc_diag", "WebRTC diagnosis of a Firefox-based browser: CPU per process "
                         "role and UDP sockets, or a tshark capture"),
+    "brain-lessons": ("fieldkit.brain.lessons", "the owner's Estate.Memory lesson atoms on this computer: list, find by words "
+                      "(the cue to look and the wrong instinct), check against the atom rules"),
+    "brain": ("fieldkit.brain.brain", "SECOND.BRAIN concepts: search (FTS5), recall (Chroma, only if installed), write a "
+              "lesson, rebuild brain.db from the XML; paths from fieldkit.local.json"),
+    "uk-data": ("fieldkit.brain.ukdata", "UK open data on this computer (postcodes, TfL, Ofcom, area codes), read-only: "
+                "tables, find, get; every answer names its source table and publisher"),
     "size-dupfuncs": ("fieldkit.core.dupfuncs", "Python functions defined under the same name in more than one file"),
 }
 

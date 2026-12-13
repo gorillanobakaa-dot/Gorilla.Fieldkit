@@ -1225,6 +1225,25 @@ def _cable_layer(device):
         return False
 
 
+def _page_owner(st, net, watchdog, inbox_add, events):
+    """A "page" nobody is told about is lost: the watchdog cannot act, so it becomes one inbox item (the owner's daily
+    review), once per lapsed lease of that Zero."""
+    z = zero_of(net)
+    mark = f"{z}|{(st['stations'].get(z) or {}).get('lease_until')}"
+    if st.setdefault("meta", {}).get("paged") == mark:
+        return
+    title, why = f"net: Zero {z} is gone and the watchdog cannot replace it", str(watchdog.get("why") or "")
+    try:
+        if inbox_add:
+            inbox_add(title, why, "fieldkit zero rollcall")
+        else:
+            from ..autopilot import inbox
+            inbox.add(title, why, "fieldkit zero rollcall", kind="net")
+        st["meta"]["paged"] = mark
+    except Exception as e:  # noqa: BLE001 - said, and tried again at the next check
+        events.append(f"page not filed: {e}")
+
+
 def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, board=True, cable=None, command_kw=None, classify=None):
     now = time.time() if now is None else now
     ingest_cable()
@@ -1244,6 +1263,8 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
     rows, events = [], []
     if watchdog.get("action") not in ("none", None):
         events.append(f"watchdog {watchdog['action']}: {watchdog.get('why') or watchdog.get('to')}")
+    if watchdog.get("action") == "page":
+        _page_owner(st, net, watchdog, inbox_add, events)
     leads = {zero_of(net), (net.get("2ic") or {}).get("station")}
     for s, rec in sorted(st["stations"].items()):
         state, m = state_of(rec, now), misses(rec, now)
