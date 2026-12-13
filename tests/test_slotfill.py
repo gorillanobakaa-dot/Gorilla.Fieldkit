@@ -39,7 +39,7 @@ class SlotFake(Fake):
         self.merged, self.woken = {}, []
         self.free = 1                                # free slots at the start of the pass; each start takes one
 
-    def admit(self, led, on=None): return (len(self.started) < self.free, "")
+    def admit(self, led, on=None): return (self.slot and len(self.started) < self.free, "")
 
     def plan_files(self): return str(self.master), str(self.status)
     def plan_rows(self): return slotfill.open_rows(self.status.read_text(encoding="utf-8"))
