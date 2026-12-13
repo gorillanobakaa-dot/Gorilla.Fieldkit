@@ -8,7 +8,7 @@ Each step prints how long it took; the run has no kill timer (long horizon): a s
   python -m fieldkit.second_opinion KIND     run the tools of one kind (exit 3 when one reports findings)
 """
 import shutil
-import subprocess
+from . import proc
 import sys
 import time
 from pathlib import Path
@@ -39,7 +39,7 @@ def plan(kind, data=None):
     return out
 
 
-def run(kind, data=None, runner=subprocess.run, say=print, clock=time.time, cwd=None):
+def run(kind, data=None, runner=proc.run, say=print, clock=time.time, cwd=None):
     """-> [{name, verdict}] with verdict OK | FINDINGS | NOT RUN."""
     res = []
     for t in plan(kind, data):
