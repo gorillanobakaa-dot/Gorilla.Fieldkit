@@ -13,11 +13,11 @@ pull_request:                # G12.4 (owner 2026-12-13): a PR check is narrow, s
     windows: 8
     linux: 8
 slots:                       # C3: GitHub counts jobs at once across the whole account, so projects share a fixed budget
-  account_limit: 40          # O-CI1 fallback: Pro plan (verify once in Settings > Billing)
-  reserve: 4                 # kept free for small jobs
-  projects:                  # slots per OS; the sum with the reserve must stay within account_limit
+  # account_limit: not here. It is the working limit (85 % of the measured one) of fieldkit/github/limits.yaml (P59).
+  reserve: 0                   # the 15 % under the measured limit is the headroom for small jobs
+  projects:                    # slots per OS; the sum with the reserve must stay within account_limit
     fieldkit: {windows: 16, linux: 16}
-    rest: {windows: 2, linux: 2}   # Gorilla.Opencode, Firefox, Kernel: on demand (16+16+2+2+4 reserve = 40)
+    rest: {windows: 1, linux: 1}   # Gorilla.Opencode, Firefox, Kernel: on demand (16+16+1+1 = 34 = the working limit; re-split after fk gh limits --measure)
 degraded_file_seconds: 10    # a file with no recorded duration weighs this much when no durations exist yet
 warn_spread: 1.3            # `fieldkit ci plan` WARNs when heaviest shard / median shard is above this
 max_spread: 1.25             # check: heaviest shard / lightest shard, once more than one shard runs
