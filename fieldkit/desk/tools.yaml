@@ -7504,6 +7504,25 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
   notes: "Owner 2026-12-12 (W3 fk gh close). Branch delete stays ship prune. Rationale: fieldkit/desk/rationale/gh-close.yaml."
 
+- id: gh-supersede
+  title: "Cancel a QUEUED main run that a newer main run of the same workflow already contains (mandate class superseded-main-run): never a running run; both run ids logged"
+  harness: github
+  entry: [python, -m, fieldkit, gh, supersede]
+  path: ${FIELDKIT}/fieldkit/github/ghact.py
+  inputs:
+    - {name: target, flag: null, type: int, required: true, help: "the queued run id"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: this checkout)"}
+    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "say what would happen, change nothing"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [network]
+  safety: reversible
+  output: own
+  exits: {0: "done or dry-run", 1: "GitHub refused the cancel, or gh is missing or not logged in", 2: "bad usage", 3: "refused: no proof (running, not main, no newer run contains the commit)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
+  notes: "I-100 / P105. The only cancel fk gh offers. Rationale: fieldkit/desk/rationale/gh-supersede.yaml."
+
 - id: gh-limits
   title: "How many jobs GitHub lets this account run at once: the documented table, what the saturation probe measured, what was seen live, and the working limit (85 % of it) every plan and budget uses; --measure explains the probe, --collect reads a finished probe run into the one limits file"
   harness: github

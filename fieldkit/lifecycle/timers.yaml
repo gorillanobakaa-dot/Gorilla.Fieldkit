@@ -497,3 +497,9 @@ timers:
   basis: symptom
   reason: A measured fault (no CPU time at all, so no progress), not elapsed time; a slow test that uses CPU keeps resetting
     the count, and the count starts only when the test starts.
+- where: fieldkit/github/ghact.py:supersede
+  acts_on: a QUEUED push run on main
+  trigger: GitHub shows a newer run of the same workflow on main whose commit contains this run's commit
+  basis: proof
+  reason: Cancels only on proof read from GitHub (queued, push on main, a newer same-workflow run contains the commit); the
+    run's age is only used to tell which run is newer, never as the reason; running or finished runs are never touched.

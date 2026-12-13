@@ -1230,6 +1230,18 @@ pages:
       next: fk gh close N --why WORDS --carried-by M
     see:
     - fk gh close 42 --why "same change" --carried-by 43 --dry-run
+  gh-supersede:
+    examples:
+    - args:
+      - gh-supersede
+      - --show
+      out: 'gh-supersede = cancel a queued main run that a newer main run already contains (proof, logged) (full command:
+        fieldkit gh supersede)'
+    errors:
+    - when: the run is running, not on main, or no newer run contains its commit
+      next: fk gh runs
+    see:
+    - fk gh supersede 123456789 --dry-run
   gh-limits:
     examples:
     - args:
