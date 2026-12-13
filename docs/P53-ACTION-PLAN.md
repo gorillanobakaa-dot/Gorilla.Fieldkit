@@ -337,9 +337,9 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | G1.3 | A timeout we caused is shown: "timed out after N s waiting for the model to read X tokens at Y tok/s" | 1.4 | G | DONE: Gorilla.Opencode PR 211 (local timeout says prompt reading, not shared-endpoint start-up) |
 | G1.4 | The model can never kill its own host (`Stop-Process` of the running gorilla-opencode PID or image); tool and hook refuse with the reason | 1.6, X1 | G+F | DONE, NOT verified live: Gorilla tool refuses it (Gorilla.Opencode PR 213); the Fieldkit hook refuses a kill by PID of a running agent host, judged by its image (`host_kill_refusal`, tests/test_toolrouter_host_kill.py), a name kill by the kill-by-name row |
 | G1.5 | Steer now: a key and Enter-while-busy reach the model at the next stream chunk, not the next tool boundary; queue shows its age | 4.2, 1.7, class E | G | DONE: PR 215 (Enter while the model writes stops the answer, keeps it, sends the steer; a running tool finishes first) |
-| G1.2b | Chunked summary when the history is larger than the window (summarize old half, then the rest) | 1.1c | G | DONE: Gorilla.Opencode PR 232 merged at 098fcd27 (`internal/llm/agent/summary_chunk.go`, test `summary_chunk_test.go`). In a public release: NOT verified |
-| G1.6 | Prefix stability: hash the request prefix per turn, log the first differing offset, move volatile text after the stable prefix (LM Studio `f_sim_best = 0.237`) | 1.2, X6 | G | DONE: Gorilla.Opencode PR 234 merged at 1bc9bd65 (`internal/llm/provider/prefixprobe.go`; tests `prefixprobe_test.go`, `env_last_test.go`: env block last). In a public release: NOT verified |
-| G1.7 | High re-sent share with no prefix cache: trim old tool results before the next request (no model call) | second pass | G | DONE: Gorilla.Opencode PR 235 merged at 91fa1b8f (`internal/llm/agent/resend_trim.go`, test `resend_trim_test.go`). In a public release: NOT verified |
+| G1.2b | Chunked summary when the history is larger than the window (summarize old half, then the rest) | 1.1c | G | TODO |
+| G1.6 | Prefix stability: hash the request prefix per turn, log the first differing offset, move volatile text after the stable prefix (LM Studio `f_sim_best = 0.237`) | 1.2, X6 | G | TODO |
+| G1.7 | High re-sent share with no prefix cache: trim old tool results before the next request (no model call) | second pass | G | TODO |
 
 ### G2. Cost (P0): fewer tokens per request
 
