@@ -172,10 +172,17 @@ def read_log(path):
     return body.decode("utf-16-le", "replace").lstrip("﻿") + tail.decode("utf-8", "replace")
 
 
-def command_line(args, log, python=None):
-    """powershell.exe with the script base64-encoded (no quoting can break it)."""
+def visible_windows(env=None):
+    """P117 (I-87, owner 2026-12-12: "somebody is flooding me with windows"): a job window is HIDDEN unless the owner
+    asks to watch with FIELDKIT_JOB_WINDOWS=visible. The log and the herald carry everything the window printed."""
+    return (env if env is not None else os.environ).get("FIELDKIT_JOB_WINDOWS", "").strip().lower() == "visible"
+
+
+def command_line(args, log, python=None, visible=None):
+    """powershell.exe with the script base64-encoded (no quoting can break it); hidden unless `visible`."""
     enc = base64.b64encode(script(args, log, python).encode("utf-16-le")).decode("ascii")
-    return f"powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand {enc}"
+    style = "" if (visible_windows() if visible is None else visible) else " -WindowStyle Hidden"
+    return f"powershell.exe -NoProfile -ExecutionPolicy Bypass{style} -EncodedCommand {enc}"
 
 
 def sh_script(args, log, python=None, herald=True, which=shutil.which):
