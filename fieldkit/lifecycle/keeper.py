@@ -868,6 +868,22 @@ def own_job(st, t):
     return bool(t) and (t.get("id") in (st.get("own") or {}) or OWN_TITLE in (t.get("title") or ""))
 
 
+START_GAP_S = 3                                          # seconds between two starts of one pass (the start lock serializes them anyway)
+
+
+def _pause():
+    time.sleep(START_GAP_S)
+
+
+def after_start(p, ctx):
+    """One job of this pass has started: re-read the ledger so the next admit() counts it, and wait a few seconds."""
+    try:
+        ctx["led"] = p.ledger()
+    except Exception:  # noqa: BLE001 - the next admit() then judges by the old ledger; start() refuses a full room itself
+        pass
+    _pause()
+
+
 def _start(p, rule, key, brief, what, ctx, **kw):
     """The one door for every model job of the keeper: counts the jobs nobody asked for and stops at the daily limit."""
     from . import routing
@@ -962,7 +978,7 @@ def rule_died_restart(p, cfg, st, ctx):
 
 
 def rule_waiting_start(p, cfg, st, ctx):
-    """Start one job that `task start` saved, oldest first; a job that is still refused never holds up the next. It leaves the list only when it runs,
+    """Start the jobs that `task start` saved, oldest first, as many as there are free slots in one pass; a job that is still refused never holds up the next. It leaves the list only when it runs,
     or when the ledger says the same brief already ran; every other answer keeps it for the next pass."""
     from . import tasks, waiting
     out = []
@@ -985,7 +1001,7 @@ def rule_waiting_start(p, cfg, st, ctx):
             waiting.remove(it["key"])
         out.append(_act("waiting_start", it["key"], f"waiting job {name}: task {rec.get('id')} {rec.get('status')}", ok))
         if ok:
-            break                                        # one start per tick: the router sees it next time
+            after_start(p, ctx)                          # the next one is admitted (or refused: "no free slot", it stays)
     return out
 
 def rule_slot_fill(p, cfg, st, ctx):
