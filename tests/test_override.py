@@ -225,3 +225,30 @@ def test_router_knows_a_verb_the_stale_tree_lacks(monkeypatch):
     assert cmdtree.verb_refusal("fieldkit override --help") == ""
     assert cmdtree.verb_refusal("python -m fieldkit override archive-gate --why x") == ""
     assert cmdtree.verb_refusal("fieldkit nonexistentverb")
+
+
+def test_two_hook_layers_share_one_pass_for_the_same_message(home):
+    """P103: SendMessage and ccd send_message both run the cost guard; a 1-use pass must open both, not only the first."""
+    override.grant("cold-wake", "owner approved this wake", uses=1, session="S1", root=home)
+    a = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "local_x", "message": "hi"}}
+    b = {"tool_name": "mcp__ccd_session__send_message", "session_id": "S1", "tool_input": {"session_id": "local_x", "prompt": "hi"}}
+    assert override.allows("cold-wake", "r", a, root=home)
+    assert override.allows("cold-wake", "r", b, root=home)
+
+
+def test_the_shared_pass_is_not_a_second_use_for_another_message(home):
+    override.grant("cold-wake", "owner approved this wake", uses=1, session="S1", root=home)
+    a = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "local_x", "message": "hi"}}
+    c = {"tool_name": "SendMessage", "session_id": "S1", "tool_input": {"to": "local_x", "message": "other"}}
+    assert override.allows("cold-wake", "r", a, root=home)
+    assert not override.allows("cold-wake", "r", c, root=home)
+
+
+def test_a_lost_repair_record_never_files_a_second_problem_row(home, tmp_path):
+    """The ZERO-OPEN-PROBLEMS row is the memory: repairs.json lost, the gate still has ONE open row."""
+    for _ in range(2):
+        override.grant("archive-sitrep", "owner approved 2026-12-11; gate bug", session="S1")
+        assert override.allows("archive-sitrep", "x", ARCHIVE)
+        (home / "repairs.json").unlink()
+    problems = (tmp_path / "ref" / "coordination" / "ZERO-OPEN-PROBLEMS.md").read_text(encoding="utf-8")
+    assert problems.count("override repair: archive-sitrep") == 1
