@@ -212,7 +212,8 @@ def _worker_question(text, session_id):
         boss = workers.coordinator(session_id)
         if boss is None:
             return ""
-        workers.log_defect(session_id, "closing question")
+        workers.log_defect(session_id, "closing question",
+                           cause="a worker session ended its turn on a question instead of asking its coordinator")
         return workers.reason(boss)
     except Exception:  # noqa: BLE001 - a broken check never blocks an answer
         return ""
