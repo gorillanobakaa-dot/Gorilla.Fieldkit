@@ -23,7 +23,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 
-from fieldkit.github import ghcore, ghhist
+from fieldkit.github import findings, ghcore, ghhist
 from fieldkit.github.ghcore import Stop
 from fieldkit.github.ghnow import config, iso, ts
 
@@ -361,6 +361,7 @@ def main(argv=None):
     lowprio.lower()
     try:
         res = speed(a.owner, a.repo or None, since_s, max_jobs=a.max_jobs)
+        findings.log_sample(res)                          # G12.10: no measurement is lost
     except Stop as e:
         print(e.text)
         print("NEXT: " + ("gh auth login" if "auth login" in e.text else "fk gh speed --help"))

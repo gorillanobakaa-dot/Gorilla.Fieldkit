@@ -1104,6 +1104,18 @@ pages:
     see:
     - fk gh speed --since 7d
     - fk gh --since 48h
+  gh-findings:
+    examples:
+    - args:
+      - gh-findings
+      - --show
+      out: 'gh-findings = GitHub and speed faults we measured that are not yet fixed and proven (full command:
+        fieldkit gh findings)'
+    errors:
+    - when: a finding is still open after 24 hours (exit 3)
+      next: turn it into a rule or tool, then set its status in fieldkit/github/findings.yaml
+    see:
+    - fk gh speed
   gh-runs:
     examples:
     - args:
