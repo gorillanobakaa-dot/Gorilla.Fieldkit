@@ -1,0 +1,21 @@
+# The ONE source of truth for how many jobs GitHub lets this account run at once (P59, owner order 2026-12-13:
+# "test the absolute limits ... stick within 80 to 90% of those limits ... instead of assuming, check").
+# Never type a runner number anywhere else: every reader calls fieldkit/github/limits.py. A test fails when one does.
+use_pct: 85                       # owner: stay at 80-90% of the measured limit; the working limit = floor(limit x use_pct / 100)
+recheck_days: 30                  # a measurement older than this is a WARN in `fk gh` (never a block)
+documented:                       # what GitHub's page says (read 2026-12-13); the account is above the Free row, so it is NOT the limit
+  url: https://docs.github.com/en/actions/reference/limits
+  read: 2026-12-13
+  plans_total: {free: 20, pro: 40, team: 60, enterprise: 500}
+  macos_max: 5                    # inside the total (50 on Enterprise); the table has no separate Linux or Windows limit
+observed:                         # seen on the live account: a floor, never a ceiling (run history, 2026-12-13)
+  date: 2026-12-13
+  per_os: {linux: 39, windows: 36, macos: 5}
+  total: 40                       # the most jobs seen running at once in the run history
+measured:                         # filled by `fk gh limits --measure` (the saturation probe); empty until it ran
+  date: null                      # YYYY-MM-DD
+  method: null                    # how, e.g. "probe-1 Linux alone, probe-2 Windows alone, probe-3 all together"
+  runs: []                        # URLs of the probe runs
+  per_os: {linux: null, windows: null, macos: null}
+  total: null
+  runner_spec: {linux: null, windows: null}   # vCPU / RAM of one job (each runner is its own machine)

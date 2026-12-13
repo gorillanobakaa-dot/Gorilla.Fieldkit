@@ -1,0 +1,38 @@
+# Findings about GitHub and throughput (master plan G12.10). measure -> log -> never forget -> rule/tool -> integrated -> verified.
+# status: open | rule | tool | verified. rule and tool name `by` (the PR or gate); verified also names `replay` (the
+# test that replays the incident). `fk gh findings` lists what is not verified; an open one older than 24 h exits 3.
+findings:
+- {id: F1, date: 2026-12-13, status: tool, by: "PR 1252", what: "A required check that no pull request workflow reports blocks every pull request.",
+   evidence: "Gorilla.Opencode 01:05, check 'build'; PR 230 green and blocked", cause: "the setup profile required a check seen only on main"}
+- {id: F2, date: 2026-12-13, status: open, what: "A re-run uses the old workflow files, so a new required check needs a new commit.",
+   evidence: "20 pull requests had to be updated", cause: "GitHub behaviour"}
+- {id: F3, date: 2026-12-13, status: tool, by: "PR 1246", what: "A red main turns every pull request red and stops all sessions.",
+   evidence: "Fieldkit main red from 01:05 (PR 1224); 60% of main runs red", cause: "no single fix owner"}
+- {id: F4, date: 2026-12-13, status: open, what: "Two pull requests that are green alone can break main together.",
+   evidence: "OpenCode declared smallWindow twice (fixed by PR 259)", cause: "no merge queue"}
+- {id: F5, date: 2026-12-13, status: tool, by: "PR 1248, PR 1250", what: "The runner limit was guessed (10, 16, 20), never measured.",
+   evidence: "peak 40 jobs at once on the account (Linux 39, Windows 36, macOS 5)", cause: "no measurement"}
+- {id: F6, date: 2026-12-13, status: open, what: "23 minutes with no machine running while 17 runs waited.",
+   evidence: "02:47-03:10, 3 jobs on the whole account", cause: "unknown"}
+- {id: F7, date: 2026-12-13, status: open, what: "The audit printed 3460 merges a day when the best real day was 81.",
+   evidence: "github audit run 02:35", cause: "a ceiling shown as the answer"}
+- {id: F8, date: 2026-12-13, status: tool, by: "PR 1244", what: "The integration check compared against the current main, not the merge base.",
+   evidence: "PR 1233 red for 27 gaps that were not its own", cause: "two-dot diff"}
+- {id: F9, date: 2026-12-13, status: open, what: "A stale checkout hold kept the hooks on old code.",
+   evidence: "hold from 12-08; PID 40492 was another program", cause: "PID reuse"}
+- {id: F10, date: 2026-12-13, status: tool, by: "PR 1246", what: "The keeper's red-main fix job had never started.",
+   evidence: "13+ refusals in the keeper log 12-12 07:10 to 12-13 01:25", cause: "the brief named plan id G11.44, not a plan row"}
+- {id: F11, date: 2026-12-13, status: tool, by: "PR 1231", what: "The 300 s per-test CI limit made false reds.",
+   evidence: ".github/ci.yaml since 2026-11-19; PR 1231", cause: "a fixed number"}
+- {id: F12, date: 2026-12-13, status: tool, by: "PR 1243", what: "The heat budget refused jobs on CPU load while the laptop was cool.",
+   evidence: "64-83% load at 56-58 C; PR 1243", cause: "busy read as hot"}
+- {id: F13, date: 2026-12-13, status: tool, by: "PR 1243, PR 1244", what: "A refused job start was dropped, not queued.",
+   evidence: "job lost at 01:09; PR 1243, PR 1244", cause: "no queue"}
+- {id: F14, date: 2026-12-13, status: tool, by: "PR 1244", what: "The watcher suggested 'failed' for a live job.",
+   evidence: "job committing at 02:04; PR 1244", cause: "silence read as death"}
+- {id: F15, date: 2026-12-13, status: tool, by: "PR 1233", what: "A limit of 2 sessions blocked the owner's order from reaching the sessions.",
+   evidence: "relay to 5 sessions refused", cause: "fan-out number too low"}
+- {id: F16, date: 2026-12-13, status: tool, by: "PR 1252, PR 1253", what: "The required checks named single test shards, so every merge stayed blocked.",
+   evidence: "ruleset 26237902 went from 2 to 20 checks at 01:06:35; PRs 1245-1253 blocked", cause: "the profile required every check name seen"}
+- {id: F17, date: 2026-12-13, status: tool, by: "PR 1249", what: "The job-slot filler refused every master plan row and then dropped it.",
+   evidence: "brief check: 'names no plan id' for G12.6", cause: "only docs/HARNESS-PLAN.md rows were known"}

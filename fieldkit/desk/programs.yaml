@@ -26,7 +26,7 @@ families:
     domain: windows
     platforms: [windows]
     install: "winget install Microsoft.Sysinternals (asks the owner first; never automatic). Fallbacks: scoop install sysinternals, or the live share at live.sysinternals.com/TOOL.exe"
-    dirs: ["%USERPROFILE%/Documents/SysinternalsSuite", "%PROGRAMFILES%/SysinternalsSuite", "C:/Sysinternals", "C:/SysinternalsSuite", "%USERPROFILE%/scoop/apps/sysinternals/current",
+    dirs: ["%USERPROFILE%/Documents/Gorilla.Toolbox/SysinternalsSuite", "%USERPROFILE%/Documents/SysinternalsSuite", "%PROGRAMFILES%/SysinternalsSuite", "C:/Sysinternals", "C:/SysinternalsSuite", "%USERPROFILE%/scoop/apps/sysinternals/current",
            "%LOCALAPPDATA%/Microsoft/WinGet/Packages/Microsoft.Sysinternals.Suite_Microsoft.Winget.Source_8wekyb3d8bbwe"]
     exes:
       accesschk: {safety: read-only, title: "Who has which access to a file, key, service or process"}

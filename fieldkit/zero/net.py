@@ -417,9 +417,18 @@ def log_size():
     return p.stat().st_size if p.is_file() else 0
 
 
+def _old_keys():
+    try:
+        from ..peers import link
+        return link.old_keys()
+    except Exception:  # noqa: BLE001 - no old keys: an old signature then reads as bad, never as good
+        return []
+
+
 def verify():
     """-> {"ok", "lines", "signed", "problems"}: seq +1 each line, prev = sha256 of the line before, mac valid."""
     p, k = log_path(), _key()
+    ring = [x for x in [k, *_old_keys()] if x]
     problems, prev, seq, signed, n = [], b"", 0, 0, 0
     if p.is_file():
         for raw in p.read_bytes().split(b"\n"):
@@ -439,7 +448,8 @@ def verify():
                 problems.append(f"line {n} (seq {e.get('seq')}): chain broken (a line before it was changed or removed)")
             if "mac" in e:
                 signed += 1
-                if k and not hmac.compare_digest(hmac.new(k, _canon(e), hashlib.sha256).hexdigest(), str(e["mac"])):
+                if k and not any(hmac.compare_digest(hmac.new(x, _canon(e), hashlib.sha256).hexdigest(), str(e["mac"]))
+                                 for x in ring):
                     problems.append(f"line {n} (seq {e.get('seq')}): bad signature")
             seq, prev = e.get("seq") or seq + 1, raw
     return {"ok": not problems, "lines": n, "signed": signed, "key": bool(k), "problems": problems}
@@ -605,8 +615,10 @@ def handover(me, to=None, take=False, assume=False, second=None, epoch=None, cha
         from . import command
         command.carry(old, to, now)
     from .. import plan                               # the relief learns where the plan stands
+    from . import failover
     pl = plan.line()
-    e = append("handover", me, text=f"Zero is now {to} ({how})" + (f". {pl}" if pl else ""), data={"net": _public(net), "previous": old, "how": how},
+    e = append("handover", me, text=f"Zero is now {to} ({how})" + (f". {pl}" if pl else ""), data={"net": _public(net), "previous": old, "how": how,
+                                                                                  **failover.ack_deadline(net, now)},
                now=now, epoch=net["epoch"])
     return {"net": net, "entry": e, "previous": old, "pushed": _push(e, net, channels or ch.default(), now),
             "board": _board_row_of(old)}
@@ -1096,6 +1108,14 @@ def _to_opencode(e, net, opencode=None):
         return []
 
 
+def _executed(e, now):
+    try:
+        from . import failover
+        failover.executed(e, now)
+    except Exception as x:  # noqa: BLE001 - no ack is a finding at the sender's deadline, never a lost ingest
+        append("refused", "net", ref=e.get("id"), text=f"the ack of a seat change was not sent: {x}", now=now)
+
+
 def ingest_cable(items=None, now=None):
     """Net entries that came over the cable go into this log (once, by id); a far Zero's announcement updates this
     computer's mirror of NET.yaml only with a HIGHER epoch; the same epoch with another Zero is split-brain, logged
@@ -1112,7 +1132,10 @@ def ingest_cable(items=None, now=None):
     n = 0
     for num, e in got:
         since = max(since, int(num))
-        if e.get("id") in seen:
+        if e.get("id") in seen:                       # pushed again: the first ack was lost
+            here = load_net()
+            if int(((e.get("data") or {}).get("net") or {}).get("epoch") or -1) == int(here.get("epoch") or 0):
+                _executed(e, now)
             continue
         seen.add(e["id"])
         k = e.get("kind")
@@ -1152,6 +1175,13 @@ def ingest_cable(items=None, now=None):
         append(k, e.get("from"), to=e.get("to", "*"), text=e.get("text", ""), ref=e.get("ref"),
                data=dict(e.get("data") or {}, relayed=e.get("from_host")), want_ack=e.get("want_ack", False),
                eid=e["id"], now=now, epoch=e.get("epoch"))
+        _executed(e, now)
+        if k == "state":                              # replica.py: kept for the day this computer takes the seat
+            try:
+                from . import replica
+                replica.store(e)
+            except Exception as x:  # noqa: BLE001 - said; the next snapshot replaces it
+                append("refused", "net", ref=e.get("id"), text=f"state snapshot not kept: {x}", now=now)
         if k in ("msg", "rollcall"):
             _to_opencode(e, net)
         if k == "msg" and e.get("want_ack"):
@@ -1225,6 +1255,25 @@ def _cable_layer(device):
         return False
 
 
+def _page_owner(st, net, watchdog, inbox_add, events):
+    """A "page" nobody is told about is lost: the watchdog cannot act, so it becomes one inbox item (the owner's daily
+    review), once per lapsed lease of that Zero."""
+    z = zero_of(net)
+    mark = f"{z}|{(st['stations'].get(z) or {}).get('lease_until')}"
+    if st.setdefault("meta", {}).get("paged") == mark:
+        return
+    title, why = f"net: Zero {z} is gone and the watchdog cannot replace it", str(watchdog.get("why") or "")
+    try:
+        if inbox_add:
+            inbox_add(title, why, "fieldkit zero rollcall")
+        else:
+            from ..autopilot import inbox
+            inbox.add(title, why, "fieldkit zero rollcall", kind="net")
+        st["meta"]["paged"] = mark
+    except Exception as e:  # noqa: BLE001 - said, and tried again at the next check
+        events.append(f"page not filed: {e}")
+
+
 def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, board=True, cable=None, command_kw=None, classify=None):
     now = time.time() if now is None else now
     ingest_cable()
@@ -1244,6 +1293,8 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
     rows, events = [], []
     if watchdog.get("action") not in ("none", None):
         events.append(f"watchdog {watchdog['action']}: {watchdog.get('why') or watchdog.get('to')}")
+    if watchdog.get("action") == "page":
+        _page_owner(st, net, watchdog, inbox_add, events)
     leads = {zero_of(net), (net.get("2ic") or {}).get("station")}
     for s, rec in sorted(st["stations"].items()):
         state, m = state_of(rec, now), misses(rec, now)
@@ -1332,11 +1383,40 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         cmd = command.sweep(net, now, inbox_add=inbox_add, board=board, **(command_kw or {}))
     except Exception as e:  # noqa: BLE001 - the comms check still reports the net
         cmd = {"error": str(e), "findings": [], "new": []}
+    late = failover.unexecuted(now)                   # a seat change the other computer never said it adopted
+    if late:
+        from . import pace                            # P cable, then A ssh; C the log keeps it, E the item below
+        rung, _ = pace.push(late, net, cable=cab)
+        events.append(f"{late['kind']} {late['id']} not acked by the other computer: pushed again (PACE {rung})")
+        with _Lock():
+            cur = load_stations()
+            told = cur["meta"].get("handover_unacked") == late["id"]
+        if not told:
+            title, why = "net: the other computer has not adopted the new Zero", late.get("text", "")
+            try:
+                if inbox_add:
+                    inbox_add(title, why, "fieldkit zero rollcall")
+                else:
+                    from ..autopilot import inbox
+                    inbox.add(title, why, "fieldkit zero rollcall", kind="net")
+                with _Lock():
+                    cur = load_stations()
+                    cur["meta"]["handover_unacked"] = late["id"]
+                    save_stations(cur)
+            except Exception as x:  # noqa: BLE001 - said, and tried again at the next check
+                events.append(f"page not filed: {x}")
+    try:                                              # the orders must survive this computer (replica.py)
+        from . import replica
+        said = replica.sync(net, cable=cab, now=now)
+        if said:
+            events.append(said)
+    except Exception as x:  # noqa: BLE001 - the comms check still reports the net
+        events.append(f"state not replicated: {x}")
     from ..peers import ear_wake as _ew               # P28 A: deaf stations with a note waiting > 20 s
     waiting_deaf = _ew.deaf_waiting(_ew.scan(now)[1])
     level = (ALARM if any(r["state"] == "MISSING" for r in rows) or any(not x["ok"] and not x.get("revived") and not x.get("off") for x in links)
              else WARN if any(r["state"] == "SILENT" for r in rows) or undelivered or cmd.get("findings")
-             or deaf(rows) or len(waiting_deaf) >= _ew.DEAF_WARN else OK)
+             or late or deaf(rows) or len(waiting_deaf) >= _ew.DEAF_WARN else OK)
     out = {"established": True, "deaf_waiting": waiting_deaf, "net": net, "rows": rows, "events": events, "retried": retried, "deaf": deaf(rows),
            "undelivered": undelivered, "links": links, "level": level, "command": cmd,
            "unanswered": unanswered([r for r in rows if r["state"] in ("SILENT", "MISSING")])}
@@ -1786,7 +1866,8 @@ def _failover_verb(verb, a, me, ap):
         return OK
     if verb == "health":
         rows = fo.health()
-        _emit(a, rows, [f"  {s:<11} {d}" for s, d in rows])
+        from . import pace
+        _emit(a, rows, [f"  {s:<11} {d}" for s, d in rows] + pace.lines())
         return OK if rows[0][0] == "OK" else WARN
     rows = fo.drill()
     _emit(a, [{"case": n, "ok": o, "detail": d} for n, o, d in rows],

@@ -25,6 +25,8 @@ rules:
   died_restart:           # a task that died or blocked with work in its worktree: restart once with --again and a RESUME note
     enabled: true
     max_restarts: 1       # the second death of the same brief is parked
+  waiting_start:          # a job `task start` saved because the computer was hot (lifecycle/waiting.py), oldest first
+    enabled: true
   queue_start:            # the first unstarted brief of the queue file, when the router has a free slot
     enabled: true
     file: state/coordination/QUEUE.yaml    # one brief path per line (`- path`), oldest first; `fk queue` edits it

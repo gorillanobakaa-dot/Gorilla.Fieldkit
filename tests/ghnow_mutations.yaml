@@ -40,3 +40,23 @@
   - '    if pr.get("mergeable") == "CONFLICTING":'
   - '    if False:'
   why: conflicting pull requests must be counted
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '            free = min(free, total_free)'
+  - '            free = free'
+  why: a system can never show more free computers than the account has (2026-12-13 "15 free" while full)
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '    if wait_t and total and max(run_t, peak) * 100 >= total * FULL_PCT:'
+  - '    if False:'
+  why: a full account with a queue must say FULL, not "nothing is broken" with free slots
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '    if wait_t and total and oldest >= STALL_MIN and max(run_t, peak) < total // 2:'
+  - '    if False:'
+  why: jobs held while the account is idle must be named a STALL
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '        best = max(best, cur)'
+  - '        best = best'
+  why: the peak must come from overlapping job times, not one instant
