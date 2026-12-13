@@ -1,0 +1,15 @@
+- file: fieldkit/github/runners.py
+  swap:
+  - '        if cond not in str(j.get("if", "")):'
+  - '        if False:'
+  why: a self-hosted job without the same-repo condition (a fork could reach it) must be caught
+- file: fieldkit/github/runners.py
+  swap:
+  - '        return [f"{name}: uses a self-hosted runner while the switch is off"]'
+  - '        return []'
+  why: a self-hosted workflow while the switch is off must be caught
+- file: fieldkit/github/runners.yaml
+  swap:
+  - 'enabled: false'
+  - 'enabled: true'
+  why: the shipped switch must stay off until the threat model is merged

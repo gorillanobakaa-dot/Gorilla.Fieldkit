@@ -1,0 +1,14 @@
+# G12.9: self-hosted runners (L15, VAIO) for same-repo pull requests only, never forks.
+# The switch stays false until the threat model (docs/RUNNER-THREAT-MODEL.md) is merged: set threat_model_ref to its pull request.
+enabled: false
+threat_model: docs/RUNNER-THREAT-MODEL.md
+threat_model_ref: null              # the merged PR that holds the threat model; required before enabled may be true
+same_repo_condition: "github.event.pull_request.head.repo.full_name == github.repository"
+banned_triggers: [pull_request_target, workflow_run]    # a fork's code in a trusted context
+machines: {l15: windows, vaio: linux}
+required_sections:                  # headings the threat model must carry
+  - Assets
+  - Who can run code on the runner
+  - Threats and answers
+  - Limits
+  - Switch

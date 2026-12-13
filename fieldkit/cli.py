@@ -4080,6 +4080,9 @@ def _main(argv=None):
         if args[:2] in (["gh", "runs"], ["gh", "branches"]):
             from .github import ghhist
             return ghhist.main(args[1], args[2:])
+        if args[:2] == ["gh", "runners"]:                # G12.9: self-hosted runner gate (threat model, switch, same-repo rule)
+            from .github import runners
+            return runners.main(args[2:])
         if args[:2] == ["gh", "limits"]:                 # P59: documented / measured / working GitHub runner limits
             from .github import limits
             return limits.main(args[2:])
