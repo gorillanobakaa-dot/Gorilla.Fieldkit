@@ -34,7 +34,7 @@ def test_find_ranks_the_cue_fields_and_returns_the_two_fields_that_matter(estate
     assert [x["name"] for x in h] == ["Sed_Matches_More"] and h[0]["when_to_recall"] == "BEFORE a global sed"
     assert h[0]["wrong_instinct"] == "the pattern is safe"
     assert [x["name"] for x in lessons.find(["memory", "gone"])] == ["Background_Process_Memory"]
-    assert lessons.find(["nothing", "like", "this"]) == []
+    assert lessons.find(["zebra", "quartz", "violin"]) == []
     assert lessons.find(['"', "*"]) == []
 
 
