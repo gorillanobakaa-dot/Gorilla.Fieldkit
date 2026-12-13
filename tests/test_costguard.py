@@ -34,7 +34,10 @@ def test_the_estimate_reads_tokens_model_and_idle_time(tmp_path):
 
 @pytest.mark.parametrize("tokens, model, idle, allowed", [
     (200_000, "claude-sonnet-5-5", 7200, False),   # over 100k
-    (150_000, "claude-sonnet-5-5", 600, False),    # over 100k even while warm
+    (150_000, "claude-sonnet-5-5", 600, True),     # warm: up to 400k re-reads from the cache (owner, 2026-12-13)
+    (390_000, "claude-sonnet-5-5", 3500, True),    # warm, just under the hour and under 400k
+    (450_000, "claude-sonnet-5-5", 600, False),    # over 400k even while warm
+    (150_000, "claude-sonnet-5-5", 3700, False),   # the same size cold: over 100k
     (20_000, "claude-opus-5-5", 7200, False),      # cold Opus, whatever the size
     (20_000, "claude-fable-5-1", 7200, False),
     (20_000, "claude-sonnet-5-5", 7200, True),     # cold but small and cheap
