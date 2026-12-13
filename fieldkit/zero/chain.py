@@ -1,4 +1,4 @@
-# Version: 1.0.0 · updated 26-12-13
+# Version: 1.0.0 Â· updated 26-12-13
 """The chain of command: worker -> coordinator -> site Zero -> global Zero -> owner (master plan G11.20).
 
     fieldkit zero chain                        who is above this session, level by level
@@ -14,10 +14,10 @@ rules/chain_of_command.yaml. A level is passed over only on proof that it is gon
 import argparse
 import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 
+from .. import proc
 from ..lifecycle import nested, workers
 from . import net as N
 
@@ -81,7 +81,7 @@ def _chain(as_name=None):
 
 
 def _inbox(text, command):
-    r = subprocess.run([sys.executable, "-m", "fieldkit", "inbox", "add", text, "A hard line at the top of the chain "
+    r = proc.run([sys.executable, "-m", "fieldkit", "inbox", "add", text, "A hard line at the top of the chain "
                         "of command; only the owner may do it.", command, "--kind", "hardline"])
     return r.returncode
 
