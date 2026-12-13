@@ -20,7 +20,7 @@ def speed(today=10, last=(30, 40, 50), red=3, queue=20 * 60):
 class Ports:
     def __init__(self, **over):
         self.v = {"speed": speed(), "live": {"busy": 30, "waiting": 0, "prs_waiting": 0, "red_main": [], "owner": "o"},
-                  "main_red": 0, "blocked": [], "free_slots": 0, "idle": 0, "model_budget": 0.9, **over}
+                  "batches": 0, "main_red": 0, "blocked": [], "free_slots": 0, "idle": 0, "model_budget": 0.9, **over}
 
     def __getattr__(self, name):
         def read(now):
@@ -124,6 +124,33 @@ def test_jobstate_carries_the_line():
     from fieldkit.reports import jobstate
     text = jobstate.render(".", {"items": []}, [], NOW, "KPI: merges today 1 / 2000")
     assert "- KPI: merges today 1 / 2000" in text
+
+
+def waiting(**over):
+    return {"busy": 2, "waiting": 9, "prs_waiting": 3, "red_main": [], "owner": "o", "pending_runs": 0,
+            "held_by_our_cap": 0, **over}
+
+
+@pytest.mark.parametrize("live, cause", [
+    (waiting(), "stall at GitHub"),
+    (waiting(held_by_our_cap=9), "our concurrency"),
+    (waiting(waiting=0, pending_runs=4), "our concurrency"),
+    (waiting(waiting=0), "our budget")])
+def test_an_idle_machine_alarm_names_the_cause(live, cause):
+    run(Ports(live=live))
+    r = by_id(run(Ports(live=live), NOW + 600))["slots"]
+    assert r["status"] == "alarm" and cause in r["text"]
+
+
+def test_below_85_percent_with_a_batch_waiting_is_an_alarm_and_nothing_waiting_is_not():
+    live = waiting(busy=20, waiting=0, prs_waiting=0)
+    assert by_id(run(Ports(live=live, batches=0)))["slots"]["status"] == "green"
+    assert by_id(run(Ports(live=live, batches=5)))["slots"]["status"] == "watch"
+
+
+def test_held_by_our_cap_counts_only_queued_jobs_of_a_run_that_is_running():
+    jobs = [{"status": "in_progress", "run_id": 1}, {"status": "queued", "run_id": 1}, {"status": "queued", "run_id": 2}]
+    assert kpi.held_by_cap(jobs) == 1
 
 
 def test_the_real_readers_use_names_that_exist(monkeypatch, tmp_path):

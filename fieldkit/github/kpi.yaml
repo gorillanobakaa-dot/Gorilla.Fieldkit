@@ -11,10 +11,12 @@ kpis:
   main_red:    {name: "main red minutes",                   actor: "the main-red fix job (keeper rule main_red)", after_min: 0, max_min: 15}
   red_share:   {name: "PR red share",                       actor: "the learning loop (each top cause becomes a gate)", after_min: 0, max_share: 0.20}
   queue_time:  {name: "PR queue time, green to merged",     actor: "the dispatcher (fk dispatch)", after_min: 0, max_min: 60}
-  slots:       {name: "CI machines in use vs limit",        actor: "the CI plan (fieldkit ci plan, shard width)", after_min: 10, min_share: 0.50, full_min: 60}
+  slots:       {name: "CI machines in use vs limit",        actor: "the CI plan (fieldkit ci plan, shard width)", after_min: 10, full_min: 60}
   free_slots:  {name: "free job slots with open rows",      actor: "the keeper (rules queue_start and slot_fill)", after_min: 10}
   idle:        {name: "sessions idle with work left",       actor: "the keeper (rule wake), then Zero", after_min: 0, idle_min: 15}
   blocked:     {name: "PRs blocked with all checks green",  actor: "github audit (fk gh audit), then Zero", after_min: 15}
   model_budget: {name: "model money left today",            actor: "Zero (moves rows to small or local models)", after_min: 0, min_left: 0.20}
+# slots (G12.3): while jobs, runs, PRs or batches wait, busy machines must reach the WORKING limit (85 % of the
+# measured one, limits.yaml); below it for after_min = alarm with the cause.
 # the order in which alarms are called the top blocker
 blocker_order: [main_red, slots, blocked, red_share, queue_time, free_slots, idle, model_budget, merges]
