@@ -143,3 +143,35 @@ def test_registered_in_the_cli():
     assert cli.main(["integration", "self-test", "--kind", "fieldkit"]) == 0
     r = subprocess.run([sys.executable, "-m", "fieldkit", "integration", "--help"], capture_output=True, text=True)
     assert "self-test" in r.stdout
+
+
+def test_a_gathered_tool_is_checked_only_once_its_folder_is_here(tmp_path):
+    """toolbox/ is git-ignored: a fresh clone or worktree has no folder to check; a wrong path inside a
+    gathered folder is still a gap (F7)."""
+    from fieldkit.integration import core
+    repo = core.Repo(tmp_path)
+    card = {"id": "x", "repo": "o/x", "path": "${FIELDKIT}/toolbox/x/run.py",
+            "test": ["python", "-m", "pytest", "${FIELDKIT}/toolbox/x/tests"]}
+    path = {"type": "card_path", "what": "no path"}
+    test = {"type": "card_test", "what": "no test"}
+    assert core.check_rule(repo, {}, path, "x", card) is None
+    assert core.check_rule(repo, {}, test, "x", card) is None
+    assert core.check_rule(repo, {}, path, "x", dict(card, repo=None)) == "no path"
+    (tmp_path / "toolbox" / "x").mkdir(parents=True)
+    assert core.check_rule(repo, {}, path, "x", card) == "no path"
+    assert core.check_rule(repo, {}, test, "x", card) == "no test"
+    (tmp_path / "toolbox" / "x" / "tests").mkdir()
+    (tmp_path / "toolbox" / "x" / "tests" / "test_a.py").write_text("", encoding="utf-8")
+    assert core.check_rule(repo, {}, test, "x", card) is None
+
+
+def test_a_skill_may_name_a_module_tool_by_the_way_it_is_run(tmp_path):
+    from fieldkit.integration import core
+    (tmp_path / "skills" / "s").mkdir(parents=True)
+    (tmp_path / "skills" / "s" / "SKILL.md").write_text("python -m fieldkit.core.preflight -- CMD", encoding="utf-8")
+    repo = core.Repo(tmp_path)
+    rule = {"type": "word_in", "files": ["skills/*/SKILL.md"], "token": "command", "pattern": r"fieldkit {command}\b",
+            "what": "no skill names it"}
+    card = {"id": "preflight", "entry": ["python", "-m", "fieldkit.core.preflight"]}
+    assert core.check_rule(repo, {}, rule, "preflight", card) is None
+    assert core.check_rule(repo, {}, rule, "other", {"id": "other", "entry": ["python"]}) == "no skill names it"

@@ -150,3 +150,23 @@ def test_a_project_rules_file_is_named_before_it_runs_and_no_rules_skips_it(tmp_
     assert code == 0 and "skipped (--no-rules)" in out and not marker.exists()
     code, out = run(GEN, "precheck", proj / "calc.py", "--output-dir", tmp_path / "o2")
     assert "Project rules: running" in out and ".dual-track-rules.py" in out and marker.exists()
+
+
+def test_release_prep_writes_both_tracks_and_render_waits_for_them(tool, tmp_path):
+    notes = tmp_path / "notes.txt"
+    notes.write_text("- fixed the add function\n", encoding="utf-8")
+    code, out = run(tool, "release", "prep", "--input", notes, "--output-dir", tmp_path / "rel",
+                    "--project", "calc", "--version", "v1", "--no-auto-context")
+    assert code == 0, out
+    assert (tmp_path / "rel" / "release_layman.prep.json").is_file()
+    assert (tmp_path / "rel" / "release_developer.prep.json").is_file()
+    code, out = run(tool, "release", "render", "--output-dir", tmp_path / "rel", "--project", "calc", "--version", "v1")
+    assert code != 0 and "release_layman.filled.json" in out
+
+
+def test_cleanup_refuses_while_nothing_is_rendered(tool, tmp_path):
+    (tmp_path / "docs").mkdir()
+    prep = tmp_path / "docs" / "calc_layman.prep.json"
+    prep.write_text("{}", encoding="utf-8")
+    code, out = run(tool, "cleanup", tmp_path / "docs")
+    assert code != 0 and "Refusing to clean" in out and prep.is_file()
