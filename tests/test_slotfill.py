@@ -81,6 +81,13 @@ def test_an_owner_row_is_never_started(env):
     assert env.started == []
 
 
+def test_parked_noted_owner_rows_are_skipped_and_one_row_starts_per_tick(env):
+    env.status.write_text(STATUS.replace("| F4 | Fieldkit | TODO |", "| F4 | Fieldkit | PARKED |")
+                          .replace("| F5 | Fieldkit | STARTED |", "| F5 | Fieldkit | TODO |"), encoding="utf-8")
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "PARKED, OWNER and NOTED are skipped; one start per tick"
+
+
 def test_a_full_pool_starts_nothing_and_does_not_wake_zero(env):
     env.slot = False
     keeper.tick(env, CFG, NOW)
