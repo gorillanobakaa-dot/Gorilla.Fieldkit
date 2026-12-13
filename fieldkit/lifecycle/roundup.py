@@ -45,7 +45,7 @@ import time
 from pathlib import Path
 
 REPORT_CHARS = 1800
-FANOUT_MAX = 2
+FANOUT_MAX = 5          # owner 2026-12-13: at most 5 open sessions, so Zero must reach all 5 (was 2: blocked relays)
 FANOUT_MINUTES = 15
 
 
@@ -420,7 +420,7 @@ def _event_wake(target, now):
 
 
 def fanout_refusal(call, now=None, recs=None, zero_session=None):
-    """A message to a third different session inside FANOUT_MINUTES, from the SAME sender, is refused (one-line fix:
+    """A message to more than FANOUT_MAX different sessions inside FANOUT_MINUTES, from the SAME sender, is refused (one-line fix:
     roundup). Both send tools. Up-chain reports pass only while the owner's exception is active. Fails open."""
     try:
         kind, target = send_target(call)
@@ -442,7 +442,7 @@ def fanout_refusal(call, now=None, recs=None, zero_session=None):
         if target not in seen and _event_wake(target, now):
             return None                                   # G11.42: a system event wake, counted apart (prwake.py)
         if target not in seen and len(seen) >= FANOUT_MAX:
-            return ("SESSION FAN-OUT REFUSED: messaging a third different session in "
+            return (f"SESSION FAN-OUT REFUSED: messaging more than {FANOUT_MAX} different sessions in "
                     f"{FANOUT_MINUTES} minutes wakes each one to re-read its whole context (2026-12-06: 9 sessions "
                     "cost 20% of the 5-hour limit). Read them instead, nobody is woken: "
                     "`python -m fieldkit roundup sitreps`. Reports to Zero: `fieldkit zero send --to zero TEXT`.")
