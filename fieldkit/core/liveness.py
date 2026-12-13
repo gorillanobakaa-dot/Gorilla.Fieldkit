@@ -492,7 +492,7 @@ def doctor():
         rows.append(("process group", True, "start_new_session + killpg"))
         if sys.platform.startswith("linux"):
             rows.append(("child subreaper", True, "PR_SET_CHILD_SUBREAPER set by each supervisor (Linux 3.4+)"))
-    rows.append(("psutil", contain.psutil is not None, "creation times for PID-reuse safety"))
+    rows.append(("psutil", bool(contain.psutil), "creation times for PID-reuse safety"))
     rows.append(("state folder", os.access(state_dir(), os.W_OK), str(state_dir())))
     try:
         from ..hog import install

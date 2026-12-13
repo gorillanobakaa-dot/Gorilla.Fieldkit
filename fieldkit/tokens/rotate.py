@@ -68,7 +68,7 @@ import argparse
 import json
 import os
 import re
-import sqlite3
+
 import subprocess
 from fieldkit import proc as fkproc
 import sys
@@ -78,6 +78,15 @@ from pathlib import Path
 
 from . import session_cost as sc
 from ..core.settings import state_root as _state_root
+
+class _LazySqlite:
+    """sqlite3 on first use (R7, 2026-12-13: ~3 ms on every PreToolUse hook, which opens no database)."""
+    def __getattr__(self, name):
+        import sqlite3 as real
+        return getattr(real, name)
+
+
+sqlite3 = _LazySqlite()
 
 VERSION = "1.2.0"
 DEFAULTS = {"ctx_warn": 120_000, "ctx_rotate": 150_000, "usd_warn": 40.0, "usd_rotate": 75.0,
