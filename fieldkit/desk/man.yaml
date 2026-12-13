@@ -172,6 +172,19 @@ pages:
       next: git fetch --unshallow
     see:
     - fk sitrep
+  queue:
+    folder: any
+    examples:
+    - args:
+      - queue
+      - --show
+      out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model) (full command: fieldkit queue)'
+    errors:
+    - when: 'fk queue add: needs a brief path.'
+      next: fk queue add BRIEF.md
+    see:
+    - fk next
+    - fk progress
   model-policy:
     examples:
     - args:
