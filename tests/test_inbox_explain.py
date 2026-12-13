@@ -1,0 +1,76 @@
+"""Every owner item explains its impact in plain words (owner, 2026-12-13, item 450). Fixture stores only."""
+import json
+import types
+
+import pytest
+
+from fieldkit import cli
+from fieldkit.autopilot import inbox
+
+from test_review import env  # noqa: F401
+
+FIELDS = dict(project="Fieldkit", touches="GitHub, accounts", plain="A new key is needed for the release.",
+              approve_effect="The release goes out today.", leave_effect="The release waits.",
+              recommend="Approve: the tests are green.", owner_only_because="Only you hold the account key.")
+
+
+@pytest.fixture(autouse=True)
+def ledger(env, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(inbox, "ledger_file", lambda: env / "ledger.jsonl")
+    monkeypatch.setenv("COLUMNS", "80")
+
+
+def _args(**kw):
+    base = dict(action="add", rest=["Title", "Why"], kind="hardline", all=False, plan="", what="", if_approve="",
+                if_leave="", covers="", item_repo="", branch="", model="", option=[], recommended="", json=False)
+    base.update({"x_" + k: v for k, v in kw.pop("fields", {}).items()})
+    base.update(kw)
+    for k in inbox.EXPLAIN:
+        base.setdefault("x_" + k, "")
+    return types.SimpleNamespace(**base)
+
+
+def test_add_without_fields_exits_2_and_names_them(capsys):
+    assert cli.cmd_inbox(_args()) == 2
+    out = capsys.readouterr().out
+    for k in inbox.EXPLAIN:
+        assert "--" + k.replace("_", "-") + " is missing" in out
+    assert inbox.items(None) == []
+
+
+def test_bad_touches_refused(capsys):
+    assert cli.cmd_inbox(_args(fields=dict(FIELDS, touches="the moon"))) == 2
+    assert "--touches has the moon" in capsys.readouterr().out
+
+
+def test_add_with_fields_stored_and_shown_first():
+    it = inbox.add("Open the account", "why", kind="hardline", explain=FIELDS)
+    text = "\n".join(inbox.detail(it))
+    assert text.startswith("WHAT THIS IS ABOUT")
+    assert "Project: Fieldkit" in text and "Zero advises: Approve" in text and "If you leave it: The release waits." in text
+    assert text.index("WHAT THIS IS ABOUT") < text.index("ITEM ")
+
+
+def test_old_item_not_explained_asks_zero_once():
+    it = inbox.add("Old question", "why", kind="hardline")
+    assert "Not explained yet" in "\n".join(inbox.detail(it))
+    inbox.detail(inbox.items()[0])
+    rows = [json.loads(l) for l in inbox.ledger_file().read_text(encoding="utf-8").splitlines()]
+    assert [r["kind"] for r in rows].count("explain") == 1
+
+
+def test_explain_fills_open_item_and_refuses_partial():
+    it = inbox.add("Old question", "why", kind="hardline")
+    assert cli.cmd_inbox(_args(action="explain", rest=[str(it["n"])], fields=dict(project="Fieldkit"))) == 2
+    assert cli.cmd_inbox(_args(action="explain", rest=[str(it["n"])], fields=FIELDS)) == 0
+    assert inbox.explained(inbox.items()[0])
+    assert "Not explained" not in "\n".join(inbox.detail(inbox.items()[0]))
+
+
+@pytest.mark.parametrize("reason", ["no GitHub login on this session", "the mandate refused it"])
+def test_login_or_mandate_reason_goes_to_zero(reason):
+    assert cli.cmd_inbox(_args(fields=dict(owner_only_because=reason))) == 0
+    assert inbox.items() == []
+    assert len(inbox.done_for_you()) == 1
+    inbox.add("Other", "why", kind="hardline", explain=FIELDS)
+    assert "DONE FOR YOU: 1" in "\n".join(inbox.lines(inbox.items()))

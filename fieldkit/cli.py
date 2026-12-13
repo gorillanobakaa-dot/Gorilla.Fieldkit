@@ -1372,6 +1372,14 @@ def cmd_inbox(a):
         if len(a.rest) < 2:
             print("inbox add TITLE WHY [COMMAND]")
             return 2
+        ex = {k: getattr(a, "x_" + k, "") or "" for k in inbox.EXPLAIN}
+        if a.kind in inbox.OWNER_KINDS and not re.search(inbox.ZERO_REASON, ex["owner_only_because"]):
+            miss = inbox.explain_missing(ex)
+            if miss:
+                print("inbox add: a hardline item must explain its impact in plain words. " + "; ".join(miss) + ". "
+                      "Why: the owner decides with full context or not at all.")
+                print("NEXT: add the flags, one plain sentence each; see fk man inbox")
+                return 2
         from .lifecycle import onestart
         from .method import undo
         with undo.record("setting", [inbox.INBOX], journal=inbox.INBOX.parent / "undo",
@@ -1380,8 +1388,12 @@ def cmd_inbox(a):
                 inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
                           covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
-                          options=a.option, recommend=a.recommended, plain=True)
+                          options=a.option, recommend=a.recommended, plain=True, explain=ex)
         print(json.dumps(it, indent=1, ensure_ascii=False))
+        if it.get("routed") == "zero":
+            print("NOT an owner item: its only reason is a missing GitHub login or a refusal by the mandate. It went "
+                  "to Zero, who does it; the review lists it under DONE FOR YOU.")
+            return 0
         if it.get("mandate_approved"):
             print(f"APPROVED BY MANDATE ({it['mandate_approved']['why']}): a job for Zero, who does it and closes it "
                   f"with fieldkit inbox done {it['n']}")
@@ -1391,6 +1403,17 @@ def cmd_inbox(a):
         if it.get("routed") == "ledger":
             print("NOT an owner item: routed to the agent ledger (only --kind hardline reaches the owner; owner, "
                   "2026-11-01: zero owner steps). Decide it yourself inside the rules and carry on.")
+        return 0
+    if a.action == "explain":
+        if not a.rest:
+            print("inbox explain N --project P --touches T --plain W --approve-effect W --leave-effect W "
+                  "--recommend W --owner-only-because W")
+            return 2
+        it, bad = inbox.explain(a.rest[0], **{k: getattr(a, "x_" + k, "") for k in inbox.EXPLAIN})
+        if bad:
+            print("inbox explain: " + bad)
+            return 2
+        print(f"item {it['n']} explained. NEXT: fk inbox show {it['n']}")
         return 0
     if a.action == "self-test":
         from .autopilot import inbox_selftest
@@ -2617,7 +2640,7 @@ def build_parser():
     apl.set_defaults(fn=cmd_autopilot)
 
     ib = sub.add_parser("inbox", parents=[common], help="what only the owner may do, for one review")
-    ib.add_argument("action", choices=["list", "show", "add", "done", "ledger", "self-test"], nargs="?", default="list")
+    ib.add_argument("action", choices=["list", "show", "add", "done", "ledger", "explain", "self-test"], nargs="?", default="list")
     ib.add_argument("--kind", default="approval", help="add: only 'hardline' reaches the owner; anything else goes to "
                                                          "the agent ledger (fieldkit inbox ledger)")
     ib.add_argument("rest", nargs="*", help="show/done: N [note]; add: TITLE WHY [COMMAND]")
@@ -2635,6 +2658,12 @@ def build_parser():
     ib.add_argument("--option", action="append", default=[], metavar="CHOICE|RESULT",
                     help="add: one answer the owner can pick with a key (1, 2 ...); give 2 to 9; plain words only")
     ib.add_argument("--recommended", default="", metavar="KEY", help="add: the option Enter picks (default 1)")
+    for _k, _h in (("project", "which project it is about"), ("touches", "one or more of: program, build and tests, "
+                   "GitHub, this computer, accounts (comma between)"), ("plain", "what it is, one plain sentence"),
+                   ("approve-effect", "what changes if the owner approves"), ("leave-effect", "what happens if left"),
+                   ("recommend", "Zero's advice with a one-line reason"),
+                   ("owner-only-because", "why only the owner can do it")):
+        ib.add_argument("--" + _k, dest="x_" + _k.replace("-", "_"), default="", help="add/explain: " + _h)
     ib.set_defaults(fn=cmd_inbox)
 
     pb = sub.add_parser("publish", parents=[common],

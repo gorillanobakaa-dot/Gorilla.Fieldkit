@@ -834,7 +834,7 @@ pages:
         override archive-gate)'
     errors:
     - when: 'REFUSED: ... is a HARD LINE'
-      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline
+      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline --project P --touches T --plain W --approve-effect W --leave-effect W --recommend W --owner-only-because W
     - when: --why needs one real sentence
       next: fk override GATE --why "what blocked you and why it is wrong"
     see:
