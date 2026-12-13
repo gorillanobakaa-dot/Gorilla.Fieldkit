@@ -50,6 +50,8 @@ stages:
     bucket: tests
 
   - id: test
+    tests: local
+    tests_why: the repository has no GitHub workflow
     platforms: [windows]
     run: {cmd: ["{py}", -m, pytest], cwd: "{src}"}
     timeout: 900

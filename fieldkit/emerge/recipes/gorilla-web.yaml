@@ -60,6 +60,7 @@ stages:
     bucket: tests
 
   - id: test
+    tests: ci
     run: {cmd: [cargo, test, --release, --offline, --locked], cwd: "{src}"}
     timeout: 1800
     inputs: ["{src}/crates/*/src/**/*.rs", "{src}/crates/*/src/**/*.js", "{src}/fixtures/*"]

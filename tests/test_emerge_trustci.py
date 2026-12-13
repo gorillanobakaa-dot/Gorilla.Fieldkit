@@ -102,3 +102,15 @@ def test_recipes_mark_tests_ci():
     r = Recipe.load("gorilla-opencode", strict=False)
     assert {s["id"] for s in r.stages if s.get("tests") == "ci"} == {"vet", "test"}
     assert Recipe.load("fieldkit", strict=False).by_id["test"]["tests"] == "ci"
+
+
+def test_every_test_stage_says_ci_or_local_with_a_reason():
+    from fieldkit.emerge.recipe import Recipe, available
+    bad = []
+    for name in available():
+        for s in Recipe.load(name, strict=False).stages:
+            if s["id"] in ("test", "vet"):
+                mode = s.get("tests")
+                if mode not in trustci.MODES or (mode == "local" and not s.get("tests_why")):
+                    bad.append(f"{name}/{s['id']}")
+    assert bad == [], f"mark `tests: ci`, or `tests: local` with tests_why: {bad}"
