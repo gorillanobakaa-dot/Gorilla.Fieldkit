@@ -43,13 +43,15 @@ def tokens(text):
 
 
 def plan_ids(root):
-    """-> (ids of the plan rows, where they came from). From docs/HARNESS-PLAN.md under root, plus the dotted rows of
-    the master plans; none when the file is absent."""
+    """-> (ids of the plan rows, where they came from). From docs/HARNESS-PLAN.md under root, the row files of
+    docs/plan/rows and the dotted rows of the master plans; none when none is there."""
     p = Path(root) / "docs" / "HARNESS-PLAN.md"
+    # G4: a row is one file docs/plan/rows/<ID>.md, and a file wins over the table; its id is a row too
+    rows = {f.stem for f in (Path(root) / "docs" / "plan" / "rows").glob("*.md") if f.stem != "README"}
     try:
-        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))) | master_ids(root), str(p)
+        return set(ROW_ID.findall(p.read_text(encoding="utf-8", errors="replace"))) | master_ids(root) | rows, str(p)
     except OSError:
-        return set(), ""
+        return rows, str(p) if rows else ""
 
 
 def plan_id_of(text, root="."):
