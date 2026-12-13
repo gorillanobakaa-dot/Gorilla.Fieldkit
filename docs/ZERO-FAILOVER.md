@@ -58,7 +58,7 @@ The targets are: orders lost (RPO) = 0, and time to a new Zero (RTO) = lease + 5
 | 6 | Partition handling | done: fail closed without a quorum; the higher epoch wins on rejoin |
 | 7 | Windows and Linux, tests, mutations, rule, card, doc | done |
 | 8 | 2-of-3 quorum with a witness | done in code (`quorum`, `witness=`); the MacBook Air witness file: later |
-| 9 | Replicated signed Zero state | partly: the signed hash-chained net log and the order ledger travel by cable; full state replication: later |
+| 9 | Replicated signed Zero state | done: the net log, the seat mirror, and Zero's ledger with its open jobs (`fieldkit/zero/replica.py`), merged by the computer that takes the seat |
 | 10 | PACE comms ladder | done: cable, SSH drop, the signed log (pull), the owner inbox (`fieldkit/zero/pace.py`; `fieldkit zero health` shows it) |
 | 11 | Health states | done: disk, clock skew; quota, API down, credentials, thermal: later |
 | 12 | Escalation paging | done: a watchdog `page` becomes one inbox item per lapsed lease |

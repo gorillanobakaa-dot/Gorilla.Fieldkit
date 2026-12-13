@@ -80,10 +80,11 @@ def test_a_batch_never_passes_max_members():
 
 # -- 8. runner slots --------------------------------------------------------------------------------------------------
 def test_slots_never_exceeded():
-    assert d.fits({"windows": 10, "linux": 10}, {"windows": 10, "linux": 0}, POL)
-    assert not d.fits({"windows": 11, "linux": 1}, {"windows": 10, "linux": 0}, POL)
+    pol = dict(POL, slots={"windows": 20, "linux": 20})   # fixed here: the live number is fieldkit/github/limits.yaml
+    assert d.fits({"windows": 10, "linux": 10}, {"windows": 10, "linux": 0}, pol)
+    assert not d.fits({"windows": 11, "linux": 1}, {"windows": 10, "linux": 0}, pol)
     g, why = d.next_batch([row(1, 100, slots={"windows": 15, "linux": 2}), row(2, 100)], {"windows": 10, "linux": 0},
-                          POL, now=10**6)
+                          pol, now=10**6)
     assert g is None and "slots" in why
 
 
