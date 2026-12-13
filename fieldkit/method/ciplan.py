@@ -391,9 +391,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit ci", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     # dispatched above to their own mains; named here so the command tree, completion and the finder know them
-    sub.add_parser("mainred").add_argument("--json", action="store_true")
-    sub.add_parser("generated").add_argument("action", choices=["build", "check", "heal"])
-    dur = sub.add_parser("durations")
+    sub.add_parser("mainred", help="say whether main is red").add_argument("--json", action="store_true")
+    sub.add_parser("generated",
+        help="build, check or heal generated files").add_argument("action", choices=["build", "check", "heal"])
+    dur = sub.add_parser("durations", help="merge or fetch per-test durations")
     dur.add_argument("verb", choices=["merge", "fetch"])
     dur.add_argument("junit", nargs="*")
     dur.add_argument("--os", default=os_key())
@@ -402,7 +403,7 @@ def main(argv=None):
     dur.add_argument("--run", default=None)
     dur.add_argument("--complete", action="store_true")
     dur.add_argument("--repo", default=None)
-    pp = sub.add_parser("plan")
+    pp = sub.add_parser("plan", help="split the tests into CI shards")
     pp.add_argument("--explain", action="store_true")
     pp.add_argument("--selection")
     pp.add_argument("--config", default=".github/ci.yaml")

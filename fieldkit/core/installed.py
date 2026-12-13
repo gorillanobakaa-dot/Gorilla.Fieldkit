@@ -410,8 +410,9 @@ def main(argv=None):
                                 epilog=__doc__.split("Door statement")[0])
     sub = p.add_subparsers(dest="cmd")
     for name in ("check", "sync"):
-        sub.add_parser(name).add_argument("--json", action="store_true")
-    sub.add_parser("where")
+        sub.add_parser(name,
+            help={"check": "say whether the installed copy is behind main", "sync": "bring the installed copy up to main"}[name]).add_argument("--json", action="store_true")
+    sub.add_parser("where", help="show which installed folder this command uses")
     args = p.parse_args(sys.argv[1:] if argv is None else argv)
     if args.cmd == "where":
         t = locate()

@@ -26,6 +26,11 @@ QUESTIONS = {"open-file": ("open_file", ["path"]), "port": ("port", ["n"]), "pro
              "watch": ("watch", ["directory", "seconds"]), "trace": ("trace", ["pid", "seconds"]),
              "usage": ("usage", ["pid", "seconds"]), "events": ("events", ["words"]),
              "conns": ("conns", ["pid"]), "dns": ("dns", ["pid", "seconds"])}
+HELP = {"open-file": "which processes hold a file open", "port": "what is using a network port",
+        "proc": "what one process is doing", "watch": "watch a folder for changes",
+        "trace": "record what a process does", "usage": "CPU and memory a process uses",
+        "events": "search the system event log", "conns": "the network connections of a process",
+        "dns": "the names a process looks up"}
 SYSTEMS = {"linux": "linux", "windows": "windows", "macos": "macos"}
 
 
@@ -58,7 +63,7 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     sub = ap.add_subparsers(dest="question", required=True)
     for q, (_, params) in QUESTIONS.items():
-        sp = sub.add_parser(q)
+        sp = sub.add_parser(q, help=HELP[q])
         for p in params:
             sp.add_argument(p, nargs="+" if p == "words" else None)
         sp.add_argument("--json", action="store_true")
