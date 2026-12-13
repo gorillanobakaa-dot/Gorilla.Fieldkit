@@ -618,7 +618,7 @@ def preflight_check(ctx=None, env=None):
         return "ok", ""
     if top["level"] == "OK":
         return "ok", "rotate: this session is under the WARN line"
-    act = (COMPACT_ACT if top["level"] == "COMPACT"
+    act = (compact_act(top) if top["level"] == "COMPACT"
            else "hand over: fieldkit rotate handover --session " + top["session"][:8] if top["level"] == "ROTATE"
            else "finish this job, the next one in a fresh session")
     return "warn", (f"rotate: {top['level']} {top['source']} {top['session'][:8]} - {'; '.join(top['why'][:2])}; "
@@ -687,12 +687,20 @@ def next_step(row, transcript=None, owner=False):
             f"(writes the dated PLAN.md section and the note, prints the brief); 2) {start_text(row, owner)}.")
 
 
-#: what Zero does instead of rotating
-COMPACT_ACT = "compact this session (/compact); keep the seat, the anchor comes back to you (fieldkit zero anchor show)"
+#: what Zero does instead of rotating. Nobody is ever asked to compact (plan G11.19): the application does it.
+COMPACT_ACT = ("nothing to do by hand: the application compacts this session by itself; keep the seat and the state file "
+               "current, the anchor comes back to you (fieldkit zero anchor show)")
+#: the one case the application will not: the switch that stops it. The fix is the switch, never a person's command.
+COMPACT_OFF = ("automatic compaction is switched off here: remove DISABLE_AUTO_COMPACT / DISABLE_COMPACT from the env of "
+               "the settings file that sets it; keep the seat (fieldkit zero anchor show)")
+
+
+def compact_act(row):
+    return COMPACT_ACT if row.get("compactable", True) else COMPACT_OFF
 
 
 def compact_line(row):
-    return f"session rotation: COMPACT - {'; '.join(row['why'])}. Do not hand over: {COMPACT_ACT}."
+    return f"session rotation: COMPACT - {'; '.join(row['why'])}. Do not hand over: {compact_act(row)}."
 
 
 def warn_line(row):

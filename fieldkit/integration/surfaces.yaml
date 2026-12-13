@@ -75,7 +75,7 @@ fieldkit:
         - {id: 3-list, type: card_field, field: harness, what: "card has no harness, so `tools list` cannot group it"}
         - {id: 3-show, type: card_field, field: entry, what: "card has no entry, so `cards show` has no command to show"}
         - {id: 3-help, type: word_in, files: [fieldkit/cli.py], token: command, create: fieldkit/cli.py,
-           pattern: '["'']{command}["'']', sample: '"{command}"', what: "fieldkit --help does not list the command"}
+           pattern: '(?m)["'']{command}["'']|^\s*fieldkit {command}\b', sample: '"{command}"', what: "fieldkit --help does not list the command"}
         - {id: 4-composer, type: kind_has, scope: kind, files: [fieldkit/gdocs/releasepage.py],
            regex: 'tools\.yaml|helpers:begin', sample: "tools.yaml",
            what: "the release-page composer does not generate its tool table from the cards"}
