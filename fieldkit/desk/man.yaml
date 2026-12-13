@@ -115,10 +115,10 @@ pages:
       - home
       - pins
       - --show
-      out: 'home = the one project a tool, recipe, skill or document belongs to, and all it owns (full command: fieldkit
-        cookbook home pins)'
+      out: 'home = the one project a tool, recipe, skill or document belongs to, and all it owns (full command:
+        fieldkit cookbook home pins)'
     errors:
-    - when: 'no home (not a project, tool, recipe, skill or document)'
+    - when: no home (not a project, tool, recipe, skill or document)
       next: fk what WORDS
     see:
     - fk step
@@ -191,7 +191,8 @@ pages:
     - args:
       - queue
       - --show
-      out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model) (full command: fieldkit queue)'
+      out: 'queue = what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled
+        with no model) (full command: fieldkit queue)'
     errors:
     - when: 'fk queue add: needs a brief path.'
       next: fk queue add BRIEF.md
@@ -834,7 +835,8 @@ pages:
         override archive-gate)'
     errors:
     - when: 'REFUSED: ... is a HARD LINE'
-      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline
+      next: fieldkit inbox add TITLE WHY COMMAND --kind hardline --project P --touches T --plain W --approve-effect
+        W --leave-effect W --recommend W --owner-only-because W
     - when: --why needs one real sentence
       next: fk override GATE --why "what blocked you and why it is wrong"
     see:
@@ -1109,8 +1111,8 @@ pages:
     - args:
       - gh-speed
       - --show
-      out: 'gh-speed = GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause (full command:
-        fieldkit gh speed)'
+      out: 'gh-speed = GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause
+        (full command: fieldkit gh speed)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
@@ -1134,8 +1136,8 @@ pages:
     - args:
       - gh-findings
       - --show
-      out: 'gh-findings = GitHub and speed faults we measured that are not yet fixed and proven (full command:
-        fieldkit gh findings)'
+      out: 'gh-findings = GitHub and speed faults we measured that are not yet fixed and proven (full command: fieldkit
+        gh findings)'
     errors:
     - when: a finding is still open after 24 hours (exit 3)
       next: turn it into a rule or tool, then set its status in fieldkit/github/findings.yaml
@@ -1287,6 +1289,14 @@ pages:
       - inbox
       - --show
       out: 'inbox = things only you (the owner) can do (full command: fieldkit inbox)'
+  inbox-explain:
+    examples:
+    - args:
+      - inbox-explain
+      - '7'
+      - --show
+      out: 'inbox-explain = Zero: write an open inbox item''s plain-words block (project, effects, advice) (full
+        command: fieldkit inbox explain 7)'
   sitrep:
     examples:
     - args:
@@ -2469,7 +2479,8 @@ pages:
     - args:
       - inventory
       - --show
-      out: 'inventory = do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the next step) (full command: fieldkit rental-inventory-photos steps 1)'
+      out: 'inventory = do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the
+        next step) (full command: fieldkit rental-inventory-photos steps 1)'
     errors:
     - when: There are 7 steps
       next: fk inventory
@@ -2480,7 +2491,8 @@ pages:
     - args:
       - rental-inventory
       - --show
-      out: 'rental-inventory = the same as fk inventory, under its full name (full command: fieldkit rental-inventory-photos steps 1)'
+      out: 'rental-inventory = the same as fk inventory, under its full name (full command: fieldkit rental-inventory-photos
+        steps 1)'
     errors:
     - when: There are 7 steps
       next: fk inventory
@@ -2491,7 +2503,8 @@ pages:
     - args:
       - code-count
       - --show
-      out: 'code-count = count code, tests, config and skills per project folder (was fk inventory) (full command: fieldkit inventory)'
+      out: 'code-count = count code, tests, config and skills per project folder (was fk inventory) (full command:
+        fieldkit inventory)'
     errors:
     - when: There are 7 steps
       next: fk inventory
