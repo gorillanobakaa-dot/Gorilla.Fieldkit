@@ -7542,6 +7542,22 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_limits.py"]
   notes: "Owner 2026-12-13 (P59): sessions believed 10, 16 or 20 and nobody had measured. One file, fieldkit/github/limits.yaml, holds documented, observed and measured numbers and use_pct 85; fk gh, .github/ci.yaml slots and the dispatcher read it, and a test fails when another file types a runner count. Rationale: fieldkit/desk/rationale/gh-limits.yaml."
 
+- id: gh-runners
+  title: "The self-hosted runner gate (G12.9): the switch stays off until the threat model is merged; then every self-hosted job must be same-repository only (never forks) with a timeout, and no such workflow may use pull_request_target or workflow_run"
+  harness: github
+  entry: [python, -m, fieldkit, gh, runners]
+  path: ${FIELDKIT}/fieldkit/github/runners.py
+  inputs:
+    - {name: json, flag: --json, type: flag, required: false, help: "the findings as data"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {0: "gate closed and clean, or open and every rule held", 3: "findings", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_runners.py"]
+  notes: "G12.9. Threat model docs/RUNNER-THREAT-MODEL.md; data fieldkit/github/runners.yaml (enabled: false). Rationale: fieldkit/desk/rationale/gh-runners.yaml."
+
 - id: gh-cache
   title: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged"
   harness: github

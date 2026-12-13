@@ -101,6 +101,7 @@ aliases:
   gh-supersede: {run: "gh supersede", does: "cancel a queued main run that a newer main run already contains (proof, logged)"}
   gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
   gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
+  gh-runners:   {run: "gh runners", does: "check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines"}
   gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}

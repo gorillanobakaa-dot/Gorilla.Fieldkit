@@ -1254,6 +1254,17 @@ pages:
       next: fk gh limits --collect OWNER/gorilla-runner-probe RUN_ID
     see:
     - fk gh limits --measure
+  gh-runners:
+    examples:
+    - args:
+      - gh-runners
+      - --show
+      out: 'gh-runners = check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines (full command: fieldkit gh runners)'
+    errors:
+    - when: a finding is printed
+      next: fk gh runners --json
+    see:
+    - fk gh limits
   gh-cache:
     examples:
     - args:
