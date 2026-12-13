@@ -247,3 +247,11 @@ signatures:
   source: "run 49147878675 (main red 000e4762): Windows shard 5; the merge only added a doc"
   cause: The test read the client table as soon as the fake server's child file appeared, before the fake agent had connected, so no client was listed on a busy runner.
   fix: "the test polls until the agent's connection shows in the table (test_a_live_fake_server_child_names_the_session_that_called_it)"
+
+- id: ci-leak-sampler-socket-table
+  pattern: "LEAK: tests/test_leakgate_sensors_tree.py::test_the_sampler_follows_a_browser"
+  whole_log: true
+  gate: tests/test_leakgate_sensors_tree.py
+  source: "run 49152212288 (main red 05fa63fa): Windows shard 2; the merge touched only gh docs"
+  cause: The test stubbed the process and old socket readers but not snapshot_all_sockets, so the sampler thread ran the real socket table, which was slow on a busy runner; the thread outlived the join and the leak check failed on teardown.
+  fix: "the test stubs snapshot_all_sockets as well (test_the_sampler_follows_a_browser_that_is_not_in_the_launchers_tree)"

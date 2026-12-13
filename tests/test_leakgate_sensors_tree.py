@@ -25,6 +25,7 @@ def test_the_sampler_follows_a_browser_that_is_not_in_the_launchers_tree(monkeyp
             {"ProcessId": 950, "ParentProcessId": 4, "ExecutablePath": r"C:\Program Files\other.exe", "Created": 1}]
     monkeypatch.setattr(sensors, "snapshot_processes", lambda: rows)
     monkeypatch.setattr(sensors, "snapshot_sockets", lambda pids: [])
+    monkeypatch.setattr(sensors, "snapshot_all_sockets", lambda: [])        # the real socket table is slow on a busy runner: the thread outlived the join (leak)
     s = sensors.Sampler(777, interval=0.01, build_dir=r"C:\x\build-direct")
     s.start()
     import time
