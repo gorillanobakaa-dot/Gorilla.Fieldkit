@@ -931,6 +931,18 @@ pages:
       next: fk harness, then pick a name from that list
     see:
     - fk ask
+  windows:
+    examples:
+    - args:
+      - windows
+      - --show
+      out: 'windows = everything about Windows in one list: services and settings, the Microsoft docs index, take
+        ownership, the trash menu, the Recycle Bin viewer (full command: fieldkit find --harness windows)'
+    errors:
+    - when: it says 0 card(s) in windows
+      next: fk harness, then pick a name from that list
+    see:
+    - fk harness
   model-test:
     examples:
     - args:
