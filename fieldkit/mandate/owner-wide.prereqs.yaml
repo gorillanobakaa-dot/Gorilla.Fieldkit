@@ -119,3 +119,12 @@ machine_prerequisites:
     apply: [apply, 10.77.0.1, 10.77.0.2, "47078"]
     undo: [undo, 10.77.0.1, 10.77.0.2, "47078"]
     verify: link_rescue_firewall
+# P59 (owner order 2026-12-13 04:28): the owner's open items of these kinds are APPROVED BY THIS SIGNATURE, so a long run never
+# waits for a person at 04:00 (fieldkit/mandate/inboxauto.py; `fieldkit review` lists each one after the fact; revoke in one
+# command: fieldkit mandate inbox revoke). A hard line is never covered. undo-own-change / github-blocking-check: only a restore
+# that Fieldkit's own record proves undoes Fieldkit's own change of a ruleset's required-checks list (fieldkit/github/undoproof.py).
+inbox:
+  covers: [rule-pointer, add-protection, approved-not-done, model-in-ladder, own-repo-push, parked-row,
+           undo-own-change, github-blocking-check]
+  rows: ["G11.*", "G12.*", "P59"]
+  ladder: [sonnet, haiku]

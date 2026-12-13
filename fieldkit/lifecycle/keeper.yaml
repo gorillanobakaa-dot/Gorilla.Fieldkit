@@ -19,6 +19,9 @@ rules:
     again_after_min: 30   # the same set of PR heads is not started again within this time
   behind_update:          # a PR with auto-merge on, CI green and BEHIND main: GitHub's update-branch (once per head)
     enabled: true
+  clean_merge:            # P59: CLEAN + auto-merge on + green CI and still open after after_min: `ship ci-wait N --merge`, once per head
+    enabled: true
+    after_min: 10
   red_fix:                # a PR red by its OWN fault (strikes), not parked: one fix job per (branch, head) from a generated brief
     enabled: true
     per_head: 1

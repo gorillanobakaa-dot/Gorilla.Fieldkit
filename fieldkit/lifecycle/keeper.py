@@ -19,6 +19,7 @@ of each one:
                     method/batchwatch.py decides, `ship push --auto` and the hook line use the same decision); a red PR
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     behind_update   PR with auto-merge on, CI green, BEHIND main        -> GitHub update-branch, once per head
+    clean_merge     PR CLEAN, auto-merge on, CI green, still open after after_min -> `fieldkit ship ci-wait N --merge` (P59)
     red_fix         PR red by its OWN fault (strikes), under the strikes ladder -> one fix job per (branch, head), brief
                                                                             generated from the failing test names
     died_restart    task died/blocked with work in its worktree          -> restart once (--again, RESUME note naming
@@ -38,7 +39,7 @@ of each one:
                     brief once the finding is headless_after_min old. Never waits silently.
 
 Every action is a line in state/keeper/keeper.jsonl and in the room ("keeper did X"). When nothing is open the tick
-removes its own timer. Never: merge, push, delete, tag, touch main; a parked branch or a strike limit is never overridden.
+removes its own timer. Never (but clean_merge, inside the mandate: merge on green CI): merge, push, delete, tag, touch main; a parked branch or a strike limit is never overridden.
 
 The queue file (state/coordination/QUEUE.yaml, `fk queue`) is a list, one brief path per line (or {brief, on, title}); the keeper only reads it and remembers what it started. With the queue empty, slot_fill takes the oldest open plan row (fieldkit/lifecycle/slotfill.py):
     - brief: state/briefs/some-job.md      # a path (relative to the checkout) of a brief that names its plan item
@@ -263,6 +264,18 @@ class Ports(HookPorts):
             return None                                  # nothing queued, nothing in flight: no tick, no API call
         r = dispatch.start_detached(self.repo, slug=slug)
         return None if r.get("skipped") else r
+
+    def merge_start(self, n):                            # rule clean_merge
+        argv = [sys.executable, "-m", "fieldkit", "ship", "ci-wait", str(n), "--merge"]
+        try:
+            kw = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "cwd": str(self.repo)}
+            if os.name == "nt":
+                kw["creationflags"] = fkproc.BACKGROUND
+            else:
+                kw["start_new_session"] = True
+            return {"ok": True, "pid": fkproc.Popen(argv, **kw).pid}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
 
     # the throughput alarm (rule throughput)
     def _slug(self):
@@ -653,6 +666,34 @@ def rule_behind_update(p, cfg, st, ctx):
         ok, msg = p.update_branch(n, head)
         st["done"][key] = ctx["stamp"]
         out.append(_act("behind_update", key, f"PR {n} was green and BEHIND main: update-branch " + ("sent" if ok else f"FAILED ({msg[:100]})"), ok))
+    return out
+
+
+def rule_clean_merge(p, cfg, st, ctx):
+    """P59 merge sweeper: a PR that is CLEAN, has auto-merge on and green CI, and is STILL open after after_min minutes (GitHub
+    did not re-fire its auto-merge, e.g. after a ruleset was restored) is merged by `fieldkit ship ci-wait N --merge` (inside
+    the mandate: merge on green CI), detached, once per head. A PR that is not green, behind or draft is never touched."""
+    after = float(cfg.get("after_min", 10)) * 60
+    seen, out, live = st.setdefault("clean_seen", {}), [], set()
+    for pr in ctx["prs"]:
+        n, head = pr["number"], pr["headRefOid"]
+        if pr.get("isDraft") or pr.get("mergeStateStatus") != "CLEAN" or not pr.get("autoMergeRequest"):
+            continue
+        key = f"clean:{n}:{head}"
+        live.add(key)
+        first = seen.setdefault(key, ctx["now"])
+        if ctx["now"] - first < after or key in st["done"] or ctx["ci"](head)[0] != "green":
+            continue
+        start = getattr(p, "merge_start", None)
+        r = start(n) if start else None
+        if r is None:
+            continue
+        st["done"][key] = ctx["stamp"]
+        out.append(_act("clean_merge", key, f"PR {n} was CLEAN with auto-merge on and green CI for {int((ctx['now'] - first) / 60)} min: "
+                        "fieldkit ship ci-wait --merge " + (f"started (pid {r.get('pid')})" if r.get("ok") else f"NOT started: {r.get('error')}"),
+                        r.get("ok", False)))
+    for k in [k for k in seen if k not in live]:
+        del seen[k]
     return out
 
 
@@ -1076,7 +1117,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "main_red": rule_main_red, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "main_red": rule_main_red, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}

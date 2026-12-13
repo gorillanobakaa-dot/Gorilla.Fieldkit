@@ -36,7 +36,7 @@ def _refresh():
         pass
 
 
-FACTS = ("covers", "repo", "branch", "model")   # what inboxauto proves a class from (inbox add --covers ...)
+FACTS = ("covers", "repo", "branch", "model", "snapshot")   # what inboxauto proves a class from (inbox add --covers ...)
 OWNER_KINDS = ("hardline",)          # owner, 2026-11-01: "zero owner steps, zero inbox" - only a HARD LINE reaches him
 
 

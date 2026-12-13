@@ -1380,7 +1380,7 @@ def cmd_inbox(a):
                 inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
                           covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
-                          options=a.option, recommend=a.recommended, plain=True)
+                          snapshot=a.snapshot or "", options=a.option, recommend=a.recommended, plain=True)
         print(json.dumps(it, indent=1, ensure_ascii=False))
         if it.get("mandate_approved"):
             print(f"APPROVED BY MANDATE ({it['mandate_approved']['why']}): a job for Zero, who does it and closes it "
@@ -2626,7 +2626,9 @@ def build_parser():
     ib.add_argument("--if-leave", dest="if_leave", help="add: what happens if the owner leaves it")
     ib.add_argument("--covers", help="add: the item's class, which a signed mandate's inbox door may approve by itself "
                                      "(rule-pointer, add-protection, approved-not-done, model-in-ladder, own-repo-push, "
-                                     "parked-row; fieldkit mandate inbox)")
+                                     "parked-row, undo-own-change, github-blocking-check; fieldkit mandate inbox)")
+    ib.add_argument("--snapshot", help="add: the ruleset snapshot file of state/github/rulesets to restore "
+                                       "(undo-own-change, github-blocking-check)")
     ib.add_argument("--item-repo", dest="item_repo", help="add: the repository the item is about (own-repo-push)")
     ib.add_argument("--branch", help="add: the branch the item is about (own-repo-push)")
     ib.add_argument("--model", help="add: the model the item chooses (model-in-ladder)")
