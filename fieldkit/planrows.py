@@ -78,6 +78,28 @@ def _cells(line):
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
+def duplicates(text):
+    """-> sorted ids that head more than one table row. Readers keep one row per id and drop the rest silently, so a
+    hand-numbered clash (G11.39 twice, G13.13) hides work; `check_plans` and tests/test_planrows_duplicates.py fail on it."""
+    seen, dup = set(), set()
+    for line in text.splitlines():
+        m = TABLE_ROW.match(line)
+        if m:
+            (dup if m.group(1) in seen else seen).add(m.group(1))
+    return sorted(dup, key=natural)
+
+def check_plans(root=None):
+    """-> (exit code, lines): 3 when a plan table holds the same row id twice."""
+    root, out = Path(root or ROOT), []
+    for rel in PLANS:
+        try:
+            dup = duplicates((root / rel).read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        if dup:
+            out.append(f"plan rows: {rel} has duplicate row ids: {' '.join(dup)}; give each row its own number")
+    return (3, out) if out else (0, ["plan rows: no duplicate row ids"])
+
 def natural(ident):
     return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", ident)]
 
@@ -219,6 +241,10 @@ def cli(verb, rest, a):
                     print(f"{rel}: {line}")
                     return 0
             raise RowError(f"no row {rest}")
+        if getattr(a, "dups", False):
+            rc, lines = check_plans(root)
+            print("\n".join(lines))
+            return rc
         if a.check:
             rc, lines = check(a.check, root)
             print("\n".join(lines))
