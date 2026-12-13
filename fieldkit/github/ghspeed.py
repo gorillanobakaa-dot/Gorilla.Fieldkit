@@ -150,7 +150,7 @@ def cause(r, jobs, spells, passed):
     mine = jobs.get(r["id"])
     if r["conclusion"] == "timed_out" or any(j.get("conclusion") == "timed_out" for j in mine or []):
         return "timeout"
-    if (r["conclusion"] == "success" and r["attempt"] > 1) or (r["sha"], r["workflow"]) in passed:
+    if (r["conclusion"] == "success" and r["attempt"] > 1) or (r["sha"] and (r["sha"], r["workflow"]) in passed):
         return "flaky"
     if r["event"] != "pull_request":
         return "own"
