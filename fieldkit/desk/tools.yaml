@@ -7352,6 +7352,24 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghspeed.py"]
   notes: "Owner 2026-12-13 (2000 merges a day, step 1: measure). Through ghcore; goal and limits in ghnow.yaml speed. Rationale: fieldkit/desk/rationale/gh-speed.yaml."
 
+- id: kpi
+  title: "The 9 KPIs of the 2000-merges goal (merges today, main red, PR red share, queue time, CI machines, free job slots, idle sessions, blocked PRs, model money) with thresholds and one responsible actor each; exit 3 when one is in alarm"
+  harness: github
+  entry: [python, -m, fieldkit, kpi]
+  path: ${FIELDKIT}/fieldkit/github/kpi.py
+  inputs:
+    - {name: compute, flag: --compute, type: flag, required: false, help: "read now and send new alarms to Zero"}
+    - {name: line, flag: --line, type: flag, required: false, help: "only the one sitrep line"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [network, writes-files]
+  safety: safe
+  output: own
+  exits: {0: "nothing in alarm", 1: "it failed", 2: "bad usage", 3: "a KPI is in alarm"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_kpi.py"]
+  notes: "Owner 2026-12-13 (G12.2). Thresholds and actors: fieldkit/github/kpi.yaml; keeper rule kpi. Rationale: fieldkit/desk/rationale/kpi.yaml."
+
 - id: gh-findings
   title: "Measured GitHub and speed faults with their proof and status (open, rule, tool, verified); exit 3 when one is open for over 24 hours"
   harness: github

@@ -2280,6 +2280,10 @@ def build_parser():
                         help="CI speed: per-test durations kept as an artifact, and what the shard split uses "
                              "(fieldkit ci durations|plan|quarantine)")
     ci.add_argument("args", nargs=argparse.REMAINDER)
+    kp = sub.add_parser("kpi", add_help=False,
+                        help="the KPIs of the 2000-merges goal: merges today, CI machines in use, main-red minutes, "
+                             "top blocker (fk kpi)")
+    kp.add_argument("args", nargs=argparse.REMAINDER)
     gh_ = sub.add_parser("gh", add_help=False,
                          help="a GitHub sitrep: runners used and free per system, the queue, pull requests, the last hour "
                               "(fk gh, also fk ci now; read-only)")
@@ -4028,6 +4032,9 @@ def _main(argv=None):
     if args[:1] == ["emerge"]:                        # compile jobs like Portage (fieldkit/emerge)
         from . import emerge
         return emerge.main(args[1:])
+    if args[:1] == ["kpi"]:                              # G12.2: the KPIs of the 2000-merges goal (fk kpi)
+        from .github import kpi
+        return kpi.main(args[1:])
     if args[:1] == ["gh"] or args[:2] == ["ci", "now"]:   # owner 2026-12-12: the GitHub sitrep (read-only)
         from .github import ghnow
         if args[:2] in (["gh", "pr"], ["gh", "log"]):

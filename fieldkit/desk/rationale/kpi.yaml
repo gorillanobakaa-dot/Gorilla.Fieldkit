@@ -1,0 +1,9 @@
+problem: The goal is 2000 merges a day, fully autonomous, and nobody was told when the pace fell or whose job it was to fix it.
+without_it: A red default branch, idle machines or a stuck queue are found hours later by the owner, and five sessions start fixing the same thing.
+analogy: 'A hospital monitor: a few numbers, each with a safe range, and an alarm that names which nurse goes.'
+it_term: key performance indicators with thresholds, one responsible actor per alert and one alert per episode
+protects_against: silent slowdowns, alarms nobody owns, alarms repeated every pass, and a number that reads green only because it could not be read
+how_it_works: 'The keeper starts fk kpi --compute in its own process every 15 minutes. It reads GitHub history (fk gh speed), the live queue (fk gh), the job slots, idle time and money cap, compares each with kpi.yaml, saves the answer, and sends each new alarm to Zero once. fk kpi and sitreps read the saved answer.'
+limits: 'The idle-machine cause is a rule, not proof: queued jobs that no cap of ours holds are called a GitHub stall. A KPI that cannot be read says NOT MEASURED. Model usage is measured as money against a daily cap, so without a cap it is not measured. Machine counts include GitHub-hosted jobs of repositories the account can push to.'
+owner_words:
+- "we also need KPIs to find out when we're going down, and who is responsible (owner, 2026-12-13)"
