@@ -1394,8 +1394,8 @@ def stop_hook(stdin=None, state_fn=None, alive=None):
         if unknown:                                       # not proven open: a note, never a block
             print("endcheck: PR state unknown (gh could not say), not blocking: " + ", ".join(unknown), file=sys.stderr)
         return _next_order(call)
-    except Exception:  # noqa: BLE001 - a Stop hook must never break the session
-        pass
+    except Exception as e:  # noqa: BLE001 - a Stop hook must never break the session
+        print(f"endcheck: stop hook failed ({type(e).__name__}: {str(e)[:200]}); not blocking", file=sys.stderr)
     return 0
 
 
@@ -1407,8 +1407,8 @@ def _next_order(call):
         out = nextorder.stop_hook(call, "claude")
         if out:
             print(json.dumps(out))
-    except Exception:  # noqa: BLE001
-        pass
+    except Exception as e:  # noqa: BLE001
+        print(f"next-order: stop hook failed ({type(e).__name__}: {str(e)[:200]}); not blocking", file=sys.stderr)
     return 0
 
 

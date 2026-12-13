@@ -823,3 +823,13 @@ def test_finished_accepts_a_source(tmp_path, monkeypatch):
     monkeypatch.setattr(sc, "adapters_for", lambda source: asked.append(source) or [sc.ClaudeCode(tmp_path)])
     assert rotate.finished(hours=24, cfg=CFG, source="antigravity") == ([], [])
     assert asked == ["antigravity"]
+
+
+def test_stop_hook_names_its_error_on_stderr_and_still_exits_0(capsys, monkeypatch):
+    """A swallowed error was invisible (main red 87f0819f: empty stdout, empty stderr); now stderr names it."""
+    import io
+    from fieldkit.tokens import rotate
+    monkeypatch.setattr(rotate, "_in_background", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert rotate.stop_hook(io.StringIO('{"transcript_path": "x/s.jsonl"}')) == 0
+    seen = capsys.readouterr()
+    assert "boom" in seen.err and not seen.out.strip()
