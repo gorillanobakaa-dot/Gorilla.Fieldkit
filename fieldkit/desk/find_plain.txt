@@ -1580,6 +1580,8 @@ command:sitrep types|Lists the five kinds of report and what each one is for.|Ar
 command:sitrep rhythm|Shows which AI sessions sent their status report late or not at all.|Arată ce sesiuni AI și-au trimis raportul târziu sau deloc.
 command:sitrep roundup|Lists every open AI session and its last status, read from disk.|Arată fiecare sesiune AI deschisă și ultima ei stare, citită de pe disc.
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
+command:lessons causes|Names the three mistakes that came back most this week and whether a check stops each.|Numește cele trei greșeli care au revenit cel mai des săptămâna asta și dacă o verificare o oprește pe fiecare.
+command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
 command:lessons rate|Says how often a fixed mistake came back.|Spune cât de des a revenit o greșeală reparată.
 tool:ship-preflight|Runs the quick checks GitHub would run, before you send your work.|Rulează verificările rapide pe care le-ar face GitHub, înainte să trimiți munca.
 tool:ship-watch|Shows main and every open change with its checks, from one look at GitHub.|Arată main și fiecare modificare deschisă cu verificările ei, dintr-o singură privire pe GitHub.

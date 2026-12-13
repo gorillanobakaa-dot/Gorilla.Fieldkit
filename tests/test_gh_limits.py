@@ -84,6 +84,7 @@ def test_no_other_file_types_a_runner_count():
         return yaml.safe_load((ROOT / rel).read_text(encoding="utf-8")) or {}
     assert "limits" not in load("fieldkit/github/ghnow.yaml")
     assert "account_total" not in load("fieldkit/github/ghnow.yaml")
+    assert not {"free_slots", "pro_slots"} & set(load("fieldkit/github/ghnow.yaml")["speed"])
     assert "account_limit" not in load(".github/ci.yaml")["slots"]
     assert "slots" not in load("fieldkit/method/dispatch.yaml")["dispatch"]
     assert not ciplan.slot_problems(ciplan.load_config(ROOT / ".github/ci.yaml"))        # the shared budgets fit the working limit
