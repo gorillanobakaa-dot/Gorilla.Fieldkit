@@ -2237,6 +2237,8 @@ def build_parser():
                        ("keeper", "work never waits for a model turn: a timer-run pass updates BEHIND PRs, starts one fix job for "
                                   "a red PR, restarts a died job once, starts queued briefs, wakes Zero; tick, status, "
                                   "install (fieldkit/lifecycle/keeper.py)"),
+                       ("queue", "what the keeper starts next: list the briefs in line, add BRIEF.md, remove BRIEF.md "
+                                 "(fieldkit/lifecycle/slotfill.py)"),
                        ("permanence", "check: a session's work that is uncommitted, unpushed or unmerged; blocks the turn end "
                                       "and archive_session until shipped (fieldkit/lifecycle/permanence.py)"),
                        ("idle", "idle report --since 24h: the gaps where work was open and nothing acted "
