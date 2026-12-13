@@ -156,6 +156,14 @@ def audit_repo(repo, profile=PROFILE_DEFAULT, st=None, reader=None):
         if e["verdict"]["cap"] == "batch":
             item["batch"] = int(rd.read({"read": {"rule_param": "merge_queue.max_entries_to_merge"}}) or 1)
         gaps.append(item)
+    numbered = [n for n in rd.vals.get("required_checks") or [] if engine.NUMBERED.search(n)]
+    if numbered:          # settings that are fine alone and block together: the workflow plans fewer shards than required
+        gaps.append({"id": "required_checks_numbered", "title": "Required checks name single shards",
+                     "now": ", ".join(numbered), "wanted": "only checks every pull request reports",
+                     "what": "A pull request that runs fewer shards never reports these names.",
+                     "effect": "It stays BLOCKED for ever, even with every run green (every merge, 2026-12-13).",
+                     "source": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks",
+                     "hard": False, "cost": "blocks", "person": True, "cap": "person", "set": None})
     gaps.sort(key=lambda g: -_COST_ORDER[g["cost"]])
     caps = []
     for g in gaps:

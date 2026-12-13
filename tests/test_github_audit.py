@@ -121,3 +121,14 @@ def test_measured_ci_minutes(monkeypatch):
 
 def test_speed_yaml_parses():
     assert yaml.safe_load(open(engine.HERE / "speed.yaml", encoding="utf-8"))["settings"]
+
+
+def test_a_required_shard_name_is_reported_as_blocking_every_merge(monkeypatch):
+    f = Fake()
+    f.ruleset([{"type": "required_status_checks", "parameters": {"required_status_checks": [
+        {"context": "test (ubuntu-latest)"}, {"context": "shard (windows-latest, 7)"}]}}])
+    r = _run(f, monkeypatch)
+    gap = next(g for g in r["gaps"] if g["id"] == "required_checks_numbered")
+    assert gap["now"] == "shard (windows-latest, 7)" and r["merges_per_day_now"] == 0
+    assert "BLOCKED" in audit.render(r)
+
