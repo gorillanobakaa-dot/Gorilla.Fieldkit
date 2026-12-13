@@ -133,7 +133,7 @@ def test_the_gate_is_in_the_preflight_list():
 
 
 # ---- the review names the top three causes in plain words -----------------------------------------------------------
-def test_the_review_names_the_top_three_causes_and_their_gate_state():
+def test_the_review_names_the_top_three_causes_and_their_gate_state(monkeypatch):
     now = 1_000_000.0
     rows = ([{"at": now - 10, "sig": "ci-e2e-find", "sha": str(i), "gated": False} for i in range(4)]
             + [{"at": now - 10, "sig": "ci-bench-ram", "sha": str(i), "gated": True} for i in range(2)]
@@ -144,5 +144,7 @@ def test_the_review_names_the_top_three_causes_and_their_gate_state():
     top = lessons.top_causes(rows, sigs=sigs, gates={"hold"}, now=lambda: now)
     assert [t["sig"] for t in top] == ["ci-e2e-find", "ci-bench-ram", "ci-x"], top
     assert [t["state"] for t in top] == ["none", "gate", "missing"]
+    monkeypatch.setattr(lessons, "signatures", lambda: sigs)
+    monkeypatch.setattr(lessons, "gate_ids", lambda path=lessons.PREFLIGHT: {"hold"})
     text = "\n".join(lessons.review_lines(rows, now=lambda: now))
     assert "top cause 1: ci-e2e-find seen 4 time(s): no gate yet" in text and "top cause 2" in text
