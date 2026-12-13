@@ -846,7 +846,8 @@ ANCHOR_EVENTS = {"PreCompact": "*", "SessionStart": "startup|resume|compact"}
 #: archive_session: Zero retires only into a new Zero, fieldkit/zero/retire.py; start_session: no own_initiative card)
 TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|SendMessage|mcp__ccd_session_mgmt__archive_session"
               "|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__send_message"
-              "|mcp__ccd_session_mgmt__stop_session|Agent|Task")    # stop_session: the unread gate (2026-12-10)
+              "|mcp__ccd_session_mgmt__stop_session|Agent|Task"
+              "|AskUserQuestion|mcp__ccd_turn__wrap_up")   # worker sessions never ask the owner (G11.18)    # stop_session: the unread gate (2026-12-10)
 
 
 def _console_hooks(groups):

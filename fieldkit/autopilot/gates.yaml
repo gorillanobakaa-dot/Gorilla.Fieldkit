@@ -18,6 +18,8 @@ groups:
   archive-gate: [archive-nested, archive-permanence, zero-retire, archive-sitrep, archive-unread]
 
 gates:
+  # ---- hard line: a refused question holds nothing up, the worker sends it up the chain instead -------------------
+  - {id: worker-ask, class: hardline, says: "a worker session asks the owner (plan G11.18)"}
   # ---- workflow --------------------------------------------------------------------------------------------------
   - {id: claims, class: workflow, says: "a write on ground another station holds"}
   - {id: primary-checkout, class: workflow, says: "only Zero changes the primary checkout"}
