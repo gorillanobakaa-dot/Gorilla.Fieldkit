@@ -23,7 +23,7 @@ def test_timeout_follows_p90_and_is_clamped():
     assert cihang.timeout_for({"a": 1, "b": 2}) == 120                          # 10 x p90 = 20, floor 120
     assert cihang.timeout_for({"a": 30}) == 300                                 # 10 x 30
     assert cihang.timeout_for({"a": 600}) == 900                                # cap
-    assert cihang.timeout_for({"a": 30}, {"factor": 2, "floor": 10}) == 60      # config wins
+    assert cihang.timeout_for({"a": 30}, {"factor": 2, "floor": 10, "idle": 10}) == 60     # config wins
 
 
 def test_hung_node_is_the_last_test_that_never_finished():
