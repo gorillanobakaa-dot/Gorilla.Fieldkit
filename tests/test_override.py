@@ -273,3 +273,19 @@ def test_one_fanout_pass_opens_both_hook_layers_of_one_message(home, tmp_path, m
     override.grant("fanout", "owner ordered a broadcast to all sessions", uses=1, session="S1", root=home)
     assert toolrouter.verdict(a) is None
     assert toolrouter.verdict(b) is None                                               # the second layer shares the pass
+
+
+def test_group_pass_lifts_the_real_sitrep_refusal(home):
+    """P113: the real sitrep gate (not a stand-in) is let through by an archive-gate group pass, as by its own name."""
+    call = dict(ARCHIVE, transcript_path="C:/no/such/transcript.jsonl")
+    assert "SITREP" in (toolrouter._sitrep(call) or "")
+    assert "archive-sitrep" in override.covers("archive-gate")
+    override.grant("archive-gate", "owner approved 2026-12-13; sitrep gate bug", session="S1")
+    assert toolrouter._passed("archive-sitrep", toolrouter._sitrep(call), call, toolrouter._Spent())
+    assert not toolrouter._passed("archive-sitrep", "x", call, toolrouter._Spent())      # one use
+
+
+def test_every_archive_group_member_is_a_known_gate():
+    d = override.data()
+    ids = {g["id"] for g in d["gates"]}
+    assert set(d["groups"]["archive-gate"]) <= ids
