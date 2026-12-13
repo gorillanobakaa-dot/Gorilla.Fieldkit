@@ -327,3 +327,19 @@ def test_an_already_done_row_is_closed_and_the_slot_goes_to_the_next_row(env):
     env.free = 2
     keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
     assert "row-F4.md" not in [b.name for b, _ in env.started], "a closed row is never started again"
+
+
+def test_a_batch_note_flips_only_the_rows_it_says_are_done():
+    mates = ["G13.3", "G13.7", "G13.8"]
+    note = "G13.3 slice F3.4 in; F2.11 open. G13.8 already on main (cd6cf8d9). G13.7 not done (no bounded slice)."
+    assert [slotfill.row_done_in_note(note, r, mates) for r in mates] == [False, False, True]
+    said = note + " ROWS: G13.3=partly G13.7=open G13.8=done"
+    assert [slotfill.row_done_in_note(said, r, mates) for r in mates] == [False, False, True]
+
+
+def test_the_batch_brief_asks_for_the_rows_line(env):
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 3))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
+    keeper.tick(env, cfg, NOW)
+    assert "ROWS: R1=done R2=open" in env.started[0][0].read_text(encoding="utf-8")
