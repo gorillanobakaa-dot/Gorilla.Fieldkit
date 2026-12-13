@@ -2,7 +2,7 @@
 #   fieldkit mutate --plan tests/ghspeed_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghspeed.py
 - file: fieldkit/github/ghspeed.py
   swap:
-  - '    if (r["conclusion"] == "success" and r["attempt"] > 1) or (r["sha"], r["workflow"]) in passed:'
+  - '    if (r["conclusion"] == "success" and r["attempt"] > 1) or (r["sha"] and (r["sha"], r["workflow"]) in passed):'
   - '    if False:'
   why: a red that passed on the same commit is flaky, not the author's fault
 - file: fieldkit/github/ghspeed.py
