@@ -59,6 +59,8 @@ cannot_undo:
   publish: "a push and a release leave your computer and others may have them"
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
+  brain: "rebuild keeps the old brain.db as brain.db.bak-STAMP next to it, and write adds one new XML concept file; recycle that file and rebuild"
+  queue: "journaled by its own verbs: `fk queue remove BRIEF` takes out a brief that `fk queue add BRIEF` put in line; a job the keeper already started from it keeps running"
   night-pack: "journaled: `arm` is undone by `disarm` (the timer and the arming file go); a step the night already ran and sent (a release) has left this machine and cannot be called back"
   hog: "journaled: a stopped process is started again from its program, arguments and folder (starts it again; unsaved work in it is gone); an unloaded model is loaded again"
   costguard: "journaled: `retire` and `cap` put the files back (the session is no longer retired, the cap is as it was); sweep and hooks run unjournaled and stop no process"
