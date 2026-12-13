@@ -102,7 +102,7 @@ def test_xdist_worker_crash_names_the_hung_test():
 
 
 # W3: the stall watchdog ends a test that shows no progress, never one that is slow but working.
-import subprocess as _sp
+from fieldkit import proc as _sp
 import sys as _sys
 import textwrap as _tw
 
