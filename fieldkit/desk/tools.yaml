@@ -459,6 +459,7 @@ tools:
     - {name: only, flag: --only, type: string, required: false, help: "one source: apt, github or native"}
     - {name: apply, flag: --apply, type: flag, required: false, help: "do the steps that need no root, then read the artefact back"}
   effects: [reads-files, network]
+  platforms_why: "reads apt packages, Debian launchers and Linux installs; Windows installs are not read"
   # read-only without --apply. With it, the only thing it can change is a
   # launcher symlink: anything needing root is printed and refused, because
   # typing sudo is the owner's decision and not a tool's.
@@ -572,6 +573,35 @@ tools:
   exits: {2: "a file is missing or differs from SHA256SUMS", 3: "--check: the page's table differs"}
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_v0152_release_tools.py", -k, "table or sums"]
+
+- id: exam
+  title: "Measure how well a local model does real tasks with and without the Fieldkit kit, and report it"
+  harness: models
+  entry: [python, -m, fieldkit, exam]
+  path: ${FIELDKIT}/fieldkit/exam/runner.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [run, report], help: "run | report"}
+    - {name: model, flag: --model, type: list, required: false, help: "the model id(s) to measure"}
+  effects: [reads-files, writes-files, processes, network]
+  safety: reversible
+  output: third-party
+  platforms: [windows, linux]
+  e2e: {windows: e2e-exam-windows, linux: e2e-exam-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_exam.py"]
+
+- id: docs
+  title: "Plain-language and developer documents for each module group: plan, prepare, fill, render, check"
+  harness: academic
+  entry: [python, -m, fieldkit, docs]
+  path: ${FIELDKIT}/fieldkit/gdocs/cli.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "plan | prep | fill | render | check | index | guide | philosophy"}
+  effects: [reads-files, writes-files, processes]
+  safety: reversible
+  output: third-party
+  platforms: [windows, linux]
+  e2e: {windows: e2e-docs-windows, linux: e2e-docs-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gdocs.py"]
 
 - id: release-page
   title: The whole GitHub release page composed from the release's notes - opening, plain-language track, developer track, each in full - with the File | Bytes | SHA-256 table measured from the files; never written by hand again
@@ -1043,16 +1073,19 @@ tools:
 - id: debian-kernel-project
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
   harness: kernel
+  entry: [bash, "${FIELDKIT}/toolbox/debian-kernel/kernel_selftest.sh"]
   path: ${FIELDKIT}/toolbox/debian-kernel
   effects: [reads-files]   # from the title and path (2026-10-19); confirm on adoption
   repo: gorillanobakaa-dot/debian-kernel
   platforms: [linux]
+  platforms_why: "patches and configures the Debian kernel; it builds only on Debian"
   changes: true
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_debian_kernel.py"]
 
 - id: sensors-gorilla
   title: Terminal dashboard of every readable hardware sensor (Linux)
   harness: thermal
+  entry: [python3, "${FIELDKIT}/toolbox/sensors-gorilla/sensors.gorilla"]
   path: ${FIELDKIT}/toolbox/sensors-gorilla/sensors.gorilla
   effects: [reads-files, hardware, admin]   # sudo smartctl -A and sudo cat of root-only sensor files (sensors.gorilla:123,175); systemctl is-active is a status query only
   repo: gorillanobakaa-dot/sensors-gorilla
@@ -3217,6 +3250,7 @@ tools:
   effects: [writes-files, deletes-files, services, processes, admin, network]
   safety: reversible
   output: own
+  platforms_why: "sets up a PipeWire/PulseAudio compressor, which Windows does not have"
   modes:
     preview: ["+", --status]
     undo: [python3, "${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py", --uninstall, --yes]
@@ -3238,6 +3272,7 @@ tools:
   effects: [reads-files]
   safety: read-only
   output: own
+  platforms_why: "reads a PipeWire/PulseAudio compressor, which Windows does not have"
   platforms: [linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_speaker_loudness.py"]
 
@@ -3373,6 +3408,7 @@ tools:
   safety: irreversible
   output: own
   platforms: [windows]
+  platforms_why: "its entry is the Windows HDMI harness venv (_sources/venv-hdmi/Scripts); Linux is not set up"
   test: ["${FIELDKIT}/_sources/venv-hdmi/Scripts/python.exe", -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/toolbox/hdmi-harness/tests"]
 
 - id: model-eval
@@ -3455,6 +3491,7 @@ tools:
   answer_lines: 40
   scope: [output_dir, output, output_layman, output_dev, output_audit]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-precheck
   title: "Rule check of source files or a patch for left-behind defects: no model, no network"
@@ -3491,6 +3528,7 @@ tools:
   output: own
   scope: [output_dir]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-session-render
   title: "Turn the filled session specs into Markdown and check them"
@@ -3512,6 +3550,7 @@ tools:
   answer_lines: 40
   scope: [output_dir, output]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-release-prep
   title: "Prepare release notes from a changelog or diff file: no model, no network"
@@ -3533,6 +3572,7 @@ tools:
   output: own
   scope: [output_dir]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-release-render
   title: "Turn the filled release-note specs into Markdown and check them"
@@ -3562,6 +3602,7 @@ tools:
   answer_lines: 40
   scope: [output, output_layman, output_dev]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-cleanup
   title: "Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)"
@@ -3577,6 +3618,8 @@ tools:
   output: own
   scope: [output_dir]
   platforms: [linux]
+  platforms_why: "not yet run end to end on Windows; it moves working files after a git push check"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 # -- Windows 11 tweaks framework (fieldkit/win11; the framework itself: toolbox/windows-11-tweaks) ---------------
 - id: wintweak
@@ -5917,7 +5960,7 @@ tools:
   effects: [reads-files, writes-files]
   safety: irreversible
   platforms: [windows, linux]
-  test: null
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_leakgate_attribution.py", -k, rejudge]
   notes: "No owner_terminal() check. Rewrites the run's verdict and, when it is the run of record, <owner>/state/leakgate_result.json (FINAL_RESULT read by the publish gate). Re-judging is on the owner-review list (memory: leak-gate relaxations need owner review). Exit always 0."
 
 - id: bh-leakgate-baseline
