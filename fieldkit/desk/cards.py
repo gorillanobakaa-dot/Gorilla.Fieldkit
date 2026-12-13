@@ -22,6 +22,7 @@ Trust ladder (computed, never declared):
     carded    -> a reviewed card with known inputs and a known safety class
     tested    -> carded + declared tests that passed on the current file
     verified  -> tested + portable + safely startable + (read-only, or preview AND
+                 A card only a model wrote stays gathered; verified also needs a checked real run (e2e job).
                  undo AND verify declared)
 """
 import ast
@@ -317,6 +318,8 @@ def trust(card, results=None):
     why = []
     if card.get("draft") or not card.get("reviewed"):
         why.append("card is a draft: a person has not reviewed its inputs and safety")
+    if str(card.get("reviewed_by") or "").startswith("model"):
+        why.append("only a model wrote this card: a person or a second model has not read it")
     if card.get("inputs") is None:
         why.append("inputs unknown")
     if card.get("safety") in (None, "unknown"):
@@ -348,6 +351,8 @@ def trust(card, results=None):
             blockers.append("changes things but has no " + "/".join(missing))
     if smoke:
         blockers.append("only smoke-checked")
+    if not card.get("e2e") and r.get("kind") != "run":
+        blockers.append("no real run checked (the card names no e2e job)")
     return ("tested", blockers) if blockers else ("verified", [])
 
 
