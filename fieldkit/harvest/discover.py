@@ -98,12 +98,20 @@ def walk(roots, workers=16):
                 yield files, f.folder if leveldb else None
 
 
-def candidates(folder, stores):
+def _key(path):
+    return path.lower() if os.name == "nt" else path
+
+
+def index(stores):
+    """[(store, its base folder as a compare key, the literal text every file it claims ends with)], computed once."""
+    return [(c, _key(c[3] + "/"), _key(re.split(r"[*?]", c[1]["glob"])[-1].split("}")[-1])) for c in stores]
+
+
+def candidates(folder, indexed):
     """The stores that can claim a file of this folder: its fixed base lies on the folder's path or under it. Done once
-    per folder, so a tree of millions of files costs one test per folder, not one per file and store."""
-    f = os.path.normcase(folder + "/").replace("\\", "/")
-    return [c for c in stores if f.startswith(os.path.normcase(c[3] + "/").replace("\\", "/"))
-            or (os.path.normcase(c[3]).replace("\\", "/") + "/").startswith(f)]
+    per folder, on keys computed once, so a tree of millions of files costs one test per folder, not per file."""
+    f = _key(folder + "/")
+    return [(c, tail) for c, base, tail in indexed if f.startswith(base) or base.startswith(f)]
 
 
 def marker(path, sniff=True):
@@ -171,6 +179,7 @@ def discover(home=None, roots=None, agent_list=None, previous=None, workers=16):
     hidden = [agents.posix(r) for r in wanted if os.path.isdir(r)
               and any(skip_dir(part, "") for part in agents.posix(r).split("/"))]
     known = {e["path"]: e for e in (previous or {}).get("stores", []) + (previous or {}).get("unclaimed", [])}
+    indexed = index(stores)
     found, unclaimed, denied = [], [], 0
     secret_parts = {os.path.normcase(agents.posix(os.path.dirname(os.path.abspath(__file__))))}
     for files, leveldb in walk(top + hidden, workers):
@@ -183,11 +192,14 @@ def discover(home=None, roots=None, agent_list=None, previous=None, workers=16):
         folder = files[0][0].rsplit("/", 1)[0]
         if os.path.normcase(folder) in secret_parts:
             continue
-        claims = candidates(folder, stores)
+        claims = candidates(folder, indexed)
         hinted = _under_hint((folder + "/x").lower())
         for path, size, mtime in files:
             name = path.rsplit("/", 1)[-1]
-            claim = next((c for c in claims if c[2].match(path)), None) if claims else None
+            claim = None
+            if claims:
+                low = _key(path)
+                claim = next((c for c, tail in claims if low.endswith(tail) and c[2].match(path)), None)
             if claim is None and not (MARKED.search(name) or (hinted and "." not in name)):
                 continue
             if is_secret(name) or any(rx.match(path) for rx in deny):
