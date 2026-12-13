@@ -1430,7 +1430,7 @@ tools:
   platforms: [windows, linux, darwin]
   exits: {1: "LM Studio is not running, a model is loaded, or no run finished"}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_bench.py"]
-  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows}
+  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows, darwin: e2e-models-bench-darwin}
   notes: "Needs LM Studio's server on 127.0.0.1 with no model loaded, and Node.js. Nothing leaves the computer. It stops when free RAM falls under the reserve (a quarter of the RAM, at most 15 GB). Measured on a ThinkPad L15 Gen 3 only; short answers at a context of 4096."
 
 - id: models-preset
@@ -1447,7 +1447,7 @@ tools:
   platforms: [windows, linux, darwin]
   exits: {3: "the preset has a wrong setting or value"}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_bench.py"]
-  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows}
+  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows, darwin: e2e-models-bench-darwin}
   notes: "Settings list: LM Studio 0.4.30. A file is never written over. Settings with a structure of their own are checked as object or list only."
 
 - id: power-drift
