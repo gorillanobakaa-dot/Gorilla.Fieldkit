@@ -324,7 +324,8 @@ def recipe_page(name: str, row: list, code: str = "") -> str:
         data = findlist.read_yaml(emerge_recipe.find(name)) or {}
     except Exception:                                      # a recipe that cannot be read: the line to type is still real
         data = {}
-    stages = data.get("stages") or []
+    stages = [st if isinstance(st, dict) else {"id": str(st)}      # a stage may be a bare name, not a mapping
+              for st in data.get("stages") or []]
     out = ["What it does:", f"  {str(data.get('description') or does).strip()}", ""]
     if stages:
         out.append(f"Steps ({len(stages)}):")
