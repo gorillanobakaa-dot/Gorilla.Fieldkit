@@ -1264,6 +1264,7 @@ command:ideas defect|Moves an idea that is really a fault to the fault list.|Mut
 command:ideas list|Lists the saved ideas.|Arată ideile păstrate.
 command:ideas review|The owner reads and decides the saved ideas and questions.|Proprietarul citește și hotărăște ideile și întrebările păstrate.
 command:inbox add|Leaves something for the owner to do or decide.|Lasă ceva de făcut sau de hotărât pentru proprietar.
+command:inbox explain|Writes the plain-words explanation of a waiting item.|Scrie explicația pe înțelesul tuturor a unui lucru care așteaptă.
 command:inbox done|Marks a waiting item as finished.|Marchează ca rezolvat un lucru care aștepta.
 command:inbox ledger|Shows the items kept for the assistants, not for the owner.|Arată lucrurile păstrate pentru asistenți, nu pentru proprietar.
 command:inbox list|Lists what waits for the owner.|Arată ce îl așteaptă pe proprietar.
