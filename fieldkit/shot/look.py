@@ -173,16 +173,23 @@ def main(argv=None, prog="fieldkit shot"):
                                  epilog="\n\n".join(__doc__.split("\n\n")[1:2]),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
-    g = sp.add_parser("grid"); g.add_argument("file"); g.add_argument("--step", type=int, default=100); g.add_argument("--out")
-    c = sp.add_parser("crop"); c.add_argument("file"); c.add_argument("box", type=box)
+    g = sp.add_parser("grid",
+        help="a picture with a labelled pixel grid"); g.add_argument("file"); g.add_argument("--step", type=int, default=100); g.add_argument("--out")
+    c = sp.add_parser("crop",
+        help="cut a box out of a picture"); c.add_argument("file"); c.add_argument("box", type=box)
     c.add_argument("--zoom", type=int, default=1); c.add_argument("--out")
-    z = sp.add_parser("zoom"); z.add_argument("file"); z.add_argument("--zoom", type=int, default=3); z.add_argument("--out")
-    s = sp.add_parser("stack"); s.add_argument("a"); s.add_argument("b"); s.add_argument("--zoom", type=int, default=1)
+    z = sp.add_parser("zoom",
+        help="enlarge a picture without smoothing"); z.add_argument("file"); z.add_argument("--zoom", type=int, default=3); z.add_argument("--out")
+    s = sp.add_parser("stack",
+        help="put two pictures together"); s.add_argument("a"); s.add_argument("b"); s.add_argument("--zoom", type=int, default=1)
     s.add_argument("--side", action="store_true"); s.add_argument("--out")
-    h = sp.add_parser("sheet"); h.add_argument("files", nargs="+"); h.add_argument("--cols", type=int, default=4)
+    h = sp.add_parser("sheet",
+        help="a contact sheet with a name under each picture"); h.add_argument("files", nargs="+"); h.add_argument("--cols", type=int, default=4)
     h.add_argument("--width", type=int, default=400); h.add_argument("--out")
-    t = sp.add_parser("text"); t.add_argument("file"); t.add_argument("box", type=box); t.add_argument("--json", action="store_true")
-    tc = sp.add_parser("text-compare"); tc.add_argument("a"); tc.add_argument("box_a", type=box)
+    t = sp.add_parser("text",
+        help="measure the text inside a box"); t.add_argument("file"); t.add_argument("box", type=box); t.add_argument("--json", action="store_true")
+    tc = sp.add_parser("text-compare",
+        help="compare the text in two boxes"); tc.add_argument("a"); tc.add_argument("box_a", type=box)
     tc.add_argument("b"); tc.add_argument("box_b", type=box); tc.add_argument("--json", action="store_true")
     tc.add_argument("--out", help="also write the two boxes stacked at 3x")
     o = ap.parse_args(argv)

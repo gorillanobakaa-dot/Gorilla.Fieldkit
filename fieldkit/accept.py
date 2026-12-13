@@ -223,14 +223,14 @@ def main(argv):
     ap = argparse.ArgumentParser(prog="fieldkit accept", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    ls = sub.add_parser("list")
+    ls = sub.add_parser("list", help="the acceptance jobs and what each needs")
     ls.add_argument("--json", action="store_true")
-    rn = sub.add_parser("run")
+    rn = sub.add_parser("run", help="give the jobs to a model and check the results")
     rn.add_argument("--model", required=True)
     rn.add_argument("--job", action="append")
     rn.add_argument("--timeout", type=int, default=300)
     rn.add_argument("--json", action="store_true")
-    rp = sub.add_parser("report")
+    rp = sub.add_parser("report", help="pass and miss counts per model and system")
     rp.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "list":

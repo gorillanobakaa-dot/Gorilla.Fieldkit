@@ -305,18 +305,18 @@ def main(argv=None, prog="fieldkit sessions"):
     ap = argparse.ArgumentParser(prog=prog, description="\n\n".join(__doc__.split("\n\n")[:2]),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
-    s = sub.add_parser("sweep")
+    s = sub.add_parser("sweep", help="retire sessions that are finished")
     s.add_argument("--idle-minutes", type=int)
     s.add_argument("--keep", action="append", default=[])
     s.add_argument("--interval", type=float, default=1.0, help="CPU is measured over this many seconds (0: not)")
     s.add_argument("--json", action="store_true")
-    p = sub.add_parser("protocol")
+    p = sub.add_parser("protocol", help="print the done protocol a brief ends with")
     p.add_argument("--task")
     p.add_argument("--headless", action="store_true")
-    r = sub.add_parser("rule")
+    r = sub.add_parser("rule", help="install the standing rule block for agents")
     r.add_argument("--install", nargs="*", metavar="PATH")
     r.add_argument("--all", action="store_true", help="install into every agent's global file that exists")
-    sub.add_parser("doctor")
+    sub.add_parser("doctor", help="check rule files, session store and ledger")
     a = ap.parse_args(argv)
     cmd = a.cmd or "sweep"
     if cmd == "sweep":

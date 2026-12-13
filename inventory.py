@@ -77,10 +77,10 @@ def summary_line(name, c, extra=""):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="mode", required=True)
-    lo = sub.add_parser("local")
+    lo = sub.add_parser("local", help="list the scripts in local folders")
     lo.add_argument("dirs", nargs="+")
     lo.add_argument("--skip-src", action="store_true", help="skip a top-level src/ (vendored upstream code)")
-    gh = sub.add_parser("github")
+    gh = sub.add_parser("github", help="list the scripts in a GitHub account")
     gh.add_argument("owner")
     gh.add_argument("--repos", nargs="*")
     for p in (lo, gh):
