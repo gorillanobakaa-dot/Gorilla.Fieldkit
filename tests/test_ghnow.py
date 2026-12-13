@@ -125,7 +125,9 @@ def test_not_logged_in_command_exits_1_without_a_traceback(fake):
 def test_page_reads_top_down_and_names_next(fake):
     fake(fake_gh.busy_scenario(time.time()))
     page = ghnow.render(snap())
-    assert page.splitlines()[2].startswith("BUSY") and "20/20 busy, 0 free" in page and "18/21 busy, 3 free" in page
+    # 39 of the account's 40 computers busy with jobs waiting: the account is FULL, and Linux has only 1 of the
+    # account's computers left even though its own row would allow 3
+    assert page.splitlines()[2].startswith("FULL") and "20/20 busy, 0 free" in page and "18/21 busy, 1 free" in page
     assert "Slow is not stuck" in page and page.rstrip().splitlines()[-1].startswith("NEXT: fk gh --repo acme/Alpha")
 
 
