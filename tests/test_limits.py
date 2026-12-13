@@ -7,6 +7,8 @@ from fieldkit.integration import core
 from fieldkit.integration import selftest
 from fieldkit.lifecycle import watch, worktrees
 
+REAL_MAKE = worktrees.make          # conftest stubs worktrees.make for every test; taken before that
+
 
 def test_worktree_add_has_no_time_limit(tmp_path, monkeypatch):
     from fieldkit.pycache import core as pycache
@@ -16,7 +18,7 @@ def test_worktree_add_has_no_time_limit(tmp_path, monkeypatch):
     def run(cmd, timeout=None, **kw):
         limits[cmd[3] if cmd[3] != "worktree" else "worktree add"] = timeout
         return SimpleNamespace(returncode=0, stdout=str(tmp_path / "repo" / ".git"), stderr="")
-    path, why = worktrees.make(tmp_path / "repo", "T-1", run=run, root=tmp_path / "trees")
+    path, why = REAL_MAKE(tmp_path / "repo", "T-1", run=run, root=tmp_path / "trees")
     assert path and limits["worktree add"] is None and limits["rev-parse"] is None
 
 
