@@ -305,7 +305,19 @@ def testmap(repo):
         return []
     import yaml
     rows = yaml.safe_load(f.read_text(encoding="utf-8")) or []
-    return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob")]
+    return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob") and not r.get("also")]
+
+
+def testmap_also(repo):
+    """[(glob, [test files])] for the rows marked `also: true`: their tests are ADDED to whatever the file selects
+    by the other rules, never instead of them (2026-12-13: two explanation cards with a fourth sentence reached
+    main twice in one morning, because a changed card selected the tool's tests but not tests/test_rationale.py)."""
+    f = Path(repo) / TESTMAP
+    if not f.is_file():
+        return []
+    import yaml
+    rows = yaml.safe_load(f.read_text(encoding="utf-8")) or []
+    return [(r["glob"], list(r.get("tests") or [])) for r in rows if isinstance(r, dict) and r.get("glob") and r.get("also")]
 
 
 def _glob_match(path, pattern):
@@ -431,6 +443,7 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
                                    if l[:1] in "+-" and not l.startswith(("+++", "---"))]
     diff_lines = diff_lines or (lambda path: _line_diff(repo, base, path))
     tmap = testmap(repo)
+    also = testmap_also(repo)
     chosen, unmapped, direct = set(), [], set()        # direct: the tests that import/are/are mapped to the file itself
     sources = {}                                       # test file -> its text, read on first need (2026-12-10: the
                                                        # repository-wide guard timed out at 300 s re-reading them)
@@ -444,6 +457,9 @@ def plan(repo=".", base=None, paths=None, diff_lines=None, own_base=None):
             continue
         if Path(q).suffix.lower() in DOC_SUFFIXES and not q.startswith(CODE_TREES):
             continue
+        extra = {str(repo / t) for g, ts in also if _glob_match(q, g) for t in ts}
+        chosen |= extra                                # `also: true` rows add their tests and selection goes on
+        direct |= extra
         rows = [ts for g, ts in tmap if _glob_match(q, g)]
         if rows:                                       # a mapped file; tests: [] = declared read by no test
             chosen |= {str(repo / t) for ts in rows for t in ts}
