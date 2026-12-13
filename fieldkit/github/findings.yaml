@@ -8,7 +8,7 @@ findings:
    evidence: "20 pull requests had to be updated", cause: "GitHub behaviour"}
 - {id: F3, date: 2026-12-13, status: tool, by: "PR 1246", what: "A red main turns every pull request red and stops all sessions.",
    evidence: "Fieldkit main red from 01:05 (PR 1224); 60% of main runs red", cause: "no single fix owner"}
-- {id: F4, date: 2026-12-13, status: open, what: "Two pull requests that are green alone can break main together.",
+- {id: F4, date: 2026-12-13, status: tool, by: "keeper rule combo_guard: a green PR whose files or folder main changed since its CI is updated, so CI tests the combination", what: "Two pull requests that are green alone can break main together.",
    evidence: "OpenCode declared smallWindow twice (fixed by PR 259)", cause: "no merge queue"}
 - {id: F5, date: 2026-12-13, status: tool, by: "PR 1248, PR 1250", what: "The runner limit was guessed (10, 16, 20), never measured.",
    evidence: "peak 40 jobs at once on the account (Linux 39, Windows 36, macOS 5)", cause: "no measurement"}

@@ -283,6 +283,14 @@ class GH:
         rc, out, _ = self._gh("api", f"repos/{self.slug}/compare/{base}...{head}", "--jq", ".merge_base_commit.sha")
         return out.strip() if rc == 0 else ""
 
+    def changed_between(self, a, b):
+        """-> the files that differ between commits `a` and `b` on GitHub (up to 300), [] when unreadable."""
+        rc, out, _ = self._gh("api", f"repos/{self.slug}/compare/{a}...{b}", "--jq", "[.files[].filename]")
+        try:
+            return json.loads(out) if rc == 0 else []
+        except ValueError:
+            return []
+
     def required_checks(self, base="main"):
         """-> the check names the base branch requires, from its rulesets and its branch protection (R17)."""
         from .ship import required_contexts
