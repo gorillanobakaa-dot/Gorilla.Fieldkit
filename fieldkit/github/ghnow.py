@@ -42,6 +42,7 @@ def config():
     cfg = yaml.safe_load((HERE / "ghnow.yaml").read_text(encoding="utf-8")) or {}
     a = limits.absolute()
     cfg["limits"] = {k: a[k] for k in limits.OSES}          # the one source: limits.yaml (measured, else seen live)
+    cfg["account_total"] = a["total"]                        # GitHub limits the account as a whole, not per system
     return cfg
 
 
@@ -226,7 +227,7 @@ def build(reads, prs, merged, limits, now, rate_info, calls, owner, scope_repos=
                 k = (r["repo"], x["name"])
                 if k not in red_main or x["created"] > red_main[k][0]:
                     red_main[k] = (x["created"], x["conclusion"])
-    total = (limits or {}).get("total")       # the account total: ghnow.yaml account_total, or the caller's own
+    total = (limits or {}).get("total")       # the account total: limits.yaml, or the caller's own
     busy_all = sum(run.values())
     total_free = max(0, total - busy_all) if total else None
     peak = peak_at_once([j for r in reads for j in r["jobs"]], now)

@@ -30,7 +30,7 @@ def fake(tmp_path, monkeypatch):
 
 
 def snap(**kw):
-    kw.setdefault("limits", {"linux": 21, "windows": 20, "macos": 5})   # the fake scenario's limits, not the account's
+    kw.setdefault("limits", {"linux": 21, "windows": 20, "macos": 5, "total": 40})   # the fake scenario's limits, not the account's
     return ghnow.snapshot(**kw)
 
 
