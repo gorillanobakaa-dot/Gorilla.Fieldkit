@@ -84,8 +84,12 @@ def test_a_live_fake_server_child_names_the_session_that_called_it(tmp_path):
                "servers": [{"name": "Fake", "names": [], "match_cmd": "who_fake.server", "port": int(portfile.read_text()),
                             "log": str(log), "request": started.config()["servers"][0]["request"],
                             "model": started.config()["servers"][0]["model"]}]}
-        table = started.live_table()
-        r = started.explain(started.matches(child, table)[0], table, cfg)
+        for _ in range(300):    # the agent connects after the child file appears: wait for the client, not a lucky timing
+            table = started.live_table()
+            r = started.explain(started.matches(child, table)[0], table, cfg)
+            if any((c["session"] or {}).get("title") == "Test session" for c in r["clients"]):
+                break
+            time.sleep(0.1)
         assert r["api_call"]["model"] == "fake-35b", r
         assert any((c["session"] or {}).get("title") == "Test session" for c in r["clients"]), r
         assert "Test session" in r["line"]
