@@ -1708,3 +1708,4 @@ command:brain write|Adds something new to your SECOND.BRAIN.|Adaugă ceva nou î
 command:brain-lessons check|Checks your Estate.Memory lessons against their own rules.|Verifică lecțiile tale Estate.Memory după propriile reguli.
 command:brain-lessons find|Finds the lesson for some words and says when to look at it and what the wrong instinct is.|Găsește lecția pentru niște cuvinte și spune când să te uiți la ea și care e instinctul greșit.
 command:brain-lessons list|Lists your Estate.Memory lessons by category.|Arată lecțiile tale Estate.Memory pe categorii.
+command:integration new|Writes every file a new command needs from one filled template.|Scrie toate fișierele de care are nevoie o comandă nouă dintr-un singur șablon completat.
