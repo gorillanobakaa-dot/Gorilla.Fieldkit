@@ -1,0 +1,10 @@
+problem: Work stopped for six hours because starting the next job depended on one model remembering to look.
+without_it: Every job slot sits empty while dozens of plan rows are open, and the plan shows work as open that was merged days ago.
+analogy: A restaurant kitchen with a ticket rail, where the next ticket is pulled by whoever is free instead of waiting for the head chef to shout.
+it_term: work queue with a deterministic dispatcher, and an automatic status update on completion
+protects_against: Idle machines, a single point of failure in one model session, and a plan that no longer matches what was merged.
+how_it_works: The keeper timer starts the first brief in the queue file when a job slot is free. With an empty queue it writes a brief from
+  the oldest open plan row and starts it, never a row that needs the owner. When that job ends with a merged pull request, the row is marked
+  done in the plan with the pull request number and merge commit, and the counts are updated. If a slot is free and nothing can start,
+  the coordinator is told once.
+limits: It never starts rows marked for the owner, tries each row twice at most, and cannot judge whether a row is a good idea; the spend guard and the pool limit still apply.
