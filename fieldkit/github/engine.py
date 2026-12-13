@@ -160,14 +160,18 @@ def read_state(repo):
     # which checks the recent pull requests really report (a required name they never report blocks every PR forever)
     prs = _try("GET", f"repos/{repo}/pulls?state=all&per_page={PR_SAMPLE}")
     pr_shas = [p["head"]["sha"] for p in (prs if isinstance(prs, list) else []) if (p.get("head") or {}).get("sha")]
-    counts, sampled = {}, 0
+    counts, sampled, newest = {}, 0, None
     for s in pr_shas[:PR_SAMPLE]:
         r = _try("GET", f"repos/{repo}/commits/{s}/check-runs?per_page=100")
         if isinstance(r, dict) and "check_runs" in r:
             sampled += 1
-            for n in {c["name"] for c in r["check_runs"]}:
+            names = {c["name"] for c in r["check_runs"]}
+            if names and newest is None:
+                newest = (s, sorted(names))                  # the list is newest first
+            for n in names:
                 counts[n] = counts.get(n, 0) + 1
     st["pr_sampled"], st["pr_ran_counts"] = sampled, counts
+    st["pr_newest_sha"], st["pr_newest_ran"] = newest or ("", [])
     cl = _try("GET", f"repos/{repo}/branches/{default}/protection/required_status_checks")
     st["classic_strict"] = bool(isinstance(cl, dict) and cl.get("strict"))
     st["classic_checks"] = sorted(required_contexts([], cl))
@@ -271,6 +275,52 @@ def pr_reports(st, name):
 def stable_checks(st):
     """Check names that ran on main AND on the recent pull requests, minus matrix members with an index."""
     return sorted(n for n in (st.get("ran") or []) if not _SHARD.search(n) and pr_reports(st, n))
+
+MAIN_SAMPLE = 20                                 # latest default-branch commits read for check names
+
+def _status_names(repo, sha, reader):
+    try:
+        return {s["context"] for s in (reader("GET", f"repos/{repo}/commits/{sha}/status") or {}).get("statuses") or []}
+    except (GhError, KeyError, TypeError, AttributeError):
+        return set()
+
+def unreported_required(st, names, reader=None, n=MAIN_SAMPLE):
+    """-> {name: why} for required check names that block merges: nothing recent reports them (incident 2026-12-13).
+    A name most recent pull requests report, or the newest one does, is fine and costs no call. The rest are compared
+    with main's latest n commits. {} when there is no evidence either way (never a guess)."""
+    reader = reader or api
+    sampled, counts = st.get("pr_sampled") or 0, st.get("pr_ran_counts") or {}
+    newest = set(st.get("pr_newest_ran") or [])
+    left = [x for x in names if x not in newest and not (sampled and counts.get(x, 0) * 2 >= sampled)]
+    if not left:
+        return {}
+    repo, default = st["repo"], st.get("default") or "main"
+    try:
+        commits = reader("GET", f"repos/{repo}/commits?sha={default}&per_page={n}")
+    except GhError:
+        return {}
+    runs, statuses, read = set(), set(), 0
+    for c in commits if isinstance(commits, list) else []:
+        try:
+            r = reader("GET", f"repos/{repo}/commits/{c['sha']}/check-runs?per_page=100")
+            runs |= {x["name"] for x in r["check_runs"]}
+        except (GhError, KeyError, TypeError):
+            continue
+        read += 1
+        statuses |= _status_names(repo, c["sha"], reader)
+        if set(left) <= runs | statuses:
+            break
+    if st.get("pr_newest_sha"):                          # an outside CI reports a commit status, not a check run
+        left = [x for x in left if x not in _status_names(repo, st["pr_newest_sha"], reader)]
+    if not read or not (runs or statuses or sampled):
+        return {}
+    out = {}
+    for x in left:
+        if x not in runs | statuses:
+            out[x] = f"never seen on the last {read} commits of {default}"
+        elif sampled and x not in statuses:              # on main, but pull requests do not report it
+            out[x] = f"runs on {default} but only {counts.get(x, 0)} of the last {sampled} pull requests report it"
+    return out
 
 def resolve_wanted(profile, st, checks=None):
     """The profile's settings with 'ran-on-main' replaced by the check names every pull request reports, or by `checks`.

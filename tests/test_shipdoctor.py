@@ -26,6 +26,7 @@ def state(strict=False, checks=(), auto=False, rules=(), tags=False, **info):
         rs.append({"id": 2, "target": "tag", "enforcement": "active",
                    "rules": [{"type": "deletion"}, {"type": "update"}]})
     return {"repo": SLUG, "default": "main", "rulesets": rs, "notes": [], "files": {},
+            "pr_sampled": 5, "pr_ran_counts": {c: 5 for c in (*BOTH, *checks)},
             "info": dict({"allow_auto_merge": auto, "delete_branch_on_merge": auto,
                           "permissions": {"admin": True}}, **info)}
 
@@ -80,7 +81,7 @@ def test_tag_protection_needs_both_no_delete_and_no_move():
 
 @pytest.fixture
 def world(monkeypatch):
-    w = SimpleNamespace(st=state(strict=True), set=[], inbox=[], told=[])
+    w = SimpleNamespace(st=state(strict=True), set=[], inbox=[], told=[], patch=monkeypatch)
     monkeypatch.setattr(engine, "read_state", lambda slug: w.st)
     monkeypatch.setattr(engine, "write_snapshot", lambda *a, **k: "snap")
     monkeypatch.setattr(sd, "pr_checks", lambda slug: set(BOTH))
@@ -323,3 +324,51 @@ def test_every_ruleset_with_strict_is_switched_off(monkeypatch):
 def test_no_profile_template_switches_up_to_date_on():
     for name, p in engine.catalogue()["profiles"].items():
         assert not p.get("settings", {}).get("checks_up_to_date"), name
+
+
+def fake_api(main_runs, statuses=()):
+    def get(method, path, body=None):
+        assert method == "GET"
+        if "/commits?sha=main" in path:
+            return [{"sha": "a"}, {"sha": "b"}]
+        if path.endswith("/status"):
+            return {"statuses": [{"context": c} for c in statuses]}
+        return {"check_runs": [{"name": n} for n in main_runs]}
+    return get
+
+
+def test_a_required_name_nothing_reports_is_found():
+    st = state(checks=[*BOTH, "shard (ubuntu-latest, 3)", "ghost"])
+    st["pr_ran_counts"] = {c: 5 for c in BOTH}
+    bad = engine.unreported_required(st, engine.values(st)["required_checks"],
+                                     reader=fake_api([*BOTH, "shard (ubuntu-latest, 3)"]))
+    assert set(bad) == {"ghost", "shard (ubuntu-latest, 3)"}
+    assert "never seen on the last 2 commits of main" in bad["ghost"]
+    assert "0 of the last 5 pull requests" in bad["shard (ubuntu-latest, 3)"]
+
+
+def test_a_reported_name_an_outside_status_and_a_new_check_are_not_flagged():
+    st = state()
+    st["pr_newest_ran"] = ["just-added"]
+
+    def no_call(*a):
+        raise AssertionError("no call needed")
+    assert engine.unreported_required(st, [*BOTH, "just-added"], reader=no_call) == {}
+    assert engine.unreported_required(st, ["outside"], reader=fake_api(BOTH, statuses=["outside"])) == {}
+
+
+def test_the_doctor_says_a_stale_required_name_and_never_removes_it(world):
+    world.st = state(**dict(GOOD, checks=[*BOTH, "ghost"]))
+    world.st["pr_ran_counts"] = {c: 5 for c in BOTH}
+    engine_api = fake_api(BOTH)
+    world.patch.setattr(engine, "api", engine_api)
+    r = world.run()
+    change = [c for c in r["changes"] if c["id"] == "required_checks"][0]
+    assert not r["ok"] and world.set == [] and change["kind"] == "loosens" and set(change["wanted"]) == set(BOTH)
+    assert "ghost" in change["why"] and "ghost" in world.inbox[0][1]
+
+
+def test_a_name_that_blocks_is_never_added():
+    st = state()
+    got = {c["id"]: c["kind"] for c in sd.plan(st, POL["defaults"], set(BOTH), unreported={BOTH[0]: "gone"})}
+    assert got["required_checks"] == "blocked" and got["auto_merge"] == "blocked"
