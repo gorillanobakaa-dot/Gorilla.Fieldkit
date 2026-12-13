@@ -423,7 +423,8 @@ def tick(now=None, witness=None, skew_s=None, channels=None, apply=True):
 def tick_quiet(now=None):
     """For the comms check: never raises. -> the tick result, or {"action": "error"}."""
     try:
-        return tick(now)
+        from . import witness
+        return tick(now, witness=witness.vote)
     except Exception as e:  # noqa: BLE001 - the comms check still reports the net
         return {"action": "error", "why": str(e)}
 

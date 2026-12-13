@@ -1291,6 +1291,11 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         net = load_net()
     st = load_stations()
     rows, events = [], []
+    if machine_of(zero_of(net)) == machine():         # Zero's heartbeat on the witness device (witness.py)
+        from . import witness
+        said = witness.beat(net, now or time.time())
+        if said:
+            events.append(said)
     if watchdog.get("action") not in ("none", None):
         events.append(f"watchdog {watchdog['action']}: {watchdog.get('why') or watchdog.get('to')}")
     if watchdog.get("action") == "page":
