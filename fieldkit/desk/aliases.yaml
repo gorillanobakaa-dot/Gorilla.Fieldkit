@@ -18,6 +18,8 @@ aliases:
   code-count: {run: "inventory", does: "count code, tests, config and skills per project folder (was fk inventory)"}
   undo: {run: "undo", does: "undo something I just did: the last 10 actions, type a number"}
   anuleaza: {run: "undo", does: "undo, under its Romanian name: take back what I just did"}
+  # job slots never sit empty (W3)
+  queue:        {run: "queue", does: "what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model)"}
   # the GitHub fast path (G11.44)
   mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
   gen:          {run: "ci generated build", does: "rebuild the generated files (never committed)"}
