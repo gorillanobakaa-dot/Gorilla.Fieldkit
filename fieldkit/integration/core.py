@@ -150,6 +150,9 @@ def discover(repo, cfg, cap):
 def changed_names(repo, base, cap):
     """The names of this capability type that `git diff BASE` adds or changes."""
     names = set()
+    rc, fork = repo.git("merge-base", base, "HEAD")
+    if rc == 0 and fork.strip():                     # what main added after the branch point is not this change's
+        base = fork.strip()
     for ch in cap.get("changed", []):
         k, f = ch["kind"], ch["file"]
         if k in ("sums_added", "regex_added"):
