@@ -310,3 +310,20 @@ def test_rows_per_job_puts_three_rows_of_one_repo_in_one_job(env):
 def test_group_rows_never_mixes_repositories():
     rs = [{"row": "A", "repo": "x"}, {"row": "B", "repo": "y"}, {"row": "C", "repo": "y"}]
     assert [[r["row"] for r in g] for g in slotfill.group_rows(rs, 3)] == [["A"], ["B", "C"]]
+
+
+def test_an_already_done_row_is_closed_and_the_slot_goes_to_the_next_row(env):
+    start = env.start
+
+    def maybe(brief, **kw):
+        if brief.name == "row-F4.md":
+            raise ValueError("AlreadyDone: already done: T-old")
+        return start(brief, **kw)
+
+    env.start = maybe
+    env.free = 1
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "a done row never holds the free slot"
+    env.free = 2
+    keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
+    assert "row-F4.md" not in [b.name for b, _ in env.started], "a closed row is never started again"

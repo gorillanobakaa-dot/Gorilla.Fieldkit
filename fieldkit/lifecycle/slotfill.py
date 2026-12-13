@@ -286,6 +286,9 @@ def rule_slot_fill(p, cfg, st, ctx):
         jt = ctx["led"].get(job) or {} if job else {}
         if jt.get("status") == "started" or (jt.get("status") == "done" and pr_number(jt.get("pr"))):
             continue                                 # running, or its PR waits for the merge (rule plan_flip)
+        if jt.get("status") == "done":
+            rows[r["row"]] = {**mine, "closed": ctx["now"], "why": "job done with no PR: already on main"}
+            continue                                 # never restarted: the start would be refused as AlreadyDone
         ready.append(r)
     for group in group_rows(ready, per_job):
         if out and not p.admit(ctx["led"], None)[0]:
@@ -311,6 +314,11 @@ def rule_slot_fill(p, cfg, st, ctx):
             continue
         if "no free slot" in a["what"]:
             return out + [a]
+        if "AlreadyDone" in a["what"]:
+            for i in ids:
+                rows[i] = {**(rows.get(i) or {}), "closed": ctx["now"], "why": "already done"}
+            out.append(a)
+            continue                                 # a done row never holds the free slot from the next rows
         for i in ids:
             rows[i] = {**(rows.get(i) or {}), "refused": ctx["now"]}   # said once a day; the other rows get the slot meanwhile
         return out + [a]
