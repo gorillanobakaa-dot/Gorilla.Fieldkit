@@ -503,7 +503,8 @@ def harness_lines(tools: list) -> list:
 def catalogue(cards=None, results=None, public_only=True):
     """The tool catalogue Gorilla OpenCode embeds: every non-retired card at carded level or better, with what a model
     needs to pick one (id, title, trust, safety, inputs). Drafts and gathered scripts are left out: a model is never
-    pointed at a tool nobody reviewed. Stamped with the Fieldkit commit it came from, so it is never a typed fact."""
+    pointed at a tool nobody reviewed. Schema 3 adds one line per command.
+    Stamped with the Fieldkit commit it came from, so it is never a typed fact."""
     import subprocess
     from fieldkit import proc as fkproc
     cards = cards if cards is not None else all_cards()
@@ -534,4 +535,9 @@ def catalogue(cards=None, results=None, public_only=True):
     recipes = sorted(({"id": r["id"], "title": r.get("title", ""), "problem": r.get("problem", ""),
                        "tags": list(r.get("tags") or []), "platforms": list(r.get("platforms") or [])}
                       for r in recipemod.load(public_only=public_only)), key=lambda r: r["id"])
-    return {"schema": 2, "fieldkit_commit": commit, "harnesses": harness_lines(tools), "tools": tools, "recipes": recipes}
+    # Every command, from the same list the "no command without a card" gate counts (plan G3.10). Public cards only.
+    from . import command_cards
+    shown = [c for c in cards if public is None or c["id"] in public]
+    commands = [{"command": r["command"], "title": r["title"]} for r in command_cards.catalogue(shown)[0]]
+    return {"schema": 3, "fieldkit_commit": commit, "harnesses": harness_lines(tools), "tools": tools, "recipes": recipes,
+            "commands": commands}
