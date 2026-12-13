@@ -83,9 +83,10 @@ def test_solo_admits_one_job_and_no_peer():
 
 def test_multi_caps_the_parallel_jobs():
     routing.set_choice("multi", "sonnet")
-    live = {f"T{i}": job(i, pid=i) for i in range(3)}
+    cap = int(routing.load()["parallel"]["multi"])                  # the owner's number (6 since 2026-12-13)
+    live = {f"T{i}": job(i, pid=i) for i in range(cap)}
     assert not routing.admit(live, None, alive=lambda p: True)[0]
-    assert routing.admit(dict(list(live.items())[:2]), None, alive=lambda p: True)[0]
+    assert routing.admit(dict(list(live.items())[:cap - 1]), None, alive=lambda p: True)[0]
     assert routing.admit({}, "vaio")[0]
 
 
