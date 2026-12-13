@@ -108,3 +108,21 @@ def test_check_reports_a_missing_philosophy(monkeypatch):
     monkeypatch.setattr(registry, "PHILOSOPHY", "NO-SUCH-PHILOSOPHY.md")
     probs = registry.check(recipes=RECIPES, github=False)
     assert any("NO-SUCH-PHILOSOPHY.md" in p for p in probs), probs
+
+def test_every_project_has_a_home_and_every_name_one_home():
+    """F4: each project has a cookbook; a tool, skill or recipe is listed by one project only."""
+    docs = registry.load_all()
+    assert registry.home_problems(docs) == []
+    assert all((registry.PROJECTS / d["id"] / "cookbook.yaml").is_file() for d in docs)
+    assert registry.home_of("pins")[0] == "gorilla-opencode"
+    assert registry.home_of("firefox")[0] == "firefox"
+
+def test_a_tool_in_two_homes_or_unknown_is_refused():
+    docs = registry.load_all()
+    fx = next(d for d in docs if d["id"] == "firefox")
+    ko = next(d for d in docs if d["id"] == "debian-kernel")
+    bad = [dict(d) for d in docs]
+    next(d for d in bad if d["id"] == "debian-kernel")["tools"] = list(ko["tools"]) + [fx["tools"][0]]
+    assert any("two homes" in p for p in registry.home_problems(bad))
+    next(d for d in bad if d["id"] == "firefox")["tools"] = ["no-such-tool"]
+    assert any("no-such-tool" in p for p in registry.home_problems(bad))

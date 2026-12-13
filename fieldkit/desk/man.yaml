@@ -109,6 +109,19 @@ pages:
       next: fk step-done
     see:
     - fk step-done
+  home:
+    examples:
+    - args:
+      - home
+      - pins
+      - --show
+      out: 'home = the one project a tool, recipe, skill or document belongs to, and all it owns (full command: fieldkit
+        cookbook home pins)'
+    errors:
+    - when: 'no home (not a project, tool, recipe, skill or document)'
+      next: fk what WORDS
+    see:
+    - fk step
   step-done:
     examples:
     - args:
