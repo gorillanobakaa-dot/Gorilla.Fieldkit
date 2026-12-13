@@ -216,8 +216,22 @@ def cmd_doctor(a):
     if not getattr(a, "lean", False):
         r = _with_session_tags(r)
     r = _with_command_check(r)
+    r = _with_idle_slots(r)
     _emit(r, a.json, lambda d: print("\n".join(doctor.lines(d))))
     return 0 if r["ok"] else 3
+
+
+def _with_idle_slots(r, check=None):
+    """doctor's row when the keeper's slot_fill step is OFF while a job slot is free and plan rows are open (2026-12-12:
+    3 slots empty for 6 hours, 79 rows open). No row when the step is on or nothing is open (lifecycle/slotfill.py)."""
+    try:
+        from .lifecycle import slotfill
+        row = (check or slotfill.idle_row)()
+    except Exception:  # noqa: BLE001 - a check that cannot run adds no row
+        return r
+    if row is None:
+        return r
+    return dict(r, rows=r["rows"] + [row], ok=False, next=r["next"] if not r["ok"] else row["install"])
 
 
 def _with_command_check(r, check=None, sandbox=None):
@@ -1187,6 +1201,16 @@ def cmd_cards(a):
         rep = smoke.run(a.id, scope=a.scope, local=a.local)
         _emit(rep, a.json, lambda d: print(chr(10).join(smoke.lines(d))))
         return 3 if rep["counts"][smoke.FAIL] else 0
+    if a.action == "commands":                        # G3.10: no command without a card
+        from .desk import command_cards
+        added = command_cards.write()[0] if a.write else []
+        rows, missing, stale = command_cards.catalogue()
+        _emit({"commands": len(rows) + len(missing), "missing": missing, "stale": stale, "added": added}, a.json,
+              lambda d: print(f"{d['commands']} commands, {len(d['missing'])} without a card, {len(d['stale'])} line(s) "
+                              "for commands that are gone"
+                              + "".join(f"\n  {n}" for n in d["missing"] + d["stale"])
+                              + ("\nNEXT: fieldkit cards commands --write" if d["missing"] or d["stale"] else "")))
+        return 3 if missing or stale else 0
     all_c = cards.all_cards()
     results = cards.test_results()
     if a.action == "export":
@@ -1206,6 +1230,8 @@ def cmd_cards(a):
             raise SystemExit(f"no card {a.id!r}; see: fieldkit cards list")
         c = dict(hit[0])
         c["trust"], c["trust_blockers"] = cards.trust(c, results)
+        from .desk import card_debt
+        c["example"] = card_debt.example(c)
         _emit(c, a.json)
         return 0
     rows = []
@@ -2211,6 +2237,8 @@ def build_parser():
                        ("keeper", "work never waits for a model turn: a timer-run pass updates BEHIND PRs, starts one fix job for "
                                   "a red PR, restarts a died job once, starts queued briefs, wakes Zero; tick, status, "
                                   "install (fieldkit/lifecycle/keeper.py)"),
+                       ("queue", "what the keeper starts next: list the briefs in line, add BRIEF.md, remove BRIEF.md "
+                                 "(fieldkit/lifecycle/slotfill.py)"),
                        ("permanence", "check: a session's work that is uncommitted, unpushed or unmerged; blocks the turn end "
                                       "and archive_session until shipped (fieldkit/lifecycle/permanence.py)"),
                        ("idle", "idle report --since 24h: the gaps where work was open and nothing acted "
@@ -2541,13 +2569,14 @@ def build_parser():
 
     cd = sub.add_parser("cards", parents=[common])
     cd.add_argument("action", choices=["list", "show", "check", "draft", "export", "adopt", "smoke", "rationale",
-                                       "distill"],
+                                       "distill", "commands"],
                     help="check: every reviewed card against its command; rationale: every card says why it exists "
                          "(fieldkit/desk/rationale/); draft FILE.py: a card to review; "
                          "export [FILE]: the catalogue Gorilla OpenCode embeds (carded or better); "
                          "adopt [FOLDER]: card the toolbox scripts that have none, into local/tools.yaml (--write); "
-                         "distill: sort the local tools into publish, local or merge (--write saves the ledger)")
-    cd.add_argument("--write", action="store_true", help="adopt: write the cards (without it: only count)")
+                         "distill: sort the local tools into publish, local or merge (--write saves the ledger); "
+                         "commands: the commands without a card (--write drafts them from --help)")
+    cd.add_argument("--write", action="store_true", help="adopt, commands: write the cards (without it: only count)")
     cd.add_argument("id", nargs="?")
     cd.add_argument("--scope", choices=["all", "public", "private"], default="all", help="smoke: which cards; rationale: private = the LOCAL check of local/rationale/ (never in CI)")
     cd.add_argument("--local", help="smoke: the private card file (default: local/tools.yaml of this checkout)")
@@ -3963,6 +3992,9 @@ def _main(argv=None):
     if args[:1] in (["friction"], ["task"], ["sessions"], ["board"], ["roundup"]):   # zero friction; every session's Board row
         from . import lifecycle
         return lifecycle.main(args if args[0] != "sessions" else args[1:])
+    if args[:1] == ["queue"]:                         # W3: what the keeper starts next (lifecycle/slotfill.py)
+        from .lifecycle import slotfill
+        return slotfill.main(args[1:])
     if args[:1] == ["keeper"]:                        # P9: work never waits for a model turn (lifecycle/keeper.py)
         from .lifecycle import keeper
         return keeper.main(args[1:])
@@ -4164,8 +4196,9 @@ def _main(argv=None):
             near = difflib.get_close_matches(args[0], list(_sub.choices), n=4, cutoff=0.5)
             print(f"fieldkit: unknown command '{args[0]}'." + (f" Did you mean: {', '.join(near)}?" if near else ""),
                   file=sys.stderr)
-            print("NEXT: `fieldkit find WORDS` finds what you want in your own words; `fieldkit --help` lists every command; `fieldkit network help` shows the Wi-Fi and network "
-                  "examples.", file=sys.stderr)
+            print("NEXT: `fieldkit find WORDS` finds what you want in your own words.\n"
+                  "      `fieldkit --help` lists every command.\n"
+                  "      `fieldkit network help` shows the Wi-Fi and network examples.", file=sys.stderr)
             return 2
     a, extra = _p.parse_known_args(argv)
     kv = [x for x in extra if "=" in x and not x.startswith("-")]

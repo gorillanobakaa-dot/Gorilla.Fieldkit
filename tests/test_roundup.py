@@ -59,6 +59,20 @@ def _send(target, sender="s1"):
 NO_UP = {"recs": {}, "zero_session": ""}
 
 
+@pytest.fixture(autouse=True)
+def _two_slot_window(monkeypatch):
+    monkeypatch.setattr(roundup, "FANOUT_MAX", 2)        # the window logic is tested with 2; the real number below
+
+
+def test_fanout_reaches_five_sessions_and_refuses_the_sixth(tmp_path, monkeypatch):
+    monkeypatch.undo()
+    assert roundup.FANOUT_MAX == 5                      # owner 2026-12-13: at most 5 open sessions, all reachable
+    monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
+    monkeypatch.setattr(roundup, "allow_state", lambda now=None: None)
+    assert all(roundup.fanout_refusal(_call(t)) is None for t in "abcde")
+    assert "FAN-OUT REFUSED" in roundup.fanout_refusal(_call("f"))
+
+
 def test_fanout_refuses_third_target_and_no_hidden_override(tmp_path, monkeypatch):
     monkeypatch.setattr(roundup, "_fanout_file", lambda: tmp_path / "f.json")
     assert roundup.fanout_refusal(_call("a")) is None and roundup.fanout_refusal(_call("b")) is None
@@ -192,3 +206,11 @@ def test_gather_others_lists_other_providers_with_their_facts(tmp_path, monkeypa
 
 def test_epoch_accepts_numbers_and_iso():
     assert roundup._epoch(5) == 5.0 and roundup._epoch("2026-12-06T10:00:00Z") > 1.7e9 and roundup._epoch("x", 7) == 7
+
+
+def test_a_refusal_names_the_targets_own_station_and_no_other():
+    st = {"claude:b@H": {"host_session": "local_target_b"}, "claude:zero@H": {"host_session": "local_zero"}}
+    line = roundup._fallback_line("local_target_b", st)
+    assert "zero send --to claude:b@H TEXT" in line and "claude:zero@H" not in line
+    unknown = roundup._fallback_line("local_nobody", st)
+    assert "no net station" in unknown and "zero send" not in unknown

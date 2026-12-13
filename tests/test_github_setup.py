@@ -28,6 +28,7 @@ class FakeGitHub:
         self.branches = ["main", "feat/old"]
         self.closed_prs = []
         self.ran = list(CI)
+        self.ran_by_sha = {}                    # sha -> check names (default: self.ran)
         self.actions, self.dependabot = True, False
         self.calls = []
 
@@ -69,7 +70,8 @@ class FakeGitHub:
         if p == base + "/pulls":
             return self.closed_prs
         if p.endswith("/check-runs"):
-            return {"check_runs": [{"name": n} for n in self.ran]}
+            sha = p.rsplit("/", 2)[-2]
+            return {"check_runs": [{"name": n} for n in self.ran_by_sha.get(sha, self.ran)]}
         if p == base + "/vulnerability-alerts":
             if method == "GET":
                 if not self.dependabot:
@@ -412,3 +414,54 @@ def test_first_repository_creates_private(tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_COMMITTER_EMAIL", "t@example.com")
     rc = engine.first_repository(ask=answers(*["y"] * 10), out=lambda s: None, cwd=str(tmp_path), name="proj")
     assert rc == 0 and calls and "--private" in calls[0] and "--push" in calls[0]
+
+
+# ------------------------------------------------------------------ P59: never require a check PRs do not report
+
+MAIN = CI + ["shard (ubuntu-latest, 3)", "shard (windows-latest, 7)", "build"]
+
+def _prs(gh, n=6, reported=tuple(CI)):
+    gh.ran = list(MAIN)
+    gh.closed_prs = [{"head": {"sha": f"s{i}", "ref": f"b{i}"}, "merged_at": None} for i in range(n)]
+    gh.ran_by_sha = {f"s{i}": list(reported) for i in range(n)}
+
+def test_ran_on_main_picks_only_what_prs_report_and_no_shards(gh):
+    _prs(gh)
+    want = engine.resolve_wanted(engine.catalogue()["profiles"]["long-horizon"], engine.read_state(REPO))
+    assert want["required_checks"] == sorted(CI)
+
+def test_existing_stable_requirement_is_kept_not_widened(gh):
+    _prs(gh, reported=CI + ["build"])
+    gh.add_ruleset(rules=[{"type": "required_status_checks", "parameters": {
+        "required_status_checks": [{"context": CI[0]}]}}])
+    want = engine.resolve_wanted(engine.catalogue()["profiles"]["long-horizon"], engine.read_state(REPO))
+    assert want["required_checks"] == [CI[0]]
+
+def test_blockers_refuse_a_check_prs_do_not_report(gh):
+    _prs(gh)
+    bad = engine.blockers(engine.read_state(REPO), {"required_checks": ["build"]})
+    assert "not reported by most" in bad["required_checks"] and "forever" in bad["required_checks"]
+
+def test_check_finds_and_audit_flags_required_check_prs_never_report(gh):
+    _prs(gh)
+    gh.add_ruleset(rules=[{"type": "required_status_checks", "parameters": {
+        "required_status_checks": [{"context": "shard (ubuntu-latest, 3)"}]}}])
+    assert "check-not-on-prs" in {m["id"] for m in engine.find_mistakes(engine.read_state(REPO))}
+    from fieldkit.github import audit
+    r = audit.audit_repo(REPO)
+    assert any("shard (ubuntu-latest, 3)" in f for f in r["findings"]) and "BLOCKS EVERY PR" in audit.render(r)
+
+def test_standing_log_records_required_check_change_and_undo_restores_body(gh, tmp_path, monkeypatch):
+    from fieldkit.github import standing
+    _prs(gh)
+    rs = gh.add_ruleset(rules=[{"type": "required_status_checks", "parameters": {
+        "required_status_checks": [{"context": "build"}]}}])
+    orig = copy.deepcopy(gh.rulesets[rs["id"]])
+    monkeypatch.setattr(engine, "snapshot_dir", lambda: tmp_path)
+    monkeypatch.setattr(standing, "folder", lambda: tmp_path / "gh")
+    res = standing.apply_standing(REPO, "long-horizon")
+    ch = {c["id"]: c for c in res["changed"]}
+    assert "required_checks" in ch and "build" in ch["required_checks"]["before"]
+    snap = engine.latest_snapshot(REPO, tmp_path)
+    assert snap and engine.undo(snap, ask=lambda _p: "y", owner=lambda: True) == 0
+    assert gh.rulesets[rs["id"]]["rules"] == orig["rules"]

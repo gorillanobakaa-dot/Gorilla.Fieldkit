@@ -4,6 +4,7 @@ purpose: "Privacy-hardened Firefox fork for Linux (.deb), Windows and macOS 10.1
 repos:
   - {name: harness, github: gorillanobakaa-dot/gorilla-firefox, local: "${LOCAL:firefox.root}"}
   - {name: fieldkit, github: gorillanobakaa-dot/Gorilla.Fieldkit, local: "${FIELDKIT}"}
+tools: [firefox-oneshot, fieldkit-firefox, pref-conflicts, harness-firefox, ff-ftl-repair, ff-manifest-verify, ff-lesson-preflight, bh-clip-check, bh-api-drift]
 recipes: [firefox-debian, firefox-windows]
 release:
   repo: gorillanobakaa-dot/gorilla-firefox

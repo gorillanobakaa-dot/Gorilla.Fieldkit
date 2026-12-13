@@ -70,3 +70,8 @@
   - '    return ciplan.block(ciplan.read(path), selected, added, full=base == "full")'
   - '    return ciplan.block(ciplan.read(path), selected, added)'
   why: a whole-suite run must degrade, or the durations are never refreshed
+- file: fieldkit/method/ciplan.py
+  swap:
+  - 'if event == "pull_request" else {}'
+  - 'if False else {}'
+  why: a pull request takes the wide main plan again (17 shards for a median change)

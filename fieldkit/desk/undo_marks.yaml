@@ -59,6 +59,7 @@ cannot_undo:
   pid-guarded-stop: "a stopped program loses what it had only in memory"
 own_undo:
   brain: "rebuild keeps the old brain.db as brain.db.bak-STAMP next to it, and write adds one new XML concept file; recycle that file and rebuild"
+  queue: "journaled by its own verbs: `fk queue remove BRIEF` takes out a brief that `fk queue add BRIEF` put in line; a job the keeper already started from it keeps running"
   night-pack: "journaled: `arm` is undone by `disarm` (the timer and the arming file go); a step the night already ran and sent (a release) has left this machine and cannot be called back"
   hog: "journaled: a stopped process is started again from its program, arguments and folder (starts it again; unsaved work in it is gone); an unloaded model is loaded again"
   costguard: "journaled: `retire` and `cap` put the files back (the session is no longer retired, the cap is as it was); sweep and hooks run unjournaled and stop no process"
@@ -286,6 +287,8 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  exam: "it only adds a new results file and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
+  docs: "it only adds new document files and changes nothing that existed; recycling the new files puts things back (fk size recycle)"
   prepare: "it only adds missing tools (a new venv, a sha256-checked download, a link) and writes a root script for you to read; nothing that exists is changed"
   emerge: "a build writes new output folders from a recipe and can be run again; nothing the recipe did not make is changed"
   pipeline: "a staged pipeline writes new, resumable stage outputs and can be run again; nothing outside them is changed"

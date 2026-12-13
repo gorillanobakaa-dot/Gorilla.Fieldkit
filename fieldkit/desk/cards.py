@@ -22,6 +22,7 @@ Trust ladder (computed, never declared):
     carded    -> a reviewed card with known inputs and a known safety class
     tested    -> carded + declared tests that passed on the current file
     verified  -> tested + portable + safely startable + (read-only, or preview AND
+                 A card only a model wrote stays gathered; verified also needs a checked real run (e2e job).
                  undo AND verify declared)
 """
 import ast
@@ -317,6 +318,8 @@ def trust(card, results=None):
     why = []
     if card.get("draft") or not card.get("reviewed"):
         why.append("card is a draft: a person has not reviewed its inputs and safety")
+    if str(card.get("reviewed_by") or "").startswith("model"):
+        why.append("only a model wrote this card: a person or a second model has not read it")
     if card.get("inputs") is None:
         why.append("inputs unknown")
     if card.get("safety") in (None, "unknown"):
@@ -348,6 +351,8 @@ def trust(card, results=None):
             blockers.append("changes things but has no " + "/".join(missing))
     if smoke:
         blockers.append("only smoke-checked")
+    if not smoke and not card.get("e2e") and r.get("kind") != "run":     # smoke already says it proves less
+        blockers.append("no real run checked (the card names no e2e job)")
     return ("tested", blockers) if blockers else ("verified", [])
 
 
@@ -503,7 +508,8 @@ def harness_lines(tools: list) -> list:
 def catalogue(cards=None, results=None, public_only=True):
     """The tool catalogue Gorilla OpenCode embeds: every non-retired card at carded level or better, with what a model
     needs to pick one (id, title, trust, safety, inputs). Drafts and gathered scripts are left out: a model is never
-    pointed at a tool nobody reviewed. Stamped with the Fieldkit commit it came from, so it is never a typed fact."""
+    pointed at a tool nobody reviewed. Schema 3 adds one line per command.
+    Stamped with the Fieldkit commit it came from, so it is never a typed fact."""
     import subprocess
     from fieldkit import proc as fkproc
     cards = cards if cards is not None else all_cards()
@@ -534,4 +540,9 @@ def catalogue(cards=None, results=None, public_only=True):
     recipes = sorted(({"id": r["id"], "title": r.get("title", ""), "problem": r.get("problem", ""),
                        "tags": list(r.get("tags") or []), "platforms": list(r.get("platforms") or [])}
                       for r in recipemod.load(public_only=public_only)), key=lambda r: r["id"])
-    return {"schema": 2, "fieldkit_commit": commit, "harnesses": harness_lines(tools), "tools": tools, "recipes": recipes}
+    # Every command, from the same list the "no command without a card" gate counts (plan G3.10). Public cards only.
+    from . import command_cards
+    shown = [c for c in cards if public is None or c["id"] in public]
+    commands = [{"command": r["command"], "title": r["title"]} for r in command_cards.catalogue(shown)[0]]
+    return {"schema": 3, "fieldkit_commit": commit, "harnesses": harness_lines(tools), "tools": tools, "recipes": recipes,
+            "commands": commands}
