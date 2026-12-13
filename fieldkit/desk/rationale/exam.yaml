@@ -1,0 +1,8 @@
+problem: Nobody knows whether the Fieldkit kit really helps a small local model do real tasks, or only seems to.
+without_it: Claims that the kit makes models better rest on feeling, and a change that makes it worse goes unseen.
+analogy: Giving two students the same exam, one with the textbook and one without, and comparing the marks.
+it_term: A/B evaluation harness for language models, with and without tool context, scored against fixtures
+protects_against: Unproven claims about the kit and silent regressions in how well models use it.
+how_it_works: It runs a set of real tasks against each chosen model with and without the kit, saves one result file per
+  task, and reports the difference.
+limits: It measures only the tasks and models it was given; a run can need the network or a local model, and results vary between runs.

@@ -1,0 +1,8 @@
+problem: Each part of Fieldkit needs one document a layperson can read and one a developer can read, and writing both by hand drifts out of date.
+without_it: Documents are missing, stale or only readable by programmers, so people cannot tell what a tool is for.
+analogy: A printing press with two plates, one in plain words and one in technical words, run from the same notes.
+it_term: documentation generation pipeline (plan, prepare, fill, render, check) over module groups
+protects_against: Missing or stale documents, and a developer text standing in for the plain explanation.
+how_it_works: It plans the documents for a module group, prepares the facts, fills a template, renders the page and checks it.
+  The plain-language text comes first.
+limits: It writes new files only where you point it; the wording of a filled document still needs a human or a model to read it.
