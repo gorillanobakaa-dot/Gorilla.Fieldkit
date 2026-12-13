@@ -266,7 +266,7 @@ def health(now=None, skew_s=None, disk_free=None, more=()):
             found = ("UNKNOWN", f"{read.__name__}: {e}")
         if found:
             out.append(found)
-    return out or [("OK", "nothing wrong found")]
+    return out or [("OK", "nothing wrong found" if more else "disk and clock fine")]
 
 
 # ---------------------------------------------------------------- the quorum
