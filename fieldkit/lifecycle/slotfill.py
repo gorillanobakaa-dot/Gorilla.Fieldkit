@@ -301,8 +301,10 @@ def rule_slot_fill(p, cfg, st, ctx):
         head = group[0]
         name = f"row-{'-'.join(ids)}.md"
         text = parts[0] if len(parts) == 1 else (BATCH_HEAD.format(rows=", ".join(ids), first=ids[0], second=ids[1]) + "\n\n---\n\n".join(parts))
-        bp = p.write_brief(name, text)
         tries = {i: (rows.get(i) or {}).get("tries", 0) for i in ids}
+        if tries[head["row"]]:                       # a retry is a new brief, never refused as the same one already done
+            text += f"\n\n## Try {tries[head['row']] + 1}\n\nAn earlier job left these rows open. Read its report first, then finish what it did not.\n"
+        bp = p.write_brief(name, text)
         key = f"row:{'+'.join(ids)}:{tries[head['row']] + 1}"
         title = row_title(head) if len(group) == 1 else f"Rows {', '.join(ids)} of the master plan, one PR each"
         a = keeper._start(p, "slot_fill", key, bp, f"free slot: started row {', '.join(ids)} ({head['repo']})", ctx, title=title)
