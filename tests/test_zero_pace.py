@@ -38,5 +38,5 @@ def test_a_failing_alternate_leaves_it_in_the_log():
 
 
 def test_the_ladder_names_an_unavailable_rung():
-    text = "\n".join(pace.lines(pace.rungs(Cable(True), ROWS, "[L15-WIN]")))
+    text = "\n".join(pace.lines(pace.ladder(Cable(True), ROWS, "[L15-WIN]")))
     assert "PACE A ssh    not available here" in text
