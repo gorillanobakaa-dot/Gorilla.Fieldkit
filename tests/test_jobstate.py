@@ -123,3 +123,17 @@ def test_import_turns_a_hand_table_into_items(tmp_path):
     assert r["items"] == 2
     assert data["items"][0]["evidence"] == [{"pr": "o/r#12"}] and data["items"][0]["paths"] == ["C:\\a b\\c.md"]
     assert data["items"][1]["evidence"] == [] and data["items"][1]["claim"] == "not verified"
+
+
+def test_write_passes_its_own_check_with_a_long_kpi_line_and_an_item_without_paths(tmp_path, monkeypatch):
+    """P109: the writer's own output must pass the state schema: a long KPI blocker and a pathless item were FAILs."""
+    from fieldkit.github import kpi
+    _reg(monkeypatch, tmp_path)
+    long_line = ("KPI: merges today 128 / 2000 · machines 19/34 · main red 5 min · top blocker: CI machines in use: "
+                 "19 of 34 working (40 max), 0 jobs queued; cause: our concurrency (0 jobs held by max-parallel) "
+                 "(acts: the CI plan (fieldkit ci plan, shard width)) (read 40 min ago)")
+    monkeypatch.setattr(kpi, "saved_line", lambda now=None: long_line)
+    d = _job(tmp_path, [{"title": "No path", "claim": "done"}, {"title": "With path", "paths": [str(tmp_path)]}])
+    r = jobstate.write(d, run=fake_run({}))
+    assert r["ok"], r["problems"]
+    assert len(jobstate.short_kpi(long_line).split()) <= 25
