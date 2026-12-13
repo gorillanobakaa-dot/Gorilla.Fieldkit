@@ -9,6 +9,11 @@ report counts too (a session past the ROTATE line cannot run commands outside th
 For ANOTHER session (G11.34) a fresh clean ENDEX record also counts (lifecycle/brevity.py record_verdict: the
 permanence check of its worktrees passed in the last minutes and it had no turn since), so Zero need not wake it just
 to have a report shown. Self-archive keeps the report rule.
+
+The OWNER'S OWN ORDER counts too (owner, 2026-12-13: "archive all" was refused three times because the targets had
+never printed a report, and the owner archived by hand): when the person's last typed message in the archiving
+session's current turn orders an archive (arhiv*/archiv*, not a question, not negated), the archive passes and the
+order is logged in owner-orders.jsonl. The finish gate (unpushed work, a stale job state) still applies first.
 """
 import hashlib
 import json
@@ -90,7 +95,7 @@ def _injected(content):
 def read_transcript(path):
     """-> {changed, turn, said}: when the last code change and the current turn started (epoch seconds, 0 if none)
     and all the assistant's chat text of this turn since then (a report printed earlier in the turn counts, item 7)."""
-    out = {"changed": 0.0, "turn": 0.0, "said": ""}
+    out = {"changed": 0.0, "turn": 0.0, "said": "", "typed": ""}
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             try:
@@ -105,6 +110,8 @@ def read_transcript(path):
                 typed = isinstance(c, str) or (blocks and not any(b.get("type") == "tool_result" for b in blocks))
                 if typed and not (d.get("isMeta") or d.get("isCompactSummary") or _injected(c)):
                     out["turn"] = _stamp(d) or out["turn"]
+                    out["typed"] = c if isinstance(c, str) else " ".join(
+                        b.get("text", "") for b in blocks if b.get("type") == "text")
                     out["said"] = ""                          # what was shown in an earlier turn does not count
             elif d.get("type") == "assistant":
                 text = "\n".join(b.get("text", "") for b in blocks if b.get("type") == "text").strip()
@@ -114,6 +121,31 @@ def read_transcript(path):
                     out["changed"] = _stamp(d) or time.time()
                     out["said"] = ""                          # a report shown before the change is stale
     return out
+
+
+ORDER = re.compile(r"\b(arhiv|archiv)", re.I)
+NEGATED = re.compile(r"\b(nu|don'?t|do\s+not|never|niciodat\w*|not)\b\W+(?:\w+\W+){0,3}?(arhiv|archiv)", re.I)
+
+
+def owner_order(transcript):
+    """-> the person's archive order typed in this turn of the archiving session, or ''. A question or a negation
+    ("nu arhiva", "don't archive") is no order."""
+    try:
+        text = read_transcript(transcript).get("typed") or ""
+    except OSError:
+        return ""
+    text = text.strip()
+    if not text or "?" in text or not ORDER.search(text) or NEGATED.search(text):
+        return ""
+    return text
+
+
+def _log_order(target, text, now=None):
+    f = _dir() / "owner-orders.jsonl"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    with open(f, "a", encoding="utf-8") as h:
+        h.write(json.dumps({"at": time.time() if now is None else now, "target": target, "order": text[:300]},
+                           ensure_ascii=False) + "\n")
 
 
 def _plain(text):
@@ -149,6 +181,7 @@ def archive_refusal(call, records=None):
     try:
         target = str((call.get("tool_input") or {}).get("session_id") or "self")
         sid, tp = call.get("session_id"), call.get("transcript_path")
+        own_tp = tp
         if target != "self":
             recs = nested.load_records() if records is None else records
             other = (recs.get(target) or {}).get("cliSessionId") or target
@@ -163,6 +196,10 @@ def archive_refusal(call, records=None):
         why = finishgate.refusal(sid, "archive")
         if why:
             return why
+        order = owner_order(own_tp) if own_tp else ""
+        if order:                                             # the owner ordered it in this turn: logged, no report
+            _log_order(target, order)
+            return None
         if not (sid and tp):
             why = "its transcript cannot be found, so no report can be proven"
         else:

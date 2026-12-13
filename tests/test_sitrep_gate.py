@@ -162,3 +162,31 @@ def test_archiving_another_session_counts_the_archivers_own_report(tmp_path):
     tp = transcript(tmp_path, entry("user", "go", t0), say(REPORT, t0 + 5))
     checked(t0 + 3)
     assert gate.archive_refusal(call(tp, target="local_other"), records={"local_other": {"cliSessionId": "other-1"}}) is None
+
+
+def test_the_owners_archive_order_in_this_turn_passes_and_is_logged(tmp_path, monkeypatch):
+    # owner 2026-12-13: "Da, arhivează toate" was refused three times because the targets never printed a report
+    theirs = transcript(tmp_path, entry("user", "go", T0), say("done", T0 + 3), sid=OTHER)   # no report there
+    monkeypatch.setattr(permanence, "transcript_for", lambda sid: theirs if sid == OTHER else None)
+    recs = {"local_x": {"cliSessionId": OTHER}}
+    ordered = transcript(tmp_path, entry("user", "Da, arhivează toate", T0), say("ok", T0 + 1))
+    assert gate.archive_refusal(call(ordered, "local_x"), records=recs) is None
+    log = (tmp_path / "sitrep" / "owner-orders.jsonl").read_text(encoding="utf-8")
+    assert '"target": "local_x"' in log and "arhivează toate" in log
+
+
+@pytest.mark.parametrize("typed", ["Arhivez toate?", "nu arhiva nimic", "don't archive these", "yes, go on"])
+def test_a_question_a_negation_or_no_archive_word_is_no_order(tmp_path, monkeypatch, typed):
+    theirs = transcript(tmp_path, entry("user", "go", T0), say("done", T0 + 3), sid=OTHER)
+    monkeypatch.setattr(permanence, "transcript_for", lambda sid: theirs if sid == OTHER else None)
+    tp = transcript(tmp_path, entry("user", typed, T0), say("ok", T0 + 1))
+    why = gate.archive_refusal(call(tp, "local_x"), records={"local_x": {"cliSessionId": OTHER}})
+    assert why and "no checked sitrep" in why
+
+
+def test_an_order_from_an_earlier_turn_does_not_count(tmp_path, monkeypatch):
+    theirs = transcript(tmp_path, entry("user", "go", T0), say("done", T0 + 3), sid=OTHER)
+    monkeypatch.setattr(permanence, "transcript_for", lambda sid: theirs if sid == OTHER else None)
+    tp = transcript(tmp_path, entry("user", "archive them all", T0), say("ok", T0 + 1),
+                    entry("user", "now fix the build", T0 + 5), say("ok", T0 + 6))
+    assert "no checked sitrep" in gate.archive_refusal(call(tp, "local_x"), records={"local_x": {"cliSessionId": OTHER}})
