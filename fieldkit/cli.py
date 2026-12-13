@@ -4171,8 +4171,9 @@ def _main(argv=None):
             near = difflib.get_close_matches(args[0], list(_sub.choices), n=4, cutoff=0.5)
             print(f"fieldkit: unknown command '{args[0]}'." + (f" Did you mean: {', '.join(near)}?" if near else ""),
                   file=sys.stderr)
-            print("NEXT: `fieldkit find WORDS` finds what you want in your own words; `fieldkit --help` lists every command; `fieldkit network help` shows the Wi-Fi and network "
-                  "examples.", file=sys.stderr)
+            print("NEXT: `fieldkit find WORDS` finds what you want in your own words.\n"
+                  "      `fieldkit --help` lists every command.\n"
+                  "      `fieldkit network help` shows the Wi-Fi and network examples.", file=sys.stderr)
             return 2
     a, extra = _p.parse_known_args(argv)
     kv = [x for x in extra if "=" in x and not x.startswith("-")]
