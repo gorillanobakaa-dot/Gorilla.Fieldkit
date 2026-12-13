@@ -44,3 +44,11 @@ def test_a_started_session_is_told_its_chain_once():
     assert "Your coordinator: local_boss. Zero: claude:12345678@L15" in new["prompt"]
     assert workers.with_chain(dict(call, tool_input=new), RECS, "z") is None
     assert workers.with_chain({"tool_name": "Bash", "tool_input": {"prompt": "x"}}, RECS, "z") is None
+
+
+def test_an_owner_interruption_is_logged_with_its_cause(tmp_path):
+    import json
+    from fieldkit.lifecycle import workers
+    p = tmp_path / "log.jsonl"
+    workers.log_defect("s1", "AskUserQuestion", path=p, cause="asked the owner")
+    assert json.loads(p.read_text(encoding="utf-8"))["cause"] == "asked the owner"

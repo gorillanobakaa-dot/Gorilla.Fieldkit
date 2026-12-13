@@ -179,7 +179,7 @@ Use `fieldkit tidy prove` for release evidence across branches and worktrees.
 
 ## From the SECOND.BRAIN scripts and lessons (G9.15)
 
-`fieldkit ff-ftl-repair gate|dedup-brand|variant-keys|graft TREE [--apply]` (card ff-ftl-repair: Fluent files a brand rename damaged; run `gate` after any .ftl edit), `fieldkit ff-manifest-verify SNAPSHOT TREE` (card ff-manifest-verify: a tree against sha256 manifests), `fieldkit ff-lesson-preflight tree TREE | prefs FILE` (card ff-lesson-preflight: the 154 build's failures and the telemetry-off prefs), `fieldkit kernel-preflight --script BUILD.sh --version X.Y.Z` (card kernel-preflight: .deb names, patch registry, read-only vault; lessons in docs/KERNEL-LESSONS.md), `fieldkit net-webrtc-diag monitor|packets` (card net-webrtc-diag), `fieldkit size-dupfuncs FOLDER` (card size-dupfuncs: one function name in two files). The sorting of every script is in docs/SECOND-BRAIN-SCRIPTS.md.
+`fieldkit ff-ftl-repair gate|dedup-brand|variant-keys|graft TREE [--apply]` (card ff-ftl-repair: Fluent files a brand rename damaged; run `gate` after any .ftl edit), `fieldkit ff-manifest-verify SNAPSHOT TREE` (card ff-manifest-verify: a tree against sha256 manifests), `fieldkit ff-lesson-preflight tree TREE | prefs FILE` (card ff-lesson-preflight: the 154 build's failures and the telemetry-off prefs), `fieldkit kernel-preflight --script BUILD.sh --version X.Y.Z` (card kernel-preflight: .deb names, patch registry, read-only vault; lessons in docs/KERNEL-LESSONS.md), `fieldkit net-webrtc-diag monitor|packets` (card net-webrtc-diag), `fieldkit size-dupfuncs FOLDER` (one function name in two files); also `fieldkit uk-data`, `fieldkit brain`, `fieldkit brain-lessons` (references/second-brain.md).
 
 ## Scripts that did the same job with other values, as one tool (G9.3)
 
@@ -199,6 +199,7 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 ## Brevity codes (G11.34)
 
 `fieldkit brevity sitrep|endex SESSION|all` (card brevity, `fk sitrep-of`, `fk endex`): a session's status and safe end read from disk, nobody woken. `fk hold` / `fk resume`: freeze and unfreeze push, merge and re-run.
+
 `fieldkit override GATE --why "one sentence"` (card override, `fk override`, `fk overrides`): a workflow gate that is wrong here (a bug, an owner-approved step) is passed once instead of stopping or looping; the use is logged and opens one repair of that gate. Hard lines are never passed (`fieldkit override gates`).
 `fieldkit hub start|join|say|read|who|check|answer|status` (card hub, `fk hub`, `fk hub-read`): the agents' live net on the Gorilla Portable Network Hub, no radio (this computer and the cable only), ZERO operating, `#main` plus private lines, HMAC-signed members, readers pull the lines after their cursor; `zero send` is bridged to it and wakes nobody. People use the Hub window, agents use `fk hub`: same channel, same log.
 
