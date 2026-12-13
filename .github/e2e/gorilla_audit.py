@@ -238,4 +238,22 @@ with tempfile.TemporaryDirectory() as d:
     repo, states = remote_rows()
     assert set(states.values()) == {"LOCAL-ONLY"}, states
     assert snapshot()[:2] == before[:2] and snapshot()[3] == before[3], "the audit changed the source repository"
+    # P3 fixtures: a shallow clone and a SHA-256 repository are read like any other (no crash, true counts).
+    full = d / "full"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(full)], check=True)
+    for n in ("a", "b", "c"):
+        commit(full, n)
+    shallow = d / "shallow"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", full.as_uri(), str(shallow)], check=True, capture_output=True)
+    assert git(shallow, "rev-parse", "--is-shallow-repository") == "true"
+    g = fk("git", str(shallow), "--format", "json")
+    row = find(json.loads(g.stdout))
+    assert g.returncode == 0 and row["branch"] == "main" and (row["ahead"], row["behind"]) == (0, 0), (g.stdout, g.stderr)
+    assert row["state"] == "synced-with-tracking-ref" and row["recent_commits"] == 1, row
+    sha = d / "sha256"
+    subprocess.run(["git", "init", "-q", "--object-format=sha256", "-b", "main", str(sha)], check=True)
+    commit(sha, "one")
+    g = fk("git", str(sha), "--format", "json")
+    row = find(json.loads(g.stdout))
+    assert g.returncode == 3 and row["state"] == "no-upstream" and len(row["head"]) >= 64, (g.stdout, g.stderr)
 print("E2E gorilla-audit: PASS")
