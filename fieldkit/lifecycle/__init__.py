@@ -188,6 +188,13 @@ def cmd_task(argv):
                               model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, unpark=a.unpark,
                               pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True)
         except (routing.ModeRefused, routing.ModelParked, tasks.DefectOpen) as e:   # the mode / router answered; not a defect
+            from . import waiting
+            if waiting.is_heat(e):                       # too hot now: saved, the keeper starts it later (never dropped)
+                waiting.add(a.arg, str(e), on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan,
+                            model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, pin=a.pin,
+                            agent=a.agent, thinking=a.thinking, require_choice=True)
+                print(f"WAITING  {e}\n  It is saved and starts by itself; `fieldkit task status` shows it.")
+                return 3
             print(f"NOT STARTED  {e}")
             return 3
         except (tasks.AlreadyStarted, tasks.Parked, joblease.Held) as e:
@@ -270,6 +277,9 @@ def cmd_task(argv):
         print(json.dumps(list(led.values()), indent=1, ensure_ascii=False))
     else:
         print("\n".join(tasks.lines(led, everything=a.all)))
+        from . import waiting
+        for line in waiting.lines():
+            print(line)
         for tid in resumed:
             print(f"{tid}: resumed - the claude login works again (it waited as waiting-auth)")
         if new:

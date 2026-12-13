@@ -53,7 +53,7 @@ The targets are: orders lost (RPO) = 0, and time to a new Zero (RTO) = lease + 5
 | 1 | Epoch fencing, the old Zero steps down | done (`depose`/`failover` announcements fence like `handover`) |
 | 2 | Lease-expiry failover by a deterministic watchdog, succession order | done (`tick` in the comms check) |
 | 3 | Owner-ordered depose | done |
-| 4 | Handover pushed over the cable and executed by the peer's listener, ack deadline | later (fieldkit/peers, split with the inbox job) |
+| 4 | Handover pushed over the cable and executed by the peer's listener, ack deadline | done: the listener acks; past `answer_min` without one the comms check pushes again and files one inbox item |
 | 5 | Revoke and owner-only readmit | done (signed-note key revocation: later, with 14) |
 | 6 | Partition handling | done: fail closed without a quorum; the higher epoch wins on rejoin |
 | 7 | Windows and Linux, tests, mutations, rule, card, doc | done |
