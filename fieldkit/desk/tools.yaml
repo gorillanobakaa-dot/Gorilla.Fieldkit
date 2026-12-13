@@ -7439,7 +7439,7 @@ tools:
     - {name: measure, flag: --measure, type: flag, required: false, help: "how to run the saturation probe"}
     - {name: collect, flag: --collect, type: str, required: false, help: "OWNER/NAME RUN_ID of a finished probe run (the run id follows the repository)"}
     - {name: json, flag: --json, type: flag, required: false, help: "the numbers as data"}
-  effects: [fs-write]
+  effects: [reads-files, writes-files, network]
   safety: reversible
   output: own
   exits: {0: "shown or collected", 1: "gh is missing or not logged in (--collect)", 2: "bad usage"}

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from fieldkit.github import ghnow
+from fieldkit.github import ghnow, limits
 
 sys.path.insert(0, str(Path(__file__).parent))
 import fake_gh  # noqa: E402
@@ -35,7 +35,7 @@ def snap(**kw):
 
 def test_busy_counts_running_and_queued_per_system(fake):
     fake(fake_gh.busy_scenario(time.time()))
-    r = snap()
+    r = snap(limits={"linux": 21, "windows": 20, "macos": 5})   # the scenario's own limits, not the account's
     w, lin, m = r["runners"]["windows"], r["runners"]["linux"], r["runners"]["macos"]
     assert (w["busy"], w["free"], w["waiting"]) == (20, 0, 30)          # queued jobs MUST be counted
     assert (lin["busy"], lin["free"], lin["limit"]) == (18, 3, 21)
@@ -60,7 +60,7 @@ def test_last_hour_shows_merged_failed_and_cancelled(fake):
 def test_limits_come_from_yaml_and_the_flag(fake):
     fake(fake_gh.busy_scenario(time.time()))
     assert snap(limits={"linux": 18, "windows": 40, "macos": 5})["runners"]["windows"]["free"] == 20
-    assert ghnow.config()["limits"] == {"linux": 21, "windows": 20, "macos": 5}
+    assert ghnow.config()["limits"] == {k: limits.absolute()[k] for k in limits.OSES}
     assert ghnow.parse_limits("windows=25,bogus=1,linux=x", ghnow.config()["limits"])["windows"] == 25
 
 
