@@ -23,6 +23,7 @@ preflight: {disk_gb: 1, ram_gb: 1, path: "{src}"}
 docs_only: {source: src}
 stages:
   - id: test
+    tests: ci
     run: {cmd: [cargo, test, --release, --offline, --locked, -q], cwd: "{src}/rust/fieldkit-find"}
     timeout: 1800
     inputs: ["{src}/rust/fieldkit-find/src/**/*.rs"]

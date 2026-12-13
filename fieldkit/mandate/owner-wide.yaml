@@ -9,7 +9,7 @@ goal: >
   One approval for a week of work on every project: sessions push their working branches and new version tags,
   merge into main through a pull request only after CI is green, and publish a GitHub release of a tag on GitHub.
   Nothing else changes: the owner-only list stays the owner's.
-expires: 2026-11-01
+expires: 2027-02-09
 defaults:
   push: ["feat/*", "fix/*", "release-*", "night/*"]
   tags: ["v*"]
@@ -53,3 +53,12 @@ owner_steps:
   unblock: [skip, retry]           # unblock words the harness may take: skip, retry
   accept: true                     # accept a finished piece of work (an adapted port and the like)
   when: [evidence]                 # the one condition a tool proves today
+# P59 (owner order 2026-12-13 04:28): the owner's open items of these kinds are APPROVED BY THIS SIGNATURE, so a long run never
+# waits for a person at 04:00 (fieldkit/mandate/inboxauto.py; `fieldkit review` lists each one after the fact; revoke in one
+# command: fieldkit mandate inbox revoke). A hard line is never covered. undo-own-change / github-blocking-check: only a restore
+# that Fieldkit's own record proves undoes Fieldkit's own change of a ruleset's required-checks list (fieldkit/github/undoproof.py).
+inbox:
+  covers: [rule-pointer, add-protection, approved-not-done, model-in-ladder, own-repo-push, parked-row,
+           undo-own-change, github-blocking-check]
+  rows: ["G11.*", "G12.*", "P59"]
+  ladder: [sonnet, haiku]

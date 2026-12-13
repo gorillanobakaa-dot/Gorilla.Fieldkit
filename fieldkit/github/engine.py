@@ -500,6 +500,26 @@ def _edit_ruleset(sid, value, body):
         raise KeyError(sid)
 
 
+def _put_ruleset(st, rs, body, why="fieldkit github"):
+    """PUT a ruleset and keep the FULL before-body (P59): state/github/rulesets/<repo>-<id>-<time>.json plus one row in
+    standing-log.jsonl (kind ruleset-change: before, after, what PRs reported), so an undo is exact and PROVEN from Fieldkit's
+    own records. A record that cannot be written never blocks the change (it is said)."""
+    repo = st["repo"]
+    try:
+        from . import standing
+        before = _body(rs)
+        snap = f"{repo.replace('/', '_')}-{rs['id']}-{time.strftime('%Y%m%d-%H%M%S')}.json"
+        d = standing.folder() / "rulesets"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / snap).write_text(json.dumps(before, indent=1, ensure_ascii=False), encoding="utf-8")
+        standing.log({"kind": "ruleset-change", "repo": repo, "ruleset_id": rs["id"], "by": why, "snapshot": snap,
+                      "before": before, "after": copy.deepcopy(body), "pr_sampled": st.get("pr_sampled"),
+                      "pr_ran_counts": st.get("pr_ran_counts")})
+    except Exception:  # noqa: BLE001 - the change is the job; a missing record only makes the undo manual
+        pass
+    return api("PUT", f"repos/{repo}/rulesets/{rs['id']}", body)
+
+
 def relax_strict(st):
     """Switch "require branches to be up to date" OFF everywhere it is on: every ruleset that has it and the classic
     branch protection (owner decision 2026-12-12). Touches nothing else."""
@@ -509,7 +529,7 @@ def relax_strict(st):
         r = _rule(body, "required_status_checks")
         if r and r["parameters"].get("strict_required_status_checks_policy"):
             r["parameters"]["strict_required_status_checks_policy"] = False
-            api("PUT", f"repos/{repo}/rulesets/{rs['id']}", body)
+            _put_ruleset(st, rs, body)
     if st.get("classic_strict"):
         api("PATCH", f"repos/{repo}/branches/{st['default']}/protection/required_status_checks", {"strict": False})
 
@@ -529,7 +549,7 @@ def set_value(st, sid, value):
         else:
             _edit_ruleset(sid, value, body)
         if rs:
-            api("PUT", f"repos/{repo}/rulesets/{rs['id']}", body)
+            _put_ruleset(st, rs, body)
         else:
             api("POST", f"repos/{repo}/rulesets", body)
         return

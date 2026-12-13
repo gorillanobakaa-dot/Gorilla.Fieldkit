@@ -190,7 +190,11 @@ def cmd_standing(a):
     from . import standing
     return standing.main_standing(a.target)
 
-COMMANDS = {"welcome": cmd_welcome, "standing": cmd_standing, "audit": cmd_audit, "doctor": cmd_doctor, "profiles": cmd_profiles, "explain": cmd_explain, "plan": cmd_plan,
+def cmd_restore(a):
+    from . import undoproof
+    return undoproof.restore(_repo(a), a.target)
+
+COMMANDS = {"restore": cmd_restore, "welcome": cmd_welcome, "standing": cmd_standing, "audit": cmd_audit, "doctor": cmd_doctor, "profiles": cmd_profiles, "explain": cmd_explain, "plan": cmd_plan,
             "apply": cmd_apply, "check": cmd_check, "undo": cmd_undo, "menu": cmd_menu}
 
 
@@ -208,8 +212,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     a.profile = a.snapshot = a.target
     a.check_names = [x for x in (a.checks or "").split(",") if x] or None
-    if a.command in ("explain", "plan", "apply", "undo") and not a.target:
-        p.error(f"{a.command} needs {'a SNAPSHOT' if a.command == 'undo' else 'a PROFILE'}")
+    if a.command in ("explain", "plan", "apply", "undo", "restore") and not a.target:
+        p.error(f"{a.command} needs {'a SNAPSHOT' if a.command in ('undo', 'restore') else 'a PROFILE'}")
     try:
         return COMMANDS[a.command](a)
     except GhError as e:

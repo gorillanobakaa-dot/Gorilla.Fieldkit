@@ -44,6 +44,8 @@ stages:
 
   # -- Linux ------------------------------------------------------------------------------------------------------
   - id: test
+    tests: local
+    tests_why: the folder is not a git checkout, so no CI can have run
     platforms: [linux]
     run: {cmd: [cargo, test, --locked, --release], cwd: "{src}/src/hub"}
     timeout: 1800
