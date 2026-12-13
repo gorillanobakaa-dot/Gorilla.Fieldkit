@@ -7361,7 +7361,7 @@ tools:
     - {name: compute, flag: --compute, type: flag, required: false, help: "read now and send new alarms to Zero"}
     - {name: line, flag: --line, type: flag, required: false, help: "only the one sitrep line"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-  effects: [network, write]
+  effects: [network, writes-files]
   safety: safe
   output: own
   exits: {0: "nothing in alarm", 1: "it failed", 2: "bad usage", 3: "a KPI is in alarm"}

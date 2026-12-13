@@ -9,7 +9,7 @@ NOW = 1_800_000_000.0
 CFG = kpi.config()
 
 
-def speed(today=10, last=(50, 40, 30), red=3, queue=20 * 60):
+def speed(today=10, last=(30, 40, 50), red=3, queue=20 * 60):
     days = {f"d{i}": n for i, n in enumerate(last)}
     days["d9"] = today
     return {"today": "d9", "merged_today": today, "repos": [{
