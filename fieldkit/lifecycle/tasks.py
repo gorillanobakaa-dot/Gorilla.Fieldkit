@@ -20,6 +20,7 @@ session, the command post included, sees it at its next hook) and a ledger line 
 import hashlib
 import json
 import os
+import subprocess
 import re
 import socket
 import time
@@ -623,7 +624,7 @@ def ingest(items=None):
     return out
 
 
-def settle(tasks, alive=None):
+def settle(tasks, alive=None, merged=None):
     """A task started here whose process is gone and that never reported is `died`, not `started` forever
     (2026-10-28: 5 of 12 ledger tasks said "started" for days; one died in the 10-27 17:10 cutoff). In place; -> the
     ids it marked. A peer task is the peer's to report."""
@@ -657,11 +658,44 @@ def settle(tasks, alive=None):
                              "note": fin["note"], "source": "log", "reported": t["reported"]})
                     out.append(t["id"])
                     continue
+                pr = merged_pr(t.get("log"), merged)
+                if pr:                                   # P120: its PR merged, the process ended before it reported
+                    note = f"PR merged ({pr}); the process ended before its report, closed from the merged PR"
+                    t.update(status="done", note=note, pr=pr, source="merged-pr",
+                             reported=time.strftime("%Y-%m-%d %H:%M:%S"))
+                    _append({"id": t["id"], "status": "done", "branch": t.get("branch", ""), "pr": pr,
+                             "note": note, "source": "merged-pr", "reported": t["reported"]})
+                    out.append(t["id"])
+                    continue
                 t["status"] = "died"
                 _agent_quota(t)                              # P39: a quota error in its log blocks its agent until reset
                 t.setdefault("answer", f"process {t['pid']} ended with no report; its log: {t.get('log') or '-'}")
                 out.append(t["id"])
     return out
+
+
+def pr_is_merged(url):
+    """True only when GitHub says the PR is MERGED; any doubt (no gh, no network, timeout) is False (fail closed)."""
+    try:
+        r = subprocess.run(["gh", "pr", "view", url, "--json", "state", "--jq", ".state"], capture_output=True,
+                           text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0 and r.stdout.strip() == "MERGED"
+
+
+def merged_pr(log, merged=None, read=None):
+    """P120: the newest PR URL in a dead job's log whose PR is merged, else ''. A merged PR is proof the work landed."""
+    if not log:
+        return ""
+    try:
+        text = (read or (lambda p: Path(p).read_text(encoding="utf-8", errors="replace")))(log)
+    except OSError:
+        return ""
+    for url in reversed(list(dict.fromkeys(re.findall(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+", text)))):
+        if (merged or pr_is_merged)(url):
+            return url
+    return ""
 
 
 _NOT_DONE = re.compile(r"\bnot (yet )?(done|finished|complete)|needs? the owner|owner[- ]only|\bblocked\b", re.I)
