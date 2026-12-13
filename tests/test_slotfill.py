@@ -355,3 +355,5 @@ def test_a_retry_brief_differs_from_the_first_so_it_is_not_refused_as_already_do
     keeper.tick(env, CFG, NOW + 300)
     again = [b for b, _ in env.started[1:] if b.name == "row-F4.md"]
     assert again and "## Try 2" in again[0].read_text(encoding="utf-8")
+    kw = [k for b, k in env.started[1:] if b.name == "row-F4.md"][0]
+    assert "try 2" in kw.get("again", ""), "a retry passes --again WHY, so the first finished job does not refuse it"
