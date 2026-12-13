@@ -71,7 +71,8 @@ def plan(repo, job, base="main", paths=(), release="", root=None):
            "branch": branch, "paths": sorted(paths) or old.get("paths") or changed_paths(repo, base),
            "finish": "published" if release else old.get("finish", "merged"),
            "release": release or old.get("release", ""), "stage": old.get("stage", "planned"),
-           "evidence": old.get("evidence", {}), "updated": int(time.time())}
+           "evidence": old.get("evidence", {}), "updated": int(time.time()),
+           "created": old.get("created") or int(time.time())}
     save(path, rec)
     return {"ok": True, "state": rec["stage"], "record": str(path), **rec,
             "next": f"commit, then fieldkit ship push --auto; check with fieldkit ship status {job}"}
@@ -117,12 +118,27 @@ def status(repo, job, root=None, run=fkproc.run):
     if error:                                               # keep the last confirmed identity
         stage = max((stage, rec["stage"]), key=STAGES.index)
         missing, nxt = "a readable answer from GitHub", f"fieldkit ship status {job}"
+    before = rec["stage"]
     rec.update(stage=stage, evidence=ev, updated=int(time.time()))
     save(path, rec)
+    if stage != before:                                     # measure: one line per stage change, never per poll
+        measure(rec, before, stage, root)
     return {"ok": not error and not extra, "job": job, "state": stage, "branch": branch, "base": base,
             "finish": rec["finish"], "evidence": ev, "missing": missing, "unexpected": extra, "error": error,
             "next": nxt, "record": str(path)}
 
+
+def measure(rec, before, stage, root=None):
+    """G13.6: log one stage change of a ship job to the GitHub measure log (fieldkit/github/findings.py), with the
+    seconds since the job was planned. Never raises: a full disk must not stop a ship."""
+    try:
+        from ..github import findings
+        now = int(time.time())
+        findings.log_sample({"kind": "ship-job", "job": rec["job"], "repo": rec["repo"], "from": before, "to": stage,
+                             "age_s": now - int(rec.get("created") or rec.get("updated") or now)},
+                            folder=(Path(root) / "measure") if root else None)
+    except Exception:
+        pass
 
 def resume(repo, job, root=None, run=fkproc.run):
     """-> (go, status): go only when the next step of this job is `ship push --auto` on the checked out branch (a commit

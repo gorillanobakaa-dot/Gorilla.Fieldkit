@@ -59,6 +59,25 @@ def log_sample(res, now=None, folder=None):
     return f
 
 
+def ship_job_summary(folder=None):
+    """-> {'jobs': n, 'merged': n, 'median_merge_s': s or None, 'stuck': [job, ...]}: what the ship-job lines say (G13.6).
+    A job is stuck when its last logged stage is not `merged`; it is only reported, never touched."""
+    last, t_merge = {}, []
+    for f in sorted(Path(folder or measure_dir()).glob("*.jsonl")):
+        for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if r.get("kind") == "ship-job":
+                last[(r["repo"], r["job"])] = r["to"]
+                if r["to"] == "merged":
+                    t_merge.append(r["age_s"])
+    t_merge.sort()
+    return {"jobs": len(last), "merged": len(t_merge), "median_merge_s": t_merge[len(t_merge) // 2] if t_merge else None,
+            "stuck": sorted(j for (_, j), st in last.items() if st != "merged")}
+
+
 def review(rows):
     """-> the review copy in Markdown, regenerated from the data."""
     cell = lambda t: str(t).replace("|", "/")
@@ -135,6 +154,7 @@ def main(argv=None, now=None, path=DATA):
     ap.add_argument("--all", action="store_true", help="also the verified ones")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--check", nargs="?", const=".", metavar="PATH", help="scan the workflows of a checkout (default .) against the rules; exit 3 = a rule is hit")
+    ap.add_argument("--ship-jobs", action="store_true", help="what the ship jobs measured: how many, merged, median time to merge, stuck")
     ap.add_argument("--review", metavar="FILE", help="write the plain review copy to FILE")
     a = ap.parse_args(argv if argv is not None else sys.argv[1:])
     if a.check is not None:
@@ -143,6 +163,12 @@ def main(argv=None, now=None, path=DATA):
               "\n".join(f"  {h['id']}: {h['text']}" for h in hits) or "  no workflow hits a known roadblock rule")
         print("NEXT: " + ("fk gh findings   (what each one costs and the fix)" if hits else "nothing to fix"))
         return 3 if hits else 0
+    if a.ship_jobs:
+        d = ship_job_summary()
+        print(json.dumps(d) if a.json else f"ship jobs: {d['jobs']} seen, {d['merged']} merged, median to merge "
+              f"{d['median_merge_s']} s, stuck: {', '.join(d['stuck']) or 'none'}")
+        print("NEXT: " + (f"fieldkit ship status {d['stuck'][0]}" if d["stuck"] else "nothing to resume"))
+        return 0
     rows = load(path)
     late = overdue(rows, now or time.time())
     if a.review:
