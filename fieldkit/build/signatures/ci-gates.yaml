@@ -99,10 +99,58 @@ signatures:
 - id: ci-e2e-find
   pattern: "e2e[-/ ]fieldkit[-_]find"
   whole_log: true
-  gate: null
-  source: "23 red runs, 18 PRs (docs/LESSONS.md class 3)"
-  cause: The fieldkit-find end-to-end check failed on one or more systems.
-  fix: "read the e2e log tail (python .github/e2e/fieldkit_find.py); an end-to-end run, not a static gate"
+  gate: tests/test_main_red_causes.py
+  source: "23 red runs, 18 PRs (docs/LESSONS.md class 3); 10 sightings with no gate (review 2026-12-13); P23"
+  cause: A change to the find list (a new or reworded tool card, command, keyword or screen) moved what a pinned search finds first, or what a screen says, and only the end-to-end run (cargo build, three systems) pinned that.
+  fix: "tests/test_main_red_causes.py runs the same pinned searches of .github/e2e/fieldkit_find.py against the ready find program in seconds; a card or screen change that moves a pin names the search. Fix the card words, or update the pin only when the new first result is right for a person."
+
+- id: ci-rationale-card-rules
+  pattern: "how_it_works has \\d+ sentences|FAILED tests/test_rationale\\.py"
+  whole_log: true
+  gate: tests/test_testcost.py
+  source: "main red 2026-12-13 01:05-07:13, twice in one morning; fix PR 1275"
+  cause: A changed explanation card (fieldkit/desk/rationale/*.yaml) selected its tool's tests but not tests/test_rationale.py, so a card with a fourth sentence in how_it_works reached main.
+  fix: "testcost now adds tests/test_rationale.py for every changed card (tests/testmap.yaml, `also: true`). Cut how_it_works to 3 sentences."
+
+- id: ci-e2e-script-shadows-stdlib
+  pattern: "shadow the standard library|partially initialized module 'queue'|cannot import name '\\w+' from 'queue'"
+  whole_log: true
+  gate: tests/test_ci_templates.py
+  source: "main red 2026-12-13 (macOS), .github/e2e/queue.py; fix PR 1279"
+  cause: "`python .github/e2e/x.py` puts that folder first on sys.path, so a script named like a standard library module (queue.py) ran in place of the module and broke every import of it."
+  fix: "rename the script (fk_queue.py) and its workflow lines; test_no_ci_script_takes_a_standard_library_name names the clash"
+
+- id: ci-e2e-verdict-words
+  pattern: "BUSY: every Windows runner is in use"
+  whole_log: true
+  gate: tests/test_main_red_causes.py
+  source: "main red 2026-12-13, .github/e2e/ci_now.py expected BUSY after fk gh began to answer FULL; fix PR 1278"
+  cause: A command's verdict words changed (BUSY became FULL for the account total) and the end-to-end script still quoted the old words.
+  fix: "tests/test_main_red_causes.py checks every verdict word an e2e script quotes against the source that prints it; update the script to the words the command prints now"
+
+- id: ci-counsel-lint-name
+  pattern: "a new rung-picking function outside lifecycle/counsel\\.py|a new `claude -p --model` launch outside lifecycle/counsel\\.py"
+  whole_log: true
+  gate: tests/test_counsel.py
+  source: "main red 2026-12-13, pace.rungs() looked like a model-rung picker; fix PR 1287"
+  cause: A function named like a rung or model picker (rungs, pick_*, choose_rung) outside fieldkit/lifecycle/counsel.py tripped the repository-wide counsel lint, which the PR never ran.
+  fix: "rename the function (ladder, not rungs); testmap now runs the repository-wide lints for every code change (PR 1285)"
+
+- id: ci-bench-ram
+  pattern: "a small model can be tried on this computer|eligible exactly when it fits"
+  whole_log: true
+  gate: tests/test_main_red_causes.py
+  source: "main red 2026-12-13 (macOS runner), .github/e2e/models_bench.py; fix PR 1286"
+  cause: An end-to-end script asserted that a small model fits this computer, but the 7 GB macOS runner can have less free RAM than trial 1 needs.
+  fix: "assert the measured reason (the plan's available_gib against the trial's start_gib), never that the runner is big enough; a test reads the script for the comparison"
+
+- id: ci-flaky-reused-pid
+  pattern: "test_a_live_hold_names_the_run|test_a_dead_pid_handed_to_a_new_process"
+  whole_log: true
+  gate: tests/test_checkout_hold.py
+  source: "PR 1268 2026-12-13 08:58 (Windows); fixed in P23"
+  cause: Windows gives a dead process's number to the next new process at once, so a stale checkout lock of a dead PID looked live while another test's child held the number.
+  fix: "the lock records when its process started (born) and a lock whose PID now belongs to a younger process is stale; never rerun for this"
 
 # I-57 step 3 (owner-approved 2026-12-10): mined by `fieldkit analytics` from the failed CI jobs; each has a gate.
 - id: ci-unmapped-file

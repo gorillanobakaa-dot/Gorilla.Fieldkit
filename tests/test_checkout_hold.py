@@ -57,7 +57,7 @@ def test_a_live_hold_names_the_run_a_dead_one_is_stale_and_release_clears_it(tmp
     co = tmp_path / "co"
     co.mkdir()
     assert checkout_hold.busy(co) is None
-    stale = checkout_hold.hold("emerge old", [co], pid=dead_pid())
+    stale = checkout_hold.hold("emerge old", [co], pid=dead_pid(), born=1.0)
     assert stale and checkout_hold.busy(co) is None                       # a crashed run never blocks for ever
     p = checkout_hold.hold("emerge firefox-windows", [str(co)])
     why = checkout_hold.busy(co)
@@ -65,6 +65,18 @@ def test_a_live_hold_names_the_run_a_dead_one_is_stale_and_release_clears_it(tmp
     assert checkout_hold.busy(tmp_path) is None                            # only the checkouts it named
     checkout_hold.release(p)
     assert checkout_hold.busy(co) is None
+
+
+def test_a_dead_pid_handed_to_a_new_process_is_still_stale(tmp_path):
+    # Windows reuses a PID at once: a lock written by a dead run must not turn live because another process took its
+    # number (flaky test, PR 1268, 2026-12-13). The lock keeps when its process started.
+    co = tmp_path / "co"
+    co.mkdir()
+    reused = checkout_hold.hold("emerge old", [co], pid=os.getpid(), born=1.0)      # this PID, but not this process
+    assert reused and checkout_hold.busy(co) is None
+    mine = checkout_hold.hold("emerge now", [co])
+    assert checkout_hold.busy(co) and "emerge now" in checkout_hold.busy(co)
+    checkout_hold.release(mine)
 
 
 def test_the_listener_self_update_leaves_a_held_checkout_alone(tmp_path):

@@ -30,23 +30,36 @@ def _norm(p):
         return os.path.normcase(str(p))
 
 
-def _alive(pid):
+def _born(pid):
+    """-> when the process with this PID started (epoch seconds), or None. A PID is reused: the pair says who it was."""
+    try:
+        import psutil
+        return psutil.Process(int(pid)).create_time()
+    except Exception:  # noqa: BLE001  gone, a bad PID, or no psutil
+        return None
+
+
+def _alive(pid, born=None):
+    """Alive, and (when the lock recorded it) the same process: Windows hands a dead PID to the next new process, which
+    made a stale lock look live (PR 1268, 2026-12-13)."""
     try:
         import psutil
         p = psutil.Process(int(pid))
-        return p.is_running() and p.status() != psutil.STATUS_ZOMBIE
+        if not (p.is_running() and p.status() != psutil.STATUS_ZOMBIE):
+            return False
+        return born is None or abs(p.create_time() - float(born)) < 2
     except Exception:  # noqa: BLE001  gone, a bad PID, or no psutil
         return False
 
 
-def hold(label, checkouts, root=None, pid=None):
+def hold(label, checkouts, root=None, pid=None, born=None):
     """Write the lock; -> its path. Never raises: a build is never failed by its own lock (it still detects a move)."""
     d = _dir(root)
     pid = pid or os.getpid()
     p = d / f"{pid}-{int(time.time() * 1000)}.json"
     try:
         d.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({"pid": pid, "label": label, "since": time.strftime("%Y-%m-%dT%H:%M:%S"),
+        p.write_text(json.dumps({"pid": pid, "born": born if born is not None else _born(pid), "label": label, "since": time.strftime("%Y-%m-%dT%H:%M:%S"),
                                  "checkouts": [str(c) for c in checkouts]}, indent=1), encoding="utf-8")
     except OSError:
         return None
@@ -69,7 +82,7 @@ def holds(root=None):
             rec = json.loads(f.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if _alive(rec.get("pid")):
+        if _alive(rec.get("pid"), rec.get("born")):
             out.append(dict(rec, file=str(f)))
     return out
 

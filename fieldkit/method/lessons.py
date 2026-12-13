@@ -2,10 +2,12 @@
 
     fieldkit lessons record --log FILE [--pr N] [--branch B] [--sha S]   count the CI signatures a red log shows
     fieldkit lessons check     exit 3 when a signature seen 2+ times names no gate that exists (the loop is broken)
+    fieldkit lessons causes    the top three causes of the week and whether a gate holds each, in plain words
+    fieldkit lessons fixcheck  exit 3 when this branch fixes a red main and adds no signature (preflight gate main-fix-lesson)
     fieldkit lessons rate      the repeat-failure rate: reds whose signature already had a gate (target 0)
     fieldkit lessons add TEXT [--session NAME]   one lesson line into the shared lessons folder, from any worktree
     fieldkit lessons collect   every lesson note: the shared folder plus the agents' notes folders (lessons.yaml)
-    fk lessons / fk lesson TEXT / fk lesson-notes   the same, short
+    fk lessons / fk lesson TEXT / fk lesson-notes / fk causes   the same, short
 
 Signatures: fieldkit/build/signatures/ci-gates.yaml (every agent reads the same file; nothing lives in one session's
 memory). `ship ci-wait` records every red it sees (strikes.count_red). A signature's `gate:` is a gate id in
@@ -145,6 +147,28 @@ def rate(rows=None, days=7, now=time.time):
             "target": REPEAT_TARGET, "days": days}
 
 
+def top_causes(rows=None, sigs=None, gates=None, days=7, n=3, now=time.time, root=ROOT):
+    """-> the n signatures seen most in the window: [{"sig", "count", "state", "gate", "plain"}]. state is `gate` (a gate
+    exists and a repeat is a gate that did not hold), `missing` (a gate is named but not there) or `none`."""
+    rows = sightings() if rows is None else rows
+    sigs = signatures() if sigs is None else sigs
+    gates = gate_ids() if gates is None else gates
+    since = now() - days * 86400
+    count = {}
+    for r in rows:
+        if (r.get("at") or 0) >= since and r.get("sig"):
+            count[r["sig"]] = count.get(r["sig"], 0) + 1
+    out = []
+    for sid, c in sorted(count.items(), key=lambda kv: (-kv[1], kv[0]))[:n]:
+        gate = (sigs.get(sid) or {}).get("gate")
+        state = "gate" if gate_exists(gate, root=root, gates=gates) else ("missing" if gate else "none")
+        say = {"gate": f"a gate stops it before the push ({gate}), so each new sighting is a gate that did not hold",
+               "missing": f"a gate is named ({gate}) but does not exist: add it",
+               "none": "no gate yet: write the test that fails on it and name it in the signature"}[state]
+        out.append({"sig": sid, "count": c, "state": state, "gate": gate, "plain": f"{sid} seen {c} time(s): {say}"})
+    return out
+
+
 def review_lines(rows=None, now=time.time):
     """One block for `fieldkit review`; never raises."""
     try:
@@ -157,6 +181,10 @@ def review_lines(rows=None, now=time.time):
     out = [f"Repeat-failure rate ({r['days']} days): {r['rate']:.0%} - {r['repeats']} of {r['reds']} CI failure(s) "
            f"came back although a gate existed (target 0)."]
     out += [f"    lesson not kept: {x['sig']} seen {x['seen']} times, no gate" for x in f]
+    try:
+        out += [f"    top cause {i}: {t['plain']}" for i, t in enumerate(top_causes(rows, now=now), 1)]
+    except Exception:  # noqa: BLE001 - the review never fails on a line
+        pass
     return out
 
 
@@ -254,7 +282,7 @@ def collect(folder=None, globs=None):
 def main(argv=None, prog="fieldkit lessons"):
     import argparse
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n\n")[0])
-    ap.add_argument("action", choices=["record", "check", "rate", "add", "collect"])
+    ap.add_argument("action", choices=["record", "check", "rate", "add", "collect", "causes", "fixcheck"])
     ap.add_argument("text", nargs="*", help="add: the lesson, what failed and what fixed it ('-' reads stdin)")
     ap.add_argument("--session", help="add: the file name (default: the agent's session id, else this folder)")
     ap.add_argument("--log", help="record: the red log file ('-' for stdin)")
@@ -289,6 +317,24 @@ def main(argv=None, prog="fieldkit lessons"):
         return 0
     if a.text:
         ap.error(f"{a.action} takes no text")
+    if a.action == "causes":
+        top = top_causes(days=a.days)
+        if a.json:
+            print(json.dumps({"days": a.days, "causes": top}))
+        else:
+            for i, t in enumerate(top, 1):
+                print(f"{i}. {t['plain']}")
+            print(f"CAUSES: {len(top)} in the last {a.days} days\nNEXT: " +
+                  ("write the gate for the first one without a gate (docs/LESSONS.md)" if any(t["state"] != "gate" for t in top)
+                   else "fieldkit lessons check"))
+        return 0
+    if a.action == "fixcheck":
+        from . import mainfix
+        f = mainfix.gate(ROOT)
+        print(json.dumps({"ok": not f, "finding": f}) if a.json else
+              (f"FAIL: {f}\nNEXT: add the signature, commit, push" if f else
+               "PASS: not a fix of a red main, or it carries its lesson\nNEXT: none"))
+        return 3 if f else 0
     if a.action == "record":
         if not a.log:
             ap.error("record needs --log FILE")
