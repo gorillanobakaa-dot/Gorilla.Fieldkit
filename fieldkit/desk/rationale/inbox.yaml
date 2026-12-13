@@ -7,11 +7,9 @@ analogy: Items that need the commander's signature go into one tray; everything 
 it_term: deferred approval queue (human-in-the-loop work queue)
 protects_against: Work stalling on one question, and owner-only decisions being made by a helper without the owner.
 how_it_works: A helper files the decision with a title, the reason and the exact command to run, then carries on
-  with the rest of its job. The owner reviews every waiting item once, at a time of their choosing. A decision is
-  filed as two to nine numbered answers in short everyday words (technical words and long sentences are refused);
-  the owner presses a number, or Enter for the recommended one.
-  Every owner item must also carry a plain block (project, what it touches, both effects, Zero's advice, why only
-  the owner can do it); an item without it is refused, and an old one shows "Not explained yet" and is sent back to
-  Zero. An item whose only reason is a missing GitHub login or a refusal by the mandate goes to Zero, not the owner.
+  with the rest of its job. Every item must also carry a plain block (project, what it touches, both effects, Zero's
+  advice, why only the owner can do it), or it is refused and an older one shows "Not explained yet" and goes back to
+  Zero, and an item whose only reason is a missing GitHub login or a refused mandate goes to Zero, not the owner. The
+  owner reviews every waiting item once, and presses a number, or Enter for the recommended one.
 limits: It only works if helpers file owner-only decisions there; it does not decide which decisions are owner-only
   by itself. The plain-words check knows a fixed list of technical words; plain words can still be unclear.
