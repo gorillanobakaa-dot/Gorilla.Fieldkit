@@ -412,6 +412,9 @@ States as in the rest of this file. Repo: G = Gorilla.Opencode, F = Fieldkit.
 | G7.3 | Review the 126 discarded errors in tui/agent/provider; lint: new `_ =` needs a comment | O8 | G | TODO |
 | G7.4 | The 7 audit checks the router blocked (tests writing real user folders, goroutines without recover, hard-coded Windows paths, provider cache parity, settings defaults, Fieldkit scripts without README, every dialog at 80x24) | O, "checks I did not finish" | G+F | TODO |
 | G7.5 | The 5 unread screenshots (080455, 082241, 082418, 083011, 081542) | screenshot table | - | TODO |
+| G7.5a | Gorilla OpenCode header and answers disagree: screenshot 081543 (the row's 081542) shows `model Claude Sonnet 5.5` at the top, then "who are you?" is answered by Gemini 4 Hydrogen after a model switch; the header line stays stale. The start notices also run together (`PROBLEM ... \| PROBLEM ...`) between repeated gorilla/warning emoji strings. Show the live model in the header; one notice per line | screenshot 081543 | G | TODO |
+| G7.5b | `fieldkit review` item 450 (screenshot 080509, the row's 080455) asks the owner to press `a` to re-run `emerge run gorilla-opencode` for two loopback tests that stalled 799 s with an unproven cause; the owner is not the bottleneck. Zero re-runs it itself (once), and only a second failure reaches the owner | screenshot 080509 | F | TODO |
+| G7.5c | Files 082241, 082418 and 083011 are not in `Pictures\Screenshots` (no file between 081624 and 091057 on 2026-12-13); 080455 and 081542 matched only the nearest files by clock time. Owner or Zero: say where those three are, or drop them from G7.5 | looked 2026-12-13 | - | TODO: NOT verified, files not found |
 | G7.6 | Release: fixes merged in both repos ship in the next public release of each (CORE DONE rule) | - | G+F | TODO |
 
 ### G8. Own audit: what the owner's list did not name (owner, 2026-12-09: "run an audit yourselves and find what is missing")
