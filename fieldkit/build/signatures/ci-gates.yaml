@@ -263,3 +263,11 @@ signatures:
   source: "run 49153300147 (main red): Linux shard 9; the merge touched only gh docs"
   cause: The watchdog spared a child whose psutil create_time read more than one second before the watchdog was armed (Linux dates it from whole-second boot time), so the tick's own child was never killed.
   fix: "the age margin is 5 s (CHILD_AGE_MARGIN_S) and test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early proves it"
+
+- id: ci-stop-hook-printed-nothing
+  pattern: "the Stop hook printed nothing"
+  whole_log: true
+  gate: tests/test_rotate.py
+  source: "run 49169742923 (main red 87f0819f): Windows shard 3; the merge only added a resource trace; the same code passed on the next branch"
+  cause: The Stop hook swallowed an error silently (empty stdout and stderr), so the cause of this rare failure was never seen.
+  fix: "the hook prints the error type on stderr and still exits 0 (test_stop_hook_names_its_error_on_stderr_and_still_exits_0); a repeat of this failure now names its cause"
