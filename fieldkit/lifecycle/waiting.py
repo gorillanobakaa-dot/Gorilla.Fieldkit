@@ -9,11 +9,6 @@ import os
 import time
 from pathlib import Path
 
-HEAT = "starts when it cools"                          # the words of thermal/budget.gate
-
-def is_heat(refusal):
-    return HEAT in str(refusal)
-
 def folder():
     from . import friction
     d = friction.state_dir() / "waiting"
