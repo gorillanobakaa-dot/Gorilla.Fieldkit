@@ -206,10 +206,49 @@ def unexecuted(now):
 
 # ---------------------------------------------------------------- health
 
-def health(now=None, skew_s=None, disk_free=None):
+HOT_C = 90.0
+
+
+def thermal_state(now, temp=None):
+    if temp is None:
+        from ..thermal import budget
+        temp = budget.temperature()[0]
+    return ("THERMAL-HOT", f"CPU {temp:.0f} C (>= {HOT_C:.0f} C)") if temp is not None and temp >= HOT_C else None
+
+
+def credentials_state(now, check=None):
+    if check is None:
+        from ..lifecycle import modelauth
+        check = modelauth.check
+    r = check()
+    return None if r.get("ok") else ("CREDENTIALS", str(r.get("why") or "the model login failed"))
+
+
+def quota_state(now, goals=None):
+    """A goal run that is paused on the account's usage limit: no model job starts until the reset."""
+    if goals is None:
+        from ..autopilot import goal
+        goals = goal.GOALS
+    for p in sorted(goals.glob("*/state.json")) if goals.is_dir() else []:
+        try:
+            st = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        until, why = float(st.get("paused_until") or 0), str(st.get("pause_why") or "")
+        if until > now and "usage_limit" in why:
+            return ("QUOTA", f"usage limit, paused until {utc(until)} ({p.parent.name})")
+    return None
+
+
+READERS = (thermal_state, credentials_state, quota_state)
+
+
+def health(now=None, skew_s=None, disk_free=None, more=()):
     """-> [(state, detail)] for this computer; [("OK", ...)] when nothing is wrong. Named states: DISK-LOW,
-    CLOCK-SKEW. Quota, credentials and thermal are later (they are listed in docs/ZERO-FAILOVER.md as later)."""
+    CLOCK-SKEW, and from `more` (READERS, what `zero health` asks) THERMAL-HOT, CREDENTIALS, QUOTA. The watchdog asks
+    none of them: they cost a sensor read or a login check, and only the clock stops a lease."""
     out = []
+    now = time.time() if now is None else now
     if disk_free is None:
         try:
             N.coord().mkdir(parents=True, exist_ok=True)
@@ -220,7 +259,14 @@ def health(now=None, skew_s=None, disk_free=None):
         out.append(("DISK-LOW", f"{disk_free // (1 << 20)} MiB free in {N.coord()}"))
     if skew_s is not None and abs(float(skew_s)) > MAX_SKEW_S:
         out.append(("CLOCK-SKEW", f"clock off by {float(skew_s):.0f} s (> {MAX_SKEW_S} s): no lease is taken here"))
-    return out or [("OK", "disk and clock fine")]
+    for read in more:
+        try:
+            found = read(now)
+        except Exception as e:  # noqa: BLE001 - an unreadable state is said, never taken for fine
+            found = ("UNKNOWN", f"{read.__name__}: {e}")
+        if found:
+            out.append(found)
+    return out or [("OK", "nothing wrong found" if more else "disk and clock fine")]
 
 
 # ---------------------------------------------------------------- the quorum

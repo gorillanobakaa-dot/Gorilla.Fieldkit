@@ -60,7 +60,7 @@ The targets are: orders lost (RPO) = 0, and time to a new Zero (RTO) = lease + 5
 | 8 | 2-of-3 quorum with a witness | done in code (`quorum`, `witness=`); the MacBook Air witness file: later |
 | 9 | Replicated signed Zero state | done: the net log, the seat mirror, and Zero's ledger with its open jobs (`fieldkit/zero/replica.py`), merged by the computer that takes the seat |
 | 10 | PACE comms ladder | done: cable, SSH drop, the signed log (pull), the owner inbox (`fieldkit/zero/pace.py`; `fieldkit zero health` shows it) |
-| 11 | Health states | done: disk, clock skew; quota, API down, credentials, thermal: later |
+| 11 | Health states | done: disk, clock skew, thermal, credentials, quota (`fieldkit zero health`); an API outage shows as the failed login check |
 | 12 | Escalation paging | done: a watchdog `page` becomes one inbox item per lapsed lease |
 | 13 | Signed audit log and automatic post-mortem | done |
 | 14 | Key rotation | done: pair again (`fieldkit peers link pair-init`, then import on the other computer); old lines still verify with the kept old key, new lines and cable requests use the new one only |
