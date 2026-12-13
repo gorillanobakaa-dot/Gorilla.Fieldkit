@@ -74,4 +74,24 @@ assert fk("size-dupfuncs", str(tmp / "p"))[0] == 0
 # net-webrtc-diag: no such process is an honest error, never a faked report
 rc, out = fk("net-webrtc-diag", "monitor", "--name", "no-such-browser-zzz", "--duration", "1", "--interval", "1")
 assert rc == 1 and "no process named like" in out
+# uk-data (G9.18): a small database of the real shape, a postcode in any spacing, a place name, a missing file
+import os
+import sqlite3
+db = tmp / "uk.db"
+c = sqlite3.connect(db)
+c.execute("create table ONSPD_FEB_2026_UK (pcds text, lad25cd text)")
+c.execute("insert into ONSPD_FEB_2026_UK values ('AB1 0AA','S12000033')")
+c.execute("create table Underground_Stations (NAME text)")
+c.execute("insert into Underground_Stations values ('Bank')")
+c.commit()
+c.close()
+os.environ["FIELDKIT_UK_DB"] = str(db)
+rc, out = fk("uk-data", "find", "ab10aa")
+assert rc == 0 and "S12000033" in out and "Office for National Statistics" in out
+rc, out = fk("uk-data", "find", "bank")
+assert rc == 0 and "Underground_Stations" in out and "Transport for London" in out
+assert fk("uk-data", "find", "zzzz")[0] == 3
+os.environ["FIELDKIT_UK_DB"] = str(tmp / "none.db")
+assert fk("uk-data", "tables")[0] == 3
+
 print("second_brain e2e: ok on", sys.platform)

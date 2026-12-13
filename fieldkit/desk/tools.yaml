@@ -10287,3 +10287,19 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_timers.py"]
   e2e: {linux: e2e-timers-linux, windows: e2e-timers-windows}
   notes: "Owner order 2026-12-11 22:30 (the keeper cancelled every CI run older than 30 min, queued ones included). Inventory is data: fieldkit/lifecycle/timers.yaml; the table is docs/LONG-HORIZON-TIMERS.md (fieldkit timers write). Rationale: fieldkit/desk/rationale/timers.yaml."
+- id: uk-data
+  title: UK open data on this computer (ONS postcodes, TfL stations, buses and PTAL, Ofcom broadband, area codes) - tables, find a postcode, place or code, get rows; read-only, every answer names its source table and publisher
+  harness: brain
+  entry: [python, -m, fieldkit, uk-data]
+  path: ${FIELDKIT}/fieldkit/brain/ukdata.py
+  inputs:
+    - {name: words, flag: null, type: list, required: true, help: "tables [WORDS] | find WORDS | get TABLE [--where COL=VAL] [-n N]"}
+    - {name: json, flag: --json, type: bool, required: false, help: "JSON"}
+  effects: [reads-files]
+  safety: read-only
+  output: third-party
+  exits: {3: "nothing found, or the database file is not on this computer", 2: "bad usage"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_uk_data.py"]
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  notes: "G9.18, from SECOND.BRAIN UK.Geospatial.and.Demographic.DB (2.8 GB, 447 tables). The file is the owner's, stays local (FIELDKIT_UK_DB or fieldkit.local.json brain.uk_db), is never packed or published; each source keeps its publisher's licence (OGL v3.0 for ONS and Ofcom, TfL open data terms). Opened with mode=ro."
