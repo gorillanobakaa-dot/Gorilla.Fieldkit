@@ -444,6 +444,13 @@ def run(do_apply=False, extra=(), fetch=True):
             rows.append(apply(row) if do_apply else row)
         except RuntimeError as e:
             rows.append({"repo": str(r), "ok": False, "verdict": "ERROR", "why": str(e)})
+    try:                                              # P59: a folder from a release (no git) follows the newest release
+        from . import relupdate
+        rel_row = relupdate.row(do_apply, fetch=fetch)
+        if rel_row:
+            rows.append(rel_row)
+    except Exception as e:  # noqa: BLE001 - reported as a row, never a crash
+        rows.append({"repo": "release folder", "ok": False, "verdict": "ERROR", "why": str(e)[:150]})
     if (ROOT / "install_skills.py").is_file():
         here = next((x for x in rows if Path(x["repo"]).resolve() == ROOT.resolve()), None)
         if here is None or here.get("verdict") in ("IN-SYNC", "TAKEN", "TAKEN-PART", "AHEAD", "NO-UPSTREAM"):

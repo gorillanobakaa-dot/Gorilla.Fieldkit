@@ -154,8 +154,13 @@ jobs:
         run: |
           mkdir candidate
           cp "releases/notes/$TAG/page.md" candidate/page.md
+          # P59: the installable source archive and its checksum, so `fk update` can update a release install
+          zip="fieldkit-$TAG.zip"; sums="SHA256SUMS-$TAG.txt"
+          git archive --format=zip --prefix="Fieldkit-${TAG#v}/" -o "candidate/$zip" HEAD
+          (cd candidate && sha256sum "$zip" > "$sums")
           jq -n --arg version "${TAG#v}" --arg title "Fieldkit $TAG" --argjson run "$GITHUB_RUN_ID" \
-            '{version: $version, title: $title, notes: "page.md", assets: [], runs: {}, source_run: $run}' > candidate/candidate.json
+            --arg zip "$zip" --arg sums "$sums" \
+            '{version: $version, title: $title, notes: "page.md", assets: [$zip, $sums], runs: {}, source_run: $run}' > candidate/candidate.json
       - uses: actions/upload-artifact@v4
         with:
           name: release-candidate

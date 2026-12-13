@@ -193,7 +193,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `power audit` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | Security 4688 and Event Log Readers are Windows |
 | `power drift` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | ibmpmsvc.exe is Lenovo's Windows power service |
 | `recyclebin` | windows | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on) | the Recycle Bin viewer reads the Windows Recycle Bin ($Recycle.Bin and the shell folder) |
-| `update` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | compares this machine's Linux installs with what was published; the Windows side is not written yet |
+| `update` | linux | REFUSED (exit 2) | runs the equivalent here (windows: fieldkit sync) | the Linux survey reads apt and dpkg; on Windows the thing that goes stale is Fieldkit itself, and sync reports it (a release folder or a git checkout; `fk update` applies it, P59) |
 | `voice` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | Linux speech (piper / speech-dispatcher); Windows SAPI is not wired yet |
 | `voice clean` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | Linux speech files |
 | `voice doctor` | linux | REFUSED (exit 2) | not-this-platform (exit 0, the job carries on); PORT TO DO | Linux speech stack check |

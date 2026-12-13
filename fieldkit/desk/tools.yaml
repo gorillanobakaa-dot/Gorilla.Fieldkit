@@ -23,7 +23,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
 
 - id: sync
-  title: Keep this machine's harness level with GitHub; take only fast-forwards CI proved on Windows and Linux
+  title: Keep this machine's harness level with GitHub; a git checkout takes only fast-forwards CI proved, a release folder takes the newest release after its SHA256SUMS match (fk update)
   harness: devices
   entry: [python, -m, fieldkit, sync]
   path: ${FIELDKIT}/fieldkit/core/sync.py

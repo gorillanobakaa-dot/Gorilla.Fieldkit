@@ -77,6 +77,10 @@ def validate_policy(data):
         workflow = policy.get("source_workflow")
         if workflow is not None and (not isinstance(workflow, str) or not WORKFLOW.fullmatch(workflow)):
             raise Refused("source_workflow must name a GitHub Actions workflow")
+        if policy.get("source_archive", False) is not True and "source_archive" in policy:
+            raise Refused("source_archive must be true or absent")
+        if policy.get("source_archive") and not workflow:
+            raise Refused("source_archive needs source_workflow: the archive must come from that run")
         return policy
     if policy.get("distribution") != "installers" or not targets:
         raise Refused("declare installer targets or explicit source distribution")
@@ -170,6 +174,8 @@ def check_assets(policy, candidate, directory, tag):
             raise Refused(f"missing or empty asset: {name}")
         assets[name] = file_digest(path)
     targets = mapping(policy.get("targets", {}))
+    if policy.get("distribution") == "source" and not targets and policy.get("source_archive"):
+        return source_archive_assets(assets, directory, version), {}
     if policy.get("distribution") == "source" and not targets and not assets:
         return assets, {}
     if policy.get("distribution") != "installers" or not targets:
@@ -186,6 +192,18 @@ def check_assets(policy, candidate, directory, tag):
     if len(set(installers.values())) != len(installers):
         raise Refused("each target needs its own installer")
     return assets, installers
+
+
+def source_archive_assets(assets, directory, version):
+    """A source release that publishes its own installable archive (an update of a release install, P59): exactly
+    fieldkit-v<version>.zip and SHA256SUMS-v<version>.txt, and the sums file must name the zip with the zip's digest."""
+    zip_name, sums_name = f"fieldkit-v{version}.zip", f"SHA256SUMS-v{version}.txt"
+    if set(assets) != {zip_name, sums_name}:
+        raise Refused(f"a source archive release carries exactly {zip_name} and {sums_name}")
+    lines = [ln.split() for ln in (directory / sums_name).read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if lines != [[assets[zip_name], zip_name]]:
+        raise Refused(f"{sums_name} must hold exactly one line: the SHA-256 of {zip_name}")
+    return assets
 
 
 def retry_delay(status, headers, body, now, attempt):
@@ -268,7 +286,7 @@ class GitHub:
             self.gh("run", "download", str(run_id), "-R", self.slug, "-n", f"install-proof-{target}", "-D", folder)
             return mapping(json.loads((Path(folder) / "proof.json").read_text(encoding="utf-8")))
 
-    def source_proof(self, candidate, directory, workflow, commit):
+    def source_proof(self, candidate, directory, workflow, commit, assets=None):
         run_id = candidate.get("source_run")
         self.check_run("source", run_id, workflow, commit)
         with tempfile.TemporaryDirectory(prefix="fieldkit-release-source-") as folder:
@@ -278,6 +296,9 @@ class GitHub:
             if (read_mapping(published / "candidate.json") != candidate
                     or file_digest(published / notes) != file_digest(directory / notes)):
                 raise Refused("source candidate differs from the successful release workflow artifact")
+            for name, digest in (assets or {}).items():      # the files to publish are the run's own bytes
+                if not (published / name).is_file() or file_digest(published / name) != digest:
+                    raise Refused(f"{name} differs from the successful release workflow artifact")
 
 
 def install_inputs(target, spec, assets, version):
@@ -313,6 +334,8 @@ def check_proofs(gh, policy, candidate, commit, assets, installers):
         if any(observed.get(name) != assets[name] for name in required_files):
             raise Refused(f"{target}: package hashes differ from the install run")
         covered.update(name for name, digest in assets.items() if observed.get(name) == digest)
+    if policy.get("source_archive") and not installers:
+        return                        # a source archive is proven by the source run's artifact (source_proof)
     if covered != set(assets):
         raise Refused("assets missing from build evidence: " + ", ".join(sorted(set(assets) - covered)))
 
@@ -328,7 +351,7 @@ def online_assets(row, assets):
     return observed
 
 
-def check_page(candidate, directory, assets):
+def check_page(candidate, directory, assets, source_archive=False):
     from ..build import relfiles
 
     title = candidate["title"]
@@ -336,17 +359,18 @@ def check_page(candidate, directory, assets):
     notes = notes_path.read_text(encoding="utf-8").strip()
     if not isinstance(title, str) or not title.strip() or not notes:
         raise Refused("a title and release page are required")
-    if assets:
+    if assets and not source_archive:      # the page is committed before the archive is built: it cannot hold its hash
         problems = relfiles.check_table(notes, assets, {name: (directory / name).stat().st_size for name in assets})
         if problems:
             raise Refused("; ".join(problems))
     return title, notes_path, notes
 
 
-def promote(gh, tag, candidate, directory, assets, authorize, *, hotfix="", gate=None, platforms=(), single_publisher=False):
+def promote(gh, tag, candidate, directory, assets, authorize, *, hotfix="", gate=None, platforms=(), single_publisher=False,
+            source_archive=False):
     from . import releasegate
 
-    title, notes_path, notes = check_page(candidate, directory, assets)
+    title, notes_path, notes = check_page(candidate, directory, assets, source_archive)
     slot = releasegate.publication_slot(slug=gh.slug, single_publisher=single_publisher) if gate is None else nullcontext()
     with slot:
         return _promote_draft(gh, tag, directory, assets, authorize, title, notes_path, notes, hotfix, gate, platforms)
@@ -423,9 +447,9 @@ def verify(repo, gh, tag, path):
     candidate = read_mapping(path)
     assets, installers = check_assets(policy, candidate, path.parent, tag)
     check_proofs(gh, policy, candidate, commit, assets, installers)
-    check_page(candidate, path.parent, assets)
+    check_page(candidate, path.parent, assets, bool(policy.get("source_archive")))
     if policy.get("distribution") == "source" and policy.get("source_workflow"):
-        gh.source_proof(candidate, path.parent, policy["source_workflow"], commit)
+        gh.source_proof(candidate, path.parent, policy["source_workflow"], commit, assets)
     platforms = {policy["targets"][target]["platform"] for target in installers}
     return candidate, path.parent, assets, platforms
 
@@ -433,5 +457,6 @@ def verify(repo, gh, tag, path):
 def publish(repo, slug, tag, path, authorize, *, hotfix="", gate=None):
     gh = GitHub(slug)
     candidate, directory, assets, platforms = verify(repo, gh, tag, path)
+    archive = bool(assets) and not platforms and bool(effective_policy(repo, tag, slug).get("source_archive"))
     return promote(gh, tag, candidate, directory, assets, authorize, hotfix=hotfix, gate=gate, platforms=platforms,
-                   single_publisher=True)
+                   single_publisher=True, source_archive=archive)
