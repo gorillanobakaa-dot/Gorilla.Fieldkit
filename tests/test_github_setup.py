@@ -412,3 +412,18 @@ def test_first_repository_creates_private(tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_COMMITTER_EMAIL", "t@example.com")
     rc = engine.first_repository(ask=answers(*["y"] * 10), out=lambda s: None, cwd=str(tmp_path), name="proj")
     assert rc == 0 and calls and "--private" in calls[0] and "--push" in calls[0]
+
+
+def test_the_profile_keeps_the_required_checks_a_repository_already_has(gh):
+    gh.add_ruleset(rules=[{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": CI[0]}]}}])
+    gh.ran = list(CI) + ["shard (windows-latest, 1)", "shard (windows-latest, 7)", "durations"]
+    st = engine.read_state(REPO)
+    want = engine.resolve_wanted({"settings": {"required_checks": "ran-on-main"}}, st)
+    assert want["required_checks"] == [CI[0]]
+
+
+def test_a_numbered_shard_is_never_picked_as_a_required_check(gh):
+    gh.ran = list(CI) + ["shard (windows-latest, 1)", "shard (windows-latest, 7)", "build (3)"]
+    want = engine.resolve_wanted({"settings": {"required_checks": "ran-on-main"}}, engine.read_state(REPO))
+    assert want["required_checks"] == sorted(CI)
+

@@ -34,6 +34,8 @@ class GhError(Exception):
         self.status = status
 
 
+NUMBERED = re.compile(r"[ (,]\d+\)$")      # "shard (windows-latest, 7)": how many run depends on the change
+
 def _load(name):
     return yaml.safe_load((HERE / name).read_text(encoding="utf-8"))
 
@@ -149,13 +151,17 @@ def read_state(repo):
     st["merged_heads"] = [p["head"]["ref"] for p in closed
                           if p.get("merged_at") and (p.get("head", {}).get("repo") or {}).get("full_name") == repo]
     shas = [default] + [p["head"]["sha"] for p in closed[:5] if p.get("head", {}).get("sha")]
-    ran, ok = set(), False
+    ran, always, ok = set(), None, False
     for s in shas:
         r = _try("GET", f"repos/{repo}/commits/{s}/check-runs?per_page=100")
         if isinstance(r, dict) and "check_runs" in r:
             ok = True
-            ran |= {c["name"] for c in r["check_runs"]}
+            names = {c["name"] for c in r["check_runs"]}
+            ran |= names
+            if names:
+                always = names if always is None else always & names
     st["ran"] = sorted(ran)
+    st["ran_always"] = sorted(n for n in always or () if not NUMBERED.search(n))
     st["ran_readable"] = ok
     cl = _try("GET", f"repos/{repo}/branches/{default}/protection/required_status_checks")
     st["classic_strict"] = bool(isinstance(cl, dict) and cl.get("strict"))
@@ -253,7 +259,11 @@ def resolve_wanted(profile, st, checks=None):
     """The profile's settings with 'ran-on-main' replaced by the check names that really ran, or by `checks`."""
     want = dict(profile.get("settings") or {})
     if want.get("required_checks") == "ran-on-main":
-        want["required_checks"] = sorted(checks) if checks else list(st.get("ran") or [])
+        # A required check no pull request run emits blocks that pull request for ever (2026-12-13: 20 names, one per
+        # shard, stuck every merge). So: keep what the repository already requires; with none, only names that ran on
+        # every commit sampled, never a numbered shard.
+        have = values(st)["required_checks"]
+        want["required_checks"] = sorted(checks) if checks else have or list(st.get("ran_always") or [])
     elif checks and "required_checks" in want:
         want["required_checks"] = sorted(checks)
     return want
