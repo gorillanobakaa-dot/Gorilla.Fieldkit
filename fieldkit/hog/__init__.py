@@ -149,7 +149,18 @@ def unload_lms(a, facts, run=None):
     if not exe:
         return False, "no lms CLI"
     r = run([exe, "unload", a["id"]], capture_output=True, text=True, timeout=120)
+    if r.returncode == 0:
+        _journal_command(f"you unloaded the model {a['id']} (undo loads it again)", [exe, "load", a["id"]])
     return r.returncode == 0, (r.stdout + r.stderr).strip()[:200]
+
+
+def _journal_command(words, inverse):
+    """The hog is automatic: a failure to journal never stops it."""
+    try:
+        from ..method import undo
+        undo.record_command("setting", words, inverse)
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def unload_ollama(a, facts, cfg, opener=None):
@@ -159,7 +170,11 @@ def unload_ollama(a, facts, cfg, opener=None):
                                  data=json.dumps({"model": a["name"], "keep_alive": 0}).encode(),
                                  headers={"Content-Type": "application/json"})
     with (opener or urllib.request.urlopen)(req, timeout=30) as r:
-        return 200 <= r.status < 300, f"HTTP {r.status}"
+        ok = 200 <= r.status < 300
+        if ok:
+            _journal_command(f"you unloaded the model {a['name']} (undo loads it again)",
+                             [sys.executable, "-m", "fieldkit.method.relaunch", "ollama", loopback(cfg["ollama_url"]), a["name"]])
+        return ok, f"HTTP {r.status}"
 
 
 def kill(a):
@@ -171,6 +186,11 @@ def kill(a):
         if ct(p.create_time()) != a["ctime"]:
             return False, "creation time differs: the PID was reused, not ours, left alone"
         procs = p.children(recursive=True) + [p]
+        try:
+            from ..method import relaunch
+            relaunch.journal_stopped("a process", relaunch.capture(p))   # undo starts it again; its unsaved work is gone
+        except Exception:  # noqa: BLE001 - the hog never stops on its journal
+            pass
         for x in procs:
             try:
                 x.terminate()
@@ -383,12 +403,12 @@ def main(argv=None, prog="fieldkit hog"):
     ap = argparse.ArgumentParser(prog=prog, description="\n\n".join(__doc__.split("\n\n")[:2]),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
-    c = sub.add_parser("check")
+    c = sub.add_parser("check", help="one pass: report what hogs the machine")
     c.add_argument("--json", action="store_true")
-    a = sub.add_parser("act")
+    a = sub.add_parser("act", help="one pass, then the safe fixes")
     a.add_argument("--dry-run", action="store_true")
     a.add_argument("--json", action="store_true")
-    sub.add_parser("watch")
+    sub.add_parser("watch", help="what the schedule runs: sample, act, log")
     lk = sub.add_parser("leaks", help="process leaks: console hosts, duplicate singletons, orphans, zombies")
     lk.add_argument("--act", action="store_true", help="stop the empty console hosts and the spare singletons")
     lk.add_argument("--json", action="store_true")
@@ -405,15 +425,15 @@ def main(argv=None, prog="fieldkit hog"):
     co.add_argument("--flash", nargs="?", type=float, const=20.0, default=None, metavar="SECS",
                     help="windows open and close by themselves: watch SECS (20), name the program, the cause and the fix")
     co.add_argument("--json", action="store_true")
-    sub.add_parser("preflight")
-    r = sub.add_parser("register")
+    sub.add_parser("preflight", help="the checks every guarded run does first")
+    r = sub.add_parser("register", help="record a process this harness started")
     r.add_argument("pid", type=int)
     r.add_argument("--cap", default=None, help="e.g. 90m, 3h (default: orphan_cap_h)")
     r.add_argument("--why", default="")
-    lg = sub.add_parser("log")
+    lg = sub.add_parser("log", help="show what the watcher saw and did")
     lg.add_argument("n", nargs="?", type=int, default=20)
-    sub.add_parser("doctor")
-    i = sub.add_parser("install")
+    sub.add_parser("doctor", help="what the watcher needs and whether it is there")
+    i = sub.add_parser("install", help="install the watcher schedule")
     i.add_argument("--apply", action="store_true")
     i.add_argument("--remove", action="store_true")
     ns = ap.parse_args(argv)

@@ -45,14 +45,16 @@ def check(source=None, copies=None):
 def sync(source=None, copies=None):
     src, cps = _paths(source, copies)
     written = []
-    for c in cps:
-        if c.is_file() and _sha(c) == _sha(src):
-            continue
-        if c.is_file():
-            shutil.copy2(c, c.with_name(c.name + ".bak"))
-        c.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, c)
-        written.append(str(c))
+    from ..method import undo
+    with undo.record("setting", cps + [c.with_name(c.name + ".bak") for c in cps], what="of the rule files (synced from the source)"):
+        for c in cps:
+            if c.is_file() and _sha(c) == _sha(src):
+                continue
+            if c.is_file():
+                shutil.copy2(c, c.with_name(c.name + ".bak"))
+            c.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, c)
+            written.append(str(c))
     r = check(str(src), [str(c) for c in cps])
     r["written"] = written
     return r

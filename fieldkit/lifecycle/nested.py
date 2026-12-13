@@ -194,7 +194,8 @@ def pretool(call, ok=None, recs=None, zero_cli=None, now=None):
                    "(one archived on its own: fieldkit sessions-nested ok ID)"] if left else []
         else:
             why = []
-        return ("ARCHIVE REFUSED (fieldkit sessions-nested): " + " | ".join(why)) if why else None
+        from .archive_override import tail
+        return tail("ARCHIVE REFUSED (fieldkit sessions-nested): " + " | ".join(why)) if why else None
     except Exception:  # noqa: BLE001
         return None
 

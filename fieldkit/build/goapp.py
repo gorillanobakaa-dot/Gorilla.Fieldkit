@@ -28,8 +28,8 @@ A stage is up to date when its report matches the CURRENT source (a fingerprint 
 and, for builds, when every file still has the checksum and the version stamp it was built with. Changing one .go
 file reruns vet, test and build; changing nothing reruns nothing. Reports live in <out>/.fieldkit/.
 
-The version, when not given: `git describe --tags --always --dirty` in the source (v0.1.145-3-gabc1234-dirty), so a
-build from uncommitted changes says so in its own --version.
+The version, when not given: the source's VERSION file (the one version source, v0.1.172), else
+`git describe --tags --always --dirty` (v0.1.145-3-gabc1234-dirty). With clean_tree=1 a dirty tree is refused.
 """
 import gzip
 import hashlib
@@ -454,6 +454,26 @@ def describe_version(src):
     return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else "dev"
 
 
+def version_file(src):
+    """G0.4: the one version source is <src>/VERSION (0.1.172). -> "v0.1.172", or "" when absent or not a version."""
+    try:
+        text = (Path(src) / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    return "v" + text.lstrip("v") if re.fullmatch(r"v?\d+\.\d+\.\d+", text) else ""
+
+
+def tree_dirty(src):
+    """The changed paths of a git checkout (tracked or not), [] when clean or not a checkout."""
+    r = fkproc.run(["git", "-C", str(src), "status", "--porcelain"], capture_output=True, text=True, timeout=60)
+    return r.stdout.splitlines() if r.returncode == 0 else []
+
+
+def resolve_version(src, given=""):
+    """--var version wins; else the VERSION file; else git describe (the old fallback for a project with no file)."""
+    return given or version_file(src) or describe_version(src)
+
+
 def _env(extra=None):
     env = {"GOFLAGS": "-mod=readonly", "GOTOOLCHAIN": "local"}  # never fetch a toolchain or edit go.mod silently
     env.update(extra or {})
@@ -704,7 +724,13 @@ def stage_build(ctx):
     src = _src(ctx)
     go = _go(ctx, src)
     v = ctx.vars
-    version = v.get("version") or describe_version(src)
+    version = resolve_version(src, v.get("version"))
+    if str(v.get("clean_tree", "")) not in ("", "0") and not v.get("allow_dirty"):
+        dirty = tree_dirty(src)
+        if dirty:
+            return {"ok": False, "detail": f"{len(dirty)} uncommitted path(s) (e.g. {', '.join(x[3:] for x in dirty[:3])}): "
+                                           "a release is never built from a dirty tree; commit, or build from a clean "
+                                           "clone (--var git_ref=HEAD), or --var allow_dirty=1 for a trial build"}
     out = _out(ctx, src)
     out.mkdir(parents=True, exist_ok=True)
     ld = "-s -w" + (f" -X {v['version_var']}={version}" if v.get("version_var") else "")

@@ -14,7 +14,7 @@ description: >-
   (offloaded to the L15 from Linux), a telemetry scan.
 baseline_minutes: 3
 vars:
-  src: "${DOCUMENTS}/Windows.11.tweaks.optimisation"
+  src: "${TOOLBOX}/Windows.11.tweaks.optimisation"
   powershell: powershell.exe
 sources:
   - {id: src, git: "{src}", track: tree}

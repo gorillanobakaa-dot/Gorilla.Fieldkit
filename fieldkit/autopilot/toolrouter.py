@@ -825,7 +825,7 @@ def _permanence(call):
 
 
 def _fanout(call):
-    """send_message to a third different session in 15 minutes is refused: read them with `fieldkit roundup` instead
+    """send_message to a sixth different session in 15 minutes is refused: read them with `fieldkit roundup` instead
     (fieldkit/lifecycle/roundup.py, I-51). Only send_message loads it (hook speed). Fails open."""
     name = str(call.get("tool_name") or "")
     if not (name.endswith("send_message") or name == "SendMessage"):    # both send tools count (2026-12-10)
@@ -871,8 +871,9 @@ def _sitrep(call):
         from ..lifecycle import sitrepgate
         return sitrepgate.archive_refusal(call)
     except Exception as e:  # noqa: BLE001
-        return (f"ARCHIVE REFUSED (SITREP): the sitrep gate is broken ({type(e).__name__}); "
-                "show the report, then the owner archives.")
+        from ..lifecycle.archive_override import tail
+        return tail(f"ARCHIVE REFUSED (SITREP): the sitrep gate is broken ({type(e).__name__}); "
+                    "show the report, then the owner archives.")
 
 
 def _jobstate_stop(call):
@@ -931,6 +932,23 @@ NO_CARD = ("NO SESSION CARD (rules/CORE.md SIDE JOBS): an own_initiative card wa
            "and passed the job on (fieldkit/tokens/budget.py WHY_VISIBLE). If the app refuses user_asked (an event or "
            "session-message turn), reuse the rotated session: it stops its background tasks and runs clear_session "
            "\"self\", then send it the brief (budget.py WHY_VISIBLE); a card is never the answer.")
+
+
+def _worker_ask(call):
+    """A worker session never asks the owner (plan G11.18, fieldkit/lifecycle/workers.py). Fails open."""
+    try:
+        from ..mandate.quiet import _asks
+        if not _asks(call.get("tool_name"), call.get("tool_input") or {}):
+            return None
+        from ..lifecycle import workers
+        boss = workers.coordinator(call.get("session_id"))
+        if boss is None:
+            return None
+        workers.log_defect(call.get("session_id"), call.get("tool_name"),
+                           cause="a worker session called a question tool instead of its coordinator")
+        return workers.reason(boss)
+    except Exception:  # noqa: BLE001 - a broken check never blocks work
+        return None
 
 
 def _no_card(call):
@@ -1097,15 +1115,30 @@ def verdict(call, spawn_rewrite=True):
     spawn_rewrite=False for an agent that cannot take new input for a spawn: it gets the refusal instead."""
     fixed = explore_on_haiku(call) if spawn_rewrite else None
     if not fixed:
-        return _judge(call)
+        return _judge(call) or _chain(call)
     return _judge(fixed) or {"hookSpecificOutput": {
         "hookEventName": "PreToolUse", "permissionDecision": "allow",
         "permissionDecisionReason": "TOOL ROUTER put this Explore search on Haiku, low effort (rules: SUB-AGENTS)",
         "updatedInput": fixed["tool_input"]}}
 
 
+def _chain(call):
+    """An allowed start_session gets its coordinator and Zero appended to the brief (plan G11.18)."""
+    if not str(call.get("tool_name") or "").endswith("start_session"):
+        return None
+    try:
+        from ..lifecycle import workers
+        new = workers.with_chain(call)
+    except Exception:  # noqa: BLE001 - the start goes ahead as written
+        return None
+    return new and {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "permissionDecision": "allow",
+        "permissionDecisionReason": "TOOL ROUTER added the coordinator and Zero to the brief (plan G11.18)",
+        "updatedInput": new}}
+
+
 #: the gates in the order they are asked; each id is its row in fieldkit/autopilot/gates.yaml (workflow or hardline)
-GATES = (("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
+GATES = (("worker-ask", _worker_ask), ("no-card", _no_card), ("model-guard", _model_degrade), ("owner-files", _exception_tamper),
          ("proof-tamper", _proof_tamper), ("hold", _hold), ("archive-nested", _nested),
          ("archive-permanence", _permanence), ("zero-retire", _retire), ("fanout", _fanout),
          ("cold-wake", _coldwake), ("archive-sitrep", _sitrep), ("stop-jobstate", _jobstate_stop), ("archive-unread", _unread),

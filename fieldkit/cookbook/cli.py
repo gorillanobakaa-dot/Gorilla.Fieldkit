@@ -3,6 +3,8 @@
     cookbook load ID | --cwd PATH [--budget N] [--json]   a bounded brief: what the project is, where its cookbook and
                                                            recipes are, the current state, the next command. An unknown
                                                            cwd prints "no project", exit 0, loads nothing.
+    cookbook home NAME                                     which project a tool, recipe, skill, document or project
+                                                           belongs to, and everything that project owns (fk home)
     cookbook list                                          every registered project
     cookbook show ID                                       the project record
     cookbook check                                         validate every projects/*/project.yaml and cookbook.yaml (CI):
@@ -137,17 +139,20 @@ def main(argv=None, prog="fieldkit cookbook"):
         sp.add_argument("--json", action="store_true", dest="json_sub")
         return sp
     sub.add_parser = _with_json
-    ld = sub.add_parser("load")
+    ld = sub.add_parser("load", help="a short brief of one project")
     ld.add_argument("id", nargs="?")
     ld.add_argument("--cwd")
     ld.add_argument("--budget", type=int, default=2000, help="tokens (default 2000)")
     ld.add_argument("--no-state", action="store_true", help="skip emerge status and plan rows (fast)")
-    sub.add_parser("list")
-    sh = sub.add_parser("show")
+    sub.add_parser("list", help="every registered project")
+    sh = sub.add_parser("show", help="one project's record")
     sh.add_argument("id")
-    sub.add_parser("check")
+    sub.add_parser("check", help="validate every project and cookbook file")
+    hm = sub.add_parser("home", help="which project a tool or document belongs to")
+    hm.add_argument("name", help="a project, tool, recipe, skill or document")
     for name in ("next", "done", "reset"):
-        sp = sub.add_parser(name)
+        sp = sub.add_parser(name,
+            help={"next": "the next step of a procedure", "done": "mark the current step of a procedure done", "reset": "start a procedure over"}[name])
         sp.add_argument("id")
         sp.add_argument("procedure")
         if name != "reset":
@@ -156,9 +161,9 @@ def main(argv=None, prog="fieldkit cookbook"):
     dn.add_argument("--step", help="refuse unless this is the step to do now")
     dn.add_argument("--cwd", help="run the check in this folder (the project's checkout)")
     dn.add_argument("--timeout", type=int, default=900)
-    tx = sub.add_parser("text")
+    tx = sub.add_parser("text", help="the cookbook in words for people")
     tx.add_argument("id")
-    nw = sub.add_parser("new")
+    nw = sub.add_parser("new", help="register a new project")
     nw.add_argument("id")
     nw.add_argument("--name", required=True)
     nw.add_argument("--purpose", required=True)
@@ -196,6 +201,23 @@ def main(argv=None, prog="fieldkit cookbook"):
             return 1
         d = {k: v for k, v in d.items() if k != "_file"}
         print(json.dumps(d, indent=1) if a.json else __import__("yaml").safe_dump(d, sort_keys=False))
+        return 0
+    if a.cmd == "home":
+        pid, kind = registry.home_of(a.name)
+        if not pid:
+            print(f"{a.name}: no home (not a project, tool, recipe, skill or document)")
+            return 1
+        d = registry.get(pid)
+        if a.json:
+            print(json.dumps({"name": a.name, "kind": kind, "project": pid}))
+            return 0
+        if kind != "project":
+            print(f"{a.name} ({kind}) lives in project {pid}")
+        for k in ("cookbook", "recipes", "tools", "skills", "docs"):
+            vals = [c["path"] if isinstance(c, dict) else c for c in d.get(k) or []]
+            if vals and (kind == "project" or k == "cookbook"):
+                print(f"  {k}: {', '.join(vals)}")
+        print(f"NEXT: fieldkit cookbook load {pid}")
         return 0
     if a.cmd == "check":
         probs = registry.check()

@@ -45,6 +45,13 @@ domains:
     ids: [lex, law-, lawyer]
     harness: [lawyer]
     paths: [/fieldkit/lex/]
+  brain:
+    # owner, 2026-12-09 (G9.18, G9.20): SECOND.BRAIN came from the VAIO. The data (UK database, brain.db, Chroma, lesson
+    # atoms) stays on the owner's disk under local/ or a configured path; only the tools are public.
+    title: SECOND.BRAIN (UK open data, brain.db concepts, lesson atoms)
+    ids: [uk-data, brain]
+    harness: [brain]
+    paths: [/fieldkit/brain/]
   network:
     title: Network (Wi-Fi, cable, hotspot, TV, peers)
     ids: [wifi, wlan, net-, network, hdmi, gpnh, tb-hdmi, tb-gpnh]

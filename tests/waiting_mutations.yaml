@@ -1,0 +1,12 @@
+# Heat budget and waiting list: each mutation must make a test fail
+#   fieldkit mutate --plan tests/waiting_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_waiting.py tests/test_thermal_budget.py
+- file: fieldkit/thermal/budget.py
+  swap: ["    if temp_c is not None:                                   #", "    if temp_c is not None and temp_c > hot:                  #"]
+- file: fieldkit/thermal/budget.py
+  swap: ["if temp_c > hot else (GO, \"\")", "if False else (GO, \"\")"]
+- file: fieldkit/thermal/budget.py
+  swap: ["    if load is not None and load > busy:", "    if False:"]
+- file: fieldkit/lifecycle/__init__.py
+  swap: ["            _wait(a, str(e))\n", "            pass\n"]
+- file: fieldkit/lifecycle/keeper.py
+  swap: ["        if ok:\n            waiting.remove(it[\"key\"])", "        if True:\n            waiting.remove(it[\"key\"])"]

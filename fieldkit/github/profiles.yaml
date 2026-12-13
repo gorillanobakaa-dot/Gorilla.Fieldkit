@@ -323,7 +323,7 @@ profiles:
     who: "An AI writes the changes and a person approves each one."
     changes: "One approval is required, earlier approvals are dropped when new commits arrive, review conversations must be resolved, CI must be green. Auto-merge is on and waits for your approval."
     threat: "As Long Horizon Tasks. In addition the approver is the only barrier; an account that can approve is a door."
-    settings: {ruleset_targets_main: true, block_deletion: true, block_force_push: true, pr_required: true, approvals: 1, dismiss_stale: true, resolve_conversations: true, last_push_approval: false, required_checks: ran-on-main, checks_up_to_date: true, auto_merge: true, delete_branch_on_merge: true}
+    settings: {ruleset_targets_main: true, block_deletion: true, block_force_push: true, pr_required: true, approvals: 1, dismiss_stale: true, resolve_conversations: true, last_push_approval: false, required_checks: ran-on-main, checks_up_to_date: false, auto_merge: true, delete_branch_on_merge: true}
   check-my-work:
     title: "Check My Work and Make Sure I Didn't Fuck Up"
     mode: audit
@@ -343,7 +343,7 @@ profiles:
     who: "Several people work on the project."
     changes: "Two approvals, code-owner review, green checks on an up-to-date branch, linear history, conversations resolved. Needs a CODEOWNERS file."
     threat: "As Long Horizon Tasks; every collaborator is a person who can act through the repository."
-    settings: {ruleset_targets_main: true, block_deletion: true, block_force_push: true, linear_history: true, pr_required: true, approvals: 2, dismiss_stale: true, resolve_conversations: true, last_push_approval: false, code_owner_review: true, required_checks: ran-on-main, checks_up_to_date: true, delete_branch_on_merge: true, code_owners_file: true}
+    settings: {ruleset_targets_main: true, block_deletion: true, block_force_push: true, linear_history: true, pr_required: true, approvals: 2, dismiss_stale: true, resolve_conversations: true, last_push_approval: false, code_owner_review: true, required_checks: ran-on-main, checks_up_to_date: false, delete_branch_on_merge: true, code_owners_file: true}
   public-release:
     title: "Public Release / Open Source"
     who: "You want to publish the project for everyone."

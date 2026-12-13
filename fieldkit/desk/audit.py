@@ -47,4 +47,29 @@ def main(argv: list[str]) -> int:
         command += ["--review-tool", str(Path(__file__).resolve().parents[2] / "toolbox" / "code-review-toolkit" / "code_review.py")]
     if "--guard" in argv:             # heat and memory are the guard's work; the program only limits its own workers
         command = [sys.executable, "-m", "fieldkit", "guard", "--", *command]
-    return fkproc.call(command, stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)
+    roots = written_paths(argv)
+    if "--dry" in argv or "--dry-run" in argv or not roots:
+        code = fkproc.call(command, stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)
+    else:
+        from fieldkit.method import undo
+        with undo.record("tool-run", roots, what="gorilla-audit (the files it wrote or replaced)"):
+            code = fkproc.call(command, stdin=sys.stdin, stdout=sys.stdout, stderr=sys.stderr)
+    if argv[:2] == ["deps", "install"] and code == 0 and "--dry" not in argv:
+        from fieldkit.method import undo
+        undo.record_final("tool-run", "you installed programs with gorilla-audit deps (remove them with the package manager)")
+    return code
+
+
+def written_paths(argv: list[str]) -> list[str]:
+    """What the program may write over: the --out and --plan files you name, and the two copies `install` puts in the
+    bin folder. Everything else it writes is a new file in its own state folder (nothing there is replaced)."""
+    roots = []
+    for i, a in enumerate(argv[:-1]):
+        if a in ("--out", "--plan"):
+            roots.append(argv[i + 1])
+    if argv[:1] == ["install"]:
+        base = os.environ.get("LOCALAPPDATA")
+        d = Path(base) / "Fieldkit" / "bin" if sys.platform == "win32" and base else Path.home() / ".local" / "bin"
+        ext = ".exe" if sys.platform == "win32" else ""
+        roots += [str(d / f"gorilla-audit{ext}"), str(d / f"ga{ext}")]
+    return roots

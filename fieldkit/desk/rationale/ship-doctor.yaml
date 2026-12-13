@@ -8,12 +8,16 @@ it_term: configuration as code with drift detection (repository rulesets), least
 protects_against: Settings drift, merges that serialize, merges before CI ends, moved or deleted tags, and a program
   quietly removing a protection.
 how_it_works: '`fk gh-doctor` compares each repository with fieldkit/desk/github-settings.yaml, after `fk push` and once
-  a day, in the background. What only adds protection (or switches on auto-merge) is applied under your signed mandate,
-  saved first so it can be undone. What would remove a protection is never applied; it becomes one item in your inbox
-  with the exact command, and `fk gh-numbers` shows whether changes now merge faster.'
+  a day, in the background. What only adds protection is applied under your signed mandate, saved first so it can be undone;
+  what would remove a protection becomes one inbox item with the exact command. The one exception is your standing decision
+  of 2026-12-12, kept as data (`owner_decisions`): "branches must be up to date" is switched off everywhere it is on, with no
+  inbox item.'
 limits: A run with no GitHub login (an unattended autopilot job, a fresh install without gh) checks nothing and says so.
   The daily run needs the keeper timer, which rests when nothing is open. Private repositories on GitHub's free plan
   may refuse rulesets; that is reported, not fixed.
 owner_words:
+- 'For every project, past, current and future ... you shouldn''t even ask me anymore. Fieldkit works in a long-horizon,
+  fully autonomous environment; by default, logic dictates that is a setting you don''t want. Logic 101. (owner, 2026-12-12;
+  with it on only about 4 PRs merged a day)'
 - GitHub does the merging; settings as data, checked by the harness; a setting that removes protection is never applied
   by an agent (Zero's order, 2026-12-11)

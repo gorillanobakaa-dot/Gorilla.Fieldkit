@@ -1,0 +1,21 @@
+# fieldkit mutate --plan tests/archive_gate_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_override.py tests/test_archive_override_line.py
+- file: fieldkit/autopilot/gates.yaml
+  swap:
+  - '  archive-gate: [archive-nested, archive-permanence, zero-retire, archive-sitrep, archive-unread]'
+  - '  archive-gate: [archive-nested, archive-permanence, archive-sitrep, archive-unread]'
+  why: Zero archiving itself trips zero-retire; a group pass that leaves it out holds the seat hostage
+- file: fieldkit/core/cmdtree.py
+  swap:
+  - '                if len(f.get("path") or []) == 1 and _live_verb(f["word"]):'
+  - '                if False:'
+  why: a verb merged after this checkout built its command tree must not be refused as unknown
+- file: fieldkit/lifecycle/archive_override.py
+  swap:
+  - '    return text if LINE in text else f"{text}\n{LINE}"'
+  - '    return text'
+  why: a refusal that does not name the override leaves a freshly compacted model held hostage by a broken gate
+- file: fieldkit/autopilot/toolrouter.py
+  swap:
+  - '        return tail(f"ARCHIVE REFUSED (SITREP): the sitrep gate is broken'
+  - '        return (f"ARCHIVE REFUSED (SITREP): the sitrep gate is broken'
+  why: the refusal for a broken sitrep gate is the one a model meets when it is already stuck; it must name the override

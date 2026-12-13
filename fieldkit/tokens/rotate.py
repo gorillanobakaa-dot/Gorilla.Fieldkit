@@ -618,7 +618,7 @@ def preflight_check(ctx=None, env=None):
         return "ok", ""
     if top["level"] == "OK":
         return "ok", "rotate: this session is under the WARN line"
-    act = (COMPACT_ACT if top["level"] == "COMPACT"
+    act = (compact_act(top) if top["level"] == "COMPACT"
            else "hand over: fieldkit rotate handover --session " + top["session"][:8] if top["level"] == "ROTATE"
            else "finish this job, the next one in a fresh session")
     return "warn", (f"rotate: {top['level']} {top['source']} {top['session'][:8]} - {'; '.join(top['why'][:2])}; "
@@ -687,12 +687,20 @@ def next_step(row, transcript=None, owner=False):
             f"(writes the dated PLAN.md section and the note, prints the brief); 2) {start_text(row, owner)}.")
 
 
-#: what Zero does instead of rotating
-COMPACT_ACT = "compact this session (/compact); keep the seat, the anchor comes back to you (fieldkit zero anchor show)"
+#: what Zero does instead of rotating. Nobody is ever asked to compact (plan G11.19): the application does it.
+COMPACT_ACT = ("nothing to do by hand: the application compacts this session by itself; keep the seat and the state file "
+               "current, the anchor comes back to you (fieldkit zero anchor show)")
+#: the one case the application will not: the switch that stops it. The fix is the switch, never a person's command.
+COMPACT_OFF = ("automatic compaction is switched off here: remove DISABLE_AUTO_COMPACT / DISABLE_COMPACT from the env of "
+               "the settings file that sets it; keep the seat (fieldkit zero anchor show)")
+
+
+def compact_act(row):
+    return COMPACT_ACT if row.get("compactable", True) else COMPACT_OFF
 
 
 def compact_line(row):
-    return f"session rotation: COMPACT - {'; '.join(row['why'])}. Do not hand over: {COMPACT_ACT}."
+    return f"session rotation: COMPACT - {'; '.join(row['why'])}. Do not hand over: {compact_act(row)}."
 
 
 def warn_line(row):
@@ -1591,7 +1599,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="fieldkit rotate", description="Session rotation: OK / WARN / ROTATE.",
                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("WHY")[0])
     sub = p.add_subparsers(dest="cmd")
-    c = sub.add_parser("check")
+    c = sub.add_parser("check", help="measure every recent session's length")
     c.add_argument("--hours", type=float)
     c.add_argument("--session")
     c.add_argument("--source", choices=["all"] + list(sc.ADAPTERS), default="all", help="one agent's sessions")
@@ -1600,7 +1608,7 @@ def main(argv=None):
     c.add_argument("--json", action="store_true")
     rl = sub.add_parser("rule", help="the rule for agents without a hook; --install adds it to an instruction file")
     rl.add_argument("--install", action="append", default=[], metavar="FILE")
-    h = sub.add_parser("handover")
+    h = sub.add_parser("handover", help="write the hand-over to a new session")
     g = h.add_mutually_exclusive_group(required=True)
     g.add_argument("--transcript")
     g.add_argument("--session")
@@ -1619,15 +1627,15 @@ def main(argv=None):
     take.add_argument("--note", help="the handoff note issued to this successor")
     take.add_argument("--as-session", help="the successor's own session ID")
     take.add_argument("--json", action="store_true")
-    f = sub.add_parser("finished")
+    f = sub.add_parser("finished", help="list ended sessions ready to archive")
     f.add_argument("--hours", type=float)
     f.add_argument("--gh", action="store_true", help="ask the local gh for each mentioned PR's state")
     f.add_argument("--exclude", action="append", default=[], help="a session id to leave out (your own)")
     f.add_argument("--source", choices=["all"] + list(sc.ADAPTERS), help="one agent's sessions (default claude-code)")
     f.add_argument("--json", action="store_true")
-    lg = sub.add_parser("log")
+    lg = sub.add_parser("log", help="show the last verdicts")
     lg.add_argument("n", nargs="?", type=int, default=20)
-    sub.add_parser("doctor")
+    sub.add_parser("doctor", help="check thresholds, folders and hook")
     ec = sub.add_parser("endcheck", help="a session ending its turn: no open PR it mentioned without a ci-wait running")
     ec.add_argument("--transcript", required=True)
     su = sub.add_parser("successor", help="start a VISIBLE successor; a refused start goes to Zero, never Haiku")

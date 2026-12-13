@@ -105,7 +105,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 
 ## Beyond cards: pipelines, skills, workflows, hooks, modules
 
-45 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 28 native-only.
+46 records: 0 Windows-only, 0 Linux-only, 17 on both but different, 29 native-only.
 
 | Id | Present on | Missing on | Status | Action | Target / reason | Effort | # | Evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -136,7 +136,8 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/kits/hdmi_harness/win/system.py` | windows | linux | NATIVE-ONLY | CREATE | PCIe power management and device restarts are Windows power plan and driver settings | M |  | fieldkit/kits/hdmi_harness/win/system.py:147 |
 | `module:fieldkit/kits/hdmi_harness/win/wifi.py` | windows | linux | NATIVE-ONLY | CREATE | it reads the Windows netsh wlan reports of the display adapter; the harness drives Window… | M |  | fieldkit/kits/hdmi_harness/win/wifi.py:20 |
 | `module:fieldkit/kits/nettriage.py` | windows | linux | NATIVE-ONLY | CREATE | it reads Windows network adapters through PowerShell; Linux triage is fieldkit network | M |  | fieldkit/kits/nettriage.py:170 |
-| `module:fieldkit/peers/link.py` | windows | linux | NATIVE-ONLY | CREATE | _win_known_folder reads Windows Known Folders (SHGetKnownFolderPath/winreg) only on Windo… | M |  | fieldkit/peers/link.py:900 |
+| `module:fieldkit/peers/link.py` | windows | linux | NATIVE-ONLY | CREATE | _win_known_folder reads Windows Known Folders (SHGetKnownFolderPath/winreg) only on Windo… | M |  | fieldkit/peers/link.py:916 |
+| `module:fieldkit/thermal/fanmode.py` | windows | linux | NATIVE-ONLY | CREATE | Gorilla TPFanControl and its shared section exist only on the ThinkPad under Windows; Lin… | M |  | fieldkit/thermal/fanmode.py:76 |
 | `module:fieldkit/thermal/pdh.py` | windows | linux | NATIVE-ONLY | CREATE | reads Windows performance counters through pdh.dll in-process (no PowerShell, no console… | M |  | fieldkit/thermal/pdh.py:28 |
 | `module:fieldkit/thermal/sensors.py` | windows | linux | NATIVE-ONLY | CREATE | reads the window of TPFanControl, a ThinkPad fan program for Windows; Linux reads hwmon d… | M |  | fieldkit/thermal/sensors.py:48 |
 | `module:fieldkit/who/answers.py` | windows | linux | NATIVE-ONLY | CREATE | only the license check reads the Windows registry (Sysinternals records an accepted EULA… | M |  | fieldkit/who/answers.py:38 |
@@ -152,8 +153,8 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `stage:kernel-7.0.9-unleashed` | linux | windows | NATIVE-ONLY | CREATE | the Linux kernel is built only on Linux; Windows has no kernel to build | M |  | fieldkit/emerge/recipes/kernel-7.0.9-unleashed.yaml:37 |
 | `stage:windows-11-tweaks` | windows | linux | NATIVE-ONLY | CREATE | the Windows 11 tweaks framework changes Windows-only settings (registry, services, AppX) | M |  | fieldkit/emerge/recipes/windows-11-tweaks.yaml:40 |
 | `workflow:release.yml:desktop-file-validate for fieldkit ins…` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/release.yml:106 |
-| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:157 |
-| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:237 |
+| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:158 |
+| `workflow:tests.yml:desktop-file-validate for fieldkit insta` | linux | windows | NATIVE-ONLY | CREATE | desktop-file-validate checks .desktop launchers, which exist only on a Linux desktop; Win… | M |  | .github/workflows/tests.yml:239 |
 
 ## How each single-system command is routed (core/crossos.py)
 

@@ -12,8 +12,14 @@
 # Values you always use go there too, as defaults (never in this public file):  defaults: {mac: my-mac}
 # tests/test_aliases.py checks that every entry runs a real fieldkit command.
 aliases:
+  # rental inventory for people who cannot type long text (I-81..I-83)
+  inventory: {run: "rental-inventory-photos steps {n=1}", does: "do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the next step)"}
+  rental-inventory: {run: "rental-inventory-photos steps {n=1}", does: "the same as fk inventory, under its full name"}
+  code-count: {run: "inventory", does: "count code, tests, config and skills per project folder (was fk inventory)"}
   undo: {run: "undo", does: "undo something I just did: the last 10 actions, type a number"}
   anuleaza: {run: "undo", does: "undo, under its Romanian name: take back what I just did"}
+  # job slots never sit empty (W3)
+  queue:        {run: "queue", does: "what the keeper starts next; fk queue add BRIEF.md puts a job in line (a free slot is filled with no model)"}
   # the GitHub fast path (G11.44)
   mainred:      {run: "ci mainred", does: "is main green, and which merge broke it"}
   gen:          {run: "ci generated build", does: "rebuild the generated files (never committed)"}
@@ -84,12 +90,15 @@ aliases:
   gh:           {run: "gh", does: "GitHub sitrep: runners used and free, the queue, pull requests, the last hour"}
   gh-pr:        {run: "gh pr", does: "every open pull request with one verdict and the next step"}
   gh-log:       {run: "gh log", does: "why a pull request or run failed: first error, failing tests, known cause"}
+  gh-speed:     {run: "gh speed", does: "GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause"}
+  gh-findings:  {run: "gh findings", does: "GitHub and speed faults we measured that are not yet fixed and proven"}
   gh-runs:      {run: "gh runs", does: "GitHub runs now: running, waiting, failed, cancelled, with age and system"}
   gh-branches:  {run: "gh branches", does: "GitHub branches left over: merged or closed but not deleted, stale"}
   gh-since:     {run: "gh --since 48h", does: "what happened on GitHub: merged per day, queue wait, main red to green"}
   gh-rerun:     {run: "gh rerun", does: "re-run a failed GitHub run once per commit (only when GitHub says failed)"}
   gh-update:    {run: "gh update", does: "bring main into a pull request that is behind (GitHub update-branch)"}
   gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
+  gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
   gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
@@ -114,6 +123,7 @@ aliases:
   enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}
   next:         {run: "next-order", does: "what this session does next: its held PR, Zero's order, the oldest free plan row"}
   flaky:        {run: "flaky {action=list}", does: "tests that failed once and passed again; batch checks skip them"}
+  heavy:        {run: "guard", does: "run any heavy command with the fan in Compile mode and the temperature watched"}
   wake-cost:    {run: "costguard estimate {session}", does: "what would waking that session cost? is it allowed?"}
   retire-session: {run: "costguard retire {session}", does: "write a session's handover and never wake it again"}
   cap:          {run: "costguard cap", does: "money spent today and this month, and your limit if you set one"}
@@ -201,6 +211,7 @@ aliases:
   ready:        {run: "doctor --lean", does: "is the small, core install complete?"}
   needs:        {run: "doctor", does: "what every tool still needs here"}
   next:         {run: "next", does: "the one next thing to do"}
+  home:         {run: "cookbook home {name}", does: "the one project a tool, recipe, skill or document belongs to, and all it owns"}
   step:         {run: "cookbook next {project} {procedure}", does: "the one step of a project's procedure (its cookbook) to do now"}
   step-done:    {run: "cookbook done {project} {procedure}", does: "run that step's check; a pass moves to the next step, a fail stops"}
   tools:        {run: "tools list", does: "every tool Fieldkit knows"}

@@ -95,7 +95,7 @@ Module `fieldkit/ghsitrep/` (core, cache, verdicts, one file per verb). No owner
 - Actions (each logged with its reason): `rerun` (failed jobs, once per head), `update` (through the ship path), `close`
   (needs `--why` and `--carried-by N`). Hard lines unchanged: no push outside ship, no branch delete outside
   `ship prune`, no tag move.
-- Verbs and aliases: `fk gh`, `fk gh pr [N]`, `fk gh runs`, `fk gh branches`, `fk gh log RUN|PR`, `fk gh rerun`,
+- Verbs and aliases: `fk gh`, `fk gh pr [N]`, `fk gh runs`, `fk gh branches`, `fk gh speed`, `fk gh log RUN|PR`, `fk gh rerun`,
   `fk gh update`, `fk gh close`; all with `--json`, `NEXT:`, `--help` examples.
 
 ## 6. Order of PRs

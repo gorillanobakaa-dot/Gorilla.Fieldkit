@@ -99,7 +99,7 @@ def test_report_not_shown_is_refused(tmp_path):
 
 
 def test_archiving_another_session_needs_that_sessions_report(tmp_path, monkeypatch):
-    mine = transcript(tmp_path, entry("user", "go", T0), say(REPORT, T0 + 1))
+    mine = transcript(tmp_path, entry("user", "go", T0), say("working", T0 + 1))   # the archiver showed no report
     theirs = transcript(tmp_path, entry("user", "go", T0), say(HEAD, T0 + 3), sid=OTHER)
     monkeypatch.setattr(permanence, "transcript_for", lambda sid: theirs if sid == OTHER else None)
     recs = {"local_x": {"cliSessionId": OTHER}}
@@ -144,3 +144,21 @@ def test_a_gathered_ask_has_one_decide_and_no_question_mark():
     text = gather.build_text(f)
     assert "Decide: should a red main still block every push (inbox [433])." in text
     assert "Decide: Decide:" not in text
+
+
+def test_report_shown_before_a_compaction_summary_still_counts(tmp_path):
+    """A compacted session starts with a user-role summary and system reminders: they are no new turn."""
+    t0 = 1_800_000_000
+    tp = transcript(tmp_path,
+                    entry("user", "start", t0), say(REPORT, t0 + 5),
+                    entry("user", [{"type": "text", "text": "<system-reminder>hook context</system-reminder>"}], t0 + 6),
+                    entry("user", "This session is being continued from a previous conversation...", t0 + 7))
+    checked(t0 + 3)
+    assert gate.archive_refusal(call(tp)) is None
+
+
+def test_archiving_another_session_counts_the_archivers_own_report(tmp_path):
+    t0 = 1_800_000_000
+    tp = transcript(tmp_path, entry("user", "go", t0), say(REPORT, t0 + 5))
+    checked(t0 + 3)
+    assert gate.archive_refusal(call(tp, target="local_other"), records={"local_other": {"cliSessionId": "other-1"}}) is None

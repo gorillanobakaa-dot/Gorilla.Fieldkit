@@ -794,21 +794,29 @@ def build_parser(prog="iconkit.py"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__.split("\n")[0],
                                  epilog="exit: 0 fine, 1 error, 2 bad input, 3 findings (a soft icon, a failed step)")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("desktop-size").set_defaults(func=cmd_desktop_size)
-    sub.add_parser("shortcuts").set_defaults(func=cmd_shortcuts)
-    p = sub.add_parser("frames"); p.add_argument("path"); p.add_argument("--out"); p.set_defaults(func=cmd_frames)
-    p = sub.add_parser("check-ico"); p.add_argument("ico"); p.add_argument("--master"); p.set_defaults(func=cmd_check_ico)
-    p = sub.add_parser("build"); p.add_argument("profile"); p.add_argument("--out"); p.add_argument("--dark", action="store_true")
+    sub.add_parser("desktop-size",
+        help="the size the desktop really draws icons at").set_defaults(func=cmd_desktop_size)
+    sub.add_parser("shortcuts", help="list desktop shortcuts with their icons").set_defaults(func=cmd_shortcuts)
+    p = sub.add_parser("frames",
+        help="list the pictures inside an icon file"); p.add_argument("path"); p.add_argument("--out"); p.set_defaults(func=cmd_frames)
+    p = sub.add_parser("check-ico",
+        help="check that an icon file will look sharp"); p.add_argument("ico"); p.add_argument("--master"); p.set_defaults(func=cmd_check_ico)
+    p = sub.add_parser("build",
+        help="make recoloured icons from a profile"); p.add_argument("profile"); p.add_argument("--out"); p.add_argument("--dark", action="store_true")
     p.add_argument("--only", nargs="*"); p.add_argument("--extra-size", nargs="*", type=int)
     p.add_argument("--include-desktop-size", action="store_true"); p.add_argument("--unique-names", action="store_true",
                    help="add a time stamp to file names so Windows cannot reuse cached icons")
     p.set_defaults(func=cmd_build)
-    p = sub.add_parser("compare"); p.add_argument("icons", nargs="+"); p.add_argument("--size", type=int, default=96)
+    p = sub.add_parser("compare",
+        help="a side-by-side sheet of icons"); p.add_argument("icons", nargs="+"); p.add_argument("--size", type=int, default=96)
     p.add_argument("--wallpaper"); p.add_argument("--out", default="compare.png"); p.set_defaults(func=cmd_compare)
-    p = sub.add_parser("set-icon"); p.add_argument("lnk", nargs="+"); p.add_argument("--ico", required=True)
+    p = sub.add_parser("set-icon",
+        help="point shortcuts at an icon, with a backup"); p.add_argument("lnk", nargs="+"); p.add_argument("--ico", required=True)
     p.add_argument("--backup", default=str(LOCAL / "shortcut-icons-backup.json")); p.set_defaults(func=cmd_set_icon)
-    p = sub.add_parser("restore"); p.add_argument("backup"); p.set_defaults(func=cmd_restore)
-    p = sub.add_parser("tih-check"); p.add_argument("--end", action="store_true"); p.add_argument("--threshold", type=int, default=80)
+    p = sub.add_parser("restore",
+        help="put the old shortcut icons back"); p.add_argument("backup"); p.set_defaults(func=cmd_restore)
+    p = sub.add_parser("tih-check",
+        help="see whether TextInputHost is stuck"); p.add_argument("--end", action="store_true"); p.add_argument("--threshold", type=int, default=80)
     p.add_argument("--window", type=int, default=10); p.set_defaults(func=cmd_tih_check)
     p = sub.add_parser("cache", help="why desktop icons are soft; --apply rebuilds the icon cache")
     p.add_argument("--apply", action="store_true"); p.add_argument("--thumbs", action="store_true", help="also the picture thumbnail caches (Windows)")
@@ -817,7 +825,7 @@ def build_parser(prog="iconkit.py"):
     p.set_defaults(func=cmd_cache)
     p = sub.add_parser("install-fix-button", help="desktop shortcut + desktop right-click entry that rebuild the icon cache")
     p.set_defaults(func=cmd_install_fix_button)
-    sub.add_parser("uninstall-fix-button").set_defaults(func=cmd_uninstall_fix_button)
+    sub.add_parser("uninstall-fix-button", help="remove the fix button").set_defaults(func=cmd_uninstall_fix_button)
     return ap
 
 

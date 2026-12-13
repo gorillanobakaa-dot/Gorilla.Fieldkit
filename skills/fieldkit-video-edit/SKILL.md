@@ -9,7 +9,7 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 
 Tool: `videokit` (card in `fieldkit/desk/tools.yaml`; code `kits/videokit/videokit.py` in this repo).
 Run it with `python -I`. It never modifies the source. The **plan file is the record of the edit**: same
-source plus same plan gives the same video. Stills and contact sheets come from `photokit` (fieldkit-property-inventory).
+source plus same plan gives the same video. Stills and contact sheets come from `rental-inventory-photos` (fieldkit-rental-inventory).
 First used 2026-10-12: a 140 s hand-held recording of a laptop screen became 43.5 s.
 
 ## 0. Machine check: always first
@@ -17,7 +17,7 @@ First used 2026-10-12: a 140 s hand-held recording of a laptop screen became 43.
 ```
 python -I videokit.py doctor --video VIDEO   # what is present/missing, and what is special about VIDEO
 python -I videokit.py doctor --install       # pip numpy/pillow/opencv from PyPI; ffmpeg via scoop or winget
-python -I photokit.py doctor
+python -I rental_inventory_photos.py doctor
 fieldkit tools check --id videokit --run-tests   # the kit's own test suite on this machine
 ```
 - `doctor --video` reports, for the video itself:
@@ -37,7 +37,7 @@ fieldkit tools check --id videokit --run-tests   # the kit's own test suite on t
   On Debian use `apt-get install ffmpeg`.
 - Before installing, say who supplies it: PyPI for the Python packages, gyan.dev through scoop or winget for ffmpeg.
   Installing is a one-off pull; nothing updates itself afterwards.
-- On a new machine, clone this repository: `kits/videokit` and `kits/photokit` are the tools; then run `doctor`.
+- On a new machine, clone this repository: `kits/videokit` and `kits/rental_inventory_photos` are the tools; then run `doctor`.
 
 ## 1. Look before cutting
 
@@ -46,7 +46,7 @@ python -I videokit.py analyse VIDEO                    # once; cached in ~/.cach
 python -I videokit.py draft   VIDEO PLAN.txt           # first draft from screen-content changes
 python -I videokit.py frames  VIDEO OUT\ev --at-events # stills just before/after each change
 python -I videokit.py frames  VIDEO OUT\frames --every 2 --width 320
-python -I photokit.py sheet   OUT\frames OUT\sheets --cols 6 --per 24 --size 320 --strip t
+python -I rental_inventory_photos.py sheet   OUT\frames OUT\sheets --cols 6 --per 24 --size 320 --strip t
 ```
 - **`analyse`** decodes every frame once, at its **real timestamp**, and caches per frame:
   - camera shift (phase correlation);

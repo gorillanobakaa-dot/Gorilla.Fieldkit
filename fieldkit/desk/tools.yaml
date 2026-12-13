@@ -459,6 +459,7 @@ tools:
     - {name: only, flag: --only, type: string, required: false, help: "one source: apt, github or native"}
     - {name: apply, flag: --apply, type: flag, required: false, help: "do the steps that need no root, then read the artefact back"}
   effects: [reads-files, network]
+  platforms_why: "reads apt packages, Debian launchers and Linux installs; Windows installs are not read"
   # read-only without --apply. With it, the only thing it can change is a
   # launcher symlink: anything needing root is printed and refused, because
   # typing sudo is the owner's decision and not a tool's.
@@ -572,6 +573,35 @@ tools:
   exits: {2: "a file is missing or differs from SHA256SUMS", 3: "--check: the page's table differs"}
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_v0152_release_tools.py", -k, "table or sums"]
+
+- id: exam
+  title: "Measure how well a local model does real tasks with and without the Fieldkit kit, and report it"
+  harness: models
+  entry: [python, -m, fieldkit, exam]
+  path: ${FIELDKIT}/fieldkit/exam/runner.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, choices: [run, report], help: "run | report"}
+    - {name: model, flag: --model, type: list, required: false, help: "the model id(s) to measure"}
+  effects: [reads-files, writes-files, processes, network]
+  safety: reversible
+  output: third-party
+  platforms: [windows, linux]
+  e2e: {windows: e2e-exam-windows, linux: e2e-exam-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_exam.py"]
+
+- id: docs
+  title: "Plain-language and developer documents for each module group: plan, prepare, fill, render, check"
+  harness: academic
+  entry: [python, -m, fieldkit, docs]
+  path: ${FIELDKIT}/fieldkit/gdocs/cli.py
+  inputs:
+    - {name: action, flag: null, type: str, required: true, help: "plan | prep | fill | render | check | index | guide | philosophy"}
+  effects: [reads-files, writes-files, processes]
+  safety: reversible
+  output: third-party
+  platforms: [windows, linux]
+  e2e: {windows: e2e-docs-windows, linux: e2e-docs-linux}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gdocs.py"]
 
 - id: release-page
   title: The whole GitHub release page composed from the release's notes - opening, plain-language track, developer track, each in full - with the File | Bytes | SHA-256 table measured from the files; never written by hand again
@@ -1043,16 +1073,19 @@ tools:
 - id: debian-kernel-project
   title: Kernel patches, audited config change-set, patch tooling, self-test (data for the debian-kernel pipeline)
   harness: kernel
+  entry: [bash, "${FIELDKIT}/toolbox/debian-kernel/kernel_selftest.sh"]
   path: ${FIELDKIT}/toolbox/debian-kernel
   effects: [reads-files]   # from the title and path (2026-10-19); confirm on adoption
   repo: gorillanobakaa-dot/debian-kernel
   platforms: [linux]
+  platforms_why: "patches and configures the Debian kernel; it builds only on Debian"
   changes: true
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_debian_kernel.py"]
 
 - id: sensors-gorilla
   title: Terminal dashboard of every readable hardware sensor (Linux)
   harness: thermal
+  entry: [python3, "${FIELDKIT}/toolbox/sensors-gorilla/sensors.gorilla"]
   path: ${FIELDKIT}/toolbox/sensors-gorilla/sensors.gorilla
   effects: [reads-files, hardware, admin]   # sudo smartctl -A and sudo cat of root-only sensor files (sensors.gorilla:123,175); systemctl is-active is a status query only
   repo: gorillanobakaa-dot/sensors-gorilla
@@ -1397,7 +1430,7 @@ tools:
   platforms: [windows, linux, darwin]
   exits: {1: "LM Studio is not running, a model is loaded, or no run finished"}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_bench.py"]
-  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows}
+  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows, darwin: e2e-models-bench-darwin}
   notes: "Needs LM Studio's server on 127.0.0.1 with no model loaded, and Node.js. Nothing leaves the computer. It stops when free RAM falls under the reserve (a quarter of the RAM, at most 15 GB). Measured on a ThinkPad L15 Gen 3 only; short answers at a context of 4096."
 
 - id: models-preset
@@ -1414,7 +1447,7 @@ tools:
   platforms: [windows, linux, darwin]
   exits: {3: "the preset has a wrong setting or value"}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_models_bench.py"]
-  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows}
+  e2e: {linux: e2e-models-bench-linux, windows: e2e-models-bench-windows, darwin: e2e-models-bench-darwin}
   notes: "Settings list: LM Studio 0.4.30. A file is never written over. Settings with a structure of their own are checked as object or list only."
 
 - id: power-drift
@@ -3217,6 +3250,7 @@ tools:
   effects: [writes-files, deletes-files, services, processes, admin, network]
   safety: reversible
   output: own
+  platforms_why: "sets up a PipeWire/PulseAudio compressor, which Windows does not have"
   modes:
     preview: ["+", --status]
     undo: [python3, "${FIELDKIT}/toolbox/speaker-loudness-fix/speaker_loudness_setup.py", --uninstall, --yes]
@@ -3238,6 +3272,7 @@ tools:
   effects: [reads-files]
   safety: read-only
   output: own
+  platforms_why: "reads a PipeWire/PulseAudio compressor, which Windows does not have"
   platforms: [linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_speaker_loudness.py"]
 
@@ -3373,6 +3408,7 @@ tools:
   safety: irreversible
   output: own
   platforms: [windows]
+  platforms_why: "its entry is the Windows HDMI harness venv (_sources/venv-hdmi/Scripts); Linux is not set up"
   test: ["${FIELDKIT}/_sources/venv-hdmi/Scripts/python.exe", -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/toolbox/hdmi-harness/tests"]
 
 - id: model-eval
@@ -3455,6 +3491,7 @@ tools:
   answer_lines: 40
   scope: [output_dir, output, output_layman, output_dev, output_audit]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-precheck
   title: "Rule check of source files or a patch for left-behind defects: no model, no network"
@@ -3491,6 +3528,7 @@ tools:
   output: own
   scope: [output_dir]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-session-render
   title: "Turn the filled session specs into Markdown and check them"
@@ -3512,6 +3550,7 @@ tools:
   answer_lines: 40
   scope: [output_dir, output]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-release-prep
   title: "Prepare release notes from a changelog or diff file: no model, no network"
@@ -3533,6 +3572,7 @@ tools:
   output: own
   scope: [output_dir]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-release-render
   title: "Turn the filled release-note specs into Markdown and check them"
@@ -3562,6 +3602,7 @@ tools:
   answer_lines: 40
   scope: [output, output_layman, output_dev]
   platforms: [windows, linux]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 - id: dual-track-cleanup
   title: "Move the working files out of a docs folder once its Markdown is committed and pushed (refuses otherwise)"
@@ -3577,6 +3618,8 @@ tools:
   output: own
   scope: [output_dir]
   platforms: [linux]
+  platforms_why: "not yet run end to end on Windows; it moves working files after a git push check"
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_dual_track.py"]
 
 # -- Windows 11 tweaks framework (fieldkit/win11; the framework itself: toolbox/windows-11-tweaks) ---------------
 - id: wintweak
@@ -4002,18 +4045,19 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 # --- Media kits (kits/): photos and phone video, offline -----------------------
-- id: photokit
-  title: "Photos: contact sheets, near-duplicate candidates + side-by-side compare, mapping check, sort into per-item folders, fetch report photos, doctor"
+- id: rental-inventory-photos
+  title: "Rental inventory for people who cannot type long text: sort, comment on and upload a tenant's photos against a letting or estate agency inventory report, and email the clerk the overflow (steps in plain words, sheets, duplicate candidates, compare, check, sort, fetch, doctor)"
   harness: fieldkit
-  entry: [python, -I, "${FIELDKIT}/kits/photokit/photokit.py"]
-  path: ${FIELDKIT}/kits/photokit/photokit.py
+  entry: [python, -I, "${FIELDKIT}/kits/rental_inventory_photos/rental_inventory_photos.py"]
+  path: ${FIELDKIT}/kits/rental_inventory_photos/rental_inventory_photos.py
   inputs:
-    - {name: command, flag: null, type: str, required: true, help: "doctor [--install] | sheet SRC OUT | dupes SRC [--window 1 --sheet OUT] | compare SRC OUT A:B... | check SRC MAP | sort SRC MAP OUT | fetch LIST OUT | serve ROOT"}
+    - {name: command, flag: null, type: str, required: false, help: "no argument or steps [N] (the job in plain words, one step at a time) | doctor [--install] | sheet SRC OUT | dupes SRC [--window 1 --sheet OUT] | compare SRC OUT A:B... | check SRC MAP | sort SRC MAP OUT | fetch LIST OUT | serve ROOT"}
   effects: [reads-files, writes-files, network]   # network only for fetch; installs only with doctor --install
   safety: reversible
   platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_photokit.py", -p, "no:cacheprovider"]
-  notes: "Writes only into the OUT folder named; never moves or deletes originals. dupes only proposes: decide duplicates by looking (compare). Procedure: skill fieldkit-property-inventory."
+  e2e: {linux: e2e-rental-inventory-photos-linux, windows: e2e-rental-inventory-photos-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_rental_inventory_photos.py", -p, "no:cacheprovider"]
+  notes: "For people who cannot type long text (ADHD, older people with arthritis in their fingers): the agent does the whole rental inventory for them. Proven 2026-10-12: 136 photos sorted by report item, one factual comment per item, 106 uploaded through Claude in Chrome, the clerk email drafted. Writes only into the OUT folder named; never moves or deletes originals. dupes only proposes: decide duplicates by looking (compare). Finish step: the separate signed-in Chrome profile is reported, then signed out by the owner or recycled with fieldkit size recycle after the owner's yes. Old name: photokit (still runs). Procedure: skill fieldkit-rental-inventory."
 
 - id: profilefix
   title: "Windows profile repair + program purge: registry still pointing at a renamed profile folder (installers writing into C:\\Users\\<OLD>), and the Windows apt-get purge"
@@ -5916,7 +5960,7 @@ tools:
   effects: [reads-files, writes-files]
   safety: irreversible
   platforms: [windows, linux]
-  test: null
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_leakgate_attribution.py", -k, rejudge]
   notes: "No owner_terminal() check. Rewrites the run's verdict and, when it is the run of record, <owner>/state/leakgate_result.json (FINAL_RESULT read by the publish gate). Re-judging is on the owner-review list (memory: leak-gate relaxations need owner review). Exit always 0."
 
 - id: bh-leakgate-baseline
@@ -7239,7 +7283,7 @@ tools:
     - {name: repo, flag: --repo, type: str, required: false, help: "one repo in detail, OWNER/NAME (repeat for more)"}
     - {name: all, flag: --all, type: flag, required: false, help: "also show quiet repos"}
     - {name: watch, flag: --watch, type: int, required: false, help: "refresh every N seconds (default 60); it only displays, Ctrl+C stops it"}
-    - {name: limits, flag: --limits, type: str, required: false, help: "plan limits for this call, e.g. linux=21,windows=20,macos=5 (default: fieldkit/github/ghnow.yaml)"}
+    - {name: limits, flag: --limits, type: str, required: false, help: "plan limits for this call, e.g. linux=21,windows=20,macos=5 (default: fieldkit/github/limits.yaml)"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data, with the API calls used and the rate limit left"}
   effects: [network]
   safety: safe
@@ -7248,7 +7292,7 @@ tools:
   platforms: [windows, linux]
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghnow.py"]
-  notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Plan limits are data (fieldkit/github/ghnow.yaml: 21 Linux, 20 Windows, 5 macOS). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
+  notes: "Owner 2026-12-12 (fk gh, also fk ci now). Read-only: never cancels, re-runs or kills; a waiting job is shown as waiting. Two runs calls per repo (in progress, queued) plus the jobs of those runs, one GraphQL query for all open pull requests, 4 readers at below-normal priority, a 30 s cache, a stop with one plain line when the rate limit is low. Runner limits are data with ONE source (fieldkit/github/limits.yaml, `fk gh limits`). The ETA is an estimate from the durations of jobs seen finishing. Also one section of `fieldkit sitrep gather`. Rationale: fieldkit/desk/rationale/gh.yaml."
 
 - id: gh-pr
   title: "Every open pull request with one fixed verdict (MOVING, WAITING FOR RUNNERS, STUCK WITH PROOF, RED: own fault, RED: not proven, STALE n days, CONFLICTING, BEHIND MAIN, GREEN), its checks with ages, and the one next step; read-only"
@@ -7287,6 +7331,44 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghpr.py"]
   notes: "Owner 2026-12-12 (W3 fk gh log). Strips escape codes; reuses fieldkit/build/triage.py signatures. Rationale: fieldkit/desk/rationale/gh-log.yaml."
+
+- id: gh-speed
+  title: "GitHub throughput per repository over 14 days: merges per day against the goal, opened and green to merged, CI wall time, jobs at once against the runner limit, red runs by cause (own, main red, timeout, flaky); read-only"
+  harness: github
+  entry: [python, -m, fieldkit, gh, speed]
+  path: ${FIELDKIT}/fieldkit/github/ghspeed.py
+  inputs:
+    - {name: since, flag: --since, type: str, required: false, help: "the window, such as 14d or 7d"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
+    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
+    - {name: max_jobs, flag: --max-jobs, type: int, required: false, help: "new runs whose jobs one call reads"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [network]
+  safety: safe
+  output: own
+  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghspeed.py"]
+  notes: "Owner 2026-12-13 (2000 merges a day, step 1: measure). Through ghcore; goal and limits in ghnow.yaml speed. Rationale: fieldkit/desk/rationale/gh-speed.yaml."
+
+- id: gh-findings
+  title: "Measured GitHub and speed faults with their proof and status (open, rule, tool, verified); exit 3 when one is open for over 24 hours"
+  harness: github
+  entry: [python, -m, fieldkit, gh, findings]
+  path: ${FIELDKIT}/fieldkit/github/findings.py
+  inputs:
+    - {name: all, flag: --all, type: flag, required: false, help: "also the verified ones"}
+    - {name: review, flag: --review, type: str, required: false, help: "write the plain review copy to this file"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [reads-files, writes-files]
+  safety: safe
+  output: own
+  exits: {0: "done", 1: "the data file is wrong", 2: "bad usage", 3: "a finding is open for over 24 hours"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_findings.py"]
+  notes: "Owner 2026-12-13 (G12.10). Data: fieldkit/github/findings.yaml; samples: state/github/measure/. Rationale: fieldkit/desk/rationale/gh-findings.yaml."
 
 - id: gh-runs
   title: "GitHub runs across every repository you can push to: running and waiting with age and system, failed and cancelled in the window (who cancelled is NOT MEASURED: GitHub does not say); read-only"
@@ -7385,6 +7467,24 @@ tools:
   e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghact.py"]
   notes: "Owner 2026-12-12 (W3 fk gh close). Branch delete stays ship prune. Rationale: fieldkit/desk/rationale/gh-close.yaml."
+
+- id: gh-limits
+  title: "How many jobs GitHub lets this account run at once: the documented table, what the saturation probe measured, what was seen live, and the working limit (85 % of it) every plan and budget uses; --measure explains the probe, --collect reads a finished probe run into the one limits file"
+  harness: github
+  entry: [python, -m, fieldkit, gh, limits]
+  path: ${FIELDKIT}/fieldkit/github/limits.py
+  inputs:
+    - {name: measure, flag: --measure, type: flag, required: false, help: "how to run the saturation probe"}
+    - {name: collect, flag: --collect, type: str, required: false, help: "OWNER/NAME RUN_ID of a finished probe run (the run id follows the repository)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the numbers as data"}
+  effects: [reads-files, writes-files, network]
+  safety: reversible
+  output: own
+  exits: {0: "shown or collected", 1: "gh is missing or not logged in (--collect)", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_gh_limits.py"]
+  notes: "Owner 2026-12-13 (P59): sessions believed 10, 16 or 20 and nobody had measured. One file, fieldkit/github/limits.yaml, holds documented, observed and measured numbers and use_pct 85; fk gh, .github/ci.yaml slots and the dispatcher read it, and a test fails when another file types a runner count. Rationale: fieldkit/desk/rationale/gh-limits.yaml."
 
 - id: gh-cache
   title: "The GitHub Actions cache of a repository against GitHub's 10 GB limit, per key family and how much sits in pull request scopes; prune removes only the entries whose key no workflow of this checkout makes any more, each removal logged"
@@ -7526,17 +7626,19 @@ tools:
   entry: [python, -m, fieldkit, github]
   path: ${FIELDKIT}/fieldkit/github/__init__.py
   inputs:
-    - {name: command, type: str, required: true, help: "doctor | profiles | explain | plan | apply | check | undo | menu"}
+    - {name: command, type: str, required: true, help: "doctor | profiles | explain | plan | apply | check | audit | welcome | standing | undo | menu"}
     - {name: target, type: str, required: false, help: "PROFILE (explain, plan, apply, check) or SNAPSHOT / latest (undo)"}
     - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME (default: origin of this folder)"}
     - {name: checks, flag: --checks, type: str, required: false, help: "required checks, comma list, instead of the ones that really ran"}
+    - {name: if_new, flag: --if-new, type: flag, required: false, help: "welcome: say nothing when every repository was already audited by this version"}
+    - {name: all_repos, flag: --all-repos, type: flag, required: false, help: "audit: every repository of the account"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [network, reads-files, writes-files]
   safety: reversible             # apply snapshots first and undo restores; plan, check, explain, doctor only read
   output: own
   exits: {0: "fine", 1: "error or refused", 2: "bad usage", 3: "findings or changes pending"}
   platforms: [windows, linux, darwin]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_github_setup.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_github_setup.py", "${FIELDKIT}/tests/test_github_audit.py", "${FIELDKIT}/tests/test_github_standing.py"]
   skill: skills/fieldkit-github/SKILL.md
   notes: "Owner order 2026-10-30 (G1): setting up GitHub cost an evening. Data: fieldkit/github/profiles.yaml, glossary.yaml, doctor.yaml. Only plan/check/explain/profiles/doctor are read only; apply and undo need a person's terminal (task.owner_terminal) and snapshot first to state/github/. Never handles a secret (the person logs in to gh); never deletes on GitHub (undo disables a ruleset it made). Launchers: launchers/github-setup.{cmd,sh,command}. No model."
 
@@ -8071,7 +8173,7 @@ tools:
   notes: "Plan R3, 2026-10-28: 58 of 75 sessions ($703) left no Board row with their id. A row counts when a PLAN.md table line names the session id's first 8 characters, or the job or task id in its first message (fieldkit task report rows). Claude Code transcripts on this computer; the other computer through fieldkit friction (kind board, over the cable) and fieldkit sessions sweep there. The Zero handover writes the old Zero's row (zero/net.py _board_row_of). Append-only to PLAN.md; appends a row only when none names the session."
 
 - id: roundup
-  title: "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a third session in 15 minutes (I-51)"
+  title: "Roundup of open agent sessions (Claude Code, Codex, Antigravity, OpenCode, generic-contract agents) without waking them - sitreps reads the app's session records and transcripts from disk into one report, handover writes one brief per session plus a FINISHER.md for one fresh session, retire lists the quiet briefed sessions ready to archive; the tool router refuses a send_message to a sixth session in 15 minutes (I-51)"
   harness: fieldkit
   entry: [python, -m, fieldkit, roundup]
   path: ${FIELDKIT}/fieldkit/lifecycle/roundup.py
@@ -10284,3 +10386,66 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_timers.py"]
   e2e: {linux: e2e-timers-linux, windows: e2e-timers-windows}
   notes: "Owner order 2026-12-11 22:30 (the keeper cancelled every CI run older than 30 min, queued ones included). Inventory is data: fieldkit/lifecycle/timers.yaml; the table is docs/LONG-HORIZON-TIMERS.md (fieldkit timers write). Rationale: fieldkit/desk/rationale/timers.yaml."
+- id: uk-data
+  title: UK open data on this computer (ONS postcodes, TfL stations, buses and PTAL, Ofcom broadband, area codes) - tables, find a postcode, place or code, get rows; read-only, every answer names its source table and publisher
+  harness: brain
+  entry: [python, -m, fieldkit, uk-data]
+  path: ${FIELDKIT}/fieldkit/brain/ukdata.py
+  inputs:
+    - {name: words, flag: null, type: list, required: true, help: "tables [WORDS] | find WORDS | get TABLE [--where COL=VAL] [-n N]"}
+  effects: [reads-files]
+  safety: read-only
+  output: third-party
+  exits: {3: "nothing found, or the database file is not on this computer", 2: "bad usage"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_uk_data.py"]
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  notes: "G9.18, from SECOND.BRAIN UK.Geospatial.and.Demographic.DB (2.8 GB, 447 tables). The file is the owner's, stays local (FIELDKIT_UK_DB or fieldkit.local.json brain.uk_db), is never packed or published; each source keeps its publisher's licence (OGL v3.0 for ONS and Ofcom, TfL open data terms). Opened with mode=ro."
+- id: brain
+  title: The owner's SECOND.BRAIN concepts on Windows and Linux - search brain.db by words (FTS5), recall by meaning (Chroma, only if the owner installed it), write a lesson, rebuild brain.db from the XML concepts
+  harness: brain
+  entry: [python, -m, fieldkit, brain]
+  path: ${FIELDKIT}/fieldkit/brain/brain.py
+  inputs:
+    - {name: words, flag: null, type: list, required: true, help: "search WORDS | recall WORDS | write lesson --title T --problem P --solution S | rebuild [--dry-run]"}
+  effects: [reads-files, writes-files]
+  safety: changes-files
+  output: own
+  exits: {3: "nothing found, the store is not on this computer, or recall without chromadb", 1: "error", 2: "bad usage"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_brain.py"]
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  notes: "G9.20/G9.21, from SECOND.BRAIN `brain` (bash, a fixed Linux home path), brain_reader.py, brain_to_db.py, brain_scribe.py. Path from FIELDKIT_BRAIN_DIR or fieldkit.local.json brain.root. rebuild checks the new database before it replaces the old one (kept as brain.db.bak-STAMP); write never overwrites a lesson. Chroma and sentence-transformers are never installed by the tool: without them recall says so and search still works. The data stays local."
+- id: brain-lessons
+  title: The owner's Estate.Memory lesson atoms on this computer - list them, find the lesson for some words (when to look, the wrong instinct), check the atoms against their rules
+  harness: brain
+  entry: [python, -m, fieldkit, brain-lessons]
+  path: ${FIELDKIT}/fieldkit/brain/lessons.py
+  inputs:
+    - {name: words, flag: null, type: list, required: true, help: "list | find WORDS [-n N] | check"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {3: "nothing found, an atom breaks a rule, or the atoms are not on this computer"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_brain_lessons.py"]
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  notes: "G9.19, from SECOND.BRAIN Estate.Memory (ingest_lessons.py). The atoms are the owner's and stay local. Search is SQLite FTS5 in memory (aliases, symptoms and when_to_recall weigh most); no model, no download. Meaning search over the same atoms is the owner's Chroma collection, which needs chromadb and is never installed by Fieldkit. None of the atoms names a log line, so none became a triage signature (the rule: only a failure with a recognisable line does)."
+
+- id: queue
+  title: "What the keeper starts next: list the briefs in line, add one or take one out; a free job slot is filled from this line with no model, else from the oldest open row of the master plan"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, queue]
+  path: ${FIELDKIT}/fieldkit/lifecycle/slotfill.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, choices: [list, add, remove], help: "list (default) | add BRIEF.md | remove BRIEF.md"}
+    - {name: brief, flag: null, type: str, required: false, help: "add and remove: the brief file"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {2: "add or remove without a brief path"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-queue-linux, windows: e2e-queue-windows}
+  skill: skills/fieldkit-lifecycle/SKILL.md
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
+  notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."

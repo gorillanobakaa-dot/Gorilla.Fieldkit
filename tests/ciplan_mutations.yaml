@@ -70,3 +70,28 @@
   - '    return ciplan.block(ciplan.read(path), selected, added, full=base == "full")'
   - '    return ciplan.block(ciplan.read(path), selected, added)'
   why: a whole-suite run must degrade, or the durations are never refreshed
+- file: fieldkit/method/ciplan.py
+  swap:
+  - 'if event == "pull_request" else {}'
+  - 'if False else {}'
+  why: a pull request takes the wide main plan again (17 shards for a median change)
+- file: fieldkit/method/ciplan.py
+  swap:
+  - '        guess = median(files.values())'
+  - '        guess = 0.0'
+  why: a file with no record must weigh the median
+- file: fieldkit/method/ciplan.py
+  swap:
+  - '        age = age or 0.0 '
+  - '        return None, why  # '
+  why: a whole-suite run must keep the old records, not drop to file count
+- file: fieldkit/method/ciplan.py
+  swap:
+  - '        out["run"], out["updated"] = d.get("run"), d.get("updated") or out["updated"]'
+  - '        out["run"], out["updated"] = out["run"] or d.get("run"), out["updated"] or d.get("updated")'
+  why: the newest run must win the merged record
+- file: fieldkit/method/ciplan.py
+  swap:
+  - '        if p["n"] > 1 and spread(p) > warn and not p["single"]:'
+  - '        if False:'
+  why: a lopsided plan must warn

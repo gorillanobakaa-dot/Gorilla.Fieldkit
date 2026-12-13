@@ -130,6 +130,14 @@ def poison_in(text, brands=DEFAULT_BRANDS):
 
 def run(command, tree, vault=None, brands=DEFAULT_BRANDS, apply=False):
     """Run one command over a tree. Returns {"command", "files": {rel: count}, "findings": int, ...}."""
+    if apply and command != "gate":
+        from ..method import undo
+        with undo.record("setting", ftl_files(Path(tree)), what=f"of the locale files ({command})"):
+            return _run(command, tree, vault, brands, apply)
+    return _run(command, tree, vault, brands, apply)
+
+
+def _run(command, tree, vault=None, brands=DEFAULT_BRANDS, apply=False):
     tree = Path(tree)
     files = ftl_files(tree)
     res = {"command": command, "apply": apply, "files": {}, "findings": 0, "scanned": len(files)}

@@ -204,6 +204,9 @@ fi
 # GitHub repository settings against fieldkit/desk/github-settings.yaml: read only, never stops the install
 if [ -f "$SRC/fieldkit/method/shipdoctor.py" ]; then "$VPY" -m fieldkit ship doctor --install || true; fi
 
+# GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice. Never stops the install.
+if [ -f "$SRC/fieldkit/github/standing.py" ]; then "$VPY" -m fieldkit github welcome --if-new || true; fi
+
 # 5 the doctor, optional rules, and the list
 if [ "$FULL" = 1 ]; then "$VPY" -m fieldkit.core.doctor; RC=$?; else "$VPY" -m fieldkit.core.doctor --lean; RC=$?; fi
 if [ "$RC" = 0 ] && [ "$RULES" != 0 ] && [ -f "$SRC/fieldkit/rules.py" ]; then

@@ -9,7 +9,7 @@ with ffmpeg. Card `videokit` in `fieldkit/desk/tools.yaml`; test `tests/test_vid
 | `analyse V` | one decode at real timestamps: shift, change, content change, brightness, sharpness per frame; cached |
 | `events V` / `draft V PLAN` | screen-content changes (change / continuous); first-draft plan from them |
 | `probe V` | duration, size, fps, audio |
-| `frames V OUT --every 1 [--at-events]` | stills named by time (`t0012.0.jpg`), for `photokit sheet`; or around each content change |
+| `frames V OUT --every 1 [--at-events]` | stills named by time (`t0012.0.jpg`), for `rental-inventory-photos sheet`; or around each content change |
 | `measure V OUT.csv` | per 0.25 s: motion, brightness, sharpness (same input, same numbers) |
 | `suggest CSV PLAN` | draft plan: idle runs become `best` (their steadiest real second) |
 | `flow V [--strict]` | freezes and hard cuts; with the render log, only those at the edit's joins count |

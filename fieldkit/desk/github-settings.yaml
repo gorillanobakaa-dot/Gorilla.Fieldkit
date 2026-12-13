@@ -18,6 +18,15 @@ defaults:
   block_force_push: true
   tag_protection: true            # a tag is never moved or deleted
 
+# Standing owner decisions (data, not memory). A setting named here is brought to the decided value by the program itself
+# (unattended, logged, snapshot for `fieldkit github undo`), even when that REMOVES protection: no inbox item. It covers
+# THAT setting only; every other protection keeps the hardline above. Do not widen this list without the owner.
+owner_decisions:
+  - id: checks_up_to_date
+    value: false
+    date: 2026-12-12
+    why: "For every project, past, current and future, so we don't hit the same slowdowns and roadblocks anymore. You shouldn't even ask me anymore. Fieldkit works in a long-horizon, fully autonomous environment; by default, logic dictates that is a setting you don't want. Logic 101. (With it on, only about 4 PRs merged a day.)"
+
 # Per repository differences: OWNER/NAME pattern -> the settings that differ. null = leave that setting alone.
 overrides: {}
 

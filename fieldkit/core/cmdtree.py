@@ -429,6 +429,17 @@ def _unquoted(command):
     return _QUOTED.sub('""', command)
 
 
+def _live_verb(word):
+    """True when the live argparse parser has this top-level verb (the generated tree can be older than the code after a
+    pull; `fieldkit override` was refused as unknown that way, 2026-12-12). Only on the refusal path; fails closed."""
+    try:
+        from .. import cli
+        sub = next(a for a in cli.build_parser()._actions if a.dest == "cmd")
+        return word in sub.choices
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def verb_refusal(command):
     """The tool router's check (a Bash or PowerShell command): a unique message for the first unknown VERB, else ''.
     Verbs only (never flags), fail open on any error: the router teaches, the hard lines are the safety."""
@@ -437,6 +448,8 @@ def verb_refusal(command):
             return ""
         for f in check(_unquoted(command), flags=False):
             if f["kind"] == "verb":
+                if len(f.get("path") or []) == 1 and _live_verb(f["word"]):
+                    continue                    # merged after this checkout built its tree: the code is the truth
                 return describe(f)
     except Exception:  # noqa: BLE001
         return ""

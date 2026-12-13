@@ -178,7 +178,9 @@ def write_statuses(root, mg):
             lines[k] = line.rstrip()[:-len("PLANNED |")] + f"DONE (PR {mg[m.group(1)]}) |"
             out.append(m.group(1))
     if out:
-        p.write_text("\n".join(lines), encoding="utf-8")
+        from .method import undo
+        with undo.record("setting", [p], what="of the plan (items marked DONE)"):
+            p.write_text("\n".join(lines), encoding="utf-8")
     return out
 
 

@@ -45,7 +45,7 @@ import time
 from pathlib import Path
 
 REPORT_CHARS = 1800
-FANOUT_MAX = 2
+FANOUT_MAX = 5          # owner 2026-12-13: at most 5 open sessions, so Zero must reach all 5 (was 2: blocked relays)
 FANOUT_MINUTES = 15
 
 
@@ -408,6 +408,28 @@ def _is_up(target, ups):
     return any(target == u or (len(u) >= 8 and u in target) for u in ups)
 
 
+def station_of(target, stations=None):
+    """-> the net station of the session a message was addressed to, or "". Never another station's name."""
+    try:
+        if stations is None:
+            from ..zero import net
+            stations = net.load_stations().get("stations", {})
+        for name, rec in sorted(stations.items()):
+            if not rec.get("off") and rec.get("host_session") and _is_up(target, {rec["host_session"]}):
+                return name
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def _fallback_line(target, stations=None):
+    name = station_of(target, stations)
+    if name:
+        return (f" Queue it for the SAME target, its room hook delivers it without a wake: "
+                f"`python -m fieldkit zero send --to {name} TEXT`.")
+    return " This target has no net station, so it cannot be queued; send it again when the window has passed."
+
+
 def _event_wake(target, now):
     """G11.42, the one narrow exemption: a wake the keeper registered for this exact session because the dispatcher
     held, sent back or merged its PR (deduplicated per event, at most prwake event_wakes_per_15min). Counted in its own
@@ -419,8 +441,8 @@ def _event_wake(target, now):
         return False
 
 
-def fanout_refusal(call, now=None, recs=None, zero_session=None):
-    """A message to a third different session inside FANOUT_MINUTES, from the SAME sender, is refused (one-line fix:
+def fanout_refusal(call, now=None, recs=None, zero_session=None, stations=None):
+    """A message to more than FANOUT_MAX different sessions inside FANOUT_MINUTES, from the SAME sender, is refused (one-line fix:
     roundup). Both send tools. Up-chain reports pass only while the owner's exception is active. Fails open."""
     try:
         kind, target = send_target(call)
@@ -442,10 +464,10 @@ def fanout_refusal(call, now=None, recs=None, zero_session=None):
         if target not in seen and _event_wake(target, now):
             return None                                   # G11.42: a system event wake, counted apart (prwake.py)
         if target not in seen and len(seen) >= FANOUT_MAX:
-            return ("SESSION FAN-OUT REFUSED: messaging a third different session in "
+            return (f"SESSION FAN-OUT REFUSED: messaging more than {FANOUT_MAX} different sessions in "
                     f"{FANOUT_MINUTES} minutes wakes each one to re-read its whole context (2026-12-06: 9 sessions "
                     "cost 20% of the 5-hour limit). Read them instead, nobody is woken: "
-                    "`python -m fieldkit roundup sitreps`. Reports to Zero: `fieldkit zero send --to zero TEXT`.")
+                    "`python -m fieldkit roundup sitreps`." + _fallback_line(target, stations))
         seen[target] = now
         all_[sender] = seen
         all_ = {s: w for s, w in all_.items() if any(now - v < FANOUT_MINUTES * 60 for v in w.values())}

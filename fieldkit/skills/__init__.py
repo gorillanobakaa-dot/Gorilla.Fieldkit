@@ -206,7 +206,9 @@ def cmd_align(a):
                 continue
             todo += not a.apply
             if a.apply:
-                md.write_bytes(new.encode("utf-8"))
+                from ..method import undo
+                with undo.record("setting", [md], what=f"of the skill {d.name} (aligned)"):
+                    md.write_bytes(new.encode("utf-8"))
             print(f"{'aligned' if a.apply else 'would align'} {d.name}")
     return 1 if todo else 0
 
@@ -252,17 +254,19 @@ def cmd_vendor(a):
         print(f"would apply {len(m.get('strip') or [])} strip(s); run again with --apply")
         return 1
     target = THIRD / "skills"
-    if target.exists():
-        shutil.rmtree(target)
-    for n in names:
-        shutil.copytree(up / "skills" / n, target / n)
-    for f in m.get("keep_files") or []:
-        shutil.copy2(up / f, THIRD / f)
-    log = [apply_strip(THIRD, r) + f" -- {r['why']}" for r in m.get("strip") or []]
-    (THIRD / "CHANGES.md").write_bytes((                # bytes: LF on every OS (write_text makes CRLF on Windows)
-        "# Changes from upstream (Apache-2.0 section 4(b))\n\n"
-        f"Upstream {m.get('upstream')} at commit {m.get('commit')}. Files changed by `fieldkit skills vendor` "
-        "from the strips in ADOPTION.yaml:\n\n" + "".join(f"- {x}\n" for x in log)).encode("utf-8"))
+    from ..method import undo
+    with undo.record("setting", [THIRD], what="of the vendored third-party skills"):
+        if target.exists():
+            shutil.rmtree(target)
+        for n in names:
+            shutil.copytree(up / "skills" / n, target / n)
+        for f in m.get("keep_files") or []:
+            shutil.copy2(up / f, THIRD / f)
+        log = [apply_strip(THIRD, r) + f" -- {r['why']}" for r in m.get("strip") or []]
+        (THIRD / "CHANGES.md").write_bytes((                # bytes: LF on every OS (write_text makes CRLF on Windows)
+            "# Changes from upstream (Apache-2.0 section 4(b))\n\n"
+            f"Upstream {m.get('upstream')} at commit {m.get('commit')}. Files changed by `fieldkit skills vendor` "
+            "from the strips in ADOPTION.yaml:\n\n" + "".join(f"- {x}\n" for x in log)).encode("utf-8"))
     for x in log:
         print(x)
     return cmd_doors(argparse.Namespace(path=None, json=False))
@@ -272,25 +276,25 @@ def build_parser():
     ap = argparse.ArgumentParser(prog="fieldkit skills", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    v = sub.add_parser("validate")
+    v = sub.add_parser("validate", help="check that skills are well formed")
     v.add_argument("paths", nargs="*")
     v.add_argument("--strict", action="store_true", help="with PATHs: recommendations are errors")
     v.add_argument("--installed", action="store_true")
     v.add_argument("--staged", action="store_true")
     v.add_argument("--json", action="store_true")
     v.set_defaults(fn=cmd_validate)
-    d = sub.add_parser("doors")
+    d = sub.add_parser("doors", help="check the doors of the third-party skills")
     d.add_argument("path", nargs="?")
     d.add_argument("--json", action="store_true")
     d.set_defaults(fn=cmd_doors)
-    i = sub.add_parser("installed")
+    i = sub.add_parser("installed", help="compare the installed skill copies")
     i.add_argument("--json", action="store_true")
     i.set_defaults(fn=cmd_installed)
-    al = sub.add_parser("align")
+    al = sub.add_parser("align", help="align skills with the standard")
     al.add_argument("paths", nargs="*")
     al.add_argument("--apply", action="store_true")
     al.set_defaults(fn=cmd_align)
-    ve = sub.add_parser("vendor")
+    ve = sub.add_parser("vendor", help="bring third-party skills in")
     ve.add_argument("upstream")
     ve.add_argument("--apply", action="store_true")
     ve.set_defaults(fn=cmd_vendor)

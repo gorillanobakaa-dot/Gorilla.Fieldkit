@@ -99,6 +99,9 @@ rows:
 # status MISSING|PARTIAL|INCOMPATIBLE need action (CREATE|PORT|ADAPT|WRAP|DOCUMENT), target, mechanism, effort S|M|L,
 # proof, order (DOCUMENT needs only target); NATIVE-ONLY needs a reason.
 items:
+  module:fieldkit/thermal/fanmode.py:
+    reason: Gorilla TPFanControl and its shared section exist only on the ThinkPad under Windows; Linux builds are cooled by the kernel thermald and the keeper governor
+    status: NATIVE-ONLY
   module:fieldkit/desk/saferemove.py:
     reason: only the Explorer-restart note is Windows-only (Linux has no desktop shell that restarts under a file removal); the delete, the conditions and the one-at-a-time lock run on both
     status: NATIVE-ONLY

@@ -157,7 +157,19 @@ def read_state(repo):
             ran |= {c["name"] for c in r["check_runs"]}
     st["ran"] = sorted(ran)
     st["ran_readable"] = ok
+    # which checks the recent pull requests really report (a required name they never report blocks every PR forever)
+    prs = _try("GET", f"repos/{repo}/pulls?state=all&per_page={PR_SAMPLE}")
+    pr_shas = [p["head"]["sha"] for p in (prs if isinstance(prs, list) else []) if (p.get("head") or {}).get("sha")]
+    counts, sampled = {}, 0
+    for s in pr_shas[:PR_SAMPLE]:
+        r = _try("GET", f"repos/{repo}/commits/{s}/check-runs?per_page=100")
+        if isinstance(r, dict) and "check_runs" in r:
+            sampled += 1
+            for n in {c["name"] for c in r["check_runs"]}:
+                counts[n] = counts.get(n, 0) + 1
+    st["pr_sampled"], st["pr_ran_counts"] = sampled, counts
     cl = _try("GET", f"repos/{repo}/branches/{default}/protection/required_status_checks")
+    st["classic_strict"] = bool(isinstance(cl, dict) and cl.get("strict"))
     st["classic_checks"] = sorted(required_contexts([], cl))
     st["dependabot_alerts"] = _try("GET", f"repos/{repo}/vulnerability-alerts") is not None
     acts = _try("GET", f"repos/{repo}/actions/permissions")
@@ -215,7 +227,7 @@ def values(st):
         "last_push_approval": any(p.get("require_last_push_approval") for p in pr),
         "code_owner_review": any(p.get("require_code_owner_review") for p in pr),
         "required_checks": checks,
-        "checks_up_to_date": any(p.get("strict_required_status_checks_policy") for p in rsc),
+        "checks_up_to_date": any(p.get("strict_required_status_checks_policy") for p in rsc) or bool(st.get("classic_strict")),
         "auto_merge": bool(info.get("allow_auto_merge")),
         "delete_branch_on_merge": bool(info.get("delete_branch_on_merge")),
         "secret_scanning": (sa.get("secret_scanning") or {}).get("status") == "enabled",
@@ -248,11 +260,26 @@ def fmt(v):
 
 # ---------------------------------------------------------------- plan
 
+PR_SAMPLE = 20                                   # recent pull request head commits read for check names
+_SHARD = re.compile(r"\(.*,\s*\d+\)\s*$")          # 'shard (ubuntu-latest, 3)': a matrix member, not an aggregator
+
+def pr_reports(st, name):
+    """True when `name` was reported by at least half of the recent pull requests (no PR sampled -> True)."""
+    n = st.get("pr_sampled") or 0
+    return True if n == 0 else st.get("pr_ran_counts", {}).get(name, 0) * 2 >= n
+
+def stable_checks(st):
+    """Check names that ran on main AND on the recent pull requests, minus matrix members with an index."""
+    return sorted(n for n in (st.get("ran") or []) if not _SHARD.search(n) and pr_reports(st, n))
+
 def resolve_wanted(profile, st, checks=None):
-    """The profile's settings with 'ran-on-main' replaced by the check names that really ran, or by `checks`."""
+    """The profile's settings with 'ran-on-main' replaced by the check names every pull request reports, or by `checks`.
+    A current requirement that is already all stable is kept (never widened silently)."""
     want = dict(profile.get("settings") or {})
     if want.get("required_checks") == "ran-on-main":
-        want["required_checks"] = sorted(checks) if checks else list(st.get("ran") or [])
+        stable = stable_checks(st)
+        cur = values(st)["required_checks"]
+        want["required_checks"] = sorted(checks) if checks else (list(cur) if cur and set(cur) <= set(stable) else stable)
     elif checks and "required_checks" in want:
         want["required_checks"] = sorted(checks)
     return want
@@ -271,6 +298,11 @@ def blockers(st, want, checks=None):
         elif unknown:
             bad["required_checks"] = (f"{', '.join(unknown)} never ran on this repository. Checks that did: "
                                       f"{', '.join(sorted(ran)) or 'none'}")
+        else:
+            silent = [n for n in names if not pr_reports(st, n)]
+            if silent:
+                bad["required_checks"] = (f"{', '.join(silent)} ran on main but is not reported by most of the last "
+                                          f"{st.get('pr_sampled')} pull requests, so every pull request would wait forever")
     checks_after = cur["required_checks"] if "required_checks" in bad or "required_checks" not in want \
         else want["required_checks"]
     if want.get("checks_up_to_date") and not checks_after:
@@ -319,6 +351,11 @@ def find_mistakes(st):
             out.append({"id": "ruleset-no-target", "text": f"{_ruleset_label(r)} is active but applies to no branch "
                         f"(include list: {ref.get('include') or 'empty'}). It protects nothing.",
                         "fix": f"{path} > open it > Target branches > add 'Default branch'; or: fieldkit github apply PROFILE"})
+    silent = [n for n in cur["required_checks"] if not pr_reports(st, n)]
+    if silent and st.get("ran_readable"):                                          # mistake 12
+        out.append({"id": "check-not-on-prs", "text": f"Required check(s) {', '.join(silent)} are not reported by most of "
+                    f"the last {st.get('pr_sampled')} pull requests. Those pull requests stay blocked forever.",
+                    "fix": f"{path} > open the ruleset > Require status checks > remove the name pull requests never report"})
     ran = set(st.get("ran") or [])
     if cur["required_checks"] and st.get("ran_readable"):                         # mistake 3
         bad = [n for n in cur["required_checks"] if n not in ran]
@@ -463,11 +500,26 @@ def _edit_ruleset(sid, value, body):
         raise KeyError(sid)
 
 
+def relax_strict(st):
+    """Switch "require branches to be up to date" OFF everywhere it is on: every ruleset that has it and the classic
+    branch protection (owner decision 2026-12-12). Touches nothing else."""
+    repo = st["repo"]
+    for rs in st.get("rulesets") or []:
+        body = _body(rs)
+        r = _rule(body, "required_status_checks")
+        if r and r["parameters"].get("strict_required_status_checks_policy"):
+            r["parameters"]["strict_required_status_checks_policy"] = False
+            api("PUT", f"repos/{repo}/rulesets/{rs['id']}", body)
+    if st.get("classic_strict"):
+        api("PATCH", f"repos/{repo}/branches/{st['default']}/protection/required_status_checks", {"strict": False})
+
 def set_value(st, sid, value):
     """Change one setting on GitHub. `st` is a fresh read. Raises GhError when GitHub refuses."""
     repo, kind = st["repo"], catalogue()["settings"][sid]["kind"]
     if kind == "manual":
         raise GhError("this one is a file you add yourself")
+    if sid == "checks_up_to_date" and not value:
+        return relax_strict(st)
     if kind == "ruleset":
         rs = _managed(st)
         body = _body(rs) if rs else _skeleton()

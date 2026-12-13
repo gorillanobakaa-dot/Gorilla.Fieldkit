@@ -171,6 +171,14 @@ def arm(task_id, hours=12, say=print, confirm=None, owner=None, register=None):
     armed = {"task": task_id, "pack_sha256": _sha(_p(task_id, "pack")), "armed": time.time(),
              "expires": time.time() + hours * 3600, "done": []}
     _p(task_id, "armed").write_text(json.dumps(armed, indent=1), encoding="utf-8")
+    if register is None:                                  # a real arming: undo disarms it (a release already sent stays sent)
+        try:
+            from ..method import undo
+            undo.record_command("setting", f"you armed the night pack {task_id} (undo disarms it; a step it already ran "
+                                "and sent cannot be called back)",
+                                [sys.executable, "-m", "fieldkit", "build-harness", "night-pack", task_id, "disarm"])
+        except Exception:  # noqa: BLE001
+            pass
     say(f"ARMED until {time.strftime('%H:%M', time.localtime(armed['expires']))}: the scheduler checks every 10 minutes. "
         "Good night.")
     return 0

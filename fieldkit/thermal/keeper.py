@@ -29,6 +29,7 @@ TASK = "Fieldkit thermal keeper"
 UNIT = "fieldkit-thermal-keeper"
 EVERY_MIN = 5
 START_WAIT_S = 25
+HOT_PAUSE = 90.0                    # Compile mode: a job is paused only at this temperature or more (or on a fan fault)
 PAUSE_AT, RESUME_AT = 50, 80        # governor cap %: 50 = two steps down (sustained heat) or the floor at HOT
 
 
@@ -91,6 +92,13 @@ def ensure(folder=None, start=None, sleep=time.sleep, now=time.time, alive=None,
 
 # --- the brake: pause guarded jobs instead of moving the power plan -------------------------------------------
 
+def _compile_on():
+    try:
+        from . import fanmode
+        return sys.platform == "win32" and fanmode.compile_on()
+    except Exception:  # noqa: BLE001 - unknown fan state: the old rule (pause)
+        return False
+
 def _children(pid):
     import psutil
     try:
@@ -103,18 +111,36 @@ class Brake:
     """The governor's lever (set_cap). cap <= PAUSE_AT: pause the children of every guarded job; cap >= RESUME_AT:
     run them again. Idempotent; remembers what it paused so it resumes exactly those."""
 
-    def __init__(self, folder=None, holds=None, children=None, say=print):
+    def __init__(self, folder=None, holds=None, children=None, say=print, compile_on=None, clock=time.time):
         self.folder, self.say = folder, say
         self._holds = holds or (lambda: brake.holds(self.folder))
         self._children = children or _children
+        self._compile_on = compile_on or _compile_on
+        self._clock = clock
         self.paused = {}                                   # pid -> process handle
+        self.temp = None                                   # the newest reading (tick)
+        self._since = None
 
     def __call__(self, pct):
         if pct <= PAUSE_AT:
-            self.pause(pct)
+            # 2026-12-12 (owner): with the fan in Compile mode the CPU is slowed first and a job is paused only at
+            # HOT or more (tick), so a cap that fell to the floor at 85 C does not stop the build.
+            if not self._compile_on() or (self.temp is not None and self.temp >= HOT_PAUSE):
+                self.pause(pct)
         elif pct >= RESUME_AT:
             self.resume(pct)
         return True
+
+    def tick(self, temp, target):
+        """Every governor tick: remember the reading; pause at HOT or more; a pause never outlasts the moment the
+        temperature is back under the target."""
+        self.temp = temp
+        if temp is None:
+            return
+        if temp >= HOT_PAUSE:
+            self.pause(0)
+        elif self.paused and temp < target:
+            self.resume(100)
 
     def pause(self, pct):
         n = 0
@@ -129,6 +155,7 @@ class Brake:
                 except Exception:          # gone or not ours: nothing to pause
                     pass
         if n:
+            self._since = self._since or self._clock()
             self.say(f"thermal brake: cap {pct}% - paused {n} process(es) of guarded jobs")
         return n
 
@@ -141,6 +168,9 @@ class Brake:
             except Exception:
                 pass
             self.paused.pop(pid, None)
+        if self._since is not None:
+            brake.pause_log(self._since, self._clock(), self.folder)
+            self._since = None
         if n:
             self.say(f"thermal brake: cap {pct}% - resumed {n} process(es)")
         return n

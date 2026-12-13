@@ -174,9 +174,11 @@ def verdict(m, retired=False, pol=None):
         return False, "RETIRED: its handover is on disk, follow-up work goes to a fresh job"
     if m is None:
         return True, "no transcript on this computer: not measured here"
-    if m["tokens"] > int(w["max_tokens"]):
-        return False, f"{m['tokens'] // 1000}k tokens to re-read (limit {int(w['max_tokens']) // 1000}k)"
     cold = m["idle_s"] > float(w["cache_ttl_s"])
+    # a warm session re-reads its history from the prompt cache, so it may be larger (owner, 2026-12-13)
+    limit = int(w["max_tokens"]) if cold else int(w.get("warm_max_tokens", w["max_tokens"]))
+    if m["tokens"] > limit:
+        return False, f"{m['tokens'] // 1000}k tokens to re-read {'cold' if cold else 'warm'} (limit {limit // 1000}k)"
     if cold and any(x in m["model"].lower() for x in w["expensive"]):
         return False, f"cold {m['model']} session (idle {int(m['idle_s'] // 60)} min)"
     return True, f"{'cold but small' if cold else 'warm'}: {m['tokens'] // 1000}k tokens"
@@ -188,7 +190,19 @@ def retired(session):
 
 
 def retire(session, branch="", pr="", left="", why="idle", cwd="", now=None):
-    """Write the handover to disk and mark the session RETIRED. -> the record."""
+    """Write the handover to disk and mark the session RETIRED. -> the record. A person's run is journaled (undo
+    un-retires it); the hooks' quiet runs are not. Retiring only writes files: no process is stopped."""
+    k = key(session)
+    if not k or not sys.stdin.isatty():
+        return _retire(session, branch, pr, left, why, cwd, now)
+    from ..method import undo
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", k)
+    with undo.record("setting", [home() / "retired.json", home() / "handover" / f"{safe}.md"],
+                     what=f"of the session {k} (retired)"):
+        return _retire(session, branch, pr, left, why, cwd, now)
+
+
+def _retire(session, branch="", pr="", left="", why="idle", cwd="", now=None):
     now = time.time() if now is None else now
     k = key(session)
     if not k:
@@ -490,14 +504,17 @@ def set_caps(daily, monthly, tty):
         raise PermissionError("only the owner sets the cap, at a real terminal: fk cap DAILY MONTHLY")
     if (daily, monthly) != (0, 0) and (daily <= 0 or monthly < daily):
         raise ValueError("the daily cap is above 0 and the monthly cap is at least the daily one; 0 0 = no cap")
-    _write(home() / "caps.json", {"caps": {"daily_usd": daily, "monthly_usd": monthly}})
+    from ..method import undo
+    with undo.record("setting", [home() / "caps.json"], what="of the spending cap"):
+        _write(home() / "caps.json", {"caps": {"daily_usd": daily, "monthly_usd": monthly}})
 
 
 def main(argv=None, prog="fieldkit costguard"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("estimate", "guard", "retire"):
-        p = sub.add_parser(name)
+        p = sub.add_parser(name,
+            help={"estimate": "estimate what a session will cost", "guard": "say whether a session may take a task", "retire": "retire a session and record what is left"}[name])
         p.add_argument("session")
         if name == "guard":
             p.add_argument("--task", default="")
@@ -505,8 +522,8 @@ def main(argv=None, prog="fieldkit costguard"):
             p.add_argument("--branch", default="")
             p.add_argument("--pr", default="")
             p.add_argument("--left", default="")
-    sub.add_parser("sweep")
-    c = sub.add_parser("cap")
+    sub.add_parser("sweep", help="retire sessions whose prompt cache expired")
+    c = sub.add_parser("cap", help="show spend and set an optional cap")
     c.add_argument("daily", nargs="?", type=float)
     c.add_argument("monthly", nargs="?", type=float)
     for p in sub.choices.values():

@@ -404,8 +404,9 @@ def archive_refusal(call, scan_fn=None, records=None):
         fs = blocking((scan_fn or scan)(session=tp))
         if not fs:
             return None
-        return ("ARCHIVE REFUSED (fieldkit permanence): work that would be lost with this session: "
-                + " | ".join(line(f) for f in fs[:4]) + ". Make it permanent, then archive")
+        from .archive_override import tail
+        return tail("ARCHIVE REFUSED (fieldkit permanence): work that would be lost with this session: "
+                    + " | ".join(line(f) for f in fs[:4]) + ". Make it permanent, then archive")
     except Exception:  # noqa: BLE001
         return None
 

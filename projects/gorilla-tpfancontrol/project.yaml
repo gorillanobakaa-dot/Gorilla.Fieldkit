@@ -4,6 +4,7 @@ purpose: "The owner's ThinkPad fan control fork: the Windows program and install
 repos:
   - {name: source, github: gorillanobakaa-dot/TPFanCtrl2, local: "${DOCUMENTS}/Gorilla.FanControl"}
   - {name: fieldkit, github: gorillanobakaa-dot/Gorilla.Fieldkit, local: "${FIELDKIT}"}
+tools: [tpfan-config-verify]
 recipes: [gorilla-tpfancontrol]
 cookbook:
   - {repo: fieldkit, path: projects/gorilla-tpfancontrol/cookbook.yaml, what: "every procedure: change and test, release (fieldkit cookbook next gorilla-tpfancontrol PROCEDURE)"}

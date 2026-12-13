@@ -245,6 +245,14 @@ def line(row):
     return f"installed copy: {'PASS' if ok else 'FAIL'} {row['verdict']}: {row['why']}"
 
 
+def plain_line(row):
+    """One plain sentence for `fieldkit sync` and `fk doctor`: 'installed copy N commits behind main' when it is."""
+    if row.get("verdict") == "BEHIND":
+        n = row.get("behind", 0)
+        return f"installed copy {n} commit{'' if n == 1 else 's'} behind {BRANCH}: BEHIND. Fix: fieldkit installed sync (the keeper does it by itself)"
+    return line(row)
+
+
 def _smoke(tree, run=fkproc.run):
     """The installed `fieldkit --version` loads from a neutral folder; -> (ok, text)."""
     try:
@@ -370,8 +378,11 @@ def hook_line(call, event):
         if event != "SessionStart":
             return ""
         row = inspect_cached(locate_cached())
-        if row["verdict"] in ("OK", "NOT-FOUND"):
+        if row["verdict"] == "NOT-FOUND":
             return ""
+        if row["verdict"] == "OK":
+            from ..github import standing
+            return standing.hook_line()
         return "FIELDKIT INSTALLED COPY " + line(row) + ". Fix: fieldkit installed sync"
     except Exception:  # noqa: BLE001 - a courtesy line must never break the session's hook
         return ""
@@ -399,8 +410,9 @@ def main(argv=None):
                                 epilog=__doc__.split("Door statement")[0])
     sub = p.add_subparsers(dest="cmd")
     for name in ("check", "sync"):
-        sub.add_parser(name).add_argument("--json", action="store_true")
-    sub.add_parser("where")
+        sub.add_parser(name,
+            help={"check": "say whether the installed copy is behind main", "sync": "bring the installed copy up to main"}[name]).add_argument("--json", action="store_true")
+    sub.add_parser("where", help="show which installed folder this command uses")
     args = p.parse_args(sys.argv[1:] if argv is None else argv)
     if args.cmd == "where":
         t = locate()

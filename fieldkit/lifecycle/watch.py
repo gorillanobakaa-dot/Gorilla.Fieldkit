@@ -143,6 +143,25 @@ def command_running(pid, since, children=None):
         return False
 
 
+def committed(t, since, run=None):
+    """True when the job's worktree has a commit of its own (not on origin/main) newer than `since`."""
+    wt = t.get("worktree")
+    if not wt or not os.path.isdir(wt):
+        return False
+    from fieldkit import proc as fkproc
+    try:
+        r = (run or fkproc.run)(["git", "-C", str(wt), "log", "-1", "--format=%ct", "origin/main..HEAD"],
+                                capture_output=True, text=True, timeout=30)
+        return r.returncode == 0 and float(r.stdout.strip() or 0) >= since
+    except Exception:  # noqa: BLE001 - not provable: the silence decides, and it never says "failed" for a live job
+        return False
+
+def stalled_next(t):
+    if t.get("on") == "here" and t.get("pid"):           # settle() already turned a dead process into `died`
+        return f"its process (PID {t['pid']}) is alive: leave it; read its log {t.get('log') or '-'}"
+    return ("fieldkit peers link inbox; a silent job is not a failed one: report it failed only once its process "
+            "is proven gone")
+
 def silence(t, notes=(), rooms=None):
     """-> the newest sign of life (epoch s): start, report, log, the worker's own activity, its room lines, a cable note
     naming the task or from its device."""
@@ -183,7 +202,7 @@ def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), aliv
                 continue
             if st == "died":
                 out.append({"state": "DIED", "id": tid, "line": f"DIED {tid} on {t.get('on')}: {title}: process "
-                            f"{t.get('pid')} ended with no report; log {t.get('log') or '-'}",
+                            f"{t.get('pid')} ended with no report and no ok result; log {t.get('log') or '-'}",
                             "next": restart_cmd(t)})
             else:
                 why = (t.get("note") or t.get("answer") or "")[:120]
@@ -194,11 +213,12 @@ def findings(led, now=None, stalled_min=STALLED_MIN, hours=HOURS, notes=(), aliv
             quiet = (now - silence(t, notes, rooms)) / 60
             if quiet > stalled_min and t.get("on") == "here" and t.get("pid") and running(t["pid"], room_of(t, rooms)):
                 continue                         # I-59: a long command in the job's own process is not a stall
+            if quiet > stalled_min and t.get("on") == "here" and committed(t, now - stalled_min * 60):
+                continue
             if quiet > stalled_min:
                 out.append({"state": "STALLED", "id": tid, "line": f"STALLED {tid} on {t.get('on')}: {title}: silent "
                             f"{int(quiet)} min (limit {stalled_min})",
-                            "next": "fieldkit peers link inbox; if the peer is gone: fieldkit task report "
-                                    f"{tid} --status failed --note stalled"})
+                            "next": stalled_next(t)})
     # plan C7 (inbox 204): an idle session never reads a cable note. A [NEEDS YOU] note nobody read within the wait
     # (link_receipt.unread, 10 min) is a finding for Zero, who pokes the addressed session with the app's
     # send_message (Remote Control) instead of waiting for the next hour

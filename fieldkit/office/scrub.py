@@ -141,7 +141,9 @@ def scrub(path, terms=None, backup=True):
                                + "; ".join(bad[:3]))
         if backup:
             bak = str(_backup(path))
-        os.replace(tmp, path)
+        from ..method import undo
+        with undo.record("setting", [path], what="of an Office file (names scrubbed)"):
+            os.replace(tmp, path)
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)

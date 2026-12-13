@@ -262,3 +262,64 @@ def test_no_gh_login_is_not_checked_rather_than_not_managed(monkeypatch):
     monkeypatch.setattr(sd, "me", lambda: "")
     r = sd.doctor("someone/repo", pol={"repos": ["@me/*"], "defaults": {}})
     assert r["state"] == "not-checked" and "not signed in" in r["error"]
+
+
+# ---- owner decision 2026-12-12: "require branches to be up to date" is off everywhere, no question to the owner
+POL_DECIDED = dict(POL, owner_decisions=[{"id": "checks_up_to_date", "value": False, "date": "2026-12-12"}])
+
+
+def test_the_shipped_file_carries_the_standing_owner_decision():
+    assert sd.decided() == {"checks_up_to_date": False}
+
+
+def test_strict_on_is_fixed_unattended_with_no_inbox_item(world):
+    world.st = state(strict=True, **GOOD)
+    r = world.run(pol=POL_DECIDED, covered_fn=lambda s: False)       # no mandate needed for the decided setting
+    assert world.set == ["checks_up_to_date"] and r["applied"] == ["checks_up_to_date"]
+    assert world.inbox == [] and world.told == [] and r["state"] == "fixed" and r["ok"]
+
+
+def test_another_stricter_protection_still_files_the_hardline(world):
+    world.st = state(strict=True, **dict(GOOD, rules=("deletion", "non_fast_forward", "required_linear_history")))
+    pol = dict(POL_DECIDED, defaults=dict(POL["defaults"], linear_history=False))
+    r = world.run(pol=pol)
+    assert world.set == ["checks_up_to_date"]
+    assert len(world.inbox) == 1 and "linear_history" in world.inbox[0][1] and "checks_up_to_date" not in world.inbox[0][1]
+    assert not r["ok"]
+
+
+def test_the_decision_does_not_cover_a_different_value():
+    pol = dict(POL_DECIDED, defaults=dict(POL["defaults"], checks_up_to_date=True))
+    got = {c["id"]: c["kind"] for c in sd.plan(state(**GOOD), pol["defaults"], set(BOTH), sd.decided(pol))}
+    assert got == {"checks_up_to_date": "adds"}
+
+
+def test_the_decision_does_not_fire_without_the_data():
+    got = sd.plan(state(strict=True, **GOOD), POL["defaults"], set(BOTH), sd.decided(POL))
+    assert {c["id"]: c["kind"] for c in got} == {"checks_up_to_date": "loosens"}
+
+
+def test_classic_branch_protection_strict_is_read_and_switched_off(monkeypatch):
+    st = state(**GOOD)
+    st["classic_strict"] = True
+    assert engine.values(st)["checks_up_to_date"] is True
+    calls = []
+    monkeypatch.setattr(engine, "api", lambda m, p, b=None: calls.append((m, p, b)))
+    engine.set_value(st, "checks_up_to_date", False)
+    assert calls == [("PATCH", "repos/gorillanobakaa-dot/example/branches/main/protection/required_status_checks",
+                      {"strict": False})]
+
+
+def test_every_ruleset_with_strict_is_switched_off(monkeypatch):
+    st = state(strict=True, **GOOD)
+    calls = []
+    monkeypatch.setattr(engine, "api", lambda m, p, b=None: calls.append((m, p, b)))
+    engine.set_value(st, "checks_up_to_date", False)
+    assert calls and calls[0][0] == "PUT"
+    rule = [x for x in calls[0][2]["rules"] if x["type"] == "required_status_checks"][0]
+    assert rule["parameters"]["strict_required_status_checks_policy"] is False
+
+
+def test_no_profile_template_switches_up_to_date_on():
+    for name, p in engine.catalogue()["profiles"].items():
+        assert not p.get("settings", {}).get("checks_up_to_date"), name

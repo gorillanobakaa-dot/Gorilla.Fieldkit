@@ -460,7 +460,7 @@ def run(do_apply=False, extra=(), fetch=True):
             ok = r.get("ok", r["verdict"] == "OK") if do_apply else r["verdict"] == "OK"
             rows = [x for x in rows if x.get("verdict") != "NO-UPSTREAM"
                     or Path(x["repo"]).resolve() != Path(tree).resolve()]
-            rows.append({"repo": str(tree), "ok": ok, "verdict": "LEVEL" if ok else r["verdict"], "why": r["why"]})
+            rows.append({"repo": str(tree), "ok": ok, "verdict": "LEVEL" if ok else r["verdict"], "why": installed.plain_line(r) if r["verdict"] == "BEHIND" else r["why"]})
     except Exception as e:  # noqa: BLE001 - informational row, never a crash
         rows.append({"repo": "installed copy", "ok": True, "verdict": "SKIPPED", "why": str(e)[:100]})
     try:                                              # P37: the private store of untracked instruction files
