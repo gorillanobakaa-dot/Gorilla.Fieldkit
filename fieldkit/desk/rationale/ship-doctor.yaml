@@ -9,7 +9,7 @@ protects_against: Settings drift, merges that serialize, merges before CI ends, 
   quietly removing a protection.
 how_it_works: '`fk gh-doctor` compares each repository with fieldkit/desk/github-settings.yaml, after `fk push` and once
   a day, in the background. What only adds protection is applied under your signed mandate, saved first so it can be undone;
-  what would remove a protection becomes one inbox item with the exact command. It also reads main''s latest commits
+  what would remove a protection becomes one inbox item with the exact command; it also reads main''s latest commits
   and the recent pull requests: a required check name that nothing reports any more blocks every merge (2026-12-13,
   about 3 hours), so it is named, never added, and its removal is offered to you. The one exception is your standing decision
   of 2026-12-12, kept as data (`owner_decisions`): "branches must be up to date" is switched off everywhere it is on, with no
