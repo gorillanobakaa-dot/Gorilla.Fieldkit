@@ -1690,3 +1690,6 @@ command:default-terminal set|open command windows in Windows Terminal|deschide f
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
 tool:undo|Shows the last things you did and takes one back.|Arată ultimele lucruri făcute și anulează unul.
 command:trashmenu unregister|Takes the Gorilla Trash entry out of the right-click menu again.|Scoate din nou intrarea Gorilla Trash din meniul click-dreapta.
+command:uk-data find|Finds a UK postcode, place or area code in your own UK open-data file and says where the answer comes from.|Găsește un cod poștal, un loc sau un cod de zonă din Marea Britanie în fișierul tău de date deschise și spune de unde vine răspunsul.
+command:uk-data get|Shows rows of one table of your UK open-data file.|Arată rânduri dintr-un tabel al fișierului tău de date deschise din Marea Britanie.
+command:uk-data tables|Lists the tables of your UK open-data file, each with its publisher.|Arată tabelele fișierului tău de date deschise din Marea Britanie, fiecare cu editorul ei.
