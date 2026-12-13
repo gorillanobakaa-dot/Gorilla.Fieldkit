@@ -198,3 +198,35 @@ def test_a_first_build_prints_no_notice_into_a_pipe(tmp_path, capfd):
     assert generated.ensure(run=lambda *a, **k: R(), root=tmp_path) is True
     out = capfd.readouterr()
     assert "building the generated files" not in out.out + out.err
+
+def test_every_keeper_rule_names_a_plan_row_so_its_job_can_start():
+    import yaml
+
+    from fieldkit.lifecycle import brieflint
+    rules = yaml.safe_load((ROOT / "fieldkit/lifecycle/keeper.yaml").read_text(encoding="utf-8"))["rules"]
+    ids, _ = brieflint.plan_ids(ROOT)
+    bad = {name: r["plan"] for name, r in rules.items() if r.get("plan") and r["plan"] not in ids}
+    assert ids and not bad
+    red = {"state": "red", "pending": False, "first_red": "b" * 40, "last_green": "a" * 40, "url": "u",
+           "merges": [{"pr": 77, "sha": "bbbbbbbb"}]}
+    text = mainred.brief(red, rules["main_red"]["plan"])
+    assert [m for level, m in brieflint.lint(text, ROOT) if level == "refuse"] == []
+
+
+def test_a_refused_fix_job_is_tried_again_on_the_next_pass(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import keeper
+    monkeypatch.setattr(keeper, "_brief_dir", lambda: tmp_path)
+
+    class P:
+        def main_state(self):
+            return {"state": "red", "pending": False, "first_red": "b" * 40, "last_green": "a" * 40, "url": "u",
+                    "merges": []}
+
+        def start(self, brief, **kw):
+            raise ValueError("refused")
+
+    st = {}
+    for now in (1000.0, 1300.0):
+        acts = keeper.RULES["main_red"](P(), {}, st, {"now": now, "own": {}, "retry": []})
+        assert [a["ok"] for a in acts] == [False]
+    assert list(keeper.RULES).index("main_red") < list(keeper.RULES).index("queue_start")   # a free slot goes to red main first

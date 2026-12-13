@@ -551,6 +551,22 @@ def test_settle_leaves_peer_tasks_and_unchecked_pids_alone_and_status_says_why_a
     assert "its own last words" in tasks.lines(led)[0]                # an answer already recorded is kept
 
 
+def test_a_job_whose_log_ends_ok_with_a_done_line_is_done_never_died(tmp_path):
+    ok = ('  exit 0, 12 s; done: Pushed https://github.com/o/r/pull/12 fine\n{\n "ok": true,\n "done": [\n  "work"\n ]\n}\n'
+          'exit 0\n')
+    lg = tmp_path / "ok.log"
+    lg.write_text(ok, encoding="utf-8")
+    bl = tmp_path / "bl.log"
+    bl.write_text(ok.replace("Pushed", "NOT done: needs the owner"), encoding="utf-8")
+    no = tmp_path / "no.log"
+    no.write_text("working\nexit 1\n", encoding="utf-8")
+    led = {k: {"id": k, "status": "started", "on": "here", "pid": 1, "log": str(v)}
+           for k, v in (("a", lg), ("b", bl), ("c", no))}
+    assert tasks.settle(led, alive=lambda pid: False) == ["a", "b", "c"]
+    assert led["a"]["status"] == "done" and led["a"]["pr"].endswith("/pull/12") and "Pushed" in led["a"]["note"]
+    assert led["b"]["status"] == "blocked" and led["c"]["status"] == "died"
+
+
 def test_task_status_shows_a_task_whose_process_is_gone_as_died(tmp_path, monkeypatch, capsys):
     a = tasks.start(brief(tmp_path), cwd=tmp_path, launch=lambda a: {"pid": 7, "log": "L7"}, now=NOW)
     from fieldkit.peers import peers

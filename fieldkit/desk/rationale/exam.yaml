@@ -1,0 +1,7 @@
+problem: Which model is good enough for a task is guessed, so a cheap model is trusted too early or an expensive one is used for nothing.
+without_it: Model choice rests on rumor and a failure only shows up in the middle of a long run.
+analogy: Giving every candidate the same written exam and marking the papers the same way, instead of choosing by who sounds confident.
+it_term: a benchmark harness that runs one fixed task set against several models and reports pass rates
+protects_against: Trusting a model that has not shown it can do the job, and comparing models on different tasks.
+how_it_works: It sends the same tasks to each model, checks each answer with a script, and writes one results table.
+limits: It measures only the tasks in the set; a pass is not proof for a different task. It adds a results file and changes nothing that existed.

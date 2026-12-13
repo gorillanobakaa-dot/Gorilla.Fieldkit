@@ -33,7 +33,7 @@ def state_dir():
     return hardlines.STATE
 
 
-# A job run (never Zero, which is an interactive session and compacts by hand) compacts itself at this percent of the
+# A job run (never Zero, which is an interactive session the application compacts) compacts itself at this percent of the
 # auto-compact window. Claude Code only lowers its own threshold with it; a value above its default is ignored.
 AUTOCOMPACT_PCT = "72"
 NO_HELPER = "'credential.helper='"

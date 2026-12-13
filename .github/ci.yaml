@@ -7,6 +7,11 @@ setup_seconds:               # job start to first test, per OS (measured by C1; 
 budget:                      # most runners one run may take per OS (must fit slots.projects.fieldkit below)
   windows: 16
   linux: 16
+pull_request:                # G12.4 (owner 2026-12-13): a PR check is narrow, so many run at once; main keeps the plan above.
+  target_seconds: 480        # measured 2026-12-12: median PR 17 shards, 46 machine-minutes, of a 40-job account
+  budget:
+    windows: 8
+    linux: 8
 slots:                       # C3: GitHub counts jobs at once across the whole account, so projects share a fixed budget
   account_limit: 40          # O-CI1 fallback: Pro plan (verify once in Settings > Billing)
   reserve: 4                 # kept free for small jobs
