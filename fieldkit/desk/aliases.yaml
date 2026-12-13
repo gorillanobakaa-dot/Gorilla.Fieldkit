@@ -98,6 +98,7 @@ aliases:
   gh-since:     {run: "gh --since 48h", does: "what happened on GitHub: merged per day, queue wait, main red to green"}
   gh-rerun:     {run: "gh rerun", does: "re-run a failed GitHub run once per commit (only when GitHub says failed)"}
   gh-update:    {run: "gh update", does: "bring main into a pull request that is behind (GitHub update-branch)"}
+  gh-supersede: {run: "gh supersede", does: "cancel a queued main run that a newer main run already contains (proof, logged)"}
   gh-close:     {run: "gh close", does: "close a pull request another one carries (needs --why and --carried-by)"}
   gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
   gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}

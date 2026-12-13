@@ -136,3 +136,47 @@ def test_dry_run_changes_nothing():
 def test_command_refuses_without_a_number(capsys):
     assert ghact.main("rerun", []) == 2
     assert "NEXT:" in capsys.readouterr().out
+
+
+def main_run(rid, status="queued", head="a1", created="2026-12-13T05:00:00Z", wid=9, event="push", branch="main", conclusion=None):
+    return {"id": rid, "status": status, "head_sha": head, "created_at": created, "workflow_id": wid, "event": event,
+            "head_branch": branch, "conclusion": conclusion}
+
+
+def sup(target, newer, ahead="ahead"):
+    return Reader({"repos/acme/App/actions/runs/100": target, "repos/acme/App/actions/runs?": {"workflow_runs": newer},
+                   "repos/acme/App/compare/": {"status": ahead}})
+
+
+def test_supersede_cancels_a_queued_main_run_a_newer_run_contains_and_logs_both_ids(state):
+    a = Actor()
+    g = sup(main_run(100), [main_run(101, "in_progress", "b2", "2026-12-13T06:00:00Z")])
+    r = ghact.supersede(100, "acme/App", gh=g, act=a)
+    assert r["result"] == "done" and r["superseded_by"] == 101
+    assert a.did == [("gh", "run", "cancel", "100", "-R", "acme/App")]
+    assert json.loads((state / "actions.jsonl").read_text(encoding="utf-8").splitlines()[0])["superseded_by"] == 101
+
+
+def test_supersede_never_cancels_a_running_run_or_a_non_main_push():
+    a = Actor()
+    nw = [main_run(101, "queued", "b2", "2026-12-13T06:00:00Z")]
+    assert ghact.supersede(100, "acme/App", gh=sup(main_run(100, "in_progress"), nw), act=a)["result"] == "refused"
+    assert ghact.supersede(100, "acme/App", gh=sup(main_run(100, branch="feat"), nw), act=a)["result"] == "refused"
+    assert ghact.supersede(100, "acme/App", gh=sup(main_run(100, event="pull_request"), nw), act=a)["result"] == "refused"
+    assert not a.did
+
+
+def test_supersede_needs_a_newer_same_workflow_run_that_contains_the_commit():
+    a = Actor()
+    later = "2026-12-13T06:00:00Z"
+    assert ghact.supersede(100, "acme/App", gh=sup(main_run(100), [main_run(101, "queued", "b2", later, wid=5)]), act=a)["result"] == "refused"
+    assert ghact.supersede(100, "acme/App", gh=sup(main_run(100), [main_run(99, "queued", "b2", "2026-12-13T04:00:00Z")]), act=a)["result"] == "refused"
+    assert ghact.supersede(100, "acme/App", gh=sup(main_run(100), [main_run(101, "queued", "b2", later)], ahead="diverged"), act=a)["result"] == "refused"
+    assert ghact.supersede(100, "acme/App", gh=sup(main_run(100), [main_run(101, "completed", "b2", later, conclusion="failure")]), act=a)["result"] == "refused"
+    assert not a.did
+
+
+def test_supersede_dry_run_changes_nothing():
+    a = Actor()
+    g = sup(main_run(100), [main_run(101, "queued", "b2", "2026-12-13T06:00:00Z")])
+    assert ghact.supersede(100, "acme/App", gh=g, act=a, dry=True)["result"] == "dry-run" and not a.did
