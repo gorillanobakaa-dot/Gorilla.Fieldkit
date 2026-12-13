@@ -101,3 +101,14 @@ def test_a_failed_read_is_not_kept(tmp_path, monkeypatch):
 def test_no_snapshot_folder_means_live_reads(monkeypatch):
     monkeypatch.delenv(train.SNAPSHOT_ENV, raising=False)
     assert train._snapshot_read(("pr", "list")) is None
+
+
+def test_durations_job_skips_instead_of_failing_when_history_is_unreadable():
+    """G12.1: 16 of 36 red PR runs on 2026-12-13 were this job failing after the hourly API budget ran out. A failed
+    fetch must skip the upload (the history stays) and never turn the run red."""
+    job = yaml.safe_load((WORKFLOWS / "tests.yml").read_text(encoding="utf-8"))["jobs"]["durations"]
+    steps = {s.get("id"): s for s in job["steps"] if s.get("id")}
+    run = steps["merge"]["run"]
+    assert "|| true" in run and "skip=1" in run and "exit 0" in run
+    up = [s for s in job["steps"] if s.get("with", {}).get("name") == "ci-durations"][0]
+    assert "steps.merge.outputs.skip" in up["if"]
