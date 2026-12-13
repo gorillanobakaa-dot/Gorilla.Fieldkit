@@ -284,10 +284,10 @@ jobs:
           retention-days: 1
 
   durations:
-    # C1: every non-PR run hands each shard's junit here; the per-test seconds are merged into the ci-durations
+    # C1/P59: every run (PR and main) hands each shard's junit here; the per-test seconds are merged into the ci-durations
     # artifact (fieldkit/method/ciplan.py) that the next selection splits by. A whole-suite run makes it complete.
     needs: [selection, shard-windows-latest, shard-ubuntu-latest]
-    if: always() && !cancelled() && github.event_name != 'pull_request' && needs.selection.result == 'success'
+    if: always() && !cancelled() && needs.selection.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
