@@ -513,7 +513,8 @@ def main(argv=None, prog="fieldkit costguard"):
     ap = argparse.ArgumentParser(prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("estimate", "guard", "retire"):
-        p = sub.add_parser(name)
+        p = sub.add_parser(name,
+            help={"estimate": "estimate what a session will cost", "guard": "say whether a session may take a task", "retire": "retire a session and record what is left"}[name])
         p.add_argument("session")
         if name == "guard":
             p.add_argument("--task", default="")
@@ -521,8 +522,8 @@ def main(argv=None, prog="fieldkit costguard"):
             p.add_argument("--branch", default="")
             p.add_argument("--pr", default="")
             p.add_argument("--left", default="")
-    sub.add_parser("sweep")
-    c = sub.add_parser("cap")
+    sub.add_parser("sweep", help="retire sessions whose prompt cache expired")
+    c = sub.add_parser("cap", help="show spend and set an optional cap")
     c.add_argument("daily", nargs="?", type=float)
     c.add_argument("monthly", nargs="?", type=float)
     for p in sub.choices.values():

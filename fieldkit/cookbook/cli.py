@@ -139,19 +139,20 @@ def main(argv=None, prog="fieldkit cookbook"):
         sp.add_argument("--json", action="store_true", dest="json_sub")
         return sp
     sub.add_parser = _with_json
-    ld = sub.add_parser("load")
+    ld = sub.add_parser("load", help="a short brief of one project")
     ld.add_argument("id", nargs="?")
     ld.add_argument("--cwd")
     ld.add_argument("--budget", type=int, default=2000, help="tokens (default 2000)")
     ld.add_argument("--no-state", action="store_true", help="skip emerge status and plan rows (fast)")
-    sub.add_parser("list")
-    sh = sub.add_parser("show")
+    sub.add_parser("list", help="every registered project")
+    sh = sub.add_parser("show", help="one project's record")
     sh.add_argument("id")
-    sub.add_parser("check")
-    hm = sub.add_parser("home")
+    sub.add_parser("check", help="validate every project and cookbook file")
+    hm = sub.add_parser("home", help="which project a tool or document belongs to")
     hm.add_argument("name", help="a project, tool, recipe, skill or document")
     for name in ("next", "done", "reset"):
-        sp = sub.add_parser(name)
+        sp = sub.add_parser(name,
+            help={"next": "the next step of a procedure", "done": "mark the current step of a procedure done", "reset": "start a procedure over"}[name])
         sp.add_argument("id")
         sp.add_argument("procedure")
         if name != "reset":
@@ -160,9 +161,9 @@ def main(argv=None, prog="fieldkit cookbook"):
     dn.add_argument("--step", help="refuse unless this is the step to do now")
     dn.add_argument("--cwd", help="run the check in this folder (the project's checkout)")
     dn.add_argument("--timeout", type=int, default=900)
-    tx = sub.add_parser("text")
+    tx = sub.add_parser("text", help="the cookbook in words for people")
     tx.add_argument("id")
-    nw = sub.add_parser("new")
+    nw = sub.add_parser("new", help="register a new project")
     nw.add_argument("id")
     nw.add_argument("--name", required=True)
     nw.add_argument("--purpose", required=True)
