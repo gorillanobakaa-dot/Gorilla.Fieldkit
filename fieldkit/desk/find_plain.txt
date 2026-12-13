@@ -1698,3 +1698,6 @@ command:brain recall|Finds lessons by meaning in the SECOND.BRAIN, if the vector
 command:brain write lesson|Adds one new lesson to your SECOND.BRAIN and says where it was saved.|Adaugă o lecție nouă în SECOND.BRAIN și spune unde a fost salvată.
 command:brain rebuild|Makes the SECOND.BRAIN search index again from the lesson files, checked before it replaces the old one.|Face din nou indexul de căutare SECOND.BRAIN din fișierele cu lecții, verificat înainte să-l înlocuiască pe cel vechi.
 command:brain write|Adds something new to your SECOND.BRAIN.|Adaugă ceva nou în SECOND.BRAIN.
+command:brain-lessons check|Checks your Estate.Memory lessons against their own rules.|Verifică lecțiile tale Estate.Memory după propriile reguli.
+command:brain-lessons find|Finds the lesson for some words and says when to look at it and what the wrong instinct is.|Găsește lecția pentru niște cuvinte și spune când să te uiți la ea și care e instinctul greșit.
+command:brain-lessons list|Lists your Estate.Memory lessons by category.|Arată lecțiile tale Estate.Memory pe categorii.

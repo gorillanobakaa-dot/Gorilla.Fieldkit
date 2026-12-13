@@ -110,4 +110,16 @@ rc, out = fk("brain", "write", "lesson", "--title", "Wayland stutter", "--proble
 assert rc == 0 and '"sqlite": "updated"' in out
 assert "Wayland_stutter" in fk("brain", "search", "sync")[1]
 
+# brain-lessons (G9.19): one atom, find it by its cue, check it
+ed = root / "Estate.Memory" / "03.SHELL"
+ed.mkdir(parents=True)
+(ed / "Sed_Matches_More.xml").write_text('<concept name="Sed_Matches_More"><category>03.SHELL</category>'
+    "<aliases>global sed</aliases><when_to_recall>BEFORE a global sed</when_to_recall>"
+    "<wrong_instinct>the pattern is safe</wrong_instinct></concept>")
+rc, out = fk("brain-lessons", "find", "global", "sed")
+assert rc == 0 and "BEFORE a global sed" in out and "the pattern is safe" in out
+assert fk("brain-lessons", "check")[0] == 0
+(ed / "No_Cue.xml").write_text('<concept name="No_Cue"><category>x</category></concept>')
+assert fk("brain-lessons", "check")[0] == 3
+
 print("second_brain e2e: ok on", sys.platform)

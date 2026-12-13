@@ -10319,3 +10319,19 @@ tools:
   test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_brain.py"]
   e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
   notes: "G9.20/G9.21, from SECOND.BRAIN `brain` (bash, a fixed Linux home path), brain_reader.py, brain_to_db.py, brain_scribe.py. Path from FIELDKIT_BRAIN_DIR or fieldkit.local.json brain.root. rebuild checks the new database before it replaces the old one (kept as brain.db.bak-STAMP); write never overwrites a lesson. Chroma and sentence-transformers are never installed by the tool: without them recall says so and search still works. The data stays local."
+- id: brain-lessons
+  title: The owner's Estate.Memory lesson atoms on this computer - list them, find the lesson for some words (when to look, the wrong instinct), check the atoms against their rules
+  harness: brain
+  entry: [python, -m, fieldkit, brain-lessons]
+  path: ${FIELDKIT}/fieldkit/brain/lessons.py
+  inputs:
+    - {name: words, flag: null, type: list, required: true, help: "list | find WORDS [-n N] | check"}
+    - {name: json, flag: --json, type: bool, required: false, help: "JSON"}
+  effects: [reads-files]
+  safety: read-only
+  output: own
+  exits: {3: "nothing found, an atom breaks a rule, or the atoms are not on this computer"}
+  platforms: [windows, linux]
+  test: [python, -m, pytest, -q, -p, no:cacheprovider, "${FIELDKIT}/tests/test_brain_lessons.py"]
+  e2e: {linux: e2e-second-brain-linux, windows: e2e-second-brain-windows}
+  notes: "G9.19, from SECOND.BRAIN Estate.Memory (ingest_lessons.py). The atoms are the owner's and stay local. Search is SQLite FTS5 in memory (aliases, symptoms and when_to_recall weigh most); no model, no download. Meaning search over the same atoms is the owner's Chroma collection, which needs chromadb and is never installed by Fieldkit. None of the atoms names a log line, so none became a triage signature (the rule: only a failure with a recognisable line does)."

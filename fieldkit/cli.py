@@ -3719,6 +3719,8 @@ LESSON_TOOLS = {
                          "build (.deb names, registry, read-only vault)"),
     "net-webrtc-diag": ("fieldkit.network.webrtc_diag", "WebRTC diagnosis of a Firefox-based browser: CPU per process "
                         "role and UDP sockets, or a tshark capture"),
+    "brain-lessons": ("fieldkit.brain.lessons", "the owner's Estate.Memory lesson atoms on this computer: list, find by words "
+                      "(the cue to look and the wrong instinct), check against the atom rules"),
     "brain": ("fieldkit.brain.brain", "SECOND.BRAIN concepts: search (FTS5), recall (Chroma, only if installed), write a "
               "lesson, rebuild brain.db from the XML; paths from fieldkit.local.json"),
     "uk-data": ("fieldkit.brain.ukdata", "UK open data on this computer (postcodes, TfL, Ofcom, area codes), read-only: "
