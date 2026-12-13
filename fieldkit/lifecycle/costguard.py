@@ -174,9 +174,11 @@ def verdict(m, retired=False, pol=None):
         return False, "RETIRED: its handover is on disk, follow-up work goes to a fresh job"
     if m is None:
         return True, "no transcript on this computer: not measured here"
-    if m["tokens"] > int(w["max_tokens"]):
-        return False, f"{m['tokens'] // 1000}k tokens to re-read (limit {int(w['max_tokens']) // 1000}k)"
     cold = m["idle_s"] > float(w["cache_ttl_s"])
+    # a warm session re-reads its history from the prompt cache, so it may be larger (owner, 2026-12-13)
+    limit = int(w["max_tokens"]) if cold else int(w.get("warm_max_tokens", w["max_tokens"]))
+    if m["tokens"] > limit:
+        return False, f"{m['tokens'] // 1000}k tokens to re-read {'cold' if cold else 'warm'} (limit {limit // 1000}k)"
     if cold and any(x in m["model"].lower() for x in w["expensive"]):
         return False, f"cold {m['model']} session (idle {int(m['idle_s'] // 60)} min)"
     return True, f"{'cold but small' if cold else 'warm'}: {m['tokens'] // 1000}k tokens"
