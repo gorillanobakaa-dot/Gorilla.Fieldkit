@@ -1033,7 +1033,8 @@ def rule_queue_start(p, cfg, st, ctx):
             return [_act("queue_start", key, f"queued {it['brief']}: no free slot ({why[:100]})", False)]
         bp = Path(it["brief"])
         bp = bp if bp.is_absolute() else Path(getattr(p, "repo", ".")) / bp
-        a = _start(p, "queue_start", key, bp, f"started queued brief {it['brief']}", ctx, on=it.get("on", it.get(True)), title=it.get("title"))
+        a = _start(p, "queue_start", key, bp, f"started queued brief {it['brief']}", ctx, on=it.get("on", it.get(True)), title=it.get("title"),
+                   **({"plan": it["plan"]} if it.get("plan") else {}))
         if a["ok"] or "not started" in a["what"]:
             st["queue"][key] = ctx["stamp"]              # a refusal is said once, never retried blind
         return [a]                                        # one per tick: the router sees the new job next time
