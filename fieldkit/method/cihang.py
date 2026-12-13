@@ -19,21 +19,21 @@ import sys
 from pathlib import Path
 
 QUARANTINE = ".github/quarantine.yaml"
-DEFAULT_HANG = {"factor": 10, "floor": 120, "cap": 900, "default": 300}
+DEFAULT_HANG = {"factor": 10, "floor": 120, "cap": 900, "default": 900, "idle": 120}
 _NODE = re.compile(r"^(?P<node>[\w./\\-]+\.py::\S+)(?P<rest>.*)$")
 _RESULT = re.compile(r"\b(PASSED|FAILED|SKIPPED|XFAIL|XPASS|ERROR)\b")
 _MARK = re.compile(r"\+{5,} Timeout \+{5,}|Failed: Timeout >|Timeout \(>\d")
 
 
 def timeout_for(weights, hang=None):
-    """-> seconds one test may run. `weights` = {file: seconds} (the shard's durations); empty = the default."""
+    """-> seconds a test may show NO PROGRESS before cistall ends it (never how long it may run). `weights` = {file:
+    seconds}; no durations = `default`, which is the cap (a test with no data gets the most room, never 300 s)."""
     h = {**DEFAULT_HANG, **(hang or {})}
     vals = sorted(float(v) for v in (weights or {}).values() if v and v > 0)
     if not vals:
-        return int(h["default"])
+        return int(h["cap"])
     p90 = vals[min(len(vals) - 1, math.ceil(0.9 * len(vals)) - 1)]
-    return int(min(max(h["factor"] * p90, h["floor"]), h["cap"]))
-
+    return int(min(max(h["factor"] * p90, h["floor"], h["idle"]), h["cap"]))
 
 _CRASH = re.compile(r"worker 'gw\d+' crashed while running '(?P<node>[^']+)'")
 
