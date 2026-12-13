@@ -14,6 +14,7 @@ Checks, each a finding with the rule id and the evidence:
   BOTTLENECK     a rule that (1) asks or waits on the owner outside the owner-decision list, (2) makes a step manual
                  that a tool could do, (3) serialises work without a measured reason, (4) stops a headless run from
                  finishing its own job, (5) counts or retries on signals outside the job's control
+  whywhen        a core rule with no `when` and `why` line in rules/why.yaml (G13.10, unhobbling item 8)
   unenforced     (warning) a rule no hook, test or tool enforces: delete it or enforce it
   enforcer       an `enforced_by` entry that names nothing real: its first word must be a repo path that exists or a
                  `fieldkit X [Y]` command (X a real command, Y a word its code knows); the rest, in brackets, is a note
@@ -67,6 +68,7 @@ DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 
 
 PROOFS = "rules/proofs.yaml"
+WHY = "rules/why.yaml"                   # when each rule fires and why it exists (unhobbling item 8, G13.10)
 
 
 def load(root=None):
@@ -75,6 +77,11 @@ def load(root=None):
     data = yaml.safe_load((Path(root or ROOT) / DATA).read_text(encoding="utf-8"))
     pf = Path(root or ROOT) / PROOFS
     proofs = yaml.safe_load(pf.read_text(encoding="utf-8")) if pf.is_file() else {}
+    wf = Path(root or ROOT) / WHY
+    why = yaml.safe_load(wf.read_text(encoding="utf-8")) if wf.is_file() else {}
+    for r in data.get("core") or []:
+        r.setdefault("when", ((why or {}).get(r["id"]) or {}).get("when") or "")
+        r.setdefault("why", ((why or {}).get(r["id"]) or {}).get("why") or "")
     for r in (data.get("core") or []) + (data.get("generated") or []):
         r.setdefault("proofs", (proofs.get(r["id"]) or {}).get("proofs") or [])
         r.setdefault("gaps", (proofs.get(r["id"]) or {}).get("gaps") or [])
@@ -180,6 +187,11 @@ def bottlenecks(rid, text, entry):
     return out
 
 
+def why_table(data):
+    """-> the lines `fieldkit rules lint --why` prints: each core rule, when it fires and why it exists."""
+    return [f"{r['id']}\n  when: {r.get('when') or '-'}\n  why:  {r.get('why') or '-'}" for r in data["core"]]
+
+
 def _ctx(text, m, width=40):
     a, b = max(0, m.start() - width), min(len(text), m.end() + width)
     return " ".join(text[a:b].split())
@@ -207,6 +219,15 @@ def lint(data=None, root=None):
     if have.replace("\r\n", "\n") != want:
         found.append(_f("drift", "CORE.md", "rules/CORE.md is not what rules/rules.yaml generates "
                                             "(fieldkit rules build writes it)"))
+    for r in data["core"]:
+        for k in ("when", "why"):
+            if len(str(r.get(k) or "").strip()) < 15:
+                found.append(_f("whywhen", r["id"], f"no `{k}` in {WHY}: say {'when the rule fires' if k == 'when' else 'why it exists'} "
+                                                    "in one plain line"))
+    for rid in sorted(set((__import__("yaml").safe_load((root / WHY).read_text(encoding="utf-8")) or {}))
+                      if (root / WHY).is_file() else []):
+        if rid not in {r["id"] for r in data["core"]}:
+            found.append(_f("stale", rid, f"{WHY} has an entry for a rule that does not exist"))
     all_rules = entries(data)
     commands = _commands()
     subjects, owners, uses = {}, {}, {}

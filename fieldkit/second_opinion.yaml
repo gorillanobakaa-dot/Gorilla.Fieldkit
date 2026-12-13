@@ -1,0 +1,34 @@
+# Second opinion from the official tool, where one exists (unhobbling item 12, master plan G13.10, idea I-106).
+# Our own checks say "fine"; a tool made by the language or platform vendor is a second pair of eyes. Each kind lists
+# the tools in order: `argv` is run when its first word is on PATH (or is `fieldkit`, always there); `{files}` is
+# replaced by the files. A tool that is not installed is reported as NOT RUN with how to get it, never as a pass.
+rules:
+  files: [rules/CORE.md]
+  tools:
+  - name: prompt-audit
+    argv: [fieldkit, kit, prompt-audit, "{files}", --no-deps-check]
+    what: cost in tokens, duplicate rules and rules that may contradict (no model is run)
+python:
+  files: [fieldkit]
+  tools:
+  - name: ruff
+    argv: [ruff, check, "{files}"]
+    what: the Python linter from Astral
+powershell:
+  files: [.]
+  tools:
+  - name: PSScriptAnalyzer
+    argv: [pwsh, -NoProfile, -Command, "Invoke-ScriptAnalyzer -Path {files} -Recurse"]
+    what: the official PowerShell analyzer from Microsoft
+workflows:
+  files: [.github/workflows]
+  tools:
+  - name: actionlint
+    argv: [actionlint]
+    what: the GitHub Actions workflow checker
+shell:
+  files: [scripts]
+  tools:
+  - name: shellcheck
+    argv: [shellcheck]
+    what: the shell script checker

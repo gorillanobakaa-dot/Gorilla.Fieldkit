@@ -117,18 +117,31 @@ def run(label="heavy work", kind="build", say=print, wait_s=0, poll_s=30, steps=
     return {"status": status, "lines": lines, "seconds": round(took, 2), "results": res}
 
 
+def elapsed_line(label, elapsed_s, limit_s=None):
+    """-> the line a long step prints now and then: time spent against the limit (G13.10, unhobbling item 11).
+    The limit only lets the WAITER give up; nothing is stopped by this line (long horizon)."""
+    m = elapsed_s / 60
+    if not limit_s:
+        return f"  run guard {label}: {m:.0f} min so far, no time limit set"
+    left = max(0.0, limit_s - elapsed_s) / 60
+    over = " - past the limit, still running: nothing is stopped on time alone" if elapsed_s > limit_s else ""
+    return f"  run guard {label}: {m:.0f} of {limit_s / 60:.0f} min, {left:.0f} min left{over}"
+
+
 class Sampler(threading.Thread):
     """RAM and temperature peaks, the hog's safe actions, the governor's capped seconds, while the run runs."""
 
-    def __init__(self, sample_s=15, act_s=300, ram=None, temp=None, act=None, clock=time.time):
+    def __init__(self, sample_s=15, act_s=300, ram=None, temp=None, act=None, clock=time.time,
+                 tell=None, tell_s=300, limit_s=None, label="heavy work"):
         super().__init__(daemon=True, name="fieldkit-run-guard")
         self.sample_s, self.act_s, self.clock = sample_s, act_s, clock
+        self.tell, self.tell_s, self.limit_s, self.label = tell, tell_s, limit_s, label
         self._ram, self._temp, self._act = ram or _ram, temp, act
         self._halt = threading.Event()
         self.t0 = clock()
         self.peak_ram, self.total_ram, self.peak_temp = 0, 0, None
         self.reclaimed, self.capped_s, self.governor = 0, 0.0, None
-        self._last_act = self.t0
+        self._last_act = self._last_tell = self.t0
 
     def tick(self, dt=0.0):
         used, total = self._ram()
@@ -144,6 +157,9 @@ class Sampler(threading.Thread):
         # capped = the governor holds the cap under where it started (the scheme's own cap, 100% on most machines)
         if g is not None and getattr(g, "cap", None) is not None and g.cap < (getattr(g, "start_cap", None) or 100):
             self.capped_s += dt
+        if self.tell and self.clock() - self._last_tell >= self.tell_s:
+            self._last_tell = self.clock()
+            self.tell(elapsed_line(self.label, self.clock() - self.t0, self.limit_s))
         if self._act and self.clock() - self._last_act >= self.act_s:
             self._last_act = self.clock()
             try:
@@ -193,7 +209,8 @@ def _hog_act():
 
 
 @contextmanager
-def guard(label="heavy work", kind="build", say=print, wait_s=0, sample_s=15, act_s=300, sampler=None, steps=None):
+def guard(label="heavy work", kind="build", say=print, wait_s=0, sample_s=15, act_s=300, sampler=None, steps=None,
+          limit_s=None, tell_s=300):
     """Preflight (a STOP raises Refused), then the sampler for the length of the block, then the one end line."""
     if (steps is None and skipped()) or os.environ.get(NESTED):
         yield None                  # inside an outer guard (a build stage of a guarded pipeline): one guard per run
@@ -201,7 +218,8 @@ def guard(label="heavy work", kind="build", say=print, wait_s=0, sample_s=15, ac
     r = run(label, kind, say, wait_s=wait_s, steps=steps)
     if r["status"] == STOP:
         raise Refused("; ".join(r["lines"]) or "a preflight check said stop")
-    s = sampler or Sampler(sample_s, act_s, temp=_temp_fn(), act=_hog_act)
+    s = sampler or Sampler(sample_s, act_s, temp=_temp_fn(), act=_hog_act, tell=say, tell_s=tell_s, limit_s=limit_s,
+                           label=label)
     s.tick(0.0)
     s.start()
     os.environ[NESTED] = label
@@ -260,10 +278,11 @@ def main(argv=None):
     if not cmd:
         return RANK[run(a.label, a.kind, wait_s=a.wait)["status"]]
     try:
-        with guard(a.label, a.kind, wait_s=a.wait):
+        limit = command_deadline(a.kind, a.deadline)
+        with guard(a.label, a.kind, wait_s=a.wait, limit_s=limit):
             # in a container with a wall deadline: a hung test (or anything it started) is stopped, exit 124 (FM-5)
             from . import contain
-            return contain.wait_inherit(cmd, a.label, command_deadline(a.kind, a.deadline))
+            return contain.wait_inherit(cmd, a.label, limit)
     except Refused as e:
         print(f"REFUSED by the preflight: {e}")
         return 2

@@ -30,6 +30,8 @@
 - {glob: "releases/parity-pin.yaml", tests: [tests/test_parity.py]}
 - {glob: "releases/*.yaml", tests: [tests/test_release.py, tests/test_release_cycle.py]}
 - {glob: "rules/chain_of_command.yaml", tests: [tests/test_zero_chain.py]}
+- {glob: "rules/why.yaml", tests: [tests/test_g1310_unhobbling.py, tests/test_rules_lint.py]}
+- {glob: "fieldkit/second_opinion.yaml", tests: [tests/test_g1310_unhobbling.py]}
 - {glob: "hooks/**", tests: [tests/test_hook_reproduce.py]}
 - {glob: "tests/data/tokens/**", tests: [tests/test_tokens_session_cost.py, tests/test_tokens_since_daily.py, tests/test_tokens_cost_report.py, tests/test_tokens_token_audit.py]}
 - {glob: "third_party/anthropic-skills/**", tests: [tests/test_skills.py]}
