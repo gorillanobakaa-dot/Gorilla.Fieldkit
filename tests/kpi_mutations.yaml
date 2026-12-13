@@ -14,3 +14,6 @@
 - file: fieldkit/github/kpi.py
   swap: ['free_to_start = live["waiting"] - cap', 'free_to_start = live["waiting"]']
   why: our own cap is blamed on GitHub
+- file: fieldkit/github/kpi.py
+  swap: ['bool(fd))', 'False)']
+  why: a finding open over a day raises no alarm
