@@ -20,6 +20,7 @@ of each one:
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     stale_checkout  a checkout BEHIND origin/main: fast-forward it to the newest green commit every tick; still stale
                     after stale_after_min -> wake Zero once (G13.12; never reset, killed or taken over)
+    combo_guard     green CLEAN PR whose files main changed since its CI -> update-branch (F4), once per head
     behind_update   PR with auto-merge on, CI green, BEHIND main        -> GitHub update-branch, once per head
     clean_merge     PR CLEAN, auto-merge on, CI green, still open after after_min -> `fieldkit ship ci-wait N --merge` (P59)
     red_fix         PR red by its OWN fault (strikes), under the strikes ladder -> one fix job per (branch, head), brief
@@ -212,6 +213,15 @@ class Ports(HookPorts):
 
     def update_branch(self, n, head):
         return self.gh().update_branch(n, head)
+
+    def combo_clash(self, n, head, depth):               # rule combo_guard (F4): -> what main changed that the PR also touches
+        from . import combo
+        g = self.gh()
+        main = g.base_head()
+        base = g.merge_base("main", head) if main else ""
+        if not base or base == main:
+            return []
+        return combo.clash(g.files(n), g.changed_between(base, main), depth)
 
     def installed_sync(self):                            # rule installed_sync
         from ..core import installed
@@ -712,6 +722,28 @@ def rule_behind_update(p, cfg, st, ctx):
     return out
 
 
+def rule_combo_guard(p, cfg, st, ctx):
+    """F4: a CLEAN PR with auto-merge on and green CI whose files (or folders) main changed since its CI ran gets
+    update-branch once per head: its CI then tests the real combination before GitHub merges it. Others are not touched."""
+    out, depth = [], int(cfg.get("depth", 2))
+    for pr in ctx["prs"]:
+        n, head = pr["number"], pr["headRefOid"]
+        if pr.get("isDraft") or pr.get("mergeStateStatus") != "CLEAN" or not pr.get("autoMergeRequest"):
+            continue
+        key = f"combo:{n}:{head}"
+        if key in st["done"] or ctx["ci"](head)[0] != "green":
+            continue
+        probe = getattr(p, "combo_clash", None)
+        hit = probe(n, head, depth) if probe else []
+        if not hit:
+            continue
+        ok, msg = p.update_branch(n, head)
+        st["done"][key] = ctx["stamp"]
+        out.append(_act("combo_guard", key, f"PR {n} is green but main changed {', '.join(hit[:3])} since its CI ran: update-branch "
+                        + ("sent, CI tests the combination" if ok else f"FAILED ({msg[:100]})"), ok))
+    return out
+
+
 def rule_clean_merge(p, cfg, st, ctx):
     """P59 merge sweeper: a PR that is CLEAN, has auto-merge on and green CI, and is STILL open after after_min minutes (GitHub
     did not re-fire its auto-merge, e.g. after a ruleset was restored) is merged by `fieldkit ship ci-wait N --merge` (inside
@@ -836,6 +868,22 @@ def own_job(st, t):
     return bool(t) and (t.get("id") in (st.get("own") or {}) or OWN_TITLE in (t.get("title") or ""))
 
 
+START_GAP_S = 3                                          # seconds between two starts of one pass (the start lock serializes them anyway)
+
+
+def _pause():
+    time.sleep(START_GAP_S)
+
+
+def after_start(p, ctx):
+    """One job of this pass has started: re-read the ledger so the next admit() counts it, and wait a few seconds."""
+    try:
+        ctx["led"] = p.ledger()
+    except Exception:  # noqa: BLE001 - the next admit() then judges by the old ledger; start() refuses a full room itself
+        pass
+    _pause()
+
+
 def _start(p, rule, key, brief, what, ctx, **kw):
     """The one door for every model job of the keeper: counts the jobs nobody asked for and stops at the daily limit."""
     from . import routing
@@ -930,7 +978,7 @@ def rule_died_restart(p, cfg, st, ctx):
 
 
 def rule_waiting_start(p, cfg, st, ctx):
-    """Start one job that `task start` saved, oldest first; a job that is still refused never holds up the next. It leaves the list only when it runs,
+    """Start the jobs that `task start` saved, oldest first, as many as there are free slots in one pass; a job that is still refused never holds up the next. It leaves the list only when it runs,
     or when the ledger says the same brief already ran; every other answer keeps it for the next pass."""
     from . import tasks, waiting
     out = []
@@ -953,7 +1001,7 @@ def rule_waiting_start(p, cfg, st, ctx):
             waiting.remove(it["key"])
         out.append(_act("waiting_start", it["key"], f"waiting job {name}: task {rec.get('id')} {rec.get('status')}", ok))
         if ok:
-            break                                        # one start per tick: the router sees it next time
+            after_start(p, ctx)                          # the next one is admitted (or refused: "no free slot", it stays)
     return out
 
 def rule_slot_fill(p, cfg, st, ctx):
@@ -1192,7 +1240,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "stale_checkout": rule_stale_checkout, "main_red": rule_main_red, "kpi": rule_kpi, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "combo_guard": rule_combo_guard, "clean_merge": rule_clean_merge, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,

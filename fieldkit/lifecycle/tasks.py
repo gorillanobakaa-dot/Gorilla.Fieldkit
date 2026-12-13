@@ -187,7 +187,37 @@ def money_gate(launch, now=None):
         costguard.require_money(now)
 
 
-def start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
+class _StartLock:
+    """One start at a time between the admit check and the ledger line (2026-12-13: seven jobs ran against a cap of
+    six because parallel starts all read the ledger before any of them wrote its record). Same holder proof as the Zero
+    anchor lock: a holder whose process is gone is taken over; a live one is waited for, then the start is queued."""
+
+    def __init__(self, wait=None):
+        from ..zero import anchor
+        self.wait = float(os.environ.get("FIELDKIT_START_LOCK_S") or 180) if wait is None else wait
+        self._lock = anchor.Lock(wait=self.wait)
+        self._lock.path = state_dir() / "tasks.start.lock"
+
+    def __enter__(self):
+        from ..zero import anchor
+        try:
+            self._lock.__enter__()
+        except anchor.LockBusy as e:
+            raise routing.ModeRefused(f"another job start holds the admit lock; this one stays queued ({e})")
+        return self
+
+    def __exit__(self, *a):
+        self._lock.__exit__(*a)
+
+
+def start(*args, **kw):
+    """The ledger record of one started job (see _start). Admit and the ledger write are one atomic step: parallel
+    starts take turns, so the cap in routing.yaml is never passed."""
+    with _StartLock():
+        return _start(*args, **kw)
+
+
+def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launch=None, now=None, again=False,
           worktree=None, plan=None, model=None, accept=None, allow_expensive=False, unpark=None, pin=False,
           park=None, agent=None, thinking=None, require_choice=False, by=None):
     """-> the ledger record. Raises ValueError when the brief is missing or empty or the worker model is an expensive

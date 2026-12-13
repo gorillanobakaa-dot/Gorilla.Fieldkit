@@ -662,3 +662,21 @@ def test_approved_note_that_could_not_be_sent_is_tried_again(env, tmp_path):
     keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 4000)
     keeper.tick(p, APPROVED_CFG, now=1_000_000.0 + 4300)
     assert len(p.jobs) == 2
+
+
+def test_combo_guard_updates_a_green_pr_whose_files_main_changed_once(env):
+    env.pr_list = [pr(7, "h1"), pr(8, "h2")]
+    env.ci = {"h1": ("green", ""), "h2": ("green", "")}
+    env.combo_clash = lambda n, head, depth: ["fieldkit/a.py"] if n == 7 else []
+    cfg = {**CFG, "rules": {**CFG["rules"], "combo_guard": {"enabled": True, "depth": 2}}}
+    r = keeper.tick(env, cfg, NOW)
+    assert env.updated == [(7, "h1")] and any(a["rule"] == "combo_guard" for a in r["actions"])
+    keeper.tick(env, cfg, NOW + 300)
+    assert env.updated == [(7, "h1")], "once per head; PR 8 has no clash and is left alone"
+
+def test_combo_clash_finds_same_file_then_same_folder_only():
+    from fieldkit.lifecycle import combo
+    assert combo.clash(["a/b/c.py"], ["a/b/c.py", "x.py"]) == ["a/b/c.py"]
+    assert combo.clash(["a/b/c.py"], ["a/b/d.py"]) == ["a/b"]
+    assert combo.clash(["a/b/c.py"], ["z/y/d.py"]) == []
+    assert combo.clash(["a/b/c.py"], ["a/b/d.py"], depth=0) == []

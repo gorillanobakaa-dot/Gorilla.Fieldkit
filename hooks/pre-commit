@@ -57,6 +57,16 @@ if [ -f docs/groups.yaml ]; then
     git add docs/groups.yaml
   fi
 fi
+# 2026-12-13 (G12.1): the rationale rules (3 sentences, the fields) are cheap to check and were the second cause of red
+# PR runs (a card staged with a 4-sentence how_it_works went red on every shard of both systems). Check them here,
+# in a second, only when a card or its rationale is staged; the same check CI runs, so the PR does not go red for it.
+if git diff --cached --name-only | grep -Eq '^fieldkit/desk/(rationale/|tools\.yaml)'; then
+  if ! "$PY" -m fieldkit cards rationale >"$OUT" 2>&1; then
+    cat "$OUT"
+    echo "pre-commit: a card's rationale breaks the rules (see above) - commit refused; CI would be red for it"
+    exit 1
+  fi
+fi
 # 2026-10-26: the suite runs under the one run guard (fieldkit/core/preflight.py): idle local models unloaded and dead
 # sessions' orphans stopped first, RAM and temperature sampled during it, one end line after it. A checkout without
 # the guard runs the suite bare.

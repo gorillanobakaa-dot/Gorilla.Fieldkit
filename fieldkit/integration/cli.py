@@ -2,6 +2,7 @@
 
     fieldkit integration check --repo PATH [--changed BASE] [--kind opencode|fieldkit] [--json]
     fieldkit integration fix [--repo PATH] [--changed BASE] [--why ID=TEXT ...]   (fk integrate)
+    fieldkit integration new --template | FILE [--repo PATH] [--json]              (fk integrate new, scaffold.py)
     fieldkit integration self-test --kind opencode|fieldkit [--json]
 
 A capability (a helper, a tool, a command) counts as built in only when six surfaces hold: 1 carried, 2 known to the
@@ -62,6 +63,29 @@ def cmd_fix(a):
     return 0 if r["ok"] else 3
 
 
+def cmd_new(a):
+    import yaml
+
+    from . import scaffold
+    if a.template or not a.file:
+        print(scaffold.blank(), end="")
+        return 0
+    try:
+        tpl = yaml.safe_load(Path(a.file).read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as e:
+        print(f"REFUSED: cannot read the template {a.file}: {e}", file=sys.stderr)
+        return 2
+    r = scaffold.run(Path(a.repo), tpl)
+    lines = [f"REFUSED: {x}" for x in r["refused"]] + [f"wrote {w}" for w in r["wrote"]] + r["left"]
+    if r.get("error"):
+        lines.append(f"ERROR: {r['error']}")
+    lines.append("integration new: nothing written, fix the lines above" if r["refused"] else
+                 f"integration new: {len(r['left'])} gap(s) left")
+    r["next"] = ("fix the REFUSED lines in the template and run it again" if r["refused"] else
+                 "commit what was written" if r["ok"] else "write the rest by hand (the GAP lines name the file)")
+    _out(r, a.json, lines)
+    return 2 if r["refused"] else (0 if r["ok"] else 3)
+
 def cmd_selftest(a):
     ok, lines = selftest.run(a.kind)
     lines.append(f"self-test {a.kind}: " + ("every seeded omission was caught" if ok else "NOT every omission was caught"))
@@ -85,6 +109,11 @@ def main(argv=None):
     f.add_argument("--changed", metavar="BASE", help="only capabilities `git diff BASE` adds or changes")
     f.add_argument("--why", action="append", default=[], metavar="ID=TEXT", help="why a tool runs on one system only")
     f.add_argument("--json", action="store_true")
+    n = sub.add_parser("new", help="one filled template writes every piece a new command needs")
+    n.add_argument("file", nargs="?", help="the filled template (see --template)")
+    n.add_argument("--template", action="store_true", help="print the blank template")
+    n.add_argument("--repo", default=".")
+    n.add_argument("--json", action="store_true")
     s = sub.add_parser("self-test", help="seed one omission per surface in a fixture; every one must be caught")
     s.add_argument("--kind", required=True, choices=["opencode", "fieldkit"])
     s.add_argument("--json", action="store_true")
@@ -95,7 +124,7 @@ def main(argv=None):
     if a.action == "cache":
         from ..escalate import cli as escalate_cli
         return escalate_cli.cmd_cache(a)
-    return {"check": cmd_check, "fix": cmd_fix, "self-test": cmd_selftest}[a.action](a)
+    return {"check": cmd_check, "fix": cmd_fix, "new": cmd_new, "self-test": cmd_selftest}[a.action](a)
 
 
 if __name__ == "__main__":

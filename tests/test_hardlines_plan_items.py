@@ -109,6 +109,24 @@ def test_a_commit_of_a_guard_file_needs_the_item_and_a_proof_for_that_content(en
                                          transcript=o4)[1]
 
 
+def test_a_merge_of_main_is_judged_on_the_branchs_own_changes(env, repo):
+    """P36 (idea I-11): main's own guard file, already proven there, does not block the merge commit; the branch's
+    own change to a guard file still does."""
+    git(repo, "checkout", "-q", "-b", "side")
+    (repo / "fieldkit" / "autopilot" / "room.py").write_text("A = 9\n", encoding="utf-8")
+    git(repo, "commit", "-qam", "main's guard change")
+    git(repo, "checkout", "-q", "-")
+    (repo / "README.md").write_text("own\n", encoding="utf-8")
+    git(repo, "commit", "-qam", "own change")
+    git(repo, "merge", "-q", "--no-commit", "--no-ff", "side")
+    o4 = brief(env, "Do O4.")
+    commit = lambda: hl.decide("Bash", {"command": "git commit -m merge"}, cwd=str(repo), transcript=o4)  # noqa: E731
+    assert commit()[0] == "allow"                                           # only main's file differs from HEAD
+    (repo / "fieldkit" / "autopilot" / "room.py").write_text("A = 10\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    assert "no mutate proof" in commit()[1]                                 # the branch's own edit is still judged
+
+
 def test_an_enforcing_file_in_a_commit_is_refused_whatever_the_brief(env, repo):
     (repo / "fieldkit" / "autopilot" / "hardlines.py").write_text("X = 1\n", encoding="utf-8")
     git(repo, "add", "-A")

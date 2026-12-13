@@ -76,6 +76,12 @@ capability list.
 3. Commit only when it exits 0. A model with little reasoning needs nothing else: the command lists what is
    missing.
 
+A new Fieldkit command: run `fk integrate new --template > new.yaml`, fill the fields (command, title, module, test,
+effects, undo, cost, plain sentences, rationale), then `fk integrate new new.yaml`. One filled template writes the
+tool card, the rationale, the undo mark, the cost class, the find sentences, the skill line, the help entry, the
+optional CI signature and the generated command tree and short names. A missing field is refused with one plain line
+and nothing is written. The check (`2-rationale`, `3-undo`) then holds every card to the same pieces.
+
 Never weaken the checker to get a pass. If it is wrong on a real tree, prove that and change the data.
 
 ### Where the check runs, and the review checklist

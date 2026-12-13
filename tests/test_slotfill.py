@@ -37,6 +37,9 @@ class SlotFake(Fake):
         self.master.write_text(PLAN, encoding="utf-8")
         self.status.write_text(STATUS, encoding="utf-8")
         self.merged, self.woken = {}, []
+        self.free = 1                                # free slots at the start of the pass; each start takes one
+
+    def admit(self, led, on=None): return (self.slot and len(self.started) < self.free, "")
 
     def plan_files(self): return str(self.master), str(self.status)
     def plan_rows(self): return slotfill.open_rows(self.status.read_text(encoding="utf-8"))
@@ -55,6 +58,7 @@ class SlotFake(Fake):
 def env(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_KEEPER_DIR", str(tmp_path / "k"))
     monkeypatch.setenv("FIELDKIT_KEEPER_NO_SCHEDULE", "1")
+    monkeypatch.setattr(keeper, "_pause", lambda: None)
     return SlotFake(tmp_path)
 
 
@@ -70,6 +74,7 @@ def test_free_slot_and_empty_queue_starts_the_oldest_open_row_from_a_brief(env):
     text = (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
     assert "PLAN ITEM: F4" in text and "Fieldkit" in text and "five tests" in text and "ship push --auto" in text
     env.led = {"T-new1": ledger_row("T-new1", "started", env.master, env.master.parent, title="F4 One home")}
+    env.free = 2                                     # the first job still runs; one more slot is free
     keeper.tick(env, CFG, NOW + 300)
     assert [b.name for b, _ in env.started] == ["row-F4.md", "row-F5.md"], "F4 is not started twice"
 
@@ -77,6 +82,30 @@ def test_free_slot_and_empty_queue_starts_the_oldest_open_row_from_a_brief(env):
 def test_an_owner_row_is_never_started(env):
     env.status.write_text(STATUS.replace("| F4 | Fieldkit | TODO |", "| F4 | Fieldkit | OWNER |")
                           .replace("| F5 | Fieldkit | STARTED |", "| F5 | Fieldkit | HELD |"), encoding="utf-8")
+    keeper.tick(env, CFG, NOW)
+    assert env.started == []
+
+
+def test_parked_noted_owner_rows_are_skipped_and_one_row_starts_per_tick(env):
+    env.status.write_text(STATUS.replace("| F4 | Fieldkit | TODO |", "| F4 | Fieldkit | PARKED |")
+                          .replace("| F5 | Fieldkit | STARTED |", "| F5 | Fieldkit | TODO |"), encoding="utf-8")
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "PARKED, OWNER and NOTED are skipped; one free slot, one start"
+
+
+def test_three_free_slots_and_five_rows_start_three_jobs_in_one_pass(env):
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row {i} |\n" for i in range(1, 6))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 3
+    r = keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-R1.md", "row-R2.md", "row-R3.md"], "oldest first, one per free slot"
+    assert sum(a["rule"] == "slot_fill" and a["ok"] for a in r["actions"]) == 3
+    keeper.tick(env, CFG, NOW + 300)
+    assert len(env.started) == 3, "the room is full: the next pass starts none"
+
+
+def test_a_full_room_starts_none_even_with_many_rows(env):
+    env.free = 0
     keeper.tick(env, CFG, NOW)
     assert env.started == []
 
@@ -157,6 +186,7 @@ def test_a_refused_row_waits_a_day_and_is_tried_again_never_dropped(env):
     keeper.tick(env, CFG, NOW)                      # F4 refused
     refuse[0] = False
     keeper.tick(env, CFG, NOW + 300)                # the slot goes to the next row meanwhile
+    env.free = 3
     keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
     assert [b.name for b, _ in env.started][:2] == ["row-F5.md", "row-F4.md"]
 

@@ -78,10 +78,17 @@ def gdir(gid):
 
 
 def _rj(p, default=None):
-    try:
-        return json.loads(Path(p).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return default
+    # On Windows a read can hit a sharing violation (PermissionError) while another thread swaps the file in with
+    # os.replace; the file is there a moment later. A missing file is final; anything else is retried briefly.
+    for i in range(5):
+        try:
+            return json.loads(Path(p).read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return default
+        except (OSError, ValueError):
+            if i < 4:
+                time.sleep(0.01 * (i + 1))
+    return default
 
 
 def _wj(p, data):

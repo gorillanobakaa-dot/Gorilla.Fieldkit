@@ -310,6 +310,7 @@ jobs:
           pattern: junit-*
           path: junit
       - name: Merge the shard timings into ci-durations
+        id: merge
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -318,9 +319,15 @@ jobs:
           # selection already fetched the previous ci-durations (once per run) and handed it over in fieldkit-selection
           if [ -f sel/durations.json ]; then cp sel/durations.json durations.json
           else  # selection found none (or could not fetch): ask once more, so the history is never replaced by one run
-            python -m fieldkit ci durations fetch --out prev.json --repo "${{ github.repository }}" && [ -f prev.json ] && cp prev.json durations.json
+            python -m fieldkit ci durations fetch --out prev.json --repo "${{ github.repository }}" && [ -f prev.json ] && cp prev.json durations.json || true
           fi
+          # G12.1: with the hourly API budget used up there is no history to merge into; writing one run alone would
+          # replace it. Skip the upload (a warning, not a red run): the next run merges as usual.
           full=$(python -c "import json;print('--complete' if json.load(open('sel/fieldkit-selection.json'))['tests'] is None else '')")
+          if [ ! -f durations.json ] && [ -z "$full" ]; then
+            echo "::warning::ci-durations not merged: previous history unreadable (API budget); history is kept as it is"
+            echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           for pair in Windows:windows Linux:linux; do
             files=$(ls junit/junit-${pair%%:*}-*/junit.xml 2>/dev/null || true)
             [ -z "$files" ] && continue
@@ -328,7 +335,8 @@ jobs:
             python -m fieldkit ci durations merge --os "${pair##*:}" $prev $full --run "$GITHUB_RUN_ID" --out durations.json $files
           done
           test -f durations.json
-      - uses: actions/upload-artifact@v4
+      - if: steps.merge.outputs.skip != '1'
+        uses: actions/upload-artifact@v4
         with:
           name: ci-durations
           path: durations.json

@@ -19,6 +19,9 @@ rules:
     again_after_min: 30   # the same set of PR heads is not started again within this time
   behind_update:          # a PR with auto-merge on, CI green and BEHIND main: GitHub's update-branch (once per head)
     enabled: true
+  combo_guard:            # F4: two PRs green alone must not break main together: a green PR whose files (or folder, depth parts) main
+    enabled: true         # changed since its CI ran gets update-branch, so its CI tests the combination before the merge
+    depth: 2
   clean_merge:            # P59: CLEAN + auto-merge on + green CI and still open after after_min: `ship ci-wait N --merge`, once per head
     enabled: true
     after_min: 10
