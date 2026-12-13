@@ -7332,6 +7332,26 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghpr.py"]
   notes: "Owner 2026-12-12 (W3 fk gh log). Strips escape codes; reuses fieldkit/build/triage.py signatures. Rationale: fieldkit/desk/rationale/gh-log.yaml."
 
+- id: gh-speed
+  title: "GitHub throughput per repository over 14 days: merges per day against the goal, opened and green to merged, CI wall time, jobs at once against the runner limit, red runs by cause (own, main red, timeout, flaky); read-only"
+  harness: github
+  entry: [python, -m, fieldkit, gh, speed]
+  path: ${FIELDKIT}/fieldkit/github/ghspeed.py
+  inputs:
+    - {name: since, flag: --since, type: str, required: false, help: "the window, such as 14d or 7d"}
+    - {name: repo, flag: --repo, type: str, required: false, help: "OWNER/NAME to narrow to one repo"}
+    - {name: owner, flag: --owner, type: str, required: false, help: "one account or organisation"}
+    - {name: max_jobs, flag: --max-jobs, type: int, required: false, help: "new runs whose jobs one call reads"}
+    - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
+  effects: [network]
+  safety: safe
+  output: own
+  exits: {0: "done", 1: "gh missing or not logged in, or the API rate limit is low", 2: "bad usage"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ghspeed.py"]
+  notes: "Owner 2026-12-13 (2000 merges a day, step 1: measure). Through ghcore; goal and limits in ghnow.yaml speed. Rationale: fieldkit/desk/rationale/gh-speed.yaml."
+
 - id: gh-runs
   title: "GitHub runs across every repository you can push to: running and waiting with age and system, failed and cancelled in the window (who cancelled is NOT MEASURED: GitHub does not say); read-only"
   harness: github

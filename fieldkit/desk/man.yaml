@@ -1091,6 +1091,19 @@ pages:
       next: fk gh pr N   (the job may still be queued; wait)
     see:
     - fk gh pr
+  gh-speed:
+    examples:
+    - args:
+      - gh-speed
+      - --show
+      out: 'gh-speed = GitHub throughput: merges per day against the goal, queue time, CI wall, slots, red by cause (full command:
+        fieldkit gh speed)'
+    errors:
+    - when: GitHub is not logged in
+      next: gh auth login
+    see:
+    - fk gh speed --since 7d
+    - fk gh --since 48h
   gh-runs:
     examples:
     - args:
