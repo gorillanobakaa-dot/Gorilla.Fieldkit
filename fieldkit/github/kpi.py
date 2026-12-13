@@ -294,6 +294,11 @@ def values(facts, cfg, state, now):
         unknown("model_budget", _err(mb) or "not read")
     else:
         out["model_budget"] = (mb, f"{round(100 * mb)}% of today's cap left", mb < k["model_budget"]["min_left"])
+    fd = facts.get("findings")
+    if _err(fd) or fd is None:
+        unknown("findings", _err(fd) or "not read")
+    else:
+        out["findings"] = (len(fd), ", ".join(fd[:5]) + " open over 24 h" if fd else "none overdue", bool(fd))
     return out
 
 
