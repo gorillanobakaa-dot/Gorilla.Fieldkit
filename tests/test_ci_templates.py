@@ -70,3 +70,14 @@ def test_a_misspelt_command_would_be_caught():
     with pytest.raises(SystemExit):
         p.parse_args(shlex.split(cmds[0])[1:])
     p.parse_args(shlex.split(cmds[1])[1:])
+
+
+def test_no_ci_script_takes_a_standard_library_name():
+    # `python .github/e2e/x.py` puts .github/e2e first on sys.path: a script named queue.py ran in place of the
+    # standard `queue` module and turned main red on macOS (2026-12-13)
+    import sys
+
+    root = Path(__file__).resolve().parents[1] / ".github"
+    clash = [str(p.relative_to(root)) for d in (root, root / "e2e") for p in d.glob("*.py")
+             if p.stem in sys.stdlib_module_names]
+    assert clash == [], f"rename these, they shadow the standard library: {clash}"
