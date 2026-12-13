@@ -39,6 +39,8 @@ from urllib.parse import urlparse
 
 import yaml
 
+from fieldkit import proc as fkproc
+
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = Path(__file__).with_name("release_update.yaml")
 MAX_BYTES = 300 * 1024 * 1024
@@ -200,13 +202,13 @@ def _python(root):
     return sys.executable
 
 
-def _loads(root, version, run=subprocess.run):
+def _loads(root, version, run=fkproc.run):
     r = run([_python(root), "-c", "import fieldkit,sys;sys.stdout.write(fieldkit.__version__)"], cwd=str(root),
             capture_output=True, text=True, timeout=120)
     return r.returncode == 0 and (r.stdout or "").strip() == version
 
 
-def apply(root, rel, run=subprocess.run, env=None):
+def apply(root, rel, run=fkproc.run, env=None):
     """Download, check and put the release `rel` into `root`. -> {"ok", "from", "to", "backup", "line"}.
     Raises Refused before any file is touched; a failure after that puts everything back."""
     env = os.environ if env is None else env
@@ -319,7 +321,7 @@ def _journal(root, backup, old, new):
         pass
 
 
-def row(do_apply=False, root=ROOT, fetch=True, run=subprocess.run):
+def row(do_apply=False, root=ROOT, fetch=True, run=fkproc.run):
     """The sync row for a release folder, or None when `root` is not one (a git checkout is sync's own row)."""
     if kind(root) != "release":
         return None
