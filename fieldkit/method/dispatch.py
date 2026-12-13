@@ -460,7 +460,7 @@ def _once_slow(slug, pid):
 def _lock(slug, now, wall_s=120, kill=None):
     p = home(slug) / "tick.lock"
     p.parent.mkdir(parents=True, exist_ok=True)
-    for _ in range(2):
+    for attempt in range(5):                  # Windows keeps a deleted file visible for a moment: retry after a takeover
         try:
             fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             os.write(fd, json.dumps({"pid": os.getpid(), "at": now, "born": _born(os.getpid())}).encode())
@@ -474,7 +474,11 @@ def _lock(slug, now, wall_s=120, kill=None):
                 return None
             if h is not None:
                 journal(slug, "lock-taken-over", pid=h["pid"], age_s=round(now - h["at"]), alive=h["alive"])
-            p.unlink(missing_ok=True)
+            try:
+                p.unlink(missing_ok=True)
+            except OSError:
+                pass
+            time.sleep(0.05 * (attempt + 1))
     return None
 
 
