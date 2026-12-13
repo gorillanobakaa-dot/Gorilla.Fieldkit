@@ -1,0 +1,13 @@
+# W3: each mutation must make tests/test_slotfill.py fail
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["STARTABLE = (\"TODO\", \"PARTLY\", \"STARTED\")", "STARTABLE = (\"TODO\", \"PARTLY\", \"STARTED\", \"OWNER\", \"HELD\")"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    ok, why = p.admit(ctx[\"led\"], None)\n    if not ok:\n        st.pop(\"slots_idle\", None)", "    ok, why = True, \"\"\n    if not ok:\n        st.pop(\"slots_idle\", None)"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if st.get(\"slots_idle\"):\n        return []", "    if False:\n        return []"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if not m.get(\"merged\"):\n            continue", "        if False:\n            continue"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["or _live(ctx[\"led\"], r[\"row\"]):", "or False:"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if ((cfg.get(\"rules\") or {}).get(\"slot_fill\") or {}).get(\"enabled\"):\n        return None", "    if False:\n        return None"]
