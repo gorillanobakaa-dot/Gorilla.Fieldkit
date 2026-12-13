@@ -223,3 +223,11 @@ signatures:
   source: "run 49136707704 (main red 0c7e6675): Windows, assert (6 == 6 and 0 == 4)"
   cause: On Windows os.open(O_EXCL) on a lock file another thread is deleting raises PermissionError, not FileExistsError; the start thread died and its refusal was never recorded.
   fix: "zero.anchor.Lock treats PermissionError like FileExistsError and retries (test_a_lock_file_being_deleted_answers_permission_error_and_is_waited_for)"
+
+- id: ci-lock-release-blocked-windows
+  pattern: "assert \\(2 == 6\\)"
+  whole_log: true
+  gate: tests/test_zero_anchor_lock.py
+  source: "run 49139482177 (main red fcd4c3cc): Windows, test_parallel_starts_never_pass_the_cap assert (2 == 6)"
+  cause: On Windows the release unlink of the lock file answered PermissionError while another thread read it; the error was swallowed, the lock stayed behind with a live PID (this process) and starved every other start.
+  fix: "zero.anchor.Lock.__exit__ retries the delete on PermissionError (test_release_retries_a_delete_blocked_by_a_reader)"

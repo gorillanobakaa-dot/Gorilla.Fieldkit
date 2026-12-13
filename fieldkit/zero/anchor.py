@@ -128,7 +128,14 @@ class Lock:
         try:
             h = self._holder()
             if h and h.get("pid") == os.getpid():
-                self.path.unlink()
+                for _ in range(100):                          # Windows: a thread reading the file this instant blocks the delete (PermissionError); a lock left behind would stay "live" (same PID) forever
+                    try:
+                        self.path.unlink()
+                        break
+                    except FileNotFoundError:
+                        break
+                    except PermissionError:
+                        time.sleep(0.02)
         except OSError:
             pass
 
