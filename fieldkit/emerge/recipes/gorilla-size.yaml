@@ -8,7 +8,7 @@ description: >-
   scan of the tree; with --mode release a second build in another target folder must give the same bytes.
 baseline_minutes: 10
 vars:
-  src: "${DOCUMENTS}/Gorilla.Size"
+  src: "${TOOLBOX}/Gorilla.Size"
   exe: ".exe"                       # Linux: --var exe=
 sources:
   - {id: src, git: "{src}", track: tree}

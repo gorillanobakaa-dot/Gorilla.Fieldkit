@@ -847,27 +847,31 @@ def rule_died_restart(p, cfg, st, ctx):
 
 
 def rule_waiting_start(p, cfg, st, ctx):
-    """Start the oldest job that `task start` saved because the computer was hot. It leaves the list only when it runs,
+    """Start one job that `task start` saved, oldest first; a job that is still refused never holds up the next. It leaves the list only when it runs,
     or when the ledger says the same brief already ran; every other answer keeps it for the next pass."""
     from . import tasks, waiting
+    out = []
     for it in waiting.items():
         name = it.get("title") or it["brief_name"]
         try:
             rec = p.start(it["brief"], **it["args"])
         except (tasks.AlreadyStarted, tasks.AlreadyDone) as e:
             waiting.remove(it["key"])
-            return [_act("waiting_start", it["key"], f"waiting job {name}: {str(e)[:120]}", False)]
+            out.append(_act("waiting_start", it["key"], f"waiting job {name}: {str(e)[:120]}", False))
+            continue
         except Exception as e:  # noqa: BLE001 - still refused: it stays, and the reason is said once
             why = f"{type(e).__name__}: {str(e)[:120]}"
-            if it.get("said") == why:
-                return []
-            waiting.said(it["key"], why)
-            return [_act("waiting_start", it["key"], f"waiting job {name} still waits ({why})", False)]
-        if rec.get("status") == "started":
+            if it.get("said") != why:
+                waiting.said(it["key"], why)
+                out.append(_act("waiting_start", it["key"], f"waiting job {name} still waits ({why})", False))
+            continue
+        ok = rec.get("status") == "started"
+        if ok:
             waiting.remove(it["key"])
-        return [_act("waiting_start", it["key"], f"started waiting job {name}: task {rec.get('id')} {rec.get('status')}",
-                     rec.get("status") == "started")]
-    return []
+        out.append(_act("waiting_start", it["key"], f"waiting job {name}: task {rec.get('id')} {rec.get('status')}", ok))
+        if ok:
+            break                                        # one start per tick: the router sees it next time
+    return out
 
 def rule_slot_fill(p, cfg, st, ctx):
     from . import slotfill

@@ -73,3 +73,28 @@ def test_task_start_saves_a_job_refused_for_heat_and_status_lines_show_it(tmp_pa
     assert lifecycle.cmd_task(["start", str(_brief(tmp_path))]) == 3
     assert "WAITING" in capsys.readouterr().out
     assert len(waiting.items()) == 1 and "starts by itself" in waiting.lines()[0]
+
+
+def test_a_refused_first_job_does_not_hold_up_the_next(tmp_path):
+    a = _brief(tmp_path)
+    waiting.add(a, HOT, now=1)
+    a.write_text("# Beta\n\nOther job.\n", encoding="utf-8")
+    waiting.add(a, HOT, now=2)
+    out = _tick(Port([ValueError("bad brief"), {"id": "T2", "status": "started"}]))
+    assert [o["ok"] for o in out] == [False, True] and len(waiting.items()) == 1
+
+
+@pytest.mark.parametrize("answer", [routing.ModeRefused("no free slot"),
+                                    {"id": "T3", "status": "not-started", "answer": "no worktree of its own: disk"}])
+def test_task_start_saves_slot_and_worktree_refusals(tmp_path, monkeypatch, capsys, answer):
+    def refuse(*a, **k):
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    monkeypatch.setattr(tasks, "start", refuse)
+    from fieldkit.core import prepare
+    from fieldkit.lifecycle import onestart
+    monkeypatch.setattr(prepare, "gate", lambda *a, **k: True)
+    monkeypatch.setattr(onestart, "at_start", lambda *a, **k: None)
+    assert lifecycle.cmd_task(["start", str(_brief(tmp_path))]) == 3
+    assert "WAITING" in capsys.readouterr().out and len(waiting.items()) == 1
