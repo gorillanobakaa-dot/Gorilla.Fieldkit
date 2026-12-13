@@ -346,13 +346,14 @@ def show(app, host=None, path=None, bodies=False, root=None, recs=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit appcapture")
     sp = ap.add_subparsers(dest="verb", required=True)
-    s = sp.add_parser("start")
+    s = sp.add_parser("start", help="start an app with its traffic captured")
     s.add_argument("app")
     s.add_argument("--exe")
     s.add_argument("--kind")
     s.add_argument("--port", type=int)
     for v in ("show", "stop", "recycle", "status"):
-        q = sp.add_parser(v)
+        q = sp.add_parser(v,
+            help={"show": "show the captured requests", "stop": "stop a capture", "recycle": "move a finished capture to the Recycle Bin", "status": "say which captures are running"}[v])
         q.add_argument("app", nargs=None if v != "status" else "?")
         if v == "show":
             q.add_argument("--host")

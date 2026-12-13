@@ -161,7 +161,8 @@ class Ports(HookPorts):
         return led
 
     def start(self, brief, **kw):
-        return tasks.start(brief, cwd=self.repo, by="the keeper (automatic timer)", **kw)
+        kw["cwd"] = kw.get("cwd") or self.repo
+        return tasks.start(brief, by="the keeper (automatic timer)", **kw)
 
     def work_left(self, t):
         """-> why a died/blocked task has work to resume ('' when there is nothing): a HANDOFF.md or a dirty worktree."""
@@ -845,6 +846,33 @@ def rule_died_restart(p, cfg, st, ctx):
     return out
 
 
+def rule_waiting_start(p, cfg, st, ctx):
+    """Start one job that `task start` saved, oldest first; a job that is still refused never holds up the next. It leaves the list only when it runs,
+    or when the ledger says the same brief already ran; every other answer keeps it for the next pass."""
+    from . import tasks, waiting
+    out = []
+    for it in waiting.items():
+        name = it.get("title") or it["brief_name"]
+        try:
+            rec = p.start(it["brief"], **it["args"])
+        except (tasks.AlreadyStarted, tasks.AlreadyDone) as e:
+            waiting.remove(it["key"])
+            out.append(_act("waiting_start", it["key"], f"waiting job {name}: {str(e)[:120]}", False))
+            continue
+        except Exception as e:  # noqa: BLE001 - still refused: it stays, and the reason is said once
+            why = f"{type(e).__name__}: {str(e)[:120]}"
+            if it.get("said") != why:
+                waiting.said(it["key"], why)
+                out.append(_act("waiting_start", it["key"], f"waiting job {name} still waits ({why})", False))
+            continue
+        ok = rec.get("status") == "started"
+        if ok:
+            waiting.remove(it["key"])
+        out.append(_act("waiting_start", it["key"], f"waiting job {name}: task {rec.get('id')} {rec.get('status')}", ok))
+        if ok:
+            break                                        # one start per tick: the router sees it next time
+    return out
+
 def rule_slot_fill(p, cfg, st, ctx):
     from . import slotfill
     return slotfill.rule_slot_fill(p, cfg, st, ctx)
@@ -1077,6 +1105,7 @@ def rule_main_red(p, cfg, st, ctx):
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
 RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "main_red": rule_main_red, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+         "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
@@ -1100,6 +1129,10 @@ def is_open(p, cfg, led, prs, st):
     main = st.get("main") or {}
     if (cfg["rules"].get("main_red") or {}).get("enabled") and (main.get("pending") or main.get("state") == "red"):
         return True                                        # the full suite runs on main after the merge: watch it end
+    if (cfg["rules"].get("waiting_start") or {}).get("enabled"):
+        from . import waiting
+        if waiting.items():
+            return True                                    # a saved job: the timer stays until it has started
     q = cfg["rules"].get("queue_start") or {}
     if q.get("enabled"):
         from . import slotfill

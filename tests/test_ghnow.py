@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from fieldkit.github import ghnow
+from fieldkit.github import ghnow, limits
 
 sys.path.insert(0, str(Path(__file__).parent))
 import fake_gh  # noqa: E402
@@ -30,6 +30,7 @@ def fake(tmp_path, monkeypatch):
 
 
 def snap(**kw):
+    kw.setdefault("limits", {"linux": 21, "windows": 20, "macos": 5, "total": 40})   # the fake scenario's limits, not the account's
     return ghnow.snapshot(**kw)
 
 
@@ -64,7 +65,7 @@ def test_last_hour_shows_merged_failed_and_cancelled(fake):
 def test_limits_come_from_yaml_and_the_flag(fake):
     fake(fake_gh.busy_scenario(time.time()))
     assert snap(limits={"linux": 18, "windows": 40, "macos": 5})["runners"]["windows"]["free"] == 20
-    assert ghnow.config()["limits"] == {"linux": 21, "windows": 20, "macos": 5}
+    assert ghnow.config()["limits"] == {k: limits.absolute()[k] for k in limits.OSES}
     assert ghnow.parse_limits("windows=25,bogus=1,linux=x", ghnow.config()["limits"])["windows"] == 25
 
 

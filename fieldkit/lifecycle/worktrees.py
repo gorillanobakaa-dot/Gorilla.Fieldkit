@@ -27,9 +27,11 @@ class Refused(ValueError):
 SAFE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
-def _git(repo, *a, run=fkproc.run):
+def _git(repo, *a, run=fkproc.run, timeout=None):
+    """No time limit on local git (rules/CORE.md LONG HORIZON): on a busy disk `worktree add` takes minutes, and a job
+    that stopped at 120 s was lost (2026-12-13 01:09). Only the network fetch may give up; its failure is harmless."""
     try:
-        r = run(["git", "-C", str(repo), *a], capture_output=True, text=True, timeout=120)
+        r = run(["git", "-C", str(repo), *a], capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError) as e:
         return 1, str(e)
     return r.returncode, (r.stdout if r.returncode == 0 else (r.stderr or r.stdout)).strip()
@@ -56,7 +58,7 @@ def make(repo, name, run=fkproc.run, root=None, fetch=True):
     if path.exists():
         raise Refused(f"{path} already exists: a second job never shares a tree")
     if fetch:
-        _git(main, "fetch", "--quiet", "origin", run=run)
+        _git(main, "fetch", "--quiet", "origin", run=run, timeout=120)
     base = "origin/main" if _git(main, "rev-parse", "--verify", "-q", "origin/main", run=run)[0] == 0 else "HEAD"
     root.mkdir(parents=True, exist_ok=True)
     rc, out = _git(main, "worktree", "add", "--detach", str(path), base, run=run)

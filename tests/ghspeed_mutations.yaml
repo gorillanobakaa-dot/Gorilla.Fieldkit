@@ -1,0 +1,37 @@
+# fk gh speed: every guard must be CAUGHT.
+#   fieldkit mutate --plan tests/ghspeed_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_ghspeed.py
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '    if (r["conclusion"] == "success" and r["attempt"] > 1) or (r["sha"] and (r["sha"], r["workflow"]) in passed):'
+  - '    if False:'
+  why: a red that passed on the same commit is flaky, not the author's fault
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '    return "main_red" if any(names & failed_names(jobs[s[3]]) for s in live) else "own"'
+  - '    return "main_red"'
+  why: a pull request that fails something main does not fail is its own fault
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '    edges.sort()                                            # an end sorts before a start at the same second'
+  - '    edges.sort(key=lambda e: (e[0], -e[1]))'
+  why: back-to-back jobs use one slot, not two
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '    if s["peak"] > lim["free"]:'
+  - '    if True:'
+  why: the plan limit is claimed only with a peak above Free
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '        elif new < budget:'
+  - '        elif True:'
+  why: one call never spends more of the hourly budget than it was given
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '    return j.get("conclusion") == "cancelled" and (j.get("started") or 0) - (j.get("created") or 0) < 1'
+  - '    return False'
+  why: jobs cancelled in the queue made a peak of 135 on a 40-job plan
+- file: fieldkit/github/ghspeed.py
+  swap:
+  - '    return list({r["id"]: r for r in out}.values()), cut       # a run is counted once, whatever the pages say'
+  - '    return out, cut'
+  why: a run listed by two day queries must not count twice
