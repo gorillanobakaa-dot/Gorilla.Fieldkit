@@ -181,7 +181,7 @@ def test_the_workflow_feeds_and_reads_the_durations_artifact():
     sel = json.dumps(wf["jobs"]["selection"])
     assert "durations fetch" in sel and "--durations" in sel
     job = wf["jobs"]["durations"]
-    assert job["if"].count("pull_request") == 1 and "always()" in job["if"]
+    assert "pull_request" not in job["if"] and "always()" in job["if"]    # P59: PR runs record seconds too
     text = json.dumps(job)
     assert "durations merge" in text and '"ci-durations"' in text and "retention-days" in text
     for osn in ("windows-latest", "ubuntu-latest"):

@@ -138,7 +138,7 @@ def block(d, selected, new_files=(), now=None, full=False):
     age = age_days(d, now)
     if age is None or age > MAX_AGE_DAYS:
         why = (f"durations are {'undated' if age is None else f'{age:.1f} days old'} (limit {MAX_AGE_DAYS}): "
-               "they refresh from every run's shards")
+               "they refresh from the shards of every tests.yml run")
         if not full:
             return None, why
         age = age or 0.0                            # a whole-suite run refreshes them: use the old numbers, say so
