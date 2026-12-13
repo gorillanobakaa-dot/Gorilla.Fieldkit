@@ -158,11 +158,11 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="fieldkit skills", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    f = sub.add_parser("find")
+    f = sub.add_parser("find", help="find skills by plain words")
     f.add_argument("words", nargs="+")
-    ld = sub.add_parser("load")
+    ld = sub.add_parser("load", help="print one skill in full")
     ld.add_argument("name")
-    c = sub.add_parser("check")
+    c = sub.add_parser("check", help="say whether an agent's startup skill list grew again")
     for x in (f, ld, c):
         x.add_argument("--home", help=argparse.SUPPRESS)
         x.add_argument("--json", action="store_true")

@@ -1166,6 +1166,12 @@ def ingest_cable(items=None, now=None):
                data=dict(e.get("data") or {}, relayed=e.get("from_host")), want_ack=e.get("want_ack", False),
                eid=e["id"], now=now, epoch=e.get("epoch"))
         _executed(e, now)
+        if k == "state":                              # replica.py: kept for the day this computer takes the seat
+            try:
+                from . import replica
+                replica.store(e)
+            except Exception as x:  # noqa: BLE001 - said; the next snapshot replaces it
+                append("refused", "net", ref=e.get("id"), text=f"state snapshot not kept: {x}", now=now)
         if k in ("msg", "rollcall"):
             _to_opencode(e, net)
         if k == "msg" and e.get("want_ack"):
@@ -1369,8 +1375,9 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
         cmd = {"error": str(e), "findings": [], "new": []}
     late = failover.unexecuted(now)                   # a seat change the other computer never said it adopted
     if late:
-        cab.push(late, net)
-        events.append(f"{late['kind']} {late['id']} not acked by the other computer: pushed again")
+        from . import pace                            # P cable, then A ssh; C the log keeps it, E the item below
+        rung, _ = pace.push(late, net, cable=cab)
+        events.append(f"{late['kind']} {late['id']} not acked by the other computer: pushed again (PACE {rung})")
         with _Lock():
             cur = load_stations()
             told = cur["meta"].get("handover_unacked") == late["id"]
@@ -1388,6 +1395,13 @@ def check(heal=False, channels=None, now=None, reviver=None, inbox_add=None, boa
                     save_stations(cur)
             except Exception as x:  # noqa: BLE001 - said, and tried again at the next check
                 events.append(f"page not filed: {x}")
+    try:                                              # the orders must survive this computer (replica.py)
+        from . import replica
+        said = replica.sync(net, cable=cab, now=now)
+        if said:
+            events.append(said)
+    except Exception as x:  # noqa: BLE001 - the comms check still reports the net
+        events.append(f"state not replicated: {x}")
     from ..peers import ear_wake as _ew               # P28 A: deaf stations with a note waiting > 20 s
     waiting_deaf = _ew.deaf_waiting(_ew.scan(now)[1])
     level = (ALARM if any(r["state"] == "MISSING" for r in rows) or any(not x["ok"] and not x.get("revived") and not x.get("off") for x in links)
@@ -1842,7 +1856,8 @@ def _failover_verb(verb, a, me, ap):
         return OK
     if verb == "health":
         rows = fo.health(more=fo.READERS)
-        _emit(a, rows, [f"  {s:<11} {d}" for s, d in rows])
+        from . import pace
+        _emit(a, rows, [f"  {s:<11} {d}" for s, d in rows] + pace.lines())
         return OK if rows[0][0] == "OK" else WARN
     rows = fo.drill()
     _emit(a, [{"case": n, "ok": o, "detail": d} for n, o, d in rows],

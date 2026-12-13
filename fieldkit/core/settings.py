@@ -97,6 +97,13 @@ def expand(value, local=None, strict=True):
             return str(Path.home())
         if kind == "DOCUMENTS":
             return str(_documents())
+        if kind == "TOOLBOX":
+            # the folder that holds the owner's single-tool repositories (Gorilla.Size, Gorilla.FanControl, ...):
+            # fieldkit.local.json "toolbox_dir" when set, else Documents/Gorilla.Toolbox (owner, 2026-12-13)
+            cur = local.get("toolbox_dir") if isinstance(local, dict) else None
+            if cur:
+                return expand(str(cur), local, strict) if "${" in str(cur) and depth[0] < 5 else str(cur)
+            return str(_documents() / "Gorilla.Toolbox")
         if kind == "FIELDKIT":
             return str(ROOT)
         if kind == "EXE":

@@ -91,6 +91,14 @@ def cmd_friction(argv):
     return 1 if n else 0
 
 
+def _wait(a, why):
+    """Save a refused `task start` for the keeper (lifecycle/waiting.py)."""
+    from . import waiting
+    waiting.add(a.arg, why, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan, model=a.model,
+                accept=a.accept, allow_expensive=a.allow_expensive, pin=a.pin, agent=a.agent, thinking=a.thinking,
+                require_choice=True)
+    print(f"WAITING  {why}\n  It is saved and starts by itself; `fieldkit task status` shows it.")
+
 def cmd_task(argv):
     from . import joblease, routing, tasks
     ap = argparse.ArgumentParser(prog="fieldkit task", description=tasks.__doc__,
@@ -187,14 +195,10 @@ def cmd_task(argv):
             rec = tasks.start(a.arg, on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan,
                               model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, unpark=a.unpark,
                               pin=a.pin, agent=a.agent, thinking=a.thinking, require_choice=True)
-        except (routing.ModeRefused, routing.ModelParked, tasks.DefectOpen) as e:   # the mode / router answered; not a defect
-            from . import waiting
-            if waiting.is_heat(e):                       # too hot now: saved, the keeper starts it later (never dropped)
-                waiting.add(a.arg, str(e), on=a.on, cwd=a.cwd, wall=a.wall, title=a.title, again=a.again, plan=a.plan,
-                            model=a.model, accept=a.accept, allow_expensive=a.allow_expensive, pin=a.pin,
-                            agent=a.agent, thinking=a.thinking, require_choice=True)
-                print(f"WAITING  {e}\n  It is saved and starts by itself; `fieldkit task status` shows it.")
-                return 3
+        except routing.ModeRefused as e:               # heat, slot or mode: saved, never dropped; the keeper starts it
+            _wait(a, str(e))
+            return 3
+        except (routing.ModelParked, tasks.DefectOpen) as e:   # these need a decision; waiting would not change them
             print(f"NOT STARTED  {e}")
             return 3
         except (tasks.AlreadyStarted, tasks.Parked, joblease.Held) as e:
@@ -207,6 +211,9 @@ def cmd_task(argv):
             from .. import refusals
             refusals.record("task", f"not started: {e}")
             return 2
+        if rec["status"] == "not-started" and str(rec.get("answer", "")).startswith("no worktree"):
+            _wait(a, rec["answer"])
+            return 3
         print(json.dumps(rec, indent=1, ensure_ascii=False) if a.json else
               f"TASK {rec['id']}  {rec['status']} on {rec['on']} model {rec.get('model') or '-'} ({rec.get('how')}): "
               f"{rec.get('answer') or rec.get('log') or rec.get('runbook') or ''}")
@@ -315,18 +322,18 @@ def main(argv=None, prog="fieldkit sessions"):
     ap = argparse.ArgumentParser(prog=prog, description="\n\n".join(__doc__.split("\n\n")[:2]),
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd")
-    s = sub.add_parser("sweep")
+    s = sub.add_parser("sweep", help="retire sessions that are finished")
     s.add_argument("--idle-minutes", type=int)
     s.add_argument("--keep", action="append", default=[])
     s.add_argument("--interval", type=float, default=1.0, help="CPU is measured over this many seconds (0: not)")
     s.add_argument("--json", action="store_true")
-    p = sub.add_parser("protocol")
+    p = sub.add_parser("protocol", help="print the done protocol a brief ends with")
     p.add_argument("--task")
     p.add_argument("--headless", action="store_true")
-    r = sub.add_parser("rule")
+    r = sub.add_parser("rule", help="install the standing rule block for agents")
     r.add_argument("--install", nargs="*", metavar="PATH")
     r.add_argument("--all", action="store_true", help="install into every agent's global file that exists")
-    sub.add_parser("doctor")
+    sub.add_parser("doctor", help="check rule files, session store and ledger")
     a = ap.parse_args(argv)
     cmd = a.cmd or "sweep"
     if cmd == "sweep":

@@ -7,6 +7,6 @@
 - file: fieldkit/thermal/budget.py
   swap: ["    if load is not None and load > busy:", "    if False:"]
 - file: fieldkit/lifecycle/__init__.py
-  swap: ["            if waiting.is_heat(e):", "            if False:"]
+  swap: ["            _wait(a, str(e))\n", "            pass\n"]
 - file: fieldkit/lifecycle/keeper.py
-  swap: ["        if rec.get(\"status\") == \"started\":\n            waiting.remove(it[\"key\"])", "        if True:\n            waiting.remove(it[\"key\"])"]
+  swap: ["        if ok:\n            waiting.remove(it[\"key\"])", "        if True:\n            waiting.remove(it[\"key\"])"]

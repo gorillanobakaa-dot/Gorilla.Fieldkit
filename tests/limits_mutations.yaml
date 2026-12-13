@@ -1,0 +1,10 @@
+# each mutation must make tests/test_limits.py fail
+#   fieldkit mutate --plan tests/limits_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_limits.py
+- file: fieldkit/lifecycle/worktrees.py
+  swap: ["run=fkproc.run, timeout=None):", "run=fkproc.run, timeout=120):"]
+- file: fieldkit/integration/core.py
+  swap: ["        base = fork.strip()", "        pass"]
+- file: fieldkit/lifecycle/watch.py
+  swap: ["    if t.get(\"on\") == \"here\" and t.get(\"pid\"):           # settle()", "    if False:           # settle()"]
+- file: fieldkit/lifecycle/watch.py
+  swap: ["committed(t, now - stalled_min * 60):\n                continue", "False:\n                continue"]

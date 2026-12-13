@@ -351,22 +351,23 @@ def uninstall_explorer() -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit recyclebin")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("list")
+    p = sub.add_parser("list", help="list what is in the Recycle Bin")
     p.add_argument("--json", action="store_true")
     for name in ("preview", "open"):
-        p = sub.add_parser(name)
+        p = sub.add_parser(name,
+            help={"preview": "show one item without restoring it", "open": "open a copy of one item"}[name])
         p.add_argument("id")
         if name == "open":
             p.add_argument("--with", dest="program")
-    p = sub.add_parser("copy")
+    p = sub.add_parser("copy", help="copy items out without overwriting")
     p.add_argument("ids", nargs="+")
     p.add_argument("--to", required=True)
-    p = sub.add_parser("restore")
+    p = sub.add_parser("restore", help="put items back where they were")
     p.add_argument("ids", nargs="+")
-    p = sub.add_parser("gui")
+    p = sub.add_parser("gui", help="open the Recycle Bin window")
     p.add_argument("--select")
-    sub.add_parser("install-explorer")
-    sub.add_parser("uninstall-explorer")
+    sub.add_parser("install-explorer", help="add the right-click entry for this user")
+    sub.add_parser("uninstall-explorer", help="remove the right-click entry")
     a = ap.parse_args(argv)
     if sys.platform != "win32":
         print("not-this-platform: the Recycle Bin viewer exists only on Windows")

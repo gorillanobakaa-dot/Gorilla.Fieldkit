@@ -6,6 +6,9 @@
 # also: true = these tests are ADDED to what the file selects otherwise (a card selects its tool's tests AND the
 # card rules: two cards with a fourth sentence reached main on 2026-12-13 because only the first ran)
 - {glob: "fieldkit/desk/rationale/*.yaml", tests: [tests/test_rationale.py], also: true}
+# repository-wide lints read every module, so any code change can break them (main red 2026-12-13: a new
+# fieldkit/zero/pace.py tripped the counsel lint, which the PR never ran)
+- {glob: "fieldkit/*.py", tests: [tests/test_counsel.py, tests/test_next_lines.py, tests/test_onestart.py], also: true}
 - {glob: ".github/ci_file_proof.py", tests: [tests/test_releasecandidate.py, tests/test_emerge_repair.py]}
 - {glob: "projects/*/project.yaml", tests: [tests/test_cookbook_registry.py, tests/test_releasecandidate.py]}
 - {glob: "tests/fixtures/release-policy/**", tests: [tests/test_releasecandidate.py]}

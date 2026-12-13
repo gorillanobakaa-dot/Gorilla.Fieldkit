@@ -36,7 +36,12 @@ assert r.returncode == 0, r.returncode
 plan = json.loads(r.stdout[:r.stdout.index("NEXT:")])
 small, huge = (next(m for m in plan["models"] if m["key"] == k) for k in ("small", "huge"))
 assert plan["resources"]["profile"] == "adaptive" and plan["resources"]["cores"] >= 1, plan["resources"]
-assert 1 in [t["trial"] for t in small["eligible"]], "a small model can be tried on this computer"
+# Whether it fits is measured: the free RAM of the moment against what trial 1 needs. The 7 GB macOS runner can have
+# less free than that, and then the plan must refuse it for that reason; Linux and Windows runners must have the room.
+first = next(t for t in small["eligible"] + small["excluded"] if t["trial"] == 1)
+fits = first["start_gib"] <= plan["available_gib"]
+assert (1 in [t["trial"] for t in small["eligible"]]) == fits, ("eligible exactly when it fits", first, plan["available_gib"])
+assert fits or sys.platform == "darwin", ("a small model can be tried on this computer", first, plan["available_gib"])
 assert not huge["eligible"], "a model bigger than the RAM is not tried"
 server.shutdown()
 assert fk("bench", "plan", "--port", "9").returncode == 1, "no LM Studio is an error, not a pass"

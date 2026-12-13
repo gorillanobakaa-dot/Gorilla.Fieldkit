@@ -429,7 +429,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
-      - run: python .github/e2e/queue.py
+      - run: python .github/e2e/fk_queue.py
   e2e-queue-windows:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-queue-windows')
     name: e2e-queue-windows
@@ -443,7 +443,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[test]"
-      - run: python .github/e2e/queue.py
+      - run: python .github/e2e/fk_queue.py
   e2e-hub-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-hub-linux')
     name: e2e-hub-linux
