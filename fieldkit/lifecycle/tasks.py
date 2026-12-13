@@ -26,6 +26,7 @@ import socket
 import time
 from pathlib import Path
 
+from .. import proc
 from . import jobcard, protocol
 
 REPORT = re.compile(r"fieldkit-task (?P<id>T-[\w.-]+) (?P<status>done|failed|blocked)"
@@ -677,7 +678,7 @@ def settle(tasks, alive=None, merged=None):
 def pr_is_merged(url):
     """True only when GitHub says the PR is MERGED; any doubt (no gh, no network, timeout) is False (fail closed)."""
     try:
-        r = subprocess.run(["gh", "pr", "view", url, "--json", "state", "--jq", ".state"], capture_output=True,
+        r = proc.run(["gh", "pr", "view", url, "--json", "state", "--jq", ".state"], capture_output=True,
                            text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return False
