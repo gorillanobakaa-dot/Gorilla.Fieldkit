@@ -68,7 +68,7 @@ def main(argv=None):
     as_json = "--json" in a
     a = [x for x in a if x != "--json"]
     if "--help" in a or "-h" in a:
-        print(__doc__.split("\n\n")[0] + "\nNEXT: fk gh docs concurrency")
+        print("\n\n".join(__doc__.split("\n\n")[:2]) + "\nNEXT: fk gh docs concurrency")
         return 0
     data = corpus()
     if "--effects" in a:
