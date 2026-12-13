@@ -14,6 +14,13 @@ class Unverified(RuntimeError):
     pass
 
 
+def is_agent_worktree(path, repo):
+    """G0.3: a worktree under <repo>/.claude/worktrees is an agent's leftover copy of the repository."""
+    p = str(path).replace("\\", "/").rstrip("/").lower()
+    r = str(repo).replace("\\", "/").rstrip("/").lower()
+    return p.startswith(r + "/.claude/worktrees/")
+
+
 def call(repo, args, timeout=120, allowed=(0,), **kwargs):
     try:
         result = proc.run(list(map(str, args)), cwd=repo, capture_output=True, text=True,
@@ -91,6 +98,10 @@ def snapshot(repo, budget=9):
             wt["dirty"] = [line for line in dirty.split("\0") if line]
             if wt["dirty"]:
                 issues.append(f"{wt['worktree']}: {len(wt['dirty'])} dirty paths")
+            if is_agent_worktree(wt["worktree"], repo):
+                wt["stale_agent"] = True
+                issues.append(f"{wt['worktree']}: agent worktree inside the repository (.claude/worktrees): "
+                              "recycle it (fieldkit size recycle --whole-folder PATH) once its work is on GitHub")
         data["describe"] = read("git", "describe", "--tags", "--always").strip()
         data["main"] = data["branches"].get("refs/heads/main")
         data["origin_main"] = data["branches"].get("refs/remotes/origin/main")
