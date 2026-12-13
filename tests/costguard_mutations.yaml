@@ -2,9 +2,14 @@
 #   fieldkit mutate --plan tests/costguard_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_costguard.py
 - file: fieldkit/lifecycle/costguard.py
   swap:
-  - 'if m["tokens"] > int(w["max_tokens"]):'
-  - 'if False:'
+  - '    if m["tokens"] > limit:'
+  - '    if False:'
   why: a wake over the token limit is refused
+- file: fieldkit/lifecycle/costguard.py
+  swap:
+  - 'limit = int(w["max_tokens"]) if cold else int(w.get("warm_max_tokens", w["max_tokens"]))'
+  - 'limit = int(w.get("warm_max_tokens", w["max_tokens"]))'
+  why: a cold session keeps the lower limit; only a warm one may be larger
 - file: fieldkit/lifecycle/costguard.py
   swap:
   - if cold and any(

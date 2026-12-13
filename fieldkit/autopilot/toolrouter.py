@@ -944,7 +944,8 @@ def _worker_ask(call):
         boss = workers.coordinator(call.get("session_id"))
         if boss is None:
             return None
-        workers.log_defect(call.get("session_id"), call.get("tool_name"))
+        workers.log_defect(call.get("session_id"), call.get("tool_name"),
+                           cause="a worker session called a question tool instead of its coordinator")
         return workers.reason(boss)
     except Exception:  # noqa: BLE001 - a broken check never blocks work
         return None

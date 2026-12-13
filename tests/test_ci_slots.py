@@ -57,9 +57,18 @@ def test_a_run_that_is_not_a_pull_request_is_never_replaced_by_a_newer_one():
     mainred went blind to it. Only a pull request shares a group (its own number); every other run has its own."""
     for f in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         group = str(yaml.safe_load(f.read_text(encoding="utf-8"))["concurrency"]["group"])
+        if f.name == "tests.yml":                  # batched on purpose, see the next test
+            group = group.replace("(github.event_name == 'push' && 'main') || ", "")
         assert "github.run_id" in group, f"{f.name}: a main, tag or schedule run must get its own group: {group}"
         assert "github.ref }}" not in group and "github.sha" not in group, f"{f.name}: {group}"
 
+
+def test_main_pushes_of_the_full_suite_are_batched_and_nightly_and_manual_runs_are_not():
+    """One full run per merge filled every machine (6 queued at once, 2026-12-13). GitHub keeps one running and the
+    newest pending run per group, so the newest main is always tested; `fk mainred` names the merges of a batch."""
+    c = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8"))["concurrency"]
+    assert "(github.event_name == 'push' && 'main') || github.run_id" in c["group"]
+    assert c["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}"
 
 def test_a_pull_request_takes_fewer_fuller_shards_and_main_keeps_the_wide_plan():
     cfg = ciplan.load_config(ROOT / ".github" / "ci.yaml")

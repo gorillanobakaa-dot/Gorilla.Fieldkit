@@ -16,8 +16,8 @@ permissions:
   actions: read
   checks: read
   pull-requests: read
-concurrency:                 # C3: a new push to a pull request cancels its old run; every other run has its own group (a main run is never replaced)
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+concurrency:   # PR: a new push cancels its old run. Main pushes share ONE group: 1 running + only the newest pending, so merges are tested in batches (G12, F19). Nightly and manual runs keep their own group.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && 'main') || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -133,7 +133,8 @@ jobs:
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
     timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 120 }}
     strategy:
-      fail-fast: false
+      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_windows) }}
     runs-on: windows-latest
@@ -213,7 +214,8 @@ jobs:
     # backstop when even the step timeout cannot end the job (GitHub's default is 360 min): set-up + the test step + uploads
     timeout-minutes: ${{ github.event_name == 'pull_request' && 25 || 120 }}
     strategy:
-      fail-fast: false
+      # a failing PR shard stops its siblings: the verdict is red already (inbox 465); main and tags run every shard
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         shard: ${{ fromJSON(needs.selection.outputs.matrix_ubuntu) }}
     runs-on: ubuntu-latest
@@ -284,10 +286,10 @@ jobs:
           retention-days: 1
 
   durations:
-    # C1: every non-PR run hands each shard's junit here; the per-test seconds are merged into the ci-durations
+    # C1/P59: every run (PR and main) hands each shard's junit here; the per-test seconds are merged into the ci-durations
     # artifact (fieldkit/method/ciplan.py) that the next selection splits by. A whole-suite run makes it complete.
     needs: [selection, shard-windows-latest, shard-ubuntu-latest]
-    if: always() && !cancelled() && github.event_name != 'pull_request' && needs.selection.result == 'success'
+    if: always() && !cancelled() && needs.selection.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
