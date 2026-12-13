@@ -99,6 +99,9 @@ rows:
 # status MISSING|PARTIAL|INCOMPATIBLE need action (CREATE|PORT|ADAPT|WRAP|DOCUMENT), target, mechanism, effort S|M|L,
 # proof, order (DOCUMENT needs only target); NATIVE-ONLY needs a reason.
 items:
+  module:fieldkit/method/restrace.py:
+    reason: counts Windows desktop-heap objects (USER/GDI) and the system handle table, the suspected cause of the frozen Windows shards (0xC0000142); Linux has no desktop heap and its shards do not freeze
+    status: NATIVE-ONLY
   module:fieldkit/thermal/fanmode.py:
     reason: Gorilla TPFanControl and its shared section exist only on the ThinkPad under Windows; Linux builds are cooled by the kernel thermald and the keeper governor
     status: NATIVE-ONLY
