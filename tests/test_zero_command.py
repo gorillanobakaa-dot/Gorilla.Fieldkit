@@ -366,6 +366,20 @@ def test_the_whole_hook_process_measured_and_loads_no_yaml(tmp_path):
     assert best_all < 150
 
 
+def test_the_hook_process_loads_none_of_the_heavy_modules(tmp_path):
+    """R7 (2026-12-13): the room step cost 150-190 ms on Windows CI; psutil (~14 ms), the urllib/http/ssl stack
+    (~25 ms) and sqlite3 (~3 ms) were imported on every PreToolUse call and never used by it. They stay out."""
+    _big_state(tmp_path)
+    c = json.dumps(call("zzzzzzzz-1", "Edit", W(tmp_path, "free.py")))
+    code = ("import sys,json;from fieldkit.autopilot import toolrouter;c=json.loads(sys.argv[1]);"
+            "toolrouter.verdict(c);toolrouter._room(c);from fieldkit.tokens import rotate;rotate.hook_line(c,'PreToolUse');"
+            "bad=['psutil','urllib.request','http.client','ssl','sqlite3'];print(json.dumps([m for m in bad if m in sys.modules]))")
+    env = dict(os.environ, FIELDKIT_COORDINATION_DIR=str(tmp_path / "coord"), FIELDKIT_LINK_HOME=str(tmp_path / "link"))
+    r = subprocess.run([sys.executable, "-c", code, c], capture_output=True, text=True, env=env,
+                       cwd=str(Path(__file__).resolve().parents[1]), timeout=60)
+    assert json.loads(r.stdout.strip().splitlines()[-1]) == [], r.stdout + r.stderr
+
+
 # ---------------------------------------------------------------- 3. drift
 
 def test_git_drift_paths_outside_the_area_from_base_and_working_tree(tmp_path):

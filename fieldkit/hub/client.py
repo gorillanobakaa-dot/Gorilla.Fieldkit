@@ -29,9 +29,7 @@ import shutil
 import subprocess
 import sys
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 DEFAULT_ADDR = "127.0.0.1:8099"
@@ -140,6 +138,8 @@ def sign(k, name, t, nonce, method, target, body=b""):
 
 def request(method, path, params=None, form=None, as_name=None, env=None, timeout=5.0, k=None, now=None):
     """-> (status, text). Signed as this station's member. Raises HubError when the net is not reachable."""
+    import urllib.error                  # lazy: the hook's hook_line never sends a signed request (hook speed)
+    import urllib.request
     name = member(as_name, env)
     k = key(env) if k is None else k
     target = path + ("?" + urllib.parse.urlencode(params) if params else "")

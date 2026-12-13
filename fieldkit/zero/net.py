@@ -70,7 +70,6 @@ import hmac
 import json
 import os
 import re
-import socket
 import sys
 import time
 import uuid
@@ -111,6 +110,7 @@ def coord():
 
 
 def machine():
+    import socket                    # lazy: the PreToolUse hook needs no socket module (hook speed, R7)
     return socket.gethostname()
 
 
