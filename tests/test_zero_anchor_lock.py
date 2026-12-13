@@ -104,3 +104,11 @@ def test_release_retries_a_delete_blocked_by_a_reader(monkeypatch):
     with anchor.Lock(wait=5):
         pass
     assert len(calls) == 3 and not (anchor.folder() / "ledger.lock").exists()
+
+
+def test_release_when_the_holder_read_is_blocked_still_frees_the_lock(monkeypatch):
+    """A release whose read of the lock file met a sharing violation left the lock behind (live PID) and starved starts."""
+    lock = anchor.Lock(wait=5)
+    with lock:
+        monkeypatch.setattr(lock, "_holder", lambda: {})
+    assert not lock.path.exists()

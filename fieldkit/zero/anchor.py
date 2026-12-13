@@ -127,7 +127,13 @@ class Lock:
     def __exit__(self, *a):
         try:
             h = self._holder()
-            if h and h.get("pid") == os.getpid():
+            if h == {}:                                       # Windows: our own read met a sharing violation; the file is ours, look again
+                for _ in range(50):
+                    time.sleep(0.02)
+                    h = self._holder()
+                    if h != {}:
+                        break
+            if h == {} or (h and h.get("pid") == os.getpid()):    # still unreadable: we hold it, so release it rather than starve every start
                 for _ in range(100):                          # Windows: a thread reading the file this instant blocks the delete (PermissionError); a lock left behind would stay "live" (same PID) forever
                     try:
                         self.path.unlink()

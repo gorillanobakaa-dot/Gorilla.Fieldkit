@@ -231,3 +231,11 @@ signatures:
   source: "run 49139482177 (main red fcd4c3cc): Windows, test_parallel_starts_never_pass_the_cap assert (2 == 6)"
   cause: On Windows the release unlink of the lock file answered PermissionError while another thread read it; the error was swallowed, the lock stayed behind with a live PID (this process) and starved every other start.
   fix: "zero.anchor.Lock.__exit__ retries the delete on PermissionError (test_release_retries_a_delete_blocked_by_a_reader)"
+
+- id: ci-lock-release-unreadable-windows
+  pattern: "assert \\(4 == 6\\)"
+  whole_log: true
+  gate: tests/test_zero_anchor_lock.py
+  source: "run 49142641097 (main red 19cc7333): Windows, test_parallel_starts_never_pass_the_cap assert (4 == 6)"
+  cause: On Windows the releasing thread's read of the lock file met a sharing violation, read as unreadable, and the release was skipped; the lock stayed behind with a live PID and starved the other starts.
+  fix: "zero.anchor.Lock.__exit__ looks again and still releases a lock it holds when the file is unreadable (test_release_when_the_holder_read_is_blocked_still_frees_the_lock)"
