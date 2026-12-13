@@ -73,3 +73,7 @@ findings:
    evidence: "39% of PR runs are red (241 of 616 in 3 days); a red run is ~77 machine-min",
    cause: "all failures should show in one run",
    cost: "~77 machine-min per red run", fix: "owner decision: fail-fast on pull_request when the first shard is red"}
+- {id: F25, date: 2026-12-13, status: tool, by: "G13.6: shipjob.measure + fk gh findings --ship-jobs",
+   what: "The resumable ship job (ship plan/status) left no measurement, so a job stuck before its merge was never seen.",
+   evidence: "state/ship-jobs held records only; no stage change was logged to state/github/measure",
+   cause: "the job record was built (I-39) without a measure step"}
