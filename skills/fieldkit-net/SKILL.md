@@ -107,6 +107,17 @@ Exit codes: 0 OK, 1 WARN, 2 ALARM, 3 no net, 4 REFUSED. Never edit NET.yaml or t
 
 Zero never sits idle: `fieldkit keeper status` shows the timer and its last actions; the Stop hook warns when Zero ends a turn with jobs in flight and no keeper timer.
 
+## The chain of command (long unattended runs)
+
+worker -> coordinator -> site Zero -> global Zero -> owner (inbox only, read once a day). A question goes up one
+level; do not wait for the answer. The levels are data in `rules/chain_of_command.yaml`.
+
+```
+fk zero chain                                    # who is above this session
+fk zero escalate "one line"                      # send it one level up
+fk zero escalate "why" --hardline "COMMAND"      # at the top only: the owner's inbox
+```
+
 ## Zero is permanent: compact, never rotate
 
 The seat holder is never told to rotate or hand over; `fieldkit rotate check` says COMPACT. What it must keep is the
