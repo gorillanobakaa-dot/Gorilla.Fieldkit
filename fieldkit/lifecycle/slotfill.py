@@ -28,6 +28,7 @@ from pathlib import Path
 QUEUE_REL = "state/coordination/QUEUE.yaml"
 STARTABLE = ("TODO", "PARTLY", "STARTED")
 MAX_TRIES = 2
+REWAKE_MIN = 60              # an empty pool with open rows is said to Zero again after this long
 REFUSED_AGAIN_S = 86400      # a refused row waits a day and is tried again: queued, never dropped
 OPEN_HEAD = re.compile(r"^#+\s*Open rows", re.I)
 
@@ -202,23 +203,28 @@ def rule_slot_fill(p, cfg, st, ctx):
         else:
             rows[r["row"]] = {**mine, "refused": ctx["now"]}     # said once a day; the other rows get the slot meanwhile
         return [a]
-    return _idle(p, st, ctx)
+    return _idle(p, st, ctx, cfg)
 
 
-def _idle(p, st, ctx):
-    """A free slot and nothing to start: Zero hears it once per empty period."""
+def _idle(p, st, ctx, cfg=None):
+    """A free slot and nothing to start: Zero hears it, and again every rewake_min while the pool stays empty
+    (P112: a single note Zero missed left the pool empty for 6 h with 79 open rows). A note that failed is retried."""
     from . import keeper
-    if st.get("slots_idle"):
+    every = float(((cfg or {}).get("rules", {}).get("slot_fill") or {}).get("rewake_min", REWAKE_MIN)) * 60
+    last = st.get("slots_idle")
+    if last and ctx["now"] - last < every:
         return []
-    st["slots_idle"] = ctx["now"]
+    rows = len(startable(p.plan_rows()))
+    msg = (f"SLOTS IDLE (keeper): a job slot is free, {rows} plan row(s) are open and nothing could be started "
+           "(tries used, refused, or the queue is empty): fill the slots (`fk queue`).")
     wake = getattr(p, "wake_zero", None)
-    msg = "SLOTS IDLE (keeper): a job slot is free and the queue and the open plan rows have nothing startable (`fk queue`)."
     try:
         if wake:
             wake(msg)
+        st["slots_idle"] = ctx["now"]
         return [keeper._act("slot_fill", "idle", f"woke Zero: {msg[:120]}")]
     except Exception as e:  # noqa: BLE001
-        return [keeper._act("slot_fill", "idle", f"note to Zero NOT sent ({e})"[:200], False)]
+        return [keeper._act("slot_fill", "idle", f"note to Zero NOT sent ({e}); tried again next tick"[:200], False)]
 
 
 def rule_plan_flip(p, cfg, st, ctx):
