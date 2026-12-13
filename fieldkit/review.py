@@ -34,6 +34,18 @@ CHOICE_KINDS = ("choice", "decision")
 NL = "\n"
 
 
+def say_error(text, stream=None):
+    """Print an error line to a person's window without it being cut: broken between words at the window's width
+    (G8.6). A pipe or a log gets the one line it always got, so a script can still match it."""
+    import textwrap
+    stream = stream or sys.stderr
+    if stream.isatty():
+        width = shutil.get_terminal_size((80, 24)).columns - 1
+        if width >= 20 and len(text) > width:
+            text = textwrap.fill(text, width, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False)
+    print(text, file=stream)
+
+
 class Refused(Exception):
     pass
 
@@ -704,10 +716,10 @@ def main(argv=None):
             review()
         return 0
     except (Refused, ideas.Refused) as ex:
-        print(f"fieldkit review: {ex}", file=sys.stderr)
+        say_error(f"fieldkit review: {ex}")
         return 1
     except (OSError, ValueError) as ex:
-        print(f"fieldkit review: a store could not be read or written: {ex}", file=sys.stderr)
+        say_error(f"fieldkit review: a store could not be read or written: {ex}")
         return 1
 
 
