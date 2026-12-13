@@ -66,6 +66,22 @@ def test_a_lock_is_released_after_an_error_inside_it():
     assert not (anchor.folder() / "ledger.lock").exists()
 
 
+def test_a_lock_file_being_deleted_answers_permission_error_and_is_waited_for(monkeypatch):
+    """2026-12-13 main red (Windows): creating the lock while another thread deleted it raised PermissionError, killed the
+    start thread and lost its refusal."""
+    real, calls = os.open, []
+
+    def flaky(path, flags, *a, **k):
+        if str(path).endswith("ledger.lock") and not calls:
+            calls.append(1)
+            raise PermissionError(13, "delete pending")
+        return real(path, flags, *a, **k)
+    monkeypatch.setattr(anchor.os, "open", flaky)
+    with anchor.Lock(wait=5):
+        pass
+    assert calls
+
+
 def test_the_whole_process_has_a_wall_clock(tmp_path):
     code = ("import sys, time\nfrom fieldkit.zero import anchor\n"
             "anchor.show = None\nanchor._main = lambda a, p: time.sleep(60)\nsys.exit(anchor.main(['show']))\n")

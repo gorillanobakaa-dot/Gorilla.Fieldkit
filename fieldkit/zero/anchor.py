@@ -110,7 +110,7 @@ class Lock:
                 finally:
                     os.close(fd)
                 return self
-            except FileExistsError:
+            except (FileExistsError, PermissionError):        # Windows: a lock file another thread is deleting this instant answers PermissionError, not FileExists
                 h = self._holder()
                 if h is not None and self._stale(h):
                     try:
