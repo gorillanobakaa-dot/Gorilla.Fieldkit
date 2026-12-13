@@ -376,7 +376,7 @@ class Ports(HookPorts):
 
     # slot fill (fieldkit/lifecycle/slotfill.py)
     def plan_files(self):
-        """-> (master plan 1 from the Zero anchor, newest MASTER-PLAN-STATUS-*.md)."""
+        """-> (master plan 1 from the Zero anchor, an old MASTER-PLAN-STATUS-*.md or ; only its counts use it)."""
         from ..zero import anchor
         master = ""
         with contextlib.suppress(Exception):
@@ -385,9 +385,18 @@ class Ports(HookPorts):
         return master, str(found[-1]) if found else ""
 
     def plan_rows(self):
+        """Open rows straight from the one master plan (anchor, plan 1) and docs/plan/rows; no status file."""
         from . import slotfill
-        status = self.plan_files()[1]
-        return slotfill.open_rows(Path(status).read_text(encoding="utf-8")) if status else []
+        master = self.plan_files()[0]
+        text = ""
+        with contextlib.suppress(OSError):
+            text = Path(master).read_text(encoding="utf-8") if master else ""
+        files = Path(self.repo) / slotfill.ROWS_REL
+        return slotfill.merge_rows(slotfill.master_rows(text), slotfill.file_rows(files) if files.is_dir() else [])
+
+    def plan_problem(self):
+        from . import slotfill
+        return slotfill.plan_problem(self.plan_files()[0], self.plan_rows())
 
     def plan_row_text(self, row):
         master = self.plan_files()[0]
