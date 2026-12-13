@@ -486,6 +486,11 @@ def wall_s(pol=None):
     return float((pol or policy()).get("tick_wall_s", 120))
 
 
+# psutil's create_time on Linux is boot time (whole seconds) plus clock ticks: it can read up to a second early, so a child
+# born a millisecond before the watchdog looked older than it and was spared (flaky red main, 2026-12-13).
+CHILD_AGE_MARGIN_S = 5
+
+
 def arm_watchdog(slug, seconds, die=None):
     """The tick's wall clock: every child gets the time left as its timeout, git never asks for a password, and when
     the time is up the whole tick (children first) ends. -> the timer; `.cancel()` it when the tick ends in time."""
@@ -509,7 +514,7 @@ def arm_watchdog(slug, seconds, die=None):
             import psutil
             for c in psutil.Process().children(recursive=True):
                 try:
-                    if c.create_time() < armed_at - 1:
+                    if c.create_time() < armed_at - CHILD_AGE_MARGIN_S:
                         continue          # started before this tick: not the tick's to kill
                     c.kill()
                 except psutil.Error:

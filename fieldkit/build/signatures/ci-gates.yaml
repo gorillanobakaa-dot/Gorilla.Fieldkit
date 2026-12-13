@@ -255,3 +255,11 @@ signatures:
   source: "run 49152212288 (main red 05fa63fa): Windows shard 2; the merge touched only gh docs"
   cause: The test stubbed the process and old socket readers but not snapshot_all_sockets, so the sampler thread ran the real socket table, which was slow on a busy runner; the thread outlived the join and the leak check failed on teardown.
   fix: "the test stubs snapshot_all_sockets as well (test_the_sampler_follows_a_browser_that_is_not_in_the_launchers_tree)"
+
+- id: ci-flaky-watchdog-child-age
+  pattern: "test_the_watchdog_ends_a_hung_tick_and_frees_the_lock|time.sleep\\(120\\)'\\] timed out after 30 seconds"
+  whole_log: true
+  gate: tests/test_dispatch_unjam.py
+  source: "run 49153300147 (main red): Linux shard 9; the merge touched only gh docs"
+  cause: The watchdog spared a child whose psutil create_time read more than one second before the watchdog was armed (Linux dates it from whole-second boot time), so the tick's own child was never killed.
+  fix: "the age margin is 5 s (CHILD_AGE_MARGIN_S) and test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early proves it"

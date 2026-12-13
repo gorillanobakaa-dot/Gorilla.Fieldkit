@@ -93,6 +93,20 @@ def test_the_watchdog_ends_a_hung_tick_and_frees_the_lock():
         dog.cancel()                                                # the 15 s backstop timer must not outlive the test
 
 
+def test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early(monkeypatch):
+    """psutil can date a Linux child up to a second before it was born: the tick's own child must still be killed."""
+    import psutil
+    child = _sleeper()
+    real = psutil.Process.create_time
+    monkeypatch.setattr(psutil.Process, "create_time", lambda self: real(self) - 2.5 if self.pid == child.pid else real(self))
+    dog = d.arm_watchdog("o/r", 0.2, die=lambda code: None)
+    try:
+        child.wait(timeout=30)
+    finally:
+        dog.cancel()
+        child.kill()
+
+
 def test_every_child_of_a_tick_gets_the_time_left_as_its_timeout():
     proc.set_deadline(time.monotonic() + 1)
     with pytest.raises(subprocess.TimeoutExpired):
