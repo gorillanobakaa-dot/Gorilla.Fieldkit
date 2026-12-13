@@ -216,8 +216,22 @@ def cmd_doctor(a):
     if not getattr(a, "lean", False):
         r = _with_session_tags(r)
     r = _with_command_check(r)
+    r = _with_idle_slots(r)
     _emit(r, a.json, lambda d: print("\n".join(doctor.lines(d))))
     return 0 if r["ok"] else 3
+
+
+def _with_idle_slots(r, check=None):
+    """doctor's row when the keeper's slot_fill step is OFF while a job slot is free and plan rows are open (2026-12-12:
+    3 slots empty for 6 hours, 79 rows open). No row when the step is on or nothing is open (lifecycle/slotfill.py)."""
+    try:
+        from .lifecycle import slotfill
+        row = (check or slotfill.idle_row)()
+    except Exception:  # noqa: BLE001 - a check that cannot run adds no row
+        return r
+    if row is None:
+        return r
+    return dict(r, rows=r["rows"] + [row], ok=False, next=r["next"] if not r["ok"] else row["install"])
 
 
 def _with_command_check(r, check=None, sandbox=None):
@@ -3970,6 +3984,9 @@ def _main(argv=None):
     if args[:1] in (["friction"], ["task"], ["sessions"], ["board"], ["roundup"]):   # zero friction; every session's Board row
         from . import lifecycle
         return lifecycle.main(args if args[0] != "sessions" else args[1:])
+    if args[:1] == ["queue"]:                         # W3: what the keeper starts next (lifecycle/slotfill.py)
+        from .lifecycle import slotfill
+        return slotfill.main(args[1:])
     if args[:1] == ["keeper"]:                        # P9: work never waits for a model turn (lifecycle/keeper.py)
         from .lifecycle import keeper
         return keeper.main(args[1:])
@@ -4171,8 +4188,9 @@ def _main(argv=None):
             near = difflib.get_close_matches(args[0], list(_sub.choices), n=4, cutoff=0.5)
             print(f"fieldkit: unknown command '{args[0]}'." + (f" Did you mean: {', '.join(near)}?" if near else ""),
                   file=sys.stderr)
-            print("NEXT: `fieldkit find WORDS` finds what you want in your own words; `fieldkit --help` lists every command; `fieldkit network help` shows the Wi-Fi and network "
-                  "examples.", file=sys.stderr)
+            print("NEXT: `fieldkit find WORDS` finds what you want in your own words.\n"
+                  "      `fieldkit --help` lists every command.\n"
+                  "      `fieldkit network help` shows the Wi-Fi and network examples.", file=sys.stderr)
             return 2
     a, extra = _p.parse_known_args(argv)
     kv = [x for x in extra if "=" in x and not x.startswith("-")]
