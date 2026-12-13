@@ -294,3 +294,36 @@ def test_a_row_file_with_no_text_keeps_the_master_plan_text():
 def test_a_row_title_is_never_the_bare_id():
     assert slotfill.row_title({"row": "G9.2", "what": ""}) == "G9.2: work on this row of the master plan"
     assert slotfill.row_title({"row": "G9.2", "what": "Every card names its harness"}).startswith("G9.2 Every card")
+
+
+def test_rows_per_job_puts_three_rows_of_one_repo_in_one_job(env):
+    rows = "".join(f"| R{i} | Fieldkit | TODO | {i} | Row number {i} of the plan |\n" for i in range(1, 6))
+    env.status.write_text(STATUS.split("| E10")[0] + rows, encoding="utf-8")
+    env.free = 2
+    cfg = {**CFG, "rules": {**CFG["rules"], "slot_fill": {"enabled": True, "rows_per_job": 3}}}
+    keeper.tick(env, cfg, NOW)
+    assert [b.name for b, _ in env.started] == ["row-R1-R2-R3.md", "row-R4-R5.md"], "3 rows per job, oldest first"
+    text = env.started[0][0].read_text(encoding="utf-8")
+    assert "one PR per row" in text and "R1" in text and "R3" in text
+
+
+def test_group_rows_never_mixes_repositories():
+    rs = [{"row": "A", "repo": "x"}, {"row": "B", "repo": "y"}, {"row": "C", "repo": "y"}]
+    assert [[r["row"] for r in g] for g in slotfill.group_rows(rs, 3)] == [["A"], ["B", "C"]]
+
+
+def test_an_already_done_row_is_closed_and_the_slot_goes_to_the_next_row(env):
+    start = env.start
+
+    def maybe(brief, **kw):
+        if str(brief).replace("\\", "/").endswith("/row-F4.md"):
+            raise ValueError("AlreadyDone: already done: T-old")
+        return start(brief, **kw)
+
+    env.start = maybe
+    env.free = 1
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"], "a done row never holds the free slot"
+    env.free = 2
+    keeper.tick(env, CFG, NOW + slotfill.REFUSED_AGAIN_S + 600)
+    assert "row-F4.md" not in [b.name for b, _ in env.started], "a closed row is never started again"
