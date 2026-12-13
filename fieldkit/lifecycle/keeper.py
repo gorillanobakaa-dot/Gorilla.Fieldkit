@@ -40,7 +40,7 @@ of each one:
 Every action is a line in state/keeper/keeper.jsonl and in the room ("keeper did X"). When nothing is open the tick
 removes its own timer. Never: merge, push, delete, tag, touch main; a parked branch or a strike limit is never overridden.
 
-The queue file (state/coordination/queue.yaml) is a list; the keeper only reads it and remembers what it started:
+The queue file (state/coordination/QUEUE.yaml, `fk queue`) is a list, one brief path per line (or {brief, on, title}); the keeper only reads it and remembers what it started. With the queue empty, slot_fill takes the oldest open plan row (fieldkit/lifecycle/slotfill.py):
     - brief: state/briefs/some-job.md      # a path (relative to the checkout) of a brief that names its plan item
       on: peer-name                        # optional, as `task start --on`
       title: optional title
@@ -336,6 +336,48 @@ class Ports(HookPorts):
             if job:
                 job["state"] = "done"
                 anchor.save(data)
+
+    # slot fill (fieldkit/lifecycle/slotfill.py)
+    def plan_files(self):
+        """-> (master plan 1 from the Zero anchor, newest MASTER-PLAN-STATUS-*.md)."""
+        from ..zero import anchor
+        master = ""
+        with contextlib.suppress(Exception):
+            master = (anchor.load().get("plan") or [""])[0]
+        found = sorted((Path(self.repo) / "state" / "coordination").glob("MASTER-PLAN-STATUS-*.md"))
+        return master, str(found[-1]) if found else ""
+
+    def plan_rows(self):
+        from . import slotfill
+        status = self.plan_files()[1]
+        return slotfill.open_rows(Path(status).read_text(encoding="utf-8")) if status else []
+
+    def plan_row_text(self, row):
+        master = self.plan_files()[0]
+        if not master or not Path(master).is_file():
+            return ""
+        from . import slotfill
+        i, ln = slotfill.plan_line(Path(master).read_text(encoding="utf-8"), row)
+        return ln
+
+    def write_brief(self, name, text):
+        d = Path(self.repo) / "state" / "briefs"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / name).write_text(text, encoding="utf-8")
+        return d / name
+
+    def pr_merged(self, n):
+        g = self.gh()
+        r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit") or {}
+        return {"merged": r.get("state") == "MERGED", "sha": (r.get("mergeCommit") or {}).get("oid") or ""}
+
+    def wake_zero(self, text):
+        from . import prwake
+        pw = prwake.Ports()
+        zero = pw.zero()
+        if not zero:
+            raise RuntimeError("no Zero on the net")
+        pw.send(zero, text)
 
     # the queue
     def queue(self, rel):
@@ -803,11 +845,17 @@ def rule_died_restart(p, cfg, st, ctx):
     return out
 
 
+def rule_slot_fill(p, cfg, st, ctx):
+    from . import slotfill
+    return slotfill.rule_slot_fill(p, cfg, st, ctx)
+
+def rule_plan_flip(p, cfg, st, ctx):
+    from . import slotfill
+    return slotfill.rule_plan_flip(p, cfg, st, ctx)
+
 def rule_queue_start(p, cfg, st, ctx):
-    items = p.queue(cfg.get("file", "state/coordination/queue.yaml"))
-    for it in items if isinstance(items, list) else []:
-        if not isinstance(it, dict) or not it.get("brief"):
-            continue
+    from . import slotfill
+    for it in slotfill.norm_queue(p.queue(cfg.get("file", "state/coordination/QUEUE.yaml"))):
         key = f"queue:{it['brief']}"
         if key in st["queue"] or key in st["done"]:
             continue
@@ -1028,8 +1076,8 @@ def rule_main_red(p, cfg, st, ctx):
 
 
 #: the rule table: name (keeper.yaml) -> function. Order matters: the wake rule runs last and reads what the others left.
-RULES = {"installed_sync": rule_installed_sync, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
-         "queue_start": rule_queue_start, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
+RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "dispatch": rule_dispatch, "throughput": rule_throughput, "retire_idle": rule_retire_idle, "batch_join": rule_batch_join, "behind_update": rule_behind_update, "red_fix": rule_red_fix, "died_restart": rule_died_restart,
+         "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat, "main_red": rule_main_red,
          "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
 
@@ -1054,8 +1102,13 @@ def is_open(p, cfg, led, prs, st):
         return True                                        # the full suite runs on main after the merge: watch it end
     q = cfg["rules"].get("queue_start") or {}
     if q.get("enabled"):
-        items = p.queue(q.get("file", "state/coordination/queue.yaml"))
-        return any(isinstance(i, dict) and i.get("brief") and f"queue:{i['brief']}" not in st["queue"] for i in (items if isinstance(items, list) else []))
+        from . import slotfill
+        if any(f"queue:{i['brief']}" not in st["queue"] for i in slotfill.norm_queue(p.queue(q.get("file", "state/coordination/QUEUE.yaml")))):
+            return True
+    if (cfg["rules"].get("slot_fill") or {}).get("enabled"):
+        with contextlib.suppress(Exception):
+            from . import slotfill
+            return bool(slotfill.startable(p.plan_rows()))        # open plan rows: the timer stays until the plan is done
     return False
 
 
