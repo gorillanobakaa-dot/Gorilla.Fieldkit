@@ -1693,3 +1693,14 @@ command:default-terminal set|open command windows in Windows Terminal|deschide f
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
 tool:undo|Shows the last things you did and takes one back.|Arată ultimele lucruri făcute și anulează unul.
 command:trashmenu unregister|Takes the Gorilla Trash entry out of the right-click menu again.|Scoate din nou intrarea Gorilla Trash din meniul click-dreapta.
+command:uk-data find|Finds a UK postcode, place or area code in your UK open data and names the source.|Găsește un cod poștal, un loc sau un cod de zonă britanic în datele tale deschise și spune sursa.
+command:uk-data get|Shows rows of one table of your UK open-data file.|Arată rânduri dintr-un tabel al fișierului tău de date deschise din Marea Britanie.
+command:uk-data tables|Lists the tables of your UK open-data file, each with its publisher.|Arată tabelele fișierului tău de date deschise din Marea Britanie, fiecare cu editorul ei.
+command:brain search|Looks words up in your SECOND.BRAIN notes and shows the matching lessons.|Caută cuvinte în notițele tale SECOND.BRAIN și arată lecțiile potrivite.
+command:brain recall|Finds lessons by meaning in the SECOND.BRAIN, if the vector store is installed, and says so if not.|Găsește lecții după sens în SECOND.BRAIN, dacă depozitul de vectori e instalat, și spune dacă nu.
+command:brain write lesson|Adds one new lesson to your SECOND.BRAIN and says where it was saved.|Adaugă o lecție nouă în SECOND.BRAIN și spune unde a fost salvată.
+command:brain rebuild|Makes the SECOND.BRAIN search index again from the lesson files, checked before it replaces the old one.|Face din nou indexul de căutare SECOND.BRAIN din fișierele cu lecții, verificat înainte să-l înlocuiască pe cel vechi.
+command:brain write|Adds something new to your SECOND.BRAIN.|Adaugă ceva nou în SECOND.BRAIN.
+command:brain-lessons check|Checks your Estate.Memory lessons against their own rules.|Verifică lecțiile tale Estate.Memory după propriile reguli.
+command:brain-lessons find|Finds the lesson for some words and says when to look at it and what the wrong instinct is.|Găsește lecția pentru niște cuvinte și spune când să te uiți la ea și care e instinctul greșit.
+command:brain-lessons list|Lists your Estate.Memory lessons by category.|Arată lecțiile tale Estate.Memory pe categorii.

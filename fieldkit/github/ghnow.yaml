@@ -9,3 +9,8 @@ limits:
 pr:
   job_limit_min: 360
   stale_days: 3
+# fieldkit gh: GitHub's concurrent-job limit is ONE total for the whole account, not one per system
+# (docs.github.com/en/actions/reference/limits; macOS is capped inside it). Measured 2026-12-13 04:40-05:40 from the
+# start/end times of 2,777 jobs: 40 at once, again and again, while 217 waited, so the account was full. The per-system
+# numbers above alone showed "15 free" at that moment and hid it. When the plan changes, change this number.
+account_total: 40
