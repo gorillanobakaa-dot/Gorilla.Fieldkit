@@ -61,9 +61,11 @@ def cpu_line(path=None, now=None):
         per_h, per_call = float(d["cpu_s"]) / hours, float(d["cpu_s"]) / max(int(d["calls"]), 1)
     except (OSError, ValueError, KeyError, TypeError):
         return "hookd CPU: no figures (the server has not run, or has not written them yet)"
+    slow, calls = int(d.get("slow_calls") or 0), max(int(d["calls"]), 1)
+    lat = f"; {slow} of {calls} calls over 100 ms, slowest {d.get('wall_max_s', 0)} s" if "slow_calls" in d else ""
     verdict = "GO" if per_h <= HOT_CPU_S_PER_H else "WAIT"
     return (f"hookd CPU: {verdict}: {d['cpu_s']} s in {hours:.1f} h ({per_h:.0f} s/h, {per_call:.2f} s per call, "
-            f"{d['calls']} calls)" + ("" if verdict == "GO" else f"; over {HOT_CPU_S_PER_H} s/h: something it re-reads is too big"))
+            f"{d['calls']} calls{lat})" + ("" if verdict == "GO" else f"; over {HOT_CPU_S_PER_H} s/h: something it re-reads is too big"))
 
 
 HOT_CPU_S_PER_H = 120
