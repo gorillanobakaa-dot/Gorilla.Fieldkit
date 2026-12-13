@@ -170,3 +170,15 @@ def test_the_comms_check_finds_a_late_report_and_a_job_zero_does_not_name():
     rec["sitrep_at"] = now - 60
     rec["sitrep"] = {"job": "j"}
     assert command.report_findings(stations, now, anchor_check=lambda: {"missing": []}) == []
+
+
+def test_the_seat_title_guard_speaks_when_the_title_is_lost(tmp_path, monkeypatch):
+    monkeypatch.setattr(anchor, "_compactions", lambda tp: 0)
+    tp = tmp_path / "t.jsonl"
+    call = {"transcript_path": str(tp)}
+    tp.write_text(json.dumps({"type": "custom-title", "customTitle": "7"}) + "\n", encoding="utf-8")
+    assert "SEAT TITLE LOST" in anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=1000)
+    assert "SEAT TITLE LOST" in anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=2000)
+    tp.write_text(json.dumps({"type": "custom-title", "customTitle": "[L15-WIN] Zero.Control.Session"}) + "\n",
+                  encoding="utf-8")
+    assert "SEAT TITLE LOST" not in anchor.on_zero_event(ZERO, call, "UserPromptSubmit", now=3000)
