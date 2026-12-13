@@ -288,14 +288,14 @@ def title_ok(title):
 
 
 def title_guard(call):
-    """-> a notice telling the seat holder to restore its title, or "" when it is right or unreadable.
+    """-> a notice telling the seat holder to restore its title, or "" when it is right, empty or unreadable.
     Runs every turn; it only speaks, it never edits the transcript."""
     try:
         from ..tokens import rotate
         title = rotate._title_from_transcript(call.get("transcript_path"))
     except Exception:  # noqa: BLE001 - a hook never stops the session
         return ""
-    if title_ok(title):
+    if not title or title_ok(title):
         return ""
     return (f"SEAT TITLE LOST: this session is Zero but its title is {title!r}, so the owner cannot find it. "
             f"Rename it now to exactly {seat_title()!r}; do not start another session to replace it.")
