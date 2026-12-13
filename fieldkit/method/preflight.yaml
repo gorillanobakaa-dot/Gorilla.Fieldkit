@@ -68,6 +68,7 @@ gates:
 - id: no-console
   what: no program opens a console window (raw subprocess without the hidden-window flags)
   cmd: [python, -m, fieldkit, hog, consoles, --scan-repo, .]
+  timeout: 240          # the scan took 43 s on a busy laptop and timed out at 60 s (2026-12-13): a slow scan is not a finding
   when: ["*.py", "**/*.py", "fieldkit/proc_allow.yaml"]
   fix: "use fieldkit.proc.run (or fkproc.run) instead of subprocess.run/Popen; the finding names the file and line"
   source: "PRs 1009, 994, 998, 995: raw subprocess flagged by the no-console scan"

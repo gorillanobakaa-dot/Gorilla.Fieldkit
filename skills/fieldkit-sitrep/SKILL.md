@@ -112,4 +112,4 @@ Messaging a session wakes it to re-read its whole context; nine at once cost 20%
 line; the archive gate accepts its record for another session for 15 minutes); freeze pushes and merges: `fk hold`,
 `fk resume`. For the full reports run `python -m fieldkit roundup sitreps` (reads the app's records and transcripts, wakes nobody), then
 `roundup handover` (one brief per session plus FINISHER.md for ONE fresh session), then `roundup retire` (the quiet
-briefed ones, ready to archive). The tool router refuses a send_message to a third session in 15 minutes.
+briefed ones, ready to archive). The tool router refuses a send_message to a sixth session in 15 minutes.

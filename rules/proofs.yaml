@@ -5,7 +5,7 @@
 # gaps: a demand with no deterministic enforcer, and why (or "buildable: ...").
 ROUNDUP:
   proofs:
-  - demand: a third different session messaged by the same sender inside 15 minutes is refused
+  - demand: a sixth different session messaged by the same sender inside 15 minutes is refused (owner 2026-12-13)
     test: tests/test_roundup.py::test_fanout_window_is_per_sender
     mutate:
     - fieldkit/lifecycle/roundup.py
