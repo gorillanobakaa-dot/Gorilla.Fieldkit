@@ -649,11 +649,44 @@ def settle(tasks, alive=None):
                         _append({"id": t["id"], "status": modelauth.WAITING, "answer": t["answer"],
                                  "auth_marked": True})
                     continue
+                fin = finished_ok(t.get("log"))
+                if fin:                                  # P59: exit 0 + "ok": true + a done: line is a finished job
+                    t.update(status=fin["status"], note=fin["note"], pr=fin["pr"] or t.get("pr", ""),
+                             source="log", reported=time.strftime("%Y-%m-%d %H:%M:%S"))
+                    _append({"id": t["id"], "status": fin["status"], "branch": t.get("branch", ""), "pr": t["pr"],
+                             "note": fin["note"], "source": "log", "reported": t["reported"]})
+                    out.append(t["id"])
+                    continue
                 t["status"] = "died"
                 _agent_quota(t)                              # P39: a quota error in its log blocks its agent until reset
                 t.setdefault("answer", f"process {t['pid']} ended with no report; its log: {t.get('log') or '-'}")
                 out.append(t["id"])
     return out
+
+
+_NOT_DONE = re.compile(r"\bnot (yet )?(done|finished|complete)|needs? the owner|owner[- ]only|\bblocked\b", re.I)
+
+
+def finished_ok(log, read=None):
+    """P59: the runbook log ends `exit 0` after a result with `"ok": true` -> {status done|blocked, note (the done:
+    line), pr (URL in the log or '')}; None when the log has no such proof (then silence alone decides nothing more
+    than `died`). A done line that says NOT done / needs the owner is `blocked`."""
+    if not log:
+        return None
+    try:
+        text = (read or (lambda p: Path(p).read_text(encoding="utf-8", errors="replace")))(log)
+    except OSError:
+        return None
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    if not lines or lines[-1] != "exit 0" or not re.search(r'"ok":\s*true', "\n".join(lines[-20:])):
+        return None
+    done = [ln for ln in lines if "exit 0" in ln and "done:" in ln]
+    if not done:
+        return None
+    note = done[-1].split("done:", 1)[1].strip()
+    prs = re.findall(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+", text)
+    return {"status": "blocked" if _NOT_DONE.search(note) else "done", "note": note[:300],
+            "pr": prs[-1] if prs else ""}
 
 
 def _agent_quota(t, read=None):
