@@ -533,7 +533,8 @@ def rule_installed_sync(p, cfg, st, ctx):
     `installed.sync` (fast-forward only). Said once per target sha; a FAIL is retried on the next tick."""
     fn = getattr(p, "installed_sync", None)
     row = fn() if fn else None
-    if not row or row.get("verdict") not in ("BEHIND", "SYNCED") and not row.get("ok") is False:
+    moved = row and (row.get("action") == "moved" or row.get("verdict") in ("BEHIND", "SYNCED"))   # a good sync ends OK
+    if not row or not (moved or row.get("ok") is False):
         return []
     from ..core import installed
     key = f"installed:{(row.get('main') or '')[:10]}:{bool(row.get('ok'))}"
