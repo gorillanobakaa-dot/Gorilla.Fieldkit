@@ -217,6 +217,49 @@ def recipe_problems(docs, recipes, root):
     return out
 
 
+def tool_ids():
+    import yaml as _y
+    f = ROOT / "fieldkit" / "desk" / "tools.yaml"
+    return {t.get("id") for t in (_y.safe_load(f.read_text(encoding="utf-8")) or {}).get("tools") or []}
+
+def home_problems(docs, root_dir=ROOT, tools=None):
+    """F4: each tool, recipe or skill has ONE home. A name listed by two projects, or a listed name that does not exist,
+    is refused. A tool no project lists belongs to the fieldkit project (the default home)."""
+    out, seen = [], {}
+    tools = tool_ids() if tools is None else tools
+    for d in docs:
+        if "_error" in d:
+            continue
+        f = d["_file"].parent.name
+        for kind in ("tools", "skills", "docs"):
+            for n in d.get(kind) or []:
+                if kind == "tools" and n not in tools:
+                    out.append(f"{f}: tool {n} is not in fieldkit/desk/tools.yaml")
+                elif kind == "skills" and not (Path(root_dir) / "skills" / str(n) / "SKILL.md").is_file():
+                    out.append(f"{f}: skill {n} has no skills/{n}/SKILL.md")
+                elif kind == "docs" and not (Path(root_dir) / str(n)).is_file():
+                    out.append(f"{f}: document {n} does not exist")
+                if (kind, n) in seen and seen[(kind, n)] != f:
+                    out.append(f"{kind[:-1]} {n} has two homes: {seen[(kind, n)]} and {f}")
+                seen.setdefault((kind, n), f)
+        for r in d.get("recipes") or []:
+            if ("recipes", r) in seen and seen[("recipes", r)] != f:
+                out.append(f"recipe {r} has two homes: {seen[('recipes', r)]} and {f}")
+            seen.setdefault(("recipes", r), f)
+    return out
+
+def home_of(name, docs=None):
+    """-> (project id, kind) for a tool, recipe, skill, document or project id; unlisted tools are fieldkit's."""
+    docs = docs if docs is not None else load_all()
+    for d in docs:
+        if d.get("id") == name:
+            return d["id"], "project"
+    for kind in ("tools", "skills", "docs", "recipes"):
+        for d in docs:
+            if name in (d.get(kind) or []):
+                return d["id"], kind[:-1] if kind != "docs" else "document"
+    return ("fieldkit", "tool") if name in tool_ids() else (None, None)
+
 def check(root=None, recipes=None, github=True, commands=True):
     """-> list of problem strings; [] when every project.yaml is sound. recipes: names `emerge list` knows."""
     if recipes is None:
@@ -267,5 +310,6 @@ def check(root=None, recipes=None, github=True, commands=True):
         for line_no, line in enumerate(d["_file"].read_text(encoding="utf-8").splitlines(), 1):
             if HOME_PATH.search(line.split("#", 1)[0]):
                 problems.append(f"{f}:{line_no}: a machine path (use ${{DOCUMENTS}} / ${{LOCAL:..}})")
+    problems += home_problems(docs)
     problems += recipe_problems([d for d in docs if "_error" not in d], recipes, Path(root or PROJECTS))
     return problems
