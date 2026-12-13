@@ -158,7 +158,8 @@ DEFAULTS = {"selection_gate": "import", "target_seconds": 180, "setup_seconds": 
             "runner": {"mb_per_worker": 700, "reserve_mb": 1500, "min_ram_mb": 3000, "max_workers": 8},
             "hang": {"factor": 10, "floor": 120, "cap": 900, "default": 300},
             "slots": {"account_limit": 40, "reserve": 4,
-                      "projects": {"fieldkit": {"windows": 16, "linux": 16}, "rest": {"windows": 2, "linux": 2}}}}
+                      "projects": {"fieldkit": {"windows": 16, "linux": 16}, "rest": {"windows": 2, "linux": 2}}},
+            "pull_request": {}}
 
 
 def load_config(path=".github/ci.yaml"):
@@ -176,6 +177,19 @@ def load_config(path=".github/ci.yaml"):
     if cfg["selection_gate"] not in ("import", "coverage", "union"):
         raise ValueError(f"{path}: selection_gate {cfg['selection_gate']!r}: expected import, coverage or union")
     return cfg
+
+
+def for_event(cfg, event):
+    """G12.4: a pull request run takes the `pull_request` overrides (fewer, fuller shards), so many pull requests
+    check at once inside one account; main and nightly keep the wide plan."""
+    over = (cfg.get("pull_request") or {}) if event == "pull_request" else {}
+    unknown = sorted(set(over) - {"target_seconds", "budget"})
+    if unknown:
+        raise ValueError(f"ci config: pull_request may only set target_seconds and budget, not {unknown}")
+    out = dict(cfg)
+    for k, v in over.items():
+        out[k] = {**cfg[k], **v} if isinstance(cfg[k], dict) else v
+    return out
 
 
 def slot_problems(cfg, project="fieldkit"):
@@ -374,7 +388,7 @@ def main(argv=None):
         if files is None:
             files = every_test_file()
         files = [f for f in files if Path(f).exists()]
-        cfg = load_config(a.config)
+        cfg = for_event(load_config(a.config), os.environ.get("GITHUB_EVENT_NAME", ""))
         pl = plan(files, data.get("durations"), cfg, floor=a.floor)
         print(describe(pl))
         if a.github_output:
