@@ -4,7 +4,7 @@
 enabled: true
 defer_above_c: 80          # a job waits while the CPU is hotter than this ...
 resume_below_c: 72         # ... and starts again only below this (the gap stops a flicker at the edge)
-defer_above_load_pct: 70   # ... or while the CPU averaged more than this over the last minute
+defer_above_load_pct: 70   # ONLY with no temperature sensor: wait while the CPU averaged more than this over a minute
 resume_below_load_pct: 55
 window_s: 60               # the load average window
 sensor_max_age_s: 30       # a temperature older than this is not a reading

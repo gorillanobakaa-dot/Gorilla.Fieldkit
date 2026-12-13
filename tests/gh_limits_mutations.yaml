@@ -1,0 +1,21 @@
+# fieldkit mutate --plan tests/gh_limits_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_gh_limits.py
+- file: fieldkit/github/limits.py
+  swap:
+  - '    return {k: math.floor(v * pct / 100) for k, v in absolute(c).items()}'
+  - '    return {k: v for k, v in absolute(c).items()}'
+  why: the working limit must stay under the limit used (85 %), never equal to it
+- file: fieldkit/github/limits.py
+  swap:
+  - '    out["total"] = _pick(m.get("total"), o.get("total"))'
+  - '    out["total"] = _pick(None, o.get("total"))'
+  why: a measurement must beat what was only seen
+- file: fieldkit/github/ghnow.py
+  swap:
+  - '    cfg["limits"] = {k: a[k] for k in limits.OSES}'
+  - '    cfg["limits"] = {"linux": 21, "windows": 20, "macos": 5}'
+  why: a runner count typed in ghnow.py must be caught
+- file: fieldkit/method/ciplan.py
+  swap:
+  - '"account_limit": limits.working()["total"]'
+  - '"account_limit": 40'
+  why: a typed account limit in the CI plan must be caught
