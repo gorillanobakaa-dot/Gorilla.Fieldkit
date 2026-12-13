@@ -367,6 +367,6 @@ def test_sdk_load_is_verified_against_what_was_asked_and_lms_ps(tmp_path):
     (tmp_path / "c").mkdir()
     lms = fake_lms(tmp_path / "c")
     (tmp_path / "c" / "state").write_text("x")
-    wrong = dict(asked, **{"llm.load.llama.cpuThreadPoolSize": 1})
+    wrong = dict(asked, **{"llm.load.llama.cpuThreadPoolSize": asked["llm.load.llama.cpuThreadPoolSize"] + 1})
     ok, lines = t.apply("m/k", s, R, lms=lms, sdk=lambda *a: (wrong, None))
     assert not ok and any(x.startswith("NOT APPLIED") and "cpuThreadPoolSize" in x for x in lines)
