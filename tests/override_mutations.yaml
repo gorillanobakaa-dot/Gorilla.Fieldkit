@@ -55,3 +55,8 @@
   - '            if not _override(why, session):'
   - '            if True:'
   why: a stuck lease must be taken over with a pass
+- file: fieldkit/autopilot/override.py
+  swap:
+  - '        p = used if used and gate in (used.get("gates") or []) else (_same_call(key, root, now) or _take(gate, sess, root, now))'
+  - '        p = used if used and gate in (used.get("gates") or []) else _take(gate, sess, root, now)'
+  why: the second hook layer for the same message must share the pass (P103)
