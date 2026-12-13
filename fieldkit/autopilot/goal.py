@@ -1023,10 +1023,8 @@ def step(gid, claude=None, run_job=None, run=fkproc.run, inbox_add=None, inbox_i
     if st["status"] in ("done", "blocked", "stopped"):
         return {"status": st["status"], "why": st.get("why", "")}
     if (gdir(gid) / "STOP").exists() or hardlines.STOP_FILE.exists():
-        st.update(status="stopped", why="STOP file")
-        save_state(gid, st)
         event(gid, "stopped by a STOP file")
-        return {"status": "stopped", "why": "STOP file"}
+        return _finish(gid, st, "stopped", "STOP file", None)   # F20: a stop writes REPORT.md and a Board line too
     added = sync_criteria(goal, st)
     if added:
         save_state(gid, st)

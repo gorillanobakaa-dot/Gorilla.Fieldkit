@@ -332,6 +332,10 @@ def tool_search(tool, ti):
     return _find_command([path or "."], name=name)
 
 
+#: a read-only output filter that may follow a guarded heavy command
+_FILTER = re.compile(r"(?:head|tail)(?:\s+-(?:n\s*)?\d+)?|select-object\s+-(?:first|last)\s+\d+", re.I)
+
+
 def heavy_command(command):
     """F2: a chain like `cd X; <heavy> 2>&1` -> `cd X; fieldkit guard -- <heavy>`: keep the leading `cd`s as the
     working folder, wrap only the one heavy statement, drop a trailing `2>&1`. None when the chain is not that simple."""
@@ -340,10 +344,15 @@ def heavy_command(command):
     if not pieces:
         return None
     *cds, heavy = pieces
+    # F2: `<heavy> | head -20` -> the guard wraps the heavy part, the harmless filter stays outside
+    heavy, bar, filt = heavy.partition("|")
+    heavy = re.sub(r"\s*2>&1\s*$", "", heavy.strip())
+    if bar and not _FILTER.fullmatch(filt.strip()):
+        return None
     if re.search(r"[|&<>]", heavy) or any(
             not re.fullmatch(r"(?:cd|pushd|set-location)\s+\S[^|&<>]*", c, re.I) for c in cds):
         return None
-    return "; ".join(cds + [f"{FK} guard -- {heavy}"])
+    return "; ".join(cds + [f"{FK} guard -- {heavy}" + (f" | {filt.strip()}" if bar else "")])
 
 
 def exact_command(route, command, example):
