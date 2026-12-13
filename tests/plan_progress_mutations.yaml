@@ -18,3 +18,6 @@
 - file: fieldkit/plan_progress.py
   swap: ['if since is None or at >= since:', 'if True:']
   why: --since limits the table
+- file: fieldkit/plan_progress.py
+  swap: ['extra = list(EXTRA) if key == PLAN else []', 'extra = []']
+  why: the master plan and its row files count with the action plan
