@@ -16,6 +16,8 @@ anyone read it.
     deadline   unread past ZERO_AFTER_MIN (15, FIELDKIT_UNREAD_ZERO_MIN): one net note to Zero naming every such
                note; past OWNER_AFTER_MIN (60, FIELDKIT_UNREAD_OWNER_MIN): one row in the owner's inbox. Each note
                escalates once per stage.
+    retire     an open note whose owner station is PROVEN gone (lease lapsed twice and its process gone or its session
+               archived; never age alone, never another computer's station, never Zero's role) is closed as `retired`.
     gates      the room hook shows a station its unread notes; `fieldkit sitrep check` fails and archive_session /
                stop_session are refused while the station has any.
 
@@ -244,6 +246,47 @@ def _sync_cable(d, now):
     meta["cable_n"] = last
 
 
+RETIRED = "retired"
+
+
+def gone_proof(owner, stations, now):
+    """-> True only when `owner` is a station PROVEN gone: its lease lapsed twice AND its process is gone or its app
+    reports it archived (zero/alive.py). Age alone never proves it; another computer's station, a role, a session
+    name or an unknown station is unknown, so its notes stay (long horizon: slow is not dead)."""
+    try:
+        from ..zero import net
+        recs = stations.get("stations", {})
+        sid = next((s for s in recs if _same(owner, s)), None)
+        if sid is None or ":" not in str(owner):
+            return False
+        rec = recs[sid]
+        if rec.get("off") or net.misses(rec, now) < 2:
+            return False
+        return net.alive.proof(sid, rec, net.machine())[0] is True
+    except Exception:  # noqa: BLE001 - an unreadable registry proves nothing
+        return False
+
+
+def _retire_gone(d, now, proof=None):
+    """Close open rows whose owner station is proven gone (state `retired`, kept KEEP_CLOSED_S like any closed row).
+    Nobody can read them, so they would otherwise sit open for ever, flood every escalation and fill the ledger
+    (2026-12-13: 26,528 rows). -> rows retired."""
+    from ..zero import net
+    stations = net.load_stations()
+    proof = proof or gone_proof
+    verdict, n = {}, 0
+    for r in d["notes"].values():
+        o = r["owner"]
+        if r["state"] != OPEN or o == ZERO:
+            continue
+        if o not in verdict:
+            verdict[o] = proof(o, stations, now)
+        if verdict[o]:
+            r.update(state=RETIRED, closed_at=now, closed_by="station-gone")
+            n += 1
+    return n
+
+
 def _prune(d, now):
     d["notes"] = {k: r for k, r in d["notes"].items()
                   if r["state"] == OPEN or now - float(r.get("closed_at") or now) < KEEP_CLOSED_S}
@@ -261,6 +304,10 @@ def sync(now=None, net_on=True, cable_on=True):
                     fn(d, now)
                 except Exception as e:  # noqa: BLE001 - one channel broken never hides the other
                     d["meta"][f"error_{fn.__name__}"] = f"{type(e).__name__}: {e}"[:200]
+        try:
+            d["meta"]["retired_last"] = _retire_gone(d, now)
+        except Exception as e:  # noqa: BLE001 - retiring is housekeeping, never a failed sync
+            d["meta"]["error_retire"] = f"{type(e).__name__}: {e}"[:200]
         _prune(d, now)
         d["meta"]["synced_at"] = now
         save(d)
