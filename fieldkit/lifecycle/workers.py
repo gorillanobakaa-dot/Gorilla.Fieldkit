@@ -49,7 +49,7 @@ def chain_lines(boss_of_child, zero):
             "`fieldkit zero send` to your coordinator, else to Zero.")
 
 
-def log_defect(session_id, what, path=None, now=None):
+def log_defect(session_id, what, path=None, now=None, cause=""):
     """An attempt to interrupt the owner is a defect: one line, for the root cause."""
     try:
         if path is None:
@@ -58,7 +58,8 @@ def log_defect(session_id, what, path=None, now=None):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(now)),
-                                "session": str(session_id or ""), "what": str(what)[:300]}) + "\n")
+                                "session": str(session_id or ""), "what": str(what)[:300],
+                                "cause": str(cause)[:300]}) + "\n")
     except OSError:
         pass                                           # the refusal stands without its note
 
