@@ -10294,7 +10294,6 @@ tools:
   path: ${FIELDKIT}/fieldkit/brain/ukdata.py
   inputs:
     - {name: words, flag: null, type: list, required: true, help: "tables [WORDS] | find WORDS | get TABLE [--where COL=VAL] [-n N]"}
-    - {name: json, flag: --json, type: bool, required: false, help: "JSON"}
   effects: [reads-files]
   safety: read-only
   output: third-party
