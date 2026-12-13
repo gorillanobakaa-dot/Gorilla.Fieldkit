@@ -124,3 +124,13 @@ def test_jobstate_carries_the_line():
     from fieldkit.reports import jobstate
     text = jobstate.render(".", {"items": []}, [], NOW, "KPI: merges today 1 / 2000")
     assert "- KPI: merges today 1 / 2000" in text
+
+
+def test_the_real_readers_use_names_that_exist(monkeypatch, tmp_path):
+    from fieldkit.lifecycle import idle, keeper, tasks
+    monkeypatch.setattr(tasks, "ledger", lambda: {})
+    monkeypatch.setattr(idle, "_room_lines", lambda: [])
+    monkeypatch.setattr(keeper.Ports, "plan_rows", lambda self: [])
+    monkeypatch.setattr(keeper.Ports, "admit", lambda self, led, on=None: (True, ""))
+    ports = kpi.Ports(kpi.config(), str(tmp_path))
+    assert ports.free_slots(0) == 0 and ports.idle(1_800_000_000) == 0
