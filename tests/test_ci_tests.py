@@ -424,5 +424,5 @@ def test_last_test_line_names_where_pytest_was_last_seen(tmp_path):
     """X9 (d): the heartbeat carries the last log line, so a frozen runner still shows which test it stopped on."""
     log = tmp_path / "p.log"
     log.write_bytes(b"tests/a.py::t1 PASSED\n\ntests/b.py::t_hangs \n\n")
-    assert spec_mod.last_test_line(log) == "tests/b.py::t_hangs"
-    assert spec_mod.last_test_line(tmp_path / "missing.log") == ""
+    assert ci.last_test_line(log) == "tests/b.py::t_hangs"
+    assert ci.last_test_line(tmp_path / "missing.log") == ""
