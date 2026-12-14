@@ -10538,3 +10538,20 @@ tools:
   skill: skills/fieldkit-lifecycle/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_slotfill.py"]
   notes: "W3 (slot-fill): the keeper never leaves a job slot empty. The line is one file of brief paths; fk queue remove is the way back for fk queue add."
+
+- id: project
+  title: "The project starter kit: new NAME makes the folder with README, LICENSE, AGENTS.md, VISION, ROADMAP, PLAN, GLOSSARY and decision records; check lists what is missing and treats an empty vision as a finding; draft, fix and interview fill it in"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, project]
+  path: ${FIELDKIT}/fieldkit/project/starter.py
+  inputs:
+    - {name: command, type: choice, choices: [new, check, draft, fix, interview], required: false, help: "check is the default; new NAME makes a project"}
+    - {name: json, flag: --json, type: flag, required: false, help: "the result as data"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "nothing missing", 2: "bad usage", 3: "findings (a missing or empty file, an empty vision)"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-ci-linux, windows: e2e-ci-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_project_starter.py"]
+  notes: "Owner order 2026-12-14 (G12.6). Templates are data in fieldkit/project/templates/*.yaml; only missing files are written. The SessionStart hook (cookbook/cli.py hook) starts the interview. Rationale: fieldkit/desk/rationale/project.yaml."

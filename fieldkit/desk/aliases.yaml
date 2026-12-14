@@ -104,6 +104,8 @@ aliases:
   gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
   gh-runners:   {run: "gh runners", does: "check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines"}
   gh-docs:      {run: "gh docs", does: "what GitHub's own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules)"}
+  new:          {run: "project new", does: "start a project with its goal, vision and plan files already in place (fk new NAME --goal \"one sentence\")"}
+  project:      {run: "project", does: "does this project have its goal, vision and plan files; an empty vision is a finding (draft, fix, interview are its verbs)"}
   gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}

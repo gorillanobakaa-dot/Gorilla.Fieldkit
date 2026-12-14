@@ -2568,3 +2568,26 @@ pages:
       next: fk inventory
     see:
     - fk man inventory
+  new:
+    examples:
+    - args:
+      - new
+      - demo
+      - --goal
+      - Sort photos by date
+      out: 'new = start a project with its goal, vision and plan files already in place (full command: fieldkit project new)'
+    errors:
+    - when: the name has a space or a slash
+      next: use letters, digits, dot, dash and underscore only
+    see:
+    - fk project
+  project:
+    examples:
+    - args:
+      - project
+      out: 'project = does this project have its goal, vision and plan files; an empty vision is a finding (full command: fieldkit project)'
+    errors:
+    - when: EMPTY VISION
+      next: fk project draft, then confirm it
+    see:
+    - fk new

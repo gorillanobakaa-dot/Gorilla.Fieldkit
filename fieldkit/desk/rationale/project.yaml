@@ -1,0 +1,9 @@
+problem: A lay user or a tired developer starts a project and never writes down what it is for, so every agent guesses and the vision guard has nothing to check work against.
+without_it: Work drifts away from the goal, each new session re-asks the same questions, and a project has no plan or decision record.
+analogy: 'Building a house with no drawing: the builders do their best and it still comes out wrong. The starter kit hands over the drawing, an empty frame with the goal at the top, before the first brick.'
+it_term: project scaffolding from data templates (YAML), a machine-readable vision file (vision.yaml), a SessionStart hook that triggers a requirements interview, and a lint (project check) that fails on an empty vision
+protects_against: starting without a goal, agents guessing the purpose, missing licence, security and contribution files, and a vision draft being taken as confirmed.
+how_it_works: '`fk new NAME` writes every file from fieldkit/project/templates/*.yaml and never overwrites; `fk project [PATH]` lists missing or empty files and reports an EMPTY VISION as a finding. When a session starts in a repository with no filled vision.yaml, the SessionStart hook tells the agent to run the short interview (at most 7 questions, choices with a default), and an unattended run writes a draft with `fk project draft` (confirmed: false) and never waits.'
+limits: A draft is only a guess from the README and stays confirmed false until a person says so. The hook only fires inside a git repository. Templates are generic starting text; they do not know the project's language beyond a few ignore lines.
+owner_words:
+- "Project starter kit: every new project gets its goal, vision and plan files automatically (owner order, 2026-12-14)"
