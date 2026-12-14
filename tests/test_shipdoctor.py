@@ -372,3 +372,9 @@ def test_a_name_that_blocks_is_never_added():
     st = state()
     got = {c["id"]: c["kind"] for c in sd.plan(st, POL["defaults"], set(BOTH), unreported={BOTH[0]: "gone"})}
     assert got["required_checks"] == "blocked" and got["auto_merge"] == "blocked"
+
+
+def test_gorilla_firefox_requires_its_own_check_names():
+    # gorilla-firefox's jobs are "checks (...)", not "test (...)": with the default names ship push refused
+    # auto-merge on every PR (PR 34, 2026-12-14) although master requires both OS checks.
+    assert ship.expected_contexts("gorillanobakaa-dot/gorilla-firefox") == ("checks (ubuntu-latest)", "checks (windows-latest)")
