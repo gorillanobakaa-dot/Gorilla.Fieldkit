@@ -63,7 +63,6 @@ rows:
   speaker-loudness-fix: {status: PORT, order: 6, mechanism: "Windows Loudness Equalization enhancement (APO registry flag) in place of a PipeWire filter, with the same undo"}
   speaker-loudness-status: {status: PORT, order: 6, mechanism: "read the Windows Loudness Equalization flag of the render endpoint"}
   dual-track-cleanup: {status: PORT, order: 5, mechanism: "pure file moves after git checks; nothing Linux-specific, widen once the tests run on Windows"}
-  voice: {status: PORT, order: 5, mechanism: "Windows OneCore/SAPI neural voices, or the same Piper model through a Windows build"}
   voice-doctor: {status: PORT, order: 5, mechanism: "list SAPI/OneCore voices and the Piper runtime"}
   voice-install: {status: PORT, order: 5, mechanism: "fetch Piper for Windows into the user profile"}
   voice-say: {status: PORT, order: 5, mechanism: "Piper or System.Speech through PowerShell"}

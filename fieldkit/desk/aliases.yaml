@@ -18,6 +18,12 @@ aliases:
   inventory: {run: "rental-inventory-photos steps {n=1}", does: "do my rental inventory: the job in plain words, one step at a time (fk inventory 2 for the next step)"}
   rental-inventory: {run: "rental-inventory-photos steps {n=1}", does: "the same as fk inventory, under its full name"}
   code-count: {run: "inventory", does: "count code, tests, config and skills per project folder (was fk inventory)"}
+  # voice alerts (2026-12-14): quiet unless there is something new on screen
+  voice: {run: "voice", does: "voice alerts: on or off, what is muted, why the last ones were silent"}
+  quiet: {run: "voice off", does: "stop the voice alerts"}
+  speak: {run: "voice on", does: "turn the voice alerts on (they speak only when there is something new for you)"}
+  mute: {run: "voice mute {word}", does: "keep one session silent: a word from its title"}
+  unmute: {run: "voice unmute {word}", does: "let that session speak again"}
   undo: {run: "undo", does: "undo something I just did: the last 10 actions, type a number"}
   anuleaza: {run: "undo", does: "undo, under its Romanian name: take back what I just did"}
   # job slots never sit empty (W3)
@@ -130,7 +136,7 @@ aliases:
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
-  scorecard:    {run: "models scorecard", does: "how often each model and effort finished a job on the first try, from real records: fk scorecard"}
+  scorecard:    {run: "models scorecard", does: "what a finished job really costs per model you start it on, from your own logs: fk scorecard"}
   profile:      {run: "models profile", does: "the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check"}
   vision:       {run: "ideas vision-check", does: "does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all"}
   review:       {run: "review", does: "answer all that waits for you, once"}
@@ -157,6 +163,7 @@ aliases:
   # clean slate before a lesson (owner, 2026-12-06): see every script agents left, wipe them, start and stop the lesson
   slate:        {run: "capture slate", does: "every folder where agents left scripts: counts and full paths on one screen"}
   slate-wipe:   {run: "capture slate --wipe", does: "preview, then (with --apply, you type WIPE) move agents' scratch to the Recycle Bin"}
+  harvest:        {run: "harvest", does: "read what every coding agent did: fk harvest discover finds their stores; fk harvest --find WORDS searches your scripts"}
   sessions-find:  {run: "agent-sessions find {words}", does: "find a past session of any coding agent (Claude Code, Codex, Antigravity, agy, Gorilla OpenCode, Kiro, IBM Bob, ChatGPT) by id, title or project"}
   sessions-read:  {run: "agent-sessions read {id}", does: "print one session of any coding agent as readable text, read-only"}
   sessions-list:  {run: "agent-sessions list", does: "every coding agent's sessions on this computer, newest first"}
@@ -259,6 +266,9 @@ aliases:
   mac-awake:    {run: "mac keep-awake {mac}", does: "keep the Mac awake for a long job (2 hours)"}
   mac-screen:   {run: "mac shot {mac}", does: "a picture of the Mac's screen, here"}
   mac-text:     {run: "mac screen-text {mac} --tty {tty}", does: "the text in a Terminal window on the Mac"}
+  # base system wave 3 (P79.3, G15.11): parity-helpers and parity-installed are now modes of the parity card; old names stay
+  parity-helpers: {run: "parity helpers", does: "the helper tools pinned for Windows, Linux and Mac match (old name kept)"}
+  parity-installed: {run: "parity installed", does: "Gorilla OpenCode here, on the other computer and the newest release match (old name kept)"}
   # base system wave 2 (P79): the X-check cards are now the check mode of X; the old names stay
   office-check: {run: "office check", does: "office --check: what is on now, read-only (old name kept)"}
   peers-link-check: {run: "peers link check", does: "peers-link --check: what is on now, read-only (old name kept)"}

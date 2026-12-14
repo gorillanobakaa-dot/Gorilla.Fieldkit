@@ -1,5 +1,6 @@
 """Portable Antigravity global hook installer, checker, and deterministic auto-rotation (v2.2.0)
-at the Antigravity WARN and ROTATE lines of `fieldkit/tokens/rotate.py` (SOURCE_DEFAULTS).
+with the one rotate rule of `fieldkit/tokens/rotate.py`: Antigravity compacts itself (surfaces.yaml), so context
+alone is WARN, never a lock or a successor.
 
 Installs and verifies the global Antigravity hooks under `<home>/.gemini` -> `config`:
   - `hooks.json` (`owner-guard`: `PreToolUse` + `PreInvocation` + `PostInvocation` + `Stop`)
@@ -80,47 +81,61 @@ def _transcript_tail_tokens(path: Path) -> int:
             continue
         inp = int(d.get("input_tokens") or 0)
         cached = int(d.get("cache_read_tokens") or 0)
-        total = inp + cached
-        if total > 0:
+        total = inp + cached + int(d.get("cache_write_tokens") or 0)
+        if total > 0:                                  # one request's tokens, never a sum over requests
             best = total
             break
     return best
 
 
-def context_tokens(conversation_id: str, transcript_path: str | None = None, home=None) -> int:
-    """Return the latest single-call context token count for an Antigravity conversation (`db` + `transcript.jsonl`)."""
+def _current_context(conversation_id: str, transcript_path: str | None = None, home=None) -> tuple[int, str | None]:
+    """-> (tokens of the LAST request, model). The app's own transcript for this call comes first; else the newest
+    record on disk. Never the largest: after a compaction an older copy still shows the old size."""
     conv = str(conversation_id or "").strip()
     h = Path(home or Path.home())
-    ctx = 0
-    if conv and conv != "?":
-        for prod in ("antigravity", "antigravity-cli"):
-            db = h.joinpath(".gemini", prod, "conversations", f"{conv}.db")
-            if db.is_file():
-                try:
-                    from ..tokens import rotate, session_cost as sc
-
-                    row = rotate.measure(sc.Antigravity(db.parent), db)
-                    ctx = max(ctx, int(row.get("context_last") or 0))
-                except Exception:  # noqa: BLE001
-                    pass
-    candidates = []
     if transcript_path:
-        candidates.append(Path(transcript_path))
+        n = _transcript_tail_tokens(Path(transcript_path))
+        if n:
+            return n, _db_row(conv, h)[1]
+    found = []
     if conv and conv != "?":
         for prod in ("antigravity", "antigravity-cli", "antigravity-ide"):
-            candidates.append(h.joinpath(".gemini", prod, "brain", conv, ".system_generated", "logs", "transcript.jsonl"))
-    for tp in candidates:
-        t_ctx = _transcript_tail_tokens(tp)
-        if t_ctx > ctx:
-            ctx = t_ctx
-    return ctx
+            tp = h.joinpath(".gemini", prod, "brain", conv, ".system_generated", "logs", "transcript.jsonl")
+            n = _transcript_tail_tokens(tp)
+            if n:
+                found.append((tp.stat().st_mtime, n))
+    n, model, at = _db_row(conv, h)
+    if n:
+        found.append((at, n))
+    return (max(found)[1] if found else 0), model
 
 
-def _thresholds(cfg: dict | None = None) -> tuple[int, int]:
+def _db_row(conv: str, home: Path) -> tuple[int, str | None, float]:
+    """-> (context of the last call, model, file time) from the newest conversation database, or (0, None, 0)."""
+    dbs = [home.joinpath(".gemini", p, "conversations", f"{conv}.db") for p in ("antigravity", "antigravity-cli")]
+    dbs = sorted((d for d in dbs if conv and conv != "?" and d.is_file()), key=lambda d: d.stat().st_mtime)
+    if not dbs:
+        return 0, None, 0.0
+    try:
+        from ..tokens import rotate, session_cost as sc
+
+        row = rotate.measure(sc.Antigravity(dbs[-1].parent), dbs[-1])
+        at = max(f.stat().st_mtime for f in (dbs[-1], Path(f"{dbs[-1]}-wal")) if f.is_file())
+        return int(row.get("context_last") or 0), row.get("model"), at
+    except Exception:  # noqa: BLE001
+        return 0, None, 0.0
+
+
+def context_tokens(conversation_id: str, transcript_path: str | None = None, home=None) -> int:
+    """Return the latest single-call context token count for an Antigravity conversation."""
+    return _current_context(conversation_id, transcript_path, home)[0]
+
+
+def _thresholds(cfg: dict | None = None, model: str | None = None) -> tuple[int, int]:
     from ..tokens import rotate
 
     c = rotate.cfg_for_source("antigravity", cfg)
-    return int(c["ctx_warn"]), int(c["ctx_rotate"])
+    return rotate.ctx_lines(rotate.window_of(model, c), c)
 
 
 def _in_terminal(payload: dict) -> bool:
@@ -134,9 +149,9 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
     """Return the WARN or ROTATE status dict for Antigravity, else None."""
     if os.environ.get("FIELDKIT_ROTATE") == "off":
         return None
-    warn_lim, rot_lim = _thresholds(cfg)
     conv = str((payload or {}).get("conversationId") or "").strip()
-    ctx = context_tokens(conv, (payload or {}).get("transcriptPath"), home=home)
+    ctx, model = _current_context(conv, (payload or {}).get("transcriptPath"), home=home)
+    warn_lim, rot_lim = _thresholds(cfg, model)
     if ctx < warn_lim:
         return None
     from ..tokens import rotate_stop
@@ -144,6 +159,12 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
         said = (f"session rotation: COMPACT ({round(ctx / 1000)}k tokens): this session holds the Zero seat. Do not "
                 "hand over; compact and keep the seat (fieldkit zero anchor show).")
         return {"level": "COMPACT", "context": ctx, "warn": warn_lim, "limit": rot_lim,
+                "markdown": said, "system": said, "reason": said}
+    from ..tokens import rotate
+    if rotate.can_compact({"source": "antigravity"}):   # it shortens its own conversation: never locked, no successor
+        said = (f"session rotation: WARN ({round(ctx / 1000)}k of {round(rot_lim / 1000)}k tokens): Antigravity "
+                "compacts this conversation itself. Keep working: no hand-over, no new session.")
+        return {"level": "WARN", "context": ctx, "warn": warn_lim, "limit": rot_lim,
                 "markdown": said, "system": said, "reason": said}
     in_terminal = _in_terminal(payload)
     ctx_k = round(ctx / 1000)
@@ -810,8 +831,8 @@ def selftest():
             state_path=sp,
             ctx_state_path=cp,
         )
-        ok_ctx = c_dec == "deny" and "antigravity_start_session" in c_why
-        print(f"{'ok  ' if ok_ctx else 'FAIL'} context gate       -> {c_dec:<9} (want deny + antigravity_start_session)")
+        ok_ctx = c_dec == "allow"                     # Antigravity compacts itself: context never locks it
+        print(f"{'ok  ' if ok_ctx else 'FAIL'} context gate       -> {c_dec:<9} (want allow)")
         if not ok_ctx:
             failed += 1
         g_dec, _ = decide(

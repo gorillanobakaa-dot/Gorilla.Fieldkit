@@ -1,0 +1,164 @@
+# The voice alert: it speaks only when a person has something new to see, and says where (fieldkit/voice/hook.py).
+# Change your own settings in ~/.fieldkit/voice.yaml (any key below `settings:`), or with: fk voice on|off|mute NAME
+settings:
+  enabled: true
+  name: ""                  # said first: "Gorilla: Zero finished"
+  language: en              # en or ro
+  mute: []                  # words from session titles (or session ids) that stay silent
+  batch_seconds: 6          # sessions finishing within this window are said in one line
+  max_titles: 4             # more than this: "and 3 more"
+  title_chars: 40
+  voice_name: ""            # Windows / macOS voice, for example "Microsoft Zira Desktop"; empty = the system's
+  volume: 100               # Windows only
+  rate: 0                   # Windows only, -10 .. 10
+
+phrases:
+  en:
+    done: "{title} finished"
+    needs: "{title} needs you"
+    many_done: "{n} sessions finished: {titles}"
+    many_needs: "{n} sessions need you: {titles}"
+    more: "and {n} more"
+    test: "voice alerts are on"
+  ro:
+    done: "{title} a terminat"
+    needs: "{title} are nevoie de tine"
+    many_done: "{n} sesiuni au terminat: {titles}"
+    many_needs: "{n} sesiuni au nevoie de tine: {titles}"
+    more: "și încă {n}"
+    test: "alertele vocale sunt pornite"
+
+# The first program found speaks; none found = silence, never an error. The sentence is added as the last word
+# (Windows: it travels in FIELDKIT_SAY, never on the command line).
+speakers:
+  win32:
+    - [powershell, -NoProfile, -NonInteractive, -Command,
+       "Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; if($env:FIELDKIT_VOICE){try{$s.SelectVoice($env:FIELDKIT_VOICE)}catch{}}; $s.Volume=[int]$env:FIELDKIT_VOLUME; $s.Rate=[int]$env:FIELDKIT_RATE; $s.Speak(' '); $s.Speak($env:FIELDKIT_SAY)"]
+  linux:
+    - [spd-say, --wait]
+    - [espeak-ng]
+    - [espeak]
+  darwin:
+    - [say]
+
+# A hook command that speaks no matter what. `fieldkit doctor --install` and `fk voice on` replace these.
+bare_speech: ['System\.Speech', 'SpeechSynthesizer', '\bspd-say\b', '\bespeak(-ng)?\b', '^\s*say\s', 'laptop alerts hook']
+
+# One adapter per agent: how its hook input, environment and transcript tell a person's turn from a machine's.
+adapters:
+  claude:
+    session_id: [session_id]
+    transcript: [transcript_path]
+    # any of these: silent, nothing else is read
+    silent_payload: [agent_id]                          # a subagent
+    silent_events: [SubagentStop]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]    # a headless job of `fieldkit task start` / the keeper
+    silent_env_values: {CLAUDE_CODE_SESSION_ATTENDED: ["0"]}
+    entrypoint_field: entrypoint                        # in the transcript; wins over the environment
+    entrypoint_env: CLAUDE_CODE_ENTRYPOINT
+    desktop_entrypoints: [claude-desktop]               # visible when the desktop app has a record, not archived
+    terminal_entrypoints: [cli]                         # visible: an interactive terminal
+    host_env: CLAUDE_CODE_HOST_SESSION_ID
+    continuation_payload: [stop_hook_active]
+    continuation_prefixes: ["Stop hook feedback", "Goal check-in"]
+    origin_fields: [turnOrigin, origin.kind]
+    human_origins: [human]
+    machine_origins: [task_notification, task-notification, peer, host_synthetic, sdk]
+    skip_flags: [isCompactSummary, isSidechain]
+    skip_prefixes: ["This session is being continued", "[Request interrupted", "Base directory for this skill"]
+    machine_prefixes: ["<task-notification", "Another Claude session", "<cross-session-message", "<side-sessions-event", "<system-reminder", "<ci-monitor-event"]
+    notify_field: notification_type
+    notify_types: [permission_prompt, elicitation_dialog, agent_needs_input]
+    notify_messages: ["needs your permission", "needs your approval", "has a question"]   # only when there is no type
+  # -- every other agent. What each one really offers, from its own documentation (read 2026-12-14); "no" is written
+  # where it offers nothing. None of these five was run against a live agent: `limits` says so.
+  antigravity:
+    session_id: [conversationId]
+    transcript: [transcriptPath]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
+    visible: always
+    transcript_kind: antigravity                        # source: USER_EXPLICIT is the person
+    human_origins: [USER_EXPLICIT]
+    machine_origins: [SYSTEM]
+    detach: true
+    reply: "{}"
+    limits: "Stop hook only: Antigravity has no notification hook. A headless run cannot be told apart."
+  gemini:
+    session_id: [session_id]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
+    visible: unless_headless
+    agent_process: "gemini"
+    headless_args: ["-p", "--prompt"]
+    turns: person
+    continuation_payload: [stop_hook_active]
+    notify_field: notification_type
+    notify_types: [ToolPermission]
+    detach: true
+    reply: "{}"
+    limits: "AfterAgent and Notification (tool permission). No session title in the hook: the folder name is said."
+  codex:
+    session_id: [session_id]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
+    silent_events: [SubagentStop]
+    visible: unless_headless
+    agent_process: "codex"
+    headless_args: ["exec"]
+    turns: person
+    continuation_payload: [stop_hook_active]
+    notify_always: true                                 # PermissionRequest fires only when a person is asked
+    title_file: {path: "session_index.jsonl", id: id, title: thread_name}
+    detach: true
+    reply: "{}"
+    reply_events: [stop]                                # PermissionRequest: say nothing, the normal prompt follows
+    limits: "Stop and PermissionRequest. Codex runs a new hook only after you approve it once with /hooks."
+  kiro:
+    session_id: [session_id]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
+    visible: unless_headless
+    agent_process: "kiro"
+    headless_args: ["--no-interactive"]
+    turns: person
+    detach: true
+    limits: "Stop only: Kiro documents no notification hook, and not what the Stop hook receives. The folder name is said."
+  bob:
+    session_id: [session_id]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
+    visible: unless_headless
+    agent_process: "bob"
+    headless_args: ["-p", "--prompt"]                   # not verified for Bob Shell
+    turns: person
+    detach: true
+    limits: "Stop only: IBM Bob has no notification hook (it has its own alert sounds: turn those off to hear one voice)."
+  opencode:                                             # Gorilla OpenCode
+    env_payload: {session_id: GORILLA_HOOK_SESSION, finish_reason: GORILLA_HOOK_FINISH_REASON}
+    session_id: [session_id]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
+    visible: unless_headless
+    agent_process: "opencode"
+    headless_args: ["-p", "--prompt"]
+    turns: person
+    finished_reasons: [end_turn]                        # canceled, error, tool_use: nothing to announce
+    limits: "turn_end only: no permission or question hook, and the hook gets no title. The folder name is said."
+  generic:                                              # any other agent: its hook says the facts itself
+    session_id: [session_id]
+    silent_env: [FIELDKIT_TASK_ID, FIELDKIT_JOB_DIR]
+    visible: payload                                    # {"visible": true}
+    origin_payload: turn_origin                         # {"turn_origin": "human"}
+    human_origins: [human]
+    notify_field: notification_type
+    notify_types: [permission_prompt, question]
+
+# Where each agent keeps its hooks. An agent is wired only when its folder exists on this computer.
+# home: {env} wins over ~/{dir}. format: events | group | list | kiro. An event with no entry here has no hook.
+wiring:
+  claude: {dir: .claude, env: CLAUDE_CONFIG_DIR, file: settings.json, format: events, async: true, timeout: 90,
+           events: {stop: Stop, notification: Notification}}
+  gemini: {dir: .gemini, env: GEMINI_CLI_HOME, env_sub: .gemini, file: settings.json, format: events, timeout: 90000,
+           windows_shell: powershell, events: {stop: AfterAgent, notification: Notification}}
+  codex: {dir: .codex, env: CODEX_HOME, file: hooks.json, format: events, timeout: 90,
+          events: {stop: Stop, notification: PermissionRequest}}
+  antigravity: {dir: .gemini/config, file: hooks.json, format: group, timeout: 30, events: {stop: Stop}}
+  kiro: {dir: .kiro, env: KIRO_HOME, file: hooks/fieldkit-voice.json, format: kiro, timeout: 60, events: {stop: Stop}}
+  bob: {dir: .bob, file: settings/settings.json, format: events, timeout: 90, events: {stop: Stop}}
+  opencode: {dir: .config/gorilla-opencode, env: XDG_CONFIG_HOME, env_sub: gorilla-opencode, file: config.json,
+             format: list, timeout: 90, windows_shell: powershell, events: {stop: turn_end}}

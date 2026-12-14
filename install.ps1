@@ -412,6 +412,11 @@ for name in sys.argv[1:]:
         Push-Location -LiteralPath $Target
         try { Invoke-Quiet { & $vpy -m fieldkit ship doctor --install } | ForEach-Object { Add-Detail "   $_" } } finally { Pop-Location }
     }
+    # Voice alerts: every agent here gets the hook that speaks only when there is something new. Never stops the install.
+    if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\voice\hook.py')) {
+        Push-Location -LiteralPath $Target
+        try { & $vpy -m fieldkit voice wire --add } catch { Write-Host "   (voice alerts not set up: $_)" } finally { Pop-Location }
+    }
     # GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice (shown, not quiet). Never stops the install.
     if (Test-Path -LiteralPath (Join-Path $Target 'fieldkit\github\standing.py')) {
         Push-Location -LiteralPath $Target
