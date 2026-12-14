@@ -50,3 +50,23 @@
   - '                or owned_by_named_plan(ctx["led"], r.get("what"))'
   - '                or False'
   why: a row naming a plan id is owned by that id's live job
+- file: fieldkit/masterplan.py
+  swap:
+  - '                continue                                      # not edited in the copy: whatever it shows, the plan wins'
+  - '                pass'
+  why: a stale copy never writes an old state back over a newer row (2026-12-14, 11 rows reverted)
+- file: fieldkit/masterplan.py
+  swap:
+  - '                res["differs"].append(i)                      # edited in both places since the render: the plan wins'
+  - '                pass'
+  why: a row changed both in the copy and in the plan keeps the plan's own state
+- file: fieldkit/masterplan.py
+  swap:
+  - '    _save_base(root, p, text)'
+  - '    pass'
+  why: without the base a hand edit cannot be told from an old copy
+- file: fieldkit/planrows.py
+  swap:
+  - '"alias": old.get("alias", ""), "was": old.get("was", "")}'
+  - '"alias": old.get("alias", "")}'
+  why: a state change keeps the id a renumbered row came with

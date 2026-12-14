@@ -154,7 +154,7 @@ def put(ident, state=None, text=None, plan=None, root=None):
     p = path_of(ident, root)
     old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": "", "alias": ""}
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
-           "text": old["text"] if text is None else text, "alias": old.get("alias", "")}
+           "text": old["text"] if text is None else text, "alias": old.get("alias", ""), "was": old.get("was", "")}
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(render(row), encoding="utf-8", newline="\n")
     return p, row

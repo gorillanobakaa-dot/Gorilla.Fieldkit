@@ -166,3 +166,67 @@ def test_check_reports_an_id_that_means_two_rows_and_resolve_clears_it(tmp_path)
     assert done == [("G1.3", "X1")]
     assert mp.check(tmp_path)[0] == 0
     assert mp.entries(tmp_path)["X1"]["text"] == "Reach every device by cable"
+
+
+def test_a_render_over_a_stale_copy_never_reverts_newer_rows(tmp_path):
+    """2026-12-14: the copy was generated, then PRs moved rows on; one unrelated hand edit made the render write
+    every old state in the copy back over the newer rows (11 rows reverted). Only the edited row may change."""
+    make(tmp_path)
+    out = tmp_path / "copy.md"
+    mp.write_copy(tmp_path, out)
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)            # the plan moves on after the render
+    planrows.put("G1.3", state="STARTED: job x", root=tmp_path)
+    text = out.read_text(encoding="utf-8")                               # the copy still shows both OPEN
+    out.write_text(text + "| G5.5 | a new row typed by hand | OPEN |\n", encoding="utf-8")
+    mp.write_copy(tmp_path, out)
+    rows = mp.entries(tmp_path)
+    assert rows["G1.2"]["state"] == "DONE (PR #7)" and rows["G1.3"]["state"] == "STARTED: job x"
+    assert rows["G5.5"]["text"] == "a new row typed by hand"
+    assert "| G1.2 | second | DONE (PR #7) |" in out.read_text(encoding="utf-8")
+
+
+def test_a_hand_edit_of_one_row_in_a_stale_copy_is_applied_alone(tmp_path):
+    make(tmp_path)
+    out = tmp_path / "copy.md"
+    mp.write_copy(tmp_path, out)
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    out.write_text(out.read_text(encoding="utf-8").replace("| G1.3 | third | OPEN |", "| G1.3 | third | DROPPED: owner |"),
+                   encoding="utf-8")
+    r = mp.adopt(tmp_path, out, public=True)
+    assert r["changed"] == ["G1.3"]
+    rows = mp.entries(tmp_path)
+    assert rows["G1.3"]["state"] == "DROPPED: owner" and rows["G1.2"]["state"] == "DONE (PR #7)"
+
+
+def test_a_row_edited_in_the_copy_and_in_the_plan_keeps_the_plans_state(tmp_path):
+    make(tmp_path)
+    out = tmp_path / "copy.md"
+    mp.write_copy(tmp_path, out)
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    out.write_text(out.read_text(encoding="utf-8").replace("| G1.2 | second | OPEN |", "| G1.2 | second | STARTED |"),
+                   encoding="utf-8")
+    r = mp.adopt(tmp_path, out, public=True)
+    assert r["differs"] == ["G1.2"] and r["changed"] == []
+    assert mp.entries(tmp_path)["G1.2"]["state"] == "DONE (PR #7)"
+
+
+def test_a_stamped_copy_with_no_base_here_adds_rows_and_finishes_only(tmp_path):
+    """A copy generated on another computer: its base is not here, so no old state is ever written back."""
+    make(tmp_path)
+    out = tmp_path / "copy.md"
+    mp.write_copy(tmp_path, out)
+    mp._base_path(tmp_path, out).unlink()
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    planrows.put("G1.3", state="STARTED: job x", root=tmp_path)
+    out.write_text(out.read_text(encoding="utf-8") + "| G5.5 | typed elsewhere | OPEN |\n", encoding="utf-8")
+    r = mp.adopt(tmp_path, out, public=True)
+    assert r["added"] == ["G5.5"] and r["changed"] == []
+    rows = mp.entries(tmp_path)
+    assert rows["G1.2"]["state"] == "DONE (PR #7)" and rows["G1.3"]["state"] == "STARTED: job x"
+
+
+def test_changing_the_state_of_a_renumbered_row_keeps_its_old_id(tmp_path):
+    make(tmp_path)
+    mp._write_row(tmp_path, "X1", "OPEN", "Reach every device by cable", was="C1")
+    planrows.put("X1", state="DONE (PR #8)", root=tmp_path)
+    assert planrows.load(tmp_path)["X1"]["was"] == "C1"

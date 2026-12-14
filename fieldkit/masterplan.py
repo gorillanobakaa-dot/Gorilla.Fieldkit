@@ -193,15 +193,44 @@ def write_copy(root=None, path=None):
         if split_stamp(old)[0] is None:
             note += f"old text kept in {_keep_old(root, p, old)}. "
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(render(root), encoding="utf-8", newline="\n")
+    text = render(root)
+    p.write_text(text, encoding="utf-8", newline="\n")
+    _save_base(root, p, text)
     return p, note + "generated, do not edit"
+
+
+def _base_path(root, path):
+    from .core.settings import state_root
+    return state_root(root or ROOT) / "state" / "masterplan" / "rendered" / f"{Path(path).name}.base.md"
+
+
+def _save_base(root, path, text):
+    """The copy exactly as generated: the base a later hand edit is measured against (three-way, 2026-12-14)."""
+    b = _base_path(root, path)
+    b.parent.mkdir(parents=True, exist_ok=True)
+    b.write_text(text, encoding="utf-8", newline="\n")
+
+
+def _base_rows(root, path, stamp):
+    """-> {id: (what, state)} of the copy as it was generated, or None when that base is not on this computer."""
+    try:
+        bstamp, body = split_stamp(_base_path(root, path).read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    if bstamp != stamp or hashlib.sha256(body.encode("utf-8")).hexdigest() != stamp:
+        return None
+    return {i: (re.sub(r"\s*\(also known as [^)]*\)$", "", w), s) for i, (w, s) in table_entries(body).items()}
 
 
 def adopt(root=None, path=None, public=None):
     """A copy edited by hand (or one that never was generated) becomes rows. -> {added, changed, private, same}.
     A copy that predates the generator ADDS the rows the plan lacks and applies a finish (DONE, DROPPED) the plan
-    does not know yet; a stamped one whose body changed also
-    applies its changed states and texts. A row with private content goes to local/plan/rows."""
+    does not know yet; a stamped one whose body changed applies only the rows a person changed in the copy, measured
+    against the copy as it was generated (three-way): a row the copy merely shows OLD (the plan moved on since the
+    render) is never written back. A row changed in both places keeps the plan's own state and is reported in
+    `differs`. With no base on this computer a stamped copy is read like an old one: new rows and finishes only.
+    2026-12-14: a render over a stale copy wrote 11 old states back over newer rows. A row with private content goes
+    to local/plan/rows."""
     root = Path(root or ROOT)
     p = copy_path(root, path)
     res = {"added": [], "changed": [], "private": [], "differs": [], "collisions": [], "same": True}
@@ -211,6 +240,7 @@ def adopt(root=None, path=None, public=None):
     if stamp and hashlib.sha256(body.encode("utf-8")).hexdigest() == stamp:
         return res                                           # untouched since it was generated
     res["same"] = False
+    base = _base_rows(root, p, stamp) if stamp else None
     have = entries(root)
     from .core import privacy
     terms = privacy.private_terms()
@@ -236,10 +266,18 @@ def adopt(root=None, path=None, public=None):
             res["added"].append(i)
             if sensitive:
                 res["private"].append(i)
-        elif stamp:
-            if _flat(state) != _flat(old["state"]) or (what and _flat(what) != _flat(old["text"])):
-                _write_row(root, i, state, what or old["text"], private=old["private"], plan=old["plan"])
-                res["changed"].append(i)
+        elif base is not None:
+            was = base.get(i)
+            if was is not None and _flat(was[1]) == _flat(state) and _flat(was[0]) == _flat(what):
+                continue                                      # not edited in the copy: whatever it shows, the plan wins
+            if _flat(state) == _flat(old["state"]) and (not what or _flat(what) == _flat(old["text"])):
+                continue                                      # the copy says what the plan says
+            if was is not None and (_flat(was[1]) != _flat(old["state"])
+                                    or (was[0] and _flat(was[0]) != _flat(old["text"]))):
+                res["differs"].append(i)                      # edited in both places since the render: the plan wins
+                continue
+            _write_row(root, i, state, what or old["text"], private=old["private"], plan=old["plan"])
+            res["changed"].append(i)
         elif kind(state) != kind(old["state"]):
             if kind(old["state"]) == "open" and kind(state) in ("done", "dropped"):
                 _write_row(root, i, state, old["text"] or what, private=old["private"], plan=old["plan"])
