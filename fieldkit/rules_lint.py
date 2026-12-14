@@ -9,6 +9,8 @@ Checks, each a finding with the rule id and the evidence:
   drift          rules/CORE.md is not what rules.yaml generates
   budget         a rule over RULE_BUDGET bytes; an agent's file (core + tail + its blocks) over the 8192 limit
   duplicate      two rules with one subject, or naming one `fieldkit X Y` command that neither declares in `uses`
+  similar        two rules saying the same thing in other words: their sentences share most content words
+                 (SIMILAR_AT, Jaccard over words of 4+ letters); merge them (G14.9, owner 2026-10-31)
   misplaced      Zero-only commands in a rule every agent reads (they belong in the fieldkit-net skill)
   contradiction  a rule that asks the owner while another forbids asking
   BOTTLENECK     a rule that (1) asks or waits on the owner outside the owner-decision list, (2) makes a step manual
@@ -208,6 +210,26 @@ def entries(data):
     return out
 
 
+SIMILAR_AT = 0.6
+
+
+def _words(text):
+    return {w for w in re.findall(r"[a-z][a-z-]{3,}", text.lower())}
+
+
+def similar_rules(items, at=SIMILAR_AT):
+    """items: [(id, text)] -> [(id_a, id_b, score)] where two texts share at least `at` of their content words."""
+    sets = [(rid, _words(t)) for rid, t in items]
+    out = []
+    for i, (a, wa) in enumerate(sets):
+        for b, wb in sets[i + 1:]:
+            if len(wa) >= 8 and len(wb) >= 8:
+                score = len(wa & wb) / len(wa | wb)
+                if score >= at:
+                    out.append((a, b, round(score, 2)))
+    return out
+
+
 def lint(data=None, root=None):
     """-> [finding] of the rules data and the generated rules/CORE.md."""
     root = Path(root or ROOT)
@@ -258,6 +280,8 @@ def lint(data=None, root=None):
         for d in declared:
             if d not in text:
                 found.append(_f("stale", rid, f"uses: `{d}` but the text does not name it"))
+    for a, b, score in similar_rules([(rid, t) for rid, t, e in all_rules if not e.get("tail") and "generator" not in e]):
+        found.append(_f("similar", b, f"says nearly what {a} says ({int(score * 100)}% of its words): merge the two"))
     for rid, text, e in all_rules:
         aud = e.get("audience")
         if aud == "all" and ZERO_ONLY.search(text):
@@ -397,12 +421,28 @@ BLOCKS = {"core": ("<!-- fieldkit-core-rules", CORE_END), "tail": (TAIL_BEGIN, T
           "rotate": ("<!-- fieldkit-rotate-rule v1 -->", "<!-- /fieldkit-rotate-rule -->")}
 
 
-def local_block(home=None):
+def reply_language(home=None):
+    """-> the language the user wants replies in (~/.fieldkit/reply-language, one word), or ""."""
+    if not home:
+        return ""
+    p = Path(home) / ".fieldkit" / "reply-language"
+    try:
+        word = p.read_text(encoding="utf-8", errors="replace").strip().splitlines()[0].strip()
+    except (OSError, IndexError):
+        return ""
+    return word if re.fullmatch(r"[A-Za-z][A-Za-z \-]{1,30}", word) else ""
+
+
+def local_block(home=None, language=True):
     """-> optional per-user local rules block from ~/.fieldkit/rules-local.md, never tracked in git."""
     if not home:
         return None
     p = Path(home) / ".fieldkit" / "rules-local.md"
     body = p.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").strip() if p.is_file() else ""
+    lang = reply_language(home) if language else ""
+    if lang:                    # G11.45 memory gap: "reply in my language" travels to every agent file
+        body = (f"Reply language: answer the user in {lang}, result first; repository files stay in US English.\n\n"
+                + body).strip()
     return f"{LOCAL_BEGIN}\n{body}\n{LOCAL_END}" if body else None
 
 

@@ -626,6 +626,9 @@ def _no_real_leaks_sweep(monkeypatch):
     import fieldkit.hog as _hog
     monkeypatch.setattr(_hog, "_leaks_act", lambda cfg=None: None)
     yield
+# G15.7: mutate's pending-restore journal is shared by every process; one worker's recover() put back the file another
+# worker was mutating, so autoadopt's proofs saw no swap and main went red (2026-12-14). One journal per test process.
+_os.environ["FIELDKIT_MUTATE_JOURNAL"] = _tempfile.mkdtemp(prefix="fieldkit-test-mutate-journal-")
 _os.environ["FIELDKIT_GHNOW_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghnow-")   # no test reads a real cache
 
 

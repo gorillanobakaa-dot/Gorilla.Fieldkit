@@ -964,6 +964,16 @@ def waits_on_owner(t):
     return t.get("status") == "blocked" and bool(OWNER_WAIT.search(t.get("note") or ""))
 
 
+FINAL_ROWS = re.compile(r"\bROWS:(?:\s+[\w.]+=\w+)+\s*\Z")
+
+
+def finished_with_rows(t):
+    """A blocked job whose note ends with a `ROWS: G1.1=done G1.2=open` line did its reading and said what is left:
+    it is a finished job (2026-12-14: two such jobs were restarted and redid the same work). Its open rows go back to
+    the slot filler, not to a second run of the same brief."""
+    return t.get("status") == "blocked" and bool(FINAL_ROWS.search(t.get("note") or ""))
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     for t in ctx["led"].values():
@@ -982,8 +992,17 @@ def rule_died_restart(p, cfg, st, ctx):
             out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
                             False))
             continue
+        if finished_with_rows(t):                        # finished, rows left over: the slot filler takes them
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("died_restart", key, f"{t['id']} finished with open rows: not restarted, its rows go back to the slot filler",
+                            False))
+            continue
+        clean = f"clean:{t['id']}"
+        if clean in st["done"]:
+            continue                                     # G14.47: a stopped job's worktree no longer changes; ask git once, not every tick
         why = p.work_left(t)
         if not why:
+            st["done"][clean] = ctx["stamp"]
             continue                                     # nothing to resume: wake (watch.findings reports it)
         root = _root(st, t)
         if st["restarts"].get(root, 0) >= limit:

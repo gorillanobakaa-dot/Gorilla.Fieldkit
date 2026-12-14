@@ -212,7 +212,7 @@ def test_gather_reports_merged_prs_and_visible_sessions():
              merged=[{"number": 1014, "title": "board"}])
     text, chk = gather.render(f, "en")
     assert chk["ok"], chk["problems"]
-    assert "Merged pull request 1014" in text and "Job A" in text and "Gone" not in text
+    assert "Merged: board" in text and "1014" not in text and "Job A" in text and "Gone" not in text
     assert [s["id"] for s in gather.sessions(T0, 24, sess)] == ["local_1"]
 
 

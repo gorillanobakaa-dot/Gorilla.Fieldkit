@@ -40,3 +40,5 @@
   - '    ok = bool(have) and SCRIPT in have and not missing'
   - '    ok = not missing'
   why: check says NEEDS when the driver is not in the config
+- file: fieldkit/method/mergedriver.py
+  swap: ["        sweep_temp_files(Path(a).resolve().parent, keep=(o, a, b))", "        pass"]

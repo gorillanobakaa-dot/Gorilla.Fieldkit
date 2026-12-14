@@ -13,6 +13,8 @@ keeps only its own rules.
                                                   contradictions, BOTTLENECKS (rules_lint.py)
     fieldkit rules inventory|lint --files|sync|hooks   the song sheet: every project's instruction files, tokens, duplicates,
                                                   conflicts, both laptops identical, hook bytes (rules_song.py, rules/song.yaml)
+    fieldkit rules sync --repos DIR [--apply]     PHILOSOPHY.md, AGENTS.md and a fast checks workflow into each other
+                                                  Gorilla checkout that lacks them (never overwrites; rules_repos.py)
     fieldkit rules build                          write rules/CORE.md from rules/rules.yaml
     fieldkit rules install [--file F ...]         every block into each global file (--file: the core block only);
                                                   creates the file of an agent installed here, and the Claude hooks
@@ -94,7 +96,7 @@ def profile_of(home=None):
     have = carried(home).values()
     if any(not b.startswith(lint_mod.PUBLIC_MARK) for b in have):
         return "full"
-    return "full" if not have and lint_mod.local_block(Path(home or Path.home())) else "public"
+    return "full" if not have and lint_mod.local_block(Path(home or Path.home()), language=False) else "public"
 
 
 def _settings(home=None):
@@ -399,6 +401,9 @@ def _lint_lines(found):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["sync"] and "--repos" in argv:                # G11.45: the shared files to every Gorilla project
+        from . import rules_repos
+        return rules_repos.main(argv)
     if argv[:1] == ["inventory"] or argv[:1] == ["sync"] or argv[:1] == ["hooks"] or (
             argv[:1] == ["lint"] and "--files" in argv):          # P37: the song sheet (rules_song.py)
         from . import rules_song
@@ -411,6 +416,7 @@ def main(argv=None):
     ap.add_argument("--repo-only", action="store_true", help="check: only this repository's rules files (pre-commit)")
     ap.add_argument("--file", action="append", default=[], help="install: a rules file (the core block only)")
     ap.add_argument("--profile", choices=PROFILES, help="install: public (text only, for everyone) or full (the owner's computers)")
+    ap.add_argument("--language", help="install: the language replies are written in (kept in ~/.fieldkit/reply-language)")
     ap.add_argument("--why", action="store_true", help="lint: print when each rule fires and why it exists")
     ap.add_argument("--second-opinion", action="store_true", dest="second",
                     help="lint: also run the official tool where one exists (prompt-audit on CORE.md, see fieldkit/second_opinion.yaml)")
@@ -456,6 +462,10 @@ def main(argv=None):
         print(json.dumps(r, indent=1) if a.json else "\n".join(f"{x['path']}: {x['done']}" for x in r) or "nothing to remove")
         return 0
     if a.action == "install":
+        if a.language:
+            lf = Path(a.home or Path.home()) / ".fieldkit" / "reply-language"
+            lf.parent.mkdir(parents=True, exist_ok=True)
+            lf.write_text(a.language.strip() + "\n", encoding="utf-8")
         r = install(a.file) if a.file else install_all(home=a.home, profile=a.profile)
         print(json.dumps(r, indent=1) if a.json else "\n".join(f"{x['path']}: {x['done']}" for x in r))
         print("NEXT: fieldkit rules check")
