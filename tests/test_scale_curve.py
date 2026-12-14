@@ -20,7 +20,15 @@ def test_the_spelling_scan_grows_no_faster_than_n_log_n():
 
 def test_the_curve_check_catches_a_quadratic_scanner():
     """The check must be able to fail: a scanner comparing every line with every line is refused."""
+    work = {"n": 0}                       # a counting clock: steps done, not wall time (a busy CI runner made it flaky)
+
     def quadratic(lines):
-        return sum(1 for a in lines for b in lines if a == b)
-    pts = scalecurve.curve(quadratic, lambda n: [str(i) for i in range(n)], (500, 2000, 8000), repeats=3)
-    assert not scalecurve.grows_no_faster_than_n_log_n(pts)
+        for _a in lines:
+            work["n"] += len(lines)
+
+    def linear(lines):
+        work["n"] += len(lines)
+    make = lambda n: [str(i) for i in range(n)]  # noqa: E731
+    clock = lambda: work["n"] / 1e6               # noqa: E731 - one million steps = one second
+    assert not scalecurve.grows_no_faster_than_n_log_n(scalecurve.curve(quadratic, make, (500, 2000, 8000), clock=clock))
+    assert scalecurve.grows_no_faster_than_n_log_n(scalecurve.curve(linear, make, (5000, 20000, 80000), clock=clock))
