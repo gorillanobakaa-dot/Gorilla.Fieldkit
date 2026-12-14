@@ -89,3 +89,24 @@ def test_switch_moves_between_python_client_and_rust_client_and_back():
     assert switch.convert(thin, True, client, rust) == fast
     assert switch.convert(fast, False) == direct and switch.convert(thin, False) == direct
     assert switch.convert("echo hi", True, client, rust) == "echo hi"
+
+
+def test_summarise_gives_median_p95_and_max():
+    s = rustproof.summarise([40, 10, 30, 20])
+    assert s == {"n": 4, "median": 25.0, "p95": 40.0, "max": 40.0}
+    assert rustproof.summarise([5, 1, 3])["median"] == 3.0
+    assert rustproof.summarise([])["median"] is None
+
+
+def test_bench_lines_put_the_slowest_path_first():
+    rep = {"rust_client": rustproof.summarise([5]), "python_hook": rustproof.summarise([90]),
+           "python_client": rustproof.summarise([30])}
+    lines = rustproof.bench_lines(rep)
+    assert [l.split()[0] for l in lines] == ["python_hook", "python_client", "rust_client"]
+    assert "median 90.0 ms" in lines[0]
+
+
+def test_bench_measures_all_three_paths(binary):
+    rep = rustproof.bench(binary, rustproof.corpus(6))
+    assert set(rep) == {"python_hook", "python_client", "rust_client"}
+    assert all(s["n"] == 6 and s["median"] > 0 for s in rep.values())
