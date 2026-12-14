@@ -288,7 +288,10 @@ def cmd_task(argv):
     else:
         print("\n".join(tasks.lines(led, everything=a.all)))
         from . import waiting
-        for line in waiting.lines():
+        saved = waiting.lines()
+        if saved:
+            print(f"{len(saved)} saved job(s) waiting to start by themselves:")
+        for line in saved:
             print(line)
         for tid in resumed:
             print(f"{tid}: resumed - the claude login works again (it waited as waiting-auth)")
