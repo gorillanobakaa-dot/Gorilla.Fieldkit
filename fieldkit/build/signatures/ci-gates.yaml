@@ -456,3 +456,11 @@ signatures:
   source: "run 49410424169 (main red de15879a): Windows shard 14 only; passed alone on Windows"
   cause: "The Antigravity archive guard swallowed any error while listing conversations and let the archive through (fail open); in the shard the listing failed (it also read the shared rotation records), so the Zero seat was not refused."
   fix: "the guard lists with rotation=False (server facts only) and refuses when the list cannot be read, naming the error"
+
+- id: ci-e2e-ship-batch-run-live-batch-pr
+  pattern: "assert rc == 3, rc"
+  whole_log: true
+  gate: .github/e2e/ship_batch_run.py
+  source: "run 49418899536 (main red e8bfe162): e2e-ship-batch-run on both OS; neither merged PR touched it"
+  cause: "The e2e runs the real `ship batch run` against the live repo; while the night's own batch PR was open it answered waiting (exit 0) instead of nothing-to-batch (exit 3), so the fixed expectation failed."
+  fix: "the e2e accepts waiting (exit 0, nothing collected) as well as nothing-to-batch (exit 3)"
