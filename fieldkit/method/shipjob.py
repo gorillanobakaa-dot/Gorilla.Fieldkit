@@ -18,7 +18,7 @@ from fieldkit import proc as fkproc
 from . import shiprefs
 from .ship import _gh, _rev, git
 
-STAGES = ("planned", "committed", "pushed", "pr-open", "merged")
+STAGES = ("planned", "committed", "pushed", "pr-open", "merged", "published")
 PR_FIELDS = "number,url,state,baseRefName,headRefOid,headRepository,headRepositoryOwner,isCrossRepository,mergeCommit"
 
 
@@ -114,7 +114,22 @@ def status(repo, job, root=None, run=fkproc.run):
                     else:
                         missing, nxt = f"the merge commit on origin/{base}", f"git fetch origin {base}"
     if stage == "merged" and rec["finish"] == "published":
-        missing, nxt = f"the published release {rec['release']}", f"fieldkit ship release-ready {rec['release']}"
+        tag = rec["release"]
+        missing, nxt = f"the published release {tag}", f"fieldkit ship release-ready {tag}"
+        ok, out, err = _gh(run, repo, "release", "view", tag, "-R", rec["repo"], "--json", "tagName,isDraft")
+        if ok:
+            try:
+                rel = json.loads(out or "{}")
+            except ValueError:
+                rel = {}
+            git(repo, "fetch", "--quiet", "origin", f"+refs/tags/{tag}:refs/tags/{tag}")
+            has = git(repo, "merge-base", "--is-ancestor", ev["merge"], f"refs/tags/{tag}").returncode == 0
+            if rel.get("tagName") == tag and not rel.get("isDraft") and has:
+                ev["release"], stage, missing, nxt = tag, "published", "", f"nothing: {tag} is public and holds the merge"
+            elif rel.get("tagName") == tag and not rel.get("isDraft"):
+                missing, nxt = f"a release {tag} that holds the merge commit", f"fieldkit ship release-ready {tag}"
+        elif "not found" not in err.lower():            # not "no such release": GitHub did not answer
+            error = f"evidence unavailable: gh release view: {err}"
     if error:                                               # keep the last confirmed identity
         stage = max((stage, rec["stage"]), key=STAGES.index)
         missing, nxt = "a readable answer from GitHub", f"fieldkit ship status {job}"
