@@ -1723,4 +1723,6 @@ command:office check|Checks a document is not broken before sending.|Verifică d
 command:software install|Shows the command that installs a program with the package manager this computer has. Add --apply to run it.|Arată comanda care instalează un program cu managerul de pachete al calculatorului. Adaugă --apply ca s-o pornești.
 command:software uninstall|Shows the command that removes a program. --apply runs it. The undo line says how to put it back.|Arată comanda care șterge un program. Adaugă --apply ca s-o pornești. Linia undo spune cum îl pui la loc.
 command:software upgrade|Shows the command that brings a program to its newest version. Add --apply to run it.|Arată comanda care aduce un program la ultima versiune. Adaugă --apply ca s-o pornești.
+command:software verify|Checks that a program is really there after a change, or really gone with --gone.|Verifică dacă un program chiar este acolo după o schimbare, sau chiar a dispărut cu --gone.
+command:software leftovers|Lists the folders a removed program left behind. It only reads.|Arată folderele rămase după un program șters. Doar citește.
 command:capture scripts|Collects the scripts AI helpers wrote while working onto one shelf you can search.|Adună pe un raft căutabil scripturile scrise de asistenții AI în timpul lucrului.
