@@ -407,7 +407,6 @@ tool:next-step|Shows the one next thing to do in a build.|Arată următorul pas 
 tool:night-pack|Prepares the owner's steps before a night run.|Pregătește pașii proprietarului înaintea nopții.
 tool:observe|Shows which program is holding a file or port.|Arată ce program ține un fișier sau un port.
 tool:office|Reads, makes, checks and cleans office files.|Citește, face, verifică și curăță fișiere de birou.
-tool:office-check|Checks a document is not broken before sending.|Verifică dacă documentul nu e stricat înainte de trimitere.
 tool:office-scrub|Removes names hidden inside a document.|Scoate numele ascunse într-un document.
 tool:once|Skips a command that already succeeded.|Sare peste o comandă care a reușit deja.
 tool:onestart|Asks the owner everything at the start of a long job.|Cere totul proprietarului la începutul unei lucrări lungi.
@@ -426,7 +425,6 @@ tool:pdf-bbox-check|Finds overlapping boxes in a PDF form.|Găsește căsuțe su
 tool:pdf-fillable-check|Counts the fields you can fill in a PDF.|Numără câmpurile completabile dintr-un PDF.
 tool:peers-link|Connects AI helpers on two computers by cable.|Leagă ajutoarele AI de pe două calculatoare prin cablu.
 tool:peers-link-agents|Shows which AI programs this computer has.|Arată ce programe AI are acest calculator.
-tool:peers-link-check|Checks common cable link problems first.|Verifică întâi problemele obișnuite ale legăturii prin cablu.
 tool:peers-link-find|Finds your other computer.|Găsește celălalt calculator al tău.
 tool:peers-link-heal|Finds why a device does not answer.|Găsește de ce un dispozitiv nu răspunde.
 tool:peers-link-connect|Joins two computers and proves it with a test note each way.|Leagă două calculatoare și dovedește cu o notă de test în fiecare sens.
@@ -581,28 +579,18 @@ tool:wifi-scan|Lists the Wi-Fi networks around you.|Listează rețelele Wi-Fi di
 tool:wifi-upgrade|Says if the Wi-Fi card can be replaced.|Spune dacă placa Wi-Fi se poate înlocui.
 tool:wifiradios|Shows which wifi adapters you really have.|Arată ce plăci wifi ai cu adevărat.
 tool:win11-app-debloat|Removes apps that came with Windows.|Șterge aplicațiile venite cu Windows.
-tool:win11-app-debloat-check|Shows which preinstalled apps are still there.|Arată ce aplicații preinstalate au rămas.
 tool:win11-copilot|Turns Copilot off.|Oprește Copilot.
-tool:win11-copilot-check|Shows if Copilot is on.|Arată dacă e pornit Copilot.
 tool:win11-fit|Shows which service changes are wrong for this computer.|Arată ce schimbări de servicii nu se potrivesc aici.
 tool:win11-modules|Checks the Windows improvement parts are complete.|Verifică dacă modulele pentru Windows sunt complete.
 tool:win11-oem|Shows who made this computer and its button services.|Arată producătorul și serviciile butoanelor.
 tool:win11-onedrive|Blocks OneDrive.|Blochează OneDrive.
-tool:win11-onedrive-check|Shows if OneDrive is blocked.|Arată dacă OneDrive e blocat.
 tool:win11-recommendations|Turns off Start menu ads and tips.|Oprește reclamele și sfaturile din meniul Start.
-tool:win11-recommendations-check|Shows if Start menu ads are on.|Arată dacă reclamele din Start sunt pornite.
 tool:win11-services|Turns off background services you do not need.|Oprește servicii de fundal inutile.
-tool:win11-services-check|Shows which background services are on.|Arată ce servicii de fundal sunt pornite.
 tool:win11-text-input-guard|Stops the stuck touch keyboard that eats the processor.|Oprește tastatura tactilă blocată care consumă procesorul.
-tool:win11-text-input-guard-check|Shows if the touch keyboard guard is on.|Arată dacă paznicul tastaturii tactile e activ.
 tool:win11-update-deferral|Delays big Windows updates for some months.|Amână câteva luni actualizările mari Windows.
-tool:win11-update-deferral-check|Shows if big updates are delayed.|Arată dacă actualizările mari sunt amânate.
 tool:win11-update-distribution|Stops sharing updates with other computers.|Oprește partajarea actualizărilor cu alte calculatoare.
-tool:win11-update-distribution-check|Shows if updates are shared with others.|Arată dacă actualizările se partajează.
 tool:win11-visual-effects|Turns off animations and see-through effects.|Oprește animațiile și efectele transparente.
-tool:win11-visual-effects-check|Shows if animations are on.|Arată dacă animațiile sunt pornite.
 tool:win11-xbox-services|Turns off the Xbox background services.|Oprește serviciile Xbox din fundal.
-tool:win11-xbox-services-check|Shows if Xbox services are on.|Arată dacă serviciile Xbox sunt pornite.
 tool:wintrace|Looks for signs that someone broke into this computer.|Caută semne că cineva a intrat în calculator.
 tool:worktree-classify-recycle|Sorts old project copies and recycles finished ones.|Sortează copiile vechi de proiect și le reciclează pe cele gata.
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.

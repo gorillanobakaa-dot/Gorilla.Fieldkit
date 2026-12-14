@@ -83,7 +83,7 @@ goals:
   wintrace: [has someone broken into my computer, am I hacked, cineva mi-a spart calculatorul, hacked hacker intruder broke into virus]
   telemetry: [stop programs tracking me, find spying code, urmarire si spionaj, spy spying tracking tracks watching privacy]
   office-scrub: [remove my name from a document, delete hidden details before sharing, sterg numele din document, name author hidden metadata remove]
-  office-check: [is my document damaged, check an office file opens, document stricat, broken damaged corrupt spreadsheet word excel file]
+  office: [is my document damaged, check an office file opens, document stricat, broken damaged corrupt spreadsheet word excel file]
   rental-inventory-photos: [rental inventory, tenant photos, letting agent inventory report, estate agency, check-in report, deposit, sort my photos, organise pictures, aranjez pozele, photos pictures holiday album sort organise compare]
   thermal-profile: [quieter cooling, change the cooling mode, racire mai silentioasa, quiet quieter cooling noise mode]
   speaker-loudness-fix: [make the speakers louder, laptop volume too weak, difuzoare mai tari, louder loudness volume speakers boost]
@@ -182,7 +182,7 @@ start:
   peers-list: {}
   orchestrate-load: {}
   wifi-channels: {}
-  office-check: {ask: {file: file}}
+  office: {ask: {file: file}, entry: [-m, fieldkit, office, check]}
   office-convert: {ask: {file: file}}
   office-scrub: {ask: {file: file}}
   capture-clean: {}

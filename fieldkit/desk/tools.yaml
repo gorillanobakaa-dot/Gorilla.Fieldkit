@@ -21,6 +21,15 @@ tools:
   platforms: [windows, linux]
   changes: true
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
+  modes:
+    check: [python, -m, fieldkit, office, check]
+  check:   # the read-only twin (was office-check)
+    title: Check an Office or PDF file is not broken before sending it
+    inputs:
+    - {name: file, flag: null, type: str, required: true, help: the .docx .xlsx .pptx or .pdf file}
+    effects: [reads-files]
+    safety: read-only
+    platforms: [windows, linux]
 
 - id: sync
   title: Keep this machine's harness level with GitHub; a git checkout takes only fast-forwards CI proved, a release folder takes the newest release after its SHA256SUMS match (fk update)
@@ -339,18 +348,6 @@ tools:
   harness: files
   entry: [python, -m, fieldkit, office, read]
   path: ${FIELDKIT}/fieldkit/office/read.py
-  inputs:
-    - {name: file, flag: null, type: str, required: true, help: "the .docx .xlsx .pptx or .pdf file"}
-  effects: [reads-files]
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_office.py"]
-
-- id: office-check
-  title: Check an Office or PDF file is not broken before sending it
-  harness: files
-  entry: [python, -m, fieldkit, office, check]
-  path: ${FIELDKIT}/fieldkit/office/check.py
   inputs:
     - {name: file, flag: null, type: str, required: true, help: "the .docx .xlsx .pptx or .pdf file"}
   effects: [reads-files]
@@ -2288,6 +2285,29 @@ tools:
   platforms_why: 'loopback-tested on Windows with two real processes (2026-10-22); run live across the cable 2026-10-26, Linux sending, Windows receiving (put of a 158 MB file and a 473,104-file tree, resume, notes); Windows as sender not yet run'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_peers_link.py"]
   notes: "Doors: one TCP port (47077) on the cable address only (wildcard and public addresses refused), only the paired peer's address answered; HMAC-SHA256 on every request with a 32-byte key carried by hand (fingerprint compared on both screens), 120 s clock window, no replay, 64 KB cap. Received text is sanitized and shown fenced; never acted on. ask starts ONLY an agent the receiving computer's owner allowed in ~/.fieldkit/link/link.yaml and approved at a terminal (sha256-pinned); claude starts as `fieldkit autopilot claude --job` (hard lines, no credential); other agents only with a start command the owner wrote, never guessed; everything else goes to that computer's owner inbox. The key file is link.key (hard line 5 keeps models off it). Mutation plan tests/peers_link_mutations.yaml (14/14). 2026-10-22 Windows items: ask refuses to start when link_ops.startcheck(agent) fails (fail closed; the reply names each failed check); hello carries `toolset` (link_ops.toolset_local) and `time` (for check clock); the start brief names the interpreter by its full path; tests/test_peers_link_winitems.py, plan tests/peers_link_winitems_mutations.yaml (12/12). 2026-10-25 O2 big transfer (link_transfer.py): put sends a file, a whole folder or --bundle REPO on ONE connection in 1 MiB blocks (memory flat; no 50 MB cap), sha256 per file checked on arrival plus a digest both ends compare, resumable after a drop (transfer id = the manifest's sha256; --retries), never overwrites received/; case-only twins on a case-insensitive disk and Windows-reserved names are refused, never renamed; an older receiver still takes files up to 50 MB the old way. O1 household: ~/.fieldkit/link/household.json (name, addresses, role, OS, brain, cable|lan; one key, one boss), link.json's one peer read as a household of two and never rewritten; serve answers every household device; job/result/resend/ask on the cable only; one note counter per device. tests/test_peers_link_transfer.py, tests/test_orchestrate.py, plan tests/peers_link_transfer_mutations.yaml (21/21)."
+  modes:
+    check: [python, -m, fieldkit, peers, link, check]
+  check:   # the read-only twin (was peers-link-check)
+    title: 'The 2026-10-22 Windows lessons as prechecks: clock skew against the peer (the link refuses > 120 s), the cable firewall rule (fix: setup, one UAC click via elevate), a stale 00-00-00-00-00-00 neighbor after a cable move, where put files land, Git Bash eating backslashes and PowerShell 5.1 refusing &&, CRLF from Python, privacy before the 16-minute commit hook, writes too big for one call, and what-you-see -> check'
+    inputs:
+    - name: what
+      flag: null
+      type: str
+      required: false
+      choices: [link, clock, firewall, neighbor, put, shell, crlf, commit, write, symptom]
+      help: default link = clock, firewall, neighbor, put
+    - {name: rest, flag: null, type: str, required: false, help: 'shell: the command; crlf: files (default: staged); write: the file; symptom: what you see'}
+    - name: shell
+      flag: --shell
+      type: str
+      required: false
+      choices: [bash, powershell]
+      help: 'shell: which shell will run the command'
+    - {name: json, flag: --json, type: bool, required: false, help: machine-readable}
+    effects: [network, reads-files, processes]
+    safety: reversible
+    platforms: [windows, linux]
+    platforms_why: 'run for real on Windows 2026-10-22 (link: firewall/neighbor/put OK, clock PROBLEM against the old peer code); firewall and neighbor are Windows-only lessons and answer OK with a note on Linux'
 
 - id: orchestrate
   title: "The boss's side of the household: every device (role, OS, cable or LAN, brain) and whether it answers now; one note to many workers"
@@ -2446,24 +2466,6 @@ tools:
   platforms_why: 'fcntl locks on Linux and macOS, msvcrt on Windows; run on Linux 2026-10-26 and on Windows as the placed suite of the live proof'
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_admission.py"]
   notes: "Stage O4. N = fieldkit.local.json admission.slots (1-16), else min(2, physical cores / 2, RAM GB / 4), at least 1. The lock dies with its process, so no slot goes stale. FIELDKIT_ADMITTED is set while a slot is held: a nested job (admit suite inside fieldkit guard) takes no second slot. Asked first by the pre-commit suite, fieldkit mutate and every fieldkit guard / build stage. Zero model tokens."
-
-- id: peers-link-check
-  title: "The 2026-10-22 Windows lessons as prechecks: clock skew against the peer (the link refuses > 120 s), the cable firewall rule (fix: setup, one UAC click via elevate), a stale 00-00-00-00-00-00 neighbor after a cable move, where put files land, Git Bash eating backslashes and PowerShell 5.1 refusing &&, CRLF from Python, privacy before the 16-minute commit hook, writes too big for one call, and what-you-see -> check"
-  harness: devices
-  entry: [python, -m, fieldkit, peers, link, check]
-  path: ${FIELDKIT}/fieldkit/peers/link_checks.py
-  inputs:
-    - {name: what, flag: null, type: str, required: false, choices: [link, clock, firewall, neighbor, put, shell, crlf, commit, write, symptom], help: "default link = clock, firewall, neighbor, put"}
-    - {name: rest, flag: null, type: str, required: false, help: "shell: the command; crlf: files (default: staged); write: the file; symptom: what you see"}
-    - {name: shell, flag: --shell, type: str, required: false, choices: [bash, powershell], help: "shell: which shell will run the command"}
-    - {name: json, flag: --json, type: bool, required: false, help: "machine-readable"}
-  effects: [network, reads-files, processes]   # one signed hello to the peer (clock), arp -a, git diff --cached, the privacy scan
-  safety: reversible             # read-only: every fix is printed, none is applied
-  output: own
-  platforms: [windows, linux]
-  platforms_why: 'run for real on Windows 2026-10-22 (link: firewall/neighbor/put OK, clock PROBLEM against the old peer code); firewall and neighbor are Windows-only lessons and answer OK with a note on Linux'
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_peers_link_checks.py"]
-  notes: "Exit 0 all OK, 3 a PROBLEM (each with FIX and NEXT), 2 bad usage. Mutation plan tests/peers_link_checks_mutations.yaml (19/19). publish refusing a never-pushed branch is a symptom entry only: fixed in 1f48c1c (feat/long-horizon)."
 
 - id: peers-link-heal
   title: "Why a device of the household does not answer, rung by rung with evidence (this computer's cable address, its own listener, ARP/ip neigh, ping count/loss/rtt, TCP to the link port telling REFUSED / TIMEOUT / UNREACHABLE apart, the signed hello, link.log and the peer's logs through its rescue door), one VERDICT naming the broken layer and NEXT; --revive tries each DECLARED path (rescue door, key-only ssh with a forced command, Wake-on-LAN on the cable) and else puts ONE inbox item naming the machine and the exact command"
@@ -3704,19 +3706,6 @@ tools:
   skill: skills/fieldkit-win11/SKILL.md
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
-- id: win11-visual-effects-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Turn off Windows animation and transparency effects: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, visual-effects, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
 - id: win11-visual-effects
   platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Turn off Windows animation and transparency effects (per user)"
@@ -3730,23 +3719,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, visual-effects, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, visual-effects, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-update-distribution-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Stop Windows Update sharing downloads with other PCs: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, update-distribution, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-visual-effects-check)
 
 - id: win11-update-distribution
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3761,23 +3739,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, update-distribution, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, update-distribution, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-copilot-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Turn Copilot off: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, copilot, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-update-distribution-check)
 
 - id: win11-copilot
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3792,23 +3759,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, copilot, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, copilot, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-recommendations-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Turn off Start menu recommendations, tips and suggestions: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, recommendations, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-copilot-check)
 
 - id: win11-recommendations
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3823,23 +3779,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, recommendations, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, recommendations, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-xbox-services-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Disable the Xbox background services: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, xbox-services, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-recommendations-check)
 
 - id: win11-xbox-services
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3853,23 +3798,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, xbox-services, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, xbox-services, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-services-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Disable background services by profile: light, moderate or super: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, services, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-xbox-services-check)
 
 - id: win11-services
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3884,23 +3818,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, services, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, services, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-update-deferral-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Hold Windows feature updates for 3, 6 or 12 months: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, update-deferral, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-services-check)
 
 - id: win11-update-deferral
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3915,23 +3838,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, update-deferral, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, update-deferral, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-app-debloat-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Remove preinstalled apps by tier: light, moderate or super: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, app-debloat, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-update-deferral-check)
 
 - id: win11-app-debloat
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3946,23 +3858,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, app-debloat, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, app-debloat, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-onedrive-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Block OneDrive on this machine: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, onedrive, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-app-debloat-check)
 
 - id: win11-onedrive
   platforms_why: "Changes Windows 11 settings, which no other system has"
@@ -3977,24 +3878,12 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, onedrive, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, onedrive, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
-- id: win11-explorer-separate-check
-  title: "Folder windows in their own process: is it on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, explorer-separate, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  platforms_why: Windows Explorer exists only on Windows
-  e2e: [e2e-worktree-delete-windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-onedrive-check)
 
 - id: win11-explorer-separate
   title: "Open folder windows in their own process, so one crash does not take the desktop (per user)"
@@ -4007,12 +3896,14 @@ tools:
   output: own
   exits: {3: findings}
   modes:
+    check: [python, -m, fieldkit, win11, run, explorer-separate, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, explorer-separate, undo]
   platforms: [windows]
   platforms_why: Windows Explorer exists only on Windows
   e2e: [e2e-worktree-delete-windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-explorer-separate-check)
 
 - id: win11-explorer-dump
   title: "Save the proof when Windows Explorer next crashes (a local dump, nothing sent)"
@@ -4030,19 +3921,6 @@ tools:
   e2e: [e2e-worktree-delete-windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_saferemove.py"]
 
-- id: win11-text-input-guard-check
-  platforms_why: "Changes Windows 11 settings, which no other system has"
-  title: "Install a guard that ends a stuck TextInputHost: what is on now (read-only)"
-  harness: windows
-  entry: [python, -m, fieldkit, win11, run, text-input-guard, check]
-  path: ${FIELDKIT}/fieldkit/win11/run.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
-
 - id: win11-text-input-guard
   platforms_why: "Changes Windows 11 settings, which no other system has"
   title: "Install a guard that ends a stuck TextInputHost (the touch-keyboard host) when it eats the CPU"
@@ -4057,12 +3935,14 @@ tools:
   output: own
   exits: {3: findings}    # the framework changed nothing (refused, nothing to do, safety stop)
   modes:
+    check: [python, -m, fieldkit, win11, run, text-input-guard, check]
     preview: ["+", --preview]
     undo: [python, -m, fieldkit, win11, run, text-input-guard, undo]
   platforms: [windows]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_win11.py"]
 
 # --- Media kits (kits/): photos and phone video, offline -----------------------
+  check: {effects: ["reads-files"], safety: read-only}   # the read-only twin (was win11-text-input-guard-check)
 - id: rental-inventory-photos
   title: "Rental inventory for people who cannot type long text: sort, comment on and upload a tenant's photos against a letting or estate agency inventory report, and email the clerk the overflow (steps in plain words, sheets, duplicate candidates, compare, check, sort, fetch, doctor)"
   harness: fieldkit

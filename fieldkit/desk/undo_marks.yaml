@@ -283,7 +283,6 @@ nothing_to_undo:
   network-show: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   observe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-agents: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
-  peers-link-check: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-probe: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-startcheck: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   task-adapters: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
