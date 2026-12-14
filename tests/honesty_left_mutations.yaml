@@ -1,0 +1,8 @@
+# G11.45 memory finish-in-one-go: every check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/honesty_left_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_honesty.py
+- file: fieldkit/method/honesty.py
+  swap: ["        elif left and not LEFT_EMPTY.match(line) and not NOT_VERIFIED.search(line):", "        elif False:"]
+  why: "a line under What is left must name a row"
+- file: fieldkit/method/honesty.py
+  swap: ["            left = bool(LEFT_HEADING.match(line.strip()))", "            left = False"]
+  why: "the What is left section is found by its heading"
