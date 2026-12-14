@@ -56,7 +56,7 @@ probes:
   - {id: brew, kind: list, os: [macos, linux], cost: 3, needs: brew, argv: [brew, list], why: "brew list (Homebrew / Tigerbrew)"}
   - {id: brew-cask, kind: list, os: [macos], cost: 3, needs: brew, argv: [brew, list, "--cask"], why: "brew list --cask"}
   - {id: macports, kind: list, os: [macos], cost: 3, needs: port, argv: [port, installed], why: "port installed (MacPorts)"}
-  - {id: fink, kind: list, os: [macos], cost: 3, needs: fink, argv: [fink, list, -i], why: "fink list -i"}
+  - {id: fink, kind: list, os: [macos], cost: 3, needs: fink, argv: [fink, list, -i], name_col: 1, why: "fink list -i"}
   - {id: fink-dpkg, kind: list, os: [macos], cost: 3, needs: dpkg, argv: [dpkg, -l], name_col: 1, line_starts: "ii", why: "dpkg -l (under Fink)"}
   - {id: mdfind, kind: find, os: [macos], cost: 4, min_os: "10.4", needs: mdfind, argv_name: [mdfind, "kMDItemKind == 'Application' && kMDItemDisplayName == '*{name}*'c"], why: "mdfind (Spotlight)"}
   - {id: winget, kind: list, os: [windows], cost: 4, needs: winget, argv: [winget, list, "--accept-source-agreements", "--disable-interactivity"], split: gap, why: "winget list (last resort)"}

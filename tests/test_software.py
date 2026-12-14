@@ -106,8 +106,8 @@ def test_application_bundles_found_on_macos(tmp_path):
 
 def test_snow_leopard_only_gets_probes_that_exist_there():
     old = {p["id"] for p in probe.probes_for("macos", (10, 6))}
-    new = {p["id"] for p in probe.probes_for("macos", (10, 15))}
-    assert "pkgutil" in old and "path" in old and "app-bundles" in old and "mdfind" not in old and "mdfind" in new
+    older = {p["id"] for p in probe.probes_for("macos", (10, 3))}
+    assert {"pkgutil", "path", "app-bundles", "mdfind"} <= old and "mdfind" not in older
     for p in probe.table()["probes"]:                          # nothing needs a shell: every probe is an argument list
         assert not isinstance(p.get("argv", []), str)
 
