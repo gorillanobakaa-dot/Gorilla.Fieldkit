@@ -1311,7 +1311,7 @@ tools:
   notes: "2026-11-02: the laptop went down at 03:29 and the governor was found not running (its logon line commented out since 10-28) and, when running, braking nothing (watch only). Its lever now pauses guarded jobs' processes instead of the power plan."
 
 - id: power-control
-  title: "Sleep, hibernate, hybrid-sleep or power off this computer (dry run unless --apply), wake another one with a Wake-on-LAN magic packet; the other computer over the cable: fieldkit peers link power ACTION --device D"
+  title: "Sleep, hibernate, hybrid-sleep or power off this computer (dry run unless --apply), wake another one with a Wake-on-LAN magic packet, and the other computer over the cable with fieldkit peers link power ACTION --device D"
   harness: thermal
   entry: [python, -m, fieldkit, power]
   path: ${FIELDKIT}/fieldkit/power/control.py
