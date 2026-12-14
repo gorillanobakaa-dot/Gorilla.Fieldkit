@@ -77,3 +77,48 @@
   swap: ["                return True                                # approved, not done", "                pass                                # approved, not done"]
 - file: fieldkit/lifecycle/keeper.py
   swap: ["        if finished_with_rows(t):  ", "        if False:  "]
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        keeper.persist(st)                           # mid-start never starts this row again on the next pass'
+  - '        pass'
+  why: the try is saved before the start, so a pass cut off mid-start never starts the row again (2026-12-14)
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        if (live or mine.get("closed")'
+  - '        if (mine.get("closed")'
+  why: a row whose row-brief job still runs is never started a second time
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        if ltries > mine.get("tries", 0):'
+  - '        if False:'
+  why: the ledger remembers tries the keeper state lost
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '        if done_no_pr and not mine.get("closed"):'
+  - '        if False:'
+  why: a row whose job ended done with no PR is closed from the ledger alone
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '    jobs = [t for t in led.values() if row in _row_ids_of_brief(t.get("brief"))]'
+  - '    jobs = ledger_jobs(led, row)'
+  why: a job Zero started by hand for the row is not a used try
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '                if before[i] is None:'
+  - '                if False:'
+  why: a refused start gives the try back
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '    os.replace(tmp, p)'
+  - '    p.write_text(tmp.read_text(encoding="utf-8"), encoding="utf-8")'
+  why: the state file is replaced whole, never left half written
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '       "limit": 0,'
+  - '       "limit": 5,'
+  why: the keeper pass is never stopped on time
+- file: fieldkit/lifecycle/keeper.py
+  swap:
+  - '        if have != s[2]:'
+  - '        if False:'
+  why: an update rewrites an older installed timer on machines that already have one
