@@ -15,3 +15,13 @@
   - '    if not before.exists():'
   - '    if False:'
   why: the old values are saved before the first change, so undo can put them back
+- file: fieldkit/method/default_terminal.py
+  swap:
+  - '    if if_unset and now:'
+  - '    if False:'
+  why: install never overrides a terminal font the user chose (G14.31)
+- file: fieldkit/method/default_terminal.py
+  swap:
+  - '        return 1, f"left alone: {path} is not plain JSON ({e}); set the font in Windows Terminal > Settings > Defaults > Appearance"'
+  - '        s = {}'
+  why: a settings.json with comments is never rewritten (G14.31)

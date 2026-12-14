@@ -393,6 +393,14 @@ signatures:
   cause: "A new owner-approved rotate line (surfaces.yaml rotate_at) wins over the settings the older tests and the guard selftest were written for."
   fix: "tests of the settings path drop rotate_at in their fixture; the guard selftest expects deny when a hard line is set"
 
+- id: ci-order-check-first-match
+  pattern: "FAILED tests/test_release_defaults.py::test_shipped_defaults_render_lay_first"
+  whole_log: true
+  gate: tests/test_release_defaults.py
+  source: "run 49396035253 (PR 1546): both systems; assert 1202 < 1119"
+  cause: "An order check used str.index on a phrase that also appears earlier, in the plain-language part, so it found the first copy, not the one in the developer section."
+  fix: "anchor the order check on text that appears once (the developer bullet), not on a phrase both parts may use"
+
 - id: ci-winonly-gate-word-tuple
   pattern: "calls powershell with no OS branch"
   whole_log: true

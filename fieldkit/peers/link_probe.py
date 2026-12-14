@@ -265,6 +265,9 @@ def _software_list(arg=None, **_):
 PROBES = {"software": _software, "software-list": _software_list, "tidy-status": _tidy_status, "claude-settings-set": _claude_settings_set, "claude-health": _claude_health, "claude-settings": _claude_settings, "clean-slate-audit": _clean_slate, "choice": _choice, "install-verify": _install_verify, "agents": _agents, "where": _where, "disk": _disk, "temps": _temps, "load": _load, "versions": _versions,
           "sessions": _sessions, "antigravity-sessions": _antigravity_sessions}
 
+from .link_fleet import PROBES as _FLEET  # noqa: E402 - G14.33: update-status, git-status, file-read
+PROBES.update(_FLEET)
+
 
 def run(name, arg=None, **kw):
     """-> {ok, probe, version, host, text, data, at}; a name outside PROBES is refused and nothing runs."""
