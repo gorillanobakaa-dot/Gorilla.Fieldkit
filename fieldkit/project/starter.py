@@ -22,6 +22,8 @@ from pathlib import Path
 
 import yaml
 
+from .. import proc as fkproc
+
 HERE = Path(__file__).parent
 FIELDKIT_ROOT = HERE.parent.parent
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -134,7 +136,7 @@ def new(name, root=".", public=False, lang=None, goal="", owner="the project aut
             f.write(extra)
     if not (folder / ".git").exists():
         try:                                     # the SessionStart interview only fires inside a repository
-            subprocess.run(["git", "init", "-q", str(folder)], check=False, timeout=30, capture_output=True)
+            fkproc.run(["git", "init", "-q", str(folder)], check=False, timeout=30, capture_output=True)
         except (OSError, subprocess.SubprocessError):
             pass
     registered = None
