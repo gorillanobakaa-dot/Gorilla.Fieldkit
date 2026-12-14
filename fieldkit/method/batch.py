@@ -81,6 +81,14 @@ def train_on(slug, pol=None):
     return "*" in repos or str(slug or "").lower() in repos
 
 
+def keeper_runs_train(slug, root=None):
+    """True when the copy the keeper timer runs from has the train for `slug`. A session on newer code must not label a
+    PR nobody will pick up: until that copy is updated, the PR takes auto-merge as before."""
+    from ..core import settings
+    path = Path(root or settings.state_root()) / "fieldkit" / "method" / "batch.yaml"
+    return path.is_file() and train_on(slug, policy(path))
+
+
 def train_label(pol=None):
     return train_cfg(pol).get("label") or "train"
 

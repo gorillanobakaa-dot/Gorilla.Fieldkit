@@ -28,6 +28,7 @@ def test_the_shipped_policy_runs_the_train_on_fieldkit_with_no_small_cap():
 @pytest.mark.parametrize("on", [True, False])
 def test_ship_push_auto_labels_in_a_train_repository_instead_of_auto_merge(monkeypatch, on):
     monkeypatch.setattr(batch, "train_on", lambda slug, pol=None: on)
+    monkeypatch.setattr(batch, "keeper_runs_train", lambda slug, root=None: True)
     calls = []
 
     class G(Gh):
@@ -45,6 +46,17 @@ def test_ship_push_auto_labels_in_a_train_repository_instead_of_auto_merge(monke
         assert ["pr", "edit", "7", "--add-label", "train"] in calls and merges == [["7", "--disable-auto"]]
     else:
         assert not calls and merges == [["7", "--auto", "--merge", "--match-head-commit", SHA]]
+
+
+def test_no_label_while_the_keepers_copy_has_no_train(monkeypatch, tmp_path):
+    monkeypatch.delenv("FIELDKIT_TRAIN", raising=False)
+    assert not batch.keeper_runs_train("o/r", tmp_path)          # an older copy: no file, or no train in it
+    (tmp_path / "fieldkit" / "method").mkdir(parents=True)
+    f = tmp_path / "fieldkit" / "method" / "batch.yaml"
+    f.write_text("batch: {max: 50}\n", encoding="utf-8")
+    assert not batch.keeper_runs_train("o/r", tmp_path)
+    f.write_text("batch: {train: {repos: [o/r]}}\n", encoding="utf-8")
+    assert batch.keeper_runs_train("o/r", tmp_path)
 
 
 def test_a_labelled_green_pr_is_collected_without_auto_merge(world):

@@ -22,7 +22,7 @@
   swap: ['if state != "red" and p.get("mergeable") != "CONFLICTING":', 'if False:']
   why: a batch PR that is still running is never closed
 - file: fieldkit/method/ship.py
-  swap: ['by_train = not branch.startswith("night/batch-") and batch.train_on(slug)', 'by_train = False']
+  swap: ['and batch.keeper_runs_train(slug))', 'and False)']
   why: a train repository gets the label, not auto-merge
 - file: fieldkit/method/batchwatch.py
   swap: ['if len(wait) < 2 and not train:', 'if len(wait) < 2:']
@@ -30,3 +30,6 @@
 - file: fieldkit/method/batchwatch.py
   swap: ['or (red and red(p.get("headRefOid")))', '']
   why: a failed batch never blocks the next one
+- file: fieldkit/method/batch.py
+  swap: ['return path.is_file() and train_on(slug, policy(path))', 'return True']
+  why: no label while the keeper's copy has no train

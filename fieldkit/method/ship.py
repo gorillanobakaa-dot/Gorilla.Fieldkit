@@ -527,7 +527,8 @@ def auto(repo=".", base="main", title="", body_file="", run=fkproc.run, pusher=N
                     next="the PR stays open; it merges once the base branch requires CI (owner: repository settings)")
     from . import batch
     # the merge train (batch.yaml train): the PR is labelled, not auto-merged, so green PRs merge together
-    by_train = not branch.startswith("night/batch-") and batch.train_on(slug)
+    by_train = (not branch.startswith("night/batch-") and batch.train_on(slug)
+                and batch.keeper_runs_train(slug))
     if by_train:
         label, number = batch.train_label(), str(pr["number"])
         _gh(run, repo, "label", "create", label, "--color", "1D76DB", "--description",
