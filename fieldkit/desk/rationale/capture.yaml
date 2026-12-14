@@ -4,4 +4,6 @@ analogy: A tape recorder running during the lesson so nothing has to be remember
 it_term: procedure and script capture
 protects_against: Losing working methods after sessions end.
 how_it_works: It records the scripts, commands and steps an agent makes or runs. It is switched on for a lesson.
+  When the record has grown large, the hook only drops a note in a tray and one background worker files the notes
+  every few minutes, so recording no longer slows the work.
 limits: It records what passes through hooked sessions, and the records may contain private details.

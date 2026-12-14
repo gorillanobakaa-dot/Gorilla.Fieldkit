@@ -11,9 +11,9 @@ rules:
     after_min: 45
     model: sonnet
     plan: R17             # a row of docs/HARNESS-PLAN.md, or `task start` refuses the job and nothing is diagnosed
-  batch_join:             # 2+ PRs with auto-merge on and one BEHIND main: ONE `fieldkit ship batch run` (never while one runs)
+  batch_join:             # the merge train (method/batch.yaml train): ONE `fieldkit ship batch run` (never while one runs)
     enabled: true
-    run: false            # G11.45: no batches, GitHub merges; the red-PR note, the infra re-run stays; a long run is only reported
+    run: true             # owner 2026-12-14: batch the arrivals into main (was off since G11.45, 2026-12-11)
     stall_after_min: 30   # green, auto-merge on and still open this long: said to Zero once per head
     stuck_after_min: 90   # a run in progress this long is SAID once per head, never cancelled (long horizon: a queue of hundreds is slow, not stuck)
     again_after_min: 30   # the same set of PR heads is not started again within this time

@@ -191,6 +191,7 @@ Never hand-write PowerShell or `ps` pipelines for these; each answer comes first
 | Who started this program, when and why (agent session, model server API call, autostart, history) | `fieldkit who NAME\|PID` | `fk who` |
 | Why did it crash (crash records, local dumps; `--arm NAME` waits for the next one with ProcDump) | `fieldkit who crashed [NAME]` | `fk crashed` |
 | Who locks this file or folder | `fieldkit who locks PATH` | `fk locks` |
+| What is using the processor and disk now, and whose it is (also: are local models busy) | `fieldkit who busy` | `fk busy` |
 | Where did the memory go (RAM, biggest programs, local models loaded) | `fieldkit who memory` | `fk memory` |
 | Who talks on the network | `fieldkit who talks [PID]` | `fk talkers` |
 | Keep a record of starts for later (event-driven, months, a few MB; `--cost` shows its CPU use) | `fieldkit who record` | `fk who-record` |

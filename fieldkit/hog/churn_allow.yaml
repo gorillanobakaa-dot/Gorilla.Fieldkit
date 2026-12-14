@@ -19,3 +19,6 @@ allow:
     A name in the set ORPHAN_SHELLS, compared with the process table. Nothing is started with it.
   "fieldkit.hog.consoles:<module>:str:pwsh": >-
     A name in the set ORPHAN_SHELLS, compared with the process table. Nothing is started with it.
+  "fieldkit.hookd.switch:knows:subprocess.run": >-
+    Runs only when hook commands are being written for the Rust client (SessionStart upgrade, `hookd rust`), one
+    start of that client with --knows; never per tool call.

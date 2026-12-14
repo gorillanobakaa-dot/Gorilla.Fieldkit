@@ -1,5 +1,6 @@
 """A launcher naming pythonw.exe still answers in a person's window (2026-12-14: `fk review` printed nothing in
 PowerShell 5.1). The Windows test builds that launcher as pip does, runs it in a real console and reads the screen."""
+import ast
 import subprocess
 import sys
 from pathlib import Path
@@ -57,13 +58,33 @@ def test_console_python_is_the_reverse_of_windowless():
     assert nowindow.console_python("/usr/bin/python3", "linux", yes) == "/usr/bin/python3"
 
 
-def test_pip_never_runs_under_pythonw(monkeypatch):
+def bare_pip_calls(source):
+    """-> line numbers of argv lists that start pip with the interpreter we happen to run under."""
+    lines = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, (ast.List, ast.Tuple)) and len(node.elts) > 2:
+            first, rest = ast.unparse(node.elts[0]), [getattr(e, "value", None) for e in node.elts[1:3]]
+            if rest == ["-m", "pip"] and ("sys.executable" in first or "_python(" in first):
+                lines.append(node.lineno)
+    return lines
+
+
+def test_every_pip_run_goes_through_the_one_helper():
+    bad = [f"{p.relative_to(ROOT).as_posix()}:{n}" for p in sorted((ROOT / "fieldkit").rglob("*.py"))
+           if p.name != "nowindow.py" for n in bare_pip_calls(p.read_text(encoding="utf-8-sig"))]
+    assert not bad, f"use nowindow.pip(...): under pythonw this rewrites fk.exe so it prints nothing: {bad}"
+
+
+def test_the_source_check_can_fail():
+    assert bare_pip_calls('run([sys.executable, "-m", "pip", "install", "x"])') == [1]
+    assert bare_pip_calls('run([_python(root), "-m", "pip", "install"])') == [1]
+    assert not bare_pip_calls('run([str(venv_py), "-m", "pip", "install"])')
+
+
+def test_pip_helper_names_the_console_interpreter(monkeypatch):
     monkeypatch.setattr(nowindow, "console_python", lambda p, *a: p.replace("pythonw", "python"))
-    seen = []
-    monkeypatch.setattr(subprocess, "run", lambda *a, **k: seen.append(a[0]))
-    fkproc.run(["pythonw.exe", "-m", "pip", "install", "x"])
-    fkproc.run(["pythonw.exe", "-m", "fieldkit", "zero"])
-    assert [s[0] for s in seen] == ["python.exe", "pythonw.exe"]
+    monkeypatch.setattr(sys, "executable", "pythonw.exe")
+    assert nowindow.pip("install", "x") == ["python.exe", "-m", "pip", "install", "x"]
 
 
 def test_a_hook_or_worker_is_left_without_a_window(monkeypatch):

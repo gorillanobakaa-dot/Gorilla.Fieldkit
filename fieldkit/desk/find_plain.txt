@@ -645,7 +645,7 @@ command:office create|Makes a new Word, Excel or PowerPoint file.|Face un fișie
 command:office render|Draws the pages of an Office file as pictures, so you can look at them.|Face imagini din paginile unui fișier Office, ca să le poți privi.
 command:ownership|Takes control of a Windows file or folder that refuses you.|Preia controlul unui fișier sau folder din Windows care nu te lasă.
 command:ownership install-explorer|Adds the take-control choice to the Windows right-click menu.|Adaugă alegerea de preluare a controlului în meniul de clic dreapta.
-command:power|Looks for why the computer shut down or went to sleep.|Caută de ce s-a închis sau a adormit calculatorul.
+tool:power-control|Sleeps, hibernates or powers off a computer, wakes another one, and finds why it shut down.|Adoarme, hibernează sau oprește un calculator, trezește altul și află de ce s-a închis.
 command:privacy|Looks for passwords and personal details before you publish something.|Caută parole și date personale înainte să publici ceva.
 command:privacy install-hook|Makes every project check for personal details by itself before sending.|Face ca un proiect să caute singur date personale înainte de trimitere.
 command:privacy push-check|Checks the changes about to be sent online for personal details.|Verifică modificările care urmează să fie trimise online să nu aibă date personale.
@@ -1680,6 +1680,7 @@ tool:costguard|Stop an AI bill growing from sleeping sessions|Opreste factura AI
 command:ship numbers|how fast do changes merge on GitHub|cât de repede intră schimbările pe GitHub
 tool:who|Says who started a program, when and why, and which AI session asked for it.|Spune cine a pornit un program, când și de ce, și ce sesiune AI l-a cerut.
 command:who started|Says who started this program and who asked a model server to load a model.|Spune cine a pornit acest program și cine a cerut serverului să încarce un model.
+command:who busy|Says what is using the processor and the disk now, and which AI session it is.|Spune ce folosește procesorul și discul acum și a cărei sesiuni AI este.
 command:who crashed|Says why a program crashed, from crash records and dumps.|Spune de ce s-a blocat sau a căzut un program, din înregistrări și copii de memorie.
 command:who locks|Says which program locks a file or folder so it cannot be deleted.|Spune ce program blochează un fișier sau un dosar, așa că nu poate fi șters.
 command:who memory|Says where the memory went: the memory hog programs and loaded models.|Spune unde s-a dus memoria: programele care mănâncă memoria și modelele încărcate.
@@ -1690,6 +1691,7 @@ command:who tools|Shows which free admin tools are here and if their license is 
 tool:default-terminal|Opens every command window in Windows Terminal instead of the old console, or puts the old one back.|Deschide fiecare fereastră de comenzi în Windows Terminal în loc de consola veche, sau o pune pe cea veche înapoi.
 command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi
 command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
+command:default-terminal font|use the clearest font for small terminal windows|folosește cel mai clar font pentru ferestre mici de terminal
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
 tool:powertoys|Switches the PowerToys modules to a ready profile (minimal, agent-dev, accessibility, presenter), with a preview and an undo.|Pune modulele PowerToys pe un profil gata făcut (minimal, agent-dev, accesibilitate, prezentare), cu previzualizare și anulare.
 command:powertoys|Ready-made PowerToys settings: list them, preview one, apply it, undo it.|Setări PowerToys gata făcute: le vezi, previzualizezi una, o aplici, o anulezi.
@@ -1735,3 +1737,4 @@ command:voice test|Says one test sentence so you know you can hear it.|Spune o p
 command:voice unmute|Lets a muted session speak again.|Lasă din nou să vorbească o sesiune redusă la tăcere.
 command:voice drain|Says the queued alerts as one sentence.|Rostește într-o singură propoziție alertele adunate.
 command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.
+command:capture drain|Files the notes the recording hooks left waiting, and it starts by itself.|Aranjează notițele lăsate în așteptare de cârligele de înregistrare și pornește singur.

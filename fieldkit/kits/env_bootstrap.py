@@ -13,6 +13,7 @@ import shutil
 import sys
 
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 
 # command -> winget id
 WINGET_TOOLS = {
@@ -49,7 +50,7 @@ def command(manager, package):
     if manager == "winget":
         return ["winget", "install", "--id", package, "--exact", "--accept-source-agreements",
                 "--accept-package-agreements", "--disable-interactivity"]
-    return [sys.executable, "-m", "pip", "install", package]
+    return nowindow.pip("install", package)
 
 
 def main(argv=None):

@@ -88,6 +88,7 @@ aliases:
   who:          {run: "who", does: "who started this program, when and why (a name or a pid)"}
   crashed:      {run: "who crashed", does: "why a program crashed: crash records and local dumps"}
   locks:        {run: "who locks {path}", does: "which programs hold this file or folder open"}
+  busy:         {run: "who busy", does: "what is using the processor and the disk right now, and whose it is"}
   memory:       {run: "who memory", does: "where the memory went: RAM, the biggest programs, local models loaded"}
   talkers:      {run: "who talks", does: "which programs talk on the network, and who listens on which port"}
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}
@@ -129,6 +130,7 @@ aliases:
   gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
   gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
   batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
+  train:        {run: "ship batch run", does: "the merge train: send all the finished changes into main together, tested once"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
   lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
   lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}
@@ -266,6 +268,9 @@ aliases:
   mac-awake:    {run: "mac keep-awake {mac}", does: "keep the Mac awake for a long job (2 hours)"}
   mac-screen:   {run: "mac shot {mac}", does: "a picture of the Mac's screen, here"}
   mac-text:     {run: "mac screen-text {mac} --tty {tty}", does: "the text in a Terminal window on the Mac"}
+  # base system wave 7 (P79.7): fk build and fk ff are the front door of the build family
+  build:        {run: "emerge {verb=list}", does: "every build in one place: fk build list, fk build plan NAME, fk build run NAME, fk build status NAME"}
+  ff:           {run: "emerge {verb=plan} {recipe=firefox-windows}", does: "the Firefox build, step by step (fk ff status firefox-debian for the Linux one)"}
   # base system wave 4 (P79.4, G15.11): the tidy-X cards are now modes of the tidy card; old names stay
   tidy-status: {run: "tidy status", does: "old and forgotten work across local and GitHub, read-only (old name kept)"}
   tidy-prove: {run: "tidy prove", does: "proves whether local changes are already published (old name kept)"}

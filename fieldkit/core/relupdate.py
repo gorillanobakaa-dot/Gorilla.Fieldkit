@@ -40,6 +40,7 @@ from urllib.parse import urlparse
 import yaml
 
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = Path(__file__).with_name("release_update.yaml")
@@ -264,7 +265,7 @@ def apply(root, rel, run=fkproc.run, env=None):
         pack = set(c["packaging"])
         if (pack & (set(done["replaced"]) | set(done["added"]))) and (root / ".venv").is_dir() \
                 and env.get("FIELDKIT_SKIP_PIP") != "1":
-            r = run([_python(root), "-m", "pip", "install", "--no-deps", "-q", "-e", str(root)],
+            r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(root), python=_python(root)),
                     capture_output=True, text=True, timeout=600)
             if r.returncode:
                 raise Refused("setting the new copy up failed: " + (r.stderr or "").strip()[-100:])

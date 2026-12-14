@@ -5,7 +5,14 @@ batch:
   # The mandate's push patterns are feat/ fix/ release- night/ (fieldkit/mandate/owner-wide.yaml); batch/ is not one
   # of them and the mandate is the owner's, so the batch branch lives under night/.
   branch: "night/batch-{stamp}"        # {stamp} = YYYYMMDD-HHMM (UTC)
-  max: 50                              # PRs joined into one batch at most (collect --max overrides)
+  max: 1000                            # PRs joined into one batch (collect --max overrides); what CI can test sets
+                                       # the real size, not a small cautious number (owner, 2026-12-14)
+  # THE TRAIN (owner, 2026-12-14): in these repositories `ship push --auto` labels the PR instead of switching
+  # auto-merge on, and the keeper's batch_join rule merges the waiting PRs together. Add a repository here to
+  # give it the train; "*" = every repository; [] = off everywhere (each PR merges alone, as before).
+  train:
+    label: train
+    repos: [gorillanobakaa-dot/Gorilla.Fieldkit]
   need_checks: [windows, ubuntu]       # a member is taken only when each of these is green at its current head
   # A conflict only in these paths is regenerated and the merge goes on. Any other conflict leaves the PR out of
   # this batch (journaled with the files); a model never hand-resolves a batch.

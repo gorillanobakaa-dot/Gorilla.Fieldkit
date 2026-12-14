@@ -6,6 +6,36 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  build:
+    examples:
+    - args:
+      - build
+      - --show
+      out: 'build = every build in one place: fk build list, fk build plan NAME, fk build run NAME, fk build status
+        NAME (full command: fieldkit emerge list)'
+    errors:
+    - when: no recipe NAME
+      next: fk build list
+    - when: a stage failed
+      next: fk build status NAME
+    see:
+    - fieldkit emerge list
+    - fk ff
+  ff:
+    examples:
+    - args:
+      - ff
+      - --show
+      out: 'ff = the Firefox build, step by step (fk ff status firefox-debian for the Linux one) (full command:
+        fieldkit emerge plan firefox-windows)'
+    errors:
+    - when: a stage failed
+      next: fk ff status firefox-windows
+    - when: you are on Linux
+      next: fk ff plan firefox-debian
+    see:
+    - fk build
+    - fieldkit emerge plan firefox-windows
   scorecard:
     examples:
     - args:
@@ -595,6 +625,20 @@ pages:
     see:
     - fk who
     - fk rm
+  busy:
+    folder: any folder; it reads this computer and writes nothing
+    examples:
+    - args:
+      - busy
+      - --show
+      out: 'busy = what is using the processor and the disk right now, and whose it is (full command: fieldkit
+        who busy)'
+    errors:
+    - when: CPU is high but no listed program explains it
+      next: fk busy --seconds 10 (short-lived programs started and ended inside the sample)
+    see:
+    - fk who
+    - fk memory
   memory:
     folder: any folder; it reads this computer and writes nothing
     examples:
@@ -638,6 +682,7 @@ pages:
     - when: 'NEEDS-ADMIN: Linux gives start events only to root'
       next: sudo fieldkit who record
     see:
+    - fk busy
     - fk crashed
     - fk locks
     - fk memory
@@ -1231,6 +1276,19 @@ pages:
     errors:
     - when: fewer than 2 PRs are ready
       next: wait for their CI to turn green; the keeper starts the batch then
+    see:
+    - fk ci-board
+  train:
+    folder: any clone of the repository
+    examples:
+    - args:
+      - train
+      - --show
+      out: 'train = the merge train: send all the finished changes into main together, tested once (full command:
+        fieldkit ship batch run)'
+    errors:
+    - when: a batch PR is still open
+      next: wait, GitHub merges it when its checks are green
     see:
     - fk ci-board
   lessons:

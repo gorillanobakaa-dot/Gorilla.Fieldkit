@@ -72,6 +72,13 @@ tools:
   powertoys: {exe: [PowerToys.exe], eula: '', answers: locks}
   procdump-linux: {exe: [procdump], eula: '', answers: crashed}
   sysmon-linux:   {exe: [sysmon], eula: '', answers: started}
+# `who busy`: a process below one of `scheduled` (or below the Windows Task Scheduler service) works for a scheduled
+# task; below one of `window`, for a program a person opened; an agent session is recognized first.
+owners:
+  scheduled: [taskeng.exe, cron, crond, anacron, atd]
+  window: [explorer.exe, windowsterminal.exe, gnome-shell, plasmashell, xfce4-session, cinnamon, mate-session,
+           gnome-terminal-server, konsole, xfce4-terminal, finder, terminal]
+
 winget:
   sysinternals: Microsoft.Sysinternals.Suite
   powertoys: Microsoft.PowerToys

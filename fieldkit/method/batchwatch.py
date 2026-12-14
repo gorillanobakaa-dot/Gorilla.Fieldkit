@@ -16,6 +16,8 @@ to move on".
 decide() -> {"action": "run" | "none", "why", "waiting": [PR numbers], "behind": [PR numbers]}:
     run     2+ open PRs have auto-merge on (not draft, not a batch branch, not parked) and at least one is BEHIND main
             (eager=True, used right after a push: 2+ waiting is enough) and no batch is in flight
+            THE TRAIN (batch.yaml train, 2026-12-14): a PR with the train label waits for this rule alone, so BEHIND is
+            not asked, and ONE such PR is enough (`batch run` switches its auto-merge on)
     none    otherwise, with the reason. A batch in flight (an open night/batch- PR, or a live marker of ours younger than
             inflight_h) is never doubled.
 start() runs `fieldkit ship batch run` detached (collect + build + one PR + auto-merge + wait; the mandate door is
@@ -44,15 +46,23 @@ def _dir():
 
 
 def waiting_of(prs, parked=lambda b: False):
-    """The PRs a batch could take by their own declaration: open, not draft, auto-merge on, not a batch branch, not parked."""
-    return [p for p in prs if isinstance(p, dict) and not p.get("isDraft") and p.get("autoMergeRequest")
+    """The PRs a batch could take by their own declaration: open, not draft, auto-merge on or the train label, not a
+    batch branch, not parked."""
+    from . import batch
+    return [p for p in prs if isinstance(p, dict) and not p.get("isDraft") and (p.get("autoMergeRequest") or batch.in_train(p))
             and not str(p.get("headRefName") or "").startswith("night/batch-") and not parked(p.get("headRefName") or "")]
 
 
-def inflight(prs, now=None, alive=None):
+def inflight(prs, now=None, alive=None, red=None):
     """-> why a batch is already running ('' when none): an open batch PR, or our own marker with a live process."""
     now = time.time() if now is None else now
-    if any(str(p.get("headRefName") or "").startswith("night/batch-") for p in prs if isinstance(p, dict)):
+    from . import batch
+    for p in prs:
+        if not isinstance(p, dict) or not str(p.get("headRefName") or "").startswith("night/batch-"):
+            continue
+        # a train batch that FAILED (red, or in conflict) blocks nothing: `batch run` closes it. A queued one waits.
+        if batch.is_batch_pr(p) and (p.get("mergeable") == "CONFLICTING" or (red and red(p.get("headRefOid")))):
+            continue
         return "a batch PR is open"
     try:
         m = json.loads((_dir() / "batch-inflight.json").read_text(encoding="utf-8"))
@@ -66,20 +76,25 @@ def inflight(prs, now=None, alive=None):
     return ""
 
 
-def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, green=None):
+def decide(prs, *, parked=lambda b: False, now=None, alive=None, eager=False, green=None, red=None):
     """green(head sha) -> bool: count only the PRs `batch collect` would take (it refuses a red or pending one)."""
     now = time.time() if now is None else now
     wait = [p for p in waiting_of(prs, parked) if green is None or green(p.get("headRefOid"))]
     nums = sorted(p["number"] for p in wait)
     behind = sorted(p["number"] for p in wait if p.get("mergeStateStatus") == "BEHIND")
     rep = {"waiting": nums, "behind": behind}
-    if len(wait) < 2:
+    from . import batch
+    train = [p["number"] for p in wait if batch.in_train(p) and not p.get("autoMergeRequest")]
+    if len(wait) < 2 and not train:
         return dict(rep, action="none", why=f"{len(wait)} {'' if green is None else 'green '}PR(s) wait with auto-merge on: nothing to join")
-    if not behind and not eager:
+    if not behind and not eager and not train:
         return dict(rep, action="none", why="none of them is BEHIND main yet")
-    busy = inflight(prs, now, alive)
+    busy = inflight(prs, now, alive, red)
     if busy:
         return dict(rep, action="none", why=f"never two batches at once: {busy}")
+    if train:
+        return dict(rep, action="run", why=f"{len(wait)} green PR(s) wait for the train" +
+                    (": one branch, one CI, one merge" if len(wait) > 1 else ": it goes alone"))
     return dict(rep, action="run", why=f"{len(wait)} PRs wait with auto-merge on" +
                 (f", {len(behind)} BEHIND main" if behind else "") + ": one branch, one CI, one merge")
 

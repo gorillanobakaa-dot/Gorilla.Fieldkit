@@ -1,51 +1,125 @@
 """python -m fieldkit.hookd.switch on|off|status|rust|proof [--settings FILE] [--binary PATH]: point Claude Code's
-tool-call and prompt hooks at the thin client, or back to `-m`. Only those two commands change; the file before the
+hooks (client.HOOKS) at the thin client, or back to `-m`. Only those commands change; the file before the
 change is kept beside it.
   rust   the same hooks through the Rust client (rust/gorilla-hook), only after the proof passes: every call of the
          corpus gives the same verdict through the Python hook and the Rust client (the Python client stays its fallback)
   proof  run that proof alone (fieldkit/hookd/rustproof.py); exit 3 on any difference"""
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
-from .client import HOOKS
+from .. import proc as fkproc
+from .client import HOOKS, argv_of
 
 CLIENT = Path(__file__).resolve().with_name("client.py")
+OLD_RUST = ("fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room")     # what every Rust client takes
 
 
 def convert(command, on, client=CLIENT, rust=None):
     """-> the command for the wanted state; any other command is returned as it is. `rust`: the path of the Rust client,
     which then starts the hook (`"RUST" --python "PY" --client "CLIENT" MODULE --hook`); without it the Python client."""
-    for module in HOOKS:
-        tail = re.escape(module) + r"\s+--hook$"
-        direct = re.match(r'^("[^"]+")\s+-m\s+' + tail, command)
+    for key in HOOKS:
+        words = argv_of(key)
+        tail = r"\s+".join(re.escape(w) for w in words) + "$"
+        direct = re.match(r'^("[^"]+")\s+(?:-P\s+)?-m\s+' + tail, command)
         thin = re.match(r'^("[^"]+")\s+-S\s+"[^"]*client\.py"\s+' + tail, command)
         fast = re.match(r'^"[^"]*gorilla-hook(?:\.exe)?"\s+--python\s+("[^"]+")\s+--client\s+"[^"]*client\.py"\s+' + tail, command)
         python = (direct or thin or fast)
+        args = " ".join(words)
         if on and python and rust:
-            return f'"{rust}" --python {python[1]} --client "{client}" {module} --hook'
+            return f'"{rust}" --python {python[1]} --client "{client}" {args}'
         if on and python:
-            return f'{python[1]} -S "{client}" {module} --hook'
+            return f'{python[1]} -S "{client}" {args}'
         if not on and (thin or fast):
-            return f"{(thin or fast)[1]} -m {module} --hook"
+            safe = "-P " if key == "fieldkit.tokens.trim" else ""
+            return f"{(thin or fast)[1]} {safe}-m {args}"
     return command
 
+def knows(binary):
+    """True when this Rust client takes every hook; an older one answers with its usage and exit 2, and as a Stop
+    hook that would block the session."""
+    try:
+        r = fkproc.run([str(binary), "--knows"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0 and set(HOOKS) <= set(r.stdout.splitlines())
+
+def convert_data(data, on=True, client=CLIENT, rust=None):
+    """Change the hook commands of a loaded settings file in place. -> the number changed. A Rust client too old for a
+    hook leaves that one on the Python client."""
+    full = bool(rust) and knows(rust)
+    changed = 0
+    for groups in (data.get("hooks") or {}).values():
+        for h in (h for g in groups for h in g.get("hooks", [])):
+            command = h.get("command") or ""
+            old_rust = not full and not any(f" {m} --hook" in command for m in OLD_RUST)
+            new = convert(command, on, client, None if old_rust else rust)
+            if new != command:
+                h["command"], changed = new, changed + 1
+    return changed
 
 def apply(settings, on, client=CLIENT, rust=None):
     """-> the number of commands changed."""
     text = settings.read_text(encoding="utf-8")
     data = json.loads(text)
-    changed = 0
-    for groups in (data.get("hooks") or {}).values():
-        for h in (h for g in groups for h in g.get("hooks", [])):
-            new = convert(h.get("command") or "", on, client, rust)
-            if new != h.get("command"):
-                h["command"], changed = new, changed + 1
+    changed = convert_data(data, on, client, rust)
     if changed:
         settings.with_name(settings.name + ".before-hookd").write_text(text, encoding="utf-8")
         settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return changed
+
+def permanent(client=CLIENT):
+    """A hook must not point into a job's worktree: it is recycled, and then every hook fails. (.git is a file there.)"""
+    return not (Path(client).parents[2] / ".git").is_file()
+
+def off_mark():
+    from . import client
+    return Path(client.home()) / "off"
+
+def mark_off(off):
+    """`hookd off` is remembered, so an update never switches the server back on."""
+    mark = off_mark()
+    if off:
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        mark.touch()
+    else:
+        mark.unlink(missing_ok=True)
+
+def upgrade(settings=None):
+    """An update's half (every session start): every hook the server answers goes to it, unless `hookd off` said no; a
+    server that predates them is stopped (ours, by the pid it wrote; the next call starts the new one). -> changed."""
+    settings = Path(settings or (Path.home() / ".claude" / "settings.json"))
+    try:
+        if off_mark().exists() or not permanent():
+            return 0
+        from . import rustproof
+        rust = rustproof.binary_path() if "gorilla-hook" in settings.read_text(encoding="utf-8") else None
+        changed = apply(settings, True, CLIENT, rust)
+    except (OSError, ValueError):
+        return 0
+    if changed:
+        retire_old_server()
+    return changed
+
+def retire_old_server():
+    import psutil
+
+    from . import client, server
+    try:
+        with open(os.path.join(client.home(), "stats.json"), encoding="utf-8") as f:
+            stats = json.load(f)
+        if stats.get("proto") == server.PROTO:
+            return False
+        proc = psutil.Process(int(stats["pid"]))
+        if "fieldkit.hookd.server" not in " ".join(proc.cmdline()):
+            return False
+        proc.terminate()
+        return True
+    except Exception:  # noqa: BLE001 - nothing to stop
+        return False
 
 
 def cpu_line(path=None, now=None):
@@ -112,6 +186,8 @@ def main(argv=None):
         print(f"{apply(settings, True, CLIENT, binary)} hook command(s) changed in {settings}")
         print("NEXT: undo with: fieldkit hookd on (the Python client) or fieldkit hookd off")
         return 0
+    if argv in (["on"], ["off"]):
+        mark_off(argv == ["off"])
     if argv == ["on"] and not CLIENT.is_file():
         print(f"no client at {CLIENT}: nothing changed")
         return 1

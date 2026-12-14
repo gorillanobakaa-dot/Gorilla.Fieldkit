@@ -19,8 +19,8 @@
   swap: ["        if h and h.get(\"head\") in", "        if False and h.get(\"head\") in"]
   why: "a batch culprit is not auto-merged at the head that broke"
 - file: fieldkit/lifecycle/keeper.yaml
-  swap: ["    run: false", "    run: true"]
-  why: "no batches on the fast path"
+  swap: ["    run: true ", "    run: false "]
+  why: "the keeper starts the merge train"
 - file: fieldkit/method/dispatch.yaml
   swap: ["  live_repos: []", "  live_repos: [\"*/gorilla.fieldkit\"]"]
   why: "the dispatcher is off by default"
