@@ -279,3 +279,11 @@ signatures:
   source: "run 49211875841 (main red 93f7743c): e2e-ship-batch-collect on both systems; every shard passed; the log said RATE used=5000 remaining=0"
   cause: The shared CI token was drained, so every gh call of the command waited the whole back-off again (30 + 90 s each) and the command outran its 300 s limit.
   fix: "after one spent back-off the rest of the run asks once and fails at once (test_after_one_spent_back_off_later_calls_fail_at_once); the drain itself needs the token budget kept, not a retry"
+
+- id: ci-mutate-swap-undone-by-another-worker
+  pattern: "the test cannot fail \\(\\d+ swap\\(s\\) survived, 0 refused\\)"
+  whole_log: true
+  gate: tests/test_mutate_recover.py
+  source: "runs 49224828363 and 49221650815 (main red since 04:22 on 2026-12-14): tests/capture/test_autoadopt.py on both systems; the tests passed in isolation"
+  cause: "mutate's pending-restore journal was one shared folder; under xdist a second worker's recover() put back the file the first worker had just mutated, so its test saw no swap and reported a survivor."
+  fix: "tests/conftest.py gives each test process its own FIELDKIT_MUTATE_JOURNAL (test_the_suite_gives_each_test_process_its_own_journal); a repeat means a test set the folder back"
