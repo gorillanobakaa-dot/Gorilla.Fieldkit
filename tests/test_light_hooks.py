@@ -117,3 +117,23 @@ def test_an_update_leaves_a_switched_off_machine_alone(tmp_path, monkeypatch):
     assert switch.upgrade(f) == 0
     switch.mark_off(False)
     assert switch.upgrade(f) == 1 and "client.py" in f.read_text(encoding="utf-8")
+
+
+def test_hooks_may_point_at_the_installed_worktree_but_never_at_a_job_worktree(tmp_path):
+    for name, ok in (("Fieldkit-installed", True), ("wt-job", False)):
+        here = tmp_path / name / "fieldkit" / "hookd" / "client.py"
+        here.parent.mkdir(parents=True)
+        (tmp_path / name / ".git").write_text("gitdir: elsewhere", encoding="utf-8")
+        assert switch.permanent(here) is ok
+
+
+def test_an_update_never_points_hooks_at_a_copy_older_than_them(tmp_path, monkeypatch):
+    monkeypatch.setenv("FIELDKIT_HOOKD_DIR", str(tmp_path / "hookd"))
+    monkeypatch.setattr(switch, "permanent", lambda *a: True)
+    old = tmp_path / "old" / "client.py"
+    old.parent.mkdir()
+    old.write_text('HOOKS = ("fieldkit.autopilot.toolrouter",)', encoding="utf-8")
+    f = tmp_path / "settings.json"
+    cmds = [f'"py" -S "{old.as_posix()}" fieldkit.autopilot.toolrouter --hook', '"py" -m fieldkit.tokens.rotate --stop-hook']
+    f.write_text(json.dumps({"hooks": {"Stop": [{"hooks": [{"command": c} for c in cmds]}]}}), encoding="utf-8")
+    assert switch.upgrade(f) == 0
