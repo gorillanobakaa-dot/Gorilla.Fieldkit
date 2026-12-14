@@ -7,3 +7,4 @@ allow:
   - {path: "fieldkit/project/templates/*", why: "the empty plan files a NEW project starts from; they are the one plan of that project"}
   - {path: "third_party/*", why: "vendored upstream files, not ours"}
   - {path: "fieldkit/gdocs/LAYMAN_GUIDE.md", why: "a how-to guide with a setup checklist for a reader, not work to track"}
+  - {path: "docs/ROADMAP.md", why: "the project starter kit roadmap: direction in words, not rows of work"}

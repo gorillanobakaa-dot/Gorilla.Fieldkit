@@ -17,7 +17,7 @@ NAME = re.compile(r"(?i)^(?:to-?do|tasks?|backlog|roadmap|plan|status|[\w.-]*-(?
                   r"(?:to-?do|backlog|roadmap|plan)-[\w.-]*)\.(?:md|txt|ya?ml)$")
 ROW = re.compile(r"^\|\s*[*`]*[A-Z]{1,2}\d+(?:\.\d+)*[a-z]?[*`]*\s*\|")
 BOX = re.compile(r"^\s*[-*]\s+\[ \]\s+\S")
-ONE = ("docs/PLAN.md", "docs/HARNESS-PLAN.md")
+ONE = ("docs/PLAN.md", "docs/HARNESS-PLAN.md", "docs/ROADMAP.md")   # ROADMAP.md: the starter kit's direction file
 
 
 def second_lists(root):
