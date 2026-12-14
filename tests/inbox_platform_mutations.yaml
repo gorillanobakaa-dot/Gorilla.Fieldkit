@@ -19,3 +19,8 @@
   - '    if pl:'
   - '    if False:'
   why: the plain sentence is shown first
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - '    if not READ_ONLY.match(str(command or "")):'
+  - '    if True:'
+  why: a read-only status command is refused as the approved action
