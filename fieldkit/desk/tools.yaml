@@ -10561,7 +10561,7 @@ tools:
 
 - id: portable
   title: "Does a new computer get every hook, skill, rules file and guard: check each item in a home folder, apply the installers, prove the guards fire once (fk portable)"
-  harness: install
+  harness: fieldkit
   entry: [python, -m, fieldkit, portable]
   path: ${FIELDKIT}/fieldkit/portable/__init__.py
   inputs:
@@ -10581,7 +10581,7 @@ tools:
 
 - id: gaps
   title: "What this computer has that a fresh install would not: hooks, skills, rules files, scheduled tasks, git hooks, local keys; each gap becomes a plan row (fk gaps)"
-  harness: install
+  harness: fieldkit
   entry: [python, -m, fieldkit, gaps]
   path: ${FIELDKIT}/fieldkit/gaps/__init__.py
   inputs:

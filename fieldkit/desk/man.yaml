@@ -11,18 +11,20 @@ pages:
     - args:
       - ag-export
       - --show
-      out: 'ag-export = save the newest Antigravity session as a Markdown file on your Desktop (the app has no export button); add an ID or --out to choose (full command: fieldkit antigravity export)'
+      out: 'ag-export = save the newest Antigravity session as a Markdown file on your Desktop (the app has no export
+        button); add an ID or --out to choose (full command: fieldkit antigravity export)'
     errors:
-    - when: 'no Antigravity session'
+    - when: no Antigravity session
       next: open Antigravity once, then fk ag-export
   vision:
     examples:
     - args:
       - vision
       - --show
-      out: 'vision = does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all (full command: fieldkit ideas vision-check)'
+      out: 'vision = does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12
+        | --all (full command: fieldkit ideas vision-check)'
     errors:
-    - when: 'WORKS AGAINST YOUR GOAL'
+    - when: WORKS AGAINST YOUR GOAL
       next: fk vision --all
   undo:
     examples:
@@ -1183,13 +1185,28 @@ pages:
         \ copies it; nothing is needed before the first edit); updated by: never overwritten\nkeeper-timer     machine\
         \ source: fieldkit/lifecycle/keeper.py (_plan, install)\n                         installed by: fieldkit\
         \ keeper install (also by the first `task start`); updated by: fieldkit keeper install is idempotent; keeper\
-        \ rule installed_sync keeps the code level"
+        \ rule installed_sync keeps the code level\nhog-timer        machine source: fieldkit/hog/install.py (plan,\
+        \ scheduled)\n                         installed by: fieldkit hog install --apply (fieldkit portable apply\
+        \ --machine runs it; found by fk gaps, G11.45); updated by: idempotent; fieldkit portable apply --machine"
     errors:
     - when: an item is missing in the home folder
       next: fieldkit portable apply
     see:
     - fk portable table
     - fk portable prove
+  gaps:
+    examples:
+    - args:
+      - gaps
+      - --show
+      out: 'gaps = what this computer has that a fresh install would not: scan, rows (a plan row per gap), install
+        (full command: fieldkit gaps)'
+    errors:
+    - when: a gap is listed
+      next: fk gaps rows
+    see:
+    - fk gaps
+    - fk portable
   kpi:
     examples:
     - args:
