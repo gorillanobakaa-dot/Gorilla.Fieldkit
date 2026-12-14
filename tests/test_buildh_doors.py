@@ -105,5 +105,10 @@ def test_agent_door_open_fails_and_closed_passes(monkeypatch, tmp_path, door):
     (tmp_path / "build").mkdir()
     r = doors.try_door(door, tmp_path / "build", wait=8)
     assert not r["ok"] and "OPEN" in r["evidence"] and str(port) in r["evidence"]
+    import time
+    t0 = time.time()
+    while doors.answers(port, timeout=0.2) and time.time() - t0 < 10:   # the stopped stand-in may hold the port a moment
+        time.sleep(0.2)
     _fake_browser(monkeypatch, tmp_path, listens=False)
-    assert doors.try_door(door, tmp_path / "build", wait=3)["ok"]
+    r = doors.try_door(door, tmp_path / "build", wait=3)
+    assert r["ok"], r
