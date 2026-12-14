@@ -77,3 +77,11 @@ def test_a_push_run_on_main_is_read_as_main():
     assert train.run_on_main(gh, 49376615584) == "abc"
     gh = _Gh([[]], run_meta={"event": "pull_request", "head_branch": "fix/x", "head_sha": "abc"})
     assert train.run_on_main(gh, 49376615584) == ""
+
+
+def test_a_short_sha_finds_its_run():
+    """G15.15 (2026-12-14): `ci-wait --main --sha d4c6a0c0` said pending for an hour; the runs carry the full sha."""
+    full = "d4c6a0c0" + "1" * 32
+    assert train.main_cover([run(2, "e" * 40), run(1, full)], "D4C6A0C0") == ("green", run(1, full))
+    assert train.main_cover([run(1, full)], "d4c6")[0] == "pending"          # too short to name one commit
+    assert not train._same_commit(full, "")

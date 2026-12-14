@@ -4,7 +4,8 @@
 //! 20 ms with -S) on every tool call. It decides nothing; whatever goes wrong, it runs the Python client, which runs
 //! the hook itself (fail closed, exactly as before).
 //!
-//!   gorilla-hook --python PYTHON --client CLIENT.PY MODULE --hook      (stdin: the tool call)
+//!   gorilla-hook --python PYTHON --client CLIENT.PY MODULE ARGS...     (stdin: the hook call)
+//!   gorilla-hook --knows                                              (the hooks this binary takes)
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod marshal;
@@ -21,7 +22,13 @@ use std::time::Duration;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
-const HOOKS: [&str; 2] = ["fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room"];
+const HOOKS: [&str; 5] = [
+    "fieldkit.autopilot.toolrouter",
+    "fieldkit.autopilot.room",
+    "fieldkit.tokens.trim",
+    "fieldkit.tokens.rotate --stop-hook",
+    "fieldkit capture hook --agent claude",
+];
 const PORT: u16 = 47613;
 const CONNECT_S: f64 = 0.4;
 const REPLY_S: f64 = 4.0;
@@ -104,9 +111,23 @@ fn command(program: &OsStr) -> Command {
 }
 
 /// The Python client, with the same stdin: it tries the server once more and otherwise runs the hook itself.
+/// The words after the client that name this hook (client.py argv_of).
+fn argv_of(key: &str) -> Vec<&str> {
+    let mut words: Vec<&str> = key.split(' ').collect();
+    if words.len() == 1 {
+        words.push("--hook");
+    }
+    words
+}
+
+fn key_of(rest: &[String]) -> Option<&'static str> {
+    HOOKS.iter().copied().find(|k| argv_of(k) == rest)
+}
+
 fn fallback(python: &OsStr, client: &OsStr, module: &str, data: &[u8]) -> i32 {
     let child = command(python)
-        .args([OsStr::new("-S"), client, OsStr::new(module), OsStr::new("--hook")])
+        .args([OsStr::new("-S"), client])
+        .args(argv_of(module))
         .stdin(Stdio::piped())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
@@ -122,7 +143,7 @@ fn fallback(python: &OsStr, client: &OsStr, module: &str, data: &[u8]) -> i32 {
 }
 
 fn usage() -> i32 {
-    eprintln!("usage: gorilla-hook --python PYTHON --client CLIENT.PY {} --hook", HOOKS.join("|"));
+    eprintln!("usage: gorilla-hook --python PYTHON --client CLIENT.PY MODULE ARGS of one of: {}", HOOKS.join("; "));
     2
 }
 
@@ -133,14 +154,17 @@ fn run() -> i32 {
         match a.to_str() {
             Some("--python") => python = it.next(),
             Some("--client") => client = it.next(),
+            Some("--knows") => {
+                println!("{}", HOOKS.join("\n"));
+                return 0;
+            }
             Some(s) => rest.push(s.to_string()),
             None => return usage(),
         }
     }
-    if rest.len() != 2 || rest[1] != "--hook" || !HOOKS.contains(&rest[0].as_str()) {
+    let Some(module) = key_of(&rest) else {
         return usage();
-    }
-    let module = rest[0].as_str();
+    };
     let mut data = Vec::new();
     let _ = std::io::stdin().read_to_end(&mut data);
     let reply = warm(module, &data);

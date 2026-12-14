@@ -63,3 +63,11 @@ signatures:
   source: "GitHub's job timeout message (Windows shard timeouts); owner 2026-12-11 (plan G11.40)"
   cause: A shard ran out of time with no failed test named.
   fix: One automatic re-run; a second red is looked at by the dispatcher.
+
+- id: ci-action-download-429
+  pattern: "Failed to download (?:action|archive) '?https://codeload\\.github\\.com/\\S+'?.*(?:429|after \\d+ attempts)"
+  check: null
+  whole_log: true
+  source: "run 49404529579 (main red bd917bfc), shard ubuntu-latest 9, 2026-12-14 22:05: actions/download-artifact archive refused with 429 three times"
+  cause: GitHub's own archive host refused to hand the runner an action (Too Many Requests) before any step ran; the change was not tested.
+  fix: Re-run the failed jobs (fieldkit ship ci-wait does it by itself, with backoff); never a strike.

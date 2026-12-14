@@ -42,6 +42,12 @@ def console_python(python, platform=None, exists=None):
 LAUNCHERS = ("fk", "fieldkit", "pfind")     # what a person types (pyproject [project.scripts])
 
 
+def pip(*args, python=None):
+    """-> the argv for one pip run, always under a console interpreter: pip writes the interpreter that runs it into
+    the launchers, and under pythonw.exe that left fk.exe printing nothing. Every install goes through here."""
+    return [console_python(str(python or sys.executable)), "-m", "pip", *args]
+
+
 def attach_terminal(argv0=None):
     """A person's `fk` / `fieldkit` whose launcher names pythonw.exe starts with no stdin, stdout or stderr, so every
     command printed nothing and returned (2026-12-14: `fk review` in PowerShell 5.1; pip run by a windowless updater

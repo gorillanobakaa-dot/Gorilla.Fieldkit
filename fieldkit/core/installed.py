@@ -31,6 +31,7 @@ import json
 import os
 import subprocess
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 import sys
 import time
 from pathlib import Path
@@ -302,6 +303,7 @@ def _sync_sibling_installed(tree, target_sha):
     if code:
         return f"; Fieldkit-installed checkout failed ({err[:80]})"
     pyc = _precompile(sib)
+    _join_hook_server(sib)
     return f"; Fieldkit-installed moved {srow['head'][:10]} -> {target_sha[:10]}{pyc}"
 
 
@@ -319,6 +321,8 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     if row["verdict"] == "OK":
         sib = _sync_sibling_installed(tree, row["head"])
         ok, ver = _smoke(tree, run)
+        if ok:
+            _join_hook_server(tree)
         return _done(row, ok, f"already level at {row['head'][:10]}{sib}; {ver}" if ok else f"level but fieldkit does not load: {ver}")
     from . import checkout_hold               # a running build reads this tree
     held = checkout_hold.busy(str(tree))
@@ -339,7 +343,7 @@ def sync(tree=None, fetch=True, run=fkproc.run):
             failed = editable.wheel(tree, run=run)
             pip = "; wheel rebuilt (pyproject changed)" + (" FAILED" if failed else "")
         else:
-            r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(tree)], capture_output=True,
+            r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(tree)), capture_output=True,
                     text=True, timeout=600)
             failed = r.returncode
             pip = "; pip install -e re-run (pyproject changed)" + (
@@ -352,10 +356,18 @@ def sync(tree=None, fetch=True, run=fkproc.run):
     ok, ver = _smoke(tree, run)
     if head != new:
         return _fail(row, f"HEAD {head[:10]} != origin/{BRANCH} {new[:10]} after the move")
+    if ok:
+        _join_hook_server(tree)
     row["head"], row["behind"], row["verdict"] = head, 0, "OK"
     return _done(row, ok, f"moved {old[:10]} -> {new[:10]} ({row.pop('moved_n', '')}HEAD = origin/{BRANCH}){pip}{pyc}{sib}; {ver}"
                  if ok else f"moved to {new[:10]} but fieldkit does not load: {ver}")
 
+
+def _join_hook_server(tree):
+    """G15.18: the hooks an update added join the resident server, after the installed copy was brought level."""
+    from ..hookd import switch
+    if Path(tree).name == switch.INSTALLED:
+        switch.upgrade()
 
 def _fail(row, why):
     row.update(ok=False, why=why)

@@ -85,7 +85,9 @@ def test_after_a_compaction_an_older_copy_does_not_count(tmp_path):
 
 
 @pytest.mark.parametrize("context", [160_000, 420_000, 900_000])
-def test_the_antigravity_hook_never_locks_a_session(tmp_path, context):
+def test_without_a_hard_line_the_antigravity_hook_never_locks_a_session(tmp_path, context, monkeypatch):
+    real = rotate.agent_rule
+    monkeypatch.setattr(rotate, "agent_rule", lambda s, k, d=None: None if k == "rotate_at" else real(s, k, d))
     tp = _transcript(tmp_path, "c-3", [(10_000, context - 10_000)])
     payload = {"conversationId": "c-3", "transcriptPath": str(tp),
                "toolCall": {"name": "view_file", "args": {"Path": "a.py"}}}
@@ -94,3 +96,21 @@ def test_the_antigravity_hook_never_locks_a_session(tmp_path, context):
     assert status is None or (status["level"] == "WARN" and "compacts" in status["system"])
     assert hooks.midturn_context_gate(payload, state_file=tmp_path / "st.json", home=tmp_path) is None
     assert "never start a new session" in session_start._build_goal_prompt("Do B1")
+
+
+@pytest.mark.parametrize("context,level", [(100_000, None), (130_000, "WARN"), (160_000, "ROTATE")])
+def test_antigravity_rotates_at_the_owner_hard_line_150k(tmp_path, context, level):
+    """G14.37 (owner, 2026-12-14): at 150k Antigravity hands over to a fresh visible /goal session on Carbon Medium."""
+    tp = _transcript(tmp_path, "c-4", [(10_000, context - 10_000)])
+    status = hooks.context_status({"conversationId": "c-4", "transcriptPath": str(tp)}, home=tmp_path,
+                                  cfg=dict(rotate.DEFAULTS))
+    assert (status or {}).get("level") == level
+    if status:
+        assert status["limit"] == 150_000 and "compacts this conversation" not in status["system"]
+
+
+def test_a_rotation_successor_starts_on_carbon_medium_even_over_a_remembered_choice(monkeypatch):
+    monkeypatch.setattr(session_start, "owner_model", lambda remembered=None: "gemini-4-hydrogen")
+    assert session_start.resolve_model(None, env={}, rotation=True) == "gemini-4-carbon-medium"
+    assert session_start.resolve_model("neon", env={}, rotation=True) == "gemini-4-neon-medium"
+    assert session_start.resolve_model(None, env={}) == "gemini-4-hydrogen"   # side sessions keep the owner's choice

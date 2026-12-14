@@ -215,8 +215,8 @@ def test_a_green_pr_that_stays_open_wakes_zero_after_the_limit():
     assert [w["key"] for w in ctx["wake"]] == ["unmerged:4:h"]
 
 
-def test_the_shipped_keeper_rules_start_no_batch():
-    assert keeper.load()["rules"]["batch_join"]["run"] is False
+def test_the_shipped_keeper_rules_run_the_merge_train():     # owner 2026-12-14: batch the arrivals (was off: G11.45)
+    assert keeper.load()["rules"]["batch_join"]["run"] is True
 
 
 # -- numbers --------------------------------------------------------------------------------------------------------

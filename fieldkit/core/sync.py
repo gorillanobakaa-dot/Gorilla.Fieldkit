@@ -37,6 +37,7 @@ import subprocess
 import sys
 import time
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 from pathlib import Path
 
 from . import ghhidden
@@ -385,7 +386,7 @@ def reinstall(repo, old, new, run=fkproc.run, installed_from=None):
         if editable.wheel(repo, run=run):
             return False, "wheel rebuild FAILED"
         return True, "wheel rebuilt (packaging changed)"
-    r = run([sys.executable, "-m", "pip", "install", "--no-deps", "-q", "-e", str(repo)], capture_output=True,
+    r = run(nowindow.pip("install", "--no-deps", "-q", "-e", str(repo)), capture_output=True,
             text=True, timeout=600)
     if r.returncode:
         return False, f"pip install -e FAILED: {(r.stderr or '').strip()[-120:]}"
@@ -530,6 +531,8 @@ def skills_row(do_apply=False, installer=None):
 def run(do_apply=False, extra=(), fetch=True):
     from ..pycache.core import ensure_pth
     ensure_pth()                               # P9: a rebuilt venv loses the bytecode .pth; every session start puts it back
+    from ..hookd import switch as hookd_switch
+    hookd_switch.upgrade()                     # G15.18: hooks an update added join the resident server
     rows = []
     for r in repos(extra):
         try:

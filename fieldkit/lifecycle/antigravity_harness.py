@@ -94,8 +94,10 @@ def list_conversations(
     limit: int = 50,
     env: dict | None = None,
     http_post=None,
+    rotation: bool = True,
 ) -> dict:
-    """List Antigravity IDE sidebar conversations via ConversationService/ListConversations."""
+    """List Antigravity IDE sidebar conversations via ConversationService/ListConversations. `rotation=False` skips the
+    local rotation records (the archive guard needs only the server's facts)."""
     base, csrf = _ls_endpoint(env)
     post = http_post or session_start._http_post_json
     body = {"pageSize": max(1, min(int(limit), 100)), "includeArchived": bool(include_archived)}
@@ -107,7 +109,7 @@ def list_conversations(
         md = c.get("metadata") or {}
         title = str(ann.get("title") or st.get("summary") or "").strip()
         cid = str(c.get("id") or "")
-        rot = session_start.is_rotated(cid) if cid else None
+        rot = session_start.is_rotated(cid) if cid and rotation else None
         rows.append(
             {
                 "id": cid,
@@ -201,10 +203,14 @@ def _check_not_caller(ids: list[str], env: dict | None = None) -> list[str]:
 def _check_archive_guard(ids, env=None, http_post=None):
     """The archive guard for Antigravity (G14.10): the Zero seat and a running conversation are never archived."""
     from . import nested
+    from .archive_override import tail
     try:
-        rows = {r["id"]: r for r in list_conversations(limit=100, env=env, http_post=http_post)["conversations"]}
-    except Exception:  # noqa: BLE001  no list, no facts: the caller guard above still holds
-        return
+        rows = {r["id"]: r for r in list_conversations(limit=100, env=env, http_post=http_post,
+                                                         rotation=False)["conversations"]}
+    except Exception as e:  # noqa: BLE001  no list, no facts: refuse (fail closed, G15.15: it once let Zero through)
+        raise ValueError(tail("ARCHIVE REFUSED (fieldkit sessions-nested): the conversation list could not be read "
+                              f"({type(e).__name__}: {str(e)[:160]}); without it the Zero seat and a running "
+                              "conversation cannot be told apart")) from e
     caller = str((env if env is not None else os.environ).get("ANTIGRAVITY_CONVERSATION_ID") or "")
     for cid in ids:
         r = rows.get(cid)
@@ -212,7 +218,7 @@ def _check_archive_guard(ids, env=None, http_post=None):
             why = nested.agent_verdict("antigravity", cid, caller, r.get("run_state", ""), r.get("update_time", ""),
                                        r.get("title", ""))
             if why:
-                raise ValueError("ARCHIVE REFUSED (fieldkit sessions-nested): " + " | ".join(why))
+                raise ValueError(tail("ARCHIVE REFUSED (fieldkit sessions-nested): " + " | ".join(why)))
 
 def archive_conversations(
     ids: list[str],

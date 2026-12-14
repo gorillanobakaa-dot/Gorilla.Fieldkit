@@ -62,7 +62,8 @@
 - {glob: "rust/gorilla-tidy/**", tests: [tests/test_tidy_proof.py]}
 - {glob: "rust/gorilla-hook/**", tests: [tests/test_hook_rust_parity.py]}
 - {glob: "fieldkit/emerge/recipes/gorilla-hook.yaml", tests: [tests/test_hook_rust_parity.py]}
-- {glob: "fieldkit/hookd/**", tests: [tests/test_hook_rust_parity.py, tests/test_hookd.py]}
+- {glob: "fieldkit/hookd/**", tests: [tests/test_hook_rust_parity.py, tests/test_hookd.py, tests/test_light_hooks.py]}
+- {glob: "fieldkit/capture/admit.py", tests: [tests/test_light_hooks.py]}
 - {glob: "fieldkit/autopilot/toolrouter.py", tests: [tests/test_hook_rust_parity.py]}
 - {glob: "fieldkit/emerge/recipes/gorilla-tidy.yaml", tests: [tests/test_tidy_proof.py]}
 - glob: rust/gorilla-analytics/**

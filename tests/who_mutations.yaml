@@ -30,3 +30,24 @@
   - '    return any(w in name for w in cfg.get("watch") or []) or bool('
   - '    return True or bool('
   why: the recorder keeps only watched starts, so months stay a few MB
+- file: fieldkit/who/busy.py
+  swap:
+  - 'if key[1] < started_at - 1:'
+  - 'if False:'
+  why: an old process first read in the second snapshot would report its whole life as this sample's work
+- file: fieldkit/who/busy.py
+  swap:
+  - '/ seconds / cores * 100'
+  - '/ seconds * 100'
+  why: percent of all cores, not of one
+- file: fieldkit/who/busy.py
+  swap:
+  - 'if g["read"] + g["write"] >= 1 and g not in picked:'
+  - 'if False:'
+  why: a disk hog with little CPU must still be listed
+- file: fieldkit/who/busy.py
+  swap:
+  - 'for link in reversed(chain(r, table)):       # outermost first'
+  - 'for link in chain(r, table):       # outermost first'
+  why: a model server's child is that server's work
+

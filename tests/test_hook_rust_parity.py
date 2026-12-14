@@ -61,10 +61,29 @@ def test_the_proof_catches_a_client_that_allows_everything(tmp_path, monkeypatch
     fake.write_text("x", encoding="utf-8")
     monkeypatch.setattr(rustproof, "Server", type("S", (), {"__init__": lambda s, *a: None, "__enter__": lambda s: s,
                                                              "__exit__": lambda s, *a: None}))
-    monkeypatch.setattr(rustproof, "run_rust", lambda b, calls, env, module="": ([[0, "pass"]] * len(calls), len(calls)))
+    monkeypatch.setattr(rustproof, "run_rust", lambda b, calls, env, module="", **kw: ([[0, "pass"]] * len(calls),
+                                                                                      len(calls)))
     rep = rustproof.prove(fake, rustproof.corpus(60), fallback_sample=0)
     assert rep["differing"], "an allow-everything client must differ from the Python hook"
     assert all(r[1] == "decision" for _, _, r, _ in rep["differing"])
+
+
+def test_a_missed_handshake_is_replayed_but_a_dead_server_stays_cold(monkeypatch):
+    """G15.15 (2026-12-14): a busy Windows runner missed the 0.4 s handshake once and main went red. The call is
+    replayed through the server; a client that never reaches it still counts as not warm, so the proof can fail."""
+    tries = []
+
+    def once_cold(binary, c, env, module):
+        tries.append(c["n"])
+        return [0, "pass"], tries.count(c["n"]) > 1 or c["n"] != 2
+    monkeypatch.setattr(rustproof, "_rust_once", once_cold)
+    stats = {}
+    answers, warm = rustproof.run_rust("b", [{"n": 1}, {"n": 2}, {"n": 3}], {}, retries=2, stats=stats)
+    assert warm == 3 and stats["retried"] == 1 and tries == [1, 2, 2, 3]
+    monkeypatch.setattr(rustproof, "_rust_once", lambda binary, c, env, module: ([0, "pass"], False))
+    stats = {}
+    assert rustproof.run_rust("b", [{"n": 1}], {}, retries=2, stats=stats)[1] == 0 and stats["retried"] == 2
+    assert rustproof.run_rust("b", [{"n": 1}], {})[1] == 0          # the cold-path proof never replays
 
 
 def test_compare_flags_one_flipped_verdict():
