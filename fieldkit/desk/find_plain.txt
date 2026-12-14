@@ -1717,3 +1717,7 @@ command:power off|Powers this computer off (says what it would do until you add 
 command:power wake|Wakes another computer with a Wake-on-LAN magic packet.|Trezește alt calculator cu un pachet magic Wake-on-LAN.
 command:office check|Checks a document is not broken before sending.|Verifică dacă documentul nu e stricat înainte de trimitere.
 command:capture scripts|Collects the scripts AI helpers wrote while working onto one shelf you can search.|Adună pe un raft căutabil scripturile scrise de asistenții AI în timpul lucrului.
+command:watchdog install|Starts the internet guard when you log in.|Pornește paznicul de internet la autentificare.
+command:watchdog pause|Silences the internet alarm for a while.|Oprește un timp alarma de internet.
+command:watchdog status|Says if the laptop is online and on which network.|Spune dacă ești online și pe ce rețea.
+command:watchdog test|Plays the no-internet warning once.|Redă o dată avertismentul de lipsă internet.
