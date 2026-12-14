@@ -259,6 +259,9 @@ aliases:
   mac-awake:    {run: "mac keep-awake {mac}", does: "keep the Mac awake for a long job (2 hours)"}
   mac-screen:   {run: "mac shot {mac}", does: "a picture of the Mac's screen, here"}
   mac-text:     {run: "mac screen-text {mac} --tty {tty}", does: "the text in a Terminal window on the Mac"}
+  # base system wave 3 (P79.3, G15.11): parity-helpers and parity-installed are now modes of the parity card; old names stay
+  parity-helpers: {run: "parity helpers", does: "the helper tools pinned for Windows, Linux and Mac match (old name kept)"}
+  parity-installed: {run: "parity installed", does: "Gorilla OpenCode here, on the other computer and the newest release match (old name kept)"}
   # base system wave 2 (P79): the X-check cards are now the check mode of X; the old names stay
   office-check: {run: "office check", does: "office --check: what is on now, read-only (old name kept)"}
   peers-link-check: {run: "peers link check", does: "peers-link --check: what is on now, read-only (old name kept)"}
