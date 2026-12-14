@@ -7,6 +7,8 @@
     fk profile ask MODEL --why  a model above Opus 5.5: ONE command for the owner, inbox hardline, work degrades
     fk profile check            stale or missing prices, read-only helper agents used for long work (exit 3 = findings)
     fk profile helper           the brief header that makes a Haiku helper write its findings to a file as it goes
+    --agent claude|antigravity|codex   (cost) the agent to price; default claude
+    --json                      machine-readable output
 
 One data file: profiles.yaml (modes, roles, tiers, task pairs). Prices come from tokens/prices.json (the one price table,
 with page URL and date); nothing here types a price. The active mode is a small JSON file (~/.fieldkit/model-profile/
