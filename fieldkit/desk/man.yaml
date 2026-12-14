@@ -147,8 +147,8 @@ pages:
     - args:
       - powertoys-undo
       - --show
-      out: 'powertoys-undo = put back the PowerToys settings saved before the last profile (full command: fieldkit powertoys
-        profile undo)'
+      out: 'powertoys-undo = put back the PowerToys settings saved before the last profile (full command: fieldkit
+        powertoys profile undo)'
     errors:
     - when: no PowerToys change by fieldkit to undo
       next: fk powertoys
@@ -238,9 +238,10 @@ pages:
     - args:
       - master
       - --show
-      out: 'master = the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list) (full command: fieldkit plan master)'
+      out: 'master = the ONE master plan: one left number (fk master render writes the copy, fk master check finds
+        a second list) (full command: fieldkit plan master)'
     errors:
-    - when: 'is a second list'
+    - when: is a second list
       next: fk master merge FILE
     see:
     - fk progress
@@ -1591,6 +1592,97 @@ pages:
       - my-mac
       - --show
       out: 'mac-info = what the Mac is: model, memory, macOS, disk (full command: fieldkit mac info my-mac)'
+  office-check:
+    examples:
+    - args:
+      - office-check
+      - --show
+      out: 'office-check = office --check: what is on now, read-only (old name kept) (full command: fieldkit office
+        check)'
+  peers-link-check:
+    examples:
+    - args:
+      - peers-link-check
+      - --show
+      out: 'peers-link-check = peers-link --check: what is on now, read-only (old name kept) (full command: fieldkit
+        peers link check)'
+  win11-visual-effects-check:
+    examples:
+    - args:
+      - win11-visual-effects-check
+      - --show
+      out: 'win11-visual-effects-check = win11-visual-effects --check: what is on now, read-only (old name kept)
+        (full command: fieldkit win11 run visual-effects check)'
+  win11-update-distribution-check:
+    examples:
+    - args:
+      - win11-update-distribution-check
+      - --show
+      out: 'win11-update-distribution-check = win11-update-distribution --check: what is on now, read-only (old
+        name kept) (full command: fieldkit win11 run update-distribution check)'
+  win11-copilot-check:
+    examples:
+    - args:
+      - win11-copilot-check
+      - --show
+      out: 'win11-copilot-check = win11-copilot --check: what is on now, read-only (old name kept) (full command:
+        fieldkit win11 run copilot check)'
+  win11-recommendations-check:
+    examples:
+    - args:
+      - win11-recommendations-check
+      - --show
+      out: 'win11-recommendations-check = win11-recommendations --check: what is on now, read-only (old name kept)
+        (full command: fieldkit win11 run recommendations check)'
+  win11-xbox-services-check:
+    examples:
+    - args:
+      - win11-xbox-services-check
+      - --show
+      out: 'win11-xbox-services-check = win11-xbox-services --check: what is on now, read-only (old name kept) (full
+        command: fieldkit win11 run xbox-services check)'
+  win11-services-check:
+    examples:
+    - args:
+      - win11-services-check
+      - --show
+      out: 'win11-services-check = win11-services --check: what is on now, read-only (old name kept) (full command:
+        fieldkit win11 run services check)'
+  win11-update-deferral-check:
+    examples:
+    - args:
+      - win11-update-deferral-check
+      - --show
+      out: 'win11-update-deferral-check = win11-update-deferral --check: what is on now, read-only (old name kept)
+        (full command: fieldkit win11 run update-deferral check)'
+  win11-app-debloat-check:
+    examples:
+    - args:
+      - win11-app-debloat-check
+      - --show
+      out: 'win11-app-debloat-check = win11-app-debloat --check: what is on now, read-only (old name kept) (full
+        command: fieldkit win11 run app-debloat check)'
+  win11-onedrive-check:
+    examples:
+    - args:
+      - win11-onedrive-check
+      - --show
+      out: 'win11-onedrive-check = win11-onedrive --check: what is on now, read-only (old name kept) (full command:
+        fieldkit win11 run onedrive check)'
+  win11-explorer-separate-check:
+    examples:
+    - args:
+      - win11-explorer-separate-check
+      - --show
+      out: 'win11-explorer-separate-check = win11-explorer-separate --check: what is on now, read-only (old name
+        kept) (full command: fieldkit win11 run explorer-separate check)'
+  win11-text-input-guard-check:
+    examples:
+    - args:
+      - win11-text-input-guard-check
+      - --show
+      out: 'win11-text-input-guard-check = win11-text-input-guard --check: what is on now, read-only (old name kept)
+        (full command: fieldkit win11 run text-input-guard check)'
   mac-awake:
     examples:
     - args:
