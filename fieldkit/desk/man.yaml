@@ -191,6 +191,19 @@ pages:
     see:
     - fk progress
     - fk sitrep
+  master:
+    folder: any
+    examples:
+    - args:
+      - master
+      - --show
+      out: 'master = the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list) (full command: fieldkit plan master)'
+    errors:
+    - when: 'is a second list'
+      next: fk master merge FILE
+    see:
+    - fk progress
+    - fk row
   progress:
     folder: any
     examples:

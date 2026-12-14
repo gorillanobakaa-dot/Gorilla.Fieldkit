@@ -129,6 +129,7 @@ aliases:
   sitrep:       {run: "sitrep", does: "the status report"}
   status:       {run: "sitrep gather --render", does: "how far we are: where we started, % done, jobs, problems, what waits for you"}
   progress:     {run: "plan progress", does: "is the plan shrinking or growing?"}
+  master:       {run: "plan master", does: "the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list)"}
   audit:        {run: "audit", does: "every audit: requests, ci, claims, git and more"}
   dispatch:     {run: "dispatch {action=status}", does: "the old merge dispatcher (off: GitHub merges by itself); shows what is left in it"}
   enqueue:      {run: "enqueue {pr}", does: "the old queue (off): switches GitHub auto-merge on for your PR"}

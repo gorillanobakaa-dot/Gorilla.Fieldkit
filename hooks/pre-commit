@@ -67,6 +67,13 @@ if git diff --cached --name-only | grep -Eq '^fieldkit/desk/(rationale/|tools\.y
     exit 1
   fi
 fi
+# 2026-12-14 (P77, owner: "only one list ... only one master plan"): a second plan, to-do or status list is refused here,
+# with the one command that merges it. Cheap (one `git ls-files`), the same check CI and the keeper run.
+if ! "$PY" -m fieldkit plan master check >"$OUT" 2>&1; then
+  cat "$OUT"
+  echo "pre-commit: a second list was found (one master plan only) - commit refused; run the fk master merge line above"
+  exit 1
+fi
 # 2026-10-26: the suite runs under the one run guard (fieldkit/core/preflight.py): idle local models unloaded and dead
 # sessions' orphans stopped first, RAM and temperature sampled during it, one end line after it. A checkout without
 # the guard runs the suite bare.
