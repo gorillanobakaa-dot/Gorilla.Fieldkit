@@ -1941,7 +1941,7 @@ METHODS = {
                                "does not lower the error count is undone, its changes kept in the trash (start|end|status)"),
     "version-sync": ("versionsync", "every place a project states its version agrees, and the built program says the same (PATH [--expect V] [--binary EXE])"),
     "install": ("installverify", "a program is installed, purged or verified on Linux and Windows: binary, .desktop/.lnk, icons, caches, registry (verify PRODUCT | self-test | app SRC --name APP | purge APP)"),
-    "default-terminal": ("default_terminal", "which program opens console windows on Windows: Windows Terminal or the old window (status | set wt|conhost|auto | undo)"),
+    "default-terminal": ("default_terminal", "which program opens console windows on Windows: Windows Terminal or the old window, and its font (status | set wt|conhost|auto | font [FACE] | undo)"),
     "powertoys": ("powertoys", "PowerToys profiles: which modules are on (profile list | show NAME | apply NAME [--apply] | undo)"),
     "undo": ("undo", "one action journal and one undo for review, inbox, ideas and more: the last 10 actions in plain words, type a number to reverse one (last | N | --json)"),
     "xzcheck": ("xzcheck", "an xz archive (.xz, .tar.xz, a .deb's members) is as small as xz makes it and unpacks within a memory cap (FILE... [--cap-mib 128])"),

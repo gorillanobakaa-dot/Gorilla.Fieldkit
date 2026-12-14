@@ -512,8 +512,15 @@ def test_a_hard_row_starts_on_opus_from_the_first_try(env):
     env.plan_row_text = lambda row: "| F4 | security migration of the schema, a race in the rewrite |"
     keeper.tick(env, CFG, NOW)
     (b, kw), = env.started
-    assert (kw["model"], kw["thinking"], kw["allow_expensive"]) == ("opus", "medium", True)
-    assert "opus, effort medium" in b.read_text(encoding="utf-8")
+    assert (kw["model"], kw["thinking"], kw["allow_expensive"]) == ("opus", "low", True)
+    assert "opus, effort low" in b.read_text(encoding="utf-8")
+
+
+def test_g14_32_opus_starts_low_and_a_failed_try_reruns_high():
+    """G14.32: opus starts at low; the first failed try re-runs at high (a new job, so a new session)."""
+    hard = "| F4 | security migration of the schema, a race in the rewrite |"
+    assert slotfill.triage({"what": hard}, hard, 0, True)[:2] == ("opus", "low")
+    assert slotfill.triage({"what": hard}, hard, 1, True)[:2] == ("opus", "high")
 
 
 def test_a_failed_row_climbs_at_once_sonnet_high_then_opus_high(env):

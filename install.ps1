@@ -493,6 +493,12 @@ for name in sys.argv[1:]:
         if ($wt -and "$said" -like 'set to wt*') {
             Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: console windows open in Windows Terminal (this user only). Undo: $vpy -m fieldkit default-terminal undo (from $Target)"
         }
+        # G14.31: the clearest font for small windows, only while no font is chosen. Undo: fieldkit default-terminal undo
+        Push-Location -LiteralPath $Target
+        try { $said = & $vpy -m fieldkit.method.default_terminal font --if-unset; $ok = $LASTEXITCODE -eq 0 } finally { Pop-Location }
+        if ($ok -and "$said" -like 'font set to*') {
+            Add-Content -LiteralPath (Join-Path $Target 'INSTALLED.txt') -Encoding UTF8 -Value "Changed: Windows Terminal font is Cascadia Mono (this user only). Undo: $vpy -m fieldkit default-terminal undo (from $Target)"
+        }
     }
     # The last lines: one plain sentence, the exact command (checked), and the optional PATH offer (E10 fault 3).
     $fk = Join-Path (Split-Path -Parent $vpy) 'fk.exe'

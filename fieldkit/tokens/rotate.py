@@ -225,6 +225,11 @@ def surface(row):
     return {"source": src, "place": "*", "how": "advise", "compacts": compacts}
 
 
+def agent_rule(source, key, default=None):
+    """One field of an agent's surfaces.yaml row (rotate_at, successor_model, ...), else `default`."""
+    return ((_surface_data().get("agents") or {}).get(str(source or "").strip().lower()) or {}).get(key, default)
+
+
 def can_compact(facts, env=None):
     """True when the application shortens its own conversation (surfaces.yaml); Claude Code's can be switched off."""
     env = os.environ if env is None else env

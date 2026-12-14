@@ -286,6 +286,10 @@ def apply(row, ci=None):
     if target is None:
         row["ci"] = skipped[0] if skipped else ev
         row["why"] += f"; refused: {row['ci']}" + (f" (and {len(skipped) - 1} commit(s) below it)" if len(skipped) > 1 else "")
+        if len(skipped) > 1 and ev.startswith("CI unreadable"):
+            # G15.15: the walk stopped here, not at the tip; say why, or a green commit below reads as none
+            row["ci"] = ev
+            row["why"] += f"; the walk stopped {len(skipped)} commit(s) down: {ev}; sync again to read the rest"
         return row
     row["ci"] = ev
     from . import checkout_hold            # P29: a running build holds this checkout

@@ -19,6 +19,30 @@ def test_one_item_has_parts_short_rows_and_the_command_whole_on_its_own_line():
     out = inbox.detail(ITEM)
     assert ITEM["command"] in out
     assert all(len(row) < 80 for row in out if row != ITEM["command"])
-    for head in ("ITEM 7", "COPY THIS (one line)", "WORDS", "WHEN IT IS DONE"):
+    for head in ("ITEM 7", "WORDS", "WHEN IT IS DONE"):
         assert head in out
-    assert out[out.index("COPY THIS (one line)") - 1] == ""
+    head = next(r for r in out if r in ("COPY THIS AND RUN IT YOURSELF", "NOTHING TO COPY"))
+    assert out[out.index(head) - 1] == ""
+
+
+def test_a_command_the_review_runs_asks_for_no_copy():
+    rows = inbox.how_to_run(ITEM, here=True, by_owner="")
+    text = "\n".join(rows)
+    assert rows[0] == "NOTHING TO COPY" and "Press a now" in text and "Ctrl+C" not in text
+    assert rows[-1] == ITEM["command"]
+
+
+def test_a_command_the_owner_runs_says_where_to_paste_it(monkeypatch):
+    monkeypatch.setattr(inbox.sys, "platform", "win32")
+    rows = inbox.how_to_run(ITEM, here=True, by_owner="it is done at the laptop, by you")
+    text = " ".join(rows)
+    assert rows[0] == "COPY THIS AND RUN IT YOURSELF" and "Open PowerShell" in text and "Ctrl+C" in text
+    assert "right-click" in text and "press Enter" in text and "press d" in text and rows[-1] == ITEM["command"]
+    admin = dict(ITEM, title="Let Windows audit starts", command='auditpol /set /subcategory:"Process Creation"')
+    assert "Run as administrator" in " ".join(inbox.how_to_run(admin, here=False, by_owner="x"))
+    assert "Run as administrator" not in text
+
+
+def test_an_item_done_at_the_laptop_shows_the_paste_steps():
+    out = inbox.detail(dict(ITEM, at_laptop=True), here=True)
+    assert "COPY THIS AND RUN IT YOURSELF" in out and "NOTHING TO COPY" not in out

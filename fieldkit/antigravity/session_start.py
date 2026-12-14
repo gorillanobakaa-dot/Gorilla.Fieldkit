@@ -190,8 +190,12 @@ def resolve_model(
     session_id: str | None = None,
     transcript_path: str | None = None,
     env: dict | None = None,
+    rotation: bool = False,
 ) -> str:
     """Resolve target model.
+
+    - `rotation=True` (a successor at the ROTATE line): surfaces.yaml `successor_model` (owner approved
+      gemini-4-carbon-medium, G14.37) wins over every remembered or inherited model; an explicit `--model` still wins.
 
     - Explicit `--model`: resolved via MODEL_ALIASES (or explicit `agy` CLI model id such as `gemini-4-neon-high`).
     - Otherwise: the owner's remembered Antigravity model (owner_model), else inherit parent model (`hydrogen` or `carbon`); never auto-select Neon.
@@ -204,6 +208,11 @@ def resolve_model(
         if CLI_MODEL_RE.fullmatch(raw):
             return raw
         raise ValueError(f"unsupported rotation model {model!r}; allowed: {', '.join(ALLOWED_MODELS)}")
+    if rotation:
+        from ..tokens import rotate
+        succ = str(rotate.agent_rule("antigravity", "successor_model") or "").strip()
+        if succ:
+            return resolve_model(succ)
     owner = owner_model()
     if owner:
         return resolve_model(owner)
@@ -683,7 +692,7 @@ def start_session(
         env=e,
     )
     numbered = _numbered_title(title, now=now)
-    chosen_model = resolve_model(model, session_id=old_id, transcript_path=transcript_path, env=e)
+    chosen_model = resolve_model(model, session_id=old_id, transcript_path=transcript_path, env=e, rotation=True)
     chosen_effort = resolve_effort(effort)
 
     # Step B: Handover + Original Plan snapshot + idempotent reserve_launch

@@ -79,3 +79,27 @@ def test_unexpected_paths_conflict_and_release_finish(tmp_path):
     _g(w, "checkout", "-q", "-b", "other")
     assert shipjob.plan(w, "j", root=root)["state"] == "conflict"
     assert shipjob.status(w, "none", root=root)["state"] == "no-record"
+
+
+def test_published_needs_a_public_release_holding_the_merge(tmp_path):
+    w, root = _repo(tmp_path), tmp_path / "jobs"
+    shipjob.plan(w, "j", paths=["a"], release="v1.0.0", root=root)
+    head = _commit(w, "a")
+    _g(w, "push", "-q", "origin", "feat:main")
+    _g(w, "push", "-q", "origin", "feat")
+    merged = _pr(head, "MERGED", head)
+
+    def run(rel, rc=0):
+        def f(argv, **k):
+            if argv[1] == "release":
+                return subprocess.CompletedProcess(argv, rc, json.dumps(rel), "" if rc == 0 else "release not found")
+            return subprocess.CompletedProcess(argv, 0, json.dumps([merged]), "")
+        return f
+    r = shipjob.status(w, "j", root=root, run=run({}, rc=1))
+    assert r["state"] == "merged" and "v1.0.0" in r["missing"] and r["ok"]
+    _g(w, "tag", "v1.0.0", head)
+    _g(w, "push", "-q", "origin", "v1.0.0")
+    draft = shipjob.status(w, "j", root=root, run=run({"tagName": "v1.0.0", "isDraft": True}))
+    assert draft["state"] == "merged"
+    r = shipjob.status(w, "j", root=root, run=run({"tagName": "v1.0.0", "isDraft": False}))
+    assert r["ok"] and r["state"] == "published" and not r["missing"]

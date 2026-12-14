@@ -550,6 +550,35 @@ def decision(it, here=False):
     return out
 
 
+ADMIN = re.compile(r"auditpol|Administrator|elevat|wevtutil sl|bcdedit|powercfg /", re.I)
+
+
+def how_to_run(it, here, by_owner):
+    """Where the command goes, step by step (owner 2026-12-14: "copy this line, copy and do what with it? Where do I
+    paste it?"). A command the review runs says so and asks for no copy; one the owner runs gets every click."""
+    cmd = it.get("command")
+    if not cmd:
+        return ["NOTHING TO COPY", "  Do what is described above by hand."]
+    if not by_owner:
+        key = "Press a now" if here else f"Run fk inbox show {it['n']}, then type a"
+        return ["NOTHING TO COPY", *_wrap(f"{key}: Fieldkit runs this line for you.", "  ", "  "), "", cmd]
+    if sys.platform == "win32":
+        admin = bool(ADMIN.search(f"{it.get('title')} {it.get('why')} {cmd}"))
+        open_it = ("Open PowerShell as Administrator: press the Windows key, type PowerShell, right-click it, "
+                   "choose Run as administrator, then Yes." if admin else
+                   "Open PowerShell: press the Windows key, type PowerShell, press Enter.")
+        paste = "Click inside that window, right-click once (that pastes it), then press Enter."
+    else:
+        open_it = "Open a terminal (Ctrl+Alt+T on most Linux desktops)."
+        paste = "Click inside the terminal, press Ctrl+Shift+V (that pastes it), then press Enter."
+    steps = [open_it, "Select the line below with the mouse and press Ctrl+C (that copies it).", paste,
+             "Come back here and press d." if here else f"Then run fk inbox done {it['n']}."]
+    rows = ["COPY THIS AND RUN IT YOURSELF"]
+    for k, step in enumerate(steps, 1):
+        rows += _wrap(step, f"  {k}. ", "     ")
+    return rows + ["", cmd]
+
+
 def detail(it, here=False):
     """One item, in parts with a blank line between them; the command is alone and unwrapped, so it pastes whole."""
     if it.get("options"):
@@ -573,8 +602,7 @@ def detail(it, here=False):
             "", "IF YOU SKIP IT", *_wrap(it.get("if_leave") or "It stays on the list. Nothing changes."), ""]
     if here:
         out += ["IF YOU FORGET IT (f)", *_wrap("It is closed as dismissed. Nothing is run."), ""]
-    out += (["COPY THIS (one line)", "", it["command"]] if it.get("command") else
-            ["NOTHING TO COPY", "  Do what is described above by hand."])
+    out += how_to_run(it, here, review.left_to_owner(it))
     text = f"{it['title']} {it['why']} {it.get('command') or ''}"
     words = [meaning for pattern, meaning in JARGON if re.search(pattern, text)]
     if words:
