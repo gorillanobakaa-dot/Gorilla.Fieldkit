@@ -215,7 +215,7 @@ def test_sitrep_format_is_enforced():
 def test_rollcall_answer_late_and_missing():
     opened()
     net.checkin(GEM, now=T0, env={})
-    net.checkin(TWO, now=T0 - 3 * 3600, env={})          # heard long ago: MISSING by now
+    net.checkin(TWO, now=T0 - 3 * 3600, env={"GEMINI_SESSION_ID": "two-session"})   # a known session, heard long ago: MISSING by now (one with no session and no process is dropped as gone)
     r = net.rollcall(ZERO, channels=[FakeChannel()], now=T0 + 10)
     assert set(r["expect"]) == {GEM, TWO}
     rows = {x["station"]: x["status"] for x in net.roll(net.load_net(), T0 + 20)["rows"]}
