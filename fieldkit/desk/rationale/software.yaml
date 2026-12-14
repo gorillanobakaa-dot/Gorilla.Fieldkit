@@ -1,0 +1,7 @@
+problem: Finding out whether a program is installed works differently on every system (dpkg, rpm, winget, Homebrew, the Applications folder), so people and small models guess a command, get it wrong, and conclude a program is missing when it is not.
+without_it: A new computer is told an AI agent is not installed, gets no rules file and no safety hooks; a small model runs a command that does not exist on this system.
+analogy: A receptionist who knows every cupboard in the building. You ask "do we have a stapler?" and get one line with where it is, instead of opening cupboards yourself.
+it_term: a data-driven, cross-platform software inventory with ordered probes, first hit wins
+protects_against: Wrong "not installed" answers, rules and hooks silently missing for a detected agent, and a model choosing a system command it cannot check.
+how_it_works: One table (probes.yaml) lists, per system, the checks from cheapest to slowest - the config folder, PATH, the usual user folders, then the package managers that exist here. The first hit stops the search and the answer is one fixed line - installed, where, version, found by. The same probes run on another computer through the household link.
+limits: It reads only; it installs and removes nothing (later waves). A program kept in an unusual folder with no package record is not found. macOS before 10.12 cannot run Fieldkit itself (Python 3.11), so only a remote ask works there.

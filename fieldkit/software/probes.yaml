@@ -1,0 +1,68 @@
+# The one table of "is this program here?" probes (P79, owner 2026-12-14). Data, not code: a model never
+# chooses a command; the system family picks its probes from here, cheapest first, and the first hit stops the search.
+#
+# kind:    path     the program on PATH (shutil.which; the same as command -v / where / Get-Command)
+#          places   the usual user folders (dirs), the program's name + exts inside
+#          app_dirs application bundles: NAME*.app inside dirs (macOS)
+#          query    argv with {name}: a zero exit code means found (dpkg -s, rpm -q, pacman -Q)
+#          list     argv: a program's own list, matched case-insensitively against the name (like grep -i)
+#          find     argv_name with {name}: any output line means found (mdfind)
+# os:      windows | linux | macos        min_os: lowest system version the probe exists on (macOS 10.6 = "10.6")
+# needs:   a program that must exist on PATH first (brew, port, fink ...), else the probe is skipped
+# cost:    1 free, 2 a folder read, 3 a program start, 4 slow (seconds); agent detection uses only cost <= 2
+# Every probe runs as a plain argument list from Python: never the login shell (tcsh, bash and zsh differ on old Macs).
+
+# AI agents: config folders (checked first, under the home folder) and the program names that prove them.
+agents:
+  claude-code: {names: [claude], config: [".claude"]}
+  codex: {names: [codex], config: [".codex"]}
+  gemini: {names: [gemini, agy, antigravity], config: [".gemini"]}
+  kiro: {names: [kiro, kiro-cli], config: [".kiro"]}
+  gorilla-opencode: {names: [gorilla-opencode], config: [".gorilla-opencode"]}
+
+probes:
+  - {id: path, kind: path, os: [windows, linux, macos], cost: 1, why: "on PATH"}
+  - id: user-places
+    kind: places
+    os: [linux, macos]
+    cost: 2
+    dirs: ["~/.local/bin", "~/.npm-global/bin", "~/.cargo/bin", "~/go/bin", "~/bin", "/usr/local/bin", "/opt/homebrew/bin", "/snap/bin"]
+    why: "in a usual user folder"
+  - id: user-places-windows
+    kind: places
+    os: [windows]
+    cost: 2
+    dirs: ["%LOCALAPPDATA%/Programs/{name}", "%LOCALAPPDATA%/Programs", "%APPDATA%/npm", "~/scoop/shims", "%LOCALAPPDATA%/Microsoft/WinGet/Links", "~/.local/bin", "%ProgramFiles%/{name}", "%ProgramFiles(x86)%/{name}"]
+    exts: [".exe", ".cmd", ".bat", ".com"]
+    why: "in a usual Windows folder"
+  - id: app-bundles
+    kind: app_dirs
+    os: [macos]
+    cost: 2
+    dirs: ["/Applications", "~/Applications", "/Applications/Utilities"]
+    why: "an application bundle"
+  # list_only probes feed `list` and never `find` (find has the cheaper query probe above)
+  - {id: dpkg-l, kind: list, list_only: true, os: [linux], cost: 3, needs: dpkg, argv: [dpkg, -l], name_col: 1, line_starts: "ii", why: "dpkg -l"}
+  - {id: rpm-qa, kind: list, list_only: true, os: [linux], cost: 3, needs: rpm, argv: [rpm, -qa, "--qf", "%{NAME} %{VERSION}\\n"], why: "rpm -qa"}
+  - {id: pacman-q, kind: list, list_only: true, os: [linux], cost: 3, needs: pacman, argv: [pacman, -Q], why: "pacman -Q"}
+  - {id: dpkg, kind: query, os: [linux], cost: 3, needs: dpkg, argv: [dpkg, -s, "{name}"], why: "dpkg -s"}
+  - {id: rpm, kind: query, os: [linux], cost: 3, needs: rpm, argv: [rpm, -q, "{name}"], why: "rpm -q"}
+  - {id: pacman, kind: query, os: [linux], cost: 3, needs: pacman, argv: [pacman, -Q, "{name}"], why: "pacman -Q"}
+  - {id: flatpak, kind: list, os: [linux], cost: 3, needs: flatpak, argv: [flatpak, list, "--columns=application"], why: "flatpak list"}
+  - {id: snap, kind: list, os: [linux], cost: 3, needs: snap, argv: [snap, list], why: "snap list"}
+  - {id: nix, kind: list, os: [linux, macos], cost: 3, needs: nix-env, argv: [nix-env, -q], why: "nix-env -q"}
+  - {id: pkgsrc, kind: list, os: [linux, macos], cost: 3, needs: pkg_info, argv: [pkg_info], why: "pkg_info (pkgsrc)"}
+  - {id: pkgutil, kind: list, os: [macos], cost: 3, min_os: "10.6", needs: pkgutil, argv: [pkgutil, "--pkgs"], why: "pkgutil --pkgs"}
+  - {id: brew, kind: list, os: [macos, linux], cost: 3, needs: brew, argv: [brew, list], why: "brew list (Homebrew / Tigerbrew)"}
+  - {id: brew-cask, kind: list, os: [macos], cost: 3, needs: brew, argv: [brew, list, "--cask"], why: "brew list --cask"}
+  - {id: macports, kind: list, os: [macos], cost: 3, needs: port, argv: [port, installed], why: "port installed (MacPorts)"}
+  - {id: fink, kind: list, os: [macos], cost: 3, needs: fink, argv: [fink, list, -i], why: "fink list -i"}
+  - {id: fink-dpkg, kind: list, os: [macos], cost: 3, needs: dpkg, argv: [dpkg, -l], name_col: 1, line_starts: "ii", why: "dpkg -l (under Fink)"}
+  - {id: mdfind, kind: find, os: [macos], cost: 4, min_os: "10.4", needs: mdfind, argv_name: [mdfind, "kMDItemKind == 'Application' && kMDItemDisplayName == '*{name}*'c"], why: "mdfind (Spotlight)"}
+  - {id: winget, kind: list, os: [windows], cost: 4, needs: winget, argv: [winget, list, "--accept-source-agreements", "--disable-interactivity"], split: gap, why: "winget list (last resort)"}
+
+# What to say when nothing is found, per system family.
+get_hint:
+  windows: "winget install NAME  (or scoop install NAME)"
+  linux: "your package manager: apt install NAME / dnf install NAME / pacman -S NAME"
+  macos: "brew install NAME  (or port install NAME)"

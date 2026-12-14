@@ -4276,6 +4276,9 @@ def _main(argv=None):
     if args[:1] == ["escalate"]:                      # low effort, fresh high retry on a red (fieldkit/escalate)
         from .escalate import cli as escalate_cli
         return escalate_cli.main(args[1:])
+    if args[:1] == ["software"]:                      # what programs are installed here or on a peer (fieldkit/software, P79)
+        from .software import cli as software_cli
+        return software_cli.main(args[1:])
     if args[:1] == ["programs"]:                      # installed programs become tool cards (fieldkit/desk/programs.py)
         from .desk import programs
         return programs.main(args[1:])

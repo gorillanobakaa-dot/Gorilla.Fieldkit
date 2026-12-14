@@ -5,6 +5,9 @@ them. This module only FINDS and DESCRIBES: the data (names, jobs, safety) is `p
 sits on THIS computer is written to this computer's `local/tools.yaml`, git-ignored, never published.
 
     fieldkit programs find [--json]            the programs found, by harness (reads PATH and known folders; changes nothing)
+    fieldkit programs find NAME [--on PEER]    is NAME installed on this computer (or another)? where, version, which probe
+    fieldkit programs list [--on PEER]         everything the package managers and app folders list
+    fieldkit programs audit                    that list saved with a date, and what changed since the last audit
     fieldkit programs cards [--apply]          write their cards to local/tools.yaml (without --apply: show what would change)
 
 A card has: entry (the found program), safety (unknown means irreversible), platforms with platforms_why, and its
@@ -185,10 +188,16 @@ def local_tools() -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit programs", description=__doc__.split("\n\n")[0])
-    ap.add_argument("action", choices=["find", "cards"])
+    ap.add_argument("action", choices=["find", "cards", "list", "audit"])
+    ap.add_argument("name", nargs="?", help="find NAME: is this program installed? (see fieldkit software)")
+    ap.add_argument("--on", metavar="PEER", help="find NAME / list: ask another computer of the household")
     ap.add_argument("--apply", action="store_true", help="cards: write local/tools.yaml (default: only show)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    if a.action in ("list", "audit") or (a.action == "find" and (a.name or a.on)):   # P79: the one software tool answers
+        from ..software import cli as software_cli
+        return software_cli.main([a.action] + ([a.name] if a.name else []) + (["--on", a.on] if a.on else [])
+                                 + (["--json"] if a.json else []))
     recs = find()
     if a.action == "find":
         if a.json:
