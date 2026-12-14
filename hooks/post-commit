@@ -1,0 +1,6 @@
+#!/bin/sh
+# Fieldkit post-commit: a merge that stopped on a conflict ends with `git commit`, which runs no post-merge, so the
+# generated files stayed from before the merge (G15.15, 2026-12-14). Only a merge commit (two parents) rebuilds them;
+# every other commit costs one git call.
+git rev-parse -q --verify HEAD^2 >/dev/null 2>&1 || exit 0
+exec sh "$(git rev-parse --show-toplevel)/hooks/post-merge"

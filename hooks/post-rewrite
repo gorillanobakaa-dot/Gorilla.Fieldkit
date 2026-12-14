@@ -1,0 +1,5 @@
+#!/bin/sh
+# Fieldkit post-rewrite: a rebase or an amend changes the sources without a post-merge, so the generated files
+# (cmdtree.json and friends, git-ignored) stayed from before and ship preflight refused a valid branch (G15.15,
+# 2026-12-14: "command:software install is not in the list" after a rebase onto main). Rebuild them as post-merge does.
+exec sh "$(git rev-parse --show-toplevel)/hooks/post-merge"
