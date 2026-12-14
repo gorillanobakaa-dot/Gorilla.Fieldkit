@@ -447,7 +447,9 @@ def read_spend(now=None, adapters=None):
 
 
 def capped(pol):
-    """A cap is optional and off by default (owner, 2026-12-11): 0 = none."""
+    """A cap is optional and off by default (owner, 2026-12-11): 0 = none. None on a flat subscription."""
+    if str(pol.get("billing", "api")).lower() == "subscription":
+        return False
     return any(float(pol["caps"][k]) > 0 for k in ("daily_usd", "monthly_usd"))
 
 

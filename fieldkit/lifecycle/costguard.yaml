@@ -19,6 +19,9 @@ costguard:
     wall_min: 60
     plan: P59
   fallback_price_per_mtok: 20  # a model with no published price is estimated at this (dollars per million tokens)
+  billing: api                 # api = dollars are real money, the caps below apply; subscription = a flat plan (Claude
+                               # Max): a dollar cap means nothing, so no cap or velocity brake ever trips (memory
+                               # max-plan-not-api-credits; set "billing": "subscription" in fieldkit.local.json)
   caps:
     daily_usd: 0               # per provider; 0 = no cap, the default (owner, 2026-12-11)
     monthly_usd: 0
