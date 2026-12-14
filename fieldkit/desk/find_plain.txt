@@ -599,9 +599,6 @@ tool:wintrace|Looks for signs that someone broke into this computer.|Caută semn
 tool:worktree-classify-recycle|Sorts old project copies and recycles finished ones.|Sortează copiile vechi de proiect și le reciclează pe cele gata.
 tool:xzcheck|Checks a compressed file is small and safe to open.|Verifică dacă arhiva e mică și sigur de deschis.
 tool:zero|Coordinates the AI helpers with one in charge.|Coordonează ajutoarele AI, cu unul la conducere.
-tool:zero-anchor|Keeps the coordinator's orders when memory fills.|Păstrează ordinele coordonatorului în memorie.
-tool:zero-chain|Sends a question one level up and lets only a hard line reach the owner.|Trimite întrebarea cu un nivel mai sus, iar la proprietar ajunge doar o limită strictă.
-tool:zero-hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
 command:agent-sessions table|Shows your open AI conversations as one table with id, time and title.|Arată conversațiile AI deschise într-un tabel cu ID, oră și titlu.
 command:agent-sessions current|Shows the id of the AI conversation you are in, for any AI coding program.|Arată ID-ul conversației AI în care ești, pentru orice program AI de cod.
 command:agent-sessions agents|Shows where each AI coding program keeps its conversations.|Arată unde ține fiecare program AI de cod conversațiile.
@@ -1091,6 +1088,9 @@ command:zero status|Says who coordinates and which AI sessions are present.|Spun
 command:zero succession|Shows or sets which session takes over when the coordinator is gone.|Arată sau stabilește ce sesiune preia când coordonatorul dispare.
 command:zero task|The coordinator gives one session its job and its files.|Coordonatorul dă unei sesiuni lucrarea și fișierele ei.
 command:zero time|Checks that the clocks of the computers agree.|Verifică dacă ceasurile calculatoarelor sunt la fel.
+command:zero anchor|Keeps the coordinator's orders when memory fills.|Păstrează ordinele coordonatorului în memorie.
+command:zero chain|Sends a question one level up and lets only a hard line reach the owner.|Trimite întrebarea cu un nivel mai sus, iar la proprietar ajunge doar o limită strictă.
+command:zero hooks|Checks other AI programs receive messages.|Verifică dacă alte programe AI primesc mesajele.
 command:ship audit|Checks whether finished work is merged and released.|Verifică dacă munca terminată a fost integrată și publicată.
 command:ship ci-local|Runs the online checks on this computer when the online service is down.|Rulează aici verificările online când serviciul de verificare e căzut.
 command:ship ci-record|Remembers that the online checks passed for one change.|Ține minte că verificările online au trecut pentru o modificare.
