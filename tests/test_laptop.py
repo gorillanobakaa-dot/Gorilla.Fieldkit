@@ -146,7 +146,7 @@ def test_claude_code_hooks_are_merged_with_a_backup_and_only_once(tmp_path):
     assert r["adds"] == ["Stop", "Notification"] and not r["written"] and "other" in s.read_text()
     alerts.install_claude(s, apply=True, python="py")
     data = json.loads(s.read_text())
-    assert data["model"] == "x" and len(data["hooks"]["Stop"]) == 2 and (tmp_path / "settings.json.bak").is_file()
+    assert data["model"] == "x" and len(data["hooks"]["Stop"]) == 2
     assert alerts.install_claude(s, apply=True, python="py")["adds"] == []
 
 

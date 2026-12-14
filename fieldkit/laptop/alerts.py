@@ -110,6 +110,9 @@ class Watcher:
         self.spoken = []
 
     def _say(self, kind):
+        from ..voice import hook as vh
+        if vh.hooked("antigravity"):                      # the voice hook speaks there now: never two voices
+            return
         self.spoken.append(kind)
         _speak(sentence(kind, self.name), self.say)
 

@@ -12,6 +12,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -201,7 +202,44 @@ def short_title(title, limit):
     return t[:limit + 1].rsplit(" ", 1)[0].rstrip(",;.")
 
 
-def decide(payload, event, agent="claude", env=None, d=None, dirs=None):
+def ancestors():
+    """[(name, argv)] of the processes above this one; [] when psutil cannot say."""
+    try:
+        import psutil
+        return [(p.name(), p.cmdline()) for p in psutil.Process().parents()[:8]]
+    except Exception:  # noqa: BLE001 - unknown is not headless
+        return []
+
+
+def headless_process(ad, chain):
+    """True when an ancestor is this agent, started with one of its headless arguments."""
+    agent, flags = ad.get("agent_process"), ad.get("headless_args")
+    if not agent or not flags:
+        return False
+    for name, argv in chain:
+        if any(agent in Path(str(x)).name.lower() for x in [name] + list(argv[:2])):
+            if any(a in flags for a in argv[1:]):
+                return True
+    return False
+
+
+def looked_up_title(ad, agent, d, session, env):
+    """A title the agent keeps in its own index file (Codex thread names), "" when it keeps none."""
+    t = ad.get("title_file")
+    if not t or not session:
+        return ""
+    try:
+        for line in lines_backwards(agent_home(d["wiring"][agent], env) / t["path"]):
+            if session.encode() in line:
+                rec = json.loads(line)
+                if rec.get(t["id"]) == session:
+                    return str(rec.get(t["title"]) or "")
+    except (OSError, ValueError, KeyError):
+        pass
+    return ""
+
+
+def decide(payload, event, agent="claude", env=None, d=None, dirs=None, chain=None):
     """-> ({"kind": "done"|"needs", "title", "session"}, "") to say something, or (None, why it stays silent)."""
     env = os.environ if env is None else env
     d = d or data()
@@ -211,14 +249,17 @@ def decide(payload, event, agent="claude", env=None, d=None, dirs=None):
         return None, f"no adapter for {agent}"
     if not cfg["enabled"]:
         return None, "voice is off"
+    if ad.get("env_payload"):                     # an agent that hands the facts over in variables, not on stdin
+        payload = dict(payload, **{k: env.get(v, "") for k, v in ad["env_payload"].items()})
+        payload.setdefault("cwd", os.getcwd())
     why = silent_early(payload, ad, env)
     if why:
         return None, why
     if event == "notification":
         kind = payload.get(ad.get("notify_field") or "")
         msg = str(payload.get("message") or "").lower()
-        if not (kind in ad.get("notify_types", []) if kind else
-                any(m in msg for m in ad.get("notify_messages", []))):
+        if not (ad.get("notify_always") or (kind in ad.get("notify_types", []) if kind else
+                any(m in msg for m in ad.get("notify_messages", [])))):
             return None, "not waiting on a person"
     elif any(payload.get(k) for k in ad.get("continuation_payload", [])):
         return None, "a Stop hook kept the turn going"
@@ -228,12 +269,20 @@ def decide(payload, event, agent="claude", env=None, d=None, dirs=None):
     who, entry = read_tail(path, ad) if path else (None, "")
     if ad.get("origin_payload"):
         who = "human" if payload.get(ad["origin_payload"]) in ad["human_origins"] else "machine"
+    if ad.get("turns") == "person":               # this agent starts a turn only when a person asks
+        who = "human"
+    if event == "stop" and ad.get("finished_reasons") and payload.get("finish_reason") not in ad["finished_reasons"]:
+        return None, f"the turn did not finish ({payload.get('finish_reason') or 'unknown'})"
     entry = entry or env.get(ad.get("entrypoint_env") or "", "")
 
     title, session = str(payload.get("session_title") or ""), cli
     if ad.get("visible") == "payload":
         if payload.get("visible") is not True:
             return None, "not a visible session"
+    elif ad.get("visible") == "unless_headless":
+        if headless_process(ad, ancestors() if chain is None else chain):
+            return None, "a headless run"
+        title = title or looked_up_title(ad, agent, d, cli, env)
     elif ad.get("visible") != "always":
         if entry in ad.get("desktop_entrypoints", []):
             rec = desktop_record(cli, env.get(ad.get("host_env") or "", ""), dirs)
@@ -335,17 +384,26 @@ def _lock(path):
     return False
 
 
-def announce(entry, d=None, speak=None, sleep=time.sleep, clock=time.time):
-    """Queue the entry; whoever holds the lock waits the batch window and says everything queued as one line."""
-    d = d or data()
-    cfg = config(d)
-    phrases = d["phrases"].get(cfg["language"]) or d["phrases"]["en"]
-    speak = speak or (lambda text: say(text, d, cfg))
-    box = home_dir() / "voice-queue"
+def queue_box():
+    return home_dir() / "voice-queue"
+
+
+def enqueue(entry, clock=time.time):
+    box = queue_box()
     box.mkdir(parents=True, exist_ok=True)
     name = f"{time.time_ns()}-{os.getpid()}"
     (box / f"{name}.tmp").write_text(json.dumps(dict(entry, at=clock())), encoding="utf-8")
     os.replace(box / f"{name}.tmp", box / f"{name}.json")
+
+
+def drain(d=None, speak=None, sleep=time.sleep, clock=time.time):
+    """Whoever holds the lock waits the batch window and says everything queued as one line. -> the lines said."""
+    d = d or data()
+    cfg = config(d)
+    phrases = d["phrases"].get(cfg["language"]) or d["phrases"]["en"]
+    speak = speak or (lambda text: say(text, d, cfg))
+    box = queue_box()
+    box.mkdir(parents=True, exist_ok=True)
     said, lock = [], box / "speaking.lock"
     while any(box.glob("*.json")) and _lock(lock):
         try:
@@ -368,6 +426,28 @@ def announce(entry, d=None, speak=None, sleep=time.sleep, clock=time.time):
     return said
 
 
+def announce(entry, d=None, speak=None, sleep=time.sleep, clock=time.time):
+    enqueue(entry, clock)
+    return drain(d, speak, sleep, clock)
+
+
+def spawn_drain(popen=None):
+    """A speaker of its own, for an agent that waits for its hook: the turn is not held up while it talks."""
+    from ..core import nowindow
+    argv = [nowindow.windowless(sys.executable), "-m", "fieldkit", "voice", "drain"]
+    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL,
+             "cwd": str(Path(__file__).resolve().parents[2])}
+    popen = popen or fkproc.Popen
+    if sys.platform == "win32":                   # out of the agent's job object where it allows that
+        try:
+            popen(argv, creationflags=0x01000000 | 0x08000000, **quiet)
+            return
+        except OSError:
+            popen(argv, creationflags=0x08000000, **quiet)
+            return
+    popen(argv, start_new_session=True, **quiet)
+
+
 def log(line):
     p = home_dir() / "voice.log"
     try:
@@ -379,71 +459,197 @@ def log(line):
         pass
 
 
-def run(payload, event, agent="claude", env=None, speak=None, sleep=time.sleep, dirs=None):
+def run(payload, event, agent="claude", env=None, speak=None, sleep=time.sleep, dirs=None, chain=None,
+        spawn=spawn_drain):
     """One hook call. -> the lines this process spoke ([] when silent, or when another process says it)."""
     try:
         d = data()
-        entry, why = decide(payload, event, agent, env, d, dirs)
+        entry, why = decide(payload, event, agent, env, d, dirs, chain)
         if not entry:
             if why not in ("a headless job", "a subagent", "a subagent ended"):
                 log(f"silent ({event}): {why}")
             return []
         log(f"queued ({event}): {entry['kind']} {entry['title']}")
+        if d["adapters"][agent].get("detach") and speak is None:
+            enqueue(entry)
+            spawn()
+            return []
         return announce(entry, d, speak, sleep)
     except Exception as e:  # noqa: BLE001 - a hook never breaks the agent's turn
         log(f"silent: {type(e).__name__}: {e}")
         return []
 
 
-# -- what starts it ----------------------------------------------------------------------------------------------
-def command(event, python=None):
+# -- what starts it: every agent's own hook file ------------------------------------------------------------------
+def agent_home(w, env=None, home=None):
+    env = os.environ if env is None else env
+    if w.get("env") and env.get(w["env"]):
+        base = Path(env[w["env"]])
+        return base / w["env_sub"] if w.get("env_sub") else base
+    return Path(home or Path.home()) / w["dir"]
+
+
+def command(event, python=None, agent="claude", w=None, platform=None):
+    """The hook's command line. -P: never an old checkout in the folder the agent works in."""
     from ..core import nowindow
-    py = nowindow.windowless(python or sys.executable).replace("\\", "/")
-    return f'"{py}" -P -m fieldkit voice hook --event {event}'   # -P: never an old checkout in the cwd
+    platform = platform or sys.platform
+    shell = (w or {}).get("windows_shell") if platform == "win32" else None
+    py = python or sys.executable
+    if not shell:                                 # PowerShell does not wait for pythonw, so it gets python.exe
+        py = nowindow.windowless(py)
+    py = py.replace("\\", "/")
+    if agent == "claude" or " " in py or shell:
+        py = f'& "{py}"' if shell else f'"{py}"'
+    tail = "" if agent == "claude" else f" --agent {agent}"
+    return f"{py} -P -m fieldkit voice hook --event {event}{tail}"
 
 
-def install(settings_path=None, add=False, apply=True, python=None, d=None):
-    """In Claude Code's settings, put this hook where a bare speech hook is (with `add`, also where there is none).
-    Every other hook stays; the old file is kept for `fk undo`. -> {"settings", "changed": [events], "written"}."""
-    d = d or data()
-    p = Path(settings_path or Path.home() / ".claude" / "settings.json")
-    if settings_path is None and not p.parent.is_dir():
-        return {"settings": str(p), "changed": [], "written": False}      # no Claude Code on this computer
-    try:
-        conf = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
-    except (OSError, ValueError) as e:
-        return {"settings": str(p), "changed": [], "written": False, "error": f"not readable JSON: {e}"}
-    bare = re.compile("|".join(d["bare_speech"]), re.I)
-    hooks = conf.get("hooks") or {}
+def _rewrite(conf, w, wanted, bare, add):
+    """Put `wanted` {native event: (our event, command)} into one agent's settings, in its own shape.
+    A bare speech hook goes, ours is not added twice, every other entry stays. -> the events changed."""
     changed = []
-    for event, ours in (("Stop", "stop"), ("Notification", "notification")):
-        groups, had_bare, had_ours = [], False, False
-        for g in hooks.get(event, []):
-            kept = []
-            for h in g.get("hooks", []):
-                cmd = h.get("command") or ""
-                if f"voice hook --event {ours}" in cmd:
-                    had_ours = True
-                elif bare.search(cmd):
-                    had_bare = True
+
+    def is_bare(cmd):
+        return "voice hook --event" not in cmd and bool(bare.search(cmd))
+
+    for native, (ours, cmd) in wanted.items():
+        mark = f"voice hook --event {ours}"
+        entry = {"type": "command", "command": cmd, "timeout": w["timeout"]}
+        if w["format"] == "events":
+            hooks = conf.get("hooks") if isinstance(conf.get("hooks"), dict) else {}
+            old = hooks.get(native, [])
+            groups = [dict(g, hooks=[h for h in g.get("hooks", []) if not is_bare(h.get("command") or "")])
+                      for g in old]
+            had_bare = groups != old
+            groups = [g for g in groups if g["hooks"]]
+            had_ours = any(mark in (h.get("command") or "") for g in groups for h in g["hooks"])
+            if (had_bare or add) and not had_ours:
+                if w.get("async"):
+                    entry["async"] = True
+                groups.append({"hooks": [entry]})
+            elif not had_bare:
+                continue
+            conf["hooks"] = dict(hooks, **{native: groups})
+        elif w["format"] == "group":
+            had_bare = had_ours = False
+            for name, g in list(conf.items()):
+                if not isinstance(g, dict) or not isinstance(g.get(native), list):
                     continue
-                kept.append(h)
-            if kept:
-                groups.append(dict(g, hooks=kept))
-        if (had_bare or add) and not had_ours:
-            groups.append({"hooks": [{"type": "command", "command": command(ours, python), "timeout": 90,
-                                      "async": True}]})
-        elif not had_bare:
-            continue
-        hooks[event] = groups
-        changed.append(event)
-    if apply and changed:
+                kept = [h for h in g[native] if not is_bare(h.get("command") or "")]
+                had_bare = had_bare or kept != g[native]
+                had_ours = had_ours or any(mark in (h.get("command") or "") for h in kept)
+                conf[name] = dict(g, **{native: kept})
+            if (had_bare or add) and not had_ours:
+                conf.setdefault("fieldkit-voice", {}).setdefault(native, []).append(entry)
+            elif not had_bare:
+                continue
+        elif w["format"] == "list":
+            old = conf.get("hooks") if isinstance(conf.get("hooks"), list) else []
+            kept = [h for h in old if not (h.get("event") == native and is_bare(h.get("command") or ""))]
+            had_bare = kept != old
+            had_ours = any(mark in (h.get("command") or "") for h in kept)
+            if (had_bare or add) and not had_ours:
+                kept.append({"event": native, "command": cmd, "timeout_seconds": w["timeout"]})
+            elif not had_bare:
+                continue
+            conf["hooks"] = kept
+        elif w["format"] == "kiro":               # one file per hook set: bare ones are dropped wherever they are
+            old = conf.get("hooks") if isinstance(conf.get("hooks"), list) else []
+            kept = [h for h in old if not is_bare((h.get("action") or {}).get("command") or "")]
+            had_bare = kept != old
+            had_ours = any(mark in ((h.get("action") or {}).get("command") or "") for h in kept)
+            if add and not had_ours:
+                kept.append({"name": "fieldkit-voice", "trigger": native, "timeout": w["timeout"],
+                             "action": {"type": "command", "command": cmd}})
+            elif not had_bare:
+                continue
+            conf.update(version=conf.get("version") or "v1", hooks=kept)
+        changed.append(native)
+    return changed
+
+
+def install(settings_path=None, add=False, apply=True, python=None, d=None, agent="claude", env=None, home=None):
+    """One agent's hook file: our hook where a bare speech hook is (with `add`, also where there is none). The old file
+    is kept for `fk undo`. -> {"agent", "settings", "changed": [events], "written"}."""
+    d = d or data()
+    w = d["wiring"][agent]
+    folder = agent_home(w, env, home)
+    p = Path(settings_path or folder / w["file"])
+    r = {"agent": agent, "settings": str(p), "changed": [], "written": False}
+    if settings_path is None and not folder.is_dir():
+        return r                                                  # that agent is not on this computer
+    bare = re.compile("|".join(d["bare_speech"]), re.I)
+    files = {p: add}
+    if w["format"] == "kiro" and p.parent.is_dir():
+        files.update({other: False for other in p.parent.glob("*.json") if other != p})
+    writes = {}
+    for path, adding in files.items():
+        try:
+            conf = json.loads(path.read_text(encoding="utf-8") or "{}") if path.is_file() else {}
+            wanted = {native: (ours, command(ours, python, agent, w)) for ours, native in w["events"].items()}
+            changed = _rewrite(conf, w, wanted, bare, adding)
+        except (OSError, ValueError, AttributeError, TypeError) as e:
+            return dict(r, error=f"{path.name} is not readable as this agent's settings: {e}")
+        if changed:
+            r["changed"] += [c for c in changed if c not in r["changed"]]
+            writes[path] = conf
+    if apply and writes:
         from ..method import undo
-        conf["hooks"] = hooks
-        p.parent.mkdir(parents=True, exist_ok=True)
-        with undo.record("setting", [p], what="the voice hooks in Claude Code's settings"):
-            p.write_text(json.dumps(conf, indent=2) + "\n", encoding="utf-8")
-    return {"settings": str(p), "changed": changed, "written": bool(apply and changed)}
+        for path in writes:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        with undo.record("setting", list(writes), what=f"the voice hooks in {agent}'s settings"):
+            for path, conf in writes.items():
+                path.write_text(json.dumps(conf, indent=2) + "\n", encoding="utf-8")
+        r["written"] = True
+    return r
+
+
+def wire(add=False, python=None, env=None, home=None, d=None):
+    """Every agent on this computer. add=True is a fresh install; False (update) only replaces bare speech hooks."""
+    d = d or data()
+    out = []
+    for agent in d["wiring"]:
+        try:
+            r = install(add=add, python=python, d=d, agent=agent, env=env, home=home)
+        except Exception as e:  # noqa: BLE001 - one agent's broken file never stops the others or an install
+            r = {"agent": agent, "settings": "", "changed": [], "written": False, "error": f"{type(e).__name__}: {e}"}
+        if r["changed"] or r.get("error"):
+            out.append(r)
+    return out
+
+
+def wire_lines(results):
+    out = []
+    for r in results:
+        if r.get("error"):
+            out.append(f"voice: {r['agent']} not changed: {r['error']}")
+        else:
+            out.append(f"voice: {r['agent']} ({', '.join(r['changed'])}) now speaks only when there is something new "
+                       "(fk undo takes it back)")
+            if r["agent"] == "codex":
+                out.append("voice: in Codex type /hooks once and approve the new hook, or it stays silent")
+    return out
+
+
+def hooked(agent, d=None):
+    """True when this agent's hook file already calls the voice hook."""
+    try:
+        d = d or data()
+        w = d["wiring"][agent]
+        return "voice hook --event" in (agent_home(w) / w["file"]).read_text(encoding="utf-8")
+    except (OSError, KeyError, ValueError):
+        return False
+
+
+def after_update(run=None):
+    """`fk update`: the NEW code (a fresh process from this folder) replaces bare speech hooks."""
+    from ..core import editable
+    if editable.install_mode()[0] == "wheel":     # the hook runs the installed copy: it must carry the new command
+        editable.wheel()
+    root = str(Path(__file__).resolve().parents[2])
+    r = (run or fkproc.run)([sys.executable, "-m", "fieldkit", "voice", "wire"], cwd=root, capture_output=True,
+                            text=True, timeout=120)
+    return (r.stdout or "").strip()
 
 
 def status():

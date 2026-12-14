@@ -24,3 +24,12 @@
 - file: fieldkit/voice/hook.py
   swap: ['            if _pid_alive(pid) and born in (0, _born(pid)):', '            if False:']
   why: a second voice would talk over a live one
+- file: fieldkit/voice/hook.py
+  swap: ['        if headless_process(ad, ancestors() if chain is None else chain):', '        if False:']
+  why: a headless run of another agent would speak
+- file: fieldkit/voice/hook.py
+  swap: ['    if settings_path is None and not folder.is_dir():', '    if False:']
+  why: an install would create folders for agents that are not there
+- file: fieldkit/voice/hook.py
+  swap: ['            if (had_bare or add) and not had_ours:\n                if w.get("async"):', '            if add and not had_ours:\n                if w.get("async"):']
+  why: an update would leave a user with no voice where the faulty hook was

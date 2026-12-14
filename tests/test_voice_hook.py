@@ -171,6 +171,78 @@ def test_install_adds_nothing_where_nobody_asked_for_voice(box):
     assert vh.install(s, add=True, python="py")["changed"] == ["Stop", "Notification"]
 
 
+def test_a_fresh_install_wires_each_agent_in_its_own_shape_and_once(box):
+    tmp, _ = box
+    d = vh.data()
+    for w in d["wiring"].values():
+        (tmp / "h" / w["dir"]).mkdir(parents=True, exist_ok=True)
+    done = vh.wire(add=True, python="py", env={}, home=tmp / "h")
+    assert [r["agent"] for r in done] == list(d["wiring"]) and all(r["written"] for r in done)
+    read = {a: json.loads((tmp / "h" / w["dir"] / w["file"]).read_text(encoding="utf-8")) for a, w in d["wiring"].items()}
+    assert read["gemini"]["hooks"]["AfterAgent"] and read["codex"]["hooks"]["PermissionRequest"]
+    assert read["antigravity"]["fieldkit-voice"]["Stop"] and read["opencode"]["hooks"][0]["event"] == "turn_end"
+    assert read["kiro"]["hooks"][0]["trigger"] == "Stop" and "--agent bob" in json.dumps(read["bob"])
+    assert vh.wire(add=True, python="py", env={}, home=tmp / "h") == []
+
+
+def test_an_update_swaps_bare_speech_in_any_agent_and_adds_nothing_else(box):
+    tmp, _ = box
+    h = tmp / "h"
+    files = {".gemini/config/hooks.json": {"mine": {"Stop": [{"command": "spd-say done"}, {"command": "keep"}]}},
+             ".config/gorilla-opencode/config.json": {"x": 1, "hooks": [{"event": "turn_end", "command": "say done"},
+                                                                      {"event": "after_tool", "command": "keep"}]},
+             ".kiro/hooks/mine.json": {"version": "v1", "hooks": [{"trigger": "Stop", "action": {"command": "espeak x"}},
+                                                                   {"trigger": "Stop", "action": {"command": "keep"}}]},
+             ".codex/hooks.json": {"hooks": {"Stop": [{"hooks": [{"command": "keep"}]}]}}}
+    for name, conf in files.items():
+        (h / name).parent.mkdir(parents=True, exist_ok=True)
+        (h / name).write_text(json.dumps(conf), encoding="utf-8")
+    assert {r["agent"] for r in vh.wire(python="py", env={}, home=h)} == {"antigravity", "opencode", "kiro"}
+    for name in files:
+        text = (h / name).read_text(encoding="utf-8")
+        assert "keep" in text and "say done" not in text and "espeak" not in text, name
+
+
+def test_a_broken_settings_file_is_reported_not_overwritten(box):
+    tmp, _ = box
+    (tmp / "h" / ".bob" / "settings").mkdir(parents=True)
+    (tmp / "h" / ".bob" / "settings" / "settings.json").write_text("{ // mine", encoding="utf-8")
+    r = vh.wire(add=True, python="py", env={}, home=tmp / "h")
+    assert r[0]["error"] and (tmp / "h" / ".bob" / "settings" / "settings.json").read_text() == "{ // mine"
+
+
+@pytest.mark.parametrize("agent,argv", [("codex", ["codex", "exec", "go"]), ("gemini", ["node", "gemini", "-p", "go"]),
+                                        ("kiro", ["kiro-cli", "chat", "--no-interactive"])])
+def test_a_headless_run_of_another_agent_is_silent(box, agent, argv):
+    d = vh.data()
+    assert vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", agent, {}, d, chain=[(argv[0], argv)])[0] is None
+    got = vh.decide({"session_id": "s", "cwd": "/x/p"}, "stop", agent, {}, d, chain=[(argv[0], argv[:-1][:1])])[0]
+    assert got and got["title"] == "p"
+
+
+def test_opencode_reads_its_variables_and_skips_a_canceled_turn(box):
+    d = vh.data()
+    env = {"GORILLA_HOOK_SESSION": "s", "GORILLA_HOOK_FINISH_REASON": "end_turn"}
+    assert vh.decide({}, "stop", "opencode", env, d, chain=[])[0]["session"] == "s"
+    assert vh.decide({}, "stop", "opencode", dict(env, GORILLA_HOOK_FINISH_REASON="canceled"), d, chain=[])[0] is None
+
+
+def test_an_agent_that_waits_for_its_hook_gets_a_speaker_of_its_own(box):
+    started = []
+    assert vh.run({"session_id": "s", "cwd": "/x/p"}, "stop", "gemini", env={}, chain=[],
+                  spawn=lambda: started.append(1)) == []
+    assert started and vh.drain(sleep=lambda s: None, speak=lambda t: None) == ["Gorilla: p finished"]
+
+
+def test_codex_says_the_thread_name(box):
+    tmp, _ = box
+    (tmp / "cx").mkdir()
+    (tmp / "cx" / "session_index.jsonl").write_text('{"id": "s", "thread_name": "Capture flows"}\n', encoding="utf-8")
+    d = vh.data()
+    assert vh.decide({"session_id": "s"}, "stop", "codex", {"CODEX_HOME": str(tmp / "cx")}, d,
+                     chain=[])[0]["title"] == "Capture flows"
+
+
 def test_the_other_adapters_tell_a_person_from_a_machine(box):
     tmp, _ = box
     d = vh.data()

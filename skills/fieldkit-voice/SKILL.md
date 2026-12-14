@@ -17,9 +17,22 @@ fk voice test     hear it
 
 The agent's hooks call `fieldkit voice hook --event stop|notification`. Silent for headless and keeper jobs,
 subagents, turns that a notification, another session or a Stop hook started, and idle pings. Never add a bare
-speech command (`System.Speech`, `say`, `spd-say`) to a hook: `fieldkit doctor --install` replaces one.
+speech command (`System.Speech`, `say`, `spd-say`) to a hook: `fieldkit doctor --install` and `fk update` replace one.
+The installers run `fieldkit voice wire --add`: every agent found gets its own hook.
 Settings: `~/.fieldkit/voice.yaml` (name, language `en`/`ro`, voice_name, volume, rate, batch_seconds, mute).
-A new agent is an entry under `adapters:` in `fieldkit/voice/hook.yaml`, not code.
+A new agent is an entry under `adapters:` and `wiring:` in `fieldkit/voice/hook.yaml`, not code.
+
+| Agent | Turn end | Waiting on you | Not available |
+|---|---|---|---|
+| Claude Code | Stop | Notification | |
+| Gemini CLI | AfterAgent | Notification (tool permission) | session title |
+| Codex | Stop | PermissionRequest | you approve the hook once with `/hooks` |
+| Antigravity | Stop | none | |
+| Kiro | Stop | none | title, documented payload |
+| IBM Bob | Stop | none (Bob has its own sounds) | title |
+| Gorilla OpenCode | turn_end | none | title |
+
+Only Claude Code was checked against real session records; the others follow each agent's documentation.
 
 ---
 

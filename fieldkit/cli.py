@@ -211,9 +211,8 @@ def cmd_doctor(a):
         from .core import editable
         repaired = editable.repair()
         from .voice import hook as vh
-        v = vh.install()                    # a hook that speaks on every turn end becomes the quiet one
-        if v["changed"]:
-            print(f"voice: {', '.join(v['changed'])} now speak only when there is something new (fk undo takes it back)")
+        for line in vh.wire_lines(vh.wire()):   # a hook that speaks on every turn end becomes the quiet one
+            print(line)
         return completion.install() or repaired
     way = None if doctor.git_state() == "real" else "zip"
     r = doctor.check(a.pipeline, lean=getattr(a, "lean", False), way=way)
@@ -1704,6 +1703,14 @@ def cmd_sync(a):
     refusals.sync_quiet()
     rows = sync.run(do_apply=a.apply, extra=a.repo, fetch=not a.no_fetch)
     print(json.dumps(sync.as_json(rows), indent=1) if getattr(a, "json", False) else "\n".join(sync.lines(rows)))
+    if a.apply:                                 # an update also swaps a hook that speaks on every turn end
+        try:
+            from .voice import hook as vh
+            said = vh.after_update()
+        except Exception as e:  # noqa: BLE001 - the update itself succeeded
+            said = f"voice: hooks not checked ({e}); run fieldkit doctor --install"
+        if said and not getattr(a, "json", False):
+            print(said)
     return sync.exit_code(rows)
 
 
@@ -2864,9 +2871,10 @@ def build_parser():
     vp = sub.add_parser("voice", parents=[common], help="voice alerts that speak only when there is something new for "
                                                         "you (status, on, off, mute); on Linux also a better voice")
     vp.add_argument("action", nargs="?", default="status",
-                    choices=["status", "on", "off", "mute", "unmute", "test", "hook", "doctor", "install", "say", "clean"])
+                    choices=["status", "on", "off", "mute", "unmute", "test", "hook", "drain", "wire", "doctor", "install", "say", "clean"])
     vp.add_argument("--event", choices=["stop", "notification"], help="hook: which hook calls (JSON on stdin)")
     vp.add_argument("--agent", default="claude", help="hook: the adapter in voice/hook.yaml")
+    vp.add_argument("--add", action="store_true", help="wire: also where no speech hook exists (a fresh install)")
     vp.add_argument("args", nargs="*", help="say: the sentence; mute, unmute: a word from the session title")
     vp.add_argument("--apply", action="store_true", help="install, clean: do it (without: the plan)")
     vp.set_defaults(fn=cmd_voice)
@@ -3621,13 +3629,24 @@ def cmd_voice(a):
     if a.action == "hook":
         if not a.event:
             raise SystemExit("fieldkit voice hook --event stop|notification")
-        vh.run(vh.read_payload(), a.event, a.agent)          # prints nothing: an agent reads a hook's output
+        ad = vh.data()["adapters"].get(a.agent) or {}
+        payload = {} if ad.get("env_payload") else vh.read_payload()
+        vh.run(payload, a.event, a.agent)
+        if ad.get("reply") and a.event in ad.get("reply_events", ["stop", "notification"]):
+            print(ad["reply"])                               # some agents want JSON back, the others nothing
+        return 0
+    if a.action == "drain":
+        vh.drain()
+        return 0
+    if a.action == "wire":
+        for line in vh.wire_lines(vh.wire(add=a.add)):
+            print(line)
         return 0
     if a.action in ("status", "on", "off", "mute", "unmute"):
         if a.action in ("on", "off"):
             vh.set_setting("enabled", a.action == "on")
             if a.action == "on":
-                vh.install(add=True)
+                vh.wire(add=True)
         if a.action in ("mute", "unmute"):
             word = " ".join(a.args)
             if not word:
@@ -3672,7 +3691,7 @@ def cmd_voice(a):
         r = voice.clean(apply_it=a.apply)
         _emit(r, a.json, lambda x: print(json.dumps(x, indent=1, default=str)))
         return 0 if r.get("status") != "refused" else 3
-    raise SystemExit("fieldkit voice status|on|off|mute|unmute|test|hook|doctor|install|say|clean")
+    raise SystemExit("fieldkit voice status|on|off|mute|unmute|test|hook|wire|doctor|install|say|clean")
 
 
 def cmd_laptop(a):
