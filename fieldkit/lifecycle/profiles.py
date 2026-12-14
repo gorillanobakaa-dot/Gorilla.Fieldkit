@@ -349,6 +349,9 @@ HELPER_HEADER = """HELPER RULES (read and write)
 # ---- CLI -------------------------------------------------------------------------------------------------------
 def main(argv=None):
     argv = list(argv or [])
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
+        return 0
     verb = argv[0] if argv and not argv[0].startswith("-") else "menu"
     rest = argv[1:] if argv and not argv[0].startswith("-") else argv
     js = "--json" in rest
