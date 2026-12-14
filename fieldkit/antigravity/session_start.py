@@ -239,6 +239,16 @@ def _numbered_title(title: str, now: float | None = None) -> str:
     return f"#{n:02d} {hhmm} {t}"
 
 
+def _rotate_line() -> str:
+    from ..tokens import rotate
+    from . import hooks
+
+    if rotate.can_compact({"source": "antigravity"}):
+        return "Antigravity compacts this conversation itself: never start a new session for context size."
+    return (f"At {round(hooks._thresholds()[1] / 1000)}k tokens, commit cleanly and call "
+            "`antigravity_start_session` (or `fieldkit antigravity start-session`) to auto-rotate without asking the user.")
+
+
 def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | None = None,
                        scope_plan: str | None = None, session_mode: str = "1",
                        platform_name: str | None = None) -> str:
@@ -275,8 +285,7 @@ def _build_goal_prompt(brief: str, *, job_id: str | None = None, note: str | Non
         "One command per tool call, never use ; or &&. Never discard or reset files. "
         "If a guard blocks a command, use the command it names. "
         "Use `fieldkit size find` for all searches and bounded reads. "
-        f"At {round(rotate.cfg_for_source('antigravity')['ctx_rotate'] / 1000)}k tokens, commit cleanly and call "
-        "`antigravity_start_session` (or `fieldkit antigravity start-session`) to auto-rotate without asking the user."
+        + _rotate_line()
     )
     full = body + ("\n\n" + "\n".join(extra) if extra else "")
     if not full.startswith("/goal"):

@@ -61,11 +61,53 @@ def known_modules():
     from ..autopilot import room
     words = {"fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room", "fieldkit.tokens.rotate", "fieldkit.zero.anchor"}
     words |= {v[1] for v in room.EXTRA_HOOKS.values()}
+    if _installers_wire_voice():
+        words.add("voice hook --event")
     return words
 
 
+def _installers_wire_voice():
+    """Do both installers put the calm voice hook in? (An installed wheel has no installer files: nothing to judge.)"""
+    found = [ROOT / n for n in ("install.ps1", "install.sh") if (ROOT / n).is_file()]
+    return all("voice wire" in f.read_text(encoding="utf-8", errors="replace") for f in found)
+
+
+def _commands(node):
+    """Every `command` string in an agent's hook file, whatever shape the agent uses."""
+    if isinstance(node, dict):
+        if isinstance(node.get("command"), str):
+            yield node["command"]
+        node = list(node.values())
+    if isinstance(node, list):
+        for x in node:
+            yield from _commands(x)
+
+
+def scan_voice(home):
+    """A bare speech hook in any agent's hook file (voice/hook.yaml `wiring`): the installer puts in the calm voice
+    instead, so it exists on this computer only. No by_design entry silences it."""
+    from ..voice import hook as vh
+    d, out = vh.data(), []
+    bare = re.compile("|".join(d["bare_speech"]), re.I)
+    env = None if home == Path.home() else {}
+    for agent, w in d["wiring"].items():
+        p = (vh.agent_home(w, env, home) if env is None else home / w["dir"]) / w["file"]
+        for f in sorted(p.parent.glob("*.json")) if w["format"] == "kiro" else [p]:
+            try:
+                conf = json.loads(f.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            for cmd in _commands(conf):
+                if bare.search(cmd):
+                    out.append(_gap("voice", f"{agent}-{f.name}", f"{agent} still has a bare speech hook in {f.name}: {cmd[:90]}",
+                                    "run `fk voice wire` (fk undo takes it back)"))
+    return out
+
+
 def scan_hooks(home, bd):
+    from ..voice import hook as vh
     mods, out = known_modules(), []
+    bare = re.compile("|".join(vh.data()["bare_speech"]), re.I)
     for agent, rel in (("claude", ".claude/settings.json"), ("gemini", ".gemini/settings.json")):
         try:
             data = json.loads((home / rel).read_text(encoding="utf-8"))
@@ -75,7 +117,7 @@ def scan_hooks(home, bd):
             for g in groups if isinstance(groups, list) else []:
                 for h in g.get("hooks", []):
                     cmd = h.get("command") or ""
-                    if any(m in cmd for m in mods) or _ok("hook", cmd, bd):
+                    if bare.search(cmd) or any(m in cmd for m in mods) or _ok("hook", cmd, bd):   # speech: scan_voice
                         continue
                     word = re.sub(r"^.*?(-m\s+)?(fieldkit[\w. -]*?)\s*(--|$).*", r"\2", cmd) if "fieldkit" in cmd else Path(cmd.strip('" ').split('"')[0].split(" ")[0]).name
                     out.append(_gap("hook", f"{agent}-{ev}-{word}".strip(), f"{agent} {ev} hook: {cmd[:90]}",
@@ -183,7 +225,7 @@ def scan(home=None, bd=None, home_only=False):
     home, bd = Path(home or Path.home()), bd if bd is not None else by_design()
     seen, out = set(), []
     machine = [] if home_only else scan_local(bd) + scan_tasks(bd) + scan_git_hooks(bd)
-    for g in (scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + machine):
+    for g in (scan_voice(home) + scan_hooks(home, bd) + scan_skills(home, bd) + scan_rules(home, bd) + machine):
         if g["id"] not in seen:                       # the same fault twice is one row
             seen.add(g["id"])
             out.append(g)
@@ -201,8 +243,18 @@ def rows(gaps, write=False):
     if write:
         ROWS.mkdir(parents=True, exist_ok=True)
         for g in new:
-            (ROWS / f"{g['id']}.md").write_text(row_text(g), encoding="utf-8")
+            (ROWS / f"{g['id']}.md").write_text(public_text(row_text(g)), encoding="utf-8")
     return new
+
+
+def public_text(text, home=None):
+    """A tracked row is published: the person's home folder becomes ~ (2026-12-14: rows carried C:\\Users\\NAME and the
+    privacy scan stopped the push)."""
+    h = str(Path(home) if home else Path.home())
+    for form in {h, h.replace("\\", "/"), h.replace("/", "\\")}:
+        if len(form) > 3:
+            text = text.replace(form, "~")
+    return text
 
 
 def daily(state_dir, now=None, every_h=24, home=None):

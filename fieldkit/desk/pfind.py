@@ -26,6 +26,8 @@ Common search options:
 
 
 def main(argv=None):
+    from fieldkit.core import nowindow
+    nowindow.attach_terminal()
     started = time.perf_counter()
     args = sys.argv[1:] if argv is None else argv
     source = settings.ROOT / compileonce.PFIND_FILE

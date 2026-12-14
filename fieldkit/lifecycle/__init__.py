@@ -288,7 +288,10 @@ def cmd_task(argv):
     else:
         print("\n".join(tasks.lines(led, everything=a.all)))
         from . import waiting
-        for line in waiting.lines():
+        saved = waiting.lines()
+        if saved:
+            print(f"{len(saved)} saved job(s) waiting to start by themselves:")
+        for line in saved:
             print(line)
         for tid in resumed:
             print(f"{tid}: resumed - the claude login works again (it waited as waiting-auth)")
@@ -316,6 +319,9 @@ def main(argv=None, prog="fieldkit sessions"):
     if argv[:1] == ["hidden"]:                    # sessions the owner cannot see or stop (lifecycle/hidden.py)
         from . import hidden
         return hidden.main(argv[1:])
+    if argv[:1] == ["procs"]:                     # every AI process here: provider, headless or not, who, spend (G14.109)
+        from . import aiprocs
+        return aiprocs.main(argv[1:])
     if argv[:1] == ["board"]:                     # every finished session leaves its Board row (plan R3)
         from . import board
         return board.main(argv[1:])

@@ -63,12 +63,10 @@ rows:
   speaker-loudness-fix: {status: PORT, order: 6, mechanism: "Windows Loudness Equalization enhancement (APO registry flag) in place of a PipeWire filter, with the same undo"}
   speaker-loudness-status: {status: PORT, order: 6, mechanism: "read the Windows Loudness Equalization flag of the render endpoint"}
   dual-track-cleanup: {status: PORT, order: 5, mechanism: "pure file moves after git checks; nothing Linux-specific, widen once the tests run on Windows"}
-  voice: {status: PORT, order: 5, mechanism: "Windows OneCore/SAPI neural voices, or the same Piper model through a Windows build"}
   voice-doctor: {status: PORT, order: 5, mechanism: "list SAPI/OneCore voices and the Piper runtime"}
   voice-install: {status: PORT, order: 5, mechanism: "fetch Piper for Windows into the user profile"}
   voice-say: {status: PORT, order: 5, mechanism: "Piper or System.Speech through PowerShell"}
   voice-clean: {status: PORT, order: 5, mechanism: "remove unused voice model files (same logic)"}
-  watchdog-install: {status: EQUIVALENT, counterpart: "the Windows scheduled task the watchdog already registers"}
   wifi: {status: EQUIVALENT, counterpart: "fieldkit network show"}
   net-route: {status: EQUIVALENT, counterpart: "fieldkit network routes"}
   wifi-card: {status: EQUIVALENT, counterpart: "fieldkit network radios"}
@@ -132,6 +130,9 @@ items:
     action: DOCUMENT
     status: PARTIAL
     target: Session archival runs on both systems. POSIX additionally verifies the archive directory owner and mode.
+  module:fieldkit/core/nowindow.py:
+    reason: pythonw.exe, a launcher with no console and AttachConsole exist only on Windows; on Linux a program typed in a terminal always has its streams
+    status: NATIVE-ONLY
   module:fieldkit/core/longpath.py:
     reason: the Windows 260-character path limit and its registry switch have no Linux twin; Linux PATH_MAX is 4096 with no setting to turn on
     status: NATIVE-ONLY

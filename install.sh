@@ -204,6 +204,9 @@ fi
 # GitHub repository settings against fieldkit/desk/github-settings.yaml: read only, never stops the install
 if [ -f "$SRC/fieldkit/method/shipdoctor.py" ]; then "$VPY" -m fieldkit ship doctor --install || true; fi
 
+# Voice alerts: every agent here gets the hook that speaks only when there is something new. Never stops the install.
+if [ -f "$SRC/fieldkit/voice/hook.py" ]; then "$VPY" -m fieldkit voice wire --add || true; fi
+
 # GitHub speed settings: audit your repositories once per Fieldkit version; ONE screen, ONE saved choice. Never stops the install.
 if [ -f "$SRC/fieldkit/github/standing.py" ]; then "$VPY" -m fieldkit github welcome --if-new || true; fi
 

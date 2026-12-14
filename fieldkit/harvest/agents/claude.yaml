@@ -1,0 +1,14 @@
+id: claude
+name: Claude Code (CLI and desktop Code tab)
+stores:
+  - {format: claude-jsonl, kind: transcript, glob: "{home}/.claude/projects/**/*.jsonl"}
+  - {format: claude-history, kind: prompts, glob: "{home}/.claude/history.jsonl"}
+  - {format: files, kind: output, glob: "{home}/.claude/projects/**/tool-results/*.txt"}
+  - {format: files, kind: scratch, glob: "{temp}/claude/**", only: windows}
+  - {format: files, kind: scratch, glob: "/tmp/claude-*/**", only: linux}
+  - {format: files, kind: scratch, glob: "{home}/.claude/shell-snapshots/*"}
+  - {format: files, kind: notes, glob: "{localappdata}/Claude-Data/*/side-session-notes/**", only: windows}
+  - {format: files, kind: notes, glob: "{appdata}/Claude/side-session-notes/**"}
+deny:
+  - "{home}/.claude/.credentials*"
+  - "{home}/.claude/sessions/*.key"

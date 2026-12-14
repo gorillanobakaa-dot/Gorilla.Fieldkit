@@ -148,3 +148,36 @@ def write(path=None):
     body = yaml.safe_dump(lines, sort_keys=True, allow_unicode=True, width=200) if lines else ""
     p.write_text(HEADER + body, encoding="utf-8", newline="\n")
     return added, left
+
+
+SYSTEMS = ("windows", "linux", "macos")
+# Sets, not tuples: a tuple starting with "powershell" reads as a command line to the Windows-only gate (desk/winonly.py),
+# and these are words looked for in a title, never a program to run (main red d1ce8aa8, 2026-12-14).
+HINTS = {"windows": frozenset({"powershell", "registry", "winget", "scoop", "windows"}),
+         "linux": frozenset({"systemd", "dpkg", "apt ", "debian", "linux"})}
+
+
+def platform_issues(lines=None):
+    """P79.9: -> (bad, unchecked). A line may say `platforms: [windows]` and then must say `platforms_why`; a value that is
+    not a system is bad. `unchecked` = lines with no `platforms` whose title hints at one system (a person decides)."""
+    lines = load() if lines is None else lines
+    bad, unchecked = [], []
+    for name, line in sorted(lines.items()):
+        line = line or {}
+        plats = line.get("platforms")
+        if plats is None:
+            t = str(line.get("title") or "").lower()
+            if any(h in t for hs in HINTS.values() for h in hs):
+                unchecked.append(name)
+            continue
+        if not isinstance(plats, list) or not plats or not set(plats) <= set(SYSTEMS):
+            bad.append(f"{name}: platforms must be a list of {', '.join(SYSTEMS)}")
+        elif set(plats) != set(SYSTEMS) and not str(line.get("platforms_why") or "").strip():
+            bad.append(f"{name}: a single-system line needs platforms_why")
+    return bad, unchecked
+
+
+def platforms_of(name, lines=None):
+    """The systems a command line runs on (all three when the line says nothing)."""
+    lines = load() if lines is None else lines
+    return list((lines.get(name) or {}).get("platforms") or SYSTEMS)

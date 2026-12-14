@@ -1,0 +1,4 @@
+- file: fieldkit/gaps/__init__.py
+  swap: ["text = text.replace(form, \"~\")", "pass"]
+- file: fieldkit/gaps/__init__.py
+  swap: ["write_text(public_text(row_text(g))", "write_text((row_text(g))"]

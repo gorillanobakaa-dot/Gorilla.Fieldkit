@@ -32,6 +32,7 @@
     fieldkit image doctor|squash|compare|ocr|privacy ...   pictures offline: compress, compare, read, redact (fieldkit/image)
     fieldkit gather [--only NAME...] [--check|--test] [--offline]   bring tools in per imports.yaml
     fieldkit harvest [--root DIR] | --find WORDS...   index every script; search it
+    fieldkit harvest discover                         find every coding agent's stores on this computer
     fieldkit next PIPELINE                       the one next thing to do: DO / BLOCKED / CANNOT HERE / DONE
     fieldkit agent discover WORDS... | describe TOOL | run TOOL --input k=v [--mode preview] [--approve] | undo RUN
     fieldkit release check releases/X.yaml       published == tested, and every claim proven (no --force)
@@ -56,7 +57,7 @@
     fieldkit refcheck manifest|markdown|python|regex TARGET   every named thing must exist (exit 3 if not)
     fieldkit repro compare A B [--root RA RB]     two builds byte for byte: REPRODUCED, or what differs and why (exit 3)
     fieldkit laptop cpu|alerts|sound|volume|video|wallpaper|rules ...   a laptop's everyday repairs (fieldkit/laptop)
-    fieldkit voice doctor|install|say|clean ...          a voice worth listening to, on Linux (fieldkit/voice)
+    fieldkit voice status|on|off|mute|hook ...            alerts only when there is something new (fieldkit/voice)
     fieldkit watchdog status|run|test|pause|resume|install ...  keep the laptop online, or say so out loud (fieldkit/watchdog)
     fieldkit network [help|show|diagnose|connect|scan|radios|on|off|profiles|routes|router|devices|watchdog ...]
                                                  unified human Wi-Fi, routing, router & offline-watchdog CLI (alias: `fieldkit wlan`)
@@ -210,6 +211,9 @@ def cmd_doctor(a):
         from . import completion
         from .core import editable
         repaired = editable.repair()
+        from .voice import hook as vh
+        for line in vh.wire_lines(vh.wire()):   # a hook that speaks on every turn end becomes the quiet one
+            print(line)
         return completion.install() or repaired
     way = None if doctor.git_state() == "real" else "zip"
     r = doctor.check(a.pipeline, lean=getattr(a, "lean", False), way=way)
@@ -1700,6 +1704,14 @@ def cmd_sync(a):
     refusals.sync_quiet()
     rows = sync.run(do_apply=a.apply, extra=a.repo, fetch=not a.no_fetch)
     print(json.dumps(sync.as_json(rows), indent=1) if getattr(a, "json", False) else "\n".join(sync.lines(rows)))
+    if a.apply:                                 # an update also swaps a hook that speaks on every turn end
+        try:
+            from .voice import hook as vh
+            said = vh.after_update()
+        except Exception as e:  # noqa: BLE001 - the update itself succeeded
+            said = f"voice: hooks not checked ({e}); run fieldkit doctor --install"
+        if said and not getattr(a, "json", False):
+            print(said)
     return sync.exit_code(rows)
 
 
@@ -2020,7 +2032,8 @@ def build_parser():
     dr.add_argument("--lean", action="store_true", help="only the packages a small or old computer needs (requirements.json lean)")
     dr.add_argument("--probe", action="store_true", help="the machine itself and the way in (git or zip, lean or full)")
     dr.add_argument("--for", dest="pipeline", help="also the programs this pipeline needs (e.g. debian-kernel)")
-    dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell")
+    dr.add_argument("--install", action="store_true", help="Tab completion for fk and fieldkit in bash and PowerShell; "
+                    "a voice hook that speaks on every turn becomes the quiet one")
     dr.add_argument("--wheel", action="store_true",
                     help="install Fieldkit as a wheel, not editable, so an agent in a sandbox (Antigravity) can import "
                          "it without WinError 5; the sandbox is not widened")
@@ -2304,7 +2317,8 @@ def build_parser():
                                 "top up; exact app-tool calls in order (fieldkit/lifecycle/pool.py)"),
                        ("sessions", "finished / idle agent sessions with their RAM and CPU for archiving; the done "
                                      "protocol and the standing rule; `sessions tag --check`: titles without "
-                                     "their machine tag (fieldkit/lifecycle)"),
+                                     "their machine tag; `sessions procs`: every AI process here by provider, "
+                                     "headless or not, who started it, spend (fieldkit/lifecycle)"),
                        ("machine", "this machine's tag ([VAIO-LNX]) from the household registry; every device "
                                    "with tag, OS, address, last seen; `machine reach`: each device of household.yaml by its "
                                    "own path, which are up (fieldkit/peers/machine.py, household.py)"),
@@ -2856,10 +2870,14 @@ def build_parser():
     lp.add_argument("--antigravity", action="store_true", help="alerts install: the watcher, started at login")
     lp.set_defaults(fn=cmd_laptop)
 
-    vp = sub.add_parser("voice", parents=[common], help="a voice worth listening to, on Linux: doctor, install, "
-                                                        "say, clean (fieldkit/voice). Windows is untouched.")
-    vp.add_argument("action", choices=["doctor", "install", "say", "clean"])
-    vp.add_argument("args", nargs="*", help="say: the sentence to speak")
+    vp = sub.add_parser("voice", parents=[common], help="voice alerts that speak only when there is something new for "
+                                                        "you (status, on, off, mute); on Linux also a better voice")
+    vp.add_argument("action", nargs="?", default="status",
+                    choices=["status", "on", "off", "mute", "unmute", "test", "hook", "drain", "wire", "doctor", "install", "say", "clean"])
+    vp.add_argument("--event", choices=["stop", "notification"], help="hook: which hook calls (JSON on stdin)")
+    vp.add_argument("--agent", default="claude", help="hook: the adapter in voice/hook.yaml")
+    vp.add_argument("--add", action="store_true", help="wire: also where no speech hook exists (a fresh install)")
+    vp.add_argument("args", nargs="*", help="say: the sentence; mute, unmute: a word from the session title")
     vp.add_argument("--apply", action="store_true", help="install, clean: do it (without: the plan)")
     vp.set_defaults(fn=cmd_voice)
 
@@ -3609,6 +3627,48 @@ def cmd_watchdog(a):
 
 def cmd_voice(a):
     from . import voice
+    from .voice import hook as vh
+    if a.action == "hook":
+        if not a.event:
+            raise SystemExit("fieldkit voice hook --event stop|notification")
+        ad = vh.data()["adapters"].get(a.agent) or {}
+        payload = {} if ad.get("env_payload") else vh.read_payload()
+        vh.run(payload, a.event, a.agent)
+        if ad.get("reply") and a.event in ad.get("reply_events", ["stop", "notification"]):
+            print(ad["reply"])                               # some agents want JSON back, the others nothing
+        return 0
+    if a.action == "drain":
+        vh.drain()
+        return 0
+    if a.action == "wire":
+        for line in vh.wire_lines(vh.wire(add=a.add)):
+            print(line)
+        return 0
+    if a.action in ("status", "on", "off", "mute", "unmute"):
+        if a.action in ("on", "off"):
+            vh.set_setting("enabled", a.action == "on")
+            if a.action == "on":
+                vh.wire(add=True)
+        if a.action in ("mute", "unmute"):
+            word = " ".join(a.args)
+            if not word:
+                raise SystemExit(f"fk voice {a.action} WORD_FROM_THE_SESSION_TITLE")
+            muted = [m for m in vh.config()["mute"] if m != word] + ([word] if a.action == "mute" else [])
+            vh.set_setting("mute", muted)
+        r = vh.status()
+        _emit(r, a.json, lambda x: print("\n".join(
+            [f"voice alerts: {'ON' if x['enabled'] else 'OFF'} ({x['language']})",
+             f"muted: {', '.join(x['mute']) or 'nothing'}",
+             "speech program: " + ("found" if x["speaker"] else "none (alerts stay silent)"),
+             f"settings: {x['settings_file']}"] + x["last"] +
+            ["NEXT: fk voice test, fk voice off, fk voice mute WORD"])))
+        return 0
+    if a.action == "test":
+        d = vh.data()
+        cfg = vh.config(d)
+        ok = vh.say(f"{cfg['name']} {d['phrases'].get(cfg['language'], d['phrases']['en'])['test']}".strip(), d, cfg)
+        _emit({"spoken": ok}, a.json, lambda x: print("spoken (did you hear it?)" if x["spoken"] else "silent: no speech program worked"))
+        return 0 if ok else 3
     if a.action == "doctor":
         d = voice.doctor()
         _emit(d, a.json, lambda x: print("\n".join(voice.lines(x))))
@@ -3633,7 +3693,7 @@ def cmd_voice(a):
         r = voice.clean(apply_it=a.apply)
         _emit(r, a.json, lambda x: print(json.dumps(x, indent=1, default=str)))
         return 0 if r.get("status") != "refused" else 3
-    raise SystemExit("fieldkit voice doctor|install|say|clean")
+    raise SystemExit("fieldkit voice status|on|off|mute|unmute|test|hook|wire|doctor|install|say|clean")
 
 
 def cmd_laptop(a):
@@ -3854,6 +3914,8 @@ LESSON_TOOLS = {
 def main(argv=None):
     """The entry point. A file of the package itself that is missing means a broken install: say so in one plain line
     and the next step, never a traceback (E10 test 1, 2026-12-11)."""
+    from .core import nowindow
+    nowindow.attach_terminal()                       # fk.exe written for pythonw: take the person's window
     try:
         return _main(argv)
     except (FileNotFoundError, ModuleNotFoundError) as e:
@@ -4240,6 +4302,9 @@ def _main(argv=None):
     if args[:1] == ["overhead"]:                      # the job against the bare build script: ratio + where it went
         from . import overhead
         return overhead.main(args[1:])
+    if args[:1] == ["harvest"] and args[1:2] and args[1] in ("discover",):   # the harvest pipeline; no verb = script index
+        from .harvest import cli as harvest_cli
+        return harvest_cli.main(args[1:])
     if args[:1] == ["capture"]:                       # append-only journal of agent work, preserved before processing
         from .capture import cli as capture_cli
         return capture_cli.main(args[1:])

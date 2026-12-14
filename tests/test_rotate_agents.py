@@ -140,7 +140,13 @@ def test_codex_subagent_call_adds_dollars_not_context(tmp_path):
     assert r["calls"] == 5 and r["context_last"] == 26_650
 
 
-def test_codex_long_context_priced_at_the_long_rate_and_rotates(tmp_path):
+def cannot_compact(monkeypatch, agent):
+    agents = rotate._surface_data()["agents"]
+    monkeypatch.setitem(agents, agent, {**agents[agent], "compacts": False})
+
+
+def test_codex_long_context_priced_at_the_long_rate_and_rotates(tmp_path, monkeypatch):
+    cannot_compact(monkeypatch, "codex")
     rows = [x for x in fixture_lines() if x["type"] in ("session_meta", "turn_context")]
     rows.append({"timestamp": "2026-09-26T12:10:00Z", "type": "token_usage_record",
                  "payload": {"response_id": "r1", "usage": {"input_tokens": 400_000, "cached_input_tokens": 300_000,
@@ -336,9 +342,9 @@ def test_agents_status_measured_and_triggered(tmp_path, monkeypatch):
 
 
 def test_every_adapter_has_a_surface_and_an_unknown_one_is_only_advised(tmp_path, monkeypatch):
-    rotate.surface({})                                                                     # loads the table
-    assert set(sc.ADAPTERS) == {s["source"] for s in rotate._SURFACES}
-    assert {s["how"] for s in rotate._SURFACES} <= {"sidebar", "handover", "window", "in-place", "advise"}
+    surfaces = rotate._surface_data()["surfaces"]
+    assert set(sc.ADAPTERS) == {s["source"] for s in surfaces}
+    assert {s["how"] for s in surfaces} <= {"sidebar", "handover", "window", "in-place", "advise"}
     assert rotate.surface({"source": "never-heard-of"})["how"] == "advise"
     monkeypatch.setenv("FIELDKIT_ROTATE_DIR", str(tmp_path / "rot"))
     for how, blocked in (("advise", False), ("in-place", False), ("window", False), ("sidebar", True), (None, True)):
@@ -388,6 +394,7 @@ def test_gorilla_opencode_data_folder_follows_its_own_rules(tmp_path, monkeypatc
 
 
 def test_preflight_check_tells_a_session_only_about_itself(tmp_path, monkeypatch):
+    cannot_compact(monkeypatch, "codex")
     other = [x for x in fixture_lines() if x["type"] in ("session_meta", "turn_context")]
     other.append({"timestamp": "2026-09-26T12:10:00Z", "type": "token_usage_record",
                   "payload": {"response_id": "r1", "usage": {"input_tokens": 400_000, "cached_input_tokens": 0,
@@ -407,6 +414,7 @@ def test_preflight_check_tells_a_session_only_about_itself(tmp_path, monkeypatch
 
 
 def test_preflight_check_names_the_callers_own_level(tmp_path, monkeypatch):
+    cannot_compact(monkeypatch, "codex")
     monkeypatch.setenv("CODEX_THREAD_ID", "01a0dd9e")
     for k in ("CLAUDE_CODE_SESSION_ID", "ANTIGRAVITY_CONVERSATION_ID"):
         monkeypatch.delenv(k, raising=False)

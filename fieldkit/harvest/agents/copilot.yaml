@@ -1,0 +1,10 @@
+id: copilot
+name: GitHub Copilot
+stores:
+  - {format: copilot-sqlite, kind: database, glob: "{home}/.copilot/session-store.db"}
+  - {format: copilot-events, kind: transcript, glob: "{home}/.copilot/session-state/*/events.jsonl"}
+  - {format: files, kind: notes, glob: "{home}/.copilot/session-state/*/checkpoints/**"}
+  - {format: files, kind: notes, glob: "{home}/.copilot/chats/**"}
+deny:
+  - "{home}/.copilot/config.json*"
+  - "{home}/.copilot/data.db*"
