@@ -231,7 +231,7 @@ def test_rules_switch_installs_and_records(tmp_path):
     assert code == 0, out
     assert (rhome / ".rules-ran").read_text().splitlines() == ["install", "check"]
     rec = (target / "INSTALLED.txt").read_text(encoding="utf-8-sig")
-    assert f"Agent rules installed and checked under: {rhome}" in rec
+    assert f"Agent rules, guard hooks, skills and subagent settings installed and checked under: {rhome}" in rec
     target2 = tmp_path / "fk2"
     code2, out2 = run_script(target2, ["y", "y", "y", "n"], z,
                              extra_env={"FIELDKIT_RULES_HOME": str(tmp_path / "rhome2")}, extra_args=["-Rules"])
