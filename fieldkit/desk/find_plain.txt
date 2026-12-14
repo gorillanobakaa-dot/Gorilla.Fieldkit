@@ -40,6 +40,7 @@ command:programs cards|Writes a card for each program installed on this computer
 command:software audit|Saves the list of installed programs with a date and shows what changed since the last time.|Salvează lista programelor instalate cu data și arată ce s-a schimbat de data trecută.
 command:software find|Says in one line if a program is installed here or on another computer, where, and which version.|Spune într-o linie dacă un program e instalat aici sau pe alt calculator, unde și ce versiune.
 command:software list|Lists everything installed, from the package managers and the application folders.|Arată tot ce este instalat, din managerii de pachete și din folderele de aplicații.
+command:software verify|Checks that an installed program is found and really starts.|Verifică dacă un program instalat este găsit și chiar pornește.
 command:software version|Prints the version of an installed program.|Arată versiunea unui program instalat.
 command:software where|Prints the folder path of an installed program.|Arată calea unui program instalat.
 command:programs audit|Saves the installed programs with a date and shows what was added, removed or changed since last time.|Salvează lista programelor instalate cu data și arată ce s-a adăugat, șters sau schimbat de data trecută.
