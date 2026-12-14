@@ -1288,6 +1288,7 @@ command:sitrep check|Checks that a status report is short and clear.|Verifică d
 command:sitrep doctor|Checks that the status report tool works.|Verifică dacă unealta de rapoarte merge.
 command:sitrep example|Shows a sample status report.|Arată un exemplu de raport de stare.
 command:sitrep gather|Collects the facts for a status report.|Adună datele pentru un raport de stare.
+command:sitrep open|Shows three lines of a long report, its full path and the command that opens it.|Arată trei rânduri dintr-un raport lung, calea completă și comanda care îl deschide.
 command:sitrep render|Prints a filled report in its final shape.|Afișează raportul completat în forma finală.
 command:sitrep template|Gives an empty status report to fill in.|Dă un raport de stare gol, de completat.
 command:task lease|Shows which side job holds which folder, so no job runs twice.|Arată ce lucrare secundară ține fiecare folder, ca nicio lucrare să nu ruleze de două ori.
