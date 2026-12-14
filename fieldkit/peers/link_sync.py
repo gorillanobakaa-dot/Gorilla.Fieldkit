@@ -8,18 +8,18 @@ pytest and friends. The verb runs exactly three fixed steps and nothing the send
 The evidence (before/after commit, each step's result) goes back. Cable only (link.JOB_VERBS).
 """
 import socket
-import subprocess
+from .. import proc
 from pathlib import Path
 
 BRANCH = "main"
 
 
-def _git(root, *args, run=subprocess.run):
+def _git(root, *args, run=proc.run):
     p = run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=300)
     return p.returncode, (p.stdout or "").strip(), (p.stderr or "").strip()
 
 
-def sync_verb(req=None, root=None, run=subprocess.run, build=None):
+def sync_verb(req=None, root=None, run=proc.run, build=None):
     """Answer `sync-repo`. -> {"ok", "host", "before", "after", "steps"} or {"ok": False, "error", "steps"}."""
     if root is None:
         from .. import compileonce
