@@ -1673,6 +1673,7 @@ command:flaky list|show the tests that sometimes fail and are skipped in batch c
 command:flaky drop|a flaky test is fixed, take it off the skip list|un test nesigur a fost reparat, scoate-l de pe lista celor sarite
 command:plan row|Reads or sets one line of the project plan, kept in its own file.|Citește sau schimbă un rând din plan, ținut în fișierul lui.
 command:plan rows|Lists the plan lines kept as one file each.|Arată rândurile de plan ținute câte unul pe fișier.
+command:plan master|Shows the one master plan and its one left number, writes the owner's copy, and finds a second list.|Arată planul principal și numărul lui rămas, scrie copia proprietarului și găsește o a doua listă.
 command:ci mainred|Says whether the main version is broken and which change broke it.|Spune dacă versiunea principală e stricată și ce schimbare a stricat-o.
 command:ci generated|Rebuilds the files the program makes from its own code.|Reface fișierele pe care programul le face din propriul cod.
 command:ci generated build|Writes the files the program makes from its own code.|Scrie fișierele pe care programul le face din propriul cod.
