@@ -85,7 +85,7 @@ def _append(rec, data):
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
-def check_model(model, role="worker", origin="local", device=None, today=None, data=None, log=True):
+def check_model(model, role="worker", origin="local", device=None, today=None, data=None, log=True, effort=None):
     """-> {ok, model, tier, verdict, why}. model None/empty: the cheap default. Never raises on a refusal."""
     d = data or load()
     asked = (model or "").strip()
@@ -119,7 +119,7 @@ def check_model(model, role="worker", origin="local", device=None, today=None, d
             from ..peers import machine
             dev = device or machine.current() or socket.gethostname()
             _append({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "device": dev, "origin": origin, "model": model,
-                     "role": role, "tier": tier, "verdict": verdict}, d)
+                     "role": role, "tier": tier, "verdict": verdict, **({"effort": str(effort).lower()} if effort else {})}, d)
         except OSError:
             if not ok:
                 pass                   # the refusal stands even when the ledger cannot be written
@@ -201,8 +201,10 @@ def role_share(rows=None):
     for r in read_ledger() if rows is None else rows:
         if r.get("verdict") != "allowed":
             continue
-        e = out.setdefault(r.get("role") or "?", {"starts": 0, "models": {}})
+        e = out.setdefault(r.get("role") or "?", {"starts": 0, "models": {}, "opus_above_medium": 0})
         e["starts"] += 1
+        if "opus" in str(r.get("model", "")).lower() and str(r.get("effort") or "") not in ("", "low", "medium"):
+            e["opus_above_medium"] += 1               # P49 target: 0
         m = r.get("model", "?")
         e["models"][m] = e["models"].get(m, 0) + 1
     total = sum(e["starts"] for e in out.values()) or 1
@@ -894,7 +896,8 @@ def main(argv=None):
             print(json.dumps(rs, indent=1))
         else:
             for role, e in rs.items():
-                print(f"{role:<10} {e['starts']:>5} starts  {e['share']:.0%}  " + ", ".join(f"{k} {v}" for k, v in e["models"].items()))
+                print(f"{role:<10} {e['starts']:>5} starts  {e['share']:.0%}  " + ", ".join(f"{k} {v}" for k, v in e["models"].items())
+                      + (f"  [opus above medium: {e['opus_above_medium']}]" if e["opus_above_medium"] else ""))
             if not rs:
                 print("no allowed start recorded")
         print("NEXT: strategy in docs/MODEL-EFFORT-STRATEGY.md; workers on Sonnet, helpers on Haiku")
