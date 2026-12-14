@@ -193,6 +193,14 @@ signatures:
   fix: "time the cold check as the best of three runs, never a single run"
 
 
+- id: ci-watchdog-psutil-child-older-than-parent
+  pattern: "FAILED tests/test_dispatch_unjam.py::test_the_watchdog_spares_no_child_that_psutil_dates_a_second_early"
+  whole_log: true
+  gate: tests/test_dispatch_unjam.py
+  source: "runs 49289070426 and 49292177671 (PRs 1476, 1479): both systems, child.wait timed out after 30 seconds"
+  cause: "The test dated its child 2.5 s early; psutil's children() drops a child older than its parent (pid reuse guard), so in a worker started under 2.5 s before the child the watchdog never saw it."
+  fix: "date the test's own process early by the same amount, so psutil keeps the child and only the watchdog's age margin is tested"
+
 - id: ci-dispatch-lock-takeover
   pattern: "test_a_dead_holder_is_taken_over_at_once"
   whole_log: true
