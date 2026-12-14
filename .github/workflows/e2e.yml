@@ -1519,6 +1519,32 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e .
       - run: python .github/e2e/voice_hook.py
+  e2e-power-control-linux:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-power-control-linux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit power off
+      - run: python -m fieldkit power sleep --json
+      - run: python -m fieldkit explain power-control
+  e2e-power-control-windows:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-power-control-windows')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - run: python -m fieldkit power off
+      - run: python -m fieldkit power sleep --json
+      - run: python -m fieldkit explain power-control
   e2e-rationale-check-linux:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON(inputs.selected), '*') || contains(fromJSON(inputs.selected), 'e2e-rationale-check-linux')
     runs-on: ubuntu-latest

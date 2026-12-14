@@ -1,0 +1,9 @@
+problem: The owner orders a laptop switched off or put to sleep, and no agent has a safe way to do it, least of all on the other computer.
+without_it: A shutdown order dies as a lost job and the machine keeps running.
+analogy: A light switch with fixed labels on the wall, instead of rewiring the room each time.
+it_term: remote power management (ACPI sleep states and Wake-on-LAN)
+protects_against: Lost power orders, and a sender smuggling an arbitrary command in as a "power" request.
+how_it_works: A fixed table maps sleep, hibernate, hybrid-sleep and off to the system's own command. Without --apply it only
+  shows the command. Waking sends a Wake-on-LAN magic packet to the other computer's network card.
+limits: Wake works only when the network card keeps power and the BIOS allows it; there is no Intel AMT on these laptops.
+  Windows has no hybrid-sleep command, so it says so instead of faking it.
