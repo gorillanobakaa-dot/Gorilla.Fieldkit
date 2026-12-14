@@ -281,7 +281,10 @@ def cmd_task(argv):
     resumed = tasks.resume_waiting(led)                  # P9 f: a job that waited for the claude login goes on
     tasks.attach_owner_actions(led)
     if a.json:
-        print(json.dumps(list(led.values()), indent=1, ensure_ascii=False))
+        from . import waiting
+        saved = [{"id": r["key"], "status": "waiting", "title": r.get("title") or r.get("brief_name"),
+                  "why": r.get("why"), "brief": r.get("brief")} for r in waiting.items()]   # G14.104
+        print(json.dumps(list(led.values()) + saved, indent=1, ensure_ascii=False))
     else:
         print("\n".join(tasks.lines(led, everything=a.all)))
         from . import waiting
