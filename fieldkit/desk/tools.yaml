@@ -379,21 +379,12 @@ tools:
   inputs: []                        # running one is the owner's: agents read the plan, and `next` says the step
   platforms: [windows, linux]
   changes: true
+  modes:
+    plan: [python, -m, fieldkit, pipeline, plan]
+  # folded in (P79 wave 7): pipeline-plan is the plan mode here; it keeps its safety and inputs
+  folded:
+    plan: {effects: [reads-files], safety: read-only, inputs: [name, var]}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_pipeline.py", "${FIELDKIT}/tests/test_kernel.py"]
-
-- id: pipeline-plan
-  title: "What a pipeline would do, fully resolved, and what changed since its last run (read-only)"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, pipeline, plan]
-  path: ${FIELDKIT}/fieldkit/core/pipeline.py
-  inputs:
-    - {name: name, flag: null, type: str, required: true, help: "the pipeline: debian-kernel, gorilla-opencode, go-app ..."}
-    - {name: var, flag: --var, type: list, required: false, help: "k=v settings, e.g. src=PATH version=v1.2"}
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_pipeline.py"]
 
 - id: triage
   title: Name a build, install or release failure from its log, and run the stored checks (old icon shadowing the new one, stale GNOME icon cache, rolling download URL deleted, push refused by the mandate); `triage self-test --kind install|release` proves they fire

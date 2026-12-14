@@ -6,6 +6,18 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  pipeline-plan:
+    examples:
+    - args:
+      - pipeline-plan
+      - --show
+      out: 'pipeline-plan = what a pipeline would do, fully resolved, read-only (old name kept) (full command: fieldkit
+        pipeline plan)'
+    errors:
+    - when: no pipeline NAME
+      next: fieldkit pipeline list
+    see:
+    - fieldkit pipeline plan
   sensors:
     examples:
     - args:
