@@ -56,4 +56,4 @@ def test_plain_sentence_shown_first():
     e = {"ref": "inbox 1", "plan": "", "title": "T", "what": "w", "if_approve": "a", "if_leave": "l", "words": False,
          "command": "", "raw": {"plain": "Press A and the key is made."}}
     lines = review._item_lines(1, e, {})
-    assert lines[1].endswith("Press A and the key is made.")
+    assert lines[2].endswith("Press A and the key is made.")   # lines[0] is the blank spacer, [1] the title
