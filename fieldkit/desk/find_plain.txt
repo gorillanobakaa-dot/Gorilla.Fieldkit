@@ -1698,7 +1698,7 @@ command:default-terminal status|which program opens command windows now|ce progr
 command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
 tool:powertoys|Switches the PowerToys modules to a ready profile (minimal, agent-dev, accessibility, presenter), with a preview and an undo.|Pune modulele PowerToys pe un profil gata făcut (minimal, agent-dev, accesibilitate, prezentare), cu previzualizare și anulare.
-command:powertoys profile|Ready-made PowerToys settings: list them, preview one, apply it, undo it.|Setări PowerToys gata făcute: le vezi, previzualizezi una, o aplici, o anulezi.
+command:powertoys|Ready-made PowerToys settings: list them, preview one, apply it, undo it.|Setări PowerToys gata făcute: le vezi, previzualizezi una, o aplici, o anulezi.
 command:powertoys profile list|Lists the PowerToys profiles in plain words.|Arată profilele PowerToys pe înțelesul tuturor.
 command:powertoys profile show|Shows what a profile would change, and changes nothing.|Arată ce ar schimba un profil, fără să schimbe nimic.
 command:powertoys profile apply|Applies a profile after saving the old settings (only with --apply).|Aplică un profil după ce salvează setările vechi (doar cu --apply).
