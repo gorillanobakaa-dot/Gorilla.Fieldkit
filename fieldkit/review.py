@@ -166,6 +166,10 @@ def entries(root=None):
                     "if_approve": appr,
                     "if_leave": "It stays parked here; the running plan does not change.", "command": "", "words": False,
                     "raw": e})
+    from . import vision_check                        # 2026-12-14 (G12.6): a brake against the goal is never shown unmarked
+    for e in out:
+        e["vision"] = vision_check.warning_lines(vision_check.gate(
+            {"ref": e["ref"], "title": e["title"], "what": e["what"], "command": e["command"]}, root))
     out.sort(key=lambda e: [g for g, _ in GROUPS].index(e["group"]))
     return out
 
@@ -246,6 +250,7 @@ def _item_lines(k, e, titles):
     out += [f"   What it is: {e['what'] or NO_WORDS}",
             f"   If you approve: {e['if_approve'] or NO_WORDS}",
             f"   If you leave it: {e['if_leave'] or NO_WORDS}"]
+    out += [f"   !! {ln}" for ln in e.get("vision", [])]
     if e["words"]:
         out.append("   This needs a choice: your words after ':' are the answer.")
     if e["command"]:
