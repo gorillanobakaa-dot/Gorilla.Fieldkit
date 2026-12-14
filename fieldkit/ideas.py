@@ -418,16 +418,28 @@ def main(argv=None):
     pl.add_argument("--defects", action="store_true", help="list the defect queue instead of the owner's ideas")
     sub.add_parser("brief", help="each parked idea with what it would do")
     sub.add_parser("review", help="decide on the parked ideas")
+    pv = sub.add_parser("vision-check", add_help=False, help="does an idea work against the project's goal? (fk vision)")
+    pv.add_argument("rest", nargs=argparse.REMAINDER)
     pb = sub.add_parser("built", help="record that a parked idea is already built (the status stays the owner's)")
     pb.add_argument("id")
     pb.add_argument("--pr", required=True)
     for p in (pa, pl):
         p.add_argument("--json", action="store_true")
+    if argv and argv[0] == "vision-check":
+        from . import vision_check
+        return vision_check.main(argv[1:])
     a = ap.parse_args(argv)
     try:
         if a.action == "add":
             e = add(a.title, a.why, a.what, a.source, defect=a.defect)
-            print(json.dumps(e, indent=1) if a.json else f"parked as {e['id']}")
+            from . import vision_check
+            hits = vision_check.gate(e)
+            if a.json:
+                print(json.dumps({**e, "vision_hits": hits}, indent=1))
+            else:
+                print(f"parked as {e['id']}")
+                for ln in vision_check.warning_lines(hits, sys.stdout.isatty()):
+                    print(ln)
             return 0
         if a.action == "list":
             es = listing(a.status, defects=a.defects)

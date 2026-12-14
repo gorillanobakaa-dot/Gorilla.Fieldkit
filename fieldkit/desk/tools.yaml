@@ -7639,7 +7639,7 @@ tools:
   entry: [python, -m, fieldkit, ideas]
   path: ${FIELDKIT}/fieldkit/ideas.py
   inputs:
-    - {name: action, flag: null, type: str, required: true, help: "add | list | brief | review"}
+    - {name: action, flag: null, type: str, required: true, help: "add | list | brief | review | vision-check"}
     - {name: title, flag: null, type: str, required: false, help: "add: the idea's title"}
     - {name: why, flag: --why, type: str, required: false, help: "add: what it would do"}
     - {name: what, flag: --what, type: str, required: false, help: "add: 2-3 plain sentences (default: --why)"}
@@ -7653,6 +7653,26 @@ tools:
   platforms: [windows, linux]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_ideas.py"]
   notes: "Owner 2026-10-29: suggestions mid-job kept moving the finish line. Store state/ideas/ideas.json + TODO.Features.Plan.md (git-ignored). hook_text() gives the hooks 'N parked ideas - fieldkit ideas review' and, on a session's first prompt, the brief (room-hook wiring held until P1 is an open plan item). accept/forget go through task.owner_terminal(), the guard of build-harness decide."
+
+- id: vision-check
+  title: "Vision check (fk vision) - does an idea or review item work AGAINST the project's own goal (adds a human step, an approval, a wait on a machine, a small fixed cap, a time-based kill, one vendor only, no alias)? Rules are data (fieldkit/ideas/vision_rules.yaml), the goal is read from the project; hits are a red warning in ideas add and the review, logged once, report-only"
+  harness: fieldkit
+  entry: [python, -m, fieldkit, ideas, vision-check]
+  path: ${FIELDKIT}/fieldkit/vision_check.py
+  inputs:
+    - {name: id, flag: null, type: str, required: false, help: "one idea (I-NN)"}
+    - {name: all, flag: --all, type: flag, required: false, help: "every idea, any status"}
+    - {name: status, flag: --status, type: str, required: false, help: "parked | accepted | forgotten"}
+    - {name: report, flag: --report, type: str, required: false, help: "write the markdown report (default state/reports/vision-check-approved.md)"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "no conflict", 3: "conflicts found", 1: "unknown idea"}
+  platforms: [windows, linux]
+  e2e: {linux: e2e-vision-check-linux, windows: e2e-vision-check-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_vision_check.py"]
+  notes: "Owner 2026-12-14 (G12.6): guard against sycophantic agents. Warns only; the owner still decides; nothing is dropped or edited."
 
 - id: autoaccept
   title: "Auto-accept (I-04) - a unit of work of any kind (a port, a build stage, an essay section) is accepted by the harness itself when every deterministic check passes AND an independent reviewer model on a higher ladder rung than the author says yes; policy switch auto_accept.enabled in fieldkit/lifecycle/autoaccept.yaml; every acceptance journaled with both models, the evidence and a rewind line, listed for the owner's after-the-fact review"
