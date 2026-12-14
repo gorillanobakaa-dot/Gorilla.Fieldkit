@@ -170,3 +170,13 @@ def test_owner_items_fail_closed_and_keep_only_owner_kinds(monkeypatch, tmp_path
     assert set(sitrep.owner_items()) == {1}
     monkeypatch.setattr(inbox, "items", lambda state="open": 1 / 0)
     assert sitrep.owner_items() == {}
+
+
+def test_a_report_never_shows_the_owner_a_plan_code_or_a_bare_pr_number():
+    """Owner memory "no internal codes to owner": F17, G11.45, row 40 and PR 1414 mean nothing to the owner."""
+    for bad in ("- Finished G11.45 today.", "- Row 40 is done.", "- Merged PR 1414.", "- Fixed F17.", "- See #1414."):
+        r = sitrep.check(_report(**{"What was achieved": [bad]}))
+        assert not r["ok"] and any("internal code" in p for p in r["problems"]), bad
+    # a machine tag, an operating system and a command in a code span are not plan codes
+    ok = sitrep.check(_report(**{"What was achieved": ["- L15 and W10 both pass.", "- Ran `fieldkit gh pr 12` to look."]}))
+    assert not any("internal code" in p for p in ok["problems"]), ok["problems"]
