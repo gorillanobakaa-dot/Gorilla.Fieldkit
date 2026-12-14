@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from fieldkit import rules
+from fieldkit.tokens import rotate
 from fieldkit.antigravity import hooks as agy_hooks
 from fieldkit.autopilot import toolrouter as tr
 from fieldkit.lifecycle import choice, models, routing, session_choice
@@ -82,7 +83,16 @@ def test_agy_binary_on_path_counts_as_installed_for_new_machine(tmp_path, monkey
     assert all(r["ok"] for r in rules.check(ROOT, home=home))
 
 
-def test_context_gate_denies_at_the_rotate_line_and_resets_after_compact(tmp_path):
+@pytest.fixture
+def cannot_compact(monkeypatch):
+    """These tests are about the lock and the successor: the path for an application that cannot compact."""
+    agents = rotate._surface_data()["agents"]
+    monkeypatch.setitem(agents, "antigravity", {**agents["antigravity"], "compacts": False})
+    monkeypatch.setitem(rotate.SOURCE_DEFAULTS, "antigravity",
+                        {"ctx_warn": 350_000, "ctx_rotate": 400_000, "window": 1_000_000})
+
+
+def test_context_gate_denies_at_the_rotate_line_and_resets_after_compact(tmp_path, cannot_compact):
     home = tmp_path / "h"
     conv = "11112222-3333-4444-5555-666677778888"
     tpath = home.joinpath(".gemini", "antigravity", "brain", conv, ".system_generated", "logs", "transcript.jsonl")
