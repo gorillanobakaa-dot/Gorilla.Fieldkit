@@ -1,0 +1,6 @@
+- file: fieldkit/autopilot/inbox.py
+  swap: ["    if not by_owner:", "    if by_owner:"]
+- file: fieldkit/autopilot/inbox.py
+  swap: ["admin = bool(ADMIN.search(", "admin = not bool(ADMIN.search("]
+- file: fieldkit/autopilot/inbox.py
+  swap: ["    out += how_to_run(it, here, review.left_to_owner(it))", "    out += how_to_run(it, here, '')"]

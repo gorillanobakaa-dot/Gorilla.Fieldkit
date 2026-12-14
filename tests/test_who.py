@@ -146,7 +146,8 @@ def test_exam_leaves_a_model_loaded_before_and_a_remote_server_alone():
 QUERIES = [("en", "who started", "who"), ("ro", "cine a pornit", "who"), ("en", "why crashed", "who crashed"),
            ("ro", "de ce a cazut", "who crashed"), ("en", "who locks file", "who locks"),
            ("ro", "cine blocheaza fisierul", "who locks"), ("en", "memory hog", "hog"),
-           ("en", "where did the memory go", "who memory"), ("en", "who talks on the network", "who talks")]
+           ("en", "where did the memory go", "who memory"),
+           ("en", "what is using the processor", "who busy"), ("ro", "cine foloseste procesorul", "who busy"), ("en", "who talks on the network", "who talks")]
 
 
 def test_every_question_is_found_by_its_plain_words():
@@ -188,3 +189,77 @@ def test_setup_does_nothing_when_already_done_and_cannot_undo_without_a_record(t
     from fieldkit.who import setup
     assert setup.plan(setup.TARGET, base=tmp_path)["done"]
     assert not setup.plan(setup.TARGET, undo=True, base=tmp_path)["ok"]
+
+
+# ---------- who busy: who is using the processor and the disk (owner, 2026-12-14) ----------
+
+def _row(pid, ppid, name, env=None, cmd=""):
+    return {"pid": pid, "ppid": ppid, "name": name, "cmd": cmd or name, "create": 100 + pid, "env": env or {}}
+
+
+BUSY_CFG = dict(CFG, owners={"window": ["explorer.exe"], "scheduled": ["cron"]})
+OTHER = {"CLAUDE_CODE_HOST_SESSION_ID": "local_b", "CLAUDE_CODE_SESSION_NAME": "Second job"}
+BUSY_TABLE = [_row(1, 0, "explorer.exe"), _row(2, 1, "python.exe", SESSION), _row(3, 1, "python.exe", OTHER),
+              _row(4, 1, "grep.exe", SESSION), _row(5, 0, "svchost.exe"), _row(6, 5, "backup.exe"),
+              _row(7, 1, "notepad.exe"), _row(8, 1, "lm studio.exe"), _row(9, 8, "llama-server.exe")]
+
+
+def _use(cpu=0.0, read=0.0, write=0.0):
+    return {"cpu": cpu, "read": read, "write": write}
+
+
+def test_cpu_is_a_share_of_all_cores_and_a_program_born_inside_the_sample_counts():
+    from fieldkit.who import busy
+    before = {(10, 50.0): {"cpu": 5.0, "read": 0, "written": 0}}
+    after = {(10, 50.0): {"cpu": 7.0, "read": 4_000_000, "written": None},
+             (11, 101.0): {"cpu": 1.0, "read": 0, "written": 0}, (12, 40.0): {"cpu": 900.0, "read": 0, "written": 0}}
+    use = busy.rates(before, after, 2.0, 4, started_at=100.0)
+    assert use[10] == {"cpu": 25.0, "read": 2.0, "write": 0.0}
+    assert use[11]["cpu"] == 12.5
+    assert 12 not in use          # old, but unread the first time: its lifetime total is not this sample's work
+
+
+def test_the_owner_is_the_session_the_task_or_the_window():
+    from fieldkit.who import busy
+    kind = lambda pid: busy.owner_of(BUSY_TABLE[pid - 1], BUSY_TABLE, BUSY_CFG, schedulers={5})["kind"]
+    assert [kind(2), kind(6), kind(7), kind(5)] == ["session", "task", "window", "system"]
+
+
+def test_a_session_without_a_title_variable_is_named_by_its_record(monkeypatch):
+    monkeypatch.setattr(started, "session_titles", lambda: {"local_x": "Fix the build"})
+    row = _row(2, 0, "python.exe", {"CLAUDE_CODE_HOST_SESSION_ID": "local_x"})
+    assert started.session_of(row, BUSY_CFG)["title"] == "Fix the build"
+
+
+def test_one_line_names_the_sessions_the_disk_reader_and_an_idle_model_server():
+    from fieldkit.who import busy
+    use = {2: _use(30), 3: _use(16), 4: _use(2, read=251), 8: _use(0.1), 9: _use(0.2)}
+    top = busy.groups(use, BUSY_TABLE, BUSY_CFG, top=1)
+    assert [g["name"] for g in top] == ["python.exe", "grep.exe"]      # a disk hog outside the CPU top still shows
+    assert top[0]["count"] == 2 and top[0]["cpu"] == 46
+    models = busy.servers(use, BUSY_TABLE, BUSY_CFG)
+    line = busy.one_line(91, top, models)
+    assert line == ('CPU 91%: 2 python jobs of 2 agent sessions 46%, grep reading 251 MB/s for session '
+                    '"Unhobbling 1-6" (claude-code); LM Studio only open, not busy')
+    use[9] = _use(40)
+    assert busy.servers(use, BUSY_TABLE, BUSY_CFG)[0]["busy"]          # its llama-server child is its work
+
+
+def test_a_name_pattern_keeps_only_matching_programs():
+    from fieldkit.who import busy
+    use = {2: _use(30), 4: _use(2)}
+    assert [g["name"] for g in busy.groups(use, BUSY_TABLE, BUSY_CFG, pattern="gre*")] == ["grep.exe"]
+    assert [g["name"] for g in busy.groups(use, BUSY_TABLE, BUSY_CFG, pattern="python")] == ["python.exe"]
+
+
+def test_several_names_are_answered_from_one_table():
+    r = started.answer_many(["grep", "python.exe", "find"], BUSY_CFG, BUSY_TABLE)["targets"]
+    assert [(x["target"], x["running"]) for x in r] == [("grep", 1), ("python.exe", 2), ("find", 0)]
+    assert r[0]["live"][0]["cmd"] == "grep.exe" and "Unhobbling" in r[0]["live"][0]["line"]
+
+
+def test_who_busy_answers_on_this_computer(capsys):
+    from fieldkit import who
+    assert who.main(["busy", "--seconds", "0.5"]) == 0
+    assert capsys.readouterr().out.startswith("CPU ")
+

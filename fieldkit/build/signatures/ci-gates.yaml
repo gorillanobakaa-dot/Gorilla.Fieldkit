@@ -385,6 +385,22 @@ signatures:
   cause: "A lambda made in a loop read the loop variable when called, not when made, so every patched function saw the last name."
   fix: "bind the loop variable as a default argument (lambda *a, _n=name, **k: ...)"
 
+- id: ci-plain-line-over-twenty-words
+  pattern: "FAILED tests/test_desk_finder.py::test_what_is_found_is_said_in_everyday_english_and_romanian - assert False"
+  whole_log: true
+  gate: tests/test_desk_finder.py
+  source: "run 49405250338 (PR 1557): both systems; the new power-control line in find_plain.txt had 21 words"
+  cause: "A plain line in fieldkit/desk/find_plain.txt (English or Romanian) is empty or longer than 20 words."
+  fix: "cut the line to 20 words or fewer in both languages"
+
+- id: ci-hard-line-breaks-old-limit-tests
+  pattern: "FAIL context gate       -> deny      (want allow)"
+  whole_log: true
+  gate: tests/test_antigravity_hooks_and_choice.py
+  source: "run 49403487847 (PR 1553): both systems; a 150k hard line for Antigravity made the 400k/300k tests and the guard selftest lock early"
+  cause: "A new owner-approved rotate line (surfaces.yaml rotate_at) wins over the settings the older tests and the guard selftest were written for."
+  fix: "tests of the settings path drop rotate_at in their fixture; the guard selftest expects deny when a hard line is set"
+
 - id: ci-order-check-first-match
   pattern: "FAILED tests/test_release_defaults.py::test_shipped_defaults_render_lay_first"
   whole_log: true
@@ -424,3 +440,11 @@ signatures:
   source: "run 49376023067 (main red d8b4b536): both systems; P79.1 added software verify and leftovers with no find_plain line; PRs 1532 and 1534 inherited it"
   cause: "A REPEAT of ci-registry-drift: the new verbs lived in fieldkit/software/cli.py, whose change ran only the software tests, never tests/test_desk_finder.py."
   fix: "tests/testmap.yaml adds tests/test_desk_finder.py to every fieldkit/*/cli.py change (also: true); write the ID|English|Romanian line"
+
+- id: ci-rust-hook-handshake-busy-runner
+  pattern: "every call must reach the server, or the proof proves the fallback only"
+  whole_log: true
+  gate: tests/test_hook_rust_parity.py
+  source: "run 49401608695 (main red c21f150e): Windows shard 9 only; the next commit passed the same test"
+  cause: "On a busy Windows runner the Rust hook client missed its 0.4 s handshake with the proof's server on some calls and correctly ran the Python fallback; the proof counted those calls as not reaching the server."
+  fix: "rustproof.run_rust replays a call that fell back (up to 2 times) through the server and reports how many it replayed; a client that never reaches the server still fails the proof"

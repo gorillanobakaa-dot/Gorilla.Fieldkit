@@ -7,7 +7,12 @@ import marshal
 import os
 import sys
 
-HOOKS = ("fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room")
+# A hook's key is its command after the interpreter, without a trailing --hook. Kept out: the voice hook (speaks for up
+# to 90 s) and the Zero anchor (ends its own process on a wall clock) would stall or kill the one server; the owner-command
+# Stop check costs less in its own process (0.06 s) than in the server, which re-imports after every call (0.11 s).
+HOOKS = ("fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room", "fieldkit.tokens.trim",
+         "fieldkit.tokens.rotate --stop-hook",
+         "fieldkit capture hook --agent claude")
 PORT = 47613
 CONNECT_S = 0.4        # the handshake: a server still re-importing after the last call answers within this
 REPLY_S = 4.0          # the router hook has 15 s and the room hook 10 s: the cold path still fits after this
@@ -81,7 +86,22 @@ def emit(stream, text):
         stream.flush()
 
 
-def cold(module, data):
+def argv_of(key):
+    """-> [module, arguments...] as `python -m` takes them."""
+    parts = key.split()
+    return parts if len(parts) > 1 else parts + ["--hook"]
+
+
+def key_of(argv):
+    """-> the hook these words name, or None."""
+    words = list(argv)
+    if words[-1:] == ["--hook"] and " ".join(words[:-1]) in HOOKS:
+        return " ".join(words[:-1])
+    joined = " ".join(words)
+    return joined if joined in HOOKS and len(joined.split()) > 1 else None
+
+
+def cold(key, data):
     """The hook as `python -m MODULE --hook` runs it, in this process, from the copy this file belongs to."""
     import io
     import runpy
@@ -92,9 +112,9 @@ def cold(module, data):
     old = sys.stdin
     sys.stdin = io.TextIOWrapper(io.BytesIO(data), encoding=old.encoding if old else "utf-8",
                                  errors=old.errors if old else "strict")
-    sys.argv = [module, "--hook"]
+    sys.argv = argv_of(key)
     try:
-        runpy.run_module(module, run_name="__main__", alter_sys=True)
+        runpy.run_module(sys.argv[0], run_name="__main__", alter_sys=True)
         return 0
     except SystemExit as e:
         return e.code
@@ -117,16 +137,17 @@ def start_server(package_parent):
 
 
 def main(argv):
-    if len(argv) != 2 or argv[0] not in HOOKS or argv[1] != "--hook":
+    key = key_of(argv)
+    if key is None:
         if sys.stderr:
-            sys.stderr.write("usage: client.py " + "|".join(HOOKS) + " --hook\n")
+            sys.stderr.write("usage: client.py MODULE ARGS of one of: " + "; ".join(HOOKS) + "\n")
         return 2
     data = sys.stdin.buffer.read() if sys.stdin else b""
-    reply = warm(argv[0], data)
+    reply = warm(key, data)
     if os.environ.get("FIELDKIT_HOOKD_TRACE"):
         emit(sys.stderr, "hookd: " + ("cold" if reply is None else "warm") + "\n")
     if reply is None:
-        return cold(argv[0], data)
+        return cold(key, data)
     emit(sys.stdout, reply[1])
     emit(sys.stderr, reply[2])
     return reply[0]

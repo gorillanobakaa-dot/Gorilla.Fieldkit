@@ -1,3 +1,13 @@
+# The merge train (`fk train`)
+
+**On since 2026-12-14 (owner order)** in the repositories listed in `fieldkit/method/batch.yaml` `train.repos`.
+`fk push` puts the `train` label on the PR instead of switching auto-merge on. When a labelled PR is green, the keeper
+runs `fieldkit ship batch run`: one PR ready goes alone, several are joined, tested once and merged together. PRs that
+arrive during a test wait for the next train. A red train drops the PR the failing tests name; when they name none or
+several, the group is split in halves. Switch off: empty `train.repos`, or `FIELDKIT_TRAIN=off` for one command.
+
+GitHub's own merge queue is not used: it needs a repository owned by an organization, and this one belongs to a person.
+
 # The merge dispatcher (`fk dispatch`, `fk enqueue`)
 
 **Off since 2026-12-11 (plan G11.45).** GitHub merges by itself: `fk push` switches its auto-merge on. The cause the

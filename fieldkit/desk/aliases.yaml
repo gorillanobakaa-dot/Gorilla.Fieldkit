@@ -77,6 +77,7 @@ aliases:
   sitrep-of:    {run: "brevity sitrep", does: "what a session is doing, read from disk, nobody woken (SESSION or all)"}
   endex:        {run: "brevity endex", does: "end a session safely: archive, wait or one wake line (SESSION or all)"}
   heat:         {run: "thermal budget", does: "GO or WAIT: is the computer cool enough to start a job?"}
+  sensors:      {run: "thermal sensors", does: "every hardware sensor on one screen: CPU, fan, zones, battery, disks (Windows)"}
   hold:         {run: "brevity hold", does: "stop every push, merge and re-run until resume"}
   resume:       {run: "brevity resume", does: "lift the hold: pushes and merges run again"}
   override:     {run: "override {gate}", does: "get past a broken gate once, with a reason (logged, the gate gets fixed)"}
@@ -88,6 +89,7 @@ aliases:
   who:          {run: "who", does: "who started this program, when and why (a name or a pid)"}
   crashed:      {run: "who crashed", does: "why a program crashed: crash records and local dumps"}
   locks:        {run: "who locks {path}", does: "which programs hold this file or folder open"}
+  busy:         {run: "who busy", does: "what is using the processor and the disk right now, and whose it is"}
   memory:       {run: "who memory", does: "where the memory went: RAM, the biggest programs, local models loaded"}
   talkers:      {run: "who talks", does: "which programs talk on the network, and who listens on which port"}
   ask:          {run: "find", does: "say what you want to do, see what Fieldkit has for it"}
@@ -129,6 +131,7 @@ aliases:
   gh-doctor:    {run: "ship doctor", does: "are the GitHub settings as written down? fixes what only adds safety"}
   gh-numbers:   {run: "ship numbers", does: "how fast changes merge: per day, wait after green, CI minutes, conflicts"}
   batch:        {run: "ship batch run", does: "join the green PRs that wait into one branch, one CI, one merge"}
+  train:        {run: "ship batch run", does: "the merge train: send all the finished changes into main together, tested once"}
   lessons:      {run: "lessons rate", does: "how often a CI mistake came back after it was fixed"}
   lesson:       {run: "lessons add", does: "write down what failed and what fixed it, from any folder"}
   lesson-notes: {run: "lessons collect", does: "every lesson any session wrote down, in one list"}

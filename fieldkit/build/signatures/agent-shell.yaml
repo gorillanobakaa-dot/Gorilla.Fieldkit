@@ -4,6 +4,14 @@
 success: []
 
 signatures:
+- id: win-launcher-pythonw-silent
+  pattern: '#!"?[^\r\n]*pythonw\.exe|(fk|fieldkit)(\.exe)?\s+(\S+\s+)?(prints|printed)\s+nothing|console command prints nothing'
+  check: null
+  whole_log: true
+  source: common
+  cause: pip was run under pythonw.exe (a hook, keeper or sync run), so it wrote pythonw into fk.exe and fieldkit.exe; pythonw has no console, so every command typed in a terminal prints nothing and only piped output shows (2026-12-14).
+  fix: Reinstall from a terminal with python.exe (python -m pip install --no-deps --force-reinstall FIELDKIT_FOLDER). Until then, run commands as python -m fieldkit. In code, every pip run goes through fieldkit.core.nowindow.pip().
+
 - id: shell-heredoc-eof
   pattern: 'unexpected EOF while looking for matching|here-document at line \d+ delimited by end-of-file'
   check: null

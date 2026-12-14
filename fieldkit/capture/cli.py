@@ -14,6 +14,7 @@
     fieldkit capture find WORDS... [--json]                  records matching every word, with full context
     fieldkit capture ledger [--json] [--strict] [--closed]   every item and its state; --strict exits 3 on a loss, --closed also while any is open
     fieldkit capture verify [--json]                         hash chain, duplicates, blobs, orphan events
+    fieldkit capture drain                                  file the events waiting in the spool (the hooks start it)
     fieldkit capture status [--json]                         last capture, store size, hook install state
     fieldkit capture coverage [--json]                       every agent's transcripts on this computer: read, or listed with a reason
     fieldkit capture stores [--agent A] [--json]             every agent's session stores on this disk: path, files, size (read-only)
@@ -32,6 +33,7 @@ discarded: "refused" means kept in the queue. Exit: 0 fine, 2 bad usage or not b
 """
 import argparse
 import collections
+import contextlib
 import json
 import os
 import sys
@@ -73,7 +75,11 @@ def cmd_hook(a):
         from . import switch
         if not switch.is_on():                             # off or expired: record nothing (owner, 2026-11-08)
             return 0
-        from . import hook, hookguard
+        from . import admit, hook, hookguard
+        state = switch.read()
+        if a.agent != "agy" and not state.get("scope") and admit.must_defer():
+            admit.defer(a.agent, text, observed)
+            return 0
 
         def work():
             with lesson.lock():
@@ -97,6 +103,14 @@ def cmd_hook(a):
     return 0
 
 
+def cmd_drain(a):
+    from . import admit
+    r = admit.run_drain()
+    _emit(a, dict(r, next="nothing to do"), ["another worker is filing already" if r["busy"] else
+                                              f"filed {r['handled']} waiting event(s), {r['bad']} unreadable (kept in spool.bad)"])
+    return 0
+
+
 def cmd_scan(a):
     from . import scan, switch
     with lesson.lock():
@@ -112,8 +126,8 @@ def cmd_scan(a):
             print("capture scan: no active scoped lesson; use --legacy for explicit Claude history backfill", file=sys.stderr)
             return 3
         if scope:
-            from . import hook, hookguard
-            hookguard.drain(lambda ag, tx, ob: hook.handle(ag, tx, scope=scope, observed=ob))   # events parked by a slow hook
+            from . import admit
+            admit.drain_all(scope=scope, lock=contextlib.nullcontext)   # events waiting in the spool
         try:
             r = scan.scan(st.Store(), limit=a.limit, scope=scope)
         except (OSError, ValueError) as exc:
@@ -413,6 +427,8 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="action", required=True)
     h = sub.add_parser("hook", help="journal one agent hook event from stdin")
     h.add_argument("--agent", required=True, choices=["claude", "gemini", "opencode", "agy"])
+    dr = sub.add_parser("drain", help="file the events the hooks left waiting (the hooks start this by themselves)")
+    dr.add_argument("--json", action="store_true")
     on = sub.add_parser("on", help="capture for one lesson, for a fixed time")
     on.add_argument("--lesson", default=None, help="what the harness is being taught (omit it, with capture on, to extend it)")
     on.add_argument("--for", dest="minutes", type=int, default=120, help="minutes until it stops by itself (max 10080, one week)")
@@ -567,7 +583,7 @@ def main(argv=None):
     if a.action == "scripts":
         from . import scripthub
         return scripthub.cmd(a)
-    return {"absorb": cmd_absorb, "hook": cmd_hook, "scan": cmd_scan, "find": cmd_find, "ledger": cmd_ledger, "verify": cmd_verify, "status": cmd_status,
+    return {"absorb": cmd_absorb, "hook": cmd_hook, "drain": cmd_drain, "scan": cmd_scan, "find": cmd_find, "ledger": cmd_ledger, "verify": cmd_verify, "status": cmd_status,
             "coverage": cmd_coverage, "requests": cmd_requests, "episodes": cmd_episodes, "distill": cmd_distill, "weaktest": cmd_weaktest, "workflow": cmd_workflow, "adopted": cmd_adopted, "classify": cmd_classify, "self-test": cmd_selftest}[a.action](a)
 
 

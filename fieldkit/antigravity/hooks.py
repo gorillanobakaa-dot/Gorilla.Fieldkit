@@ -152,6 +152,11 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
     conv = str((payload or {}).get("conversationId") or "").strip()
     ctx, model = _current_context(conv, (payload or {}).get("transcriptPath"), home=home)
     warn_lim, rot_lim = _thresholds(cfg, model)
+    from ..tokens import rotate as _rot
+    hard = int(_rot.agent_rule("antigravity", "rotate_at") or 0)
+    if hard:                                          # owner-approved hard line (G14.37): rotate although it compacts
+        rot_lim = min(rot_lim, hard)
+        warn_lim = min(warn_lim, int(rot_lim * 0.8))
     if ctx < warn_lim:
         return None
     from ..tokens import rotate_stop
@@ -161,7 +166,7 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
         return {"level": "COMPACT", "context": ctx, "warn": warn_lim, "limit": rot_lim,
                 "markdown": said, "system": said, "reason": said}
     from ..tokens import rotate
-    if rotate.can_compact({"source": "antigravity"}):   # it shortens its own conversation: never locked, no successor
+    if not hard and rotate.can_compact({"source": "antigravity"}):   # it shortens its own conversation: never locked, no successor
         said = (f"session rotation: WARN ({round(ctx / 1000)}k of {round(rot_lim / 1000)}k tokens): Antigravity "
                 "compacts this conversation itself. Keep working: no hand-over, no new session.")
         return {"level": "WARN", "context": ctx, "warn": warn_lim, "limit": rot_lim,
@@ -173,11 +178,11 @@ def context_status(payload: dict, home=None, cfg: dict | None = None) -> dict | 
     if ctx < rot_lim:
         markdown = (
             f"ROTATE WARN ({ctx_k}k/{rot_k}k tokens): finish the current atomic edit and commit cleanly; "
-            f"at {rot_k}k this session will lock non-handover tools and auto-rotate into a fresh Neon/Carbon Medium Economy session."
+            f"at {rot_k}k this session will lock non-handover tools and auto-rotate into a fresh visible /goal session on Carbon Medium."
         )
         system = (
             f"ROTATE WARN ({ctx_k}k/{rot_k}k tokens, >= {warn_k}k): finish the current atomic edit and commit cleanly; "
-            f"at {rot_k}k this session will lock non-handover tools and auto-rotate into a fresh Neon/Carbon Medium Economy session."
+            f"at {rot_k}k this session will lock non-handover tools and auto-rotate into a fresh visible /goal session on Carbon Medium."
         )
         return {"level": "WARN", "context": ctx, "warn": warn_lim, "limit": rot_lim,
                 "markdown": markdown, "system": system, "reason": system}
@@ -831,8 +836,11 @@ def selftest():
             state_path=sp,
             ctx_state_path=cp,
         )
-        ok_ctx = c_dec == "allow"                     # Antigravity compacts itself: context never locks it
-        print(f"{'ok  ' if ok_ctx else 'FAIL'} context gate       -> {c_dec:<9} (want allow)")
+        from fieldkit.tokens import rotate as _rot
+        _rule = getattr(_rot, "agent_rule", None)       # an older Fieldkit has no hard lines
+        want_ctx = "deny" if _rule and int(_rule("antigravity", "rotate_at") or 0) else "allow"
+        ok_ctx = c_dec == want_ctx                    # compacts itself: only an owner hard line (G14.37) locks it
+        print(f"{'ok  ' if ok_ctx else 'FAIL'} context gate       -> {c_dec:<9} (want {want_ctx})")
         if not ok_ctx:
             failed += 1
         g_dec, _ = decide(

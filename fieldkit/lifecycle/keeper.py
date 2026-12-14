@@ -15,7 +15,8 @@ The keeper is a deterministic pass, no model, idempotent, started by a timer (sy
 LaunchAgent: fieldkit/zero/schedule.py) while anything is open. The rules are DATA (keeper.yaml), the code is the port
 of each one:
 
-    batch_join      2+ PRs with auto-merge on, one BEHIND main, no batch in flight -> `fieldkit ship batch run` (detached;
+    batch_join      a green PR with the train label (batch.yaml train), or 2+ with auto-merge on and one BEHIND main,
+                    no batch in flight -> `fieldkit ship batch run` (detached;
                     method/batchwatch.py decides, `ship push --auto` and the hook line use the same decision); a red PR
                     is told its failing test ids, a run stuck over 30 min is cancelled and re-run once
     stale_checkout  a checkout BEHIND origin/main: fast-forward it to the newest green commit every tick; still stale
@@ -244,7 +245,7 @@ class Ports(HookPorts):
     def prs(self):
         g = self.gh()
         rows = g._json("pr", "list", "-R", g.slug, "--state", "open", "--limit", "100", "--json",
-                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,autoMergeRequest,labels")
+                       "number,title,headRefName,headRefOid,isDraft,mergeStateStatus,mergeable,autoMergeRequest,labels")
         self.labelled = [r["number"] for r in rows or [] if any(x.get("name") == "fk-queue" for x in r.get("labels") or [])]
         return rows
 
@@ -454,8 +455,12 @@ class Ports(HookPorts):
 
     def pr_merged(self, n):
         g = self.gh()
-        r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit") or {}
-        return {"merged": r.get("state") == "MERGED", "sha": (r.get("mergeCommit") or {}).get("oid") or ""}
+        r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
+        text = "\n".join([str(r.get("title") or ""), str(r.get("body") or ""), str(r.get("headRefName") or "")]
+                         + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}"
+                            for c in (r.get("commits") or []) if isinstance(c, dict)])
+        return {"merged": r.get("state") == "MERGED", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
+                "text": text}
 
     def wake_zero(self, text):
         from . import prwake
@@ -614,7 +619,8 @@ def rule_batch_join(p, cfg, st, ctx):
     out, prs, now = [], ctx["prs"], ctx["now"]
     batching = cfg.get("run", True)
     alive = getattr(p, "batch_alive", None)
-    d = batchwatch.decide(prs, parked=p.parked, now=now, alive=alive, green=lambda sha: ctx["ci"](sha)[0] == "green")
+    d = batchwatch.decide(prs, parked=p.parked, now=now, alive=alive, green=lambda sha: ctx["ci"](sha)[0] == "green",
+                          red=lambda sha: ctx["ci"](sha)[0] == "red")
     with contextlib.suppress(Exception):
         batchwatch.observe(prs if batching else [], parked=p.parked, now=now)   # [] forgets: no hook line
     ctx["batch_hold"] = set(d["behind"]) if batching and len(d["waiting"]) >= 2 else set()
@@ -667,11 +673,13 @@ def rule_batch_join(p, cfg, st, ctx):
 
 def _green_unmerged(cfg, st, ctx, waiting):
     """GitHub merges a green auto-merge PR in minutes. One that stays is a stall nobody else sees: Zero, once per head."""
+    from ..method import batch
     now, seen = ctx["now"], st.setdefault("green_since", {})
     keys = set()
     for pr in waiting:
         head = pr["headRefOid"]
-        if pr.get("mergeStateStatus") == "DIRTY" or ctx["ci"](head)[0] != "green":
+        waits = batch.in_train(pr) and not pr.get("autoMergeRequest")   # the train's to merge, not GitHub's yet
+        if waits or pr.get("mergeStateStatus") == "DIRTY" or ctx["ci"](head)[0] != "green":
             continue                                     # a conflict is pr_events', a red is red_fix's
         key = f"{pr['number']}:{head}"
         keys.add(key)
@@ -1448,8 +1456,9 @@ def tick(p=None, cfg=None, now=None, dry=False):
             found = [f["line"] for f in watched]
             if (cfg["rules"].get("batch_join") or {}).get("enabled") and cfg["rules"]["batch_join"].get("run", True):
                 from ..method import batchwatch          # a dry run says what the batch rule WOULD do (it once said "nothing to move on")
-                d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None), green=lambda sha: ci(sha)[0] == "green")
-                if len(batchwatch.waiting_of(prs, p.parked)) >= 2:
+                d = batchwatch.decide(prs, parked=p.parked, now=now, alive=getattr(p, "batch_alive", None),
+                                      green=lambda sha: ci(sha)[0] == "green", red=lambda sha: ci(sha)[0] == "red")
+                if len(batchwatch.waiting_of(prs, p.parked)) >= 2 or d["action"] == "run":
                     found.append(f"batch_join would {'RUN `fieldkit ship batch run`' if d['action'] == 'run' else 'wait'}: {d['why']} "
                                  f"(waiting {d['waiting']}, BEHIND {d['behind']})")
             return {"actions": [], "open": is_open(p, cfg, led, prs, st), "timer": "", "held": True, "dry": True,

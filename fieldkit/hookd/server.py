@@ -15,6 +15,7 @@ import time
 from fieldkit.hookd import client as C
 
 IDLE_S = 7200
+PROTO = 2            # the set of hooks this server answers (hookd.switch retires an older one)
 KEEP = ("fieldkit", "fieldkit.proc", "fieldkit.core", "fieldkit.core.nowindow", "fieldkit.core.filecache", "fieldkit.hookd", "fieldkit.hookd.client")
 SETTLED = ("HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA")     # and FIELDKIT_*: read when a module is imported
 
@@ -59,24 +60,42 @@ def preload(names):
             importlib.import_module(name)
 
 
+# how the server calls each hook that is not `module.hook(stdin)`: (module, call)
+CALLS = {"fieldkit.tokens.trim": ("fieldkit.tokens.trim", lambda m, stdin, out: m.hook_main()),
+         "fieldkit.tokens.rotate --stop-hook": ("fieldkit.tokens.rotate", lambda m, stdin, out: m.stop_hook(stdin)),
+         "fieldkit capture hook --agent claude": ("fieldkit.capture.admit", lambda m, stdin, out: m.hook(stdin))}
+
+
+def target(key):
+    """-> (module name, call)."""
+    return CALLS.get(key) or (key, lambda m, stdin, out: m.hook(stdin))
+
+
 def run(module, data, cwd, env, pid, ppid):
     """The hook as its own process would run it: the caller's environment, folder, stdin and process ids (the session a
     process belongs to is found from them). -> (code, stdout, stderr); raises on any failure."""
     if module not in C.HOOKS:
         raise ValueError("not a hook")
-    out, err = io.StringIO(), io.StringIO()
+    raw_out, raw_err = io.BytesIO(), io.BytesIO()
+    out = io.TextIOWrapper(raw_out, encoding="utf-8", errors="replace", newline="\n", write_through=True)
+    err = io.TextIOWrapper(raw_err, encoding="utf-8", errors="replace", newline="\n", write_through=True)
     before_env, before_cwd, real = dict(os.environ), os.getcwd(), (os.getpid, os.getppid, sys.stdin)
     try:
         os.environ.clear()
         os.environ.update(env)
+        os.environ["FIELDKIT_HOOKD_SERVING"] = "1"
         os.chdir(cwd)
         os.getpid, os.getppid = lambda: pid, lambda: ppid
         encoding = env.get("PYTHONIOENCODING", "").split(":")[0] or ("utf-8" if env.get("PYTHONUTF8") == "1" else "locale")
         stdin = io.TextIOWrapper(io.BytesIO(data), encoding=encoding)
         sys.stdin = stdin
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = importlib.import_module(module).hook(stdin)
-        return code or 0, out.getvalue(), err.getvalue()
+            name, call = target(module)
+            try:
+                code = call(importlib.import_module(name), stdin, out)
+            except SystemExit as e:
+                code = e.code if isinstance(e.code, int) else int(e.code is not None)
+        return code or 0, raw_out.getvalue().decode("utf-8", "replace"), raw_err.getvalue().decode("utf-8", "replace")
     finally:
         os.getpid, os.getppid, sys.stdin = real
         os.environ.clear()
@@ -139,7 +158,7 @@ class Stats:
         if not force and t - self.wrote < STATS_EVERY_S:
             return False
         self.wrote = t
-        data = {"pid": os.getpid(), "started": self.started, "updated": t, "calls": self.calls,
+        data = {"proto": PROTO, "pid": os.getpid(), "started": self.started, "updated": t, "calls": self.calls,
                 "cpu_s": round(self.cpu, 3), "process_cpu_s": round(time.process_time(), 3),
                 "wall_max_s": round(self.wall_max, 3), "slow_calls": self.slow,
                 "by_module": {m: {"calls": c, "cpu_s": round(s, 3)} for m, (c, s) in self.by.items()}}
@@ -152,6 +171,14 @@ class Stats:
         except OSError:
             return False
         return True
+
+
+def mtimes():
+    out = []
+    for path in (__file__, C.__file__):
+        with contextlib.suppress(OSError):
+            out.append(os.stat(path).st_mtime_ns)
+    return out
 
 
 def main():
@@ -170,7 +197,9 @@ def main():
     nowindow.prepare()
     secret, home = key(), os.getcwd()
     warmed = settled(os.environ)
-    preload(C.HOOKS)
+    modules = [target(k)[0] for k in C.HOOKS]
+    preload(modules)
+    source = mtimes()
     stats = Stats()
     while True:
         try:
@@ -186,9 +215,11 @@ def main():
         wall = time.monotonic() - wall0           # the call itself, before the re-import for the next one
         names = drop()
         os.chdir(home)
-        preload(names or C.HOOKS)
+        preload(names or modules)
         stats.add(LAST.get("module"), time.process_time() - cpu0, wall)
         stats.write()
+        if mtimes() != source:
+            return 0                              # this file or the client changed on disk: the next call starts anew
 
 
 if __name__ == "__main__":

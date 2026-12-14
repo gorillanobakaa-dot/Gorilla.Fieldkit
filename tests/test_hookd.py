@@ -107,7 +107,7 @@ def test_a_bad_server_gets_nothing_and_the_refusal_still_happens(env, behaviour)
 def test_the_switch_changes_only_the_two_hooks_and_undoes_itself(tmp_path):
     cmds = ['"C:\\p\\pythonw.exe" -m fieldkit.autopilot.toolrouter --hook',
             '"C:\\p\\pythonw.exe" -m fieldkit.autopilot.room --hook',
-            '"C:\\p\\pythonw.exe" -m fieldkit.tokens.rotate --stop-hook']
+            '"C:\\p\\pythonw.exe" -P -m fieldkit voice hook --event stop']
     f = tmp_path / "settings.json"
     f.write_text(json.dumps({"hooks": {"E": [{"hooks": [{"command": c} for c in cmds]}]}}), encoding="utf-8")
 

@@ -139,7 +139,7 @@ def test_a_row_with_a_live_job_naming_it_is_not_started_again(env, tmp_path):
 def test_a_merged_job_flips_its_row_and_the_counts(env, tmp_path):
     keeper.tick(env, CFG, NOW)
     env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
-    env.merged = {77: {"merged": True, "sha": "abcdef1234567"}}
+    env.merged = {77: {"merged": True, "sha": "abcdef1234567", "text": "F4: one home\nbranch fix/f4"}}
     keeper.tick(env, CFG, NOW + 300)
     plan = env.master.read_text(encoding="utf-8")
     assert "| F4 | One home | DONE: PR 77 (merge abcdef12), NOT verified until released |" in plan
@@ -147,6 +147,24 @@ def test_a_merged_job_flips_its_row_and_the_counts(env, tmp_path):
     st = env.status.read_text(encoding="utf-8")
     assert "| F4 |" not in st
     assert "original plan (stages A-F): 2 left" in st and "added (stage G): 1 left" in st
+
+
+def test_a_merged_pr_that_names_another_row_does_not_close_this_one(env, tmp_path):
+    """G15.19: PR for F5 must not close F4."""
+    keeper.tick(env, CFG, NOW)
+    env.led = {"T-new1": ledger_row("T-new1", "done", tmp_path / "b.md", tmp_path, pr="https://github.com/o/r/pull/77")}
+    env.merged = {77: {"merged": True, "sha": "abcdef1234567", "text": "F5: run each\nfix/f5-run F45 F4.1"}}
+    keeper.tick(env, CFG, NOW + 300)
+    assert env.master.read_text(encoding="utf-8") == PLAN
+    assert env.master.read_text(encoding="utf-8").count("DONE") == 0
+
+
+def test_names_row_is_a_whole_word_match():
+    assert slotfill.names_row("fix G14.62 now", "G14.62")
+    assert not slotfill.names_row("G14.621 done", "G14.62")
+    assert not slotfill.names_row("G14.62.1 done", "G14.62")
+    assert not slotfill.names_row("XG14.62", "G14.62")
+    assert slotfill.names_row("(G14.62).", "G14.62")
 
 
 def test_an_unmerged_job_does_not_flip_its_row(env, tmp_path):
@@ -625,3 +643,12 @@ def test_a_failed_row_of_an_opus_kind_climbs_to_opus_high():
 
 def test_a_failed_sonnet_row_climbs_to_sonnet_high():
     assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 1, True)[:2] == ("sonnet", "high")
+
+
+def test_fk_queue_refuses_an_option_as_a_brief_and_puts_first_at_the_front(tmp_path, capsys):
+    assert slotfill.main(["add", "-h"], repo=tmp_path) == 0          # help, not a brief named -h
+    assert slotfill.main(["add", "-x"], repo=tmp_path) == 2
+    slotfill.main(["add", "a.md"], repo=tmp_path)
+    slotfill.main(["add", "b.md"], repo=tmp_path)
+    slotfill.main(["add", "b.md", "--first"], repo=tmp_path)
+    assert slotfill.read_lines(slotfill._file(tmp_path)) == ["b.md", "a.md"]

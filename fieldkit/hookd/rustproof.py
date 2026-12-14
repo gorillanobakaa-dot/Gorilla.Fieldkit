@@ -189,15 +189,28 @@ class Server:
                 self.proc.kill()
 
 
-def run_rust(binary, calls, env, module="fieldkit.autopilot.toolrouter"):
-    """-> ([answer], warm count): each call through the Rust client; FIELDKIT_HOOKD_TRACE tells warm from the fallback."""
+def _rust_once(binary, c, env, module):
+    r = fkproc.run([str(binary), "--python", sys.executable, "--client", str(CLIENT), module, "--hook"],
+                   input=json.dumps(c).encode(), env=env, cwd=str(ROOT), capture_output=True, timeout=60)
+    return normalise(r.returncode, r.stdout.decode("utf-8", "replace")), b"warm (rust)" in r.stderr
+
+
+def run_rust(binary, calls, env, module="fieldkit.autopilot.toolrouter", retries=0, stats=None):
+    """-> ([answer], warm count): each call through the Rust client; FIELDKIT_HOOKD_TRACE tells warm from the fallback.
+    `retries`: a call that missed the 0.4 s handshake (a busy CI runner, G15.15) and ran the fallback is replayed up to
+    that many times; its answer is the server's or stays the fallback's and counts as not warm. `stats["retried"]`."""
     answers, warm = [], 0
     env = dict(env, FIELDKIT_HOOKD_TRACE="1")
     for c in calls:
-        r = fkproc.run([str(binary), "--python", sys.executable, "--client", str(CLIENT), module, "--hook"],
-                       input=json.dumps(c).encode(), env=env, cwd=str(ROOT), capture_output=True, timeout=60)
-        warm += b"warm (rust)" in r.stderr
-        answers.append(normalise(r.returncode, r.stdout.decode("utf-8", "replace")))
+        answer, ok = _rust_once(binary, c, env, module)
+        for _ in range(retries if not ok else 0):
+            if stats is not None:
+                stats["retried"] = stats.get("retried", 0) + 1
+            answer, ok = _rust_once(binary, c, env, module)
+            if ok:
+                break
+        warm += ok
+        answers.append(answer)
     return answers, warm
 
 
@@ -211,8 +224,9 @@ def prove(binary, calls=None, fallback_sample=12):
         ref = reference(calls, isolated_env(tmp, "python"))
         port = free_port()
         env = isolated_env(tmp, "rust", port)
+        stats = {"retried": 0}
         with Server(env, port):
-            got, warm = run_rust(binary, calls, env)
+            got, warm = run_rust(binary, calls, env, retries=2, stats=stats)
         diff = compare(calls, ref, got)
         # no server at all: the Rust client must run the Python client, which runs the hook itself (cold path)
         sample = calls[:fallback_sample]
@@ -220,7 +234,7 @@ def prove(binary, calls=None, fallback_sample=12):
         dead["FIELDKIT_HOOKD_NOSPAWN"] = "1"
         cold, cold_warm = run_rust(binary, sample, dead)
         cold_diff = compare(sample, ref[:len(sample)], cold)
-    return {"calls": len(calls), "warm": warm, "differing": diff, "fallback_calls": len(sample),
+    return {"calls": len(calls), "warm": warm, "retried": stats["retried"], "differing": diff, "fallback_calls": len(sample),
             "fallback_warm": cold_warm, "fallback_differing": cold_diff}
 
 

@@ -543,6 +543,16 @@ def row_done_in_note(note, row, mates):
     return bool(mine) and bool(DONE_WORDS.search(mine)) and not NOT_DONE.search(mine)
 
 
+def names_row(text, row):
+    """G15.19: True only when `text` (PR title, body, branch, commit messages) holds the row id as a whole word."""
+    return bool(re.search(rf"(?<![\w.]){re.escape(row)}(?![\w]|\.\w)", text or ""))
+
+
+def keeper_act_skip(row, n):
+    from . import keeper
+    return keeper._act("plan_flip", f"row:{row}", f"row {row}: NOT flipped, PR {n} never names the row; row stays open", False)
+
+
 def rule_plan_flip(p, cfg, st, ctx):
     """A keeper job from a plan row that ended with a MERGED PR: DONE + PR + merge commit into the plan row, counts redone."""
     out = []
@@ -558,6 +568,10 @@ def rule_plan_flip(p, cfg, st, ctx):
         m = p.pr_merged(n) or {}
         if not m.get("merged"):
             continue                                   # an unmerged job changes nothing; it is looked at again next tick
+        if not names_row(m.get("text") or "", row):
+            rec["job"] = ""                            # G15.19: the PR never names this row: it stays open, tried again
+            out.append(keeper_act_skip(row, n))
+            continue
         mates = [r for r, x in (st.get("rows") or {}).items() if x.get("job") == rec["job"]]
         if len(mates) > 1 and not row_done_in_note(t.get("note") or "", row, mates):
             rec["job"] = ""                            # a batch job's PR is not this row's: the row stays open and is tried again
@@ -613,7 +627,17 @@ def read_lines(path):
 
 def main(argv=None, repo=None):
     a = list(sys.argv[1:] if argv is None else argv)
+    if any(x in ("-h", "--help") for x in a):
+        print("fk queue [list] | add BRIEF.md [--first] | remove BRIEF.md\n"
+              "  the keeper starts the first brief when a job slot is free; --first puts an emergency at the front")
+        return 0
+    first = "--first" in a
+    a = [x for x in a if x != "--first"]
     verb = a.pop(0) if a and a[0] in ("list", "add", "remove") else "list"
+    bad = [x for x in a if x.startswith("-")]
+    if bad:                                    # 2026-12-14: `queue add -h` queued a brief named -h
+        print(f"fk queue {verb}: unknown option {bad[0]}; see fk queue --help", file=sys.stderr)
+        return 2
     path = _file(repo)
     cur = read_lines(path)
     if verb == "list":
@@ -627,7 +651,11 @@ def main(argv=None, repo=None):
         print(f"fk queue {verb}: needs a brief path.", file=sys.stderr)
         return 2
     b = a[0]
-    new = cur + [b] if verb == "add" and b not in cur else [x for x in cur if x != b] if verb == "remove" else cur
+    if verb == "add":
+        rest = [x for x in cur if x != b]
+        new = [b] + rest if first else (cur if b in cur else cur + [b])
+    else:
+        new = [x for x in cur if x != b] if verb == "remove" else cur
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(f"- {x}\n" for x in new), encoding="utf-8")
     print(f"queue: {len(new)} brief(s)")

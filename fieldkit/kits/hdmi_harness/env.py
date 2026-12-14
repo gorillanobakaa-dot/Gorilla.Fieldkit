@@ -6,6 +6,7 @@ the Desktop button.
 """
 
 from fieldkit import proc as fkproc
+from fieldkit.core import nowindow
 import importlib
 import os
 import platform
@@ -94,7 +95,7 @@ def pip_install(reqs, log=print):
     if not reqs:
         return True
     log(f"installing: {' '.join(reqs)}")
-    r = fkproc.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", *reqs],
+    r = fkproc.run(nowindow.pip("install", "--disable-pip-version-check", *reqs),
                        capture_output=True, text=True)
     log(r.stdout[-800:] if r.returncode == 0 else r.stderr[-1500:])
     importlib.invalidate_caches()
