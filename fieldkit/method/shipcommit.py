@@ -102,6 +102,24 @@ def fix(cls, repo, env, run=fkproc.run):
     return env, ""
 
 
+def message_file_for(repo, text):
+    """-> a message file of this one commit's own: a unique name in the checkout's state/ship-commit (G11.45: two sessions
+    wrote C:/fk-scratch/msg.txt at the same moment and one commit got the other session's message)."""
+    import tempfile
+    _, d = _state(repo)
+    fd, name = tempfile.mkstemp(prefix="msg-", suffix=".txt", dir=str(d))
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text if text.endswith("\n") else text + "\n")
+    return name
+
+
+def flat_scratch_name(path):
+    """-> True when `path` is a file directly under a scratch root (<root>/fk-scratch/NAME): a name another session may
+    use at the same moment. `fieldkit scratch new` gives each session a folder of its own."""
+    p = Path(str(path).replace("\\", "/"))
+    return p.parent.name.lower() == "fk-scratch"
+
+
 def commit(repo, message_file, run=fkproc.run, env=None, max_tries=5):
     """-> {ok, commit, attempts: [{class, done}], stopped, log}. Never --no-verify; a class seen twice stops."""
     from .ship import lock_refusal, stale_lock
@@ -109,6 +127,7 @@ def commit(repo, message_file, run=fkproc.run, env=None, max_tries=5):
     if lock:
         return {"ok": False, "stopped": lock_refusal(lock), "attempts": [], "log": ""}
     top, d = _state(repo)
+    shared = flat_scratch_name(message_file)
     env = dict(env if env is not None else os.environ)
     if not env.get("VIRTUAL_ENV") and venv_for(top):
         env, _ = fix("no-pytest", top, env)           # start with the checkout's venv (rule found by hand today)
@@ -124,7 +143,8 @@ def commit(repo, message_file, run=fkproc.run, env=None, max_tries=5):
             sha = run(["git", "-C", str(top), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
             attempts.append({"try": n, "class": "passed", "log": str(log)})
             _record(d, attempts)
-            return {"ok": True, "commit": sha, "attempts": attempts, "log": str(log)}
+            return {"ok": True, "commit": sha, "attempts": attempts, "log": str(log),
+                    **({"warning": SHARED_WARNING} if shared else {})}
         cls, shown = classify(out, _passes_alone(top, env, run))
         attempts.append({"try": n, "class": cls, "shown": shown[:8], "log": str(log)})
         if cls not in FIXABLE:
@@ -147,9 +167,13 @@ def _record(d, attempts):
         f.write(json.dumps({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "attempts": attempts}) + "\n")
 
 
+SHARED_WARNING = ("the message file sat directly under the scratch root, a name another session may write at the same "
+                  "moment: next time use `fieldkit ship commit --message TEXT` or a file from `fieldkit scratch new`")
+
+
 def lines(r):
     out = [f"  try {a['try']}: {a['class']}" + (f" -> {a['done']}" if a.get("done") else "") for a in r["attempts"]]
     if r["ok"]:
-        return [f"COMMITTED {r['commit'][:10]}"] + out
+        return [f"COMMITTED {r['commit'][:10]}"] + out + ([f"WARNING: {r['warning']}"] if r.get("warning") else [])
     return ([f"NOT COMMITTED: {r['stopped']}"] + out + [f"    {s}" for s in r.get("shown") or []]
             + ([f"  the hook's whole output: {r['log']}"] if r["log"] else []))
