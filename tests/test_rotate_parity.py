@@ -98,19 +98,19 @@ def test_without_a_hard_line_the_antigravity_hook_never_locks_a_session(tmp_path
     assert "never start a new session" in session_start._build_goal_prompt("Do B1")
 
 
-@pytest.mark.parametrize("context,level", [(100_000, None), (130_000, "WARN"), (160_000, "ROTATE")])
-def test_antigravity_rotates_at_the_owner_hard_line_150k(tmp_path, context, level):
-    """G14.37 (owner, 2026-12-14): at 150k Antigravity hands over to a fresh visible /goal session on Carbon Medium."""
+@pytest.mark.parametrize("context,level", [(300_000, None), (330_000, "WARN"), (410_000, "ROTATE")])
+def test_antigravity_rotates_at_the_owner_hard_line_400k(tmp_path, context, level):
+    """Owner 2026-12-14 23:50 (inbox 509): Antigravity rotates like Claude, at 400k, into a fresh visible /goal session."""
     tp = _transcript(tmp_path, "c-4", [(10_000, context - 10_000)])
     status = hooks.context_status({"conversationId": "c-4", "transcriptPath": str(tp)}, home=tmp_path,
                                   cfg=dict(rotate.DEFAULTS))
     assert (status or {}).get("level") == level
     if status:
-        assert status["limit"] == 150_000 and "compacts this conversation" not in status["system"]
+        assert status["limit"] == 400_000 and "compacts this conversation" not in status["system"]
 
 
-def test_a_rotation_successor_starts_on_carbon_medium_even_over_a_remembered_choice(monkeypatch):
+def test_a_rotation_successor_keeps_the_owners_model_never_carbon_on_its_own(monkeypatch):
     monkeypatch.setattr(session_start, "owner_model", lambda remembered=None: "gemini-4-hydrogen")
-    assert session_start.resolve_model(None, env={}, rotation=True) == "gemini-4-carbon-medium"
+    assert session_start.resolve_model(None, env={}, rotation=True) == "gemini-4-hydrogen"
     assert session_start.resolve_model("neon", env={}, rotation=True) == "gemini-4-neon-medium"
     assert session_start.resolve_model(None, env={}) == "gemini-4-hydrogen"   # side sessions keep the owner's choice
