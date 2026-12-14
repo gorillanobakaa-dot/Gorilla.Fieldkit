@@ -573,10 +573,6 @@ tool:voice-install|Installs a natural voice.|Instalează o voce naturală.
 tool:voice-say|Says one sentence out loud.|Rostește o propoziție cu voce tare.
 tool:wait|Waits until something happens.|Așteaptă până se întâmplă ceva.
 tool:watchdog|Keeps the laptop online or warns you.|Ține laptopul pe internet sau te anunță.
-tool:watchdog-install|Starts the internet guard when you log in.|Pornește paznicul de internet la autentificare.
-tool:watchdog-pause|Silences the internet alarm for a while.|Oprește un timp alarma de internet.
-tool:watchdog-status|Says if the laptop is online and on which network.|Spune dacă ești online și pe ce rețea.
-tool:watchdog-test|Plays the no-internet warning once.|Redă o dată avertismentul de lipsă internet.
 tool:web-doctor|Shows which browsers cannot be controlled and why.|Arată ce navigatoare nu pot fi controlate și de ce.
 tool:webtest|Starts a local website and tests it.|Pornește un site local și îl testează.
 tool:wifi|Finds why the Wi-Fi is slow.|Găsește de ce e lent Wi-Fi.

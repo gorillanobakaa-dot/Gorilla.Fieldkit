@@ -119,8 +119,6 @@ own_undo:
   voice-install: "journaled: fk undo puts the speech wiring files back (the downloaded voice stays on disk and can be recycled with fk size recycle)"
   markdir-ignore: "its own undo: markdir_ignore.py --remove takes the folder out of the ignore list again"
   hookd: "its own undo: fieldkit hookd off switches the resident hook server off again"
-  watchdog-install: "its own undo: fieldkit watchdog uninstall stops and removes the unit (Linux) or the LaunchAgent (macOS)"
-  watchdog-pause: "its own undo: fieldkit watchdog resume clears the pause"
   ship-doctor: "each change takes a snapshot first: fieldkit github undo latest puts the earlier repository settings back"
   fieldkit-firefox: "each step has --undo (and --preview first): fieldkit firefox ID --undo puts it back"
   scratch: "it has its own undo action for what apply changed"

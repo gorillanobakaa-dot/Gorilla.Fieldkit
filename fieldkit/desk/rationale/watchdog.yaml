@@ -4,5 +4,5 @@ analogy: A lookout who tries to restore the radio link and shouts if it cannot.
 it_term: connectivity monitor with recovery and audible alarm
 protects_against: Long offline periods that nobody notices.
 how_it_works: It keeps checking that the computer is online and tries to restore the connection. If it cannot, it raises
-  a spoken alarm.
+  a spoken alarm. Folded in from the old cards watchdog-status (is the laptop online), watchdog-test (plays the alarm once), watchdog-pause MINUTES (silences the alarm for that long, then it comes back), watchdog-install (starts it at login on Linux; Windows has a scheduled task). The old names stay as aliases.
 limits: It cannot fix an outage at the provider, and nobody hears the alarm if the sound is off.
