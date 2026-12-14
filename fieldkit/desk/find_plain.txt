@@ -1577,6 +1577,7 @@ command:recyclebin uninstall-explorer|Remove View with Fieldkit from the Recycle
 command:sitrep types|Lists the five kinds of report and what each one is for.|Arată cele cinci feluri de raport și la ce folosește fiecare.
 command:sitrep rhythm|Shows which AI sessions sent their status report late or not at all.|Arată ce sesiuni AI și-au trimis raportul târziu sau deloc.
 command:sitrep roundup|Lists every open AI session and its last status, read from disk.|Arată fiecare sesiune AI deschisă și ultima ei stare, citită de pe disc.
+command:sitrep state|Writes, refreshes or checks the state file of a job folder, with proof for each done item.|Scrie, reîmprospătează sau verifică fișierul de stare al unui job, cu dovadă pentru fiecare punct gata.
 command:lessons record|Counts which known mistake a failed check shows.|Numără ce greșeală cunoscută arată o verificare picată.
 command:lessons causes|Names the three mistakes that came back most this week and whether a check stops each.|Numește cele trei greșeli care au revenit cel mai des săptămâna asta și dacă o verificare o oprește pe fiecare.
 command:lessons fixcheck|Says whether a fix of a red main also wrote its lesson into the mistakes library.|Spune dacă o reparație a unui main roșu a scris și lecția în biblioteca de greșeli.
