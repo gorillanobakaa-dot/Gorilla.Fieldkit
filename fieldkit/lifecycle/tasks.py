@@ -322,9 +322,15 @@ def _start(brief_path, on=None, cwd=None, wall=120, title=None, call=None, launc
             # rules/CORE.md MODELS: "a refusal degrades to Sonnet". 2026-12-14: a 20-row brief scored "needs fable"
             # (its length and the five tests' words), was parked, and 72 open rows waited a day while 5 slots sat idle.
             # The job now starts on Sonnet; a stronger model stays the owner's pasted command (--model X --pin).
-            routing.log({"id": tid, "action": "degrade", "model": "sonnet",
-                         "why": f"{r['why']}; above the economy ceiling needs the owner's command: degraded to sonnet"})
-            r = dict(r, action="degrade", model="sonnet")
+            # Owner 2026-12-14: never parked for its size or risk; opus takes it when the owner allows opus
+            # (`models allow` or a signed mandate), else sonnet. Fable stays the owner's pasted command.
+            from . import slotfill as _sf
+            up = "opus" if _sf.opus_allowed() else "sonnet"
+            routing.log({"id": tid, "action": "degrade", "model": up,
+                         "why": f"{r['why']}; fable needs the owner's command: runs on {up}, never parked"})
+            r = dict(r, action="degrade", model=up)
+            if up == "opus":
+                model, pin, allow_expensive = "opus", True, True
         if r["action"] == "park":                        # no model available now, or a floor above the owner's ceiling
             (park or routing.park)(plain, f"{r['why']}; start it with --model {model or 'fable'} "
                                    "--pin --allow-expensive if the owner agrees")
