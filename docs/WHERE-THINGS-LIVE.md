@@ -31,6 +31,9 @@ and are not published.
 4. What a session did goes to its Board row in `state/coordination/PLAN.md`; if work continues, to `HANDOFF.md`.
 5. Do not start a new status, to-do or ideas file anywhere else. If a new kind of list is needed, add its row to the
    table above first, in the same change.
+6. ONE SOURCE OF TRUTH (owner, 2026-12-14): every project has one master plan and one count. A list that a user or
+   agent starts anywhere else (a Desktop copy, a brief's own to-do list, a second plan file) is merged into the master
+   plan the same day and then recycled; a copy kept for reading is generated from the plan, never edited by hand.
 
 ## A successor session (rotation)
 

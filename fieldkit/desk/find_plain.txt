@@ -1699,6 +1699,12 @@ tool:default-terminal|Opens every command window in Windows Terminal instead of 
 command:default-terminal status|which program opens command windows now|ce program deschide acum ferestrele de comenzi
 command:default-terminal set|open command windows in Windows Terminal|deschide ferestrele de comenzi în Windows Terminal
 command:default-terminal undo|put back the command window you had before|pune înapoi fereastra de comenzi de dinainte
+tool:powertoys|Switches the PowerToys modules to a ready profile (minimal, agent-dev, accessibility, presenter), with a preview and an undo.|Pune modulele PowerToys pe un profil gata făcut (minimal, agent-dev, accesibilitate, prezentare), cu previzualizare și anulare.
+command:powertoys|Ready-made PowerToys settings: list them, preview one, apply it, undo it.|Setări PowerToys gata făcute: le vezi, previzualizezi una, o aplici, o anulezi.
+command:powertoys profile list|Lists the PowerToys profiles in plain words.|Arată profilele PowerToys pe înțelesul tuturor.
+command:powertoys profile show|Shows what a profile would change, and changes nothing.|Arată ce ar schimba un profil, fără să schimbe nimic.
+command:powertoys profile apply|Applies a profile after saving the old settings (only with --apply).|Aplică un profil după ce salvează setările vechi (doar cu --apply).
+command:powertoys profile undo|Puts back the PowerToys settings saved before the last profile.|Pune înapoi setările PowerToys salvate înainte de ultimul profil.
 tool:undo|Shows the last things you did and takes one back.|Arată ultimele lucruri făcute și anulează unul.
 command:trashmenu unregister|Takes the Gorilla Trash entry out of the right-click menu again.|Scoate din nou intrarea Gorilla Trash din meniul click-dreapta.
 command:uk-data find|Finds a UK postcode, place or area code in your UK open data and names the source.|Găsește un cod poștal, un loc sau un cod de zonă britanic în datele tale deschise și spune sursa.

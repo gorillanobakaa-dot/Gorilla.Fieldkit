@@ -287,3 +287,11 @@ signatures:
   source: "runs 49224828363 and 49221650815 (main red since 04:22 on 2026-12-14): tests/capture/test_autoadopt.py on both systems; the tests passed in isolation"
   cause: "mutate's pending-restore journal was one shared folder; under xdist a second worker's recover() put back the file the first worker had just mutated, so its test saw no swap and reported a survivor."
   fix: "tests/conftest.py gives each test process its own FIELDKIT_MUTATE_JOURNAL (test_the_suite_gives_each_test_process_its_own_journal); a repeat means a test set the folder back"
+
+- id: ci-card-harness-not-its-domain
+  pattern: "a card's harness is not its domain; add a rule to fieldkit/desk/domains.yaml"
+  whole_log: true
+  gate: tests/test_desk_harnesses.py
+  source: "run 49248011554 (main red 38d5cc88): both systems; the PR that added the powertoys card left its harness as fieldkit, its domain is windows"
+  cause: A new card was added without running the harness writer, and the PR ran only its own tests, not the whole-suite domain check.
+  fix: "run python -m fieldkit.desk.harnesses --write after adding or changing a card (test_every_public_card_names_its_domain_harness); a repeat means a card was added without it"

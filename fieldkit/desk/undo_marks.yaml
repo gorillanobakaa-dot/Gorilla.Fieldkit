@@ -160,6 +160,7 @@ own_undo:
   ideas: "fk undo takes back an idea that was added, accepted or forgotten"
   gorilla-size-trash: "it is itself the way back for the Recycle Bin: it puts items back where they were"
   antigravity-migrate-workflows: "its own undo moves the files aside again, nothing is deleted (migrate-workflows undo)"
+  powertoys: "fk powertoys-undo puts the saved PowerToys settings back byte for byte (fk powertoys profile undo)"
   default-terminal: "fk old-terminal puts the old window back; the action journal has it too (fk undo)"
   fieldkit-leftovers: "shown first, cleaned on request, with its own undo (fk man leftovers)"
   github: "fk github undo SNAPSHOT puts the earlier settings back"
