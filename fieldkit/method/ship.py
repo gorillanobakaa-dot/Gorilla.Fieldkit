@@ -355,7 +355,8 @@ def unrequired(run, repo, base):
     except ValueError:
         return None, f"not JSON: {out[:200]}"
     from .shiprelease import repo_slug
-    wanted = expected_contexts(repo_slug(repo))
+    slug = repo_slug(repo)
+    wanted = expected_contexts(slug)
     missing = missing_contexts(rules, wanted)
     if not missing:
         return missing, ""
@@ -366,7 +367,24 @@ def unrequired(run, repo, base):
     except ValueError:
         classic = None
     have = required_contexts(rules, classic if isinstance(classic, dict) else None)
-    return [c for c in wanted if c not in have], ""
+    return [c for c in derived_wanted(slug, have, repo, wanted)
+            if c not in have], ""
+
+
+def derived_wanted(slug, have, repo, wanted):
+    """The contexts a repository must require. A repository ci_os_jobs.yaml does not list gets its names from the base
+    branch itself: the required checks, each mapped to Ubuntu or Windows by the workflow's `runs-on`; when both systems
+    are covered those names are the answer, else the default names stand (G11.45)."""
+    from ..core.sync import derive_os_jobs, os_jobs
+    if os_jobs(slug) or not have:
+        return wanted
+    try:
+        d = derive_os_jobs(list(have), Path(repo or ".") / ".github" / "workflows")
+    except Exception:
+        return wanted
+    if d.get("ubuntu") and d.get("windows"):
+        return tuple(d["ubuntu"] + d["windows"])
+    return wanted
 
 
 def _timer_start():
