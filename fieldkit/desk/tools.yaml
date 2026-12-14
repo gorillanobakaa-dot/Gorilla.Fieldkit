@@ -1414,7 +1414,7 @@ tools:
   headline: "the modes and task profiles per agent with the price and tier of each pair, and NEXT."
   platforms: [windows, linux, darwin]
   e2e: {linux: e2e-model-profile-linux, windows: e2e-model-profile-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_profiles.py"]
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_model_profiles.py"]
   notes: "Owner order 2026-12-14 (P78). Data: fieldkit/lifecycle/profiles.yaml (modes, roles, tiers, task pairs, the agents' own setting keys). Prices come from fieldkit/tokens/prices.json, the one price table (page URL, date, sha256); nothing is typed twice. The active mode is ~/.fieldkit/model-profile/active.json (JSON, so the pre-tool hook loads no YAML); roles.worker_model and modelpolicy.worker_choice read it. crunch records its approval through `models allow` (until revoked) and leaving it revokes it."
 
 - id: models-remember
