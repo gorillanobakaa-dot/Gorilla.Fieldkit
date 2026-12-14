@@ -22,5 +22,5 @@ def test_the_curve_check_catches_a_quadratic_scanner():
     """The check must be able to fail: a scanner comparing every line with every line is refused."""
     def quadratic(lines):
         return sum(1 for a in lines for b in lines if a == b)
-    pts = scalecurve.curve(quadratic, lambda n: [str(i) for i in range(n)], (300, 1200, 4800), repeats=1)
+    pts = scalecurve.curve(quadratic, lambda n: [str(i) for i in range(n)], (500, 2000, 8000), repeats=3)
     assert not scalecurve.grows_no_faster_than_n_log_n(pts)
