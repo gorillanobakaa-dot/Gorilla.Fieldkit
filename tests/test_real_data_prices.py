@@ -43,3 +43,13 @@ def test_a_cheap_model_never_costs_more_than_the_dearest_worker():
     for name in MODELS["cheap"]:
         if name in prices:
             assert prices[name][-1]["output"] <= limit, f"{name} is listed cheap but costs {prices[name][-1]['output']} out per 1M"
+
+
+def test_owner_decisions_typed_twice_agree():
+    """Two files carry a copy of one owner decision (2026-12-14): they must agree with the one source."""
+    lim = yaml.safe_load((ROOT / "github" / "limits.yaml").read_text(encoding="utf-8"))["measured"]
+    kpi = yaml.safe_load((ROOT / "github" / "kpi.yaml").read_text(encoding="utf-8"))
+    assert kpi["limit_fallback"]["absolute"] == lim["total"]
+    keeper = yaml.safe_load((ROOT / "lifecycle" / "keeper.yaml").read_text(encoding="utf-8"))
+    from fieldkit.lifecycle import slotfill
+    assert keeper["rules"]["slot_fill"]["rows_per_job"] == slotfill.ROWS_PER_JOB
