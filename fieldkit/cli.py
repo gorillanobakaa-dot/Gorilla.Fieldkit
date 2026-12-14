@@ -1393,7 +1393,7 @@ def cmd_inbox(a):
                 inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
                           covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
-                          snapshot=getattr(a, "snapshot", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
+                          snapshot=getattr(a, "snapshot", "") or "", platform=getattr(a, "platform", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
         print(json.dumps(it, indent=1, ensure_ascii=False))
         if it.get("routed") == "zero":
             print("NOT an owner item: its only reason is a missing GitHub login or a refusal by the mandate. It went "
@@ -2670,6 +2670,8 @@ def build_parser():
     ib.add_argument("--item-repo", dest="item_repo", help="add: the repository the item is about (own-repo-push)")
     ib.add_argument("--branch", help="add: the branch the item is about (own-repo-push)")
     ib.add_argument("--model", help="add: the model the item chooses (model-in-ladder)")
+    ib.add_argument("--platform", choices=["windows", "linux", "macos"], help="add: the one system COMMAND is for (needed when it "
+                    "names a program of one system only; better: put the work in a fieldkit command)")
     ib.add_argument("--option", action="append", default=[], metavar="CHOICE|RESULT",
                     help="add: one answer the owner can pick with a key (1, 2 ...); give 2 to 9; plain words only")
     ib.add_argument("--recommended", default="", metavar="KEY", help="add: the option Enter picks (default 1)")
