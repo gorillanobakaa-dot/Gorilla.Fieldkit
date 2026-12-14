@@ -10,6 +10,7 @@ compatibility: "Needs the fieldkit command (Gorilla Fieldkit, github.com/gorilla
 Tools: `fan_compile_test.py` (card `fan-compile-test`) and `elevate.py` (card `elevate`), both in `Documents\Scripts`.
 Repository: `Documents\Gorilla.FanControl` (public, remote TPFanCtrl2). Installed copy: `C:\Program Files\Gorilla TPFanControl`.
 Never push an untested fan build: a fan control bug cooks the laptop (2026-10-02: hardware thermal reset).
+Watch the processor temperature with `fieldkit thermal` while a build or test runs.
 
 ## 1. Build exactly the commit
 
