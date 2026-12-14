@@ -70,3 +70,14 @@ Never read temperatures from Macs Fan Control's menu-bar text again: with that a
 
 Names, addresses, hardware addresses and key paths live in `local/macs.json` (git-ignored). The code holds none; a
 test fails if a real hardware address appears in it.
+
+## Which programs are installed (P79, 2026-12-14)
+
+`fieldkit software find NAME` (short: `fk has NAME`) answers in one line: installed, where, version, found by. The
+probes are in `fieldkit/software/probes.yaml`, each with its lowest macOS version; on 10.6 (Snow Leopard) only PATH,
+the Applications folders and `pkgutil` run, then Homebrew/Tigerbrew, MacPorts, Fink and pkgsrc when their program
+exists. No probe uses the login shell (tcsh, bash and zsh differ on old Macs). Fieldkit itself needs Python 3.11, which
+does not run on macOS 10.6 to 10.12: there, ask from another computer: `fieldkit software find NAME --on MAC`
+(the Mac answers through the household link or `fieldkit mac run NAME -- command -v NAME`). It never fails silently:
+a probe that cannot run is skipped, and "installed: no" names the command to get the program.
+`fieldkit installed` is a different tool: it checks Fieldkit's own copy.

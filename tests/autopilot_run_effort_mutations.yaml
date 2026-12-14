@@ -1,0 +1,5 @@
+- file: fieldkit/autopilot/run.py
+  swap:
+  - '        effort = "low"'
+  - '        effort = None'
+  why: a plain worker must start at low effort, not the CLI default
