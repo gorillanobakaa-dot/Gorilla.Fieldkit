@@ -6871,7 +6871,7 @@ tools:
   notes: "HKCU, Console, %%Startup: DelegationConsole/DelegationTerminal, the same switch as Settings > System > For developers > Terminal. Per user, no admin. install.ps1 runs set wt --if-unset. On Linux it reports not-this-platform. Owner 2026-12-11: walls of text in the old console are unreadable."
 - id: powertoys
   title: PowerToys profiles - which modules are on (minimal, agent-dev, accessibility for ADHD, presenter), a preview first, the old settings saved, one undo
-  harness: fieldkit
+  harness: windows
   entry: [python, -m, fieldkit, powertoys, profile]
   path: ${FIELDKIT}/fieldkit/method/powertoys.py
   inputs:
