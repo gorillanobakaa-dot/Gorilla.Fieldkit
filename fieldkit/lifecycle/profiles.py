@@ -261,11 +261,11 @@ def ask(model, why, say=print, add_inbox=True):
     say("Until the owner runs this command at a terminal, the work runs on " + ceiling(ag, d) + " and goes on:")
     say(f"  {cmd}")
     if add_inbox:
-        import subprocess
+        from fieldkit import proc as fkproc
         try:
-            subprocess.run([sys.executable, "-m", "fieldkit", "inbox", "add", f"Allow {cid} for jobs", str(why or "a job needs it"),
+            fkproc.run([sys.executable, "-m", "fieldkit", "inbox", "add", f"Allow {cid} for jobs", str(why or "a job needs it"),
                             cmd, "--kind", "hardline"], capture_output=True, text=True, timeout=60)
-        except (OSError, subprocess.SubprocessError):
+        except Exception:
             pass
     return 0
 
