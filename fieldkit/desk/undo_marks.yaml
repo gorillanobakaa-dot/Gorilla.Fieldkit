@@ -140,8 +140,6 @@ own_undo:
   bh-window: "it only starts another command in its own window; that command's own card says how to undo it"
   bh-runbook: "it only runs a runbook's steps, each a command with its own card and undo"
   mandate-install-hooks: "journaled: fk undo puts the earlier hook files back (owner only); the .bak-<date> copies stay"
-  mandate-receive: "journaled: fk undo puts the earlier mandate files back on this computer (owner only); the other computer keeps what was shared"
-  mandate-renew: "journaled: fk undo puts the earlier mandate files back on this computer (owner only); the other computer keeps what was shared"
   bh-approve: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
   bh-request: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
   bh-withdraw: "journaled: fk undo puts the harness's task state back (owner decisions only by the owner)"
@@ -169,7 +167,6 @@ own_undo:
   heal-round: "a round that does not lower the error count is undone by the tool itself"
   laptop-sound: "fk laptop sound undo puts the earlier values back"
   linkcheck: "setup has an --undo that puts the earlier network settings back"
-  mandate-prereqs: "fk mandate prereqs undo ID puts it back"
   profilefix: "profilefix undo MANIFEST puts the profile back"
   win-kb-fix: "fk win-kb fix undo puts the earlier values back"
 nothing_to_undo:
