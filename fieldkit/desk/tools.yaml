@@ -6729,7 +6729,7 @@ tools:
   inputs:
     - {name: action, flag: null, type: str, required: true, choices: [find, where, version, list, audit], help: "find: one fixed line (installed, where, version, found by). list: everything installed. audit: the list saved with a date and what changed"}
     - {name: name, flag: null, type: str, required: false, help: "find, where, version: the program"}
-    - {name: on, flag: --on, type: str, required: false, help: "another computer of the household (fieldkit peers link devices)"}
+    - {name: "on", flag: --on, type: str, required: false, help: "another computer of the household (fieldkit peers link devices)"}
     - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
   effects: [reads-files, writes-files, processes]
   safety: reversible
