@@ -292,6 +292,10 @@ def rule_slot_fill(p, cfg, st, ctx):
             rows[r["row"]] = {**mine, "closed": ctx["now"], "why": "job done with no PR: already on main"}
             continue                                 # never restarted: the start would be refused as AlreadyDone
         ready.append(r)
+    free = getattr(p, "free_slots", None)
+    n_free = free(ctx["led"]) if free else 1
+    if ready and n_free > 1:                         # owner 2026-12-14: few rows are split over every free slot,
+        per_job = max(1, min(per_job, -(-len(ready) // n_free)))   # never one job holding all while five sit idle
     for group in group_rows(ready, per_job):
         if out and not p.admit(ctx["led"], None)[0]:
             break                                    # every free slot is filled: the six-slot cap and the heat gate stay in admit
