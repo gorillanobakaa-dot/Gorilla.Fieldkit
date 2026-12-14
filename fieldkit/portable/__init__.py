@@ -17,12 +17,14 @@ and `prove`; an update test installs the previous release, runs `fieldkit sync -
 import argparse
 import json
 import os
-import subprocess
+
 import sys
 import time
 from pathlib import Path
 
 import yaml
+
+from .. import proc as fkproc
 
 ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = Path(__file__).with_name("manifest.yaml")
@@ -40,7 +42,7 @@ def _env(home):
 
 
 def _run(args, home, cwd=None, stdin=None, timeout=300):
-    return subprocess.run([sys.executable, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+    return fkproc.run([sys.executable, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
                           env=_env(home), cwd=str(cwd or ROOT), input=stdin, timeout=timeout)
 
 
@@ -142,7 +144,7 @@ def _fire(home, event, tool, payload_extra, cmd=None):
     payload = {"hook_event_name": event, "session_id": f"portable-proof-{os.getpid()}-{int(time.time())}", "cwd": str(ROOT), **payload_extra}
     if tool:
         payload["tool_name"] = tool
-    r = subprocess.run(cmd, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace",
+    r = fkproc.run(cmd, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace",
                        env=_env(home), cwd=str(ROOT), input=json.dumps(payload), timeout=120)
     return r.returncode, (r.stdout or "") + (r.stderr or "")
 
