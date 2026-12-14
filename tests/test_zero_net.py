@@ -748,7 +748,7 @@ def test_guard_a_missing_station_reaches_only_the_tmp_inbox(tmp_path):
     real = Path.home() / ".fieldkit" / "autopilot" / "inbox"
     before = sorted(p.name for p in real.glob("*.json")) if real.is_dir() else []
     opened()
-    net.checkin(GEM, now=T0, env={})
+    net.checkin(GEM, now=T0, env={"GEMINI_SESSION_ID": "known-session"})
     net.check(heal=False, now=T0 + 3601)
     assert str(inbox.INBOX).startswith(str(tmp_path))
     got = [inbox.ledger_file()] if inbox.ledger_file().is_file() else []   # the tmp agent ledger
