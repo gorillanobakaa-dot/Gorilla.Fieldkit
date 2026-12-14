@@ -393,6 +393,14 @@ signatures:
   cause: "The Windows-only gate reads any list or tuple whose first string is a Windows program as a command line; a tuple of title keywords starting with powershell looked like one, and the PR ran only its selected tests."
   fix: "keep keyword lists as sets (frozenset), which can never be a command line; a real call gets an OS branch and a Linux path"
 
+- id: ci-find-plain-new-subcommand-verbs
+  pattern: "write a line in find_plain\\.txt for: \\['command:software leftovers'"
+  whole_log: true
+  gate: tests/test_desk_finder.py
+  source: "run 49377692392 (main red after PR 1536): both systems; P79.1 added software verify and software leftovers to the CLI choices"
+  cause: "New verbs were added to an existing command's choices; the PR ran only its selected tests, so the plain-line test that reads every command did not run until main."
+  fix: "add a command:NAME VERB line to fieldkit/desk/find_plain.txt for each new verb in the same commit (fieldkit ship preflight names it)"
+
 - id: ci-card-subcommand-without-inputs
   pattern: "the card's inputs were read from the code of all of"
   whole_log: true
