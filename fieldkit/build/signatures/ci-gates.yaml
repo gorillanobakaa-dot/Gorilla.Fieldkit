@@ -448,3 +448,11 @@ signatures:
   source: "run 49401608695 (main red c21f150e): Windows shard 9 only; the next commit passed the same test"
   cause: "On a busy Windows runner the Rust hook client missed its 0.4 s handshake with the proof's server on some calls and correctly ran the Python fallback; the proof counted those calls as not reaching the server."
   fix: "rustproof.run_rust replays a call that fell back (up to 2 times) through the server and reports how many it replayed; a client that never reaches the server still fails the proof"
+
+- id: ci-antigravity-archive-guard-fail-open
+  pattern: "test_antigravity_archive_refuses_a_running_session_and_zero.*DID NOT RAISE"
+  whole_log: true
+  gate: tests/test_lifecycle_nested.py
+  source: "run 49410424169 (main red de15879a): Windows shard 14 only; passed alone on Windows"
+  cause: "The Antigravity archive guard swallowed any error while listing conversations and let the archive through (fail open); in the shard the listing failed (it also read the shared rotation records), so the Zero seat was not refused."
+  fix: "the guard lists with rotation=False (server facts only) and refuses when the list cannot be read, naming the error"

@@ -140,3 +140,32 @@ def test_antigravity_archive_refuses_a_running_session_and_zero(monkeypatch):
             h.archive_conversations([bad], env=env, http_post=post)
     assert not any(u.endswith("/UpdateConversation") for u in calls)
     assert h.archive_conversations(["done-1"], env=env, http_post=post)["ok"]
+
+
+def test_antigravity_archive_fails_closed_when_the_list_cannot_be_read(monkeypatch):
+    """G15.15 (2026-12-14, main red de15879a, Windows only): the guard swallowed a failed list and let the archive
+    through. An unreadable list now refuses, and the guard never reads the local rotation records."""
+    import pytest
+    from fieldkit.antigravity import session_start
+    from fieldkit.lifecycle import antigravity_harness as h
+
+    def boom(cid):
+        raise OSError("rotation folder busy")
+    monkeypatch.setattr(session_start, "is_rotated", boom)
+    calls = []
+
+    def post(url, body, csrf, timeout=15.0):
+        calls.append(url)
+        if url.endswith("/ListConversations"):
+            if broken:
+                raise OSError("language server gone")
+            return {"conversations": [{"id": "done-1", "state": {"runState": "RUN_STATE_IDLE",
+                                                                 "updateTime": "2020-01-01T00:00:00Z"}}]}
+        return {}
+    env = {"ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:1", "ANTIGRAVITY_CSRF_TOKEN": "t", "ANTIGRAVITY_CONVERSATION_ID": "me"}
+    broken = True
+    with pytest.raises(ValueError, match="ARCHIVE REFUSED.*could not be read.*language server gone"):
+        h.archive_conversations(["done-1"], env=env, http_post=post)
+    assert not any(u.endswith("/UpdateConversation") for u in calls)
+    broken = False
+    assert h.archive_conversations(["done-1"], env=env, http_post=post)["ok"]     # no rotation read on the way
