@@ -23,6 +23,11 @@ import sys
 import time
 from pathlib import Path
 
+try:
+    from fieldkit import proc                           # hidden windows on Windows
+except ImportError:                                     # the standalone copy has no Fieldkit
+    proc = subprocess
+
 DATA = Path(__file__).with_name("scorecard.yaml")
 OUT_NAME = "success.failure.profile.for.models.yaml"
 UNKNOWN, NOEFFORT = "unknown", "not recorded"
@@ -329,7 +334,7 @@ class GhCli:
         if not shutil.which("gh"):
             return None, "gh is not installed"
         try:
-            r = subprocess.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+            r = proc.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
                                timeout=120)
             if r.returncode:
                 return None, (r.stderr or r.stdout or "gh failed").strip()[:200]
@@ -746,20 +751,11 @@ def schedule(apply, remove):
            "args": ["-m", "fieldkit", "models", "scorecard"], "every": 7 * 24 * 60, "limit": 0,
            "what": "fieldkit models scorecard: the weekly count of first-try success per model and effort"}
     steps = (zs.remove_plan if remove else zs.plan)(job=job)
+    if apply:
+        return zs.apply(steps)
     for step in steps:
-        if step[0] == "run":
-            print("run: " + " ".join(step[1]))
-            if apply:
-                subprocess.run(step[1], check=False)
-        else:
-            print(f"{step[0]}: {step[1]}")
-            if apply and step[0].startswith("write"):
-                Path(step[1]).parent.mkdir(parents=True, exist_ok=True)
-                Path(step[1]).write_text(step[2], encoding="utf-16" if step[0] == "write-utf16" else "utf-8")
-            elif apply:
-                Path(step[1]).unlink(missing_ok=True)
-    if not apply:
-        print("Nothing changed. NEXT: fk scorecard --schedule --apply")
+        print(" ".join(map(str, step[1])) if step[0] == "run" else f"{step[0]} {step[1]}")
+    print("Nothing changed. NEXT: fk scorecard --schedule --apply")
     return 0
 
 
