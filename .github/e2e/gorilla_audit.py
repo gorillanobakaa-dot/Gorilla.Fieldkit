@@ -250,10 +250,11 @@ with tempfile.TemporaryDirectory() as d:
     row = find(json.loads(g.stdout))
     assert g.returncode == 0 and row["branch"] == "main" and (row["ahead"], row["behind"]) == (0, 0), (g.stdout, g.stderr)
     assert row["state"] == "synced-with-tracking-ref" and row["recent_commits"] == 1, row
-    # A partial clone (blobs left on the server) is read from the history alone: no fetch, no crash, true counts.
+    # A partial clone (older blobs left on the server) is read from the history alone: no fetch, no crash, true counts.
+    # The checkout fetches only the blobs of HEAD; a --no-checkout clone would show every file as a staged delete.
     git(full, "config", "uploadpack.allowFilter", "true")
     partial = d / "partial"
-    subprocess.run(["git", "clone", "-q", "--filter=blob:none", "--no-checkout", full.as_uri(), str(partial)],
+    subprocess.run(["git", "clone", "-q", "--filter=blob:none", full.as_uri(), str(partial)],
                    check=True, capture_output=True)
     assert git(partial, "config", "remote.origin.promisor") == "true"
     g = fk("git", str(partial), "--format", "json")
