@@ -756,6 +756,12 @@ ASK FIRST:
     - fieldkit/autopilot/room.py
     - '+ more + "\n" + ASK_FIRST)'
     - '+ more)'
+  - demand: the ask-first line tells the reader to cooperate once the other session confirms
+    test: tests/test_autopilot_room.py::test_the_ask_first_line_says_to_cooperate_once_the_session_confirms
+    mutate:
+    - fieldkit/autopilot/room.py
+    - ' If it confirms, cooperate with it.")'
+    - '")'
   gaps:
   - demand: cooperate when the other session confirms
     why: not deterministic; the ROOM line states it, nothing measures behaviour
