@@ -122,3 +122,47 @@ def test_the_gate_runs_in_the_pre_commit_hook_ci_and_keeper():
     assert "plan master check" in (root / "hooks" / "pre-commit").read_text(encoding="utf-8")
     assert "plan master check" in (root / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     assert "masterplan" in (root / "fieldkit" / "lifecycle" / "keeper.py").read_text(encoding="utf-8")
+
+
+def _rows_other_plan(tmp_path, ident, text, state="OPEN"):
+    f = tmp_path / "other.md"
+    f.write_text(f"| Step | What | State |\n|---|---|---|\n| {ident} | {text} | {state} |\n", encoding="utf-8")
+    return f
+
+
+def test_adopt_never_overwrites_a_row_whose_title_differs(tmp_path):
+    make(tmp_path)
+    before = (tmp_path / planrows.DEFAULT).read_text(encoding="utf-8")
+    r = mp.adopt(tmp_path, _rows_other_plan(tmp_path, "G1.2", "Lessons from any worktree"), public=True)
+    assert r["changed"] == [] and len(r["collisions"]) == 1
+    new = r["collisions"][0][1]
+    rows = mp.entries(tmp_path)
+    assert rows["G1.2"]["text"] == "second" and rows[new]["text"] == "Lessons from any worktree"
+    assert planrows.load(tmp_path)[new]["was"] == "G1.2"          # the id it came with is kept, nothing dropped
+    assert (tmp_path / planrows.DEFAULT).read_text(encoding="utf-8") == before
+
+
+def test_adopting_the_same_clashing_copy_twice_adds_one_row(tmp_path):
+    make(tmp_path)
+    f = _rows_other_plan(tmp_path, "G1.2", "Lessons from any worktree")
+    mp.adopt(tmp_path, f, public=True)
+    again = mp.adopt(tmp_path, f, public=True)
+    assert again["collisions"] == [] and len(mp.entries(tmp_path)) == 4
+
+
+def test_a_reworded_title_is_the_same_row_not_a_clash(tmp_path):
+    make(tmp_path)
+    r = mp.adopt(tmp_path, _rows_other_plan(tmp_path, "G1.2", "`second` row, reworded", "DONE (PR #4)"), public=True)
+    assert r["collisions"] == [] and r["changed"] == ["G1.2"]
+
+
+def test_check_reports_an_id_that_means_two_rows_and_resolve_clears_it(tmp_path):
+    make(tmp_path)
+    (tmp_path / "docs" / "HARNESS-PLAN.md").write_text(
+        "| Step | What | State |\n|---|---|---|\n| G1.3 | Reach every device by cable | OPEN |\n", encoding="utf-8")
+    rc, lines = mp.check(tmp_path)
+    assert rc == 3 and "G1.3 means 2 different rows" in lines[0]
+    done = mp.resolve_clashes(tmp_path)
+    assert done == [("G1.3", "X1")]
+    assert mp.check(tmp_path)[0] == 0
+    assert mp.entries(tmp_path)["X1"]["text"] == "Reach every device by cable"

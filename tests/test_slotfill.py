@@ -390,3 +390,18 @@ def test_a_row_of_another_repository_starts_in_that_checkout(tmp_path):
     assert slotfill.repo_cwd("G", projects) == str(src), "the master plan's short code G is Gorilla.Opencode"
     assert slotfill.repo_cwd("Fieldkit", projects) == "" and slotfill.repo_cwd("F", projects) == ""
     assert slotfill.repo_cwd("Unknown.Repo", projects) == ""
+
+
+def test_a_row_naming_a_plan_id_is_owned_by_that_ids_live_job(env, tmp_path):
+    """P77: row G15.8 said "(plan row P77)" while a job already owned P77; the slot filler started a second job."""
+    env.master.write_text(PLAN.replace("One home", "One home (plan row P77)"), encoding="utf-8")
+    env.led = {"T-x": ledger_row("T-x", "started", tmp_path / "b.md", tmp_path, title="[L15-WIN] master adopt", plan="P77")}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+
+
+def test_a_named_plan_with_no_live_job_does_not_hold_the_row(env, tmp_path):
+    env.master.write_text(PLAN.replace("One home", "One home (plan row P77)"), encoding="utf-8")
+    env.led = {"T-x": ledger_row("T-x", "done", tmp_path / "b.md", tmp_path, plan="P77")}
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F4.md"]

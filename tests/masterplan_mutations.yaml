@@ -35,3 +35,18 @@
   - 'if BOX.match(x)) >= 6'
   - 'if BOX.match(x)) >= 600'
   why: a project without Fieldkit finds a checklist that is a second list
+- file: fieldkit/masterplan.py
+  swap:
+  - '        if old is not None and what and old["text"] and not same_title(what, old["text"]):'
+  - '        if False:'
+  why: adopt never overwrites a row whose title differs (an id clash gets a new id)
+- file: fieldkit/masterplan.py
+  swap:
+  - '    clash = id_clashes(root) if files is None else {}'
+  - '    clash = {}'
+  why: check reports an id that means two different rows
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '                or owned_by_named_plan(ctx["led"], r.get("what"))'
+  - '                or False'
+  why: a row naming a plan id is owned by that id's live job

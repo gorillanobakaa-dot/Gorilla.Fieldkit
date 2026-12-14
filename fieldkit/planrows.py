@@ -50,12 +50,13 @@ def parse(blob):
     if not head.get("state"):
         raise RowError("no `state:` line between the --- marks")
     return {"state": head["state"], "plan": head.get("plan") or DEFAULT, "text": text.strip(),
-            "alias": head.get("alias", "")}
+            "alias": head.get("alias", ""), "was": head.get("was", "")}
 
 
 def render(row):
     alias = f"alias: {row['alias']}\n" if row.get("alias") else ""      # P77: the other id(s) this one row is also known by
-    return f"---\nstate: {row['state']}\nplan: {row['plan']}\n{alias}---\n{row['text'].strip()}\n"
+    was = f"was: {row['was']}\n" if row.get("was") else ""              # the id this row had in a plan that clashed with another
+    return f"---\nstate: {row['state']}\nplan: {row['plan']}\n{alias}{was}---\n{row['text'].strip()}\n"
 
 
 def path_of(ident, root=None):

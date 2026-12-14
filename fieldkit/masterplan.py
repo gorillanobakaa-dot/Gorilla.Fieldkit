@@ -5,6 +5,7 @@
     fieldkit plan master render [--to F]  write the generated copy (default: plan.master_copy in fieldkit.local.json)
     fieldkit plan master adopt [FILE]     a hand edit of the copy, or a copy that predates the generator, becomes rows
     fieldkit plan master check            a second list anywhere in the project? exit 3 (pre-commit, CI, keeper)
+    fieldkit plan master resolve          an id that means two rows: the hidden one gets a free id (`was:` keeps the old)
     fieldkit plan master merge FILE       the rows of a second list become plan rows; the file is marked merged
 
 Why: three lists overlapped (the plan tables, one file per row, a private copy outside git) and the owner was given
@@ -203,7 +204,7 @@ def adopt(root=None, path=None, public=None):
     applies its changed states and texts. A row with private content goes to local/plan/rows."""
     root = Path(root or ROOT)
     p = copy_path(root, path)
-    res = {"added": [], "changed": [], "private": [], "differs": [], "same": True}
+    res = {"added": [], "changed": [], "private": [], "differs": [], "collisions": [], "same": True}
     if not p or not p.is_file():
         return res
     stamp, body = split_stamp(p.read_text(encoding="utf-8"))
@@ -216,6 +217,19 @@ def adopt(root=None, path=None, public=None):
     for i, (what, state) in sorted(table_entries(body).items(), key=lambda kv: planrows.natural(kv[0])):
         what = re.sub(r"\s*\(also known as [^)]*\)$", "", what)
         old = have.get(i)
+        if old is not None and what and old["text"] and not same_title(what, old["text"]):
+            # P77: the same id on a different row (two plans number alike). Never overwrite: the incoming row
+            # gets a free id and remembers the one it came with (`was:`); adopting the same copy again adds nothing.
+            if any(same_title(what, r["text"]) for r in have.values()):
+                continue
+            new = free_id(root, have)
+            sensitive = public is False or (public is None and privacy.scan_text(f"{what}\n{state}", terms))
+            _write_row(root, new, state, what, private=bool(sensitive), was=i)
+            have[new] = {"state": state, "text": what, "plan": planrows.DEFAULT, "private": bool(sensitive), "alias": ""}
+            res["collisions"].append((i, new))
+            if sensitive:
+                res["private"].append(new)
+            continue
         if old is None:
             sensitive = public is False or (public is None and privacy.scan_text(f"{what}\n{state}", terms))
             _write_row(root, i, state, what, private=bool(sensitive))
@@ -235,13 +249,97 @@ def adopt(root=None, path=None, public=None):
     return res
 
 
-def _write_row(root, ident, state, text, private=False, plan=None):
+def _words(t):
+    t = re.sub(r"\s*\(also known as [^)]*\)$", "", str(t)).lower()
+    t = re.sub(r"^\s*[a-z]{1,2}\d+(?:\.\d+)*[a-z]?\s*[:-]\s*", "", t)          # a leading "G11.32:" is the id, not the title
+    return re.findall(r"[a-z0-9]+", t)
+
+
+def same_title(a, b):
+    """The same row: its first words agree or most of its words do (rewording, quotes and a joined table cell
+    pass); two rows that only share an id do not."""
+    x, y = _words(a), _words(b)
+    if not x or not y:
+        return True
+    if (len(x) > 1 and len(y) > 1 and x[:2] == y[:2]) or x[:len(y)] == y or y[:len(x)] == x:
+        return True
+    sx, sy = set(x), set(y)
+    return len(sx & sy) / len(sx | sy) >= 0.4
+
+
+def free_id(root, have=(), taken=()):
+    """-> an id no plan table, row file or private row uses (X1, X2...)."""
+    used = set(have) | set(taken) | set(planrows.load(root)) | set(alias_ids(root))
+    for rel in PLAN_FILES:
+        try:
+            used |= set(table_entries((Path(root) / rel).read_text(encoding="utf-8")))
+        except OSError:
+            pass
+    n = 0
+    while True:
+        n += 1
+        if f"X{n}" not in used:
+            return f"X{n}"
+
+
+def _sources(root):
+    """-> {id: [(where, text, state, private)]}: every place a row id is defined, before one hides another."""
+    root = Path(root)
+    out = {}
+    for rel in PLAN_FILES:
+        try:
+            text = (root / rel).read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for i, (what, state) in table_entries(text).items():
+            out.setdefault(i, []).append((rel, what, state, False))
+    for private in (False, True):
+        folder = planrows.private_dir(root) if private else root / planrows.FOLDER
+        for f in sorted(folder.glob("*.md")):
+            if planrows.ID.match(f.stem):
+                try:
+                    r = planrows.parse(f.read_text(encoding="utf-8"))
+                except (OSError, planrows.RowError, UnicodeError):
+                    continue
+                out.setdefault(f.stem, []).append((f"local/plan/rows/{f.name}" if private else f"{planrows.FOLDER}/{f.name}", r["text"], r["state"], private))
+    return out
+
+
+def id_clashes(root=None):
+    """-> {id: [(where, text, state, private)]}: ids that mean two different rows (the first entry is the one that
+    wins the overlay; the rest are hidden by it)."""
+    out = {}
+    moved = [(r.get("was"), r["text"]) for r in planrows.load(root or ROOT).values() if r.get("was")]
+    for i, src in _sources(root or ROOT).items():
+        win = min(src, key=lambda s: (0 if s[0].startswith(planrows.FOLDER) else 1 if s[3] else 2 if s[0] == planrows.DEFAULT else 3))
+        rest = [s for s in src if s is not win and s[1] and win[1] and not same_title(s[1], win[1])
+                and not any(w == i and same_title(t, s[1]) for w, t in moved)]
+        if rest:
+            out[i] = [win] + rest
+    return out
+
+
+def resolve_clashes(root=None):
+    """Every hidden row of a clash gets a free id and keeps its own state and text; `was:` names its old id.
+    -> [(old id, new id)]. Nothing is dropped."""
+    root = Path(root or ROOT)
+    done, taken = [], set()
+    for i, rows in sorted(id_clashes(root).items(), key=lambda kv: planrows.natural(kv[0])):
+        for where, what, state, private in rows[1:]:
+            new = free_id(root, taken=taken)
+            taken.add(new)
+            _write_row(root, new, state, what, private=private, plan=where if where in PLAN_FILES else None, was=i)
+            done.append((i, new))
+    return done
+
+
+def _write_row(root, ident, state, text, private=False, plan=None, was=None):
     folder = planrows.private_dir(root) if private else Path(root) / planrows.FOLDER
     p = folder / f"{ident}.md"
     keep = planrows.parse(p.read_text(encoding="utf-8")) if p.is_file() else {"alias": ""}
     folder.mkdir(parents=True, exist_ok=True)
     row = {"state": " ".join(state.split()) or "OPEN", "plan": plan or planrows.DEFAULT, "text": text,
-           "alias": keep.get("alias", "")}
+           "alias": keep.get("alias", ""), "was": was or keep.get("was", "")}
     p.write_text(planrows.render(row), encoding="utf-8", newline="\n")
     return p
 
@@ -311,9 +409,16 @@ def second_lists(root=None, files=None):
 def check(root=None, files=None):
     """-> (exit code, lines). 3 when a second list exists; each line names the one command that merges it."""
     found = second_lists(root, files)
+    clash = id_clashes(root) if files is None else {}
+    if not found and not clash:
+        return 0, ["master plan: one list only (no second plan, to-do or status list found); no id means two rows"]
+    lines = [f"master plan: id {i} means {len(r)} different rows ({'; '.join(f'{w}: {_flat(t)[:50]}' for w, t, _, _ in r)})"
+             for i, r in clash.items()]
+    if clash:
+        lines.append("NEXT: fk master resolve (each hidden row gets a free id, its old one kept as `was:`; nothing is dropped)")
     if not found:
-        return 0, ["master plan: one list only (no second plan, to-do or status list found)"]
-    lines = [f"master plan: {rel} is a second list ({why}); one command merges it: fk master merge {rel}"
+        return 3, lines
+    lines += [f"master plan: {rel} is a second list ({why}); one command merges it: fk master merge {rel}"
              for rel, why in found]
     lines.append("NEXT: fk master merge FILE for each (the rows go into the plan, the file is marked merged); "
                  "a file that is not a list: add it to fieldkit/masterplan_allow.yaml with its why")
@@ -357,7 +462,7 @@ def merge_list(root, rel):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit plan master", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("verb", nargs="?", default="left", choices=["left", "render", "adopt", "check", "merge", "alias"])
+    ap.add_argument("verb", nargs="?", default="left", choices=["left", "render", "adopt", "check", "merge", "alias", "resolve"])
     ap.add_argument("target", nargs="?", help="adopt: the copy; merge: the second list; alias: the row to keep")
     ap.add_argument("other", nargs="?", help="alias: the other id of the same row")
     ap.add_argument("--to", help="render: the copy to write")
@@ -379,9 +484,15 @@ def main(argv=None):
             r = adopt(root, a.target or a.to, public=True if a.public else None)
             print(json.dumps(r) if a.json else
                   f"adopted: {len(r['added'])} new rows ({len(r['private'])} private), {len(r['changed'])} changed"
+                  + (f"; {len(r['collisions'])} id clashes got a new id, nothing overwritten: "
+                     + " ".join(f"{o}->{n}" for o, n in r["collisions"]) if r["collisions"] else "")
                   + (f"; older copy disagrees on {len(r['differs'])} states (the plan keeps its own): {' '.join(r['differs'])}"
                      if r["differs"] else "") + ("" if not r["same"] else "; copy untouched"))
             print("NEXT: git add docs/plan/rows; fk master render")
+            return 0
+        if a.verb == "resolve":
+            done = resolve_clashes(root)
+            print("\n".join(f"{old} -> {new} (was {old})" for old, new in done) or "master plan: no id clash")
             return 0
         if a.verb == "check":
             rc, lines = check(root)

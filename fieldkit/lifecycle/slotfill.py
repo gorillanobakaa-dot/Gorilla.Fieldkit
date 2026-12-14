@@ -282,6 +282,14 @@ def _live(led, row):
     return any(t.get("status") == "started" and pat.search(f"{t.get('title') or ''} {t.get('plan') or ''}") for t in led.values())
 
 
+NAMED_PLAN = re.compile(r"\(\s*plan (?:row|item)\s+([A-Z]{1,3}\d+(?:\.\d+[a-z]?)*)\s*\)", re.I)
+
+
+def owned_by_named_plan(led, row_text):
+    """P77: a row that says "(plan row P77)" is the same work as P77: a live job of that id owns it."""
+    return any(_live(led, m.group(1).upper()) for m in NAMED_PLAN.finditer(row_text or ""))
+
+
 def rule_slot_fill(p, cfg, st, ctx):
     from . import keeper
     if any(f"queue:{i['brief']}" not in st["queue"] and f"queue:{i['brief']}" not in st["done"]
@@ -301,6 +309,7 @@ def rule_slot_fill(p, cfg, st, ctx):
     for r in startable(p.plan_rows()):
         mine = rows.get(r["row"]) or {}
         if (mine.get("closed") or mine.get("tries", 0) >= MAX_TRIES or _live(ctx["led"], r["row"])
+                or owned_by_named_plan(ctx["led"], r.get("what"))
                 or ctx["now"] - mine.get("refused", -REFUSED_AGAIN_S) < REFUSED_AGAIN_S):
             continue
         job = mine.get("job")
