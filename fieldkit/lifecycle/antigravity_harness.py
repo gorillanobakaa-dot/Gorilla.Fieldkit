@@ -198,6 +198,22 @@ def _check_not_caller(ids: list[str], env: dict | None = None) -> list[str]:
     return clean
 
 
+def _check_archive_guard(ids, env=None, http_post=None):
+    """The archive guard for Antigravity (G14.10): the Zero seat and a running conversation are never archived."""
+    from . import nested
+    try:
+        rows = {r["id"]: r for r in list_conversations(limit=100, env=env, http_post=http_post)["conversations"]}
+    except Exception:  # noqa: BLE001  no list, no facts: the caller guard above still holds
+        return
+    caller = str((env if env is not None else os.environ).get("ANTIGRAVITY_CONVERSATION_ID") or "")
+    for cid in ids:
+        r = rows.get(cid)
+        if r:
+            why = nested.agent_verdict("antigravity", cid, caller, r.get("run_state", ""), r.get("update_time", ""),
+                                       r.get("title", ""))
+            if why:
+                raise ValueError("ARCHIVE REFUSED (fieldkit sessions-nested): " + " | ".join(why))
+
 def archive_conversations(
     ids: list[str],
     *,
@@ -209,6 +225,8 @@ def archive_conversations(
     clean = _check_not_caller(ids, env=env)
     base, csrf = _ls_endpoint(env)
     post = http_post or session_start._http_post_json
+    if not unarchive:
+        _check_archive_guard(clean, env=env, http_post=http_post)
     results = []
     for cid in clean:
         annotations = {"archived": False} if unarchive else {"archived": True, "pinned": False}
