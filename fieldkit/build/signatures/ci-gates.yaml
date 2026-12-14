@@ -336,3 +336,11 @@ signatures:
   source: "run 49329752943 (main red 14b21326): shard 13 on Linux; the quadratic self-test timed each size once and a noisy first timing hid the quadratic"
   cause: "The self-test measured each size once (repeats=1) on small inputs, so one slow first timing on a busy runner made the ratio look linear."
   fix: "time the best of 3 on larger sizes (500, 2000, 8000); a repeat means a timing test with repeats=1 on a shared runner"
+
+- id: ci-triage-reads-gh-failed-log
+  pattern: "test_a_gh_failed_log_(?:has_its_error_lines_read|is_named_by_the_failed_test_only)|test_a_started_test_whose_parameter_says_failed_is_no_failure|test_the_echoed_pytest_command_names_no_failure"
+  whole_log: true
+  gate: tests/test_triage.py
+  source: "G15.15 (2026-12-14): every red main run 49282233713..49342799182 triaged as NO-ERROR-LINES or with false signatures"
+  cause: "`gh run view --log-failed` starts each line with JOB<TAB>STEP<TAB>time, so the anchored extractors read nothing; passing test-start lines whose parameter says FAILED and the echoed pytest command matched whole-log signatures."
+  fix: "triage.plain_log takes the prefix off before reading; _passing drops started-test lines and the `-m pytest` command echo"
