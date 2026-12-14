@@ -197,3 +197,18 @@ def test_the_link_probe_answers_with_the_same_line():
     r = link_probe.run("software", "no-such-thing-xyz")
     assert r["ok"] and r["text"].startswith("installed: no") and r["data"]["installed"] is False
     assert not link_probe.run("software", "bad;name; rm")["ok"]
+
+
+def test_verify_needs_found_and_started(tmp_path):
+    exe = tmp_path / "tool.exe"
+    exe.write_text("x")
+    e = env("linux", tmp_path, have=("tool",), answers={(str(exe), "--version"): (0, "tool 1.2.3")})
+    e.which = lambda n: str(exe) if n == "tool" else None
+    ok = probe.verify("tool", e)
+    assert ok["ok"] and ok["runs"] and ok["version"] == "1.2.3"
+    bad = env("linux", tmp_path, have=("tool",), answers={(str(exe), "--version"): (1, "")})
+    bad.which = e.which
+    r = probe.verify("tool", bad)
+    assert not r["ok"] and r["runs"] is False
+    gone = probe.verify("nosuchthing-zz", env("linux", tmp_path))
+    assert not gone["ok"] and gone["why"] == "not installed"

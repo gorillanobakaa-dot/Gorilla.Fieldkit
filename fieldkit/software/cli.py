@@ -3,6 +3,7 @@
     fieldkit software find NAME [--on PEER] [--json]    installed? where, which version, which probe found it
     fieldkit software where NAME [--on PEER]            the path only
     fieldkit software version NAME [--on PEER]          the version only
+    fieldkit software verify NAME                       found AND it starts (`--version` exits 0): PASS or FAIL
     fieldkit software list [--on PEER] [--json]         everything the package managers and app folders list
     fieldkit software audit [--json]                    the list saved with a date; what changed since the last audit
 
@@ -64,13 +65,16 @@ def remote(peer: str, name: str, arg: str | None):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="fieldkit software", description=__doc__.split("\n\n")[0],
                                  formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
-    ap.add_argument("action", choices=["find", "where", "version", "list", "audit"])
+    ap.add_argument("action", choices=["find", "where", "version", "verify", "list", "audit"])
     ap.add_argument("name", nargs="?", help="the program (find, where, version)")
     ap.add_argument("--on", metavar="PEER", help="another computer of the household (fieldkit peers link devices)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    if a.action in ("find", "where", "version") and not (a.name and probe.NAME_OK.match(a.name)):
+    if a.action in ("find", "where", "version", "verify") and not (a.name and probe.NAME_OK.match(a.name)):
         print("FAIL: give one program name (letters, digits, spaces, . _ + - and parentheses). NEXT: fieldkit software find git")
+        return 2
+    if a.on and a.action == "verify":
+        print("FAIL: verify starts the program, so run it on that computer. NEXT: fieldkit software find " + a.name + " --on " + a.on)
         return 2
     if a.on:
         if a.action == "audit":
@@ -90,6 +94,15 @@ def main(argv=None) -> int:
         else:
             print((data["where"] if a.action == "where" else data["version"]) or ("not found" if not data["installed"] else "-"))
         return 0 if (a.action == "list" or data.get("installed")) else 3
+    if a.action == "verify":
+        r = probe.verify(a.name)
+        if a.json:
+            print(json.dumps(r, indent=1))
+        else:
+            print(("PASS" if r["ok"] else "FAIL") + f": {r['name']}: {r['why']}" + (f" | version: {r['version']}" if r["version"] else ""))
+            if not r["ok"]:
+                print(f"NEXT: {r.get('get') or 'fieldkit software find ' + a.name}")
+        return 0 if r["ok"] else 3
     if a.action in ("find", "where", "version"):
         r = probe.find(a.name)
         if a.json:

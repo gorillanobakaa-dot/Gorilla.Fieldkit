@@ -211,6 +211,31 @@ def find(name, env: Env | None = None, max_cost: int = 9, want_version: bool = T
             "get": table().get("get_hint", {}).get(env.fam, "").replace("NAME", names[0])}
 
 
+def verify(name, env: Env | None = None, timeout=10) -> dict:
+    """-> find() plus {runs, ok, why}: a program counts as verified only if it is found AND `--version` exits 0.
+    A program with no file path (a package-manager row) is `ok` by its record but `runs` stays None (not tried)."""
+    env = env or Env()
+    r = find(name, env, want_version=False)
+    r["runs"], r["ok"], r["why"] = None, False, "not installed"
+    if not r["installed"]:
+        return r
+    path = r["where"]
+    if not path or not Path(path).is_file():
+        r["ok"], r["why"] = True, "listed by " + (r["found_by"] or "a package manager") + ", no file to run"
+        return r
+    try:
+        c = env.run([path, "--version"], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as e:
+        r["runs"], r["why"] = False, f"found but did not start ({type(e).__name__})"
+        return r
+    r["runs"] = c.returncode == 0
+    r["ok"] = r["runs"]
+    r["why"] = "runs" if r["ok"] else f"found but --version exited {c.returncode}"
+    m = VERSION_RE.search((c.stdout or "") + " " + (c.stderr or ""))
+    r["version"] = r["version"] or (m.group(0) if m else "")
+    return r
+
+
 def agent_installed(agent: str, home=None, which=None, fam=None, run=None) -> bool:
     """True when the agent is here: its config folder, else its program (cheap probes only: no program is started)."""
     spec = table()["agents"][agent]
