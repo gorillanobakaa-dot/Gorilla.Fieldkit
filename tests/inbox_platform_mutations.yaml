@@ -24,3 +24,8 @@
   - '    if not READ_ONLY.match(str(command or "")):'
   - '    if True:'
   why: a read-only status command is refused as the approved action
+- file: fieldkit/autopilot/inbox.py
+  swap:
+  - "    m = ONE_SYSTEM.search(QUOTED.sub('\"\"', command)) or ONE_SYSTEM_PATH.search(command)"
+  - '    m = ONE_SYSTEM.search(command) or ONE_SYSTEM_PATH.search(command)'
+  why: a word inside a quoted argument is not a program of one system

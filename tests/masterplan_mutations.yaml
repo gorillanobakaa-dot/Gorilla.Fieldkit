@@ -1,0 +1,37 @@
+# P77: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/masterplan_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_masterplan.py tests/test_one_list_check.py
+- file: hooks/pre-commit
+  swap:
+  - '"$PY" -m fieldkit plan master check >"$OUT" 2>&1'
+  - '"$PY" -m fieldkit plan master left >"$OUT" 2>&1'
+  why: the pre-commit hook must run the second-list gate
+- file: fieldkit/masterplan.py
+  swap:
+  - '        elif boxes >= 6:'
+  - '        elif boxes >= 600:'
+  why: a checklist is a second list
+- file: fieldkit/masterplan.py
+  swap:
+  - '        if len(ids) >= 3:'
+  - '        if len(ids) >= 300:'
+  why: a table of plan rows is a second list
+- file: fieldkit/masterplan.py
+  swap:
+  - '            if a in out and out[a]["alias"] == "":'
+  - '            if False:'
+  why: a row covered twice is counted once
+- file: fieldkit/plan_progress.py
+  swap:
+  - '        found.update(masterplan.private_states(root))'
+  - '        pass'
+  why: rows that live only on this computer are counted in the one left number
+- file: fieldkit/masterplan.py
+  swap:
+  - '        merged = adopt(root, p)'
+  - '        merged = {"added": [], "changed": []}'
+  why: a hand edit of the copy is merged back before it is overwritten
+- file: fieldkit/one_list_check.py
+  swap:
+  - 'if BOX.match(x)) >= 6'
+  - 'if BOX.match(x)) >= 600'
+  why: a project without Fieldkit finds a checklist that is a second list

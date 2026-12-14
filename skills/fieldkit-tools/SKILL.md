@@ -236,15 +236,16 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk prompt-cost` = `fieldkit kit prompt-audit`: what written instructions cost and where they contradict
 - `fk token-count` = `fieldkit kit prompt-tokens`: count the tokens in a text or file
 - `fk tool-manners` = `fieldkit kit tool-discipline-benchmark`: does a model use tools only when asked?
-- `fk no-index` = `fieldkit kit markdir-ignore`: tell search tools to skip one folder, and prove it
-- `fk tools-missing` = `fieldkit kit env-bootstrap`: list and install missing command-line tools
+- `fk no-index` = `fieldkit kit markdir-ignore`: make search tools skip one folder
+- `fk tools-missing` = `fieldkit kit env-bootstrap`: install missing tools
 - `fk net-triage` = `fieldkit kit nettriage`: why is the internet not working? (Windows)
-- `fk wifi-radios` = `fieldkit kit wifiradios`: which wifi radios are here and what each really is
-- `fk admin-run` = `fieldkit kit elevate`: run an admin script with one Yes from the person (Windows)
+- `fk wifi-radios` = `fieldkit kit wifiradios`: wifi radios here
+- `fk admin-run` = `fieldkit kit elevate`: run an admin script with one Yes (Windows)
 - `fk go-hang` = `fieldkit kit gohang`: find the Go test package that hangs
 - `fk tv` = `fieldkit kit hdmi-harness`: diagnose and connect an HDMI TV (Windows)
 - `fk gh` / `fk kpi` (cards gh, kpi): GitHub sitrep; 2000-merges KPIs
-- `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
+- `fk portable`/`fieldkit portable`, `fk gaps`/`fieldkit gaps`: what a fresh install lacks
+- `fk black-theme` = `fieldkit kit black-gorilla-theme`: pure black high-contrast theme (Linux)
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
 - `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.
 - `fieldkit project` (`fk new`): starter files; empty vision = finding

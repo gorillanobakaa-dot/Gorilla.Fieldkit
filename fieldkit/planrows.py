@@ -49,11 +49,13 @@ def parse(blob):
             text = text[end + 5:]
     if not head.get("state"):
         raise RowError("no `state:` line between the --- marks")
-    return {"state": head["state"], "plan": head.get("plan") or DEFAULT, "text": text.strip()}
+    return {"state": head["state"], "plan": head.get("plan") or DEFAULT, "text": text.strip(),
+            "alias": head.get("alias", "")}
 
 
 def render(row):
-    return f"---\nstate: {row['state']}\nplan: {row['plan']}\n---\n{row['text'].strip()}\n"
+    alias = f"alias: {row['alias']}\n" if row.get("alias") else ""      # P77: the other id(s) this one row is also known by
+    return f"---\nstate: {row['state']}\nplan: {row['plan']}\n{alias}---\n{row['text'].strip()}\n"
 
 
 def path_of(ident, root=None):
@@ -62,15 +64,27 @@ def path_of(ident, root=None):
     return Path(root or ROOT) / FOLDER / f"{ident}.md"
 
 
-def load(root=None):
-    """-> {id: row}. A file that does not parse is left out: one bad row never hides the plan."""
+PRIVATE_FOLDER = "local/plan/rows"    # P77: rows with private content; git-ignored, read the same way as the public ones
+
+
+def private_dir(root=None):
+    """local/plan/rows of the main checkout: every worktree of this computer reads the same private rows."""
+    from .core.settings import state_root
+    return state_root(Path(root or ROOT)) / PRIVATE_FOLDER
+
+
+def load(root=None, private=True):
+    """-> {id: row}. A file that does not parse is left out: one bad row never hides the plan.
+    Rows in local/plan/rows (never published) are read too; a public row file of the same id wins."""
     out = {}
-    for p in sorted((Path(root or ROOT) / FOLDER).glob("*.md")):
-        if ID.match(p.stem):
-            try:
-                out[p.stem] = parse(p.read_text(encoding="utf-8"))
-            except (OSError, RowError, UnicodeError):
-                continue
+    for folder, mine in ((private_dir(root), True), (Path(root or ROOT) / FOLDER, False)) if private \
+            else ((Path(root or ROOT) / FOLDER, False),):
+        for p in sorted(folder.glob("*.md")):
+            if ID.match(p.stem):
+                try:
+                    out[p.stem] = dict(parse(p.read_text(encoding="utf-8")), private=mine)
+                except (OSError, RowError, UnicodeError):
+                    continue
     return out
 
 
@@ -137,9 +151,9 @@ def plan_text(rel, root=None):
 def put(ident, state=None, text=None, plan=None, root=None):
     """Write one row file. -> (path, row). A row already in a table needs only --state."""
     p = path_of(ident, root)
-    old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": ""}
+    old = parse(p.read_text(encoding="utf-8")) if p.is_file() else {"state": "", "plan": plan or DEFAULT, "text": "", "alias": ""}
     row = {"state": " ".join((state or old["state"] or "OPEN").split()), "plan": plan or old["plan"],
-           "text": old["text"] if text is None else text}
+           "text": old["text"] if text is None else text, "alias": old.get("alias", "")}
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(render(row), encoding="utf-8", newline="\n")
     return p, row

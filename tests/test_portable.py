@@ -1,0 +1,86 @@
+"""fieldkit portable (G11.32): an empty home becomes a home with every hook, skill, rules file and guard, and the
+check says so; each missing item is named. Fixture homes only (the real home is never read or written)."""
+import json
+from pathlib import Path
+
+import pytest
+
+from fieldkit import portable
+
+ROOT = Path(portable.__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def home(tmp_path):
+    h = tmp_path / "home"
+    for d in (".claude", ".gemini", ".codex"):                 # the agents "installed" on the stranger's computer
+        (h / d).mkdir(parents=True)
+    return h
+
+
+def by_id(rows):
+    return {r["id"]: r for r in rows}
+
+
+def test_every_manifest_item_has_a_check_and_the_source_it_names():
+    for it in portable.items():
+        assert callable(getattr(portable, it["check"])), it["id"]
+        assert it["scope"] in ("home", "machine") and it["installed_by"] and it["updated_by"] and it["template"]
+    assert {"claude-hooks", "skills", "agent-rules", "agent-models", "keeper-timer"} <= {i["id"] for i in portable.items()}
+
+
+def test_an_empty_home_with_agents_fails_each_item_by_name(home):
+    rows = by_id(portable.check(home))
+    for k in ("claude-hooks", "antigravity-hooks", "agent-rules", "skills", "agent-models"):
+        assert not rows[k]["ok"], rows[k]
+    assert rows["keeper-timer"]["skipped"]                      # a machine item is never judged in a fixture home
+    assert portable.main(["check", "--home", str(home)]) == 3
+
+
+def test_apply_then_check_and_prove_pass_in_the_same_home(home, capsys):
+    assert portable.main(["apply", "--home", str(home), "--profile", "public"]) == 0, capsys.readouterr().out
+    rows = by_id(portable.check(home))
+    assert all(r["ok"] for r in rows.values()), rows
+    settings = json.loads((home / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert {"PreToolUse", "UserPromptSubmit", "Stop", "SessionStart"} <= set(settings["hooks"])
+    assert (home / ".claude" / "skills" / "fieldkit-ship" / "SKILL.md").is_file()
+    assert portable.main(["prove", "--home", str(home)]) == 0, capsys.readouterr().out
+
+
+def test_one_removed_hook_is_found_and_apply_puts_it_back_keeping_the_users_own(home):
+    portable.apply(home, "public")
+    p = home / ".claude" / "settings.json"
+    data = json.loads(p.read_text(encoding="utf-8"))
+    data["hooks"].pop("UserPromptSubmit")
+    data["hooks"].setdefault("Notification", []).append({"hooks": [{"type": "command", "command": "echo mine"}]})
+    p.write_text(json.dumps(data), encoding="utf-8")
+    r = by_id(portable.check(home))["claude-hooks"]
+    assert not r["ok"] and "UserPromptSubmit" in r["why"]
+    portable.apply(home, "public")
+    back = json.loads(p.read_text(encoding="utf-8"))
+    assert by_id(portable.check(home))["claude-hooks"]["ok"] and "UserPromptSubmit" in back["hooks"]
+    assert back["hooks"]["Notification"][0]["hooks"][0]["command"] == "echo mine"
+
+
+def test_prove_is_silent_where_no_hook_is_wired(home):
+    rows = by_id(portable.prove(home))
+    assert not rows["hooks-run"]["ok"] and "no fieldkit hook" in rows["hooks-run"]["why"]
+
+
+def test_the_table_names_every_item():
+    text = "\n".join(portable.table())
+    assert all(it["id"] in text for it in portable.items())
+
+
+def test_an_update_puts_back_a_missing_skill_and_stays_silent_where_nothing_is_carried(home, monkeypatch):
+    import shutil
+
+    from fieldkit.core import sync
+    assert sync.portable_row(home) is None                      # a computer that never took the rules is left alone
+    portable.apply(home, "public")
+    monkeypatch.setattr(sync, "_git", lambda *a, **k: "")       # this checkout is origin/main's
+    assert sync.portable_row(home)["verdict"] == "OK"
+    shutil.rmtree(home / ".claude" / "skills" / "fieldkit-ship")
+    row = sync.portable_row(home)
+    assert row["ok"] and row["verdict"] == "WRITTEN" and "skills" in row["why"], row
+    assert (home / ".claude" / "skills" / "fieldkit-ship" / "SKILL.md").is_file()
