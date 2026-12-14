@@ -3,5 +3,5 @@ without_it: A finished fix sits unshipped for weeks while the bug persists.
 analogy: Matching what is in the workshop against what actually reached the shop shelves.
 it_term: release reconciliation and drift cleanup
 protects_against: Forgotten, unmerged or unreleased work.
-how_it_works: It proves which work is in the published release. It then reconciles stale branches and leftovers.
+how_it_works: "It proves which work is in the published release. It then reconciles stale branches and leftovers. Modes: status mode lists drift read-only, prove mode shows release evidence, plan mode previews, run mode applies with a restore line per step (simulates by default), verify mode checks local against GitHub."
 limits: Uncertain items are left in place for a person to judge.

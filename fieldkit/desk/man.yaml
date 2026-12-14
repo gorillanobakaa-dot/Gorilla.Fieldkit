@@ -1722,6 +1722,40 @@ pages:
       - my-mac
       - --show
       out: 'mac-info = what the Mac is: model, memory, macOS, disk (full command: fieldkit mac info my-mac)'
+  tidy-status:
+    examples:
+    - args:
+      - tidy-status
+      - --show
+      out: 'tidy-status = old and forgotten work across local and GitHub, read-only (old name kept) (full command:
+        fieldkit tidy status)'
+  tidy-prove:
+    examples:
+    - args:
+      - tidy-prove
+      - --show
+      out: 'tidy-prove = proves whether local changes are already published (old name kept) (full command: fieldkit
+        tidy prove)'
+  tidy-plan:
+    examples:
+    - args:
+      - tidy-plan
+      - --show
+      out: 'tidy-plan = shows what a cleanup would do, changes nothing (old name kept) (full command: fieldkit tidy
+        plan)'
+  tidy-run:
+    examples:
+    - args:
+      - tidy-run
+      - --show
+      out: 'tidy-run = cleans up projects, every step with a way back (old name kept) (full command: fieldkit tidy
+        run)'
+  tidy-verify:
+    examples:
+    - args:
+      - tidy-verify
+      - --show
+      out: 'tidy-verify = checks local copies match GitHub (old name kept) (full command: fieldkit tidy verify)'
   parity-helpers:
     examples:
     - args:

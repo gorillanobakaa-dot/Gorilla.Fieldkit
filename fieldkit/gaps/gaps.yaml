@@ -5,7 +5,6 @@
 # local_dir = entry of local/, task = scheduled-task name word, repo_hook = hook file name in .git/hooks.
 by_design:
   hook:
-    SpeechSynthesizer: "the owner's spoken notification (a voice on the owner's laptop, a taste, not a guard)"
     "capture hook": "put in by `fieldkit capture on --lesson WHY` for one stated lesson and taken out by `capture off` (owner 2026-11-08: capture only while teaching)"
     gorilla-hook: "the Rust fast path of the same router hook, switched on by `fieldkit hookd switch` on the owner's machines; a stranger runs the Python hook (docs/PORTABLE-INSTALL-GAP.md)"
   skill:

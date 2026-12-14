@@ -299,39 +299,6 @@ tools:
 
 # Full agent cards: every field the agent interface uses, reviewed by hand.
 
-- id: zero-anchor
-  title: "Zero is never rotated, it compacts: its master plan, open jobs, standing orders, owed decisions and succession order are kept in a file and put back into its context; a job missing from its sitrep is a finding"
-  harness: fieldkit
-  skill: skills/fieldkit-net/SKILL.md
-  entry: [python, -m, fieldkit, zero, anchor]
-  path: ${FIELDKIT}/fieldkit/zero/anchor.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [show, add, drop, job, check], help: "show the anchor | add or drop a plan, order, decision or successor | job: add or update one job | check Zero's sitrep against the open jobs"}
-    - {name: sitrep, flag: --sitrep, type: str, required: false, help: "check: the sitrep file, or - for standard input (default: Zero's last check-in)"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  platforms: [windows, linux]
-  e2e: {linux: e2e-zero-anchor-linux, windows: e2e-zero-anchor-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_anchor.py"]
-
-- id: zero-chain
-  title: "The chain of command for long unattended runs: worker, coordinator, site Zero, global Zero, owner; a question goes up one level and the owner is reached only through the daily inbox"
-  harness: fieldkit
-  skill: skills/fieldkit-net/SKILL.md
-  entry: [python, -m, fieldkit, zero, chain]
-  path: ${FIELDKIT}/fieldkit/zero/chain.py
-  inputs:
-    - {name: action, flag: null, type: str, required: true, choices: [chain, escalate], help: "chain: who is above this session | escalate: send one line a level up"}
-    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  output: own
-  platforms: [windows, linux]
-  e2e: {linux: e2e-zero-chain-linux, windows: e2e-zero-chain-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_chain.py"]
-
 - id: office-convert
   title: Convert any local document, archive, JSON/Gorilla session export, HTML, CSV, EML, IPYNB, EPUB, Office, PDF, image or audio file into Markdown offline (0 API keys)
   harness: files
@@ -4153,53 +4120,17 @@ tools:
   path: ${FIELDKIT}/fieldkit/watchdog
   platforms: [windows, linux]
   changes: true
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: watchdog-status
-  title: Is this laptop online, on which network, and is the alarm paused
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog, status]
-  path: ${FIELDKIT}/fieldkit/watchdog/__init__.py
-  inputs: []
-  effects: [reads-files]
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: watchdog-test
-  title: Say the offline alarm once, to hear what it sounds like
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog, test]
-  path: ${FIELDKIT}/fieldkit/watchdog/__init__.py
-  inputs: []
-  effects: [hardware]   # plays sound
-  safety: read-only
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: watchdog-pause
-  title: Stop the alarm for a while, for a deliberate offline test
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog, pause]
-  path: ${FIELDKIT}/fieldkit/watchdog/__init__.py
-  inputs:
-    - {name: minutes, flag: null, type: str, required: true, help: "how many minutes to stay quiet"}
-  effects: [writes-files]
-  safety: changes-things
-  platforms: [windows, linux]
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
-
-- id: watchdog-install
-  platforms_why: "Starts the watchdog at Linux login; Windows already has a scheduled task"
-  title: Start the watchdog at login (Linux only; Windows already has a scheduled task)
-  harness: thermal
-  entry: [python, -m, fieldkit, watchdog, install]
-  path: ${FIELDKIT}/fieldkit/watchdog/install.py
-  inputs:
-    - {name: apply, flag: "--apply", type: bool, required: false, help: "do it; without this it prints the plan"}
-  effects: [writes-files]
-  safety: changes-things
-  platforms: [linux]
+  modes:
+    status: [python, -m, fieldkit, watchdog, status]
+    test: [python, -m, fieldkit, watchdog, test]
+    pause: [python, -m, fieldkit, watchdog, pause]
+    install: [python, -m, fieldkit, watchdog, install]
+  # folded in (P79 wave 5): the four old watchdog-* cards are modes here; each keeps its safety and inputs
+  folded:
+    status: {effects: [reads-files], safety: read-only}
+    test: {effects: [hardware], safety: read-only}
+    pause: {effects: [writes-files], safety: changes-things, inputs: [minutes]}
+    install: {effects: [writes-files], safety: changes-things, platforms: [linux], platforms_why: "Starts the watchdog at Linux login; Windows already has a scheduled task"}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_watchdog.py"]
 
 - id: wifi
@@ -4289,21 +4220,12 @@ tools:
   safety: read-only
   platforms: [linux, darwin, windows, freebsd]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_sitrep.py", "${FIELDKIT}/tests/test_sitrep_gather.py", "${FIELDKIT}/tests/test_reports.py", "${FIELDKIT}/tests/test_jobstate.py"]
-  skill: skills/fieldkit-sitrep/SKILL.md
-
-- id: sitrep-state
-  title: "The state of the job: write, refresh and check README.state.of.the.job.md in a job folder; an item is done only with proof (merged PR, commit, file), with absolute paths to check by hand; a stale file blocks the DONE report, archive and stop"
-  harness: fieldkit
-  entry: [python, -m, fieldkit, sitrep, state]
-  path: ${FIELDKIT}/fieldkit/reports/jobstate.py
-  inputs:
-    - {name: verb, flag: null, type: str, required: true, help: "write | refresh | check | import | list"}
-    - {name: dir, flag: null, type: str, required: false, help: "the job folder, absolute path (not for list)"}
-  effects: [reads-files, writes-files]
-  safety: reversible
-  platforms: [linux, darwin, windows, freebsd]
   e2e: {linux: e2e-sitrep-state-linux, windows: e2e-sitrep-state-windows}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_jobstate.py", "${FIELDKIT}/tests/test_reports.py"]
+  modes:
+    state: [python, -m, fieldkit, sitrep, state]
+  # folded in (P79 wave 6): the old sitrep-state card is the mode state here; it keeps its safety and inputs
+  folded:
+    state: {effects: [reads-files, writes-files], safety: reversible, inputs: [verb, dir]}
   skill: skills/fieldkit-sitrep/SKILL.md
 
 - id: explain
@@ -8121,27 +8043,18 @@ tools:
   output: own
   exits: {1: "WARN: a station LATE or SILENT, an undelivered message, a clock over 2 s", 2: "ALARM: a station MISSING, the cable not revived, a clock over 30 s, the log chain broken", 3: "no net established", 4: "REFUSED: not Zero, stale epoch, split-brain, net discipline, an incomplete sitrep"}
   platforms: [windows, linux, darwin]
+  modes:
+    anchor: [python, -m, fieldkit, zero, anchor]
+    chain: [python, -m, fieldkit, zero, chain]
+    hooks: [python, -m, fieldkit, zero, hooks]
+  # folded in (P79 wave 5): zero-anchor, zero-chain and zero-hooks are modes here; each keeps its safety, inputs and tests
+  folded:
+    anchor: {effects: [reads-files, writes-files], safety: reversible, inputs: [action, sitrep], test: tests/test_zero_anchor.py, e2e: e2e-zero-anchor}
+    chain: {effects: [reads-files, writes-files], safety: reversible, inputs: [action], test: tests/test_zero_chain.py, e2e: e2e-zero-chain}
+    hooks: {effects: [reads-files], safety: read-only, inputs: [agent], test: tests/test_zero_hooks.py, e2e: e2e-zero-hooks}
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_net.py", "${FIELDKIT}/tests/test_zero_command.py", "${FIELDKIT}/tests/test_zero_failover.py"]
   skill: skills/fieldkit-net/SKILL.md
   notes: "Owner 2026-10-26 (former soldier): 'i will always think in terms of 0 has been established the military way' and 'a 0 protocol for all the comms between you too, like time syn, comms check the whole shebang'; correction the same day: the deputy is the 2IC (second in command), not 'Zero Alpha'. State: state/coordination/NET.yaml, net-stations.json, net-log.jsonl. Channels, no new door: the room hook (Claude Code sessions here, pull), fieldkit peers (Gorilla OpenCode, push), fieldkit peers link (the cable, signed, push + store-and-forward), the AGENTS.md / GEMINI.md rule (Gemini, Antigravity, Codex: pull only). 'network' = only the paired cable peer through the existing link; no NTP, no internet, no telemetry. Scheduled comms check: fieldkit zero schedule --apply (Windows task as the owner / systemd user timer / launchd). Mutations: tests/zero_mutations.yaml, tests/zero_command_mutations.yaml. Set 2 (command.py, claims.py): orders in net-stations.json, net-claims.json read by the tool router's PreToolUse hook (no subprocess, no network, no YAML; measured ~17 ms after Python start); its matcher must include Edit|Write|MultiEdit|NotebookEdit (fieldkit zero doctor prints it; the settings file is the owner's)."
-
-- id: zero-hooks
-  title: Inspect native Zero inbox hooks for Codex, Gemini CLI, and Antigravity with live station check-in evidence
-  harness: fieldkit
-  entry: [python, -m, fieldkit, zero, hooks]
-  path: ${FIELDKIT}/fieldkit/zero/hooks.py
-  inputs:
-    - {name: agent, flag: null, type: str, required: true, choices: [codex, gemini, antigravity], help: "agent whose Zero inbox hook should be inspected"}
-    - {name: json, flag: --json, type: flag, required: false, help: "machine-readable configuration and check-in status"}
-  effects: [reads-files]
-  safety: read-only
-  output: own
-  exits: {3: "hook is missing, stale, or configuration cannot be read"}
-  platforms: [windows, linux]
-  e2e: {windows: e2e-zero-hooks-windows, linux: e2e-zero-hooks-linux}
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_zero_hooks.py"]
-  skill: skills/fieldkit-net/SKILL.md
-  notes: "At the CLI add --apply to install only the named agent's hook alongside existing hooks. Native Codex trust review must approve the installed hook before it can read the inbox. Configuration and a live station check-in are reported separately. The paired cable remains the only cross-machine transport."
 
 - id: cmd
   title: "A command is checked before it is given - every fieldkit command in a text (a sudoers line, a brief, an inbox command, a doc, a bash -c, a PowerShell line) looked up in the LIVE argparse command tree (fieldkit/core/cmdtree.json, regenerated from every verb's own parser; a stale tree fails CI); exit 3 on an unknown verb or sub-verb with the closest real command (did you mean: fieldkit build-harness leakgate). The same lookup refuses an unknown verb in inbox add, task lint/start and the PreToolUse tool router, and scans docs, rules, skills, cards and generated unit lines in CI"
@@ -9550,98 +9463,15 @@ tools:
   safety: irreversible
   platforms: [windows, linux, darwin]
   headline: "TIDY OK or TIDY N open, followed by NEXT"
+  modes:
+    status: [python, -m, fieldkit, tidy, status]
+    prove: [python, -m, fieldkit, tidy, prove]
+    plan: [python, -m, fieldkit, tidy, plan]
+    run: [python, -m, fieldkit, tidy, run]
+    verify: [python, -m, fieldkit, tidy, verify]
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
   e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
 
-- id: tidy-status
-  title: Read-only repository drift and stale branch inventory within a 10 s budget
-  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
-  harness: github
-  path: ${FIELDKIT}/fieldkit/tidy/cli.py
-  entry: [python, -m, fieldkit, tidy, status]
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to inspect (default: .)"}
-    - {name: all, flag: --all, type: flag, required: false, help: "Inspect every non-archived owner repository"}
-    - {name: quiet, flag: --quiet, type: flag, required: false, help: "Print only the headline and NEXT line"}
-    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
-  effects: [reads-files, network]
-  safety: read-only
-  platforms: [windows, linux, darwin]
-  headline: "TIDY OK or TIDY N open, followed by NEXT"
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
-  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
-
-- id: tidy-prove
-  title: Prove whether every local branch, worktree and dirty change is already in the published GitHub release
-  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
-  harness: github
-  path: ${FIELDKIT}/fieldkit/tidy/cli.py
-  entry: [python, -m, fieldkit, tidy, prove]
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to inspect (default: .)"}
-    - {name: ref, flag: --ref, type: str, required: false, help: "Release tag or ref to compare against"}
-    - {name: claims, flag: --claims, type: str, required: false, help: "File with statements to verify as CONFIRMED, REFUTED or NOT VERIFIED"}
-    - {name: verify_features, flag: --verify-features, type: flag, required: false, help: "Check whether added Go, Rust or Python identifiers appear in the release tree"}
-    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
-  effects: [reads-files, network]
-  safety: read-only
-  platforms: [windows, linux, darwin]
-  headline: "TIDY OK or TIDY N open, followed by NEXT"
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
-  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
-
-- id: tidy-plan
-  title: Preview proven reconciliation actions (fast-forward, ship, recycle, prune, park briefs) without mutating checkouts
-  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
-  harness: github
-  path: ${FIELDKIT}/fieldkit/tidy/cli.py
-  entry: [python, -m, fieldkit, tidy, plan]
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to plan (default: .)"}
-    - {name: all, flag: --all, type: flag, required: false, help: "Plan across every non-archived owner repository"}
-    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
-  effects: [reads-files, network]
-  safety: read-only
-  platforms: [windows, linux, darwin]
-  headline: "TIDY OK or TIDY N open, followed by NEXT"
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
-  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
-
-- id: tidy-run
-  title: Reconcile proven repository drift with journaled restore lines (dry-run by default; --apply executes)
-  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
-  harness: github
-  path: ${FIELDKIT}/fieldkit/tidy/cli.py
-  entry: [python, -m, fieldkit, tidy, run]
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to reconcile (default: .)"}
-    - {name: apply, flag: --apply, type: flag, required: false, help: "Execute eligible planned actions"}
-    - {name: dry_run, flag: --dry-run, type: flag, required: false, help: "Preview actions without changing checkouts"}
-    - {name: all, flag: --all, type: flag, required: false, help: "Run across every non-archived owner repository"}
-    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
-  effects: [reads-files, writes-files, git, network, processes]
-  safety: irreversible
-  platforms: [windows, linux, darwin]
-  headline: "TIDY OK or TIDY N open, followed by NEXT"
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
-  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
-
-- id: tidy-verify
-  title: Verify that local checkouts match origin/main and the latest published release with zero unproven drift
-  notes: "Search terms: drift, stale branches, local vs github, unmerged, cleanup, sync repo, what is not in the release."
-  harness: github
-  path: ${FIELDKIT}/fieldkit/tidy/cli.py
-  entry: [python, -m, fieldkit, tidy, verify]
-  inputs:
-    - {name: repo, flag: --repo, type: str, required: false, help: "Repository path to verify (default: .)"}
-    - {name: all, flag: --all, type: flag, required: false, help: "Verify every non-archived owner repository"}
-    - {name: json, flag: --json, type: flag, required: false, help: "Emit machine-readable JSON"}
-  effects: [reads-files, network]
-  safety: read-only
-  platforms: [windows, linux, darwin]
-  headline: "TIDY OK or TIDY N open, followed by NEXT"
-  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_tidy.py"]
-  e2e: {linux: e2e-tidy-linux, windows: e2e-tidy-windows}
 - id: sessions-hidden
   title: "Find hidden desktop sessions (running or waiting with no title, idle Remote Control, no transcript, orphaned) and print the lawful way to close each: the app's stop_session, a checked sitrep for the archive gate, archive_session; writes nothing into the app's records"
   harness: fieldkit

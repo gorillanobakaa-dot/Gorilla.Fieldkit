@@ -24,7 +24,6 @@ voice-clean  # linux only
 voice-doctor  # linux only
 voice-install  # linux only
 voice-say  # linux only
-watchdog-install  # linux only
 wifi  # linux only
 wifi-card  # linux only
 wifi-doctor  # linux only
