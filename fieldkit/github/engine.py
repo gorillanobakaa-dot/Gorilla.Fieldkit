@@ -50,11 +50,16 @@ def doctor_data():
     return _load("doctor.yaml")
 
 
+#: the environment of every gh call here; None = this process's own. ship push --auto sets it for the bootstrap, so a
+#: run that hides the credential still reaches GitHub the way ship itself does (G11.45).
+ENV = None
+
+
 def _exec(argv, stdin=None, timeout=120):
     """-> (returncode, stdout, stderr). A missing program is returncode 127."""
     try:
         p = fkproc.run(argv, input=stdin, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=timeout)
+                           timeout=timeout, env=ENV)
     except FileNotFoundError:
         return 127, "", f"{argv[0]}: not found"
     except subprocess.TimeoutExpired:
