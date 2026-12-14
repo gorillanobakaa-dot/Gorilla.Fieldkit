@@ -56,9 +56,14 @@ def test_three_days_before_the_end_one_line_names_the_renew_command(home):
     assert "\n" not in w
 
 
-def test_four_days_before_the_end_says_nothing(home):
-    short(home)
-    assert U.warning(date(2026, 10, 28)) == ""
+def test_seven_days_before_the_end_warns_eight_says_nothing(home):
+    short(home)                                                    # I-56 point 6: the warning comes 7 days ahead
+    assert "(7 day(s) left)" in U.warning(date(2026, 10, 25))
+    assert U.warning(date(2026, 10, 24)) == ""
+
+
+def test_a_renewal_runs_longer_than_the_first_period():
+    assert U.WARN_DAYS == 7 and U.RENEW_DAYS > 7                  # I-56 point 6: renews for longer
 
 
 def test_after_the_end_it_says_expired_for_two_weeks_then_nothing(home):
