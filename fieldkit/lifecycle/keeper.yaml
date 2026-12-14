@@ -68,6 +68,9 @@ rules:
     enabled: true         # move to archives once a day; unread notes and open owner items are never touched (link_clean.py)
     every_h: 24
     days: 14
+  price_check:            # P78: a model price older than 30 days (or missing) is said to Zero once; never edited (fk profile check)
+    enabled: true
+    every_h: 24
   progress:               # the plan burndown line (fieldkit plan progress), said in the room when it changes
     enabled: true
     every_h: 1

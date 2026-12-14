@@ -816,6 +816,9 @@ def main(argv=None):
     if argv[:1] == ["policy"]:                       # I-56: the owner's signed standing policy and the per-job ladder
         from . import modelpolicy
         return modelpolicy.main(argv)
+    if argv[:1] == ["profile"]:                      # P78: modes, roles, prices and tiers in one file (profiles.yaml)
+        from . import profiles
+        return profiles.main(argv[1:])
     if argv[:1] in (["allow"], ["allowed"], ["revoke"]):   # the owner's one-day exception to Sonnet workers (2026-12-10)
         from . import modelexception
         return modelexception.main(argv)

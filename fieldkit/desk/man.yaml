@@ -15,6 +15,15 @@ pages:
     errors:
     - when: 'no Antigravity session'
       next: open Antigravity once, then fk ag-export
+  profile:
+    examples:
+    - args:
+      - profile
+      - --show
+      out: 'profile = the model modes with price and tier (economy, crunch, budget): fk profile use crunch | show | cost | ask MODEL --why W | check (full command: fieldkit models profile)'
+    errors:
+    - when: 'REFUSED: mode crunch opens'
+      next: fk profile use crunch
   vision:
     examples:
     - args:

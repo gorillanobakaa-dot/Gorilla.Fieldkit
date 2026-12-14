@@ -1396,6 +1396,27 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_agent_choice.py", "${FIELDKIT}/tests/test_multi_agent_models.py"]
   notes: "Data: fieldkit/lifecycle/choice.yaml (one source; no agent, provider or model typed in code; stale: names fail check). Measured live: agentfind on this computer, peers link probe 'choice' on the other; model lists from the agent where it can be asked with no side effect (codex models cache, `agy models`), from LM Studio / Ollama on 127.0.0.1 only, else the data file. Kiro's model list is NOT asked (`kiro-cli chat --list-models` opens a browser login). Quota: models.unavailable_agents, fed by choice.note_failure from the model guard's error patterns and by a died task's log (tasks.settle), each block ending at its reset or cooldown. The spend guard (models.check_model) and the mandate's models_allowed apply to every pick. A local LLM is shown as the private option (nothing leaves the computer). Network: 127.0.0.1 only, plus the cable for --device."
 
+- id: models-profile
+  title: "P78: model profiles with prices (fk profile) - economy (default: Opus orchestrator, Sonnet executors, Haiku helpers that write), crunch (Opus everywhere, the owner's pick at a terminal is the approval) and budget, for Claude, Antigravity and Codex, each with its price and tier (cheap / medium / expensive / ruin); jobs start on the active mode's executor; a model above Opus 5.5 prints ONE approval command and the work degrades meanwhile; check flags stale prices and read-only helper agents"
+  harness: models
+  entry: [python, -m, fieldkit, models, profile]
+  path: ${FIELDKIT}/fieldkit/lifecycle/profiles.py
+  inputs:
+    - {name: action, flag: null, type: str, required: false, help: "menu | show | use NAME | cost [TASK] | ask MODEL --why W | check | helper"}
+    - {name: name, flag: null, type: str, required: false, help: "use: economy | crunch | budget; cost: a task profile; ask: a model"}
+    - {name: agent, flag: --agent, type: str, required: false, help: "cost: claude | antigravity | codex"}
+    - {name: why, flag: --why, type: str, required: false, help: "ask: why the model above Opus 5.5 is needed"}
+    - {name: json, flag: --json, type: flag, required: false, help: "JSON"}
+  effects: [reads-files, writes-files]
+  safety: reversible
+  output: own
+  exits: {0: "done", 2: "bad usage or unknown mode", 3: "refused (no terminal for crunch) or check found something"}
+  headline: "the modes and task profiles per agent with the price and tier of each pair, and NEXT."
+  platforms: [windows, linux, darwin]
+  e2e: {linux: e2e-model-profile-linux, windows: e2e-model-profile-windows}
+  test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_profiles.py"]
+  notes: "Owner order 2026-12-14 (P78). Data: fieldkit/lifecycle/profiles.yaml (modes, roles, tiers, task pairs, the agents' own setting keys). Prices come from fieldkit/tokens/prices.json, the one price table (page URL, date, sha256); nothing is typed twice. The active mode is ~/.fieldkit/model-profile/active.json (JSON, so the pre-tool hook loads no YAML); roles.worker_model and modelpolicy.worker_choice read it. crunch records its approval through `models allow` (until revoked) and leaving it revokes it."
+
 - id: models-remember
   title: "P39: record the owner's choice (agent, provider, model, reasoning) for headless jobs of one type, so a job with no person present uses it instead of stopping; without a record such a job stops with an inbox item, never a hidden fallback"
   harness: models
