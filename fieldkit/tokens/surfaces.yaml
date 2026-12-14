@@ -12,6 +12,9 @@
 # (rotate.py DEFAULTS), and context alone rotates only an agent that cannot compact.
 #   compacts  the application shortens its own conversation, so context alone is never ROTATE (WARN at most)
 #   window    the context window in tokens; `windows` by model name prefix; none: 200000
+#   rotate_at       an owner-approved hard line: at this context a compacting agent still hands over to a fresh
+#                   visible /goal session (WARN at 80% of it)
+#   successor_model the model that fresh session starts on (an explicit --model still wins)
 #   evidence  where the two above come from. `compacts: false` is stricter than the others: it needs `why`
 agents:
   claude-code:
@@ -21,6 +24,8 @@ agents:
     compacts: true
     window: 1000000
     windows: {"claude-": 200000}
+    rotate_at: 150000                       # owner approved 2026-12-14 (idea I-37, plan G14.37)
+    successor_model: gemini-4-carbon-medium
     evidence: "antigravity.google/docs/commands/compact; antigravity-cli CHANGELOG 1.5.15-1.5.30 (auto-compaction ceiling); AntigravityCompactionConfig in language_server (read 2026-12-14)"
   codex:
     compacts: true
