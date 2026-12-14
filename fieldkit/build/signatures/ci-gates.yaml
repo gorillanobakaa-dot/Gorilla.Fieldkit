@@ -335,4 +335,4 @@ signatures:
   gate: tests/test_scale_curve.py
   source: "run 49329752943 (main red 14b21326): shard 13 on Linux; the quadratic self-test timed each size once and a noisy first timing hid the quadratic"
   cause: "The self-test measured each size once (repeats=1) on small inputs, so one slow first timing on a busy runner made the ratio look linear."
-  fix: "time the best of 3 on larger sizes (500, 2000, 8000); a repeat means a timing test with repeats=1 on a shared runner"
+  fix: "the self-test passes scalecurve.curve a counting clock (work done, not wall time), so no runner load can hide the quadratic (G15.15); a repeat means a self-test of a check went back to wall-clock timing"
