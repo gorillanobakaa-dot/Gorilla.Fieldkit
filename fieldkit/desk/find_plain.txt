@@ -566,7 +566,8 @@ tool:trim|Shortens long command output for an AI.|Scurtează textul lung al come
 tool:validate-json|Checks that settings files are not broken.|Verifică dacă fișierele de setări nu sunt stricate.
 tool:validate-pwsh|Checks PowerShell scripts for typing mistakes.|Caută greșeli de scriere în scripturi PowerShell.
 tool:version-sync|Checks the version number is the same everywhere.|Verifică dacă numărul versiunii e același peste tot.
-tool:voice|Gives Linux a pleasant speaking voice.|Dă lui Linux o voce plăcută.
+tool:voice|Turns the spoken alerts on or off, and on Linux gives a pleasant voice.|Pornește sau oprește alertele vocale, iar pe Linux dă o voce plăcută.
+tool:voice-hook|Speaks only when there is something new for you, and says where.|Vorbește doar când ai ceva nou de văzut și spune unde.
 tool:voice-clean|Removes unused voice files.|Șterge fișierele de voce nefolosite.
 tool:voice-doctor|Checks what speech needs on this computer.|Verifică ce îi trebuie vorbirii pe acest calculator.
 tool:voice-install|Installs a natural voice.|Instalează o voce naturală.
@@ -1723,6 +1724,14 @@ command:office check|Checks a document is not broken before sending.|Verifică d
 command:software install|Shows the command that installs a program with the package manager this computer has. Add --apply to run it.|Arată comanda care instalează un program cu managerul de pachete al calculatorului. Adaugă --apply ca s-o pornești.
 command:software uninstall|Shows the command that removes a program. --apply runs it. The undo line says how to put it back.|Arată comanda care șterge un program. Adaugă --apply ca s-o pornești. Linia undo spune cum îl pui la loc.
 command:software upgrade|Shows the command that brings a program to its newest version. Add --apply to run it.|Arată comanda care aduce un program la ultima versiune. Adaugă --apply ca s-o pornești.
-command:software verify|Checks that a program is really installed, removed or upgraded after a change.|Verifică dacă un program chiar e instalat, șters sau actualizat după o schimbare.
-command:software leftovers|Lists the folders a removed program left behind, without touching them.|Arată folderele lăsate de un program șters, fără să le atingă.
+command:software leftovers|Lists the folders a removed program left behind. It only reads, nothing is deleted.|Arată folderele rămase după un program șters. Doar citește, nu șterge nimic.
+command:software verify|Checks that an installed program is found and really starts.|Verifică dacă un program instalat este găsit și chiar pornește.
 command:capture scripts|Collects the scripts AI helpers wrote while working onto one shelf you can search.|Adună pe un raft căutabil scripturile scrise de asistenții AI în timpul lucrului.
+command:voice mute|Keeps one session silent.|Ține o sesiune în tăcere.
+command:voice off|Stops the spoken alerts.|Oprește alertele vocale.
+command:voice on|Turns the spoken alerts on.|Pornește alertele vocale.
+command:voice status|Shows whether alerts are on and why the last ones were silent.|Arată dacă alertele sunt pornite și de ce ultimele au tăcut.
+command:voice test|Says one test sentence so you know you can hear it.|Spune o propoziție de probă ca să știi că se aude.
+command:voice unmute|Lets a muted session speak again.|Lasă din nou să vorbească o sesiune redusă la tăcere.
+command:voice drain|Says the queued alerts as one sentence.|Rostește într-o singură propoziție alertele adunate.
+command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.

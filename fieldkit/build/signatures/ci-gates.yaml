@@ -393,6 +393,14 @@ signatures:
   cause: "The Windows-only gate reads any list or tuple whose first string is a Windows program as a command line; a tuple of title keywords starting with powershell looked like one, and the PR ran only its selected tests."
   fix: "keep keyword lists as sets (frozenset), which can never be a command line; a real call gets an OS branch and a Linux path"
 
+- id: ci-card-subcommand-without-inputs
+  pattern: "the card's inputs were read from the code of all of"
+  whole_log: true
+  gate: tests/test_methods.py
+  source: "run 49370766935 (PR 1526): the new voice-hook card had entry `voice hook` and no inputs of its own"
+  cause: "A card for one verb of a command with several verbs, without `inputs`, gets inputs drafted from the whole command; the card check refuses that."
+  fix: "give the card the verb's own inputs (name, flag, type, choices) in fieldkit/desk/tools.yaml"
+
 - id: ci-new-verb-without-plain-line
   pattern: "write a line in find_plain\\.txt for: \\['command:software leftovers'"
   whole_log: true

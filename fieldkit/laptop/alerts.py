@@ -10,9 +10,8 @@
 Born from the academic harness this generalises (voice_daemon.py and claude_voice_hook.py, 2026-10-08): a person who
 looks away while an agent works should not come back an hour later to find it was waiting for one click. When it
 speaks:
-  * the agent ends its turn: the sentence written in the reply when there is one ("the task is done", "I need you to
-    focus here", "I need you to have a look at this"), otherwise "have a look at this", so a model that forgets the
-    phrase never leaves the person waiting in silence, and "done" is never claimed on the model's behalf;
+  * Claude Code: only as fieldkit/voice/hook.py allows (a visible session, a turn the person started);
+  * Antigravity (the watcher): the agent ends its turn, with the sentence written in the reply when there is one;
   * a tool call has had no answer for APPROVAL_WAIT seconds (the agent waits for an approval);
   * the agent logs an error (quota reached, API failure): at most once per ERROR_QUIET.
 
@@ -63,45 +62,12 @@ def _speak(text, say=None):
 
 
 # -- Claude Code hooks -------------------------------------------------------------------------------------------
-def last_assistant_text(payload):
-    text = payload.get("last_assistant_message")
-    if isinstance(text, str) and text.strip():
-        return text
-    path = payload.get("transcript_path")
-    if not path or not os.path.isfile(path):
-        return ""
-    with open(path, encoding="utf-8", errors="replace") as f:
-        rows = f.readlines()
-    for line in reversed(rows):
-        try:
-            e = json.loads(line)
-        except ValueError:
-            continue
-        if e.get("type") != "assistant":
-            continue
-        content = (e.get("message") or {}).get("content")
-        parts = [content] if isinstance(content, str) else [c.get("text", "") for c in content or []
-                                                              if isinstance(c, dict) and c.get("type") == "text"]
-        joined = "\n".join(p for p in parts if p)
-        if joined.strip():
-            return joined
-    return ""
-
-
-def hook(payload, say=None, name=None):
-    """-> the kind spoken, or None. Stop: the reply's own phrase, else 'look'. Notification: a permission prompt or a
-    question for the person is 'look'; anything else is not spoken."""
-    event = payload.get("hook_event_name", "")
-    if event == "Stop":
-        if payload.get("stop_hook_active"):
-            return None
-        k = kind_in(last_assistant_text(payload)) or "look"
-    elif event == "Notification" and payload.get("notification_type") in ("permission_prompt", "elicitation_dialog"):
-        k = "look"
-    else:
-        return None
-    _speak(sentence(k, name), say)
-    return k
+def hook(payload, say=None):
+    """Settings written before 2026-12-14 call this: it is `fieldkit voice hook` (fieldkit/voice/hook.py), which is
+    silent unless a person has something new to see. -> the lines spoken."""
+    from ..voice import hook as vh
+    event = {"Stop": "stop", "Notification": "notification"}.get(payload.get("hook_event_name", ""))
+    return vh.run(payload, event, speak=say) if event else []
 
 
 # -- Antigravity transcripts -----------------------------------------------------------------------------------------
@@ -144,6 +110,9 @@ class Watcher:
         self.spoken = []
 
     def _say(self, kind):
+        from ..voice import hook as vh
+        if vh.hooked("antigravity"):                      # the voice hook speaks there now: never two voices
+            return
         self.spoken.append(kind)
         _speak(sentence(kind, self.name), self.say)
 
@@ -214,30 +183,11 @@ def watch(brain=None, sleep=time.sleep, ticks=None):
 
 
 # -- what starts them ------------------------------------------------------------------------------------------------
-def claude_hooks(python=None):
-    cmd = f'"{python or sys.executable}" -m fieldkit laptop alerts hook'
-    entry = [{"hooks": [{"type": "command", "command": cmd}]}]
-    return {"Stop": entry, "Notification": entry}
-
-
 def install_claude(settings_path=None, apply=False, python=None):
-    """Merge the two hooks into ~/.claude/settings.json; the file is copied to .bak first, every other setting kept."""
-    p = Path(settings_path or Path.home() / ".claude" / "settings.json")
-    data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
-    hooks = data.setdefault("hooks", {})
-    want = claude_hooks(python)
-    changed = []
-    for event, entry in want.items():
-        cmds = [h.get("command") for e in hooks.get(event, []) for h in e.get("hooks", [])]
-        if entry[0]["hooks"][0]["command"] not in cmds:
-            hooks.setdefault(event, []).extend(entry)
-            changed.append(event)
-    if apply and changed:
-        if p.is_file():
-            p.with_suffix(".json.bak").write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    return {"settings": str(p), "adds": changed, "written": bool(apply and changed), "hooks": want}
+    """Claude Code's hooks are fieldkit/voice/hook.py's: one speaker, and it is quiet unless there is news."""
+    from ..voice import hook as vh
+    r = vh.install(settings_path, add=True, apply=apply, python=python)
+    return dict(r, adds=r["changed"])
 
 
 def autostart_entry(platform=None, home=None, python=None):
