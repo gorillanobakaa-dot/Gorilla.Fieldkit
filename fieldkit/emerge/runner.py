@@ -419,6 +419,11 @@ class LinkOffloader:
 
 
 # -- preflight: the recipe's own checks, once, before stage 1 ---------------------------------------------------------
+def is_test_stage(s):
+    """A stage that runs tests (its `tests` key, or `test` in its id): worth one re-run before the owner is asked."""
+    return bool(s.get("tests")) or "test" in str(s.get("id", "")).lower()
+
+
 def own_checks(recipe, mode, offloads, disk=None, ram=None, longpath_rows=None, thermal=None, rows_planned=None,
                vctip=None):
     """-> [(name, status, line)]. Plain reads; nothing changes. When every stage to build is offloaded
@@ -515,6 +520,7 @@ class Emerge:
             if stage.get("outputs") or self.artifact_stages.intersection(recipe.needs(sid)):
                 self.artifact_stages.add(sid)
         self.llm_calls = 0
+        self.retried = set()          # test stages already re-run once (G7.5b)
 
     # -- what would run ----------------------------------------------------------------------------------------------
     def _eta(self, sid):
@@ -878,6 +884,13 @@ class Emerge:
                 self._line(i, n, sid, "RUN", eta)
                 self._journal("build-stage-start", stage=sid, key=x["key"])
                 passed, secs, outs, tail = self._execute(s)
+                if not passed and is_test_stage(s) and sid not in self.retried:
+                    # owner is not the bottleneck: a test stage that failed is re-run once by the run itself; only a
+                    # second failure reaches the owner's inbox (G7.5b)
+                    self.retried.add(sid)
+                    self.say(f"    {sid}: a test stage failed; run once more before anyone is asked")
+                    passed, secs2, outs, tail = self._execute(s)
+                    secs += secs2
                 testcost.record(check_name(self.recipe.name, sid), "pass" if passed else "fail", secs, key=x["key"],
                                 job_id=self.work_id)
                 if passed:
