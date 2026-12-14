@@ -1287,6 +1287,7 @@ tools:
   harness: thermal
   entry: [python, -m, fieldkit, thermal, sensors]
   path: ${FIELDKIT}/fieldkit/thermal/dashboard.py
+  inputs: []
   effects: [reads-files, hardware]
   safety: read-only
   headline: "One line per sensor; 'not reported' where Windows gives no reading."
