@@ -228,3 +228,22 @@ def test_a_job_run_compacts_itself_at_72_percent_unless_the_caller_says_otherwis
     assert run.claude("hello", popen=P, env_extra={"CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "60"})["ok"]
     assert seen[0].get("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE") == "72"
     assert seen[1].get("CLAUDE_AUTOCOMPACT_PCT_OVERRIDE") == "60"
+
+
+def test_a_worker_starts_at_low_effort_unless_escalate_says_otherwise(monkeypatch):
+    # docs/MODEL-EFFORT-STRATEGY.md G2: a plain worker used to run at the CLI default effort
+    seen = []
+
+    class P:
+        returncode, pid = 0, 1
+
+        def __init__(self, args, **kw):
+            seen.append(args)
+
+        def communicate(self, input=None, timeout=None):
+            return "{}", ""
+    monkeypatch.setattr(run, "claude_cmd", lambda: ["claude"])
+    assert run.claude("hi", popen=P)["ok"]
+    assert run.claude("hi", popen=P, effort="high")["ok"]
+    assert seen[0][seen[0].index("--effort") + 1] == "low"
+    assert seen[1][seen[1].index("--effort") + 1] == "high"
