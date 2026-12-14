@@ -625,6 +625,20 @@ pages:
     see:
     - fk who
     - fk rm
+  busy:
+    folder: any folder; it reads this computer and writes nothing
+    examples:
+    - args:
+      - busy
+      - --show
+      out: 'busy = what is using the processor and the disk right now, and whose it is (full command: fieldkit
+        who busy)'
+    errors:
+    - when: CPU is high but no listed program explains it
+      next: fk busy --seconds 10 (short-lived programs started and ended inside the sample)
+    see:
+    - fk who
+    - fk memory
   memory:
     folder: any folder; it reads this computer and writes nothing
     examples:
@@ -668,6 +682,7 @@ pages:
     - when: 'NEEDS-ADMIN: Linux gives start events only to root'
       next: sudo fieldkit who record
     see:
+    - fk busy
     - fk crashed
     - fk locks
     - fk memory
