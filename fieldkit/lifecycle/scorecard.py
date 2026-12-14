@@ -1,6 +1,9 @@
 """Gorilla Scorecard Audit - fieldkit models scorecard (fk scorecard): how often each model and effort finished a job on the FIRST try.
 
-    fieldkit models scorecard [--months 6] [--out DIR] [--offline] [--json]
+    fieldkit models scorecard [--months 6] [--out DIR] [--offline] [--json] [--cost]
+
+--cost prices every try of every job from its token counts (scorecard_cost.py) and writes cost.routing.md and
+cost.routing.yaml: which kinds of task cost less per finished job when started directly on Opus.
 
 Reads records only: the job ledger, Claude Code transcripts, desktop app sessions, other agents' logs and GitHub
 (pull requests and main's CI, through the read-only reader of `fk gh`). Writes three files under
@@ -123,7 +126,7 @@ def read_transcript(path):
     """-> one Claude Code session: its models, efforts, branches, PRs, start time, title and first task id."""
     s = {"id": Path(path).stem, "models": collections.Counter(), "efforts": collections.Counter(),
          "branches": collections.Counter(), "prs": set(), "at": None, "title": "", "text": "", "task": None,
-         "cwd": "", "agent": "claude"}
+         "cwd": "", "agent": "claude", "path": str(path)}
     for r in jsonl(path):
         t = r.get("type")
         if s["at"] is None and r.get("timestamp"):
@@ -156,6 +159,9 @@ def read_transcript(path):
             s["prs"].add((r["prRepository"], int(r["prNumber"])))
         elif t in ("ai-title", "custom-title"):
             s["title"] = r.get("aiTitle") or r.get("customTitle") or s["title"]
+    folder = TASK_ID.search(Path(path).parent.name)     # a job's own worktree (wt-job-<id>) names it for certain,
+    if folder:                                          # a message may only mention another job
+        s["task"] = folder.group()
     return s
 
 
@@ -486,10 +492,10 @@ def _alike(a, b):
     return bool(x and y) and len(x & y) / len(x | y) >= 0.6
 
 
-def second_jobs(tasks):
-    """-> {task id: the id of a later job for the same work}: the same brief or title, a job the ledger itself marks
+def work_links(tasks):
+    """-> (earlier id, later id) pairs that are the same work: the same brief or title, a job the ledger itself marks
     as a resume of it, or the same plan row with a try-2 mark or a like title (one plan id can cover many jobs)."""
-    later, briefs, titles, rows = {}, {}, {}, {}
+    briefs, titles, rows = {}, {}, {}
     for t in sorted(tasks, key=lambda t: t.get("at") or ""):
         if t.get("status") == "not-started":
             continue
@@ -506,7 +512,14 @@ def second_jobs(tasks):
             earlier += [o["id"] for o in row[-1:] if marked or _alike(o.get("title"), t.get("title"))]
             row.append(t)
         for i in earlier:
-            later.setdefault(i, tid)
+            yield i, tid
+
+
+def second_jobs(tasks):
+    """-> {task id: the id of a later job for the same work}."""
+    later = {}
+    for first, second in work_links(tasks):
+        later.setdefault(first, second)
     return later
 
 
@@ -732,9 +745,10 @@ def export(target):
     here = Path(__file__).resolve().parent
     target = Path(target)
     target.mkdir(parents=True, exist_ok=True)
-    files = [here / "scorecard.py", DATA, *sorted((here / "scorecard_standalone").iterdir())]
-    test = here.parents[1] / "tests" / "test_scorecard.py"
-    for f in files + ([test] if test.is_file() else []):
+    files = [here / "scorecard.py", here / "scorecard_cost.py", DATA, here.parent / "tokens" / "prices.json",
+             *sorted((here / "scorecard_standalone").iterdir())]
+    tests = [here.parents[1] / "tests" / f"test_{n}.py" for n in ("scorecard", "scorecard_cost")]
+    for f in files + [t for t in tests if t.is_file()]:
         if f.is_file():
             shutil.copy2(f, target / f.name)
     return sorted(p.name for p in target.iterdir())
@@ -759,6 +773,24 @@ def schedule(apply, remove):
     return 0
 
 
+def cost_report(a, records, cfg, today, since, out, errors):
+    try:
+        from fieldkit.lifecycle import scorecard_cost
+    except ImportError:                                 # the standalone copy: the module lies next to this file
+        import scorecard_cost
+    data = scorecard_cost.report(sys.modules[__name__], records, cfg, today, since, out)
+    if a.json:
+        print(json.dumps(data, ensure_ascii=False))
+    else:
+        print(f"Cost routing: {data['chains']} chains priced; left out: {data['left_out'] or 'none'}")
+        for kind, route in data["route"].items():
+            print(f"  {kind:<22} {route:<13} {' '.join(data['flags'][kind])}")
+        for e in errors:
+            print(f"  NOT READ: {e}")
+        print(f"NEXT: read {out / cfg['cost']['file_md']}")
+    return 3 if errors else 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="fieldkit models scorecard",
                                  description="Gorilla Scorecard Audit: how often each model and effort finished a job "
@@ -769,6 +801,8 @@ def main(argv=None):
     ap.add_argument("--ledger", help="a Fieldkit state/lifecycle folder to read (found by itself inside Fieldkit)")
     ap.add_argument("--offline", action="store_true", help="use the GitHub data saved by the last run; ask nothing")
     ap.add_argument("--json", action="store_true", help="print the profile as JSON")
+    ap.add_argument("--cost", action="store_true",
+                    help="which kinds of task cost less per finished job when started directly on Opus")
     ap.add_argument("--export-standalone", metavar="DIR", help="copy the tool into DIR; it runs there without Fieldkit")
     ap.add_argument("--schedule", action="store_true", help="show the weekly run; with --apply create it")
     ap.add_argument("--unschedule", action="store_true", help="show how the weekly run is removed; with --apply do it")
@@ -805,6 +839,8 @@ def main(argv=None):
     sessions, desktop, others, found = read_agents(cfg, since)
     records = {"tasks": read_ledger(life) if life else {}, "github": github, "desktop": desktop,
                "sessions": sessions, "others": others, "found": found}
+    if a.cost:
+        return cost_report(a, records, cfg, today, since, out, github.get("errors") or [])
     profile = measure(records, cfg, today, since, out)
     if a.json:
         print(json.dumps(profile, ensure_ascii=False))

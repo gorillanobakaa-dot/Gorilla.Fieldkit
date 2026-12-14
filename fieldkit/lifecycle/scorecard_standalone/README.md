@@ -12,6 +12,10 @@ scorecard.cmd              (Windows)
 sh scorecard.sh            (Linux, macOS)
 ```
 
+`scorecard.cmd --cost` / `sh scorecard.sh --cost` answers the money question: dollars per **finished** job, every try
+counted, and whether starting on Opus at once is cheaper. It writes `cost.routing.md` and `cost.routing.yaml`; a number
+with no record is `n/a`. Prices are in `prices.json`, formulas and thresholds in `scorecard.yaml`.
+
 Options: `--months N`, `--out DIR`, `--offline` (reuse the last GitHub answer), `--json`, `--ledger DIR`.
 
 Results, in `./model-scorecard`: `README.md` (summary, Romanian), `success.failure.profile.for.models.yaml`
@@ -26,3 +30,4 @@ This copy is made by `fieldkit models scorecard --export-standalone DIR`; change
 
 Arată cât de des reușește fiecare model din prima, pe fiecare tip de lucrare. Pornești `scorecard.cmd` (Windows) sau
 `sh scorecard.sh` (Linux, macOS) și citești `model-scorecard/README.md`. Doar citește, nu schimbă nimic.
+Cu `--cost` arată câți dolari costă fiecare lucrare **terminată** și dacă e mai ieftin să pornești direct pe Opus.
