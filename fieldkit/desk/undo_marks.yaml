@@ -375,3 +375,4 @@ writes_new_only:
   lessons-add: "it only adds a new output (a document, a report or a dated copy) and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   timers: "it only rewrites the inventory document docs/LONG-HORIZON-TIMERS.md, which git restores"
 baseline:
+  models-scorecard: "it only writes three report files under state/reports/model-scorecard; delete them with fk recycle. A schedule made with --apply is removed by fk scorecard --unschedule --apply"
