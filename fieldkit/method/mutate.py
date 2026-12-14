@@ -110,6 +110,28 @@ def _journal_file(p):
     return _journal_dir() / (hashlib.sha1(str(Path(p).resolve()).encode("utf-8")).hexdigest() + ".json")
 
 
+def _proc_start(pid):
+    """Start time of a process, None when it is gone (psutil: Windows and Linux)."""
+    import psutil
+    try:
+        return psutil.Process(pid).create_time()
+    except (psutil.Error, OSError, ValueError):
+        return None
+
+
+def _owner_alive(note):
+    """True only on proof: the note's process still runs AND started when the note says (a reused pid is another run).
+    A note with no pid (older run) counts as dead: recover restores it, as before."""
+    pid = note.get("pid")
+    if not isinstance(pid, int):
+        return False
+    now = _proc_start(pid)
+    if now is None:
+        return False
+    began = note.get("started")
+    return not isinstance(began, (int, float)) or abs(now - began) < 2
+
+
 def recover():
     """Put back every file a killed mutate run left mutated (lesson 2026-12-11: a run killed by a timeout, SIGKILL or
     taskkill cannot run its finally, and the broken line was nearly committed). -> the paths restored."""
@@ -118,6 +140,8 @@ def recover():
     for j in sorted(_journal_dir().glob("*.json")):
         try:
             note = json.loads(j.read_text(encoding="utf-8"))
+            if _owner_alive(note):                         # a run still testing: its mutation is live, leave it
+                continue
             target = Path(note["file"])
             original = base64.b64decode(note["original"])
             if target.exists() and target.read_bytes() != original:
@@ -158,8 +182,8 @@ def mutate_once(file, old, new, test, count=1, cwd=None, timeout=1800):
     note = _journal_file(p)
     try:
         note.parent.mkdir(parents=True, exist_ok=True)
-        note.write_text(json.dumps({"file": str(p.resolve()), "original": base64.b64encode(original).decode("ascii")}),
-                        encoding="utf-8")
+        note.write_text(json.dumps({"file": str(p.resolve()), "original": base64.b64encode(original).decode("ascii"),
+                                    "pid": os.getpid(), "started": _proc_start(os.getpid())}), encoding="utf-8")
     except OSError:
         note = None                                        # no journal: the finally below still restores
     try:
