@@ -124,3 +124,14 @@ def test_load_rows_reads_the_plan_and_problem_table(tmp_path, monkeypatch):
     (tmp_path / "state" / "coordination" / "ZERO-OPEN-PROBLEMS.md").write_text("| 26 | p | OPEN | x |\n")
     r = honesty.load_rows(tmp_path)
     assert r["plan"] == {"R16"} and r["zero"] == {"26"}
+
+
+def test_what_is_left_names_a_plan_row_never_new_work():
+    """G11.45 memory finish-in-one-go: done means done; leftover work is already a row, not a new idea."""
+    head = "# What is left\n\n"
+    assert kinds(head + "- Write the new importer.\n" + NV, rows=ROWS) == ["LEFT"]
+    assert kinds(head + "- Write the importer (row 99).\n" + NV, rows=ROWS) == ["LEFT"]
+    assert kinds(head + "- Write the importer (row 26).\n" + NV, rows=ROWS) == []
+    assert kinds(head + "- The owner signs it: inbox [3].\n" + NV, rows=ROWS) == []
+    assert kinds(head + "Nothing.\n" + NV, rows=ROWS) == []
+    assert kinds("# Notes\n\n- Write the new importer.\n" + NV, rows=ROWS) == []   # only that section is held to it

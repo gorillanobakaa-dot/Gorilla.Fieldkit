@@ -248,3 +248,4 @@ whether the fix is still in the tree. Windows tweaks: `fieldkit wintweak` (skill
 - `fk black-theme` = `fieldkit kit black-gorilla-theme`: a pure black, high-contrast desktop theme (Linux)
 - `fieldkit undo` (`fk undo`): last 10 actions, a number takes one back
 - `fieldkit timers` (`fk timers`): every stop that reads a clock, with its proof or limit.
+- `fieldkit project` (`fk new`): starter files; empty vision = finding

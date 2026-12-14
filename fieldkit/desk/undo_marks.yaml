@@ -59,6 +59,7 @@ cannot_undo:
   gh-limits: "it only reads the limits file (and --collect writes the measured numbers into it); nothing on GitHub changes"
   gh-runners: "it only reads files; nothing on GitHub or on a machine changes"
   gh-docs: "it only reads two small files of the Fieldkit install; nothing is written and nothing on GitHub changes"
+  project: "it only adds files that do not exist yet, in the one folder you name; nothing is overwritten, so recycle the new files to undo"
   gh-cache: "a removed cache entry cannot be put back; the next main run rebuilds what a workflow still makes"
   peers-send: "a message sent to another session cannot be called back"
   publish: "a push and a release leave your computer and others may have them"
@@ -293,6 +294,7 @@ nothing_to_undo:
   peers-link-restart: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
   peers-link-rescue: "it only reads and measures: the program it starts changes nothing on this computer, there is nothing to put back"
 writes_new_only:
+  vision-check: "it only appends hit lines to state/ideas/vision-hits.jsonl and writes a new report; it never edits an idea; recycle those files to undo (fk size recycle)"
   gh-findings: "it only appends a measurement line or writes the review copy; recycle that file to undo"
   exam: "it only adds a new results file and changes nothing that existed; recycling the new file puts things back (fk size recycle)"
   docs: "it only adds new document files and changes nothing that existed; recycling the new files puts things back (fk size recycle)"

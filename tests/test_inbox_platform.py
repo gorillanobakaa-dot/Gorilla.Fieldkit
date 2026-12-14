@@ -1,0 +1,59 @@
+"""G11.45: an inbox command works on every system and does the work. Fixture stores only."""
+import sys
+
+import pytest
+
+from fieldkit import review
+from fieldkit.autopilot import inbox
+
+from test_review import env  # noqa: F401
+
+
+@pytest.fixture(autouse=True)
+def ledger(env, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(inbox, "ledger_file", lambda: env / "ledger.jsonl")
+
+
+@pytest.mark.parametrize("cmd", ["notepad C:\\x.txt", "explorer .", "xdg-open f", "open f", "powershell -c x",
+                                 "cmd /c dir", "start x", "cat /home/me/a", "type C:\\a\\b"])
+def test_one_system_command_refused(cmd):
+    r = inbox.add("T", "W", cmd, kind="hardline")
+    assert r["routed"] == "refused" and "fieldkit command" in r["why"]
+
+
+def test_platform_flag_allows_and_is_recorded():
+    r = inbox.add("T2", "W", "notepad f.txt", kind="hardline", platform="windows")
+    assert r.get("routed") != "refused" and r["platform"] == "windows"
+
+
+def test_fieldkit_command_passes_and_records_system():
+    assert inbox.one_system_problem("fieldkit review") == ""
+    r = inbox._add("T3", "W", "", kind="hardline")
+    assert r["made_on"] == inbox.system_name(sys.platform)
+
+
+def test_run_approved_skips_other_system():
+    other = "linux" if inbox.system_name() != "linux" else "windows"
+    calls = []
+    said = []
+    row = review.run_approved({"n": 1, "command": "fieldkit review", "made_on": other}, say=said.append,
+                              run=lambda *a, **k: calls.append(a))
+    assert not calls and row["status"] == "not-run" and "stays open" in said[0] and other in said[0]
+    assert review.left_to_owner({"command": "fieldkit review", "platform": other})
+
+
+def test_same_system_still_runs():
+    calls = []
+
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+    review.run_approved({"n": 1, "command": "fieldkit review", "made_on": inbox.system_name()}, say=lambda *_: None,
+                        run=lambda *a, **k: calls.append(a) or R())
+    assert calls
+
+
+def test_plain_sentence_shown_first():
+    e = {"ref": "inbox 1", "plan": "", "title": "T", "what": "w", "if_approve": "a", "if_leave": "l", "words": False,
+         "command": "", "raw": {"plain": "Press A and the key is made."}}
+    lines = review._item_lines(1, e, {})
+    assert lines[2].endswith("Press A and the key is made.")   # lines[0] is the blank spacer, [1] the title

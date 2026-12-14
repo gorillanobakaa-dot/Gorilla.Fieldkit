@@ -165,13 +165,18 @@ class GH:
         if cached is not None:
             return 0, cached, ""
         from .ship import ship_env                    # inside an autopilot run: ship's own credential (inbox #145)
-        for wait in (*RATE_WAITS, None):
+        # 2026-12-14: main red (e2e-ship-batch-collect): the CI token was drained (remaining=0) and every call of one
+        # run waited out the back-off again (30 + 90 s each), so the command outran its 300 s limit. Once a call has
+        # waited the whole back-off and GitHub still says no, the rest of this run asks once and fails at once.
+        for wait in ((None,) if getattr(self, "rate_spent", False) else (*RATE_WAITS, None)):
             r = self.run(["gh", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
                          cwd=self.repo, timeout=timeout, env=ship_env())
             rc, out, err = r.returncode, (r.stdout or ""), (r.stderr or "")
             if rc == 0:
                 _snapshot_write(args, out)
             if not rc or wait is None or not RATE_LIMITED.search(err):
+                if rc and wait is None and RATE_LIMITED.search(err):
+                    self.rate_spent = True
                 return rc, out, err
             self.sleep(wait)                          # GitHub asked us to slow down: back off, then ask again
 

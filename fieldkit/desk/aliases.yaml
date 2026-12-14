@@ -105,6 +105,9 @@ aliases:
   gh-limits:    {run: "gh limits", does: "how many jobs GitHub lets run at once: documented, measured, and the 85 % we use; --measure re-runs the probe"}
   gh-runners:   {run: "gh runners", does: "check the self-hosted runner switch, its threat model and that no job can run a fork code on our machines"}
   gh-docs:      {run: "gh docs", does: "what GitHub's own pages say about limits, checks, queues and rate limits, read from a local copy (--effects: the cause -> effect rules)"}
+  new:          {run: "project new", does: "start a project with its goal, vision and plan files already in place (fk new NAME --goal \"one sentence\")"}
+  project:      {run: "project", does: "does this project have its goal, vision and plan files; an empty vision is a finding (draft, fix, interview are its verbs)"}
+  ag-export:    {run: "antigravity export", does: "save the newest Antigravity session as a Markdown file on your Desktop (the app has no export button); add an ID or --out to choose"}
   gh-cache:     {run: "gh cache", does: "the GitHub Actions cache against its 10 GB limit; prune what no workflow makes"}
   ci-now:       {run: "gh", does: "GitHub sitrep: what runs and what waits right now (same as fk gh)"}
   ci:           {run: "ship ci-wait", does: "wait for this branch's GitHub checks"}
@@ -120,6 +123,7 @@ aliases:
   release:      {run: "ship gh-release", does: "publish a GitHub release, checked"}
   recycle:      {run: "size recycle", does: "same as rm: move files to the Recycle Bin / trash"}
   prune:        {run: "ship prune", does: "remove merged branches on GitHub"}
+  vision:       {run: "ideas vision-check", does: "does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all"}
   review:       {run: "review", does: "answer all that waits for you, once"}
   inbox:        {run: "inbox", does: "things only you (the owner) can do"}
   inbox-explain: {run: "inbox explain {n}", does: "Zero: write an open inbox item's plain-words block (project, effects, advice)"}

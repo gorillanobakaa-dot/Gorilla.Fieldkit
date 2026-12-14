@@ -17,3 +17,5 @@
   swap: ["                 + f\"\\n    PART OF: {part}\")", "                 )"]
 - file: fieldkit/lifecycle/tasks.py
   swap: ["    return age <= int(t.get(\"wall\") or 120) + SLACK_MINUTES\n\n\ndef lines", "    return True\n\n\ndef lines"]
+- file: fieldkit/lifecycle/jobcard.py
+  swap: ["    return _master_row_name(plan, roots)", "    return \"\""]

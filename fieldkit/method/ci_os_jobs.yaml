@@ -6,3 +6,6 @@
 gorillanobakaa-dot/Gorilla.Opencode:
   ubuntu: [build-test]
   windows: [build-test-windows]
+gorillanobakaa-dot/gorilla-firefox:
+  ubuntu: ["checks (ubuntu-latest)"]
+  windows: ["checks (windows-latest)"]
