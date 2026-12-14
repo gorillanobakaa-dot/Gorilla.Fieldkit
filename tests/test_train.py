@@ -664,3 +664,12 @@ def test_a_rate_limit_that_never_clears_still_fails_and_other_errors_fail_at_onc
     assert gh._gh("api", "x")[0] == 1 and len(gh.calls) == len(train.RATE_WAITS) + 1
     gh = _gh_with([(1, "", "gh: Not Found (HTTP 404)")])
     assert gh._gh("api", "x")[0] == 1 and len(gh.calls) == 1 and gh.waits == []
+
+
+def test_after_one_spent_back_off_later_calls_fail_at_once():
+    # 2026-12-14: a drained token made every call wait 120 s again; e2e-ship-batch-collect outran its 300 s limit
+    limited = (1, "", "gh: API rate limit exceeded (HTTP 403)")
+    gh = _gh_with([limited] * 6)
+    assert gh._gh("api", "x")[0] == 1 and len(gh.waits) == len(train.RATE_WAITS)
+    assert gh._gh("api", "y")[0] == 1 and len(gh.calls) == len(train.RATE_WAITS) + 2
+    assert len(gh.waits) == len(train.RATE_WAITS)

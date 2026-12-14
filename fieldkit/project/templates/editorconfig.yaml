@@ -1,0 +1,29 @@
+id: editorconfig
+path: .editorconfig
+purpose: One indentation and line-ending style for every editor and agent.
+read_by: editors and agents
+public_only: false
+sections: []
+body: 'root = true
+
+
+  [*]
+
+  charset = utf-8
+
+  end_of_line = lf
+
+  insert_final_newline = true
+
+  trim_trailing_whitespace = true
+
+  indent_style = space
+
+  indent_size = 4
+
+
+  [*.{yml,yaml,json,md}]
+
+  indent_size = 2
+
+  '

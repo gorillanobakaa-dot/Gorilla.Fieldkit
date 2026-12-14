@@ -99,9 +99,40 @@ def run_test(test, cwd=None, timeout=1800):
     return r.returncode == 0, (_decode(r.stdout) + _decode(r.stderr))[-1500:]
 
 
+def _journal_dir():
+    """Where the pending-restore notes live: outside every repository, so a killed run never leaves a stray file to
+    commit. FIELDKIT_MUTATE_JOURNAL overrides it (tests)."""
+    import tempfile
+    return Path(os.environ.get("FIELDKIT_MUTATE_JOURNAL") or (Path(tempfile.gettempdir()) / "fieldkit-mutate-journal"))
+
+
+def _journal_file(p):
+    return _journal_dir() / (hashlib.sha1(str(Path(p).resolve()).encode("utf-8")).hexdigest() + ".json")
+
+
+def recover():
+    """Put back every file a killed mutate run left mutated (lesson 2026-12-11: a run killed by a timeout, SIGKILL or
+    taskkill cannot run its finally, and the broken line was nearly committed). -> the paths restored."""
+    import base64
+    restored = []
+    for j in sorted(_journal_dir().glob("*.json")):
+        try:
+            note = json.loads(j.read_text(encoding="utf-8"))
+            target = Path(note["file"])
+            original = base64.b64decode(note["original"])
+            if target.exists() and target.read_bytes() != original:
+                target.write_bytes(original)
+                restored.append(str(target))
+            j.unlink()
+        except (OSError, ValueError, KeyError):
+            continue
+    return restored
+
+
 def mutate_once(file, old, new, test, count=1, cwd=None, timeout=1800):
     """-> {verdict: caught|survived|refused, ...}. The file is always restored."""
     p = Path(file)
+    recover()                                              # a file an earlier, killed run left mutated comes back first
     original = p.read_bytes()
     text = original.decode("utf-8")
     n = text.count(old)
@@ -123,11 +154,21 @@ def mutate_once(file, old, new, test, count=1, cwd=None, timeout=1800):
             prev[s] = signal.signal(s, interrupted)       # put the file back on Ctrl+C too
         except (ValueError, OSError):                       # not the main thread: the finally still restores
             pass
+    import base64
+    note = _journal_file(p)
+    try:
+        note.parent.mkdir(parents=True, exist_ok=True)
+        note.write_text(json.dumps({"file": str(p.resolve()), "original": base64.b64encode(original).decode("ascii")}),
+                        encoding="utf-8")
+    except OSError:
+        note = None                                        # no journal: the finally below still restores
     try:
         p.write_bytes(mutated)
         passed, out = run_test(test, cwd, timeout)
     finally:
         restore()
+        if note:
+            note.unlink(missing_ok=True)
         for s, h in prev.items():
             signal.signal(s, h)
     assert _sha(p.read_bytes()) == _sha(original), f"{p} was not restored"

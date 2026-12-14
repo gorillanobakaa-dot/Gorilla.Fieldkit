@@ -1,0 +1,13 @@
+# fieldkit mutate --plan tests/project_starter_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_project_starter.py
+- file: fieldkit/project/starter.py
+  swap:
+  - '    if not goal or goal == PLACEHOLDER_GOAL:'
+  - '    if False:'
+  why: an empty goal must be an empty vision (a finding)
+- file: fieldkit/project/starter.py
+  swap:
+  - '        if p.exists():
+            continue'
+  - '        if False:
+            continue'
+  why: a file that exists is never overwritten

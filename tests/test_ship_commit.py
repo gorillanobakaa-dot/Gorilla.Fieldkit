@@ -96,3 +96,17 @@ def test_a_stale_index_lock_stops_the_commit_and_the_push(tmp_path, monkeypatch)
     assert ship.push(repo)["state"] == "stale-lock"
     monkeypatch.setattr(preflight, "_running", lambda image: [123])      # a live git owns it
     assert ship.stale_lock(repo) == ""
+
+
+def test_a_message_text_gets_its_own_unique_file_and_a_shared_scratch_name_is_flagged(tmp_path):
+    """G11.45: two sessions wrote C:/fk-scratch/msg.txt together and one commit got the other's message."""
+    repo, _ = _repo(tmp_path)
+    one, two = C.message_file_for(repo, "first"), C.message_file_for(repo, "second\n")
+    assert one != two
+    assert open(one, encoding="utf-8").read() == "first\n" and open(two, encoding="utf-8").read() == "second\n"
+    assert C.flat_scratch_name("C:/fk-scratch/msg.txt") and C.flat_scratch_name("C:\\fk-scratch\\msg.txt")
+    assert not C.flat_scratch_name("C:/fk-scratch/wt-job-1/msg.txt") and not C.flat_scratch_name(one)
+    g = Git(["ok"])
+    r = C.commit(repo, "C:/fk-scratch/msg.txt", run=g, env={"PATH": "/usr/bin"})
+    assert r["ok"] and r["warning"] == C.SHARED_WARNING
+    assert "warning" not in C.commit(repo, one, run=Git(["ok"]), env={"PATH": "/usr/bin"})

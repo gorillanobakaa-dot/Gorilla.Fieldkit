@@ -121,6 +121,37 @@ def verdict(target, caller_cli, recs, zero_cli=None, now=None):
     return why
 
 
+def _zero_station():
+    try:
+        from ..zero import net
+        return str((net.load_net().get("zero") or {}).get("station") or "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+def agent_verdict(agent, target, caller, run_state="", update_time="", title="", zero_station=None, now=None):
+    """The same ZERO and RUNNING refusals for any agent that archives by id (Antigravity, Codex, Gemini: no app
+    session records). -> [reason]; [] = allowed. Pure: every fact is passed in. `agent` is the station prefix
+    (antigravity, codex, gemini); the Zero seat is `agent:XXXXXXXX@host`. The caller itself is never judged here."""
+    now = time.time() if now is None else now
+    if not target or target == caller:
+        return []
+    zs = _zero_station() if zero_station is None else zero_station
+    m = re.match(r"([a-z]+):([0-9A-Za-z-]{4,}?)@", zs or "")
+    why = []
+    if m and m.group(1) == agent and str(target).startswith(m.group(2)):
+        why.append(f"ZERO: {target} holds the Zero seat now ({title or '?'}); Zero leaves only through fieldkit zero retire")
+    running = str(run_state).lower() in ("running", "run_state_running", "busy")
+    age = None
+    if update_time:
+        try:
+            import datetime as _dt
+            age = now - _dt.datetime.fromisoformat(str(update_time).replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            age = None
+    if running or (age is not None and age < ACTIVE_MIN * 60):
+        why.append(f"RUNNING: {target} ({title or '?'}) is active (< {ACTIVE_MIN} min); archive only finished sessions")
+    return why
+
 # ------------------------------------------------------------------ fallback: the caller's transcript
 
 def _text(c):

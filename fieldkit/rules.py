@@ -13,6 +13,8 @@ keeps only its own rules.
                                                   contradictions, BOTTLENECKS (rules_lint.py)
     fieldkit rules inventory|lint --files|sync|hooks   the song sheet: every project's instruction files, tokens, duplicates,
                                                   conflicts, both laptops identical, hook bytes (rules_song.py, rules/song.yaml)
+    fieldkit rules sync --repos DIR [--apply]     PHILOSOPHY.md, AGENTS.md and a fast checks workflow into each other
+                                                  Gorilla checkout that lacks them (never overwrites; rules_repos.py)
     fieldkit rules build                          write rules/CORE.md from rules/rules.yaml
     fieldkit rules install [--file F ...]         every block into each global file (--file: the core block only);
                                                   creates the file of an agent installed here, and the Claude hooks
@@ -399,6 +401,9 @@ def _lint_lines(found):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["sync"] and "--repos" in argv:                # G11.45: the shared files to every Gorilla project
+        from . import rules_repos
+        return rules_repos.main(argv)
     if argv[:1] == ["inventory"] or argv[:1] == ["sync"] or argv[:1] == ["hooks"] or (
             argv[:1] == ["lint"] and "--files" in argv):          # P37: the song sheet (rules_song.py)
         from . import rules_song

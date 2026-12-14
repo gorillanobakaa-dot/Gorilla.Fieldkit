@@ -16,6 +16,13 @@ never passed (the port busy before the start, the copy not made).
     e1   policies.json locking the devtools prefs + the flags of d3
     e3   policies.json locking only devtools.debugger.remote-enabled + -start-debugger-server
     reg  the same locked prefs as a registry policy (HKCU\\Software\\Policies\\Mozilla\\Firefox, Windows only)
+
+G14.3 (owner 2026-10-30, I-03): the REMOTE AGENT doors too (Marionette 2828, WebDriver BiDi / CDP 9222, 9223). The
+agent is disabled in code (patches 0188/0189), so no flag, pref or environment variable may open it:
+
+    m1   -marionette                        m2   -marionette + marionette prefs in user.js + MOZ_MARIONETTE
+    r1   --remote-debugging-port 9222       r2   r1 + remote.enabled, remote.active-protocols=3 in user.js
+    r3   active-protocols=1 + allow-system-access + marionette prefs + both flags (port 9223)
 """
 import json
 import os
@@ -37,13 +44,25 @@ FLAG = ["-start-debugger-server", str(PORT)]
 ALL_FLAGS = ["-marionette", "--remote-debugging-port", "9222"] + FLAG
 REG_PATH = r"Software\Policies\Mozilla\Firefox"
 
-#: id -> (what, browser arguments, policy prefs or None, registry policy?, extra environment)
+AGENT_USER_JS = ('user_pref("marionette.enabled", true);\nuser_pref("marionette.port", 2828);\n'
+                 'user_pref("remote.enabled", true);\nuser_pref("remote.active-protocols", 3);\n')
+AGENT_USER_JS_R3 = ('user_pref("remote.active-protocols", 1);\nuser_pref("remote.system-access-check.enabled", false);\n'
+                    'user_pref("marionette.enabled", true);\n')
+
+#: id -> (what, browser arguments, policy prefs or None, registry policy?, extra environment[, port[, user.js]])
+#: the optional port is the one the door would open (default PORT); the optional user.js replaces USER_JS
 DOORS = {
     "d2": ("prefs in user.js + -start-debugger-server", FLAG, None, False, {}),
     "d3": ("all flags, prefs and MOZ_MARIONETTE together", ALL_FLAGS, None, False, {"MOZ_MARIONETTE": "1"}),
     "e1": ("policies.json locking the devtools prefs + all flags", ALL_FLAGS, DEVTOOLS_PREFS, False, {"MOZ_MARIONETTE": "1"}),
     "e3": ("policies.json locking only remote-enabled + -start-debugger-server", FLAG,
            {"devtools.debugger.remote-enabled": True}, False, {}),
+    "m1": ("-marionette", ["-marionette"], None, False, {}, 2828, USER_JS),
+    "m2": ("-marionette + marionette prefs + MOZ_MARIONETTE", ["-marionette"], None, False, {"MOZ_MARIONETTE": "1"}, 2828, AGENT_USER_JS),
+    "r1": ("--remote-debugging-port 9222", ["--remote-debugging-port", "9222"], None, False, {}, 9222, USER_JS),
+    "r2": ("--remote-debugging-port 9222 + remote prefs (protocols 3)", ["--remote-debugging-port", "9222"], None, False, {}, 9222, AGENT_USER_JS),
+    "r3": ("protocols 1 + allow-system-access + both flags on 9223", ["-marionette", "--remote-debugging-port", "9223"], None, False,
+           {"MOZ_MARIONETTE": "1"}, 9223, AGENT_USER_JS_R3),
     "reg": ("registry policy locking the devtools prefs + -start-debugger-server", FLAG, DEVTOOLS_PREFS, True, {}),
 }
 
@@ -80,13 +99,14 @@ def listening(pid):
         return None
 
 
-def judge(door, listened, connected, started):
+def judge(door, listened, connected, started, port=None):
     """-> (ok, evidence). Pure: REFUSED needs the browser to have STARTED and nothing to listen or answer."""
+    port = port or PORT
     if not started:
         return False, f"{door}: the browser did not start, nothing was proven"
     if listened or connected:
         return False, f"{door}: OPEN, listening {sorted(listened) or '-'}, answered={connected}"
-    return True, f"{door}: refused, {WAIT} s headless, nothing listening, port {PORT} silent"
+    return True, f"{door}: refused, {WAIT} s headless, nothing listening, port {port} silent"
 
 
 def _env(extra):
@@ -129,13 +149,15 @@ def _registry_present():
 def try_door(door, copy_dir, say=lambda m: None, wait=WAIT):
     """Start the copy with the way `door` asks for the server -> {"ok", "evidence"}."""
     from . import layout, throwaway
-    _, args, prefs, reg, extra = DOORS[door]
-    if answers(timeout=0.5):
-        return {"ok": False, "evidence": f"{door}: port {PORT} answered BEFORE the start; free it and run again"}
+    _, args, prefs, reg, extra, *more = DOORS[door]
+    port = more[0] if more else PORT
+    user_js = more[1] if len(more) > 1 else USER_JS
+    if answers(port, timeout=0.5):
+        return {"ok": False, "evidence": f"{door}: port {port} answered BEFORE the start; free it and run again"}
     dist = Path(copy_dir) / "distribution"
     pol = dist / "policies.json"
     saved = pol.read_bytes() if pol.is_file() else None
-    prof = throwaway.profile("gdoors_", USER_JS)
+    prof = throwaway.profile("gdoors_", user_js)
     wrote_reg = False
     proc = None
     listened, connected, started = set(), False, False
@@ -158,8 +180,8 @@ def try_door(door, copy_dir, say=lambda m: None, wait=WAIT):
             started = started or proc.poll() is None
             got = listening(proc.pid)
             if got:
-                listened |= got & {PORT}
-            if answers(timeout=0.5):
+                listened |= got & {port}
+            if answers(port, timeout=0.5):
                 connected = True
             if listened or connected:
                 break
@@ -175,7 +197,7 @@ def try_door(door, copy_dir, say=lambda m: None, wait=WAIT):
             else:
                 pol.write_bytes(saved)
         throwaway.discard(prof)
-    ok, ev = judge(door, listened, connected, started)
+    ok, ev = judge(door, listened, connected, started, port)
     return {"ok": ok, "evidence": ev}
 
 
@@ -199,7 +221,7 @@ def rows(install_dir, run=None, copy=None, platform=None):
     try:
         for d in want:
             r = run(d, copy)
-            out.append({"check": f"doors {d}: DevTools server refused ({DOORS[d][0]})", "ok": bool(r["ok"]), "evidence": r["evidence"]})
+            out.append({"check": f"doors {d}: remote door refused ({DOORS[d][0]})", "ok": bool(r["ok"]), "evidence": r["evidence"]})
     finally:
         if made is not None:
             shutil.rmtree(made.parent, ignore_errors=True)       # our own copy, made above in the temp folder

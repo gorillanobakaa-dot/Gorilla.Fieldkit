@@ -6,6 +6,24 @@ errors:
 - when: 'fk NAME needs: VALUE.'
   next: fk man NAME
 pages:
+  ag-export:
+    examples:
+    - args:
+      - ag-export
+      - --show
+      out: 'ag-export = save the newest Antigravity session as a Markdown file on your Desktop (the app has no export button); add an ID or --out to choose (full command: fieldkit antigravity export)'
+    errors:
+    - when: 'no Antigravity session'
+      next: open Antigravity once, then fk ag-export
+  vision:
+    examples:
+    - args:
+      - vision
+      - --show
+      out: 'vision = does any idea work AGAINST the goal? (adds a human step, a wait, a small cap): fk vision I-12 | --all (full command: fieldkit ideas vision-check)'
+    errors:
+    - when: 'WORKS AGAINST YOUR GOAL'
+      next: fk vision --all
   undo:
     examples:
     - args:
@@ -2601,3 +2619,27 @@ pages:
       next: fk inventory
     see:
     - fk man inventory
+  new:
+    examples:
+    - args:
+      - new
+      - --show
+      out: 'new = start a project with its goal, vision and plan files already in place (fk new NAME --goal "one
+        sentence") (full command: fieldkit project new)'
+    errors:
+    - when: the name has a space or a slash
+      next: use letters, digits, dot, dash and underscore only
+    see:
+    - fk project
+  project:
+    examples:
+    - args:
+      - project
+      - --show
+      out: 'project = does this project have its goal, vision and plan files; an empty vision is a finding (draft,
+        fix, interview are its verbs) (full command: fieldkit project)'
+    errors:
+    - when: EMPTY VISION
+      next: fk project draft, then confirm it
+    see:
+    - fk new

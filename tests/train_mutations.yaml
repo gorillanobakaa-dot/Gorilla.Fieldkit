@@ -123,3 +123,8 @@
   - '            if not rc or wait is None or not RATE_LIMITED.search(err):'
   - '            if not rc or wait is None:'
   why: only a rate-limit answer is retried; every other gh error fails at once
+- file: fieldkit/method/train.py
+  swap:
+  - '                    self.rate_spent = True'
+  - '                    pass'
+  why: after one spent back-off a drained token fails the rest of the run at once (main red 93f7743c)
