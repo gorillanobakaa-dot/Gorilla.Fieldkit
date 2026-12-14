@@ -98,10 +98,16 @@ JOB_ID = re.compile(r"T-\d{8}-\d{6}-[0-9a-f]+")
 _machine_cache = []
 
 
+_policy_cache = []      # [(path, mtime_ns, size), parsed]: every ledger row asked, and each parse cost 10 ms (G15.18)
+
 def policy():
     try:
-        import yaml
-        return yaml.safe_load(POLICY.read_text(encoding="utf-8")) or {}
+        st = POLICY.stat()
+        key = (str(POLICY), st.st_mtime_ns, st.st_size)
+        if not _policy_cache or _policy_cache[0] != key:
+            import yaml
+            _policy_cache[:] = [key, yaml.safe_load(POLICY.read_text(encoding="utf-8")) or {}]
+        return _policy_cache[1]
     except Exception:  # noqa: BLE001 - no policy: nothing is read-only, no minutes are guessed
         return {}
 

@@ -530,6 +530,8 @@ def skills_row(do_apply=False, installer=None):
 def run(do_apply=False, extra=(), fetch=True):
     from ..pycache.core import ensure_pth
     ensure_pth()                               # P9: a rebuilt venv loses the bytecode .pth; every session start puts it back
+    from ..hookd import switch as hookd_switch
+    hookd_switch.upgrade()                     # G15.18: hooks an update added join the resident server
     rows = []
     for r in repos(extra):
         try:

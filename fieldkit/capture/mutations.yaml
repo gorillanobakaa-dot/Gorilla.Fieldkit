@@ -115,3 +115,6 @@
 - {file: fieldkit/capture/store.py, swap: ['if base is not None and 0 <= st.get("offset", 0) - base < SAVE_EVERY and self.cache.is_file():', 'if False:'], why: "a hook does not rewrite the whole cache"}
 - {file: fieldkit/capture/hookguard.py, swap: ['    if t.is_alive():', '    if False:'], why: "a slow capture hook is parked after its time limit"}
 - {file: fieldkit/capture/hookguard.py, swap: ['while rows and (limit is None or done < limit):', 'while rows:'], why: "one hook drains a bounded number of parked events"}
+- {file: fieldkit/capture/admit.py, swap: ['    return size > limit', '    return False'], why: "a large store is never filed inside the hook"}
+- {file: fieldkit/capture/admit.py, swap: ['        if not mine:', '        if False:'], why: "one worker at a time"}
+- {file: fieldkit/capture/admit.py, swap: ['                                    b.write(line)', '                                    pass'], why: "an unreadable row is kept, never dropped"}

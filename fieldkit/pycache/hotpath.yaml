@@ -6,6 +6,7 @@ modules:
   - {module: fieldkit.autopilot.toolrouter, why: "PreToolUse hook, 1 process per tool call (runs the room step too)"}
   - {module: fieldkit.autopilot.room,       why: "UserPromptSubmit hook"}
   - {module: fieldkit.capture.hook,         why: "PostToolUse + Stop capture hook, 1 process per tool call"}
+  - {module: fieldkit.capture.admit,        why: "the capture hook as the resident server and the spool path run it"}
   - {module: fieldkit.tokens.rotate,        why: "Stop hook (session length)"}
   - {module: fieldkit.laptop.alerts,        why: "Stop and Notification hook"}
   - {module: fieldkit.cli,                  why: "the `fieldkit` CLI every `python -m fieldkit ...` hook command loads (fieldkit/__main__.py exits on import)"}

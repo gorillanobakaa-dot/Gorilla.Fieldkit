@@ -1737,3 +1737,4 @@ command:voice test|Says one test sentence so you know you can hear it.|Spune o p
 command:voice unmute|Lets a muted session speak again.|Lasă din nou să vorbească o sesiune redusă la tăcere.
 command:voice drain|Says the queued alerts as one sentence.|Rostește într-o singură propoziție alertele adunate.
 command:voice wire|Gives every AI agent here the quiet voice alert.|Dă fiecărui agent AI de aici alerta vocală liniștită.
+command:capture drain|Files the notes the recording hooks left waiting, and it starts by itself.|Aranjează notițele lăsate în așteptare de cârligele de înregistrare și pornește singur.

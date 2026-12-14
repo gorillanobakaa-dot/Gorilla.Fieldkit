@@ -197,7 +197,7 @@ def opencode_payload(text, env=None):
             "tool_response": resp, "session_id": env.get("GORILLA_HOOK_SESSION", ""), "cwd": os.getcwd()}
 
 
-def handle(agent, text, store=None, scope=None, observed=None):
+def handle(agent, text, store=None, scope=None, observed=None, recover=True):
     """Journal one hook event. Returns the item id (None when the event is not work). Never raises."""
     store = store or st.Store()
     try:
@@ -221,7 +221,10 @@ def handle(agent, text, store=None, scope=None, observed=None):
             rec = unparsed(agent, payload)
         if rec is None:
             return None
-        store.recover()                                    # finish what a crashed run left
+        if observed:
+            rec["timestamp"] = observed.isoformat(timespec="microseconds")     # filed later, stamped as it happened
+        if recover:
+            store.recover()                                # finish what a crashed run left
         eid = store.begin_event(payload, agent)
         iid, _ = store.record(rec, event=eid)
         return iid
