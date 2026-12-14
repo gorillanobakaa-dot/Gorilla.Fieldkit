@@ -6,3 +6,6 @@
 - file: fieldkit/autopilot/toolrouter.py
   swap: ["    if not KEYBOARD.search(_shell_command(call)):", "    if True:"]
   why: "a keyboard-driving command gets the announce hint"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['    return None if str(ti.get("effort") or "").lower() in EFFORT_OK else EFFORT_WHY', '    return None']
+  why: "a coder session started with no effort or high effort is refused (P49 G3)"
