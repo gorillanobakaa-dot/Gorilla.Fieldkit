@@ -214,7 +214,9 @@ def github_state(entry, run=_run):
     row["latest"] = tag
     if is_newer(tag, have):
         row["status"] = BEHIND
-        row["command"] = (f"gh release download {tag} -R {entry['repo']} -p '*{suffix or '.deb'}' "
+        # G14.14: an entry with its own per-user updater (no sudo, no gh) names it; a headless job has no
+        # sudo password and /usr/bin can be read-only, so the .deb line is only the fallback.
+        row["command"] = entry.get("update_command") or (f"gh release download {tag} -R {entry['repo']} -p '*{suffix or '.deb'}' "
                           f"-D /tmp && sudo apt install /tmp/*.deb")
     else:
         row["status"] = OK
