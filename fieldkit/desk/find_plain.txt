@@ -425,8 +425,8 @@ tool:orchestrate-session|Starts an AI job on another computer without clicks.|Po
 tool:orchestrate-split|Shows what each of your computers can run.|Arată ce poate rula fiecare calculator.
 tool:overhead|Shows where a build lost time.|Arată unde a pierdut timp o construire.
 tool:parity|Checks your computers have the same versions.|Verifică dacă calculatoarele au aceleași versiuni.
-tool:parity-helpers|Checks the helper programs match on every system.|Verifică dacă ajutoarele sunt la fel pe fiecare sistem.
-tool:parity-installed|Compares the installed Gorilla OpenCode on two computers.|Compară Gorilla OpenCode instalat pe două calculatoare.
+command:parity helpers|Checks the helper programs match on every system.|Verifică dacă ajutoarele sunt la fel pe fiecare sistem.
+command:parity installed|Compares the installed Gorilla OpenCode on two computers.|Compară Gorilla OpenCode instalat pe două calculatoare.
 tool:parity-os|Finds what works on only one system.|Găsește ce merge doar pe un sistem.
 tool:pdf-bbox-check|Finds overlapping boxes in a PDF form.|Găsește căsuțe suprapuse într-un formular PDF.
 tool:pdf-fillable-check|Counts the fields you can fill in a PDF.|Numără câmpurile completabile dintr-un PDF.
