@@ -455,8 +455,12 @@ class Ports(HookPorts):
 
     def pr_merged(self, n):
         g = self.gh()
-        r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit") or {}
-        return {"merged": r.get("state") == "MERGED", "sha": (r.get("mergeCommit") or {}).get("oid") or ""}
+        r = g._json("pr", "view", str(n), "-R", g.slug, "--json", "state,mergeCommit,title,body,headRefName,commits") or {}
+        text = "\n".join([str(r.get("title") or ""), str(r.get("body") or ""), str(r.get("headRefName") or "")]
+                         + [f"{c.get('messageHeadline') or ''}\n{c.get('messageBody') or ''}"
+                            for c in (r.get("commits") or []) if isinstance(c, dict)])
+        return {"merged": r.get("state") == "MERGED", "sha": (r.get("mergeCommit") or {}).get("oid") or "",
+                "text": text}
 
     def wake_zero(self, text):
         from . import prwake
