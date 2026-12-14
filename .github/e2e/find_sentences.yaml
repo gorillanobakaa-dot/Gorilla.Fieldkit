@@ -311,7 +311,7 @@ unseen_other:
   office-scrub:
     en: "take my name out of this document"
     ro: "scoate-mi numele din document"
-  office-check:
+  office:
     en: "is this spreadsheet file broken"
     ro: "e stricat fișierul acesta de birou"
   rental-inventory-photos:

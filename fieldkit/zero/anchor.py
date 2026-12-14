@@ -110,7 +110,7 @@ class Lock:
                 finally:
                     os.close(fd)
                 return self
-            except FileExistsError:
+            except (FileExistsError, PermissionError):        # Windows: a lock file another thread is deleting this instant answers PermissionError, not FileExists
                 h = self._holder()
                 if h is not None and self._stale(h):
                     try:
@@ -127,8 +127,21 @@ class Lock:
     def __exit__(self, *a):
         try:
             h = self._holder()
-            if h and h.get("pid") == os.getpid():
-                self.path.unlink()
+            if h == {}:                                       # Windows: our own read met a sharing violation; the file is ours, look again
+                for _ in range(50):
+                    time.sleep(0.02)
+                    h = self._holder()
+                    if h != {}:
+                        break
+            if h == {} or (h and h.get("pid") == os.getpid()):    # still unreadable: we hold it, so release it rather than starve every start
+                for _ in range(100):                          # Windows: a thread reading the file this instant blocks the delete (PermissionError); a lock left behind would stay "live" (same PID) forever
+                    try:
+                        self.path.unlink()
+                        break
+                    except FileNotFoundError:
+                        break
+                    except PermissionError:
+                        time.sleep(0.02)
         except OSError:
             pass
 

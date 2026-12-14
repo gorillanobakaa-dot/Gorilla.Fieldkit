@@ -301,13 +301,13 @@ OWNER COMMANDS ARE PASTEABLE AS THEY ARE (owner, 2026-10-18). Every command the 
 
 SIDE JOBS: start a VISIBLE desktop session (`start_session`, `user_asked`, `fresh`); headless `fieldkit task start BRIEF.md` only for no-human jobs or app refusal; no `own_initiative` card.
 
-DONE PROTOCOL (unattended, in order):
+DONE PROTOCOL (unattended, in order; 1-3 if code changed):
 1. commit on your branch.
 2. `fieldkit ship push --auto` (PR, auto-merge on green CI).
-3. Finish outstanding requests. For Fieldkit changes, verify the public release includes the merged commit before marking work done. Record the release URL with Board row in state/coordination/PLAN.md (done, NOT verified).
+3. Finish open requests. For Fieldkit changes, verify the public release includes the merged commit before marking work done. Record the release URL with Board row in state/coordination/PLAN.md (done, NOT verified).
 4. `fieldkit size recycle` job leftovers.
-5. stop own background jobs (by PID).
-6. show the checked `fieldkit sitrep check` report in chat. Keep owner conversations open until the owner explicitly requests archive. Only completed unattended side sessions may self-archive (`set_remote_control` off, `archive_session "self"`). Zero: hand the seat over first (skill fieldkit-net).
+5. stop own background jobs by PID.
+6. show the checked `fieldkit sitrep check` report in chat. Keep owner conversations open until the owner asks to archive. Only completed unattended side sessions may self-archive (`set_remote_control` off, `archive_session "self"`). Zero: hand the seat over first (skill fieldkit-net).
 <!-- /fieldkit-lifecycle-rule -->
 
 <!-- fieldkit-rotate-rule v1 -->

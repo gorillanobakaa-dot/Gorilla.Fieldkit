@@ -48,7 +48,7 @@ def test_a_started_task_whose_process_is_gone_is_died_not_running():
 
 
 def test_pull_requests_carry_their_ci_state():
-    assert facts()["prs"] == [{"number": 7, "title": "Add P35", "branch": "feat/x", "ci": "pending"}]
+    assert facts()["prs"] == [{"number": 7, "title": "Add", "branch": "feat/x", "ci": "pending"}]
     assert gather.ci_state([{"conclusion": "FAILURE"}]) == "failing"
     assert gather.ci_state([{"conclusion": "SUCCESS"}]) == "passing" and gather.ci_state([]) == "none"
 
@@ -100,3 +100,9 @@ def test_words_uses_prose_and_falls_back_to_the_render(monkeypatch, capsys):
     gather.main(a)
     o = capsys.readouterr().out
     assert "no prose: haiku unavailable" in o and "One line" in o
+
+
+def test_plan_codes_and_pr_numbers_in_titles_are_left_out_of_the_report():
+    assert gather.plain("Add P35 and G11.45 fix (PR #12) row 4") == "Add and fix"
+    text, chk = gather.render(facts(), "en")
+    assert chk["ok"] and "P35" not in text and "pull request 12" not in text

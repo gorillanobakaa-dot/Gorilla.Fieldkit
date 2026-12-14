@@ -67,7 +67,7 @@ from . import jobcard, tasks, watch
 
 DATA = Path(__file__).with_name("keeper.yaml")
 BRANCHES = ("feat/", "fix/", "release-", "night/")          # the owner-wide mandate's branches: the PRs the keeper looks after
-LOCK_STALE_S = 600
+LOCK_SAY_S = 1800                    # a live owner older than this is said once to Zero, never removed
 
 
 def load(path=None):
@@ -101,11 +101,44 @@ def load_state():
 
 
 def save_state(d):
-    _state_path().write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    """Atomic: a pass cut off mid-write must never leave half a file, which load_state reads as EMPTY and every row
+    it remembered would start again (2026-12-14)."""
+    p = _state_path()
+    tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, p)
 
 
 def _stamp(now):
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
+
+
+def _free_if_owner_gone(p, now, alive=None):
+    """Remove the lock only on proof its owner is gone (its PID is dead), never on age. A live owner keeps it; one
+    older than LOCK_SAY_S is said once to Zero (room line), never removed. An unreadable PID is kept (not proof)."""
+    if not p.exists():
+        return
+    if alive is None:
+        from ..method.ci_wake import pid_alive as alive
+    try:
+        pid = int(p.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return
+    if not alive(pid):
+        p.unlink()
+        return
+    try:
+        old = now - p.stat().st_mtime > LOCK_SAY_S
+    except OSError:
+        return
+    mark = p.with_name("keeper.lock.said")
+    if old and not mark.exists():
+        with contextlib.suppress(OSError):
+            mark.write_text(str(pid), encoding="utf-8")
+        tasks._room("keeper", f"keeper.lock held by live PID {pid} for over {LOCK_SAY_S // 60} min: left alone (Zero: look)")
+    elif not old and mark.exists():
+        with contextlib.suppress(OSError):
+            mark.unlink()
 
 
 @contextlib.contextmanager
@@ -115,8 +148,7 @@ def lock(now=None):
     now = time.time() if now is None else now
     held = False
     try:
-        if p.exists() and now - p.stat().st_mtime > LOCK_STALE_S:
-            p.unlink()
+        _free_if_owner_gone(p, now)
         fd = os.open(str(p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         os.write(fd, str(os.getpid()).encode())
         os.close(fd)
@@ -145,6 +177,9 @@ class HookPorts:
 
     def timer_on(self):
         return install()
+
+    def timer_stale(self):
+        return timer_stale()
 
 
 class Ports(HookPorts):
@@ -193,6 +228,11 @@ class Ports(HookPorts):
     def settings_doctor(self):
         from ..method import shipdoctor
         return shipdoctor.start_if_stale("all-repositories", ["--all"])
+
+    def gaps_daily(self):                                  # G11.45: this computer against a fresh install
+        from .. import gaps
+        from ..core import settings
+        return gaps.daily(settings.state_root() / "state" / "gaps")
 
     # GitHub
     def gh(self):
@@ -376,7 +416,7 @@ class Ports(HookPorts):
 
     # slot fill (fieldkit/lifecycle/slotfill.py)
     def plan_files(self):
-        """-> (master plan 1 from the Zero anchor, newest MASTER-PLAN-STATUS-*.md)."""
+        """-> (master plan 1 from the Zero anchor, an old MASTER-PLAN-STATUS-*.md or ; only its counts use it)."""
         from ..zero import anchor
         master = ""
         with contextlib.suppress(Exception):
@@ -385,9 +425,18 @@ class Ports(HookPorts):
         return master, str(found[-1]) if found else ""
 
     def plan_rows(self):
+        """Open rows straight from the one master plan (anchor, plan 1) and docs/plan/rows; no status file."""
         from . import slotfill
-        status = self.plan_files()[1]
-        return slotfill.open_rows(Path(status).read_text(encoding="utf-8")) if status else []
+        master = self.plan_files()[0]
+        text = ""
+        with contextlib.suppress(OSError):
+            text = Path(master).read_text(encoding="utf-8") if master else ""
+        files = Path(self.repo) / slotfill.ROWS_REL
+        return slotfill.merge_rows(slotfill.master_rows(text), slotfill.file_rows(files) if files.is_dir() else [])
+
+    def plan_problem(self):
+        from . import slotfill
+        return slotfill.plan_problem(self.plan_files()[0], self.plan_rows())
 
     def plan_row_text(self, row):
         master = self.plan_files()[0]
@@ -430,6 +479,13 @@ class Ports(HookPorts):
         from . import routing
         return routing.admit(led, on)
 
+    def free_slots(self, led):
+        """-> how many jobs may still start now (cap minus running), read from routing.admit's own words."""
+        import re as _re
+        ok, why = self.admit(led, None)
+        m = _re.search(r"(\d+) of (\d+) running", why or "")
+        return max(0, int(m.group(2)) - int(m.group(1))) if m else (1 if ok else 0)
+
     # the room, the owner's hook file, the timer
     # the agent net (rule silent_child)
     def stations(self):
@@ -453,8 +509,13 @@ class Ports(HookPorts):
         return False
 
     def progress(self):
-        from .. import plan_progress
-        return plan_progress.refresh(self.repo)
+        from .. import masterplan, plan_progress
+        line = plan_progress.refresh(self.repo)
+        try:                       # P77: a second list in the project is said once per tick, never acted on
+            rc, lines = masterplan.check(self.repo)
+            return line if rc == 0 else f"{line}\n{lines[0]}"
+        except Exception:  # noqa: BLE001 - the gate never stops the keeper
+            return line
 
     def watch_findings(self, led):
         return watch.findings(led, notes=(), stalled_min=60)   # a worker thinking for 20 minutes is not stalled
@@ -468,6 +529,7 @@ class Ports(HookPorts):
 
 JOB = {"task": "Fieldkit keeper", "unit": "fieldkit-keeper", "label": "com.fieldkit.keeper",
        "args": ["-m", "fieldkit", "keeper", "tick", "--scheduled"], "every": 5,
+       "limit": 0,    # never stopped on time: a pass that starts jobs takes minutes (IgnoreNew + keeper.lock stop overlap)
        "what": "fieldkit keeper tick: moves open work on (update-branch, fix job, restart, queue, wake Zero) with no model"}
 
 
@@ -492,6 +554,25 @@ def install(apply_fn=None):
         return "installed" if (apply_fn or (lambda s: schedule.apply(s, say=lambda *_: None)))(steps) == 0 else "ERROR install failed"
     except Exception as exc:  # noqa: BLE001
         return f"ERROR {type(exc).__name__}: {str(exc)[:100]}"
+
+
+def timer_stale(plan_fn=None):
+    """True when the installed timer's files differ from what this version writes (or are missing): an update reaches
+    every machine that already has the keeper, not only a first install. A machine with no timer files says False."""
+    try:
+        steps = (plan_fn or _plan)()
+    except Exception:  # noqa: BLE001
+        return False
+    for s in steps or []:
+        if s[0] not in ("write", "write-utf16"):
+            continue
+        try:
+            have = Path(s[1]).read_text(encoding="utf-16" if s[0] == "write-utf16" else "utf-8")
+        except (OSError, UnicodeError):
+            return True
+        if have != s[2]:
+            return True
+    return False
 
 
 def remove(apply_fn=None):
@@ -605,6 +686,15 @@ def rule_settings_doctor(p, cfg, st, ctx):
     """G11.45: the nightly look at every repository's settings (detached; its own once-a-day stamp)."""
     start = getattr(p, "settings_doctor", None)
     return [_act("settings_doctor", "settings_doctor", "fieldkit ship doctor --all started")] if start and start() else []
+
+
+def rule_gaps(p, cfg, st, ctx):
+    """G11.45: once a day `fieldkit gaps` compares this computer with a fresh install; each NEW gap is written as a plan row
+    file in state/gaps/rows/ and said once. Nothing is stopped or changed; Zero turns the files into tracked rows."""
+    fn = getattr(p, "gaps_daily", None)
+    new = fn() if fn else []
+    return [_act("gaps", "gaps:" + ",".join(new)[:80], f"{len(new)} new gap(s) between this computer and a fresh install: "
+                 "state/gaps/rows/ (fieldkit gaps rows --write makes them plan rows)")] if new else []
 
 
 def rule_installed_sync(p, cfg, st, ctx):
@@ -868,6 +958,29 @@ def own_job(st, t):
     return bool(t) and (t.get("id") in (st.get("own") or {}) or OWN_TITLE in (t.get("title") or ""))
 
 
+START_GAP_S = 3                                          # seconds between two starts of one pass (the start lock serializes them anyway)
+
+
+def _pause():
+    time.sleep(START_GAP_S)
+
+
+def persist(st):
+    """Save the keeper state NOW (write-ahead). A pass that is cut off (power, a kill, an error) must never forget a
+    job it already started: 2026-12-14 the same rows were started 2-3 times because state was saved only at the end."""
+    with contextlib.suppress(Exception):
+        save_state(st)
+
+
+def after_start(p, ctx):
+    """One job of this pass has started: re-read the ledger so the next admit() counts it, and wait a few seconds."""
+    try:
+        ctx["led"] = p.ledger()
+    except Exception:  # noqa: BLE001 - the next admit() then judges by the old ledger; start() refuses a full room itself
+        pass
+    _pause()
+
+
 def _start(p, rule, key, brief, what, ctx, **kw):
     """The one door for every model job of the keeper: counts the jobs nobody asked for and stops at the daily limit."""
     from . import routing
@@ -905,6 +1018,16 @@ def waits_on_owner(t):
     return t.get("status") == "blocked" and bool(OWNER_WAIT.search(t.get("note") or ""))
 
 
+FINAL_ROWS = re.compile(r"\bROWS:(?:\s+[\w.]+=\w+)+\s*\Z")
+
+
+def finished_with_rows(t):
+    """A blocked job whose note ends with a `ROWS: G1.1=done G1.2=open` line did its reading and said what is left:
+    it is a finished job (2026-12-14: two such jobs were restarted and redid the same work). Its open rows go back to
+    the slot filler, not to a second run of the same brief."""
+    return t.get("status") == "blocked" and bool(FINAL_ROWS.search(t.get("note") or ""))
+
+
 def rule_died_restart(p, cfg, st, ctx):
     out, limit = [], int(cfg.get("max_restarts", 1))
     for t in ctx["led"].values():
@@ -923,8 +1046,17 @@ def rule_died_restart(p, cfg, st, ctx):
             out.append(_act("died_restart", key, f"{t['id']} blocked on the owner: not restarted ({(t.get('note') or '')[:80]})",
                             False))
             continue
+        if finished_with_rows(t):                        # finished, rows left over: the slot filler takes them
+            st["done"][key] = ctx["stamp"]
+            out.append(_act("died_restart", key, f"{t['id']} finished with open rows: not restarted, its rows go back to the slot filler",
+                            False))
+            continue
+        clean = f"clean:{t['id']}"
+        if clean in st["done"]:
+            continue                                     # G14.47: a stopped job's worktree no longer changes; ask git once, not every tick
         why = p.work_left(t)
         if not why:
+            st["done"][clean] = ctx["stamp"]
             continue                                     # nothing to resume: wake (watch.findings reports it)
         root = _root(st, t)
         if st["restarts"].get(root, 0) >= limit:
@@ -962,7 +1094,7 @@ def rule_died_restart(p, cfg, st, ctx):
 
 
 def rule_waiting_start(p, cfg, st, ctx):
-    """Start one job that `task start` saved, oldest first; a job that is still refused never holds up the next. It leaves the list only when it runs,
+    """Start the jobs that `task start` saved, oldest first, as many as there are free slots in one pass; a job that is still refused never holds up the next. It leaves the list only when it runs,
     or when the ledger says the same brief already ran; every other answer keeps it for the next pass."""
     from . import tasks, waiting
     out = []
@@ -985,7 +1117,7 @@ def rule_waiting_start(p, cfg, st, ctx):
             waiting.remove(it["key"])
         out.append(_act("waiting_start", it["key"], f"waiting job {name}: task {rec.get('id')} {rec.get('status')}", ok))
         if ok:
-            break                                        # one start per tick: the router sees it next time
+            after_start(p, ctx)                          # the next one is admitted (or refused: "no free slot", it stays)
     return out
 
 def rule_slot_fill(p, cfg, st, ctx):
@@ -1008,7 +1140,8 @@ def rule_queue_start(p, cfg, st, ctx):
             return [_act("queue_start", key, f"queued {it['brief']}: no free slot ({why[:100]})", False)]
         bp = Path(it["brief"])
         bp = bp if bp.is_absolute() else Path(getattr(p, "repo", ".")) / bp
-        a = _start(p, "queue_start", key, bp, f"started queued brief {it['brief']}", ctx, on=it.get("on", it.get(True)), title=it.get("title"))
+        a = _start(p, "queue_start", key, bp, f"started queued brief {it['brief']}", ctx, on=it.get("on", it.get(True)), title=it.get("title"),
+                   **({"plan": it["plan"]} if it.get("plan") else {}))
         if a["ok"] or "not started" in a["what"]:
             st["queue"][key] = ctx["stamp"]              # a refusal is said once, never retried blind
         return [a]                                        # one per tick: the router sees the new job next time
@@ -1172,6 +1305,21 @@ def rule_tidy(p, cfg, st, ctx):
     return []
 
 
+def rule_price_check(p, cfg, st, ctx):
+    """P78: once a day compare the price table's dates with the 30-day limit (profiles.check_prices) and tell Zero once per
+    finding, so it becomes a plan row. Reads only; a price is never changed here (a person re-reads the official page)."""
+    every_s = float(cfg.get("every_h", 24)) * 3600
+    last = float((st.get("done") or {}).get("price_check_at") or 0)
+    if last and (ctx["now"] - last) < every_s:
+        return []
+    st.setdefault("done", {})["price_check_at"] = ctx["now"]
+    from . import profiles
+    for i, text in enumerate(profiles.check_prices()):
+        ctx["wake"].append({"key": f"price:{i}:{text[:60]}", "state": "STALE", "line": f"model price: {text}",
+                            "next": "fk profile check   (then add a plan row to re-read the page)"})
+    return []
+
+
 def rule_inbox_clean(p, cfg, st, ctx):
     """Clean the link inbox, the done owner items and the room log once a day (peers/link_clean.py): read notes only,
     moved to an archive, never deleted; an unread note or an open owner item is never touched."""
@@ -1228,7 +1376,7 @@ RULES = {"plan_flip": rule_plan_flip, "installed_sync": rule_installed_sync, "st
          "waiting_start": rule_waiting_start,
          "queue_start": rule_queue_start, "slot_fill": rule_slot_fill, "silent_child": rule_silent_child, "approved_stale": rule_approved_stale,
          "permanence": rule_permanence, "pr_events": rule_pr_events, "zero_heartbeat": rule_zero_heartbeat,
-         "settings_doctor": rule_settings_doctor, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "progress": rule_progress, "wake": rule_wake}
+         "settings_doctor": rule_settings_doctor, "gaps": rule_gaps, "tidy": rule_tidy, "inbox_clean": rule_inbox_clean, "price_check": rule_price_check, "progress": rule_progress, "wake": rule_wake}
 
 
 def is_open(p, cfg, led, prs, st):
@@ -1329,6 +1477,9 @@ def tick(p=None, cfg=None, now=None, dry=False):
                 if not p.timer_state():
                     timer = p.timer_on()
                     ctx["actions"].append(_act("timer", "on", f"open work and no timer: timer {timer}"))
+                elif getattr(p, "timer_stale", None) and p.timer_stale():
+                    timer = p.timer_on()                 # an update changed the timer (2026-12-14: no 5-minute stop)
+                    ctx["actions"].append(_act("timer", "refresh", f"the installed timer was an older version: {timer}"))
         save_state(st)
         journal(p, ctx["actions"], now)
         if gh_err:

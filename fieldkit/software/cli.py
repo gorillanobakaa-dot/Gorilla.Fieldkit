@@ -1,0 +1,134 @@
+"""fieldkit software: find out what programs are installed on this computer (or another one). P79 wave 1.
+
+    fieldkit software find NAME [--on PEER] [--json]    installed? where, which version, which probe found it
+    fieldkit software where NAME [--on PEER]            the path only
+    fieldkit software version NAME [--on PEER]          the version only
+    fieldkit software list [--on PEER] [--json]         everything the package managers and app folders list
+    fieldkit software audit [--json]                    the list saved with a date; what changed since the last audit
+
+Short names: `fk has NAME` (is it here?), `fk sw`. The answer of `find` is ONE fixed line a small model can read:
+`installed: yes|no | where: ... | version: ... | found by: ...`. The probes are data (probes.yaml): per system family
+(Windows, Linux, macOS back to 10.6), cheapest first, the first hit stops. Nothing here installs, removes or changes a
+program (wave 2 and 3 merge lifecycle, app and the debloat tools into this one command).
+Not the same as `fieldkit installed`: that one tells whether Fieldkit's OWN copy is up to date.
+Exit: 0 answered, 1 error, 2 bad usage, 3 not installed (find|where|version).
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import sys
+from pathlib import Path
+
+from . import probe
+
+
+def audit_dir() -> Path:
+    from ..core.settings import state_root
+    return Path(state_root()) / "software"
+
+
+def diff(old: list[dict], new: list[dict]) -> dict:
+    """-> {added, removed, changed} between two lists, by (name, source)."""
+    key = lambda r: (r["name"].lower(), r["source"])  # noqa: E731
+    o, n = {key(r): r for r in old}, {key(r): r for r in new}
+    return {"added": [n[k] for k in sorted(n.keys() - o.keys())], "removed": [o[k] for k in sorted(o.keys() - n.keys())],
+            "changed": [{"name": n[k]["name"], "source": k[1], "from": o[k]["version"], "to": n[k]["version"]}
+                        for k in sorted(n.keys() & o.keys()) if o[k]["version"] != n[k]["version"]]}
+
+
+def audit(env=None, folder: Path | None = None, now=None) -> dict:
+    """Save today's list (one dated file) and return the difference since the previous audit."""
+    folder = folder or audit_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = (now or datetime.datetime.now()).strftime("%Y-%m-%d-%H%M%S")
+    rows = probe.listing(env)
+    previous = sorted(folder.glob("audit-*.json"))
+    last = json.loads(previous[-1].read_text(encoding="utf-8")) if previous else None
+    f = folder / f"audit-{stamp}.json"
+    f.write_text(json.dumps({"at": stamp, "os": (env.fam if env else probe.family()), "programs": rows}, indent=1), encoding="utf-8")
+    d = diff(last["programs"], rows) if last else None
+    return {"file": str(f), "count": len(rows), "since": last["at"] if last else None, "diff": d}
+
+
+def remote(peer: str, name: str, arg: str | None):
+    """Ask another computer through the fixed link probe `software` (read-only, no command is sent)."""
+    from ..peers import link
+    r = link.call({"verb": "probe", "name": name, "arg": arg}, device=peer)
+    if not r.get("ok"):
+        return None, r.get("error", "no answer")
+    return r, ""
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="fieldkit software", description=__doc__.split("\n\n")[0],
+                                 formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__.split("\n\n", 1)[1])
+    ap.add_argument("action", choices=["find", "where", "version", "list", "audit"])
+    ap.add_argument("name", nargs="?", help="the program (find, where, version)")
+    ap.add_argument("--on", metavar="PEER", help="another computer of the household (fieldkit peers link devices)")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    if a.action in ("find", "where", "version") and not (a.name and probe.NAME_OK.match(a.name)):
+        print("FAIL: give one program name (letters, digits, spaces, . _ + - and parentheses). NEXT: fieldkit software find git")
+        return 2
+    if a.on:
+        if a.action == "audit":
+            print("FAIL: audit saves a list on this computer; run `fieldkit software audit` there. NEXT: fieldkit software list --on " + a.on)
+            return 2
+        r, err = remote(a.on, "software-list" if a.action == "list" else "software", a.name)
+        if r is None:
+            print(f"FAIL: {a.on} did not answer ({err}). NEXT: fieldkit peers link doctor")
+            return 1
+        data = r.get("data")
+        if a.json:
+            print(json.dumps(data, indent=1))
+        elif a.action == "list":
+            print(r.get("text") or "")
+        elif a.action == "find":
+            print(probe.answer_line(data))
+        else:
+            print((data["where"] if a.action == "where" else data["version"]) or ("not found" if not data["installed"] else "-"))
+        return 0 if (a.action == "list" or data.get("installed")) else 3
+    if a.action in ("find", "where", "version"):
+        r = probe.find(a.name)
+        if a.json:
+            print(json.dumps(r, indent=1))
+        elif a.action == "find":
+            print(probe.answer_line(r))
+        else:
+            print((r["where"] if a.action == "where" else r["version"]) or ("not found" if not r["installed"] else "-"))
+        if not r["installed"] and not a.json:
+            print(f"NEXT: {r.get('get') or 'fieldkit software list'}")
+        return 0 if r["installed"] else 3
+    if a.action == "list":
+        rows = probe.listing()
+        if a.json:
+            print(json.dumps(rows, indent=1))
+        else:
+            for r in rows:
+                print(f"{r['name']:<40} {r['version']:<18} {r['source']}")
+            print(f"PASS: {len(rows)} programs listed")
+        return 0
+    res = audit()
+    if a.json:
+        print(json.dumps(res, indent=1))
+    else:
+        d = res["diff"]
+        print(f"PASS: {res['count']} programs saved to {res['file']}")
+        if d is None:
+            print("first audit: nothing to compare with yet")
+        else:
+            print(f"since {res['since']}: {len(d['added'])} added, {len(d['removed'])} removed, {len(d['changed'])} changed")
+            for r in d["added"]:
+                print(f"  + {r['name']} {r['version']} ({r['source']})")
+            for r in d["removed"]:
+                print(f"  - {r['name']} {r['version']} ({r['source']})")
+            for r in d["changed"]:
+                print(f"  ~ {r['name']} {r['from']} -> {r['to']}")
+    print("NEXT: fieldkit software audit  (again later to see what changed)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

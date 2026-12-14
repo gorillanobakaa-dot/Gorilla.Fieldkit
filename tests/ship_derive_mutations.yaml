@@ -1,0 +1,2 @@
+- file: fieldkit/method/ship.py
+  swap: ["    if os_jobs(slug) or not have:", "    if True:"]

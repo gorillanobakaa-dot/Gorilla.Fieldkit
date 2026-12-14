@@ -29,3 +29,14 @@ def test_the_cable_and_the_other_computer_have_their_own_harness():
     for tid in ("peers-link", "peers-link-relay", "orchestrate-offload", "linkcheck", "catchup", "sync", "task"):
         assert cards.domain({"id": tid}) == "devices", tid
     assert cards.domain({"id": "wifi-status"}) == "network" and cards.domain({"id": "hdmi-status"}) == "network"
+
+
+def test_windows_front_door_and_every_part_of_it():
+    """G9.8: `fk windows` lists the one harness; the docs index, the Recycle Bin viewer, the right-click tools and the
+    service tweaks are all in it, and PowerToys and Sysinternals are known to the windows rule."""
+    a = yaml.safe_load(open(cards.Path(cards.__file__).with_name("aliases.yaml"), encoding="utf-8"))
+    flat = {k: v for g in a.values() if isinstance(g, dict) for k, v in g.items() if isinstance(v, dict)}
+    assert flat["windows"]["run"] == "find --harness windows"
+    for tid in ("win-kb-find", "win-kb-get", "win-kb-fix", "recycle-bin-viewer", "take-ownership", "trashmenu",
+                "win11-services", "wintweak", "powertoys", "sysinternals"):
+        assert cards.domain({"id": tid}) == "windows", tid

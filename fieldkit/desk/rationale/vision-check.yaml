@@ -1,0 +1,7 @@
+problem: An eager helper can park an idea only because it sounds like what the owner said, although it puts a person or a brake back into a run that should go on alone.
+without_it: Each such idea looks fine on its own, gets approved, and slowly turns the unattended run into one that waits for people, for one machine, or for a small cap.
+analogy: Like a yes-man employee who agrees with the boss and quietly sabotages the plan; this is the colleague who reads the plan before the meeting and says "that item contradicts your own goal".
+it_term: policy lint (a rule check of a proposal against a written goal)
+protects_against: Approvals, waits on a machine that is off, small fixed caps, kills on a timer, one-vendor lock-in and long commands with no short name sneaking into the plan.
+how_it_works: It reads the project's goal file, scans each idea with plain rules kept as data, and shows a red line "WORKS AGAINST YOUR GOAL" with the rule, the goal sentence it breaks and a fix that keeps the intent. Every hit is logged once.
+limits: Rules match words, so a clever wording can slip through and a harmless phrase can be flagged; it only warns, the owner still decides, and it never edits or drops an idea.

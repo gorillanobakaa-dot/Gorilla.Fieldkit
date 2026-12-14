@@ -18,6 +18,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from fieldkit import proc as fkproc
 import sys
 import time
@@ -572,7 +573,46 @@ def save_default(model_key, s, rules, home):
     return f"SAVED  threads, KV type and batch sizes as this model's LM Studio default (new file): {p}"
 
 
-def apply(model_key, s, rules=None, run=_run, lms=None, home=None):
+def sdk_fields(s, rules):
+    """Every load setting the tuner chose, as LM Studio's load fields: what `lms load` has flags for and what it has not
+    (this lms prints no flag for threads, flash attention, KV type or batch sizes, so only a field can carry them)."""
+    fields = list(default_fields(s, rules)["load"]["fields"])
+    fields += [{"key": "llm.load.contextLength", "value": s["context"]},
+               {"key": "llm.load.llama.acceleration.offloadRatio",
+                "value": "off" if s["gpu"] == 0 else "max" if s["gpu"] >= 1 else s["gpu"]}]
+    return fields
+
+
+def effective_gaps(fields, effective):
+    """Settings LM Studio did not take as asked -> ['key asked X, loaded Y']. A key it does not report is a gap too."""
+    return [f"{f['key'].rsplit('.', 1)[-1]} asked {f['value']}, loaded {effective.get(f['key'], 'not reported')}"
+            for f in fields if effective.get(f["key"], object()) != f["value"]]
+
+
+def sdk_load(identifier, model_key, fields, ttl_s=0, host=None):
+    """Load with every field through LM Studio's local socket (load.mjs) and read the effective settings back.
+    -> (effective dict, None), or (None, why not): no Node.js with WebSocket, no server, or a failed load."""
+    from .lmbench import benchmark
+    node = shutil.which("node")
+    if not node:
+        return None, "Node.js is not installed"
+    host = host or benchmark.HOST.replace("http:", "ws:")
+    with tempfile.TemporaryDirectory(prefix="fk-tune-") as d:
+        spec = Path(d) / "load.json"
+        spec.write_text(json.dumps({"load": {"fields": fields}}), encoding="utf-8")
+        try:
+            r = fkproc.run([node, str(benchmark.ROOT / "load.mjs"), str(spec), identifier, model_key, host, str(int(ttl_s) * 1000)],
+                           capture_output=True, text=True, timeout=1800, errors="replace", stdin=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError) as e:
+            return None, str(e)
+    last = (r.stdout.strip().splitlines() or [""])[-1]
+    try:
+        return json.loads(last)["effectiveLoad"], None
+    except (ValueError, KeyError, TypeError):
+        return None, f"the load did not finish (exit {r.returncode})"
+
+
+def apply(model_key, s, rules=None, run=_run, lms=None, home=None, sdk=None):
     """Load through `lms load`; verify with `lms ps`. -> (ok, lines)."""
     rules = rules or load_rules()
     lms = lms or find_lms()
@@ -583,11 +623,23 @@ def apply(model_key, s, rules=None, run=_run, lms=None, home=None):
     ps0 = run([lms, "ps"]) or ""
     if any(n in ps0.lower() for n in names):
         return True, ["ALREADY LOADED  lms ps lists it: never a second copy", ps0.strip()[:400]]
+    sdk = sdk_load if sdk is None else sdk
+    fields = sdk_fields(s, rules)
+    effective, why = sdk(name, name, fields, s.get("ttl") or 0)
+    if effective is not None:
+        gaps = effective_gaps(fields, effective)
+        ps = run([lms, "ps"]) or ""
+        listed = any(n in ps.lower() for n in names)
+        return (listed and not gaps), [
+            f"SDK LOAD  {len(fields)} settings (threads, batch sizes, KV type, context, GPU share) passed as load fields"] + (
+            [f"NOT APPLIED  {'; '.join(gaps)}"] if gaps else ["VERIFIED  every setting read back from LM Studio as asked"]) + [
+            ("VERIFIED  lms ps lists it" if listed else "NOT VERIFIED  lms ps does not list the model"), ps.strip()[:400]]
+    sdk_note = f"SDK load not used ({why}): threads, batch sizes and KV type apply only through the model's saved default"
     help_text = run([lms, "load", "--help"])
     if not help_text:
         return False, [f"`{lms} load --help` printed nothing: flags are not guessed, nothing loaded"]
     argv, skipped = build_load(name, s, help_text, rules)
-    lines = [f"RUN  lms load {' '.join(argv)}"] + ([f"NOT PASSED (this lms has no such flag): {', '.join(skipped)}"] if skipped else [])
+    lines = [sdk_note, f"RUN  lms load {' '.join(argv)}"] + ([f"NOT PASSED (this lms has no such flag): {', '.join(skipped)}"] if skipped else [])
     try:
         saved = save_default(model_key, s, rules, home or lmstudio_home())
     except OSError as e:

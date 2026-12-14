@@ -1,0 +1,11 @@
+# G11.45 memory hints: every check broken once; all must be CAUGHT.
+#   python -m fieldkit mutate --plan tests/autopilot_toolrouter_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_autopilot_toolrouter.py
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["    if not EOL_WRITE.search(_shell_command(call)):", "    if True:"]
+  why: "a scripted file write gets the line-ending hint"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ["    if not KEYBOARD.search(_shell_command(call)):", "    if True:"]
+  why: "a keyboard-driving command gets the announce hint"
+- file: fieldkit/autopilot/toolrouter.py
+  swap: ['    return None if str(ti.get("effort") or "").lower() in EFFORT_OK else EFFORT_WHY', '    return None']
+  why: "a coder session started with no effort or high effort is refused (P49 G3)"

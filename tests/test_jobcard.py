@@ -122,3 +122,28 @@ def test_status_lists_live_jobs_first_then_newest_with_part_of(tmp_path):
     assert len(out) == 1 + tasks.ENDED_SHOWN + 1 and "6 older" in out[-1] and "--all" in out[-1]
     full = tasks.lines(led, roots=[tmp_path], now=NOW, alive=lambda pid: True)
     assert len(full) == 22 and full[-1].startswith("T-lost  no report")
+
+
+def test_a_row_in_the_master_plan_or_the_row_files_has_a_name(tmp_path, monkeypatch):
+    """G11.45: row_name read only docs/*PLAN.md; rows of master plan 1 and docs/plan/rows said 'no row with this id'."""
+    from fieldkit.zero import anchor
+    master = tmp_path / "master.md"
+    master.write_text("| Row | What | Status |\n|---|---|---|\n| G11.45 | Repair the harness faults: five of them | open |\n",
+                      encoding="utf-8")
+    monkeypatch.setattr(anchor, "load", lambda *a, **k: {"plan": [str(master)]})
+    (tmp_path / "docs" / "plan" / "rows").mkdir(parents=True)
+    (tmp_path / "docs" / "plan" / "rows" / "G9.9.md").write_text("---\nstate: open\n---\nA row kept as a file\n", encoding="utf-8")
+    assert jobcard.row_name("G11.45", [tmp_path]) == "Repair the harness faults"
+    assert jobcard.row_name("G9.9", [tmp_path]) == "A row kept as a file"
+    assert jobcard.row_name("G0.0", [tmp_path]) == ""
+
+
+def test_a_running_job_shows_minutes_ran_of_its_limit():
+    """G14.103: the status line paces against the wall budget."""
+    import time
+    from fieldkit.lifecycle import tasks
+    now = time.time()
+    at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now - 12 * 60))
+    t = {"id": "T-1", "status": "started", "on": "here", "pid": 1, "at": at, "wall": 120, "title": "x"}
+    out = tasks.lines({"T-1": t}, now=now, alive=lambda p: True, roots=[])
+    assert "ran 12 of 120 min" in out[0]

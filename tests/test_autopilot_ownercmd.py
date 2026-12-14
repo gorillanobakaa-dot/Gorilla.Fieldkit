@@ -115,3 +115,10 @@ def test_the_zero_seat_and_an_owner_who_asked_for_a_command_are_exempt(tmp_path,
     for asked in ("give me the command to sign the policy", "dă-mi comanda pentru semnare", "how do I run the sync?"):
         assert _hook(_turn(tmp_path, asked, block(GOOD))) is None, asked
     assert ownercmd._last_user_text(_turn(tmp_path, "<system-reminder>a</system-reminder> hi", "x")) == "hi"
+
+
+def test_bare_fieldkit_and_fk_need_no_cd_g14_72():
+    """G14.72: fieldkit works from any folder, so a block of only fieldkit/fk commands needs no cd."""
+    assert ownercmd.check_block("fieldkit models allowed") == []
+    assert ownercmd.check_block("fk what review") == []
+    assert any("cd" in p for p in ownercmd.check_block("python x.py"))

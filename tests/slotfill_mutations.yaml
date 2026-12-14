@@ -15,3 +15,11 @@
   swap: ["    if last and ctx[\"now\"] - last < every:\n        return []", "    if last:\n        return []"]
 - file: fieldkit/lifecycle/slotfill.py
   swap: ["        st[\"slots_idle\"] = ctx[\"now\"]\n        return [keeper._act(\"slot_fill\", \"idle\", f\"woke", "        return [keeper._act(\"slot_fill\", \"idle\", f\"woke"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["        if len(c) < 3 or not ROW_ID.match(rid) or rid in seen:", "        if len(c) < 3 or rid in seen:"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    out = [by.pop(r[\"row\"], r) for r in master]", "    out = list(master)"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if st.get(\"plan_alarm\") == why:\n        return []", "    if False:\n        return []"]
+- file: fieldkit/lifecycle/slotfill.py
+  swap: ["    if not Path(master_path).is_file():\n        return f", "    if False:\n        return f"]

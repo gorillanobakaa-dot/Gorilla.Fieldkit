@@ -10,6 +10,7 @@ HOT = "Job x waits: the computer is hot (82 °C). It starts when it cools."
 @pytest.fixture(autouse=True)
 def _state(tmp_path, monkeypatch):
     monkeypatch.setenv("FIELDKIT_LIFECYCLE_DIR", str(tmp_path / "lc"))
+    monkeypatch.setattr(keeper, "_pause", lambda: None)
 
 
 def _brief(tmp_path):
@@ -98,3 +99,19 @@ def test_task_start_saves_slot_and_worktree_refusals(tmp_path, monkeypatch, caps
     monkeypatch.setattr(onestart, "at_start", lambda *a, **k: None)
     assert lifecycle.cmd_task(["start", str(_brief(tmp_path))]) == 3
     assert "WAITING" in capsys.readouterr().out and len(waiting.items()) == 1
+
+
+def test_one_pass_starts_every_waiting_job_the_room_admits(tmp_path):
+    for n in "ab":
+        b = tmp_path / f"{n}.md"
+        b.write_text(f"# Job {n}\n\nDo it.\n", encoding="utf-8")
+        waiting.add(b, HOT)
+    port = Port([{"id": "T1", "status": "started"}, {"id": "T2", "status": "started"}])
+    assert [a["ok"] for a in _tick(port)] == [True, True] and waiting.items() == []
+    for n in "cd":
+        b = tmp_path / f"{n}.md"
+        b.write_text(f"# Job {n}\n\nDo it.\n", encoding="utf-8")
+        waiting.add(b, HOT)
+    port = Port([{"id": "T3", "status": "started"}, routing.ModeRefused(HOT)])
+    _tick(port)
+    assert len(waiting.items()) == 1, "the room is full after one: the other stays for the next pass"

@@ -1,0 +1,77 @@
+# P77: every mutation must be CAUGHT:
+#   fieldkit mutate --plan tests/masterplan_mutations.yaml -- python -m pytest -q -x -p no:cacheprovider tests/test_masterplan.py tests/test_one_list_check.py tests/test_slotfill.py
+- file: hooks/pre-commit
+  swap:
+  - '"$PY" -m fieldkit plan master check >"$OUT" 2>&1'
+  - '"$PY" -m fieldkit plan master left >"$OUT" 2>&1'
+  why: the pre-commit hook must run the second-list gate
+- file: fieldkit/masterplan.py
+  swap:
+  - '        elif boxes >= 6:'
+  - '        elif boxes >= 600:'
+  why: a checklist is a second list
+- file: fieldkit/masterplan.py
+  swap:
+  - '        if len(ids) >= 3:'
+  - '        if len(ids) >= 300:'
+  why: a table of plan rows is a second list
+- file: fieldkit/masterplan.py
+  swap:
+  - '            if a in out and out[a]["alias"] == "":'
+  - '            if False:'
+  why: a row covered twice is counted once
+- file: fieldkit/plan_progress.py
+  swap:
+  - '        found.update(masterplan.private_states(root))'
+  - '        pass'
+  why: rows that live only on this computer are counted in the one left number
+- file: fieldkit/masterplan.py
+  swap:
+  - '        merged = adopt(root, p)'
+  - '        merged = {"added": [], "changed": []}'
+  why: a hand edit of the copy is merged back before it is overwritten
+- file: fieldkit/one_list_check.py
+  swap:
+  - 'if BOX.match(x)) >= 6'
+  - 'if BOX.match(x)) >= 600'
+  why: a project without Fieldkit finds a checklist that is a second list
+- file: fieldkit/masterplan.py
+  swap:
+  - '        if old is not None and what and old["text"] and not same_title(what, old["text"]):'
+  - '        if False:'
+  why: adopt never overwrites a row whose title differs (an id clash gets a new id)
+- file: fieldkit/masterplan.py
+  swap:
+  - '    clash = id_clashes(root) if files is None else {}'
+  - '    clash = {}'
+  why: check reports an id that means two different rows
+- file: fieldkit/lifecycle/slotfill.py
+  swap:
+  - '                or owned_by_named_plan(ctx["led"], r.get("what"))'
+  - '                or False'
+  why: a row naming a plan id is owned by that id's live job
+- file: fieldkit/masterplan.py
+  swap:
+  - '                continue                                      # not edited in the copy: whatever it shows, the plan wins'
+  - '                pass'
+  why: a stale copy never writes an old state back over a newer row (2026-12-14, 11 rows reverted)
+- file: fieldkit/masterplan.py
+  swap:
+  - '                res["differs"].append(i)                      # edited in both places since the render: the plan wins'
+  - '                pass'
+  why: a row changed both in the copy and in the plan keeps the plan's own state
+- file: fieldkit/masterplan.py
+  swap:
+  - '    _save_base(root, p, text)'
+  - '    pass'
+  why: without the base a hand edit cannot be told from an old copy
+- file: fieldkit/planrows.py
+  swap:
+  - '"alias": old.get("alias", ""), "was": old.get("was", "")}'
+  - '"alias": old.get("alias", "")}'
+  why: a state change keeps the id a renumbered row came with
+- file: fieldkit/masterplan.py
+  swap:
+  - '"text": r["text"] or table_text,'
+  - '"text": r["text"],'
+  why: a row file that only changes the state keeps the title the plan table gives it

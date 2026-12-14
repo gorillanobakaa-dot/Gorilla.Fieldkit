@@ -1,0 +1,21 @@
+id: roadmap
+path: docs/ROADMAP.md
+purpose: Milestones in order, each with the question it answers.
+read_by: people and agents planning
+public_only: false
+sections: []
+body: '# Roadmap: {name}
+
+
+  <!-- master-plan: merged -->
+
+  Milestones only; every task row lives in docs/PLAN.md (one list).
+
+
+  | Milestone | Done when | Status |
+
+  |-----------|-----------|--------|
+
+  | M1 first working version | the goal in docs/VISION.md can be shown once | not started |
+
+  '

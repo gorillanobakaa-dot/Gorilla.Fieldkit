@@ -19,6 +19,8 @@ the model typed itself proves nothing); a headless job log or another agent's se
                 "follow-up", "TODO") and names no existing row: "row N" (ZERO-OPEN-PROBLEMS.md), a HARNESS-PLAN id
                 (R/O/I/C/P/L/Z + number) or `Board row "text"` (state/coordination/PLAN.md). The sentence is printed
                 (rule R16: a promise is a plan row)
+  LEFT          a line under "What is left" that names no existing row (nor an owner item `inbox [N]`): done means
+                done, so leftover work is a plan row, never a new idea at the end of a report
   VERBATIM      a text called verbatim or original, quoted, with `(source: PATH)`, that is not in PATH (the sha256 of
                 both is printed)
 
@@ -48,6 +50,9 @@ PROMISE = re.compile(r"\b(added to (the |a |our )?(\w+ )?(list|backlog|queue)|on
 ROW_REF = re.compile(r"\brows?\s+#?(\d+)\b", re.I)
 PLAN_REF = re.compile(r"\b([ROICPLZ]\d{1,3})\b")
 BOARD_REF = re.compile(r"\bBoard row\s+[`\"]([^`\"]{4,})[`\"]", re.I)
+LEFT_HEADING = re.compile(r"^#+\s*What is left\s*$", re.I)
+LEFT_EMPTY = re.compile(r"^[-*\d.\s]*(nothing|none|nicio[a-z]*|nimic|-)?[.\s]*$", re.I)
+INBOX_REF = re.compile(r"\binbox\s*\[\d+\]", re.I)
 NEGATED = re.compile(r"\b(not|no|never|un|without|failed|NOT)\b[^.;]{0,12}$", re.I)
 
 
@@ -150,6 +155,7 @@ def check(report, evidence, offline=False, gh_state=_gh_state, pushed=_pushed, b
         found.append({"kind": kind, "line": i, "text": text.strip()[:160], "detail": detail})
 
     lines = report.splitlines()
+    left = False                                      # inside the "What is left" section of a sitrep
     nv, fenced = None, False
     for i, line in enumerate(lines, 1):
         if line.lstrip().startswith("```"):
@@ -157,6 +163,13 @@ def check(report, evidence, offline=False, gh_state=_gh_state, pushed=_pushed, b
             continue
         if fenced:
             continue
+        if line.lstrip().startswith("#"):
+            left = bool(LEFT_HEADING.match(line.strip()))
+        elif left and not LEFT_EMPTY.match(line) and not NOT_VERIFIED.search(line):     # done means done: left work is already a plan row
+            rows = rows if rows is not None else load_rows()
+            if not (_promise_row(line, rows) or INBOX_REF.search(line)):
+                f("LEFT", i, line, "a report never ends with new unplanned work: add the row (HARNESS-PLAN, the "
+                                   "Board or ZERO-OPEN-PROBLEMS) and name it (\"row 26\", \"R11\", `inbox [3]`), or do it now")
         if NV_HEADING.match(line.strip()) and nv is None:     # "## NOT verified" then its text
             nxt = next((x for x in lines[i:] if x.strip()), "")
             nv = (i, "" if nxt.lstrip().startswith("#") else nxt.strip())

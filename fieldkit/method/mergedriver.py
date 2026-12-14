@@ -28,6 +28,7 @@ import re
 import subprocess
 from fieldkit import proc as fkproc
 import sys
+import time
 from pathlib import Path
 
 DRIVER = "fieldkit-generated"
@@ -251,8 +252,50 @@ def _line_merge(o, a, b):
                           capture_output=True).returncode
 
 
+TEMP_GLOB = ".merge_file_*"       # git's temp copies (o, a, b) of a file it merges, in the checkout root; also in .gitignore
+STALE_S = 3600                    # a driver run takes seconds; a copy this old belongs to a run that died (G11.45)
+
+
+def stale_temp_files(directory=".", keep=(), idle_s=STALE_S, now=None):
+    """-> the `.merge_file_*` copies in `directory` that no running merge can still need: not one of `keep` (this run's
+    own three), idle for `idle_s`. 2026-12-11: twenty copies of tools.yaml (680 KB each) were left in a checkout root."""
+    now = time.time() if now is None else now
+    keep = {str(Path(k).resolve()) for k in keep}
+    out = []
+    try:
+        for f in Path(directory).glob(TEMP_GLOB):
+            try:
+                if f.is_file() and str(f.resolve()) not in keep and now - f.stat().st_mtime > idle_s:
+                    out.append(f)
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return out
+
+
+def sweep_temp_files(directory=".", keep=(), idle_s=STALE_S, now=None):
+    """Delete the stale copies (git's own temp files, regenerated at every merge); -> how many went. Never raises."""
+    n = 0
+    for f in stale_temp_files(directory, keep, idle_s, now):
+        try:
+            f.unlink()
+            n += 1
+        except OSError:
+            pass
+    return n
+
+
 def merge(o, a, b, path):
-    """-> 0 merged into a, 1 conflict markers in a (git then reports a conflict, as without the driver)."""
+    """-> 0 merged into a, 1 conflict markers in a (git then reports a conflict, as without the driver).
+    Every exit path sweeps the stale temp copies a dead run left behind (G11.45); this run's own are git's to remove."""
+    try:
+        return _merge(o, a, b, path)
+    finally:
+        sweep_temp_files(Path(a).resolve().parent, keep=(o, a, b))
+
+
+def _merge(o, a, b, path):
     kind = FILES.get(str(path).replace("\\", "/"))
     try:
         base, ours, theirs = _read(o), _read(a), _read(b)
@@ -337,7 +380,10 @@ def check(repo="."):
         why = ".gitattributes does not send these to the driver: " + ", ".join(missing)
     else:
         why = "installed; .gitattributes sends " + ", ".join(FILES) + " to it"
-    return {"ok": ok, "driver": have, "why": why}
+    stale = stale_temp_files(repo)
+    if stale:
+        why += f"; {len(stale)} stale .merge_file_* copies in the checkout root ({sum(f.stat().st_size for f in stale) // 1024} KB): the next merge sweeps them"
+    return {"ok": ok, "driver": have, "why": why, "stale_temp_files": [str(f) for f in stale]}
 
 
 def install(repo=".", py=None):

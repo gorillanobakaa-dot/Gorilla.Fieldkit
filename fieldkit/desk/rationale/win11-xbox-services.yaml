@@ -2,6 +2,6 @@ problem: Gaming services run in the background even on computers never used for 
 without_it: Memory is used and connections are made for features nobody wants.
 analogy: Cancelling a sports channel subscription that nobody watches.
 it_term: gaming service disablement
-protects_against: Wasted resources from unused gaming features.
-how_it_works: It disables the Xbox background services. The change can be undone.
-limits: Games and controllers that rely on these services will not work until restored.
+protects_against: 'Wasted resources from unused gaming features. Check mode: Confusion about why games stopped working.'
+how_it_works: It disables the Xbox background services. The change can be undone. With --check (old name rationale\win11-xbox-services-check) it only reads the state and changes nothing.
+limits: 'Games and controllers that rely on these services will not work until restored. Check mode: It checks only those services.'

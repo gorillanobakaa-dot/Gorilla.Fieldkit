@@ -109,3 +109,34 @@ def test_the_hook_uses_the_records_and_says_why():
             "session_id": "02951f75-0000"}
     why = nested.pretool(call, recs=world(), zero_cli="a522dfa2", now=NOW)
     assert why.startswith("ARCHIVE REFUSED") and "NESTED" in why
+
+
+def test_archive_guard_holds_for_every_agent_not_only_claude():
+    """G14.10: Antigravity, Codex and Gemini ids are refused the same way: the Zero seat and a running session."""
+    for agent in ("antigravity", "codex", "gemini"):
+        zs = f"{agent}:abcd1234@[L15-WIN]"
+        why = nested.agent_verdict(agent, "abcd1234-0000", "me", zero_station=zs)
+        assert why and why[0].startswith("ZERO")
+        assert nested.agent_verdict(agent, "ffff0000", "me", zero_station=zs) == []
+        assert nested.agent_verdict(agent, "ffff0000", "me", run_state="RUN_STATE_RUNNING", zero_station="")[0].startswith("RUNNING")
+        assert nested.agent_verdict(agent, "abcd1234-0000", "abcd1234-0000", zero_station=zs) == []
+
+
+def test_antigravity_archive_refuses_a_running_session_and_zero(monkeypatch):
+    import pytest
+    from fieldkit.lifecycle import antigravity_harness as h
+    monkeypatch.setattr(nested, "_zero_station", lambda: "antigravity:zzzz9999@m")
+    calls = []
+
+    def post(url, body, csrf, timeout=15.0):
+        calls.append(url)
+        if url.endswith("/ListConversations"):
+            mk = lambda i, rs: {"id": i, "annotations": {"title": i}, "state": {"runState": rs, "updateTime": "2020-01-01T00:00:00Z"}}
+            return {"conversations": [mk("busy-1", "RUN_STATE_RUNNING"), mk("zzzz9999-x", "RUN_STATE_IDLE"), mk("done-1", "RUN_STATE_IDLE")]}
+        return {}
+    env = {"ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:1", "ANTIGRAVITY_CSRF_TOKEN": "t", "ANTIGRAVITY_CONVERSATION_ID": "me"}
+    for bad in ("busy-1", "zzzz9999-x"):
+        with pytest.raises(ValueError, match="ARCHIVE REFUSED"):
+            h.archive_conversations([bad], env=env, http_post=post)
+    assert not any(u.endswith("/UpdateConversation") for u in calls)
+    assert h.archive_conversations(["done-1"], env=env, http_post=post)["ok"]

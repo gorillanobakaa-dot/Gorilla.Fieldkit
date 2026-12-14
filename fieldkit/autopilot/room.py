@@ -846,6 +846,10 @@ ANCHOR_CMD = '"{py}" -m fieldkit.zero.anchor --hook'
 ANCHOR_EVENTS = {"PreCompact": "*", "SessionStart": "startup|resume|compact"}
 #: the tools the one tool-call hook must see: the router's checks and the room's lines (SendMessage: ask / approve;
 #: archive_session: Zero retires only into a new Zero, fieldkit/zero/retire.py; start_session: no own_initiative card)
+#: hooks wired besides the router/room/rotate/anchor ones (G11.32a/b): key -> (event, module text, command, matcher, timeout)
+EXTRA_HOOKS = {
+    "Stop:ownercmd": ("Stop", "fieldkit.autopilot.ownercmd", '"{py}" -m fieldkit.autopilot.ownercmd --stop-hook', None, 30),
+    "PostToolUse:trim": ("PostToolUse", "fieldkit.tokens.trim", '"{py}" -m fieldkit.tokens.trim --hook', "Bash", 30)}
 TOOL_MATCH = ("Bash|Grep|Glob|Read|Edit|MultiEdit|NotebookEdit|PowerShell|Write|SendMessage|mcp__ccd_session_mgmt__archive_session"
               "|mcp__ccd_session__start_session|mcp__ccd_session_mgmt__send_message"
               "|mcp__ccd_session_mgmt__stop_session|Agent|Task"
@@ -890,6 +894,7 @@ def doctor(settings=None, python=None):
     if not _has(hooks.get("Stop", []), "fieldkit.tokens.rotate --stop-hook"):
         missing.append("Stop")
     missing += [ev for ev in ANCHOR_EVENTS if not _has(hooks.get(ev, []), "fieldkit.zero.anchor")]
+    missing += [k for k, (ev, mod, *_r) in EXTRA_HOOKS.items() if not _has(hooks.get(ev, []), mod)]
     if _has(hooks.get("PostToolUse", []), "fieldkit.autopilot.room"):
         stale.append("PostToolUse")
     py = nowindow.windowless(python or sys.executable)
@@ -903,9 +908,16 @@ def doctor(settings=None, python=None):
                "Stop": [{"hooks": [{"type": "command", "command": STOP_CMD.format(py=py), "timeout": 30}]}]}
     snippet.update({ev: [{"matcher": m, "hooks": [{"type": "command", "command": ANCHOR_CMD.format(py=py),
                                                    "timeout": 20}]}] for ev, m in ANCHOR_EVENTS.items()})
-    snippet = {ev: snippet[ev] for ev in missing}
+    extra = {}
+    for k, (ev, mod, cmd, match, tmo) in EXTRA_HOOKS.items():
+        grp = {"hooks": [{"type": "command", "command": cmd.format(py=py), "timeout": tmo}]}
+        extra[k] = [dict(grp, matcher=match)] if match else [grp]
+    snippet = {ev: snippet[ev] for ev in missing if ev in snippet}
+    for k, (ev, *_r) in EXTRA_HOOKS.items():
+        if k in missing:
+            snippet.setdefault(ev, []).extend(extra[k])
     return {"ok": not missing and not stale, "missing": missing, "stale": stale, "settings": str(settings),
-            "snippet": snippet}
+            "snippet": snippet, "extra": extra}
 
 
 def apply(settings=None, python=None, keep_dir=None):
@@ -935,12 +947,16 @@ def apply(settings=None, python=None, keep_dir=None):
         hooks.setdefault("UserPromptSubmit", []).extend(r["snippet"]["UserPromptSubmit"])
         done.append("UserPromptSubmit: room added")
     if "Stop" in r["missing"]:
-        hooks.setdefault("Stop", []).extend(r["snippet"]["Stop"])      # the existing Stop hooks stay as they are
+        hooks.setdefault("Stop", []).extend(r["snippet"]["Stop"][:1])      # the existing Stop hooks stay as they are
         done.append("Stop: end-of-turn open-PR check added")
     for ev in ANCHOR_EVENTS:
         if ev in r["missing"]:
             hooks.setdefault(ev, []).extend(r["snippet"][ev])
             done.append(f"{ev}: Zero anchor added")
+    for k, (ev, *_r) in EXTRA_HOOKS.items():
+        if k in r["missing"]:
+            hooks.setdefault(ev, []).extend(r["extra"][k])
+            done.append(f"{ev}: {k.split(':')[1]} hook added")
     for ev in ("PreToolUse", "UserPromptSubmit", "Stop"):
         if "console:" + ev in r["stale"]:
             for h in _console_hooks(hooks.get(ev, [])):

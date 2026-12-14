@@ -34,6 +34,18 @@ CHOICE_KINDS = ("choice", "decision")
 NL = "\n"
 
 
+def say_error(text, stream=None):
+    """Print an error line to a person's window without it being cut: broken between words at the window's width
+    (G8.6). A pipe or a log gets the one line it always got, so a script can still match it."""
+    import textwrap
+    stream = stream or sys.stderr
+    if stream.isatty():
+        width = shutil.get_terminal_size((80, 24)).columns - 1
+        if width >= 20 and len(text) > width:
+            text = textwrap.fill(text, width, subsequent_indent="  ", break_long_words=False, break_on_hyphens=False)
+    print(text, file=stream)
+
+
 class Refused(Exception):
     pass
 
@@ -154,6 +166,10 @@ def entries(root=None):
                     "if_approve": appr,
                     "if_leave": "It stays parked here; the running plan does not change.", "command": "", "words": False,
                     "raw": e})
+    from . import vision_check                        # 2026-12-14 (G12.6): a brake against the goal is never shown unmarked
+    for e in out:
+        e["vision"] = vision_check.warning_lines(vision_check.gate(
+            {"ref": e["ref"], "title": e["title"], "what": e["what"], "command": e["command"]}, root))
     out.sort(key=lambda e: [g for g, _ in GROUPS].index(e["group"]))
     return out
 
@@ -229,11 +245,15 @@ def where_we_are(root=None, running=None):
 def _item_lines(k, e, titles):
     ref = e["ref"] + (f", plan row {e['plan']}" if e["plan"] else "")
     out = ["", f"{k}. {e['title']}  [{ref}]"]
+    pl = str((e.get("raw") or {}).get("plain") or "").strip()
+    if pl:
+        out.append(f"   In one sentence: {pl}")
     if e["plan"]:
         out.append(f"   Plan row: {e['plan']} - {titles.get(e['plan'], '(row not found)')}")
     out += [f"   What it is: {e['what'] or NO_WORDS}",
             f"   If you approve: {e['if_approve'] or NO_WORDS}",
             f"   If you leave it: {e['if_leave'] or NO_WORDS}"]
+    out += [f"   !! {ln}" for ln in e.get("vision", [])]
     if e["words"]:
         out.append("   This needs a choice: your words after ':' are the answer.")
     if e["command"]:
@@ -459,6 +479,16 @@ NEEDS_PERSON = re.compile(r"(?i)passphrase|password|\bUAC\b|\belevate|\brunas\b|
                           r"|\bget-content\b.*\s-wait\b|\btail\b.*\s(-[a-z]*f\b|--follow)|--follow\b|--forever\b|\bwatch\b")
 
 
+def other_system(it):
+    """-> one plain line when the item was made for another system than this one, else ''."""
+    ib = _inbox()
+    want = str(it.get("platform") or it.get("made_on") or "")
+    here = ib.system_name()
+    if want and want != here:
+        return f"it was made for {want} and this is {here}; do it on a {want} computer"
+    return ""
+
+
 def left_to_owner(it):
     """-> why `a` must not run or close this item (the owner does it, then `fk inbox done N`), or ""."""
     ib = _inbox()
@@ -467,6 +497,9 @@ def left_to_owner(it):
         return "it is done at the laptop, by you"
     if not cmd:
         return "" if needs_words(it) else "there is no command, so you do it by hand"
+    other = other_system(it)
+    if other:
+        return other
     if NEEDS_PERSON.search(cmd):
         return "its command needs your typing or never ends"
     return ""
@@ -487,7 +520,10 @@ def run_approved(raw, say=print, run=None):
     if not cmd:
         return None
     row = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "item": raw.get("n"), "command": cmd, "ran": False, "rc": None}
-    if not runnable(cmd):
+    if other_system(raw):
+        say(f"  not run: {other_system(raw)}. The item stays open.")
+        row["why"] = "made for another system"
+    elif not runnable(cmd):
         say(f"  not run: {cmd!r} is not a command a program can run; type it yourself if you meant it")
         row["why"] = "not runnable"
     else:
@@ -704,10 +740,10 @@ def main(argv=None):
             review()
         return 0
     except (Refused, ideas.Refused) as ex:
-        print(f"fieldkit review: {ex}", file=sys.stderr)
+        say_error(f"fieldkit review: {ex}")
         return 1
     except (OSError, ValueError) as ex:
-        print(f"fieldkit review: a store could not be read or written: {ex}", file=sys.stderr)
+        say_error(f"fieldkit review: a store could not be read or written: {ex}")
         return 1
 
 

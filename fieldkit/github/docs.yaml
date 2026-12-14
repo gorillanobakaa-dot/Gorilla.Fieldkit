@@ -1,0 +1,84 @@
+# The local GitHub corpus (G12.7): what GitHub's own pages say about throughput, kept as data so a session reads it here
+# instead of from memory. `fk gh docs WORDS` searches it. Each entry: where, read when, and the facts in plain words.
+# A fact that changes is edited here with a new `read` date; a session never states a GitHub number from memory.
+read_default: 2026-12-13
+entries:
+  - id: actions-limits
+    topic: Actions usage limits
+    url: https://docs.github.com/en/actions/reference/limits
+    words: [limit, concurrent, jobs, runners, matrix, queue, plan, free, pro, team]
+    facts:
+      - The number of jobs running at once is a TOTAL per plan (Free 20, Pro 40, Team 60), with a smaller cap for macOS.
+      - A matrix makes at most 256 jobs per run; a job can wait in the queue up to 24 hours before it is dropped.
+      - The numbers move; the measured number is in `fk gh limits`, never this page's number from memory.
+  - id: concurrency-groups
+    topic: Workflow concurrency groups
+    url: https://docs.github.com/en/actions/using-jobs/using-concurrency
+    words: [concurrency, group, cancel, pending, newest, batch]
+    facts:
+      - In one concurrency group at most one run is running and one pending; a newer pending run replaces the older one.
+      - cancel-in-progress cancels the running one; without it the running one finishes and only the pending one is replaced.
+  - id: required-checks
+    topic: Required status checks in rules
+    url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+    words: [required, check, status, ruleset, branch, protection, merge, blocks]
+    facts:
+      - A required check that no workflow reports on the pull request stays "expected" forever and blocks every merge.
+      - The check is matched by its name; a renamed job or shard is a different, missing check.
+      - A re-run uses the workflow files of the commit that started it; a new required check needs a new commit.
+  - id: up-to-date
+    topic: Branch must be up to date
+    url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
+    words: [strict, up-to-date, behind, update, branch, serial]
+    facts:
+      - With "require branches to be up to date", every merge makes every other open pull request behind.
+      - Each behind pull request needs a new commit and its checks again, so merges are serial.
+  - id: merge-queue
+    topic: Merge queue
+    url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue
+    words: [merge, queue, batch, group, entries, speculative]
+    facts:
+      - A merge queue builds pull requests in groups on a temporary branch and merges the group when it is green.
+      - Throughput is the group size (max_entries_to_merge) per CI run; the default group size is 1.
+  - id: auto-merge
+    topic: Auto-merge
+    url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-auto-merge-for-pull-requests-in-your-repository
+    words: [auto, merge, automatic, green, unattended]
+    facts:
+      - The repository must allow auto-merge; then a pull request merges by itself when its required checks pass.
+      - Without required checks, auto-merge merges at once, before CI.
+  - id: rate-limits
+    topic: REST and GraphQL rate limits
+    url: https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
+    words: [rate, api, limit, token, graphql, "5000", polling]
+    facts:
+      - An authenticated token has an hourly allowance; every session that polls spends from the same one.
+      - One cached read for all sessions (`fk gh`) costs less than each session asking on its own.
+  - id: actions-cache
+    topic: Actions cache
+    url: https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows
+    words: [cache, 10, gb, evict, dependencies, restore]
+    facts:
+      - A repository has 10 GB of cache; the oldest entries are evicted when it is full.
+      - A cache entry not used for 7 days is removed.
+  - id: self-hosted-security
+    topic: Self-hosted runners and pull requests
+    url: https://docs.github.com/en/actions/hosting-your-own-runners/managing-self-hosted-runners/about-self-hosted-runners
+    words: [self-hosted, runner, fork, security, private, laptop]
+    facts:
+      - A self-hosted runner runs the code of the pull request on your own machine.
+      - Never use one for pull requests from forks of a public repository; use it for same-repository pull requests only.
+  - id: timeouts
+    topic: Job timeouts
+    url: https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idtimeout-minutes
+    words: [timeout, minutes, 360, hang, stuck]
+    facts:
+      - A job without timeout-minutes can hold a machine for 360 minutes.
+      - A job that is only slow is not dead; a timeout lets the waiter give up and the job stop, by its own limit.
+  - id: fail-fast
+    topic: Matrix fail-fast
+    url: https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs
+    words: [matrix, fail-fast, shard, siblings, cancel]
+    facts:
+      - With fail-fast true, one failed matrix job cancels the shards still running; false lets every shard run to the end.
+      - A cancelled shard frees its machine for the next run in the queue.

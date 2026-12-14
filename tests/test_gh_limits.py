@@ -10,8 +10,12 @@ from fieldkit.method import ciplan, dispatch
 ROOT = Path(__file__).resolve().parents[1]
 
 
+EMPTY = {"date": None, "method": None, "runs": [], "per_os": {"linux": None, "windows": None, "macos": None}, "total": None}
+
+
 def _cfg(**over):
     c = limits.load()
+    c["measured"] = dict(EMPTY)      # each test starts unmeasured, whatever the real file holds today
     c.update(over)
     return c
 
@@ -49,7 +53,9 @@ def test_jobs_from_api_and_probe_lines():
 
 def test_record_keeps_the_best_peak_and_the_run_url(tmp_path):
     p = tmp_path / "limits.yaml"
-    p.write_text((ROOT / "fieldkit/github/limits.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+    c = limits.load()
+    c["measured"] = dict(EMPTY)
+    p.write_text(yaml.safe_dump(c, sort_keys=False), encoding="utf-8")
     limits.record({"linux": 30, "windows": 20, "macos": 5, "account_total": 45, "run": "https://x/1"}, p, date(2026, 12, 14))
     limits.record({"linux": 12, "windows": 25, "macos": 0, "account_total": 33, "run": "https://x/2"}, p, date(2026, 12, 14))
     m = limits.load(p)["measured"]
@@ -68,7 +74,9 @@ def test_warnings_unmeasured_old_and_peak_above_working():
 def test_the_table_and_the_command(capsys):
     out = limits.render()
     assert "WORKING (85 %)" in out and "LIMIT used" in out and "docs.github.com" in out
-    assert limits.main([]) == 0 and "fk gh limits --measure" in capsys.readouterr().out
+    printed = (limits.main([]), capsys.readouterr().out)
+    assert printed[0] == 0
+    assert ("fk gh limits --measure" in printed[1]) != limits.is_measured(), "NEXT asks for the probe only while unmeasured"
 
 
 def test_every_reader_takes_its_number_from_the_one_file():

@@ -204,3 +204,22 @@ def test_autopilot_claude_reads_agent_availability_as_a_pair(monkeypatch, capsys
     rc = cli.main(["autopilot", "claude", "say ok"])
     assert rc == 3
     assert "blocked for the test" in capsys.readouterr().out
+
+
+def test_role_share_counts_allowed_starts_by_role():
+    from fieldkit.lifecycle import models
+    rows = [{"verdict": "allowed", "role": "worker", "model": "sonnet"},
+            {"verdict": "allowed", "role": "worker", "model": "opus"},
+            {"verdict": "refused", "role": "worker", "model": "fable"},
+            {"verdict": "allowed", "role": "reviewer", "model": "opus"}]
+    rs = models.role_share(rows)
+    assert rs["worker"]["starts"] == 2 and rs["worker"]["models"] == {"sonnet": 1, "opus": 1}
+    assert rs["reviewer"]["share"] == 0.333 and rs["worker"]["share"] == 0.667
+
+
+def test_role_share_counts_opus_above_medium():
+    from fieldkit.lifecycle import models
+    rows = [{"verdict": "allowed", "role": "reviewer", "model": "opus", "effort": "high"},
+            {"verdict": "allowed", "role": "reviewer", "model": "opus", "effort": "medium"},
+            {"verdict": "allowed", "role": "reviewer", "model": "opus"}]
+    assert models.role_share(rows)["reviewer"]["opus_above_medium"] == 1

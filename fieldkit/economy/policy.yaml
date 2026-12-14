@@ -51,7 +51,7 @@ model_table:
     output_per_1m_usd: 10.00
     cached_input_per_1m_usd: 0.10
     min_plan: "Plus ($20/mo) / API"
-    role: "Balanced everyday coding and multi-step agent workhorse (1/5 the cost of Astra)."
+    role: "Balanced everyday coding and multi-step agent workhorse (1/4 the cost of Astra: $2 vs $8 in)."
 
 defaults:
   subagents: 0

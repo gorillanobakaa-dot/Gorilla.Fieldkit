@@ -1,0 +1,18 @@
+id: contributing
+path: CONTRIBUTING.md
+purpose: How someone else proposes a change.
+read_by: contributors
+public_only: false
+sections: []
+body: '# Contributing to {name}
+
+
+  1. Read docs/VISION.md: a change must serve the goal and respect the non-goals.
+
+  2. Work on a branch, never on main.
+
+  3. Open a pull request; main moves only by pull request on green checks.
+
+  4. Say in plain words what the change is for and how you checked it.
+
+  '

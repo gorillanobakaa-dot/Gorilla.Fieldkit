@@ -372,3 +372,25 @@ def test_a_name_that_blocks_is_never_added():
     st = state()
     got = {c["id"]: c["kind"] for c in sd.plan(st, POL["defaults"], set(BOTH), unreported={BOTH[0]: "gone"})}
     assert got["required_checks"] == "blocked" and got["auto_merge"] == "blocked"
+
+
+def test_gorilla_firefox_requires_its_own_check_names():
+    # gorilla-firefox's jobs are "checks (...)", not "test (...)": with the default names ship push refused
+    # auto-merge on every PR (PR 34, 2026-12-14) although master requires both OS checks.
+    assert ship.expected_contexts("gorillanobakaa-dot/gorilla-firefox") == ("checks (ubuntu-latest)", "checks (windows-latest)")
+
+
+def test_an_unlisted_repository_gets_its_check_names_from_its_base_and_workflows(tmp_path):
+    """G11.45: names are read from what the base requires and each workflow's runs-on, never guessed."""
+    from fieldkit.core.sync import derive_os_jobs
+    wf = tmp_path / ".github" / "workflows"
+    wf.mkdir(parents=True)
+    (wf / "ci.yml").write_text(
+        "jobs:\n  lint:\n    runs-on: ubuntu-latest\n  build:\n    name: Build it\n    runs-on: windows-2022\n"
+        "  checks:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      matrix:\n        os: [ubuntu-latest, macos-latest]\n",
+        encoding="utf-8")
+    got = derive_os_jobs(["lint", "Build it", "checks (ubuntu-latest)"], wf)
+    assert got == {"ubuntu": ["lint", "checks (ubuntu-latest)"], "windows": ["Build it"]}
+    have = {"lint": None, "Build it": None}
+    assert ship.derived_wanted("someone/new-repo", have, tmp_path, ship.REQUIRED_CONTEXTS) == ("lint", "Build it")
+    assert ship.derived_wanted("someone/new-repo", {"lint": None}, tmp_path, ship.REQUIRED_CONTEXTS) == ship.REQUIRED_CONTEXTS

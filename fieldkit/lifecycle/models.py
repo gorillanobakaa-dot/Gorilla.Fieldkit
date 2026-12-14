@@ -85,7 +85,7 @@ def _append(rec, data):
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
-def check_model(model, role="worker", origin="local", device=None, today=None, data=None, log=True):
+def check_model(model, role="worker", origin="local", device=None, today=None, data=None, log=True, effort=None):
     """-> {ok, model, tier, verdict, why}. model None/empty: the cheap default. Never raises on a refusal."""
     d = data or load()
     asked = (model or "").strip()
@@ -119,7 +119,7 @@ def check_model(model, role="worker", origin="local", device=None, today=None, d
             from ..peers import machine
             dev = device or machine.current() or socket.gethostname()
             _append({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "device": dev, "origin": origin, "model": model,
-                     "role": role, "tier": tier, "verdict": verdict}, d)
+                     "role": role, "tier": tier, "verdict": verdict, **({"effort": str(effort).lower()} if effort else {})}, d)
         except OSError:
             if not ok:
                 pass                   # the refusal stands even when the ledger cannot be written
@@ -193,6 +193,24 @@ def report(rows=None):
         k = (str(r.get("at", ""))[:10], r.get("device", "?"), r.get("verdict", "?"), r.get("model", "?"))
         counts[k] = counts.get(k, 0) + 1
     return dict(sorted(counts.items()))
+
+
+def role_share(rows=None):
+    """-> {role: {"starts": n, "share": 0..1, "models": {model: n}}} of allowed starts (plan P49: share by role)."""
+    out = {}
+    for r in read_ledger() if rows is None else rows:
+        if r.get("verdict") != "allowed":
+            continue
+        e = out.setdefault(r.get("role") or "?", {"starts": 0, "models": {}, "opus_above_medium": 0})
+        e["starts"] += 1
+        if "opus" in str(r.get("model", "")).lower() and str(r.get("effort") or "") not in ("", "low", "medium"):
+            e["opus_above_medium"] += 1               # P49 target: 0
+        m = r.get("model", "?")
+        e["models"][m] = e["models"].get(m, 0) + 1
+    total = sum(e["starts"] for e in out.values()) or 1
+    for e in out.values():
+        e["share"] = round(e["starts"] / total, 3)
+    return dict(sorted(out.items()))
 
 
 # ---- plan P9: model availability (a model out of budget is skipped, never asked) ------------------------------------
@@ -816,6 +834,12 @@ def main(argv=None):
     if argv[:1] == ["policy"]:                       # I-56: the owner's signed standing policy and the per-job ladder
         from . import modelpolicy
         return modelpolicy.main(argv)
+    if argv[:1] == ["scorecard"]:                    # first-try success per model and effort, from real records
+        from . import scorecard
+        return scorecard.main(argv[1:])
+    if argv[:1] == ["profile"]:                      # P78: modes, roles, prices and tiers in one file (profiles.yaml)
+        from . import profiles
+        return profiles.main(argv[1:])
     if argv[:1] in (["allow"], ["allowed"], ["revoke"]):   # the owner's one-day exception to Sonnet workers (2026-12-10)
         from . import modelexception
         return modelexception.main(argv)
@@ -860,7 +884,7 @@ def main(argv=None):
               "models block AGENT [--until YYYY-MM-DD|always] [--why REASON] | models unblock AGENT | models ok AGENT\n"
               "models allow MODEL --why TEXT [--hours N] (owner at a terminal; MODEL: claude-opus-5-5 | opus-5-5 | opus, "
               "or fable) | models allowed | models revoke MODEL\n"
-              "models report [--json]: counts per device and day from the spend ledger\n"
+              "models report [--json] [--roles]: counts per device and day from the spend ledger\n"
               "models table [--json]: success rate per model and job type (plan P9)\n"
               "models gguf FILE|URL: before loading a local model, dense or MoE and the expected speed (P21)\n"
               "models tune MODEL [--apply]: analyse this machine and the GGUF, pick the load settings, load through lms (P22)\n"
@@ -869,6 +893,18 @@ def main(argv=None):
               "models preset list|show|keys|blank|check|make|load: LM Studio presets, with every setting it has\n"
               "models bandwidth [--measure]: this machine's memory bandwidth")
         return 2
+    if "--roles" in argv:
+        rs = role_share()
+        if "--json" in argv:
+            print(json.dumps(rs, indent=1))
+        else:
+            for role, e in rs.items():
+                print(f"{role:<10} {e['starts']:>5} starts  {e['share']:.0%}  " + ", ".join(f"{k} {v}" for k, v in e["models"].items())
+                      + (f"  [opus above medium: {e['opus_above_medium']}]" if e["opus_above_medium"] else ""))
+            if not rs:
+                print("no allowed start recorded")
+        print("NEXT: strategy in docs/MODEL-EFFORT-STRATEGY.md; workers on Sonnet, helpers on Haiku")
+        return 0
     try:
         rep = report()
     except (OSError, ValueError) as e:

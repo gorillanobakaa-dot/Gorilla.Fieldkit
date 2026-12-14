@@ -1,0 +1,23 @@
+# G11.45 - what this computer has that a fresh install would not, and which of it is on purpose.
+# `fieldkit gaps` (fk gaps) compares the machine with a fresh install; anything not named here is a GAP and becomes a
+# plan row by itself (`fk gaps rows`). An entry here needs a plain reason: "the owner's own choice" is a reason, "later" is not.
+# Keys: hook = a word of the hook command, skill = folder name, local_key = top-level key of fieldkit.local.json,
+# local_dir = entry of local/, task = scheduled-task name word, repo_hook = hook file name in .git/hooks.
+by_design:
+  hook:
+    SpeechSynthesizer: "the owner's spoken notification (a voice on the owner's laptop, a taste, not a guard)"
+    "capture hook": "put in by `fieldkit capture on --lesson WHY` for one stated lesson and taken out by `capture off` (owner 2026-11-08: capture only while teaching)"
+    gorilla-hook: "the Rust fast path of the same router hook, switched on by `fieldkit hookd switch` on the owner's machines; a stranger runs the Python hook (docs/PORTABLE-INSTALL-GAP.md)"
+  skill:
+    synced: "scratch folder of the desktop app's own skill sync, not a skill"
+    fieldkit-lawyer-operator: "PERSONAL to the owner: never published, never copied into a repository"
+    fieldkit-property-inventory: "the old name of fieldkit-rental-inventory, kept on the owner's machine for habit"
+    icon-kit: "drives the owner's own local/kits/IconKit, which is git-ignored; the skill is useless without it"
+  task:
+    FieldkitCaptureScan: "the capture scan, put in by `fieldkit capture on` and removed by `capture off`"
+    "Fieldkit net comms check": "the owner's two-computer comms check; needs the cable-linked second computer"
+    fieldkit-link: "the cable listener of the household's second computer (`fieldkit peers link setup`)"
+  local_dir:
+    "*": "local/ is the owner's own tools, git-ignored on purpose (AGENTS.md); a fresh install has none"
+  local_key:
+    "*": "fieldkit.local.json holds this computer's own paths and is never published (AGENTS.md)"

@@ -70,8 +70,18 @@ def _try(fn, *a, **k):
     return box["v"]
 
 
+def plain(text):
+    """`text` without the plan codes and bare PR numbers the sitrep check refuses (rules.yaml banned.plan_codes)."""
+    from . import rules
+    for pat in rules().get("banned", {}).get("plan_codes", []):
+        text = re.sub(pat, "", text)
+    text = re.sub(r"\(\s*\)|\[\s*\]", "", text)
+    return re.sub(r"\s{2,}", " ", text).strip(" :-")
+
+
 def short(title, n=70):
     t = TAG.sub("", (title or "").strip().splitlines()[0] if (title or "").strip() else "")
+    t = plain(t) or t
     return (t[:n - 3].rstrip() + "...") if len(t) > n else t
 
 
@@ -285,7 +295,7 @@ def build_text(f, lang="en", order="ask-first"):
     """-> the markdown report (the seven headings, any language) for the facts `f`."""
     from . import heading, ORDER_ASK_FIRST, ORDER_CLASSIC
     ph = phrases()
-    s = lambda k, **kw: _say(ph, lang, k, **kw)           # noqa: E731
+    s = lambda k, **kw: _say(ph, lang, k, **{a: (plain(b) or b if a == "title" else b) for a, b in kw.items()})  # noqa: E731
     t = f["tasks"] if "error" not in f["tasks"] else {k: [] for k in ("running", "blocked", "died", "done", "failed",
                                                                           "not-started")}
     prs_ = f["prs"] if isinstance(f["prs"], list) else []

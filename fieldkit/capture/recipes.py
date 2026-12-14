@@ -53,6 +53,14 @@ def template(command):
     return " ".join(words[:4])[:80]
 
 
+def step_family(command):
+    """The recipe step a command belongs to. `python -m fieldkit X` and `fieldkit X` run the same tool, so they are one
+    step: kept apart they split the support and the replay of one flow in two (measured 2026-12-14: test 5 -> 8,
+    release 5 -> 7, sync 4 -> 6, research 3 -> 4 replayed episodes once joined)."""
+    fam = D.family(command)
+    return fam[len("python -m "):] if fam.startswith("python -m fieldkit") else fam
+
+
 def episode_actions(store, state, e):
     """[(family, template, failed, description, error key)] of the action commands of one episode, in order."""
     out = []
@@ -61,7 +69,7 @@ def episode_actions(store, state, e):
         if kind != "command" or not d:
             continue
         cmd = D.command_of(d)
-        fam = D.family(cmd)
+        fam = step_family(cmd)
         if is_action(fam):
             out.append((fam, template(cmd), bool(failed), D.norm(d.get("description") or ""), D.error_key(d.get("errors")) if failed else ""))
     return out

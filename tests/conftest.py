@@ -626,6 +626,9 @@ def _no_real_leaks_sweep(monkeypatch):
     import fieldkit.hog as _hog
     monkeypatch.setattr(_hog, "_leaks_act", lambda cfg=None: None)
     yield
+# G15.7: mutate's pending-restore journal is shared by every process; one worker's recover() put back the file another
+# worker was mutating, so autoadopt's proofs saw no swap and main went red (2026-12-14). One journal per test process.
+_os.environ["FIELDKIT_MUTATE_JOURNAL"] = _tempfile.mkdtemp(prefix="fieldkit-test-mutate-journal-")
 _os.environ["FIELDKIT_GHNOW_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghnow-")   # no test reads a real cache
 
 
@@ -636,13 +639,19 @@ _os.environ["FIELDKIT_GHNOW_DIR"] = _tempfile.mkdtemp(prefix="fieldkit-test-ghno
 def pytest_runtest_setup(item):
     from fieldkit.method import leakguard
     item.stash[_LEAK_KEY] = leakguard.snapshot()
+    from fieldkit.method import restrace
+    if restrace.enabled():
+        item.stash[_RES_KEY] = restrace.sample()
     return (yield)
 
 
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_teardown(item, nextitem):
     result = yield
-    from fieldkit.method import leakguard
+    from fieldkit.method import leakguard, restrace
+    held = item.stash.get(_RES_KEY, None)
+    if held is not None and os.environ.get("RUNNER_TEMP"):
+        restrace.append(Path(os.environ["RUNNER_TEMP"]) / restrace.FILE, item.nodeid, held, restrace.sample())
     before = item.stash.get(_LEAK_KEY, None)
     if before is not None and item.get_closest_marker("leaks_ok") is None:
         found = leakguard.leaks(before)
@@ -652,6 +661,7 @@ def pytest_runtest_teardown(item, nextitem):
 
 
 _LEAK_KEY = pytest.StashKey()
+_RES_KEY = pytest.StashKey()
 
 
 @pytest.fixture
