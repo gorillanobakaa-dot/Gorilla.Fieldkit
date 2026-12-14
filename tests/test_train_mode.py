@@ -120,6 +120,19 @@ def test_an_open_batch_pr_waits_while_queued_and_is_closed_only_when_it_failed(w
     assert r["state"] == state and (50 in [c[0] for c in gh.closed]) is closed, r
 
 
+@pytest.mark.parametrize("ci", ["pending", "red"])
+def test_only_naming_no_open_pr_never_reads_or_closes_the_open_batch(world, ci):
+    """G15.15 (2026-12-14, main red e8bfe162): the e2e `ship batch run --only 0` met a real open batch PR, said
+    "waiting" (exit 0, main red on both systems), and on a red batch it would have closed it."""
+    w, gh = world, world["gh"]
+    _labelled_red_world(w, 2, 9)
+    w["pr"](50, "night/batch-old", card="old.txt", auto=False)
+    gh.prs_[50]["title"] = "batch old: 2 PRs"
+    gh.ci[50] = ci
+    r = batch.run(w["repo"], gh, pol=TRAIN, push=w["push"], only=[0], waiter=lambda n: {"ok": True})
+    assert r["state"] == "nothing-to-batch" and not r["ok"] and not gh.closed and r["collected"] == [], r
+
+
 def _row(n, auto=False, label=True, state="CLEAN", **kw):
     return dict({"number": n, "headRefName": f"feat/{n}", "headRefOid": f"h{n}", "isDraft": False,
                  "mergeStateStatus": state, "autoMergeRequest": {"x": 1} if auto else None,
