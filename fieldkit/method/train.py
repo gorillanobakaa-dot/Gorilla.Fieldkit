@@ -976,12 +976,19 @@ MAIN_WORKFLOW = "tests.yml"
 MAIN_POLL_S = 60          # one `gh run list` a minute inside ONE process; a main run takes 10-20 minutes
 
 
+def _same_commit(head, sha):
+    """A full head and a sha as a person types it: equal, or a short sha of 7+ characters that starts it."""
+    head, sha = str(head or "").lower(), (sha or "").strip().lower()
+    return bool(sha) and (head == sha or (len(sha) >= 7 and head.startswith(sha)))
+
+
 def main_cover(runs, sha):
     """Pure. `runs`: the tests.yml push runs on main, newest first. -> (state, run), state green|red|pending.
     G15.15 (2026-12-14): main pushes share one concurrency group (tests-main), so GitHub replaces a waiting run with the
     newest one and ends it `cancelled` with no job. That commit is then tested by the next newer run, which contains it:
     a cancelled run is followed forward, never read as a result. The newest run of `sha` wins (a re-run)."""
-    i = next((k for k, r in enumerate(runs) if r.get("headSha") == sha), None)
+    sha = (sha or "").strip().lower()                # a short sha (d4c6a0c0) matches its full head, as git does
+    i = next((k for k, r in enumerate(runs) if _same_commit(r.get("headSha"), sha)), None)
     if i is None:
         return "pending", None                       # GitHub has not listed the push yet
     while True:
@@ -1013,7 +1020,7 @@ def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, cloc
             break
         sleep(max(0, min(MAIN_POLL_S, end - clock())))
     run = run or {}
-    via = "" if run.get("headSha") in (None, sha) else f" (its own run was replaced in the queue; {str(run['headSha'])[:10]} contains it)"
+    via = "" if run.get("headSha") is None or _same_commit(run["headSha"], sha) else f" (its own run was replaced in the queue; {str(run['headSha'])[:10]} contains it)"
     out = {"ok": state == "green", "state": state, "pr": base, "branch": base, "head": sha, "run": run.get("databaseId"),
            "run_head": run.get("headSha"), "url": run.get("url", ""), "log": []}
     if state == "green":

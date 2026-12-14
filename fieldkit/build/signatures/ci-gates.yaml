@@ -432,3 +432,11 @@ signatures:
   source: "run 49376023067 (main red d8b4b536): both systems; P79.1 added software verify and leftovers with no find_plain line; PRs 1532 and 1534 inherited it"
   cause: "A REPEAT of ci-registry-drift: the new verbs lived in fieldkit/software/cli.py, whose change ran only the software tests, never tests/test_desk_finder.py."
   fix: "tests/testmap.yaml adds tests/test_desk_finder.py to every fieldkit/*/cli.py change (also: true); write the ID|English|Romanian line"
+
+- id: ci-rust-hook-handshake-busy-runner
+  pattern: "every call must reach the server, or the proof proves the fallback only"
+  whole_log: true
+  gate: tests/test_hook_rust_parity.py
+  source: "run 49401608695 (main red c21f150e): Windows shard 9 only; the next commit passed the same test"
+  cause: "On a busy Windows runner the Rust hook client missed its 0.4 s handshake with the proof's server on some calls and correctly ran the Python fallback; the proof counted those calls as not reaching the server."
+  fix: "rustproof.run_rust replays a call that fell back (up to 2 times) through the server and reports how many it replayed; a client that never reaches the server still fails the proof"
