@@ -26,7 +26,7 @@ def test_an_own_hook_is_a_gap_and_a_shipped_one_is_not(tmp_path):
 
 
 def test_by_design_entry_with_a_reason_silences_the_gap(tmp_path):
-    h = _home(tmp_path, _hook("powershell SpeechSynthesizer"))
+    h = _home(tmp_path, _hook('"C:/x/gorilla-hook.exe" --stop'))
     assert gaps.scan_hooks(h, gaps.by_design()) == []
     assert gaps.scan_hooks(h, {}) != []
 
@@ -84,3 +84,27 @@ def test_main_exit_codes(tmp_path, monkeypatch):
     assert gaps.main(["scan", "--home", str(tmp_path)]) == 0
     monkeypatch.setattr(gaps, "scan", lambda home=None, bd=None, home_only=False: [gaps._gap("hook", "k", "w", "f")])
     assert gaps.main(["scan", "--home", str(tmp_path)]) == 3
+
+
+def test_a_bare_speech_hook_is_a_gap_for_every_agent_and_the_calm_hook_is_not(tmp_path):
+    from fieldkit.voice import hook as vh
+    speak = "powershell (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak('done')"
+    h = tmp_path / "home"
+    for agent, w in vh.data()["wiring"].items():
+        p = h / w["dir"] / w["file"]
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"hooks": {"Stop": [{"hooks": [{"type": "command", "command": speak}]}]}}),
+                     encoding="utf-8")
+    found = gaps.scan_voice(h)
+    assert {g["key"].split("-")[0] for g in found} == set(vh.data()["wiring"])
+    assert gaps.scan_hooks(h, gaps.by_design()) == []                       # said once, by scan_voice
+    calm = _home(tmp_path / "after", _hook('"py" -P -m fieldkit voice hook --event stop'))
+    assert gaps.scan_voice(calm) == [] and gaps.scan_hooks(calm, gaps.by_design()) == []
+
+
+def test_the_calm_hook_is_a_gap_while_an_installer_does_not_wire_it(tmp_path, monkeypatch):
+    calm = _home(tmp_path / "h", _hook('"py" -P -m fieldkit voice hook --event stop'))
+    (tmp_path / "install.ps1").write_text("fieldkit voice wire --add", encoding="utf-8")
+    (tmp_path / "install.sh").write_text("echo no voice here", encoding="utf-8")
+    monkeypatch.setattr(gaps, "ROOT", tmp_path)
+    assert len(gaps.scan_hooks(calm, {})) == 1
