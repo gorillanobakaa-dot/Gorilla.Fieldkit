@@ -104,6 +104,14 @@ AGENT_SHELL_SAMPLES = {
     "py-cp1252-charmap": "UnicodeEncodeError: 'charmap' codec can't encode character '\u2192'",
     "pwsh-bash-syntax": "ParserError: Missing file specification after redirection operator. MissingFileSpecification",
     "git-conflict-append-both": "<<<<<<< HEAD",
+    'tool-edit-before-read': '<tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>',
+    'tool-schema-not-loaded': "InputValidationError: Monitor failed. This tool's schema was not sent to the API",
+    'tool-rg-timeout': 'Ripgrep search timed out after 20 seconds.',
+    'tool-name-case': '<tool_use_error>Error: No such tool available: bash. Tool names are case-sensitive: call Bash instead.</tool_use_error>',
+    'gh-not-logged-in': 'To get started with GitHub CLI, please run:  gh auth login',
+    'git-identity-unknown': 'Author identity unknown\n\n*** Please tell me who you are.',
+    'agent-subagent-limit': 'Concurrent subagent limit reached. You can run 20 subagents at once.',
+    'agent-classifier-stop': 'Interrupted: the response that made this tool call was stopped by a safety classifier while the call was running',
 }
 
 

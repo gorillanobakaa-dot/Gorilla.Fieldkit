@@ -35,7 +35,7 @@ signatures:
   pattern: 'Incorrect icon/cursor Reserved field|Error in ICON statement'
   check: branding-icons
   cause: A .ico in the branding directory is not a real ICO - typically a PNG renamed .ico.
-  fix: Regenerate a multi-resolution ICO (fieldkit desk / IconKit renders every frame separately).
+  fix: Regenerate a multi-resolution ICO (fieldkit icons / IconKit renders every frame separately).
 
 - id: objdir-path
   pattern: "No rule to make target .*\\.obj', needed by"
