@@ -117,7 +117,7 @@ A new single-system card, stage, skill, workflow step, hook or module guard fail
 | `module:fieldkit/build/kernel.py` | linux | windows | NATIVE-ONLY | CREATE | a Linux kernel is built only on Linux (POSIX date shim, make, dpkg-buildpackage); Windows… | M |  | fieldkit/build/kernel.py:398 |
 | `module:fieldkit/buildh/task.py` | windows | linux | NATIVE-ONLY | CREATE | UAC elevation (the _elevated check) exists only on Windows; a root action on Linux goes t… | M |  | fieldkit/buildh/task.py:984 |
 | `module:fieldkit/core/longpath.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows 260-character path limit and its registry switch have no Linux twin; Linux PA… | M |  | fieldkit/core/longpath.py:233 |
-| `module:fieldkit/core/nowindow.py` | windows | linux | NATIVE-ONLY | CREATE | pythonw.exe, a launcher with no console and AttachConsole exist only on Windows; on Linux… | M |  | fieldkit/core/nowindow.py:52 |
+| `module:fieldkit/core/nowindow.py` | windows | linux | NATIVE-ONLY | CREATE | pythonw.exe, a launcher with no console and AttachConsole exist only on Windows; on Linux… | M |  | fieldkit/core/nowindow.py:58 |
 | `module:fieldkit/desk/recyclebin.py` | windows | linux | NATIVE-ONLY | CREATE | the Windows Recycle Bin ($Recycle.Bin pairs, Shell undelete) exists only on Windows; Linu… | M |  | fieldkit/desk/recyclebin.py:76 |
 | `module:fieldkit/desk/saferemove.py` | windows | linux | NATIVE-ONLY | CREATE | only the Explorer-restart note is Windows-only (Linux has no desktop shell that restarts… | M |  | fieldkit/desk/saferemove.py:186 |
 | `module:fieldkit/hog/consoles.py` | windows | linux | NATIVE-ONLY | CREATE | console hosts (conhost, OpenConsole, Windows Terminal) and the desktop heap they fill exi… | M |  | fieldkit/hog/consoles.py:57 |
