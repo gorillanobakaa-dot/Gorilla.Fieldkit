@@ -1650,6 +1650,20 @@ pages:
       - my-mac
       - --show
       out: 'mac-info = what the Mac is: model, memory, macOS, disk (full command: fieldkit mac info my-mac)'
+  parity-helpers:
+    examples:
+    - args:
+      - parity-helpers
+      - --show
+      out: 'parity-helpers = the helper tools pinned for Windows, Linux and Mac match (old name kept) (full command:
+        fieldkit parity helpers)'
+  parity-installed:
+    examples:
+    - args:
+      - parity-installed
+      - --show
+      out: 'parity-installed = Gorilla OpenCode here, on the other computer and the newest release match (old name
+        kept) (full command: fieldkit parity installed)'
   office-check:
     examples:
     - args:
