@@ -109,7 +109,6 @@ own_undo:
   route: "journaled: fk undo puts back the earlier work mode and model ceiling"
   models-tune: "its own undo: the model was loaded through lms, `lms unload` takes it out again; nothing else changes"
   models-preset: "its own undo: a preset only loads a model through lms, `lms unload` takes it out; the files it writes are new"
-  tidy-run: "its own undo: every step it applies prints the restore line that puts the branch or worktree back"
   strikes: "unpark is park's inverse: fieldkit strikes unpark IDENT lifts the park again"
   antigravity-harness: "archive is undone by sweep --revive ID, delete only runs with --confirm --backup, skills park is undone by unpark"
   sync: "journaled when a person runs it: fk undo checks the earlier commit out again, only if the checkout is still on the new one and the tree is clean (the session hook's background sync writes no line)"

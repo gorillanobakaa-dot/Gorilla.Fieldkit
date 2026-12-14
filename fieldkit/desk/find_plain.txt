@@ -550,11 +550,11 @@ tool:thermal-ensure|Makes sure the heat guard is running.|Se asigură că paznic
 tool:thermal-profile|Shows or changes how the laptop cools.|Arată sau schimbă modul de răcire al laptopului.
 tool:thermal-profile-daemon|Adjusts the fan of a Sony VAIO by itself.|Reglează singur ventilatorul unui Sony VAIO.
 tool:tidy|Shows which work is not yet published.|Arată ce muncă nu e încă publicată.
-tool:tidy-plan|Shows what a cleanup would do.|Arată ce ar face o curățare.
-tool:tidy-prove|Proves whether local changes are already published.|Dovedește dacă modificările locale sunt deja publicate.
-tool:tidy-run|Cleans up projects, with a way back.|Face ordine în proiecte, cu cale de întoarcere.
-tool:tidy-status|Looks for old and forgotten work, read-only.|Caută muncă veche și uitată, fără modificări.
-tool:tidy-verify|Checks local copies match GitHub.|Verifică dacă copiile locale sunt ca pe GitHub.
+command:tidy plan|Shows what a cleanup would do.|Arată ce ar face o curățare.
+command:tidy prove|Proves whether local changes are already published.|Dovedește dacă modificările locale sunt deja publicate.
+command:tidy run|Cleans up projects, with a way back.|Face ordine în proiecte, cu cale de întoarcere.
+command:tidy status|Looks for old and forgotten work, read-only.|Caută muncă veche și uitată, fără modificări.
+command:tidy verify|Checks local copies match GitHub.|Verifică dacă copiile locale sunt ca pe GitHub.
 tool:token-audit|Shows where AI usage went.|Arată unde s-a dus consumul AI.
 tool:tool-discipline-benchmark|Tests if a model runs tools only when asked.|Testează dacă un model rulează unelte doar la cerere.
 tool:toolrouter|Steers AI to use the ready tools.|Îndrumă AI să folosească uneltele gata făcute.
