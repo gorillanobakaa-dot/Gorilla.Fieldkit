@@ -562,3 +562,27 @@ def test_triage_never_chooses_fable():
     for tries in range(8):
         m, _, _ = slotfill.triage({"row": "X"}, "security " * 50 + "x" * 40000, tries, True)
         assert m == "opus"
+
+
+# 2026-12-14: rows P12-P30 say "row missing from the file; definition not recoverable"; a 15-row job closed 1 row in two
+# minutes ("nothing to build") and said the big rows were too big. Undefined rows are never started; the brief says a big
+# row gets its first stage.
+
+def test_a_row_with_no_definition_is_never_started(env):
+    env.status.write_text(STATUS.replace("One home for each project",
+                                         "row missing from the file; definition not recoverable from the repo"), encoding="utf-8")
+    keeper.tick(env, CFG, NOW)
+    assert [b.name for b, _ in env.started] == ["row-F5.md"]
+
+
+def test_the_idle_note_names_the_rows_with_no_definition(env):
+    env.status.write_text(STATUS.replace("One home for each project", "definition not recoverable")
+                          .replace("Run each harness", "definition not recoverable"), encoding="utf-8")
+    keeper.tick(env, CFG, NOW)
+    assert env.started == [] and "F4, F5" in env.woken[-1] and "no definition" in env.woken[-1]
+
+
+def test_the_brief_says_a_big_row_gets_its_first_stage(env):
+    keeper.tick(env, CFG, NOW)
+    text = (env.master.parent / "row-F4.md").read_text(encoding="utf-8")
+    assert "first stage" in text and "never skipped" in text
