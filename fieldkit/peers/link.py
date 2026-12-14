@@ -460,7 +460,13 @@ class Verifier:
             return "unsigned"
         want = hmac.new(self.k, _canon(req), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(want, str(req.get("mac"))):
-            return "bad signature"
+            if "device" not in req:
+                return "bad signature"
+            from . import link_devkey              # G14.33: a per-device key, read-only probes only
+            bad = link_devkey.check(req, self.k, lambda dk: hmac.new(dk, _canon(req), hashlib.sha256).hexdigest(),
+                                    link_devkey.revoked(home()))
+            if bad:
+                return bad
         if abs(self.now() - int(req.get("ts", 0))) > SKEW:
             return f"stale (clock differs by more than {SKEW} s)"
         n = str(req.get("nonce", ""))
