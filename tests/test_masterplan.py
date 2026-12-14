@@ -122,3 +122,119 @@ def test_the_gate_runs_in_the_pre_commit_hook_ci_and_keeper():
     assert "plan master check" in (root / "hooks" / "pre-commit").read_text(encoding="utf-8")
     assert "plan master check" in (root / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     assert "masterplan" in (root / "fieldkit" / "lifecycle" / "keeper.py").read_text(encoding="utf-8")
+
+
+def _rows_other_plan(tmp_path, ident, text, state="OPEN"):
+    f = tmp_path / "other.md"
+    f.write_text(f"| Step | What | State |\n|---|---|---|\n| {ident} | {text} | {state} |\n", encoding="utf-8")
+    return f
+
+
+def test_adopt_never_overwrites_a_row_whose_title_differs(tmp_path):
+    make(tmp_path)
+    before = (tmp_path / planrows.DEFAULT).read_text(encoding="utf-8")
+    r = mp.adopt(tmp_path, _rows_other_plan(tmp_path, "G1.2", "Lessons from any worktree"), public=True)
+    assert r["changed"] == [] and len(r["collisions"]) == 1
+    new = r["collisions"][0][1]
+    rows = mp.entries(tmp_path)
+    assert rows["G1.2"]["text"] == "second" and rows[new]["text"] == "Lessons from any worktree"
+    assert planrows.load(tmp_path)[new]["was"] == "G1.2"          # the id it came with is kept, nothing dropped
+    assert (tmp_path / planrows.DEFAULT).read_text(encoding="utf-8") == before
+
+
+def test_adopting_the_same_clashing_copy_twice_adds_one_row(tmp_path):
+    make(tmp_path)
+    f = _rows_other_plan(tmp_path, "G1.2", "Lessons from any worktree")
+    mp.adopt(tmp_path, f, public=True)
+    again = mp.adopt(tmp_path, f, public=True)
+    assert again["collisions"] == [] and len(mp.entries(tmp_path)) == 4
+
+
+def test_a_reworded_title_is_the_same_row_not_a_clash(tmp_path):
+    make(tmp_path)
+    r = mp.adopt(tmp_path, _rows_other_plan(tmp_path, "G1.2", "`second` row, reworded", "DONE (PR #4)"), public=True)
+    assert r["collisions"] == [] and r["changed"] == ["G1.2"]
+
+
+def test_check_reports_an_id_that_means_two_rows_and_resolve_clears_it(tmp_path):
+    make(tmp_path)
+    (tmp_path / "docs" / "HARNESS-PLAN.md").write_text(
+        "| Step | What | State |\n|---|---|---|\n| G1.3 | Reach every device by cable | OPEN |\n", encoding="utf-8")
+    rc, lines = mp.check(tmp_path)
+    assert rc == 3 and "G1.3 means 2 different rows" in lines[0]
+    done = mp.resolve_clashes(tmp_path)
+    assert done == [("G1.3", "X1")]
+    assert mp.check(tmp_path)[0] == 0
+    assert mp.entries(tmp_path)["X1"]["text"] == "Reach every device by cable"
+
+
+def test_a_render_over_a_stale_copy_never_reverts_newer_rows(tmp_path):
+    """2026-12-14: the copy was generated, then PRs moved rows on; one unrelated hand edit made the render write
+    every old state in the copy back over the newer rows (11 rows reverted). Only the edited row may change."""
+    make(tmp_path)
+    out = tmp_path / "copy.md"
+    mp.write_copy(tmp_path, out)
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)            # the plan moves on after the render
+    planrows.put("G1.3", state="STARTED: job x", root=tmp_path)
+    text = out.read_text(encoding="utf-8")                               # the copy still shows both OPEN
+    out.write_text(text + "| G5.5 | a new row typed by hand | OPEN |\n", encoding="utf-8")
+    mp.write_copy(tmp_path, out)
+    rows = mp.entries(tmp_path)
+    assert rows["G1.2"]["state"] == "DONE (PR #7)" and rows["G1.3"]["state"] == "STARTED: job x"
+    assert rows["G5.5"]["text"] == "a new row typed by hand"
+    assert "| G1.2 | second | DONE (PR #7) |" in out.read_text(encoding="utf-8")
+
+
+def test_a_hand_edit_of_one_row_in_a_stale_copy_is_applied_alone(tmp_path):
+    make(tmp_path)
+    out = tmp_path / "copy.md"
+    mp.write_copy(tmp_path, out)
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    out.write_text(out.read_text(encoding="utf-8").replace("| G1.3 | third | OPEN |", "| G1.3 | third | DROPPED: owner |"),
+                   encoding="utf-8")
+    r = mp.adopt(tmp_path, out, public=True)
+    assert r["changed"] == ["G1.3"] and r["differs"] == [], "G1.2 was not edited in the copy: no clash to report"
+    rows = mp.entries(tmp_path)
+    assert rows["G1.3"]["state"] == "DROPPED: owner" and rows["G1.2"]["state"] == "DONE (PR #7)"
+
+
+def test_a_row_edited_in_the_copy_and_in_the_plan_keeps_the_plans_state(tmp_path):
+    make(tmp_path)
+    out = tmp_path / "copy.md"
+    mp.write_copy(tmp_path, out)
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    out.write_text(out.read_text(encoding="utf-8").replace("| G1.2 | second | OPEN |", "| G1.2 | second | STARTED |"),
+                   encoding="utf-8")
+    r = mp.adopt(tmp_path, out, public=True)
+    assert r["differs"] == ["G1.2"] and r["changed"] == []
+    assert mp.entries(tmp_path)["G1.2"]["state"] == "DONE (PR #7)"
+
+
+def test_a_stamped_copy_with_no_base_here_adds_rows_and_finishes_only(tmp_path):
+    """A copy generated on another computer: its base is not here, so no old state is ever written back."""
+    make(tmp_path)
+    out = tmp_path / "copy.md"
+    mp.write_copy(tmp_path, out)
+    mp._base_path(tmp_path, out).unlink()
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    planrows.put("G1.3", state="STARTED: job x", root=tmp_path)
+    out.write_text(out.read_text(encoding="utf-8") + "| G5.5 | typed elsewhere | OPEN |\n", encoding="utf-8")
+    r = mp.adopt(tmp_path, out, public=True)
+    assert r["added"] == ["G5.5"] and r["changed"] == []
+    rows = mp.entries(tmp_path)
+    assert rows["G1.2"]["state"] == "DONE (PR #7)" and rows["G1.3"]["state"] == "STARTED: job x"
+
+
+def test_changing_the_state_of_a_renumbered_row_keeps_its_old_id(tmp_path):
+    make(tmp_path)
+    mp._write_row(tmp_path, "X1", "OPEN", "Reach every device by cable", was="C1")
+    planrows.put("X1", state="DONE (PR #8)", root=tmp_path)
+    assert planrows.load(tmp_path)["X1"]["was"] == "C1"
+
+
+def test_a_state_only_row_file_keeps_the_tables_title(tmp_path):
+    """2026-12-14: 68 rows changed with `fk row ID --state S` showed an empty title in the owner's copy."""
+    make(tmp_path)
+    planrows.put("G1.2", state="DONE (PR #7)", root=tmp_path)
+    assert mp.entries(tmp_path)["G1.2"]["text"] == "second"
+    assert "| G1.2 | second | DONE (PR #7) |" in mp.render(tmp_path)
