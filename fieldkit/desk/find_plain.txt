@@ -382,12 +382,12 @@ tool:longpath|Handles file paths that are too long.|Se descurcă cu căi de fiș
 tool:machine|Gives this computer a short name tag.|Dă acestui calculator o etichetă scurtă.
 tool:mandate|Keeps the owner's one approval for a project.|Păstrează aprobarea unică a proprietarului pentru un proiect.
 tool:mandate-inbox|Lets your signed approval answer safe inbox items while you sleep, never a hard line.|Lasă aprobarea ta semnată să răspundă singură la cererile sigure din inbox cât dormi, niciodată la o linie roșie.
-tool:mandate-doctor|Checks that the approval is working here.|Verifică dacă aprobarea merge aici.
+command:mandate doctor|Checks that the approval is working here.|Verifică dacă aprobarea merge aici.
 tool:mandate-gate|Lets a push go only when it was approved.|Lasă trimiterea doar dacă a fost aprobată.
 tool:mandate-install-hooks|Installs the push guard in each project.|Instalează paznicul de trimitere în fiecare proiect.
-tool:mandate-prereqs|Lists what this computer must have allowed first.|Arată ce trebuie permis pe acest calculator.
-tool:mandate-receive|Installs an approval sent from your other computer.|Instalează aprobarea trimisă de la celălalt calculator.
-tool:mandate-renew|Renews an approval for a new period.|Reînnoiește o aprobare pentru o perioadă nouă.
+command:mandate prereqs|Lists what this computer must have allowed first.|Arată ce trebuie permis pe acest calculator.
+command:mandate receive|Installs an approval sent from your other computer.|Instalează aprobarea trimisă de la celălalt calculator.
+command:mandate renew|Renews an approval for a new period.|Reînnoiește o aprobare pentru o perioadă nouă.
 tool:markdir-ignore|Makes search tools skip a folder.|Face ca uneltele de căutare să sară un dosar.
 tool:mcp-eval|Grades a tool server by asking a model questions.|Notează un server de unelte punând întrebări unui model.
 tool:mcp-probe|Checks what a tool server offers.|Verifică ce oferă un server de unelte.
@@ -550,11 +550,11 @@ tool:thermal-ensure|Makes sure the heat guard is running.|Se asigură că paznic
 tool:thermal-profile|Shows or changes how the laptop cools.|Arată sau schimbă modul de răcire al laptopului.
 tool:thermal-profile-daemon|Adjusts the fan of a Sony VAIO by itself.|Reglează singur ventilatorul unui Sony VAIO.
 tool:tidy|Shows which work is not yet published.|Arată ce muncă nu e încă publicată.
-tool:tidy-plan|Shows what a cleanup would do.|Arată ce ar face o curățare.
-tool:tidy-prove|Proves whether local changes are already published.|Dovedește dacă modificările locale sunt deja publicate.
-tool:tidy-run|Cleans up projects, with a way back.|Face ordine în proiecte, cu cale de întoarcere.
-tool:tidy-status|Looks for old and forgotten work, read-only.|Caută muncă veche și uitată, fără modificări.
-tool:tidy-verify|Checks local copies match GitHub.|Verifică dacă copiile locale sunt ca pe GitHub.
+command:tidy plan|Shows what a cleanup would do.|Arată ce ar face o curățare.
+command:tidy prove|Proves whether local changes are already published.|Dovedește dacă modificările locale sunt deja publicate.
+command:tidy run|Cleans up projects, with a way back.|Face ordine în proiecte, cu cale de întoarcere.
+command:tidy status|Looks for old and forgotten work, read-only.|Caută muncă veche și uitată, fără modificări.
+command:tidy verify|Checks local copies match GitHub.|Verifică dacă copiile locale sunt ca pe GitHub.
 tool:token-audit|Shows where AI usage went.|Arată unde s-a dus consumul AI.
 tool:tool-discipline-benchmark|Tests if a model runs tools only when asked.|Testează dacă un model rulează unelte doar la cerere.
 tool:toolrouter|Steers AI to use the ready tools.|Îndrumă AI să folosească uneltele gata făcute.
@@ -574,10 +574,6 @@ tool:voice-install|Installs a natural voice.|Instalează o voce naturală.
 tool:voice-say|Says one sentence out loud.|Rostește o propoziție cu voce tare.
 tool:wait|Waits until something happens.|Așteaptă până se întâmplă ceva.
 tool:watchdog|Keeps the laptop online or warns you.|Ține laptopul pe internet sau te anunță.
-tool:watchdog-install|Starts the internet guard when you log in.|Pornește paznicul de internet la autentificare.
-tool:watchdog-pause|Silences the internet alarm for a while.|Oprește un timp alarma de internet.
-tool:watchdog-status|Says if the laptop is online and on which network.|Spune dacă ești online și pe ce rețea.
-tool:watchdog-test|Plays the no-internet warning once.|Redă o dată avertismentul de lipsă internet.
 tool:web-doctor|Shows which browsers cannot be controlled and why.|Arată ce navigatoare nu pot fi controlate și de ce.
 tool:webtest|Starts a local website and tests it.|Pornește un site local și îl testează.
 tool:wifi|Finds why the Wi-Fi is slow.|Găsește de ce e lent Wi-Fi.
@@ -1021,6 +1017,7 @@ command:show help|Shows all the network commands, with examples.|Arată toate co
 command:capture absorb|Moves records saved in a side folder into the main record store.|Mută în arhiva principală înregistrările rămase într-un folder separat.
 command:capture adopted|Lists the tools made from recorded work, or runs one of them.|Arată uneltele făcute din munca înregistrată sau pornește una.
 command:capture classify|Gives every open recorded item a final state, with proof.|Dă fiecărui lucru înregistrat o stare finală, cu dovadă.
+command:capture stores|Shows every place on this computer where an AI agent keeps its sessions, without opening them.|Arată fiecare loc de pe acest calculator unde un agent AI își ține sesiunile, fără să le deschidă.
 command:capture coverage|Says which AI assistant histories were read and which were not, and why.|Spune ce istorii ale asistenților AI au fost citite, care nu și de ce.
 command:capture distill|Turns recorded work into reusable patterns, without any AI.|Transformă munca înregistrată în tipare refolosibile, fără AI.
 command:capture distill intents|Groups recorded work by what was being asked for.|Grupează munca înregistrată după ce s-a cerut.
@@ -1727,6 +1724,10 @@ command:software upgrade|Shows the command that brings a program to its newest v
 command:software leftovers|Lists the folders a removed program left behind. It only reads, nothing is deleted.|Arată folderele rămase după un program șters. Doar citește, nu șterge nimic.
 command:software verify|Checks that an installed program is found and really starts.|Verifică dacă un program instalat este găsit și chiar pornește.
 command:capture scripts|Collects the scripts AI helpers wrote while working onto one shelf you can search.|Adună pe un raft căutabil scripturile scrise de asistenții AI în timpul lucrului.
+command:watchdog install|Starts the internet guard when you log in.|Pornește paznicul de internet la autentificare.
+command:watchdog pause|Silences the internet alarm for a while.|Oprește un timp alarma de internet.
+command:watchdog status|Says if the laptop is online and on which network.|Spune dacă ești online și pe ce rețea.
+command:watchdog test|Plays the no-internet warning once.|Redă o dată avertismentul de lipsă internet.
 command:voice mute|Keeps one session silent.|Ține o sesiune în tăcere.
 command:voice off|Stops the spoken alerts.|Oprește alertele vocale.
 command:voice on|Turns the spoken alerts on.|Pornește alertele vocale.

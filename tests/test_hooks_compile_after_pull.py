@@ -36,3 +36,34 @@ def test_post_merge_compiles_a_stale_file(tmp_path):
     r = subprocess.run(["sh", "hooks/post-merge"], cwd=repo, env=env, capture_output=True, text=True)
     assert r.returncode == 0
     assert list((repo / "fieldkit" / "__pycache__").glob("probe_mod.*.pyc"))
+
+
+def test_post_rewrite_runs_post_merge():
+    """G15.15: a rebase or amend ran no post-merge, so cmdtree.json stayed old and ship preflight refused a valid branch."""
+    text = (ROOT / "hooks" / "post-rewrite").read_text()
+    assert "hooks/post-merge" in text and "exit 1" not in text
+
+
+@pytest.mark.skipif(shutil.which("sh") is None or shutil.which("git") is None, reason="no POSIX sh or git")
+def test_post_commit_runs_post_merge_only_for_a_merge_commit(tmp_path):
+    """G15.15: a merge that stopped on a conflict ends with `git commit`, which runs no post-merge."""
+    repo = tmp_path / "r"
+    (repo / "hooks").mkdir(parents=True)
+    shutil.copy(ROOT / "hooks" / "post-commit", repo / "hooks" / "post-commit")
+    (repo / "hooks" / "post-merge").write_text("#!/bin/sh\necho ran > merged.txt\n")
+
+    def git(*a):
+        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True,
+                              capture_output=True, text=True)
+
+    git("init", "-q", "-b", "main")
+    git("commit", "-q", "--allow-empty", "-m", "a")
+    assert subprocess.run(["sh", "hooks/post-commit"], cwd=repo).returncode == 0
+    assert not (repo / "merged.txt").exists()                    # a plain commit: nothing rebuilt
+    git("checkout", "-q", "-b", "side")
+    git("commit", "-q", "--allow-empty", "-m", "b")
+    git("checkout", "-q", "main")
+    git("commit", "-q", "--allow-empty", "-m", "c")
+    git("merge", "-q", "--no-ff", "--no-edit", "side")
+    assert subprocess.run(["sh", "hooks/post-commit"], cwd=repo).returncode == 0
+    assert (repo / "merged.txt").exists()                        # a merge commit: post-merge ran

@@ -276,3 +276,13 @@ def test_approving_a_built_idea_makes_no_plan_item(env, monkeypatch):  # noqa: F
     assert not r["brief"] and r["built"] == "#9"
     assert review.idea_said(r) == [f"Already built (PR #9): {e['id']} is closed, no new plan item."]
     assert review.idea_said(dict(r, built="installed program X"))[0].startswith("Already built (installed program X)")
+
+def test_review_says_why_and_still_shows_the_list_when_the_full_screen_fails(both, monkeypatch):
+    def broken(*a, **kw):
+        raise OSError("no screen")
+    monkeypatch.setattr(inbox_index, "run", broken)
+    monkeypatch.setattr(inbox_index, "usable", lambda: True)
+    said = []
+    assert review.review(root=both, ask=lambda p: "", say=said.append) == []
+    shown = "\n".join(said)
+    assert "New reboot" in shown and "no full-screen view: it failed (OSError: no screen)" in shown
