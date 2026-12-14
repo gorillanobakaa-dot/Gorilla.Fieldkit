@@ -985,7 +985,7 @@ def _mode_spawn(call):
 
 
 MODEL_OK = re.compile(
-    r"sonnet|haiku|gemini-3\.8-flash|gemini-4-(?:carbon|argon)|gpt-5\.(?:4-mini|5\b|6-luna)|gpt-oss",
+    r"sonnet|haiku|gemini-3\.8-flash|gemini-4-(?:hydrogen|neon)|gpt-5\.(?:4-mini|6-luna)|gpt-oss",
     re.I,
 )
 MODEL_WHY = ("Workers run on Sonnet (CLAUDE.md MODELS). Pass model=claude-sonnet-5-5. Opus 5.5 or Fable only by the "

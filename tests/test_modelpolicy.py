@@ -167,7 +167,7 @@ def test_the_tiers_hold_for_every_agent_not_one_vendor():
     assert mp.tier_of("claude-opus-5-5") == ("mid", "anthropic") and mp.tier_of("claude-fable-5-2")[0] == "top"
     assert mp.tier_of("gpt-5.6-terra") == ("mid", "openai") and mp.tier_of("gemini-4-carbon-high") == ("mid", "google")
     assert mp.tier_of("gemini-4-hydrogen-low") == ("worker", "google") and mp.tier_of("gemini-4-neon-low")[0] == "worker"  # 1.5/3 vs 4/20 per 1M, web check 2026-12-14
-    assert mp.tier_of("claude-sonnet-5-5")[0] == "worker" and mp.climbs("gpt-5.5") is None
+    assert mp.tier_of("claude-sonnet-5-5")[0] == "worker" and mp.tier_of("gpt-5.5")[0] == "top"  # $5/$30 per 1M, same as gpt-5.6-sol (OpenAI price page 2026-12-14)
 
 
 def test_over_budget_the_job_drops_to_sonnet_and_continues(owner, tmp_path):
