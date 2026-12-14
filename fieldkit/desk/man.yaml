@@ -147,8 +147,8 @@ pages:
     - args:
       - powertoys-undo
       - --show
-      out: 'powertoys-undo = put back the PowerToys settings saved before the last profile (full command: fieldkit powertoys
-        profile undo)'
+      out: 'powertoys-undo = put back the PowerToys settings saved before the last profile (full command: fieldkit
+        powertoys profile undo)'
     errors:
     - when: no PowerToys change by fieldkit to undo
       next: fk powertoys
@@ -238,9 +238,10 @@ pages:
     - args:
       - master
       - --show
-      out: 'master = the ONE master plan: one left number (fk master render writes the copy, fk master check finds a second list) (full command: fieldkit plan master)'
+      out: 'master = the ONE master plan: one left number (fk master render writes the copy, fk master check finds
+        a second list) (full command: fieldkit plan master)'
     errors:
-    - when: 'is a second list'
+    - when: is a second list
       next: fk master merge FILE
     see:
     - fk progress
