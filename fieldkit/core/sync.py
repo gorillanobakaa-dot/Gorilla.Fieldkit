@@ -59,6 +59,53 @@ def os_jobs(slug, path=None):
     return {o: tuple(names or ()) for o, names in (data.get(slug) or {}).items()}
 
 
+def derive_os_jobs(names, workflow_dir):
+    """-> {system: [check names]} read from the workflows: which of the required check `names` runs on Ubuntu and
+    which on Windows, by each job's `runs-on` (a literal, or a matrix list the check name's "(...)" part picks from).
+    For a repository ci_os_jobs.yaml does not list (G11.45: a new user's repositories need no YAML edit)."""
+    import re
+
+    import yaml
+    jobs = []                                   # (name prefix, id, [runs-on words, one per matrix cell])
+    for f in sorted(Path(workflow_dir).glob("*.y*ml")):
+        try:
+            data = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            continue
+        for jid, job in ((data.get("jobs") or {}) if isinstance(data, dict) else {}).items():
+            if not isinstance(job, dict):
+                continue
+            ro = job.get("runs-on")
+            cells = [str(x) for x in ro] if isinstance(ro, list) else [str(ro)]
+            m = re.search(r"matrix\.(\w+)", " ".join(cells))
+            if m:
+                vals = ((job.get("strategy") or {}).get("matrix") or {}).get(m.group(1))
+                cells = [str(v) for v in vals] if isinstance(vals, list) else cells
+            jobs.append((str(job.get("name") or jid), str(jid), cells))
+    out = {"ubuntu": [], "windows": []}
+    for n in names:
+        low = n.lower()
+        base = re.sub(r"\s*\(.*\)\s*$", "", n).strip()
+        system = None
+        for system_word, key in (("windows", "windows"), ("ubuntu", "ubuntu"), ("linux", "ubuntu")):
+            if system_word in low:
+                system = key
+        if system is None:
+            for jname, jid, cells in jobs:
+                if base in (jname, jid) or n in (jname, jid):
+                    words = [c.lower() for c in cells if c.lower() in low] or [c.lower() for c in cells]
+                    for w in words:
+                        key = "windows" if "windows" in w else "ubuntu" if ("ubuntu" in w or "linux" in w) else None
+                        if key:
+                            system = key
+                            break
+                if system:
+                    break
+        if system and n not in out[system]:
+            out[system].append(n)
+    return {k: v for k, v in out.items() if v}
+
+
 def missing_os(runs, need, slug, path=None):
     """-> the systems in `need` with no check run: a job named in ci_os_jobs.yaml for `slug`, else one whose name
     contains the system's word."""

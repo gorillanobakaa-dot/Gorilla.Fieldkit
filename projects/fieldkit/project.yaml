@@ -1,5 +1,7 @@
 id: fieldkit
 name: Fieldkit
+vision: docs/VISION.md
+goal: "A deterministic harness: one command builds a product unattended; models run only on failure, and fixes become scripts."
 purpose: "The deterministic harness: tools, emerge recipes, build harness, agent net (public repo)."
 repos:
   - {name: fieldkit, github: gorillanobakaa-dot/Gorilla.Fieldkit, local: "${FIELDKIT}"}

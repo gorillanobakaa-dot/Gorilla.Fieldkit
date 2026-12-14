@@ -990,13 +990,37 @@ def watchdog_sessions(
     }
 
 
+def latest_conversation_id(home: Path | None = None) -> str:
+    """The conversation ID whose transcript changed last (any Antigravity product folder), or ''."""
+    h = home or Path.home()
+    best, best_t = "", -1.0
+    for tp in h.glob(".gemini/*/brain/*/.system_generated/logs/transcript*.jsonl"):
+        try:
+            t = tp.stat().st_mtime
+        except OSError:
+            continue
+        if t > best_t:
+            best, best_t = tp.parents[2].name, t
+    return best
+
+
 def run_export(argv: list[str]) -> int:
     """Delegate `fieldkit antigravity export ...` to `fieldkit session-review` (default --source antigravity)."""
     from .. import session_review
 
     args = list(argv)
-    if not args or args[0] in ("-h", "--help"):
+    if args and args[0] in ("-h", "--help"):
         return session_review.main(["--help"])
+    if not args or args[0] == "--latest" or args[0] == "--out" or args[0].startswith("--out="):
+        # G14.29: no ID = the newest session, to the Desktop (a person has no export button in the GUI)
+        args = [a for a in args if a != "--latest"]
+        cid = latest_conversation_id()
+        if not cid:
+            print("no Antigravity session found under ~/.gemini/*/brain")
+            return 1
+        if not any(a == "--out" or a.startswith("--out=") for a in args):
+            args += ["--out", str(Path.home() / "Desktop" / "exported.session.md")]
+        args = ["export", cid, *args]
     if args[0] not in ("find", "export", "select", "guide"):
         args = ["export", *args]
     has_source = any(a == "--source" or a.startswith("--source=") for a in args)

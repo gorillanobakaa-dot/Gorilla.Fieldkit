@@ -326,6 +326,22 @@ def cmd_cv(a):
             r = cv.check(a.file, lang=a.lang, trades=a.trade)
             _emit(r, a.json, _check_lines)
             return 0 if r["ok"] else 3
+        elif a.action in ("ats", "export"):
+            from .career import cvexport
+            try:
+                r = cvexport.ats(a.file) if a.action == "ats" else cvexport.export(a.file, a.out, a.pt)
+            except LookupError as e:
+                _emit({"ok": False, "error": str(e)}, a.json, lambda d: print(f"REFUSED: {d['error']}"))
+                return 4
+            def _ats_lines(d):
+                print(("PASS" if d["ok"] else "FAIL") + f": {d.get('pdf') or d.get('file')}")
+                for x in d["problems"]:
+                    print(f"  PROBLEM: {x}")
+                for x in d["warnings"]:
+                    print(f"  note: {x}")
+                print(f"NEXT: {d['next']}")
+            _emit(r, a.json, _ats_lines)
+            return 0 if r["ok"] else 3
         else:
             r = cv.render(variant=a.variant, lang=a.lang or "en")
     except (BadProfile, FileNotFoundError, TypeError) as e:
@@ -456,6 +472,11 @@ def cmd_jobs(a):
 def cmd_icons(a):
     from .icons import iconkit
     return iconkit.main(a.args, prog="fieldkit icons")
+
+
+def cmd_project(a):
+    from .project import starter
+    return starter.main(a.args, prog="fieldkit project")
 
 
 def cmd_cookbook(a):
@@ -1388,7 +1409,7 @@ def cmd_inbox(a):
                 inbox.add(a.rest[0], a.rest[1], a.rest[2] if len(a.rest) > 2 else "", kind=a.kind, plan=a.plan or "",
                           what=a.what or "", if_approve=a.if_approve or "", if_leave=a.if_leave or "",
                           covers=a.covers or "", repo=a.item_repo or "", branch=a.branch or "", model=a.model or "",
-                          snapshot=getattr(a, "snapshot", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
+                          snapshot=getattr(a, "snapshot", "") or "", platform=getattr(a, "platform", "") or "", options=a.option, recommend=a.recommended, plain=True, explain=ex)
         print(json.dumps(it, indent=1, ensure_ascii=False))
         if it.get("routed") == "zero":
             print("NOT an owner item: its only reason is a missing GitHub login or a refusal by the mandate. It went "
@@ -2017,9 +2038,11 @@ def build_parser():
     bk.add_argument("--quiet", action="store_true", help="remind: do not say it aloud")
     bk.set_defaults(fn=cmd_backup)
 
-    cvp = sub.add_parser("cv", parents=[common], help="check a CV against fixed rules; write CVs from the profile")
-    cvp.add_argument("action", choices=["init", "import", "check", "render"])
-    cvp.add_argument("file", nargs="?")
+    cvp = sub.add_parser("cv", parents=[common], help="check a CV against fixed rules; ats FILE: will a job-board parser read it; export SPEC OUT.pdf: plain layout PDF; write CVs from the profile")
+    cvp.add_argument("action", choices=["init", "import", "check", "render", "ats", "export"])
+    cvp.add_argument("file", nargs="?", help="ats: the .docx/.pdf to check; export: the CV spec (YAML/JSON)")
+    cvp.add_argument("out", nargs="?", help="export: the PDF to write (a plain DOCX is written beside it)")
+    cvp.add_argument("--pt", type=float, default=10.5, help="export: font size in points (10.5 keeps most CVs to 2 pages)")
     cvp.add_argument("--trade", action="append", help="check: a trade's rules (driver, security, warehouse ...); "
                                                       "default: the trades the CV looks like")
     cvp.add_argument("--variant", help="render: which cv_variants entry of the profile")
@@ -2098,6 +2121,10 @@ def build_parser():
                         help="the deterministic project load (P41a): load ID|--cwd PATH, list, show ID, check")
     cb.add_argument("args", nargs=argparse.REMAINDER)
     cb.set_defaults(fn=cmd_cookbook)
+    pj = sub.add_parser("project", add_help=False,
+                        help="the project starter kit (G12.6): new NAME, check [PATH], draft, fix, interview")
+    pj.add_argument("args", nargs=argparse.REMAINDER)
+    pj.set_defaults(fn=cmd_project)
     ec = sub.add_parser("economy", add_help=False,
                         help="deterministic agent economy enforcer: check, apply, strip, restore")
     ec.add_argument("args", nargs=argparse.REMAINDER)
@@ -2661,6 +2688,8 @@ def build_parser():
     ib.add_argument("--item-repo", dest="item_repo", help="add: the repository the item is about (own-repo-push)")
     ib.add_argument("--branch", help="add: the branch the item is about (own-repo-push)")
     ib.add_argument("--model", help="add: the model the item chooses (model-in-ladder)")
+    ib.add_argument("--platform", choices=["windows", "linux", "macos"], help="add: the one system COMMAND is for (needed when it "
+                    "names a program of one system only; better: put the work in a fieldkit command)")
     ib.add_argument("--option", action="append", default=[], metavar="CHOICE|RESULT",
                     help="add: one answer the owner can pick with a key (1, 2 ...); give 2 to 9; plain words only")
     ib.add_argument("--recommended", default="", metavar="KEY", help="add: the option Enter picks (default 1)")
@@ -3870,6 +3899,9 @@ def _main(argv=None):
                                                            "text-compare"):
         from .shot import look                        # look has its own parser; read/speedtest/verdict stay below
         return look.main(args[1:], prog="fieldkit shot")
+    if args[:1] == ["project"]:                       # G12.6: the project starter kit has its own parser
+        from .project import starter
+        return starter.main(args[1:], prog="fieldkit project")
     if args[:1] == ["cookbook"]:                      # the project load has its own parser (P41a)
         from .cookbook import cli as cbcli
         return cbcli.main(args[1:], prog="fieldkit cookbook")
