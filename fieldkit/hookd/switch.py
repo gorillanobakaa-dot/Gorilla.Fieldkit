@@ -15,6 +15,7 @@ from .. import proc as fkproc
 from .client import HOOKS, argv_of
 
 CLIENT = Path(__file__).resolve().with_name("client.py")
+INSTALLED = "Fieldkit-installed"
 OLD_RUST = ("fieldkit.autopilot.toolrouter", "fieldkit.autopilot.room")     # what every Rust client takes
 
 
@@ -72,8 +73,27 @@ def apply(settings, on, client=CLIENT, rust=None):
     return changed
 
 def permanent(client=CLIENT):
-    """A hook must not point into a job's worktree: it is recycled, and then every hook fails. (.git is a file there.)"""
-    return not (Path(client).parents[2] / ".git").is_file()
+    """A hook must not point into a job's worktree: it is recycled, and then every hook fails. (.git is a file there.)
+    The installed copy (INSTALLED) is a worktree too and stays: it is what the hooks and the command run."""
+    root = Path(client).parents[2]
+    return root.name == INSTALLED or not (root / ".git").is_file()
+
+def chosen_client(data):
+    """-> the client.py the settings already name (this machine's chosen copy), or this one."""
+    for groups in (data.get("hooks") or {}).values():
+        for h in (h for g in groups for h in g.get("hooks", [])):
+            m = re.search(r'(?:--client|-S)\s+"([^"]*client\.py)"', h.get("command") or "")
+            if m and Path(m[1]).is_file():
+                return Path(m[1])
+    return CLIENT
+
+def takes_all(client):
+    """A copy older than a hook answers it with exit 2, which as a Stop hook blocks the session."""
+    try:
+        text = Path(client).read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return all(f'"{k}"' in text for k in HOOKS)
 
 def off_mark():
     from . import client
@@ -93,11 +113,13 @@ def upgrade(settings=None):
     server that predates them is stopped (ours, by the pid it wrote; the next call starts the new one). -> changed."""
     settings = Path(settings or (Path.home() / ".claude" / "settings.json"))
     try:
-        if off_mark().exists() or not permanent():
+        text = settings.read_text(encoding="utf-8")
+        client = chosen_client(json.loads(text))
+        if off_mark().exists() or not permanent(client) or not takes_all(client):
             return 0
         from . import rustproof
-        rust = rustproof.binary_path() if "gorilla-hook" in settings.read_text(encoding="utf-8") else None
-        changed = apply(settings, True, CLIENT, rust)
+        rust = rustproof.binary_path(client.parents[2]) if "gorilla-hook" in text else None
+        changed = apply(settings, True, client, rust)
     except (OSError, ValueError):
         return 0
     if changed:
