@@ -1712,3 +1712,4 @@ command:power hibernate|Hibernates this computer (says what it would do until yo
 command:power hybrid-sleep|Hybrid-sleeps this computer where the system has it (says what it would do until you add --apply).|Adoarme hibrid acest calculator unde sistemul are asta (spune ce ar face până adaugi --apply).
 command:power off|Powers this computer off (says what it would do until you add --apply).|Oprește acest calculator (spune ce ar face până adaugi --apply).
 command:power wake|Wakes another computer with a Wake-on-LAN magic packet.|Trezește alt calculator cu un pachet magic Wake-on-LAN.
+command:office check|Checks a document is not broken before sending.|Verifică dacă documentul nu e stricat înainte de trimitere.
