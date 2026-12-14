@@ -137,3 +137,20 @@ def test_an_update_never_points_hooks_at_a_copy_older_than_them(tmp_path, monkey
     cmds = [f'"py" -S "{old.as_posix()}" fieldkit.autopilot.toolrouter --hook', '"py" -m fieldkit.tokens.rotate --stop-hook']
     f.write_text(json.dumps({"hooks": {"Stop": [{"hooks": [{"command": c} for c in cmds]}]}}), encoding="utf-8")
     assert switch.upgrade(f) == 0
+
+
+def test_an_update_never_moves_a_working_hook_and_heals_one_that_names_a_missing_file(tmp_path, monkeypatch):
+    """2026-12-14: an update run from a checkout with no built Rust client pointed the guard at a missing program."""
+    monkeypatch.setenv("FIELDKIT_HOOKD_DIR", str(tmp_path / "hookd"))
+    monkeypatch.setattr(switch, "permanent", lambda *a: True)
+    exe = tmp_path / "gorilla-hook.exe"
+    exe.write_bytes(b"")
+    monkeypatch.setattr(switch, "knows", lambda binary: False)
+    client_py = switch.CLIENT.as_posix()
+    working = f'"{exe.as_posix()}" --python "py" --client "{client_py}" fieldkit.autopilot.toolrouter --hook'
+    missing = f'"{(tmp_path / "gone" / "gorilla-hook.exe").as_posix()}" --python "py" --client "{client_py}" fieldkit.autopilot.room --hook'
+    f = tmp_path / "settings.json"
+    f.write_text(json.dumps({"hooks": {"E": [{"hooks": [{"command": c} for c in (working, missing)]}]}}), encoding="utf-8")
+    assert switch.upgrade(f) == 1
+    kept, healed = [h["command"] for h in json.loads(f.read_text(encoding="utf-8"))["hooks"]["E"][0]["hooks"]]
+    assert kept == working and not switch.broken(healed) and "fieldkit.autopilot.room" in healed
