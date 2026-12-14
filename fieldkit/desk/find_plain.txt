@@ -1625,6 +1625,14 @@ command:dual-track-session-prep|Collects what happened in a work session.|Adună
 command:dual-track-session-render|Writes the report of a work session.|Scrie raportul unei sesiuni de lucru.
 command:fk-aliases|Lists the short names of the commands.|Arată numele scurte ale comenzilor.
 command:gpudecode|Lets the graphics chip play video.|Lasă placa grafică să redea filmele.
+command:hdmi diag|Checks why the laptop and TV do not connect.|Verifică de ce laptopul și televizorul nu se leagă.
+command:hdmi doctor|Checks if the TV tools can run here.|Verifică dacă uneltele pentru TV merg aici.
+command:hdmi fix|Connects the TV now.|Conectează televizorul acum.
+command:hdmi profile-list|Shows the best picture modes for the TV.|Arată cele mai bune moduri de imagine pentru TV.
+command:hdmi status|Says if the TV is connected right now.|Spune dacă televizorul e conectat acum.
+command:hdmi test-quick|Does a quick test of the TV connection.|Face un test rapid al legăturii cu televizorul.
+command:hdmi tv-info|Finds the TV on your network and shows details.|Găsește televizorul în rețea și arată detalii.
+command:hdmi tv-wifi-report|Shows why the TV cannot join your Wi-Fi.|Arată de ce televizorul nu intră pe Wi-Fi.
 command:hdmi-tv-wake|Turns the TV on over the home network.|Pornește televizorul prin rețeaua de acasă.
 command:install-ps1|Installs Fieldkit on Windows.|Instalează Fieldkit pe Windows.
 command:install-sh|Installs Fieldkit on Linux or Mac.|Instalează Fieldkit pe Linux sau Mac.
