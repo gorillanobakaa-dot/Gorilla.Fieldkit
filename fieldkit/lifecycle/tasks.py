@@ -840,6 +840,15 @@ def is_live(t, now, alive):
     return age <= int(t.get("wall") or 120) + SLACK_MINUTES
 
 
+def elapsed_cell(t, now):
+    """G14.103: 'ran 12 of 120 min' for a job that is running, so the agent and the reader pace against the limit."""
+    try:
+        age = int((now - time.mktime(time.strptime(t["at"], "%Y-%m-%d %H:%M:%S"))) / 60)
+    except (KeyError, ValueError, TypeError):
+        return ""
+    return f"  ran {max(age, 0)} of {int(t.get('wall') or 120)} min"
+
+
 def lines(tasks, everything=True, roots=None, now=None, alive=None):
     """One entry per job: live ones on top, each group newest first, with the plain title and the PART OF line.
     `everything=False` keeps only the newest ENDED_SHOWN ended jobs and says how many are not shown."""
@@ -857,6 +866,7 @@ def lines(tasks, everything=True, roots=None, now=None, alive=None):
         part = t.get("part_of") or jobcard.part_of(title, t.get("plan"), "", roots)
         status = "no report" if t.get("status") == "started" and t not in live else t.get("status", "?")
         L.append(f"{t['id']}  {status:<11} {t.get('on', '?'):<10} {title}"
+                 + (elapsed_cell(t, now) if t in live and t.get("status") == "started" else "")
                  + (f"  branch {t['branch']}" if t.get("branch") else "") + (f"  PR {t['pr']}" if t.get("pr") else "")
                  + (f"  ({t['answer'][:120]})" if t.get("status") in ("not-started", "died", "waiting-auth") else "")
                  + (f"  {owner_cell(t)[2:]}" if "owner_actions" in t else "")
