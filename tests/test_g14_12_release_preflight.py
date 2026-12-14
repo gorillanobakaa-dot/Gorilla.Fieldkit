@@ -3,7 +3,7 @@ import subprocess
 from pathlib import Path
 
 from fieldkit.build import goapp
-from fieldkit.build.pipeline import Context, Pipeline
+from fieldkit.core.pipeline import Context, Pipeline
 
 PIPES = Path(goapp.__file__).resolve().parent / "pipelines"
 PIPE = PIPES / "gorilla-opencode.yaml"
