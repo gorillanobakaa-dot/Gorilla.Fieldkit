@@ -19,6 +19,8 @@
     fieldkit ship train --modes     the failure modes this protocol closes, each with its check
     fieldkit ship train --doctor    git 2.38+, gh signed in, the mandate, the hook, the merge driver, generated files
     fieldkit ship ci-wait PR [--merge] [--max-wait MIN]
+    fieldkit ship ci-wait --main [--sha S]       one wake when main's run of its head (or S) ends; a run the queue
+                                                 replaced is followed to the newer run that contains it (G15.15)
                                     one blocking call that returns when the PR head's CI is green or red (the train's
                                     verdict: every check run AND workflow run of the head, never gh's exit code); red
                                     prints the failed jobs' log tail. Run it in the background: one wake when CI ends,
@@ -970,6 +972,66 @@ def ci_wait(gh, n, max_wait_s=3600, merge=False, sleep=time.sleep, clock=time.mo
 RUN_ID_FROM = 10 ** 9
 
 
+MAIN_WORKFLOW = "tests.yml"
+MAIN_POLL_S = 60          # one `gh run list` a minute inside ONE process; a main run takes 10-20 minutes
+
+
+def main_cover(runs, sha):
+    """Pure. `runs`: the tests.yml push runs on main, newest first. -> (state, run), state green|red|pending.
+    G15.15 (2026-12-14): main pushes share one concurrency group (tests-main), so GitHub replaces a waiting run with the
+    newest one and ends it `cancelled` with no job. That commit is then tested by the next newer run, which contains it:
+    a cancelled run is followed forward, never read as a result. The newest run of `sha` wins (a re-run)."""
+    i = next((k for k, r in enumerate(runs) if r.get("headSha") == sha), None)
+    if i is None:
+        return "pending", None                       # GitHub has not listed the push yet
+    while True:
+        r = runs[i]
+        if r.get("status") != "completed":
+            return "pending", r
+        if r.get("conclusion") == "success":
+            return "green", r
+        if r.get("conclusion") != "cancelled":
+            return "red", r                          # failure, timed_out, startup_failure, action_required ...
+        if i == 0:
+            return "pending", r                      # replaced, and the newer run is not listed yet
+        i -= 1
+
+
+def wait_main(gh, sha=None, max_wait_s=3600, base="main", sleep=time.sleep, clock=time.monotonic):
+    """`ship ci-wait --main [SHA]`: one wake when the main run that tested SHA (default: main's head now) has ended.
+    Long horizon: only the waiter gives up (max_wait_s, state pending); no run is cancelled or re-run."""
+    sha = sha or gh.base_head(base)
+    if not sha:
+        return {"ok": False, "state": "unreadable", "pr": base, "branch": base, "head": "", "log": [],
+                "why": f"the head of {base} could not be read from GitHub", "next": "check `gh auth status`, then again"}
+    end = clock() + max_wait_s
+    while True:
+        runs = gh._json("run", "list", "-R", gh.slug, "--workflow", MAIN_WORKFLOW, "--branch", base, "--event", "push",
+                        "--limit", "60", "--json", "databaseId,status,conclusion,headSha,url") or []
+        state, run = main_cover(runs, sha)
+        if state != "pending" or clock() >= end:
+            break
+        sleep(max(0, min(MAIN_POLL_S, end - clock())))
+    run = run or {}
+    via = "" if run.get("headSha") in (None, sha) else f" (its own run was replaced in the queue; {str(run['headSha'])[:10]} contains it)"
+    out = {"ok": state == "green", "state": state, "pr": base, "branch": base, "head": sha, "run": run.get("databaseId"),
+           "run_head": run.get("headSha"), "url": run.get("url", ""), "log": []}
+    if state == "green":
+        return dict(out, why=f"run {run.get('databaseId')} green{via}", next=f"fieldkit sync --apply takes {base} up to it")
+    if state == "red":
+        return dict(out, why=f"run {run.get('databaseId')} ended {run.get('conclusion')}{via}",
+                    log=gh.failed_log(run["headSha"]), next="fieldkit ci mainred names the merges; fix main on fix/main-*")
+    return dict(out, why=f"no finished run covers {sha[:10]} yet" + (f": run {run.get('databaseId')} is {run.get('status')}"
+                                                                       if run else ""),
+                next="run ci-wait --main again in the background")
+
+
+def run_on_main(gh, run_id, base="main"):
+    """-> the head commit a workflow run tested when it is a push run on `base`, else ""."""
+    d = gh._json("api", f"repos/{gh.slug}/actions/runs/{run_id}") or {}
+    return d.get("head_sha", "") if d.get("event") == "push" and d.get("head_branch") == base else ""
+
+
 def pr_of_run(gh, run_id):
     """G8.11: -> the number of the pull request whose head the workflow run tested (an open one first), else RuntimeError."""
     sha = (gh._json("api", f"repos/{gh.slug}/actions/runs/{run_id}") or {}).get("head_sha")
@@ -1185,6 +1247,9 @@ def main(argv=None, prog="fieldkit ship"):
     ap.add_argument("action", choices=["ready", "train", "overlap", "freeze", "unfreeze", "ci-wait"])
     ap.add_argument("pr", nargs="?", type=int, help="ready, ci-wait: the PR number (ci-wait: or a run id of that PR)")
     ap.add_argument("--merge", action="store_true", help="ci-wait: merge on green (--match-head-commit)")
+    ap.add_argument("--main", action="store_true", help="ci-wait: wait for main's own run of its head (or --sha), "
+                                                         "following a run the queue replaced to the newer one")
+    ap.add_argument("--sha", help="ci-wait --main: the main commit to wait for (default: main's head now)")
     ap.add_argument("--pending", help="ready: one more commit is coming (the train will not merge it)")
     ap.add_argument("--withdraw", action="store_true", help="ready: not final any more")
     ap.add_argument("--dry-run", action="store_true", help="train: read only, show the order")
@@ -1218,10 +1283,15 @@ def main(argv=None, prog="fieldkit ship"):
                  + ([f"error: {d['error']}"] if d.get("error") else []))
             return 0 if r["ok"] else 3
         if a.action == "ci-wait":
-            if not a.pr:
-                ap.error("ci-wait needs the PR number: fieldkit ship ci-wait 166 [--merge]")
+            if not a.pr and not a.main:
+                ap.error("ci-wait needs the PR number: fieldkit ship ci-wait 166 [--merge] (main: ci-wait --main [--sha S])")
             from . import ci_wake                     # the marker the end-of-turn guard reads; the wake for the session
             gh_ = GH(a.repo)
+            on_main = a.sha or ("" if not a.pr or a.pr < RUN_ID_FROM else run_on_main(gh_, a.pr, a.base))
+            if a.main or on_main:                     # G15.15: a main run belongs to a merged PR; wait on main itself
+                r = wait_main(gh_, on_main or None, a.max_wait * 60, base=a.base)
+                emit(r, a.json, _ci_wait_lines)
+                return 0 if r["ok"] else 3
             if a.pr >= RUN_ID_FROM:
                 a.pr = pr_of_run(gh_, a.pr)
             ci_wake.begin(a.pr, _who())

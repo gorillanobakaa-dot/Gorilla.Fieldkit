@@ -588,20 +588,33 @@ def test_the_brief_says_a_big_row_gets_its_first_stage(env):
     assert "first stage" in text and "never skipped" in text
 
 
-# 2026-12-14, the scorecard (2,540 jobs): PRs/GitHub and Python repairs succeed first try far more often on opus medium
-# (81% / 71%) than on sonnet medium (58% / 49%); read and report does best on sonnet low (89%). The start follows it.
+# 2026-12-14, real money per FINISHED job (fk scorecard cost.routing.md, 460 chains): sonnet medium first is 4-6x
+# cheaper than opus medium first for every kind, retries included. The start follows the money.
 
-@pytest.mark.parametrize("what,want", [("Rebase and merge the open PRs", ("opus", "medium")),
-                                       ("Fix the crash in the keeper", ("opus", "medium")),
-                                       ("Audit and report the inbox", ("sonnet", "low")),
-                                       ("Add tests for the slot filler", ("sonnet", "medium"))])
-def test_the_start_model_follows_the_kind_of_task(what, want):
-    assert slotfill.triage({"what": what}, what, 0, True)[:2] == want
+@pytest.mark.parametrize("what", ["Rebase and merge the open PRs", "Fix the crash in the keeper",
+                                  "Audit and report the inbox", "Add tests for the slot filler"])
+def test_every_kind_starts_on_sonnet_medium_by_real_money(what):
+    assert slotfill.triage({"what": what}, what, 0, True)[:2] == ("sonnet", "medium")
 
 
-def test_a_kind_meant_for_opus_without_opus_allowed_starts_on_sonnet_high():
-    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 0, False)[:2] == ("sonnet", "high")
+def _with_kind(kind, start):
+    import copy
+    from fieldkit.lifecycle import routing
+    d = copy.deepcopy(routing.load())
+    d["triage"]["by_kind"] = {kind: start}
+    return d
 
 
-def test_a_failed_opus_kind_row_climbs_to_opus_high():
-    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 1, True)[:2] == ("opus", "high")
+def test_a_kind_set_to_opus_starts_there_and_degrades_without_opus():
+    d = _with_kind("python-fix", ["opus", "medium"])
+    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 0, True, d)[:2] == ("opus", "medium")
+    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 0, False, d)[:2] == ("sonnet", "high")
+
+
+def test_a_failed_row_of_an_opus_kind_climbs_to_opus_high():
+    d = _with_kind("python-fix", ["opus", "medium"])
+    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 1, True, d)[:2] == ("opus", "high")
+
+
+def test_a_failed_sonnet_row_climbs_to_sonnet_high():
+    assert slotfill.triage({"what": "Fix the crash"}, "Fix the crash", 1, True)[:2] == ("sonnet", "high")

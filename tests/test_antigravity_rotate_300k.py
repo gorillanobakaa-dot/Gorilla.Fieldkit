@@ -32,6 +32,15 @@ def _isolated(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _cannot_compact(monkeypatch):
+    """These tests are about the lock and the successor: the path for an application that cannot compact."""
+    agents = rotate._surface_data()["agents"]
+    monkeypatch.setitem(agents, "antigravity", {**agents["antigravity"], "compacts": False})
+    monkeypatch.setitem(rotate.SOURCE_DEFAULTS, "antigravity",
+                        {"ctx_warn": 350_000, "ctx_rotate": 400_000, "window": 1_000_000})
+
+
+@pytest.fixture(autouse=True)
 def _no_long_wait(monkeypatch):
     from fieldkit.tokens import rotate_window
     monkeypatch.setattr(rotate_window, "CONFIRM_S", 0)
@@ -546,7 +555,7 @@ def test_an_agy_session_goes_on_when_its_successor_does_not_start(tmp_path):
 
 
 def test_prompt_and_hooks_read_the_rotate_line_from_one_place(monkeypatch):
-    assert agy_hooks._thresholds({}) == (350_000, 400_000)
+    assert agy_hooks._thresholds({}) == (350_000, 400_000)          # the line the fixture sets
     assert "At 400k tokens" in session_start._build_goal_prompt("Do B1")
     monkeypatch.setitem(rotate.SOURCE_DEFAULTS, "antigravity", {"ctx_warn": 500_000, "ctx_rotate": 600_000, "window": 1_000_000})
     assert agy_hooks._thresholds({}) == (500_000, 600_000)

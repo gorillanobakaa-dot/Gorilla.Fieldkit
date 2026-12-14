@@ -124,7 +124,16 @@ def test_the_mcp_tool_passes_on_what_was_learned(monkeypatch):
     assert "learned" in inspect.signature(session_start.start_session).parameters
 
 
-def test_the_rotate_order_asks_for_what_was_learned(tmp_path):
+@pytest.fixture
+def cannot_compact(monkeypatch):
+    """This test is about the lock and the successor: the path for an application that cannot compact."""
+    agents = rotate._surface_data()["agents"]
+    monkeypatch.setitem(agents, "antigravity", {**agents["antigravity"], "compacts": False})
+    monkeypatch.setitem(rotate.SOURCE_DEFAULTS, "antigravity",
+                        {"ctx_warn": 350_000, "ctx_rotate": 400_000, "window": 1_000_000})
+
+
+def test_the_rotate_order_asks_for_what_was_learned(tmp_path, cannot_compact):
     tp = _transcript(tmp_path / "home", "sess0002-bbbb")
     with open(tp, "a", encoding="utf-8") as f:
         f.write(json.dumps({"type": "PLANNER_RESPONSE", "input_tokens": 10_000, "cache_read_tokens": 5_000_000}) + "\n")

@@ -80,10 +80,11 @@ def t(s):
     return None if s is None else datetime.fromtimestamp(s, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def job(os_label, status, now, created_ago=0, dur=None):
+def job(os_label, status, now, created_ago=0, dur=None, runner=True):
     started = None if status == "queued" else now - (dur or 60) - 5
     return {"status": status, "labels": [os_label], "created_at": t(now - created_ago), "started_at": t(started),
-            "completed_at": t(now - 5) if status == "completed" else None}
+            "completed_at": t(now - 5) if status == "completed" else None,
+            "runner_name": "GitHub Actions 1" if (runner and status != "queued") else None}
 
 
 def busy_scenario(now):

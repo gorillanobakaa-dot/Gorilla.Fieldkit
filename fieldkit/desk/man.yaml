@@ -301,6 +301,73 @@ pages:
       next: git fetch --unshallow
     see:
     - fk sitrep
+  voice:
+    folder: any
+    examples:
+    - args:
+      - voice
+      - --show
+      out: 'voice = voice alerts: on or off, what is muted, why the last ones were silent (full command: fieldkit
+        voice)'
+    errors:
+    - when: 'speech program: none'
+      next: fieldkit voice doctor
+    see:
+    - fk speak
+    - fk quiet
+  speak:
+    folder: any
+    examples:
+    - args:
+      - speak
+      - --show
+      out: 'speak = turn the voice alerts on (they speak only when there is something new for you) (full command:
+        fieldkit voice on)'
+    errors:
+    - when: not readable JSON
+      next: fk voice
+    see:
+    - fk quiet
+    - fk voice
+  quiet:
+    folder: any
+    examples:
+    - args:
+      - quiet
+      - --show
+      out: 'quiet = stop the voice alerts (full command: fieldkit voice off)'
+    errors:
+    - when: You still hear a voice
+      next: fieldkit doctor --install
+    see:
+    - fk speak
+    - fk mute
+  mute:
+    folder: any
+    examples:
+    - args:
+      - mute
+      - Zero
+      - --show
+      out: 'mute = keep one session silent: a word from its title (full command: fieldkit voice mute Zero)'
+    errors:
+    - when: fk voice mute WORD_FROM_THE_SESSION_TITLE
+      next: fk voice
+    see:
+    - fk unmute
+  unmute:
+    folder: any
+    examples:
+    - args:
+      - unmute
+      - Zero
+      - --show
+      out: 'unmute = let that session speak again (full command: fieldkit voice unmute Zero)'
+    errors:
+    - when: fk voice unmute WORD_FROM_THE_SESSION_TITLE
+      next: fk voice
+    see:
+    - fk mute
   queue:
     folder: any
     examples:
@@ -382,7 +449,12 @@ pages:
     - when: gorilla-audit is not built here
       next: fieldkit audit doctor
     see:
-    - fieldkit ciaudit
+    - fk audit ci
+    - fk audit claims
+    - fk audit supervisor
+    - fk audit slate
+    - fk audit tokens
+    - fk audit loss
   dispatch:
     folder: any clone of the repository
     examples:
@@ -1308,8 +1380,8 @@ pages:
     - args:
       - unreleased
       - --show
-      out: 'unreleased = which of my projects have fixes not yet in a release: every repo, its last release and the
-        commits since (full command: fieldkit ship gaps)'
+      out: 'unreleased = which of my projects have fixes not yet in a release: every repo, its last release and
+        the commits since (full command: fieldkit ship gaps)'
     errors:
     - when: GitHub is not logged in
       next: gh auth login
