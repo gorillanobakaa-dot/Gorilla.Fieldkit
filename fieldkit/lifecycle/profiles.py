@@ -157,7 +157,7 @@ def menu(data=None):
         for ag, pr in t["pairs"].items():
             out.append(f"      {ag:<11} {_pair_line(pr, d)}")
     out.append("")
-    out.append("TIERS: " + "; ".join(f"{n} up to ${t['max']}" if t["max"] != float("inf") else f"{n} above" for n, t in d["tiers"].items()))
+    out.append("TIERS: " + "; ".join(f"[{n}] up to ${t['max']}" if t["max"] != float("inf") else f"[{n}] above" for n, t in d["tiers"].items()))
     out.append("ABOVE THE CEILING (Fable, Astra, Carbon, fast mode) = extraordinary: fk profile ask MODEL --why WORDS")
     return "\n".join(out)
 
