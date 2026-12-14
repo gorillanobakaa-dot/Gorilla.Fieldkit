@@ -48,7 +48,20 @@ def knows(binary):
         return False
     return r.returncode == 0 and set(HOOKS) <= set(r.stdout.splitlines())
 
-def convert_data(data, on=True, client=CLIENT, rust=None):
+def broken(command):
+    """True when a hook command names a program or client file that is not there: that hook does not run at all."""
+    return any(not Path(p).is_file() for p in re.findall(r'"([^"]*(?:client\.py|gorilla-hook(?:\.exe)?))"', command))
+
+def chosen_rust(data):
+    """-> the Rust client the settings already name and that is there, or None. Never one the settings did not name."""
+    for groups in (data.get("hooks") or {}).values():
+        for h in (h for g in groups for h in g.get("hooks", [])):
+            m = re.match(r'"([^"]*gorilla-hook(?:\.exe)?)"\s', h.get("command") or "")
+            if m and Path(m[1]).is_file():
+                return Path(m[1])
+    return None
+
+def convert_data(data, on=True, client=CLIENT, rust=None, keep_working=False):
     """Change the hook commands of a loaded settings file in place. -> the number changed. A Rust client too old for a
     hook leaves that one on the Python client."""
     full = bool(rust) and knows(rust)
@@ -56,17 +69,19 @@ def convert_data(data, on=True, client=CLIENT, rust=None):
     for groups in (data.get("hooks") or {}).values():
         for h in (h for g in groups for h in g.get("hooks", [])):
             command = h.get("command") or ""
+            if keep_working and "client.py" in command and not broken(command):
+                continue                      # an update never moves a hook that works
             old_rust = not full and not any(f" {m} --hook" in command for m in OLD_RUST)
             new = convert(command, on, client, None if old_rust else rust)
             if new != command:
                 h["command"], changed = new, changed + 1
     return changed
 
-def apply(settings, on, client=CLIENT, rust=None):
+def apply(settings, on, client=CLIENT, rust=None, keep_working=False):
     """-> the number of commands changed."""
     text = settings.read_text(encoding="utf-8")
     data = json.loads(text)
-    changed = convert_data(data, on, client, rust)
+    changed = convert_data(data, on, client, rust, keep_working)
     if changed:
         settings.with_name(settings.name + ".before-hookd").write_text(text, encoding="utf-8")
         settings.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -114,12 +129,11 @@ def upgrade(settings=None):
     settings = Path(settings or (Path.home() / ".claude" / "settings.json"))
     try:
         text = settings.read_text(encoding="utf-8")
-        client = chosen_client(json.loads(text))
+        data = json.loads(text)
+        client = chosen_client(data)
         if off_mark().exists() or not permanent(client) or not takes_all(client):
             return 0
-        from . import rustproof
-        rust = rustproof.binary_path(client.parents[2]) if "gorilla-hook" in text else None
-        changed = apply(settings, True, client, rust)
+        changed = apply(settings, True, client, chosen_rust(data), keep_working=True)
     except (OSError, ValueError):
         return 0
     if changed:

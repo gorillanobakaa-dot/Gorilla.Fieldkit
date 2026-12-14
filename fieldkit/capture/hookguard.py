@@ -38,7 +38,7 @@ def park(agent, text, observed, why):
         d = st.capture_dir()
         d.mkdir(parents=True, exist_ok=True)
         row = {"agent": agent, "text": text, "observed": observed.isoformat()}
-        with open(spool_path(), "ab") as f:
+        with st._locked(d / "spool.lock"), open(spool_path(), "ab") as f:     # unlocked appends tore rows on Windows
             f.write((json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8"))
         with open(log_path(), "a", encoding="utf-8") as f:
             f.write(f"{datetime.now(timezone.utc).isoformat(timespec='seconds')} capture hook ({agent}): {why}; "
