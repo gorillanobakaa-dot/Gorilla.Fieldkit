@@ -1,0 +1,6 @@
+# P79.1: where a program leaves files after uninstall, per system family. A folder whose name equals the program
+# (any case) is a leftover. Read only: `fieldkit software leftovers NAME` lists them; removing goes through
+# `fieldkit size recycle PATH` (never a permanent delete).
+windows: ["%APPDATA%", "%LOCALAPPDATA%", "%PROGRAMDATA%", "%ProgramFiles%", "%ProgramFiles(x86)%"]
+linux: ["~/.config", "~/.local/share", "~/.cache", "~/.var/app", "/opt", "/usr/local/share"]
+macos: ["~/Library/Application Support", "~/Library/Caches", "~/Library/Preferences", "/Applications"]

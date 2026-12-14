@@ -31,3 +31,34 @@ def run(p: dict, env=None) -> int:
     env = env or probe.Env()
     code, _ = env.out(p["argv"], timeout=1800)
     return code
+
+
+LEFTOVERS = Path(__file__).with_name("leftovers.yaml")
+
+
+def verify(verb: str, name: str, env=None) -> dict:
+    """After install/upgrade the program must be found; after uninstall it must be gone. -> {ok, installed, line}."""
+    env = env or probe.Env()
+    r = probe.find(name, env=env)
+    want = verb != "uninstall"
+    return {"ok": r["installed"] == want, "installed": r["installed"], "line": probe.answer_line(r)}
+
+
+def leftovers(name: str, env=None) -> list[str]:
+    """Folders named like the program in the places programs leave files (leftovers.yaml). Read only."""
+    env = env or probe.Env()
+    if not probe.NAME_OK.match(name or ""):
+        return []
+    key = name.lower()
+    found = []
+    for base in yaml.safe_load(LEFTOVERS.read_text(encoding="utf-8")).get(env.fam, []):
+        b = env.expand(base)
+        if not b or "\0" in b:
+            continue
+        try:
+            for c in Path(b).iterdir():
+                if c.is_dir() and c.name.lower() == key:
+                    found.append(str(c))
+        except OSError:
+            continue
+    return sorted(found)

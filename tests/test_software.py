@@ -197,3 +197,22 @@ def test_the_link_probe_answers_with_the_same_line():
     r = link_probe.run("software", "no-such-thing-xyz")
     assert r["ok"] and r["text"].startswith("installed: no") and r["data"]["installed"] is False
     assert not link_probe.run("software", "bad;name; rm")["ok"]
+
+
+def test_leftovers_lists_only_folders_named_like_the_program(tmp_path):
+    from fieldkit.software import actions
+    (tmp_path / ".config" / "Foo").mkdir(parents=True)
+    (tmp_path / ".config" / "foobar").mkdir()
+    (tmp_path / ".cache").mkdir()
+    (tmp_path / ".cache" / "foo").write_text("a file, not a folder")
+    e = env("linux", tmp_path)
+    assert actions.leftovers("foo", e) == [str(tmp_path / ".config" / "Foo")]
+    assert actions.leftovers("../etc", e) == []
+    assert (tmp_path / ".config" / "Foo").is_dir()  # read only
+
+
+def test_verify_wants_found_after_install_and_gone_after_uninstall(tmp_path):
+    from fieldkit.software import actions
+    e = env("linux", tmp_path)
+    assert not actions.verify("install", "nosuchprogram-xyz", e)["ok"]
+    assert actions.verify("uninstall", "nosuchprogram-xyz", e)["ok"]
