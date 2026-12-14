@@ -4751,7 +4751,7 @@ tools:
   notes: "Writes only state/build-harness/<task>/recorder-report.json. Exit 3 when an incident is found."
 
 - id: bh-audit
-  title: Audit the supervisor from the evidence - vault intact, owner settings untouched, journal hash chain, no answer keys
+  title: "fk audit supervisor: Audit the supervisor from the evidence - vault intact, owner settings untouched, journal hash chain, no answer keys"
   harness: fieldkit
   entry: [python, -m, fieldkit, build-harness, audit]
   path: ${FIELDKIT}/fieldkit/buildh/audit.py
@@ -4846,7 +4846,7 @@ tools:
   notes: "Exit 3 also when no register is found (nothing checked). Whether a verify kind unpacks packaged files to a temp folder was not traced."
 
 - id: bh-claims
-  title: What the public patch set claims, held against the tree and the installed build (writes the audit report)
+  title: "fk audit claims: What the public patch set claims, held against the tree and the installed build (writes the audit report)"
   harness: fieldkit
   entry: [python, -m, fieldkit, build-harness, claims]
   path: ${FIELDKIT}/fieldkit/buildh/claims.py
@@ -5155,7 +5155,7 @@ tools:
   notes: "With --apply: writes-files + git (checkpoint); undo is bh-rewind."
 
 - id: bh-loss-audit
-  title: Every line every Gorilla patch ever added (git history + patchset-* folders), counted in the ported tree
+  title: "fk audit loss: Every line every Gorilla patch ever added (git history + patchset-* folders), counted in the ported tree"
   harness: fieldkit
   entry: [python, -m, fieldkit, build-harness, loss-audit]
   path: ${FIELDKIT}/fieldkit/buildh/lossaudit.py
@@ -6603,7 +6603,7 @@ tools:
   skill: skills/fieldkit-methods/SKILL.md
 
 - id: clean-slate-audit
-  title: One read-only clean-slate audit of the configured scratch folders
+  title: "fk audit slate: One read-only clean-slate audit of the configured scratch folders"
   harness: fieldkit
   entry: [python, -m, fieldkit, capture, audit]
   path: ${FIELDKIT}/fieldkit/capture/audit.py
@@ -7203,7 +7203,7 @@ tools:
   test: [python, -m, pytest, -q, "${FIELDKIT}/tests/test_testcost.py"]
 
 - id: ciaudit
-  title: Audit CI test selection and measure queue, active time and gaps between attempts
+  title: "fk audit ci: Audit CI test selection and measure queue, active time and gaps between attempts"
   harness: fieldkit
   entry: [python, -m, fieldkit, ciaudit]
   path: ${FIELDKIT}/fieldkit/method/ciaudit.py
@@ -7961,7 +7961,7 @@ tools:
   notes: "Row 41, the trimming core of the owner's tokenguard kit. Changes no settings itself and has no network. As a PostToolUse(Bash) hook (--hook) it replaces long results with the trimmed view; '# trim:raw' on the first line skips one command. Full logs: $FIELDKIT_TRIM_DIR or ~/.fieldkit/trim, 200 files reused oldest first; local only, they may hold what the command printed."
 
 - id: token-audit
-  title: "Where the tokens of Claude Code sessions went - API calls, context sent per call (average, peak, 100k bands), cache reads and writes, tools used most, text injected by the harness's own hooks, and the API-credit dollars"
+  title: "fk audit tokens: Where the tokens of Claude Code sessions went - API calls, context sent per call (average, peak, 100k bands), cache reads and writes, tools used most, text injected by the harness's own hooks, and the API-credit dollars"
   harness: fieldkit
   entry: [python, -m, fieldkit, token-audit]
   path: ${FIELDKIT}/fieldkit/tokens/token_audit.py
