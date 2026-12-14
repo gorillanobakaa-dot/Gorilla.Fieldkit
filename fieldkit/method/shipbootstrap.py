@@ -53,7 +53,13 @@ def bootstrap(gh, run, repo, slug, sha, doctor=None):
         return {"ok": False, "names": [], "why": why}
     if doctor is None:
         from .shipdoctor import doctor as doctor
-    rep = doctor(slug, True, checks=names)
+    from ..github import engine
+    from .ship import ship_env
+    engine.ENV = ship_env()                    # ship's own gh login, as for its other calls; put back at once
+    try:
+        rep = doctor(slug, True, checks=names)
+    finally:
+        engine.ENV = None
     if rep.get("state") in ("not-managed", "not-checked") or rep.get("failed"):
         return {"ok": False, "names": names, "why": f"ship doctor: {rep.get('state')} {rep.get('failed') or rep.get('error', '')}"}
     return {"ok": True, "names": names, "why": ""}

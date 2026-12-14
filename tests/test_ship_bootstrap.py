@@ -93,3 +93,15 @@ def test_no_bootstrap_when_some_check_is_already_required():
 def test_doctor_requires_the_given_checks_not_the_default_names():
     w = sd.wanted("o/r", {"defaults": {"required_checks": "both-os"}}, checks=NAMES)
     assert w["required_checks"] == NAMES
+
+
+def test_doctor_runs_with_ships_gh_environment_and_it_is_put_back():
+    from fieldkit.github import engine
+    seen = {}
+
+    def doctor(slug, change, checks=None):
+        seen["env"] = engine.ENV
+        return {"state": "fixed", "failed": []}
+    assert engine.ENV is None
+    sb.bootstrap(ship._gh, Boot([row(n) for n in NAMES]), ".", "o/r", "a" * 40, doctor)
+    assert seen["env"] and seen["env"].get("FIELDKIT_SHIP_PUSH") == "1" and engine.ENV is None

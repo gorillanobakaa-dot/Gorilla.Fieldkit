@@ -21,7 +21,9 @@ nextorder:
   pool:
     env: []
     first_message: ['^\s*PLAN ROWS:\s*pool\b', '^\s*#\s*Stage [A-Z]\b[^\n]*\brows\b']
-    never: ['^[\s*-]*no plan rows\b']
+    # G14.64 (I-66): a brief that limits the session to its own faults is scoped: it never gets a plan row, even when it
+    # also matches a pool line (2026-12-11: the bake-in session, brief limited to 4-day faults, was leased 3 rows)
+    never: ['^[\s*-]*no plan rows\b', '\bbrief\s+(is\s+)?limited\s+to\b', '^[\s*-]*(scope|limited)\s*(only)?:\s*\S', '\bonly\s+(the\s+)?[^\n]{0,40}\bfaults?\b']
   # how each agent's Stop hook speaks (every agent through this table, never one vendor only)
   adapters:
     claude:      {session: session_id, transcript: transcript_path, cwd: cwd, again: stop_hook_active, block: block}
