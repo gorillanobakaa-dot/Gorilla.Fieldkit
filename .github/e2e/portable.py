@@ -41,7 +41,7 @@ def finish(home):
 
 
 def stranger():
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:   # a job worktree under the test home may still be written as it is removed
         home = agents_home(tmp)
         sh([sys.executable, "-m", "fieldkit", "portable", "check", "--home", str(home)], home, ok=(3,))   # nothing yet: it says so
         sh([sys.executable, "-m", "fieldkit", "portable", "apply", "--home", str(home), "--profile", "public"], home)
@@ -51,7 +51,7 @@ def stranger():
 def update():
     tags = subprocess.run(["git", "tag", "--list", "v*", "--sort=-v:refname"], capture_output=True, text=True, cwd=str(ROOT)).stdout.split()
     assert tags, "no release tag in this checkout (fetch-depth: 0, fetch-tags: true)"
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:   # a job worktree under the test home may still be written as it is removed
         prev = Path(tmp) / "prev"
         subprocess.run(["git", "worktree", "add", "--detach", str(prev), tags[0]], check=True, cwd=str(ROOT))
         home = agents_home(tmp)

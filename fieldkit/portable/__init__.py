@@ -125,8 +125,10 @@ def check(home=None, machine=False):
 def apply(home=None, profile=None, machine=False):
     """Run each installer with `home` as the home. -> [(step, returncode, last line)]. Nothing is installed twice."""
     home = Path(home or Path.home())
-    steps = [("rules and hooks", ["-m", "fieldkit", "rules", "install", "--home", str(home)] + (["--profile", profile] if profile else [])),
-             ("skills", [str(ROOT / "install_skills.py")]),
+    # skills first: they make ~/.claude/skills, which is what makes Claude Code count as installed here; the rules and
+    # the hooks then follow with the SAME detection (rules.installed), so a detected agent is never left without them
+    steps = [("skills", [str(ROOT / "install_skills.py")]),
+             ("rules and hooks", ["-m", "fieldkit", "rules", "install", "--home", str(home)] + (["--profile", profile] if profile else [])),
              ("agent models", ["-m", "fieldkit", "agent-models", "doctor", "--install"])]
     if machine:                                          # the hog timer changes this computer, not the home folder
         steps.append(("hog timer", ["-m", "fieldkit", "hog", "install", "--apply"]))

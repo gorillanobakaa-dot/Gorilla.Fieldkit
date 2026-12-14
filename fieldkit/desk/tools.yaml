@@ -10608,7 +10608,7 @@ tools:
     - {name: home_only, flag: --home-only, type: flag, required: false, help: "skip the machine items (tasks, git hooks, local keys): the CI check"}
     - {name: write, flag: --write, type: flag, required: false, help: "rows: write the plan rows (without it, only list them)"}
     - {name: json, flag: --json, type: flag, required: false, help: "everything as data"}
-  effects: [write]
+  effects: [writes-files]
   safety: safe
   output: own
   exits: {0: "no gap", 1: "it failed", 2: "bad usage", 3: "gaps found"}
