@@ -7,6 +7,11 @@ sections: []
 body: '# Roadmap: {name}
 
 
+  <!-- master-plan: merged -->
+
+  Milestones only; every task row lives in docs/PLAN.md (one list).
+
+
   | Milestone | Done when | Status |
 
   |-----------|-----------|--------|
